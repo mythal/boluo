@@ -1,132 +1,208 @@
 import { atom, type WritableAtom } from 'jotai';
-import { atomWithHash } from 'jotai-location';
 import { selectAtom } from 'jotai/utils';
-import { isUuid } from '@boluo/utils/id';
+import { recordError, recordWarn } from '../error';
+import { paneLayoutFromWorkspace, paneWorkspaceFromLayout } from './pane-layout';
+import { emptyPaneWorkspace } from './pane-workspace';
+import {
+  adaptPaneLayoutForPaneList,
+  createPaneWorkspaceCompatibility,
+  panesFromWorkspaceCompatibility,
+  updatePaneWorkspaceCompatibility,
+  updatePaneWorkspaceFromPanes,
+  type PaneWorkspaceCompatibility,
+} from './pane-workspace-compat';
+import type { DecodedPaneLayout } from './pane-layout.types';
+import type { PaneWorkspace } from './pane-workspace.types';
+import { decodeViewHash, encodeViewHash, routeFromViewHash } from './view-hash';
 import { type Pane, type Route } from './view.types';
-import { recordError } from '../error';
 
-export const setHash = (searchParams: string) => {
-  const parsed = new URLSearchParams(searchParams);
-  for (const key of parsed.keys()) {
-    if (parsed.get(key) === '') {
-      parsed.delete(key);
-    }
+interface ViewState extends PaneWorkspaceCompatibility {
+  hash: string;
+  route: Route;
+}
+
+interface RestoredViewState {
+  state: ViewState;
+  source: DecodedPaneLayout['source'];
+}
+
+const restoreViewState = (hash: string): RestoredViewState => {
+  const decoded = decodeViewHash(hash);
+  const route = decoded.isErr ? routeFromViewHash(hash) : decoded.some.route;
+  if (decoded.isErr) {
+    recordWarn('Failed to restore pane layout from URL', { hash, error: decoded.err });
+    return {
+      state: { hash, route, ...createPaneWorkspaceCompatibility(emptyPaneWorkspace()) },
+      source: 'EMPTY',
+    };
   }
-  const hash = parsed.toString();
+  const compatibleLayout = adaptPaneLayoutForPaneList(decoded.some.layout);
+  const workspace = paneWorkspaceFromLayout(compatibleLayout);
+  if (workspace.isErr) {
+    recordWarn('Failed to create pane workspace from URL', { hash, error: workspace.err });
+    return {
+      state: { hash, route, ...createPaneWorkspaceCompatibility(emptyPaneWorkspace()) },
+      source: 'EMPTY',
+    };
+  }
+  return {
+    state: { hash, route, ...createPaneWorkspaceCompatibility(workspace.some) },
+    source: decoded.some.source,
+  };
+};
+
+const currentHash = (): string =>
+  typeof window === 'undefined' ? '' : window.location.hash.slice(1);
+
+const baseViewStateAtom = atom<ViewState>(restoreViewState(currentHash()).state);
+
+const writeBrowserHash = (hash: string, action: 'push' | 'replace'): void => {
+  if (typeof window === 'undefined') return;
+  const url = `${window.location.pathname}${window.location.search}${hash === '' ? '' : `#${hash}`}`;
   try {
-    window.location.hash = hash;
-  } catch (e) {
-    // Sometimes setting the hash can fail,
-    // This is not a critical error
-    recordError('Failed to set hash', { hash, error: e });
+    if (action === 'replace') {
+      window.history.replaceState(window.history.state, '', url);
+    } else {
+      window.history.pushState(window.history.state, '', url);
+    }
+  } catch (error) {
+    recordError('Failed to update URL hash', { hash, error });
   }
 };
 
-const routeDeserialize = (raw: string): string => {
-  if (raw === '' || raw === '/') {
-    return '';
+const persistViewState = (state: ViewState, action: 'push' | 'replace'): ViewState => {
+  const encoded = encodeViewHash(state.route, paneLayoutFromWorkspace(state.workspace));
+  if (encoded.isErr) {
+    recordError('Failed to encode pane workspace', { error: encoded.err });
+    return state;
   }
-  if (raw.startsWith('"') && raw.endsWith('"')) {
-    raw = raw.slice(1, -1);
-  }
-  if (isUuid(raw)) {
-    return raw;
-  } else {
-    return '404';
-  }
+  if (encoded.some !== state.hash) writeBrowserHash(encoded.some, action);
+  return { ...state, hash: encoded.some };
 };
 
-const routeSerialize = (route: string): string => route;
-
-const routeHashAtom = atomWithHash<string>('route', '', {
-  deserialize: routeDeserialize,
-  serialize: routeSerialize,
-  setHash,
-});
+baseViewStateAtom.onMount = (setState) => {
+  if (typeof window === 'undefined') return undefined;
+  const syncFromLocation = () => {
+    const hash = currentHash();
+    const restored = restoreViewState(hash);
+    setState((previous) => {
+      if (restored.source === 'PANES_JSON') {
+        const next = previous.hash === hash ? previous : restored.state;
+        return persistViewState(next, 'replace');
+      }
+      return previous.hash === hash ? previous : restored.state;
+    });
+  };
+  window.addEventListener('hashchange', syncFromLocation);
+  window.addEventListener('popstate', syncFromLocation);
+  syncFromLocation();
+  return () => {
+    window.removeEventListener('hashchange', syncFromLocation);
+    window.removeEventListener('popstate', syncFromLocation);
+  };
+};
 
 export const routeAtom = atom<Route, [Route], void>(
-  (get): Route => {
-    const raw = get(routeHashAtom);
-    if (raw === '/' || raw === '') {
-      return { type: 'ROOT' };
-    } else if (isUuid(raw)) {
-      return { type: 'SPACE', spaceId: raw };
+  (get) => get(baseViewStateAtom).route,
+  (get, set, route) => {
+    if (route.type === 'INVITE') return;
+    const previous = get(baseViewStateAtom);
+    if (
+      previous.route.type === route.type &&
+      (route.type !== 'SPACE' ||
+        (previous.route.type === 'SPACE' && previous.route.spaceId === route.spaceId))
+    ) {
+      return;
     }
-    return { type: 'NOT_FOUND' };
-  },
-  (get, set, route: Route) => {
-    if (route.type === 'NOT_FOUND') {
-      set(routeHashAtom, '404');
-    } else if (route.type === 'ROOT') {
-      set(routeHashAtom, '');
-    } else if (route.type === 'SPACE') {
-      set(routeHashAtom, route.spaceId);
-    }
+    set(baseViewStateAtom, persistViewState({ ...previous, route }, 'push'));
   },
 );
+
+type PaneWorkspaceSet = PaneWorkspace | ((previous: PaneWorkspace) => PaneWorkspace);
+
+export interface PaneWorkspaceSetOptions {
+  history?: 'push' | 'replace';
+}
+
+export const paneWorkspaceAtom = atom<
+  PaneWorkspace,
+  [PaneWorkspaceSet, PaneWorkspaceSetOptions?],
+  void
+>(
+  (get) => get(baseViewStateAtom).workspace,
+  (get, set, update, options) => {
+    const previous = get(baseViewStateAtom);
+    const workspace = typeof update === 'function' ? update(previous.workspace) : update;
+    if (workspace === previous.workspace) return;
+    const next = { ...previous, ...updatePaneWorkspaceCompatibility(previous, workspace) };
+    set(baseViewStateAtom, persistViewState(next, options?.history ?? 'push'));
+  },
+);
+
+type PaneAtomSet = ((previous: Pane[]) => Pane[]) | Pane[];
+export type PaneAtom = WritableAtom<Pane[], [PaneAtomSet], void>;
+
+const paneListSourceAtom = selectAtom(
+  baseViewStateAtom,
+  ({ workspace, columnKeys }): PaneWorkspaceCompatibility => ({ workspace, columnKeys }),
+  (previous, next) =>
+    previous.workspace.panes === next.workspace.panes &&
+    previous.workspace.columns === next.workspace.columns &&
+    previous.columnKeys === next.columnKeys,
+);
+
+export const panesAtom: PaneAtom = atom(
+  (get) => panesFromWorkspaceCompatibility(get(paneListSourceAtom)),
+  (get, set, update) => {
+    const previous = get(baseViewStateAtom);
+    const previousPanes = panesFromWorkspaceCompatibility(previous);
+    const panes = typeof update === 'function' ? update(previousPanes) : update;
+    if (panes === previousPanes) return;
+    const next = { ...previous, ...updatePaneWorkspaceFromPanes(previous, panes) };
+    set(baseViewStateAtom, persistViewState(next, 'push'));
+  },
+);
+
+export const switchSpaceAtom = atom<null, [string], void>(null, (get, set, spaceId) => {
+  const previous = get(baseViewStateAtom);
+  const next: ViewState = {
+    ...previous,
+    ...updatePaneWorkspaceCompatibility(previous, emptyPaneWorkspace()),
+    route: { type: 'SPACE', spaceId },
+  };
+  set(baseViewStateAtom, persistViewState(next, 'push'));
+});
 
 export interface FocusPane {
   key: number;
   isChild: boolean;
 }
 
-interface FocusRecord extends FocusPane {
-  timestamp: number;
-}
-
-const focusRecordAtom = atom<FocusRecord | null>(null);
-
 export const focusPaneAtom = atom<FocusPane | null, [FocusPane], void>(
-  (get): FocusPane | null => {
-    const creationMap = get(panesCreationTimeMapAtom);
-    const focusRecord = get(focusRecordAtom);
-    const entries = [...creationMap.entries()].sort((a, b) => b[1] - a[1]);
-    const first = entries[0];
-    if (!first) {
-      return null;
+  (get) => {
+    const state = get(baseViewStateAtom);
+    const focusedPaneId = state.workspace.focusedPaneId;
+    if (focusedPaneId == null) return null;
+    for (const column of state.workspace.columns) {
+      const tileIndex = column.tiles.findIndex((tile) => tile.paneId === focusedPaneId);
+      const key = state.columnKeys.get(column.id);
+      if (tileIndex !== -1 && key != null) return { key, isChild: tileIndex > 0 };
     }
-    const [firstKey, firstTime] = first;
-    if (focusRecord != null) {
-      const { timestamp, key } = focusRecord;
-      if (creationMap.has(key) && timestamp > firstTime) {
-        return focusRecord;
-      }
-    }
-    return { key: firstKey, isChild: false };
+    return null;
   },
-  (get, set, focus: FocusPane) => {
-    const creationMap = get(panesCreationTimeMapAtom);
-    if (creationMap.has(focus.key)) {
-      const time = new Date().getTime();
-      set(focusRecordAtom, { ...focus, timestamp: time });
-    }
+  (get, set, focus) => {
+    const previous = get(baseViewStateAtom);
+    const column = previous.workspace.columns.find(
+      (item) => previous.columnKeys.get(item.id) === focus.key,
+    );
+    const paneId = column?.tiles[focus.isChild ? 1 : 0]?.paneId;
+    if (paneId == null || paneId === previous.workspace.focusedPaneId) return;
+    set(baseViewStateAtom, {
+      ...previous,
+      workspace: { ...previous.workspace, focusedPaneId: paneId },
+    });
   },
 );
-
-const paneDeserialize = (raw: string): Pane[] => {
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as Pane[]) : [];
-  } catch (e) {
-    return [];
-  }
-};
-
-const paneSerialize = (panes: Pane[]): string => {
-  if (panes.length === 0) {
-    return '';
-  }
-  return JSON.stringify(panes);
-};
-
-type PaneAtomSet = ((prev: Pane[]) => Pane[]) | Pane[];
-export type PaneAtom = WritableAtom<Pane[], [PaneAtomSet], void>;
-
-export const panesAtom: PaneAtom = atomWithHash<Pane[]>('panes', [], {
-  deserialize: paneDeserialize,
-  serialize: paneSerialize,
-  setHash,
-});
 
 export const panesColumnCountAtom = selectAtom(panesAtom, (panes) => panes.length);
 
@@ -138,37 +214,9 @@ export const panesCountAtom = selectAtom(panesAtom, (panes) =>
   panes.reduce((sum, pane) => sum + 1 + (pane.child ? 1 : 0), 0),
 );
 
-export const panesCreationTimeMapAtom = selectAtom(
-  panesAtom,
-  (panes, prevMap: Map<number, number> | undefined): Map<number, number> => {
-    const map = new Map<number, number>();
-    const now = new Date().getTime();
-    if (!prevMap) {
-      for (const pane of panes) {
-        map.set(pane.key, now);
-      }
-    } else {
-      for (const pane of panes) {
-        if (prevMap.has(pane.key)) {
-          map.set(pane.key, prevMap.get(pane.key)!);
-        } else {
-          map.set(pane.key, now);
-        }
-      }
-    }
-    return map;
-  },
-);
-
-export const findNextPaneKey = (panes: Pane[]) => {
-  if (panes.length === 0) {
-    return 0;
+export const findNextPaneKey = (panes: Pane[]): number => {
+  const keys = new Set(panes.map((pane) => pane.key));
+  for (let key = 0; ; key++) {
+    if (!keys.has(key)) return key;
   }
-  // This is quadratic, but the number of panes is expected to be small
-  for (let i = 0; i <= panes.length; i++) {
-    if (panes.findIndex((pane) => pane.key === i) === -1) {
-      return i;
-    }
-  }
-  return Math.max(...panes.map((pane) => pane.key)) + 1;
 };

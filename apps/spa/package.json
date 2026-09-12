@@ -29,7 +29,6 @@
     "dotenv": "^18.0.9",
     "jotai": "^3.0.1",
     "jotai-family": "^1.0.2",
-    "jotai-location": "^0.6.2",
     "list": "^2.0.19",
     "next": "^16.2.11",
     "prando": "^6.0.1",

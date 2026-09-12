@@ -1,18 +1,16 @@
 import { useSetAtom } from 'jotai';
 import { useCallback } from 'react';
 import { sidebarContentStateAtom } from '../state/ui.atoms';
-import { panesAtom, routeAtom } from '../state/view.atoms';
+import { switchSpaceAtom } from '../state/view.atoms';
 
 export const useSwitchSpace = () => {
-  const setRoute = useSetAtom(routeAtom);
-  const setPanes = useSetAtom(panesAtom);
+  const switchSpace = useSetAtom(switchSpaceAtom);
   const setSidebarContentState = useSetAtom(sidebarContentStateAtom);
   return useCallback(
     (spaceId: string) => {
-      setRoute({ type: 'SPACE', spaceId });
-      setPanes([]);
+      switchSpace(spaceId);
       setSidebarContentState('CHANNELS');
     },
-    [setPanes, setRoute, setSidebarContentState],
+    [setSidebarContentState, switchSpace],
   );
 };

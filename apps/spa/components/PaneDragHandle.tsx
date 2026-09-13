@@ -2,7 +2,6 @@ import { type FC, use, useState } from 'react';
 import { usePaneDrag } from '../hooks/usePaneDrag';
 import { PaneContext } from '../state/view.context';
 import clsx from 'clsx';
-import { useIsChildPane } from '../hooks/useIsChildPane';
 import { useIntl } from 'react-intl';
 import {
   offset,
@@ -16,16 +15,15 @@ import { TooltipBox } from '@boluo/ui/TooltipBox';
 import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
 import { PaneDragPopover } from './PaneDragPopover';
 import { useAtomValue } from 'jotai';
-import { isSingleColumnAtom } from '../state/view.atoms';
+import { isSingleColumnLayoutAtom } from '../state/view.atoms';
 
 export const PaneDragHandle: FC = () => {
-  const { focused: isFocused, key: paneKey } = use(PaneContext);
-  const { canDrag, onHandlePointerDown, draggingPane } = usePaneDrag();
-  const isSingleColumn = useAtomValue(isSingleColumnAtom);
-  const isChildPane = useIsChildPane();
+  const { isFocused, paneId, columnId, tileIndex } = use(PaneContext);
+  const { canDrag, onHandlePointerDown, dragSource } = usePaneDrag();
+  const isSingleColumnLayout = useAtomValue(isSingleColumnLayoutAtom);
   const intl = useIntl();
-  const isDraggingCurrentPane =
-    draggingPane != null && draggingPane.key === paneKey && draggingPane.isChild === isChildPane;
+  const dragKind = tileIndex === 0 ? 'column' : 'tile';
+  const isDraggingCurrentPane = dragSource?.paneId === paneId;
   const [showPopover, setShowPopover] = useState(false);
   const [wasDragging, setWasDragging] = useState(isDraggingCurrentPane);
   if (wasDragging !== isDraggingCurrentPane) {
@@ -48,8 +46,17 @@ export const PaneDragHandle: FC = () => {
   });
   const dismiss = useDismiss(context, {});
   const { getReferenceProps, getFloatingProps } = useInteractions([hover, dismiss]);
-  const title = intl.formatMessage({ defaultMessage: 'Move Pane' });
-  if (!canDrag || (isSingleColumn && !isChildPane)) {
+  const title =
+    dragKind === 'column'
+      ? intl.formatMessage({ defaultMessage: 'Move Column' })
+      : intl.formatMessage({ defaultMessage: 'Move Pane' });
+  if (
+    !canDrag ||
+    paneId == null ||
+    columnId == null ||
+    tileIndex == null ||
+    (isSingleColumnLayout && dragKind === 'column')
+  ) {
     return null;
   }
   return (
@@ -67,8 +74,8 @@ export const PaneDragHandle: FC = () => {
         )}
         {...getReferenceProps({
           onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
-            if (!onHandlePointerDown || !canDrag || paneKey == null) return;
-            onHandlePointerDown(paneKey, isChildPane, event);
+            if (!onHandlePointerDown || !canDrag) return;
+            onHandlePointerDown({ paneId, columnId, kind: dragKind }, event);
           },
         })}
       >
@@ -82,7 +89,7 @@ export const PaneDragHandle: FC = () => {
         className=""
         {...getFloatingProps()}
       >
-        <PaneDragPopover isChild={isChildPane} />
+        <PaneDragPopover dragKind={dragKind} />
       </TooltipBox>
     </>
   );

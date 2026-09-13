@@ -4,9 +4,10 @@ import { Err } from '@boluo/utils/result';
 import {
   applyPaneWorkspaceCommand,
   applyPaneWorkspaceCommandOrThrow,
-  assertPaneWorkspace,
+  applyPaneWorkspaceCommands,
   emptyPaneWorkspace,
   findPanePlacement,
+  paneBelowHasTarget,
   validatePaneWorkspace,
 } from './pane-workspace';
 import type {
@@ -88,6 +89,24 @@ test('opens panes into columns and transient space with deterministic defaults',
   assert.deepEqual(findPanePlacement(workspace, 'settings'), { type: 'TRANSIENT', index: 0 });
 });
 
+test('matches only the pane directly below the source', () => {
+  let workspace = open(emptyPaneWorkspace(), 'source', {
+    type: 'NEW_COLUMN',
+    columnId: 'main',
+  });
+  workspace = open(workspace, 'middle', { type: 'COLUMN', columnId: 'main' });
+  workspace = open(workspace, 'target', { type: 'COLUMN', columnId: 'main' });
+
+  assert.equal(
+    paneBelowHasTarget(workspace, 'source', { type: 'CHANNEL', channelId: 'target' }),
+    false,
+  );
+  assert.equal(
+    paneBelowHasTarget(workspace, 'middle', { type: 'CHANNEL', channelId: 'target' }),
+    true,
+  );
+});
+
 test('closing the focused pane chooses a nearby pane and clears transient anchors', () => {
   let workspace = workspaceWithThreePanes();
   workspace = open(workspace, 'modal', {
@@ -110,6 +129,19 @@ test('closing the focused pane chooses a nearby pane and clears transient anchor
     workspace.columns.map(({ id }) => id),
     ['right'],
   );
+});
+
+test('closing the final pane empties the workspace', () => {
+  let workspace = open(emptyPaneWorkspace(), 'only', {
+    type: 'NEW_COLUMN',
+    columnId: 'only-column',
+  });
+
+  workspace = apply(workspace, { type: 'CLOSE_PANE', paneId: 'only' });
+
+  assert.deepEqual(workspace.columns, []);
+  assert.deepEqual(workspace.panes, {});
+  assert.equal(workspace.focusedPaneId, null);
 });
 
 test('replacing a pane creates a new instance without changing its layout', () => {
@@ -249,6 +281,7 @@ test('column and pane collapse are independent from their remembered sizes', () 
 
 test('recoverable command errors leave the original workspace unchanged', () => {
   const workspace = workspaceWithThreePanes();
+  const original = structuredClone(workspace);
   const writes = [
     [
       { type: 'OPEN_PANE', pane: pane('a'), destination: { type: 'TRANSIENT' } },
@@ -293,7 +326,7 @@ test('recoverable command errors leave the original workspace unchanged', () => 
       applyPaneWorkspaceCommand(workspace, command as PaneWorkspaceCommand),
       new Err(error),
     );
-    assertPaneWorkspace(workspace);
+    assert.deepEqual(workspace, original);
   }
 });
 
@@ -317,9 +350,34 @@ test('throwing command application preserves structured error details', () => {
         type: 'CLOSE_PANE',
         paneId: 'missing',
       }),
-    {
-      message: 'Cannot apply pane workspace command: PANE_NOT_FOUND',
-      cause: { type: 'PANE_NOT_FOUND', paneId: 'missing' },
+    (error: unknown) => {
+      assert.ok(error instanceof Error);
+      assert.deepEqual(error.cause, { type: 'PANE_NOT_FOUND', paneId: 'missing' });
+      return true;
     },
   );
+});
+
+test('applying commands returns the final workspace', () => {
+  const workspace = workspaceWithThreePanes();
+  const result = applyPaneWorkspaceCommands(workspace, [
+    { type: 'SET_TILE_WEIGHT', paneId: 'a', weight: 2 },
+    { type: 'FOCUS_PANE', paneId: 'a' },
+  ]);
+
+  assert.ok(result.isOk);
+  assert.equal(result.some.columns[0]?.tiles[0]?.weight, 2);
+  assert.equal(result.some.focusedPaneId, 'a');
+});
+
+test('a failed command batch leaves its input workspace unchanged', () => {
+  const workspace = workspaceWithThreePanes();
+  const original = structuredClone(workspace);
+  const result = applyPaneWorkspaceCommands(workspace, [
+    { type: 'SET_TILE_WEIGHT', paneId: 'a', weight: 2 },
+    { type: 'CLOSE_PANE', paneId: 'missing' },
+  ]);
+
+  assert.deepEqual(result, new Err({ type: 'PANE_NOT_FOUND', paneId: 'missing' }));
+  assert.deepEqual(workspace, original);
 });

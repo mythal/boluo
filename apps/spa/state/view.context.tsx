@@ -1,49 +1,50 @@
 import { atom, useAtomValue } from 'jotai';
 import { createContext, type FC, type ReactNode, useMemo } from 'react';
-import { focusPaneAtom } from './view.atoms';
+import { paneWorkspaceAtom } from './view.atoms';
+import type { PaneColumnId, PaneId } from './pane-workspace.types';
 
-interface PaneContext {
-  key: number | null;
-  focused: boolean;
-  canClose?: boolean;
-  isChild: boolean;
+interface PaneContextValue {
+  paneId: PaneId | null;
+  columnId: PaneColumnId | null;
+  isFocused: boolean;
+  canClose: boolean;
+  tileIndex: number | null;
 }
 
-export const PaneContext = createContext<PaneContext>({
-  key: null,
-  focused: true,
+export const PaneContext = createContext<PaneContextValue>({
+  paneId: null,
+  columnId: null,
+  isFocused: true,
   canClose: false,
-  isChild: false,
+  tileIndex: null,
 });
 
 interface Props {
   children: ReactNode;
-  paneKey: number;
+  paneId: PaneId;
+  columnId: PaneColumnId;
+  tileIndex: number;
   canClose?: boolean;
-  isChild?: boolean;
 }
 
 export const PaneProvider: FC<Props> = ({
-  paneKey: key,
+  paneId,
+  columnId,
+  tileIndex,
   children,
   canClose = true,
-  isChild = false,
 }) => {
   const isFocusedAtom = useMemo(
     () =>
       atom((get) => {
-        const focusPane = get(focusPaneAtom);
-        if (focusPane == null) {
-          return false;
-        }
-        return focusPane.key === key && focusPane.isChild === isChild;
+        return get(paneWorkspaceAtom).focusedPaneId === paneId;
       }),
-    [isChild, key],
+    [paneId],
   );
-  const focused = useAtomValue(isFocusedAtom);
-  const value: PaneContext = useMemo(
-    () => ({ key, focused, canClose, isChild }),
-    [canClose, focused, isChild, key],
+  const isFocused = useAtomValue(isFocusedAtom);
+  const value: PaneContextValue = useMemo(
+    () => ({ paneId, columnId, tileIndex, isFocused, canClose }),
+    [canClose, columnId, isFocused, paneId, tileIndex],
   );
   return <PaneContext value={value}>{children}</PaneContext>;
 };

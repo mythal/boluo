@@ -1,24 +1,21 @@
-import { atom, type WritableAtom } from 'jotai';
+import { atom } from 'jotai';
 import { selectAtom } from 'jotai/utils';
 import { recordError, recordWarn } from '../error';
-import { paneLayoutFromWorkspace, paneWorkspaceFromLayout } from './pane-layout';
-import { emptyPaneWorkspace } from './pane-workspace';
 import {
-  adaptPaneLayoutForPaneList,
-  createPaneWorkspaceCompatibility,
-  panesFromWorkspaceCompatibility,
-  updatePaneWorkspaceCompatibility,
-  updatePaneWorkspaceFromPanes,
-  type PaneWorkspaceCompatibility,
-} from './pane-workspace-compat';
+  paneLayoutFromWorkspace,
+  paneWorkspaceFromLayout,
+  placeTransientPanesInColumns,
+} from './pane-layout';
+import { applyPaneWorkspaceCommandsOrThrow, emptyPaneWorkspace } from './pane-workspace';
 import type { DecodedPaneLayout } from './pane-layout.types';
-import type { PaneWorkspace } from './pane-workspace.types';
+import type { PaneWorkspace, PaneWorkspaceCommand } from './pane-workspace.types';
 import { decodeViewHash, encodeViewHash, routeFromViewHash } from './view-hash';
-import { type Pane, type Route } from './view.types';
+import { type Route } from './view.types';
 
-interface ViewState extends PaneWorkspaceCompatibility {
+interface ViewState {
   hash: string;
   route: Route;
+  workspace: PaneWorkspace;
 }
 
 interface RestoredViewState {
@@ -32,21 +29,21 @@ const restoreViewState = (hash: string): RestoredViewState => {
   if (decoded.isErr) {
     recordWarn('Failed to restore pane layout from URL', { hash, error: decoded.err });
     return {
-      state: { hash, route, ...createPaneWorkspaceCompatibility(emptyPaneWorkspace()) },
+      state: { hash, route, workspace: emptyPaneWorkspace() },
       source: 'EMPTY',
     };
   }
-  const compatibleLayout = adaptPaneLayoutForPaneList(decoded.some.layout);
-  const workspace = paneWorkspaceFromLayout(compatibleLayout);
+  const tiledLayout = placeTransientPanesInColumns(decoded.some.layout);
+  const workspace = paneWorkspaceFromLayout(tiledLayout);
   if (workspace.isErr) {
     recordWarn('Failed to create pane workspace from URL', { hash, error: workspace.err });
     return {
-      state: { hash, route, ...createPaneWorkspaceCompatibility(emptyPaneWorkspace()) },
+      state: { hash, route, workspace: emptyPaneWorkspace() },
       source: 'EMPTY',
     };
   }
   return {
-    state: { hash, route, ...createPaneWorkspaceCompatibility(workspace.some) },
+    state: { hash, route, workspace: workspace.some },
     source: decoded.some.source,
   };
 };
@@ -118,105 +115,66 @@ export const routeAtom = atom<Route, [Route], void>(
   },
 );
 
-type PaneWorkspaceSet = PaneWorkspace | ((previous: PaneWorkspace) => PaneWorkspace);
-
-export interface PaneWorkspaceSetOptions {
+interface PaneWorkspaceCommandOptions {
   history?: 'push' | 'replace';
 }
 
-export const paneWorkspaceAtom = atom<
-  PaneWorkspace,
-  [PaneWorkspaceSet, PaneWorkspaceSetOptions?],
+export const paneWorkspaceAtom = atom((get) => get(baseViewStateAtom).workspace);
+
+type PaneWorkspaceCommandUpdate =
+  | readonly PaneWorkspaceCommand[]
+  | ((workspace: PaneWorkspace) => readonly PaneWorkspaceCommand[] | null);
+
+export const paneWorkspaceCommandsAtom = atom<
+  null,
+  [PaneWorkspaceCommandUpdate, PaneWorkspaceCommandOptions?],
   void
->(
-  (get) => get(baseViewStateAtom).workspace,
-  (get, set, update, options) => {
-    const previous = get(baseViewStateAtom);
-    const workspace = typeof update === 'function' ? update(previous.workspace) : update;
-    if (workspace === previous.workspace) return;
-    const next = { ...previous, ...updatePaneWorkspaceCompatibility(previous, workspace) };
-    set(baseViewStateAtom, persistViewState(next, options?.history ?? 'push'));
-  },
+>(null, (get, set, update, options) => {
+  const previous = get(baseViewStateAtom);
+  const commands = typeof update === 'function' ? update(previous.workspace) : update;
+  if (commands == null || commands.length === 0) return;
+  const workspace = applyPaneWorkspaceCommandsOrThrow(previous.workspace, commands);
+  if (workspace === previous.workspace) return;
+  set(
+    baseViewStateAtom,
+    persistViewState({ ...previous, workspace }, options?.history ?? 'push'),
+  );
+});
+
+export const paneInstancesAtom = selectAtom(paneWorkspaceAtom, (workspace) => workspace.panes);
+
+export const openChannelIdsAtom = atom<string[]>((get) =>
+  Object.values(get(paneInstancesAtom)).flatMap(({ target }) =>
+    target.type === 'CHANNEL' ? [target.channelId] : [],
+  ),
 );
 
-type PaneAtomSet = ((previous: Pane[]) => Pane[]) | Pane[];
-export type PaneAtom = WritableAtom<Pane[], [PaneAtomSet], void>;
+export const paneColumnsAtom = selectAtom(paneWorkspaceAtom, (workspace) => workspace.columns);
 
-const paneListSourceAtom = selectAtom(
-  baseViewStateAtom,
-  ({ workspace, columnKeys }): PaneWorkspaceCompatibility => ({ workspace, columnKeys }),
-  (previous, next) =>
-    previous.workspace.panes === next.workspace.panes &&
-    previous.workspace.columns === next.workspace.columns &&
-    previous.columnKeys === next.columnKeys,
-);
-
-export const panesAtom: PaneAtom = atom(
-  (get) => panesFromWorkspaceCompatibility(get(paneListSourceAtom)),
-  (get, set, update) => {
-    const previous = get(baseViewStateAtom);
-    const previousPanes = panesFromWorkspaceCompatibility(previous);
-    const panes = typeof update === 'function' ? update(previousPanes) : update;
-    if (panes === previousPanes) return;
-    const next = { ...previous, ...updatePaneWorkspaceFromPanes(previous, panes) };
-    set(baseViewStateAtom, persistViewState(next, 'push'));
-  },
-);
+export const focusedPaneColumnIdAtom = selectAtom(paneWorkspaceAtom, (workspace) => {
+  const focusedPaneId = workspace.focusedPaneId;
+  if (focusedPaneId == null) return null;
+  return (
+    workspace.columns.find((column) => column.tiles.some((tile) => tile.paneId === focusedPaneId))
+      ?.id ?? null
+  );
+});
 
 export const switchSpaceAtom = atom<null, [string], void>(null, (get, set, spaceId) => {
   const previous = get(baseViewStateAtom);
   const next: ViewState = {
     ...previous,
-    ...updatePaneWorkspaceCompatibility(previous, emptyPaneWorkspace()),
+    workspace: emptyPaneWorkspace(),
     route: { type: 'SPACE', spaceId },
   };
   set(baseViewStateAtom, persistViewState(next, 'push'));
 });
 
-export interface FocusPane {
-  key: number;
-  isChild: boolean;
-}
-
-export const focusPaneAtom = atom<FocusPane | null, [FocusPane], void>(
-  (get) => {
-    const state = get(baseViewStateAtom);
-    const focusedPaneId = state.workspace.focusedPaneId;
-    if (focusedPaneId == null) return null;
-    for (const column of state.workspace.columns) {
-      const tileIndex = column.tiles.findIndex((tile) => tile.paneId === focusedPaneId);
-      const key = state.columnKeys.get(column.id);
-      if (tileIndex !== -1 && key != null) return { key, isChild: tileIndex > 0 };
-    }
-    return null;
-  },
-  (get, set, focus) => {
-    const previous = get(baseViewStateAtom);
-    const column = previous.workspace.columns.find(
-      (item) => previous.columnKeys.get(item.id) === focus.key,
-    );
-    const paneId = column?.tiles[focus.isChild ? 1 : 0]?.paneId;
-    if (paneId == null || paneId === previous.workspace.focusedPaneId) return;
-    set(baseViewStateAtom, {
-      ...previous,
-      workspace: { ...previous.workspace, focusedPaneId: paneId },
-    });
-  },
+export const paneColumnCountAtom = selectAtom(
+  paneWorkspaceAtom,
+  (workspace) => workspace.columns.length,
 );
 
-export const panesColumnCountAtom = selectAtom(panesAtom, (panes) => panes.length);
+export const isSingleColumnLayoutAtom = selectAtom(paneColumnCountAtom, (count) => count === 1);
 
-export const isSingleColumnAtom = selectAtom(panesColumnCountAtom, (count) => count === 1);
-
-export const isNoPaneAtom = selectAtom(panesColumnCountAtom, (count) => count === 0);
-
-export const panesCountAtom = selectAtom(panesAtom, (panes) =>
-  panes.reduce((sum, pane) => sum + 1 + (pane.child ? 1 : 0), 0),
-);
-
-export const findNextPaneKey = (panes: Pane[]): number => {
-  const keys = new Set(panes.map((pane) => pane.key));
-  for (let key = 0; ; key++) {
-    if (!keys.has(key)) return key;
-  }
-};
+export const isPaneWorkspaceEmptyAtom = selectAtom(paneColumnCountAtom, (count) => count === 0);

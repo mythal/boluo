@@ -392,6 +392,9 @@
   "DBP+Od": {
     "message": "Echo"
   },
+  "DqAfWc": {
+    "message": "Drag to Move Pane"
+  },
   "EQjIkI": {
     "message": "Could not load access options. Retry the request or save without changing permissions."
   },
@@ -535,6 +538,9 @@
   },
   "Jq3FDz": {
     "message": "Content"
+  },
+  "JqH/6Q": {
+    "message": "Move Column"
   },
   "JqiqNj": {
     "message": "Something went wrong"
@@ -994,9 +1000,6 @@
   },
   "Zs4hlI": {
     "message": "Edit portraits"
-  },
-  "ZsZAvL": {
-    "message": "Drag to Move Child Pane"
   },
   "ZvI2/H": {
     "message": "Release to Load"

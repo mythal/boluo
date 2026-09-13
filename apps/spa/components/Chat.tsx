@@ -5,7 +5,7 @@ import { Suspense } from 'react';
 import { BreakpointProvider } from '../breakpoint';
 import { useBackendUrlSetupEffect } from '../hooks/useBackendUrlSetupEffect';
 import { isSidebarExpandedAtom } from '../state/ui.atoms';
-import { isNoPaneAtom, routeAtom } from '../state/view.atoms';
+import { isPaneWorkspaceEmptyAtom, routeAtom } from '../state/view.atoms';
 import { ChatNotFound } from './ChatNotFound';
 import { ChatRoot } from './ChatRoot';
 import { ChatSpace } from './ChatSpace';
@@ -93,7 +93,7 @@ const Chat: FC = () => {
                   {!isClient ? (
                     <PaneEmpty />
                   ) : (
-                    <Suspense fallback={<PaneLoading initSizeLevel={1} />}>
+                    <Suspense fallback={<PaneLoading standaloneSizeLevel={1} />}>
                       {route.type === 'SPACE' && (
                         <ChatSpace key={route.spaceId} spaceId={route.spaceId} />
                       )}
@@ -116,7 +116,7 @@ const Chat: FC = () => {
 
 export const ChatContentBox: FC<{ children: ReactNode }> = ({ children }) => {
   const [isSidebarExpanded, setSidebarExpanded] = useAtom(isSidebarExpandedAtom);
-  const noPane = useAtomValue(isNoPaneAtom);
+  const isWorkspaceEmpty = useAtomValue(isPaneWorkspaceEmptyAtom);
   const [shouldAutoFold, setShouldAutoFold] = useState(() => {
     if (typeof window === 'undefined') return false;
     return window.innerWidth < screens.sm;
@@ -137,7 +137,7 @@ export const ChatContentBox: FC<{ children: ReactNode }> = ({ children }) => {
       setSidebarExpanded(false);
     }
   };
-  const showMask = isSidebarExpanded && shouldAutoFold && !noPane;
+  const showMask = isSidebarExpanded && shouldAutoFold && !isWorkspaceEmpty;
   return (
     <div
       onTouchStart={autoFoldSidebar}

@@ -5,7 +5,7 @@ import { chatAtom, notifyTimestampAtom } from '../state/chat.atoms';
 import { notificationEnableAtom } from '../state/notification.atoms';
 import { useIntl } from 'react-intl';
 import { messageToParsed, toSimpleText } from '@boluo/interpreter';
-import { panesAtom } from '../state/view.atoms';
+import { openChannelIdsAtom } from '../state/view.atoms';
 import { useQueryChannelList } from '@boluo/hooks/useQueryChannelList';
 import { backwards } from 'list';
 
@@ -54,13 +54,7 @@ export const useNotify = (spaceId: string) => {
           if (++count >= 100) break;
         }
       }
-      const panes = store.get(panesAtom);
-      const openedChannels: string[] = [];
-      for (const pane of panes) {
-        if (pane.type === 'CHANNEL') {
-          openedChannels.push(pane.channelId);
-        }
-      }
+      const openedChannels = store.get(openChannelIdsAtom);
 
       for (const message of newMessages) {
         if (openedChannels.includes(message.channelId) && document.visibilityState === 'visible') {

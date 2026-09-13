@@ -13,7 +13,7 @@ import { SelfPreviewContent } from './SelfPreviewContent';
 import { SelfPreviewNameCell } from './SelfPreviewNameCell';
 import { SelfPreviewToolbar } from './SelfPreviewToolbar';
 import { useMessageColor } from '../../hooks/useMessageColor';
-import { usePaneIsFocus } from '../../hooks/usePaneIsFocus';
+import { useIsPaneFocused } from '../../hooks/useIsPaneFocused';
 import { NameEditable } from './NameEditable';
 import { DisableDelay } from '@boluo/ui/Delay';
 import { useSelfPreviewAutoHide } from '../../hooks/useSelfPreviewAutoHide';
@@ -154,7 +154,7 @@ interface Props {
 }
 
 export const SelfPreview: FC<Props> = ({ preview, isLast, displayIndex }) => {
-  const isFocused = usePaneIsFocus();
+  const isFocused = useIsPaneFocused();
   const member = useMember()!;
   const isMaster = member.channel.isMaster;
   const { composeAtom, inGameAtom, isActionAtom, parsedAtom, selfPreviewHoverAtom } =

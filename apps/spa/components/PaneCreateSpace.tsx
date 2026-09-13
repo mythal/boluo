@@ -2,7 +2,7 @@ import { type Space } from '@boluo/api';
 import Plus from '@boluo/icons/Plus';
 import { type FC } from 'react';
 import { FormattedMessage } from 'react-intl';
-import { usePaneClose } from '../hooks/usePaneClose';
+import { usePaneActions } from '../hooks/usePaneActions';
 import { useSwitchSpace } from '../hooks/useSwitchSpace';
 import { CreateSpaceForm } from './CreateSpaceForm';
 import { PaneBox } from './PaneBox';
@@ -13,7 +13,7 @@ export const ChatCreateSpace: FC = () => {
   const onSuccess = (space: Space) => {
     switchSpace(space.id);
   };
-  const close = usePaneClose();
+  const { closePane: close } = usePaneActions();
   return (
     <PaneBox
       header={

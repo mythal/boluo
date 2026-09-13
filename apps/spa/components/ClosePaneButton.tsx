@@ -1,12 +1,12 @@
 import Close from '@boluo/icons/Close';
 import type { FC } from 'react';
 import { useIntl } from 'react-intl';
-import { usePaneClose } from '../hooks/usePaneClose';
+import { usePaneActions } from '../hooks/usePaneActions';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
 
 export const ClosePaneButton: FC = () => {
   const intl = useIntl();
-  const close = usePaneClose();
+  const { closePane: close } = usePaneActions();
   return (
     <PaneHeaderButton
       onClick={(e) => {

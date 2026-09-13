@@ -1,8 +1,6 @@
-import { useStore } from 'jotai';
 import { type RefObject, useCallback, use } from 'react';
-import { focusPaneAtom } from '../state/view.atoms';
 import { PaneContext } from '../state/view.context';
-import { useIsChildPane } from './useIsChildPane';
+import { usePaneActions } from './usePaneActions';
 
 const isPaneVisible = (paneBox: HTMLElement, container: Element | null) => {
   const { left, right, top, bottom } = paneBox.getBoundingClientRect();
@@ -28,17 +26,12 @@ export const scrollPaneIntoView = (paneBox: HTMLElement | null) => {
 };
 
 export const usePaneFocus = (ref: RefObject<HTMLDivElement | null>) => {
-  const store = useStore();
-  const { key } = use(PaneContext);
-  const isChild = useIsChildPane();
+  const { paneId } = use(PaneContext);
+  const { focusPane } = usePaneActions();
   return useCallback(() => {
-    if (key == null) {
-      return;
-    }
-    const focus = store.get(focusPaneAtom);
-    if (focus?.key !== key || focus?.isChild !== isChild) {
-      store.set(focusPaneAtom, { key, isChild });
+    if (paneId != null) {
+      focusPane(paneId);
     }
     scrollPaneIntoView(ref.current);
-  }, [isChild, key, ref, store]);
+  }, [focusPane, paneId, ref]);
 };

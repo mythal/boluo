@@ -3,11 +3,9 @@ import { normalizeStatusFocus, STATUS_REFRESH_INTERVAL_MS } from '@boluo/api/sta
 import { useAtomValue, useStore } from 'jotai';
 import { useEffect } from 'react';
 import { connectionStateAtom } from '../state/chat.atoms';
-import { panesAtom } from '../state/view.atoms';
-import { type ChannelPane } from '../state/view.types';
+import { openChannelIdsAtom } from '../state/view.atoms';
 
-const getFocusedChannels = (panes: ChannelPane[]): string[] =>
-  normalizeStatusFocus(panes.map((pane) => pane.channelId));
+const getFocusedChannels = (channelIds: string[]): string[] => normalizeStatusFocus(channelIds);
 
 function sendStatus(connection: WebSocket, status: StatusKind, focus: string[]) {
   if (connection.readyState !== WebSocket.OPEN) {
@@ -32,23 +30,21 @@ export function useSendStatus() {
     }
     const connection = connectionState.connection;
     const sendCurrentStatus = () => {
-      const panes = store.get(panesAtom);
-      const channelPanes: ChannelPane[] = panes.filter((pane) => pane.type === 'CHANNEL');
       sendStatus(
         connection,
         document.visibilityState === 'visible' ? 'ONLINE' : 'AWAY',
-        getFocusedChannels(channelPanes),
+        getFocusedChannels(store.get(openChannelIdsAtom)),
       );
     };
     sendCurrentStatus();
-    const unsubscribePanes = store.sub(panesAtom, sendCurrentStatus);
+    const unsubscribeChannels = store.sub(openChannelIdsAtom, sendCurrentStatus);
     const pulse = window.setInterval(() => {
       if (document.visibilityState === 'visible') sendCurrentStatus();
     }, STATUS_REFRESH_INTERVAL_MS);
     document.addEventListener('visibilitychange', sendCurrentStatus);
     return () => {
       window.clearInterval(pulse);
-      unsubscribePanes();
+      unsubscribeChannels();
       document.removeEventListener('visibilitychange', sendCurrentStatus);
     };
   }, [connectionState, store]);

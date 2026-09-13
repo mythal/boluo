@@ -8,14 +8,15 @@ import { atomWithStorage } from 'jotai/utils';
 import { type FC, useCallback, useMemo } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { toggle } from '@boluo/utils/function';
-import { usePaneToggle } from '../../hooks/usePaneToggle';
-import { panesAtom } from '../../state/view.atoms';
+import { usePaneActions } from '../../hooks/usePaneActions';
+import { paneInstancesAtom } from '../../state/view.atoms';
 import { Avatar } from '@boluo/ui/users/Avatar';
 import { SidebarGroupHeader } from './SidebarGroupHeader';
 import { SidebarItem } from './SidebarItem';
 import { type User } from '@boluo/api';
-import { usePaneLimit } from '../../hooks/useMaxPane';
+import { useColumnLimit } from '../../hooks/useColumnLimit';
 import { useQueryAppSettings } from '@boluo/hooks/useQueryAppSettings';
+import { hasPaneWithTarget } from '../../state/pane-workspace';
 
 interface Props {
   currentUser: User | null | undefined;
@@ -24,29 +25,20 @@ interface Props {
 export const isUserOperationsFoldedAtom = atomWithStorage('isUserOperationsFolded:v0', false);
 
 export const isSettingsOpenAtom = atom((get) => {
-  const panes = get(panesAtom);
-  return (
-    panes.findIndex((pane) => pane.type === 'SETTINGS' || pane.child?.pane.type === 'SETTINGS') !==
-    -1
-  );
+  return hasPaneWithTarget(get(paneInstancesAtom), { type: 'SETTINGS' });
 });
 
 export const isHelpOpenAtom = atom((get) => {
-  const panes = get(panesAtom);
-  return panes.findIndex((pane) => pane.type === 'HELP' || pane.child?.pane.type === 'HELP') !== -1;
+  return hasPaneWithTarget(get(paneInstancesAtom), { type: 'HELP' });
 });
 
 export const isLoginOpenAtom = atom((get) => {
-  const panes = get(panesAtom);
-  return (
-    panes.findIndex((pane) => pane.type === 'LOGIN' || pane.child?.pane.type === 'LOGIN') !== -1
-  );
+  return hasPaneWithTarget(get(paneInstancesAtom), { type: 'LOGIN' });
 });
 
 export const isProfileOpenAtom = atom<(id: string) => boolean>((get) => {
-  const panes = get(panesAtom);
-  return (id: string) =>
-    panes.findIndex((pane) => pane.type === 'PROFILE' && pane.userId === id) !== -1;
+  const panes = get(paneInstancesAtom);
+  return (id: string) => hasPaneWithTarget(panes, { type: 'PROFILE', userId: id });
 });
 export const SidebarUserOperations: FC<Props> = ({ currentUser }) => {
   const { data: appSettings } = useQueryAppSettings();
@@ -56,9 +48,9 @@ export const SidebarUserOperations: FC<Props> = ({ currentUser }) => {
   const isProfileOpen = useAtomValue(isProfileOpenAtom);
   const [folded, setFolded] = useAtom(isUserOperationsFoldedAtom);
   const toggleFolded = useCallback(() => setFolded(toggle), [setFolded]);
-  const togglePane = usePaneToggle();
-  const maxPane = usePaneLimit();
-  const canToggle = maxPane > 1;
+  const { togglePane } = usePaneActions();
+  const columnLimit = useColumnLimit();
+  const canToggle = columnLimit > 1;
   const handleToggleLogin = useCallback(() => {
     if (currentUser != null) {
       return;

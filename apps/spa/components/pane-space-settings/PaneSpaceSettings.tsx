@@ -15,7 +15,7 @@ import { Loading } from '@boluo/ui/Loading';
 import { Spinner } from '@boluo/ui/Spinner';
 import { TextArea, TextInput } from '@boluo/ui/TextInput';
 import { type ChildrenProps } from '@boluo/types';
-import { usePaneClose } from '../../hooks/usePaneClose';
+import { usePaneActions } from '../../hooks/usePaneActions';
 import { useQuerySpace } from '@boluo/hooks/useQuerySpace';
 import { DangerZone } from '@boluo/ui/DangerZone';
 import { DiceSelect } from '@boluo/ui/DiceSelect';
@@ -208,7 +208,7 @@ const PaneSpaceSettingsForm: FC<{ space: Space }> = ({ space }) => {
     },
     [],
   );
-  const cancel = usePaneClose();
+  const { closePane: cancel } = usePaneActions();
 
   const {
     trigger: editSpace,

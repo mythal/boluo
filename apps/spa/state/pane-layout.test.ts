@@ -5,6 +5,7 @@ import {
   emptyPaneLayout,
   paneLayoutFromPanesJson,
   paneLayoutFromWorkspace,
+  placeTransientPanesInColumns,
   paneWorkspaceFromLayout,
   validatePaneLayout,
 } from './pane-layout';
@@ -57,6 +58,35 @@ const layout: PaneLayout = {
     },
   ],
 };
+
+test('transient panes become columns without changing existing columns', () => {
+  const source: PaneLayout = {
+    columns: [
+      {
+        width: 2,
+        collapsed: true,
+        tiles: [
+          { target: { type: 'SETTINGS' }, weight: 1, collapsed: false },
+          { target: { type: 'HELP' }, weight: 2, collapsed: true },
+          { target: { type: 'WELCOME' }, weight: 3, collapsed: false },
+        ],
+      },
+    ],
+    transient: [{ target: { type: 'LOGIN' }, anchorIndex: 0 }],
+  };
+
+  assert.deepEqual(placeTransientPanesInColumns(source), {
+    columns: [
+      source.columns[0]!,
+      {
+        width: 1,
+        collapsed: false,
+        tiles: [{ target: { type: 'LOGIN' }, weight: 1, collapsed: false }],
+      },
+    ],
+    transient: [],
+  });
+});
 
 test('all pane target types have stable compact encodings', () => {
   const cases: Array<[PaneTarget, string]> = [

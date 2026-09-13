@@ -14,7 +14,7 @@ import {
 } from '@boluo/interpreter';
 import type { ComposeActionUnion } from '../state/compose.actions';
 import { checkCompose, type ComposeError, type ComposeState } from '../state/compose.reducer';
-import { usePaneKey } from './usePaneKey';
+import { usePaneId } from './usePaneId';
 import { composeAtomFamily } from '../state/compose.atoms';
 import { resolveSpeakerMode } from '../characters/resolveSpeaker';
 
@@ -82,15 +82,15 @@ export const useMakeChannelAtoms = (
   defaultInGame: boolean,
   defaultDiceFace: number,
 ): ChannelAtoms => {
-  const paneKey = usePaneKey();
-  if (paneKey == null) {
+  const paneId = usePaneId();
+  if (paneId == null) {
     throw new Error('Access channel atoms outside pane');
   }
   const defaultDiceFaceRef = useRef(defaultDiceFace);
   useLayoutEffect(() => {
     defaultDiceFaceRef.current = defaultDiceFace;
   }, [defaultDiceFace]);
-  const composeAtom = composeAtomFamily({ channelId, paneKey });
+  const composeAtom = composeAtomFamily({ channelId, paneId });
   const countersStateAtom = useComposeCountersAtom(composeAtom, defaultInGame);
   const checkComposeAtom: Atom<ComposeError | null> = useMemo(
     () => selectAtom(composeAtom, checkCompose(characterName, defaultInGame)),

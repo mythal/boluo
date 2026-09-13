@@ -4,7 +4,7 @@ import { type FC, useState, type Ref } from 'react';
 import { useIntl } from 'react-intl';
 import { useSettings } from '../../hooks/useSettings';
 import { useMutateSettings } from '@boluo/hooks/useMutateSettings';
-import { usePaneIsFocus } from '../../hooks/usePaneIsFocus';
+import { useIsPaneFocused } from '../../hooks/useIsPaneFocused';
 import { ChatContentContainerSettingsFont } from './ChatContentContainerSettingsFont';
 import { ChatContentContainerSettingsLayout } from './ChatContentContainerSettingsLayout';
 import { ChatContentContainerSettingsSize } from './ChatContentContainerSettingsSize';
@@ -16,7 +16,7 @@ interface Props {
 }
 
 export const ChatContentContainer: FC<Props> = ({ children, ref }) => {
-  const focused = usePaneIsFocus();
+  const isFocused = useIsPaneFocused();
   const settings = useSettings();
   const { trigger: updateSettings } = useMutateSettings();
   const [showLayoutSettings, setShowLayoutSettings] = useState(false);
@@ -26,7 +26,7 @@ export const ChatContentContainer: FC<Props> = ({ children, ref }) => {
 
   return (
     <div className={`ChatContentContainer @container relative ${classNames}`} ref={ref}>
-      {focused && (
+      {isFocused && (
         <div className="absolute top-0 right-0.5 z-20 flex items-center gap-1">
           {showLayoutSettings && (
             <>

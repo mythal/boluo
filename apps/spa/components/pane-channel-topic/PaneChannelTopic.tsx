@@ -13,7 +13,7 @@ import { PaneFooterBox } from '../PaneFooterBox';
 import { TopicField } from '../pane-channel-settings/TopicField';
 import { ErrorDisplay } from '../ErrorDisplay';
 import { useQueryChannel } from '@boluo/hooks/useQueryChannel';
-import { usePaneClose } from '../../hooks/usePaneClose';
+import { usePaneActions } from '../../hooks/usePaneActions';
 import { Failed } from '@boluo/ui/Failed';
 import { neverMind } from '@boluo/utils/function';
 
@@ -29,7 +29,7 @@ const PaneChannelTopicForm: FC<{ channel: Channel }> = ({ channel }) => {
   const form = useForm<ChannelTopicForm>({
     defaultValues: channelToInitialValues(channel),
   });
-  const closePane = usePaneClose();
+  const { closePane } = usePaneActions();
   const key = ['/channels/query', channel.id] as const;
 
   const editTopic: MutationFetcher<Channel, typeof key, ChannelTopicForm> = async (

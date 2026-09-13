@@ -1,43 +1,27 @@
 import ScrollText from '@boluo/icons/ScrollText';
-import { type FC, type MouseEventHandler, useCallback, useMemo } from 'react';
+import { type FC, type MouseEventHandler, useCallback } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
-import { usePaneKey } from '../../hooks/usePaneKey';
-import { atom, useAtomValue } from 'jotai';
-import { panesAtom } from '../../state/view.atoms';
-import { usePaneToggle } from '../../hooks/usePaneToggle';
+import { usePaneActions } from '../../hooks/usePaneActions';
 import Icon from '@boluo/ui/Icon';
+import { usePaneBelowHasTarget } from '../../hooks/usePaneBelowHasTarget';
 
 interface Props {
   channelId: string;
 }
 
 export const ChannelExportButton: FC<Props> = ({ channelId }) => {
-  const toggleChild = usePaneToggle({ child: '1/3' });
-  const paneKey = usePaneKey();
-  const opened = useAtomValue(
-    useMemo(
-      () =>
-        atom((read) => {
-          const panes = read(panesAtom);
-          const pane = panes.find(
-            (pane) =>
-              (pane.key === paneKey &&
-                pane.child?.pane.type === 'CHANNEL_EXPORT' &&
-                pane.child.pane.channelId === channelId) ||
-              (pane.type === 'CHANNEL_EXPORT' && pane.channelId === channelId),
-          );
-          return Boolean(pane);
-        }),
-      [channelId, paneKey],
-    ),
-  );
+  const { togglePane } = usePaneActions();
+  const opened = usePaneBelowHasTarget({ type: 'CHANNEL_EXPORT', channelId });
   const handleClick: MouseEventHandler<HTMLButtonElement> = useCallback(
     (e) => {
       e.stopPropagation();
-      toggleChild({ type: 'CHANNEL_EXPORT', channelId });
+      togglePane(
+        { type: 'CHANNEL_EXPORT', channelId },
+        { type: 'SHOW_BELOW', ratio: '1/3' },
+      );
     },
-    [toggleChild, channelId],
+    [togglePane, channelId],
   );
   return (
     <PaneHeaderButton onClick={handleClick} active={opened}>

@@ -7,7 +7,7 @@ import useSWRMutation from 'swr/mutation';
 import { type MutationFetcher } from 'swr/mutation';
 import { Button } from '@boluo/ui/Button';
 import { Loading } from '@boluo/ui/Loading';
-import { usePaneClose } from '../../hooks/usePaneClose';
+import { usePaneActions } from '../../hooks/usePaneActions';
 import { useQueryChannel } from '@boluo/hooks/useQueryChannel';
 import { DangerZone } from '@boluo/ui/DangerZone';
 import { ErrorDisplay } from '../ErrorDisplay';
@@ -41,7 +41,7 @@ const PaneChannelSettingsForm: FC<{ channel: Channel }> = ({ channel }) => {
     defaultValues: channelToInitialValues(channel),
   });
 
-  const closePane = usePaneClose();
+  const { closePane } = usePaneActions();
 
   const key = ['/channels/query', channel.id] as const;
   const editChannel: MutationFetcher<Channel, typeof key, ChannelSettingsForm> = async (

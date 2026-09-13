@@ -1,8 +1,7 @@
 import LogIn from '@boluo/icons/LogIn';
 import { type FC, type MouseEventHandler, useCallback } from 'react';
 import { FormattedMessage } from 'react-intl';
-import { usePaneClose } from '../hooks/usePaneClose';
-import { usePaneReplace } from '../hooks/usePaneReplace';
+import { usePaneActions } from '../hooks/usePaneActions';
 import { LoginForm } from './account/LoginForm';
 import { PaneBox } from './PaneBox';
 import { PaneHeaderBox } from './PaneHeaderBox';
@@ -14,21 +13,20 @@ const signUpPaneHref = paneHref({ type: 'SIGN_UP' });
 const resetPasswordPaneHref = paneHref({ type: 'RESET_PASSWORD' });
 
 export const PaneLogin: FC = () => {
-  const close = usePaneClose();
-  const replacePane = usePaneReplace();
+  const { closePane: close, openPane } = usePaneActions();
   const handleForgotPassword: MouseEventHandler<HTMLAnchorElement> = useCallback(
     (event) => {
       event.preventDefault();
-      replacePane({ type: 'RESET_PASSWORD' }, (pane) => pane.type === 'LOGIN');
+      openPane({ type: 'RESET_PASSWORD' });
     },
-    [replacePane],
+    [openPane],
   );
   const handleOpenSignUp: MouseEventHandler<HTMLAnchorElement> = useCallback(
     (event) => {
       event.preventDefault();
-      replacePane({ type: 'SIGN_UP' }, (pane) => pane.type === 'LOGIN');
+      openPane({ type: 'SIGN_UP' });
     },
-    [replacePane],
+    [openPane],
   );
   return (
     <PaneBox

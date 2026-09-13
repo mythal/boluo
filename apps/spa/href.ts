@@ -1,9 +1,9 @@
 import { DEFAULT_PANE_COLUMN_WIDTH, DEFAULT_PANE_TILE_WEIGHT } from './state/pane-workspace';
 import type { PaneLayout } from './state/pane-layout.types';
 import { encodeViewHash } from './state/view-hash';
-import { type PaneData } from './state/view.types';
+import type { PaneTarget } from './state/pane-workspace.types';
 
-const layoutForPanes = (panes: PaneData | PaneData[]): PaneLayout => ({
+const layoutForPanes = (panes: PaneTarget | PaneTarget[]): PaneLayout => ({
   columns: (Array.isArray(panes) ? panes : [panes]).map((target) => ({
     width: DEFAULT_PANE_COLUMN_WIDTH,
     collapsed: false,
@@ -12,8 +12,8 @@ const layoutForPanes = (panes: PaneData | PaneData[]): PaneLayout => ({
   transient: [],
 });
 
-export const paneHref = (panes: PaneData | PaneData[]): string =>
+export const paneHref = (panes: PaneTarget | PaneTarget[]): string =>
   `#${encodeViewHash({ type: 'ROOT' }, layoutForPanes(panes)).unwrap()}`;
 
-export const paneHrefWithRoute = (spaceId: string, panes: PaneData | PaneData[]): string =>
+export const paneHrefWithRoute = (spaceId: string, panes: PaneTarget | PaneTarget[]): string =>
   `#${encodeViewHash({ type: 'SPACE', spaceId }, layoutForPanes(panes)).unwrap()}`;

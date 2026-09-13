@@ -1,13 +1,13 @@
 import { type Channel } from '@boluo/api';
 import { type PrimitiveAtom, useAtom } from 'jotai';
-import { type FC, useCallback } from 'react';
+import { type FC, use, useCallback } from 'react';
 import { type ChannelHeaderState } from './ChannelHeader';
 import { ChannelHeaderMoreButton } from './ChannelHeaderMenuButton';
 import { ChannelHeaderSplitPaneButton } from './ChannelHeaderSplitPaneButton';
 import { ChannelMembersButton } from './ChannelMembersButton';
-import { usePaneLimit } from '../../hooks/useMaxPane';
-import { useIsChildPane } from '../../hooks/useIsChildPane';
+import { useColumnLimit } from '../../hooks/useColumnLimit';
 import { ChannelSearchButton } from './ChannelSearchButton';
+import { PaneContext } from '../../state/view.context';
 
 interface Props {
   stateAtom: PrimitiveAtom<ChannelHeaderState>;
@@ -16,15 +16,15 @@ interface Props {
 
 export const ChannelHeaderOperations: FC<Props> = ({ stateAtom, channel }) => {
   const [state, setState] = useAtom(stateAtom);
-  const isChildPane = useIsChildPane();
+  const { tileIndex } = use(PaneContext);
   const toggleMore = useCallback(
     () => setState((prev) => (prev === 'MORE' ? 'DEFAULT' : 'MORE')),
     [setState],
   );
-  const paneLimit = usePaneLimit();
+  const columnLimit = useColumnLimit();
   return (
     <>
-      {paneLimit > 1 && !isChildPane && <ChannelHeaderSplitPaneButton />}
+      {columnLimit > 1 && tileIndex === 0 && <ChannelHeaderSplitPaneButton />}
       <ChannelSearchButton />
       <ChannelMembersButton spaceId={channel.spaceId} channelId={channel.id} />
       <ChannelHeaderMoreButton on={state === 'MORE'} toggle={toggleMore} />

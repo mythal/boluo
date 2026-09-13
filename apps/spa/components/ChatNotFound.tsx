@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { PaneList } from './PaneList';
+import { PaneWorkspaceView } from './PaneWorkspaceView';
 
 export const ChatNotFound = () => {
   const defaultPane = useMemo(() => {
@@ -7,5 +7,5 @@ export const ChatNotFound = () => {
       <div className="ChatNotFound flex h-full w-full items-center justify-center">Not found</div>
     );
   }, []);
-  return <PaneList defaultPane={defaultPane} />;
+  return <PaneWorkspaceView defaultPane={defaultPane} />;
 };

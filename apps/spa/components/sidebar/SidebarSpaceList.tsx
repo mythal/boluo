@@ -4,10 +4,10 @@ import Plus from '@boluo/icons/Plus';
 import { useAtomValue } from 'jotai';
 import { type FC, useMemo } from 'react';
 import { FormattedMessage } from 'react-intl';
-import { usePaneToggle } from '../../hooks/usePaneToggle';
+import { usePaneActions } from '../../hooks/usePaneActions';
 import { useSwitchSpace } from '../../hooks/useSwitchSpace';
-import { panesAtom } from '../../state/view.atoms';
-import { findPane } from '../../state/view.utils';
+import { paneInstancesAtom } from '../../state/view.atoms';
+import { hasPaneWithTarget } from '../../state/pane-workspace';
 import { SidebarItem } from './SidebarItem';
 import { SidebarSkeletonItem } from './SidebarSkeletonItem';
 import { SidebarSpacesHeaderNewSpace } from './SidebarSpacesHeaderNewSpace';
@@ -54,11 +54,11 @@ const SidebarSpaceItem: FC<{ space: Space; currentSpaceId: string | null }> = ({
 
 export const SidebarSpaceList: FC<Props> = ({ currentUser, currentSpaceId }) => {
   const { data: spacesWithMemberData, isLoading } = useQueryMySpaces();
-  const panes = useAtomValue(panesAtom);
+  const panes = useAtomValue(paneInstancesAtom);
 
-  const togglePane = usePaneToggle();
+  const { togglePane } = usePaneActions();
   const isCreateSpacePaneOpened = useMemo(
-    () => findPane(panes, (pane) => pane.type === 'CREATE_SPACE') !== null,
+    () => hasPaneWithTarget(panes, { type: 'CREATE_SPACE' }),
     [panes],
   );
   const handleToggleCreateSpacePane = () => togglePane({ type: 'CREATE_SPACE' });

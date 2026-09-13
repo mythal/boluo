@@ -1,6 +1,6 @@
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { type FC, lazy, type ReactNode, useEffect, useMemo } from 'react';
-import { PaneList } from './PaneList';
+import { PaneWorkspaceView } from './PaneWorkspaceView';
 import { PaneWelcome } from './PaneWelcome';
 import { clearToken } from '@boluo/api-browser';
 import { setTelemetryUser } from '../frontend-telemetry-user';
@@ -26,5 +26,5 @@ export const ChatRoot: FC = () => {
       return <PaneWelcome />;
     }
   }, [currentUser, isLoading]);
-  return <PaneList defaultPane={defaultPane} />;
+  return <PaneWorkspaceView defaultPane={defaultPane} />;
 };

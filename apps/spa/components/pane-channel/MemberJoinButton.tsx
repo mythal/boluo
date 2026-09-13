@@ -16,7 +16,7 @@ import { useMySpaceMember } from '@boluo/hooks/useQueryMySpaceMember';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
 import { FailedBanner } from '@boluo/ui/chat/FailedBanner';
 import { neverMind } from '@boluo/utils/function';
-import { usePaneAdd } from '../../hooks/usePaneAdd';
+import { usePaneActions } from '../../hooks/usePaneActions';
 import { useQueryChannelMembers } from '@boluo/hooks/useQueryChannelMembers';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 import { useBannerNode } from '../../hooks/useBannerNode';
@@ -64,7 +64,7 @@ export const MemberJoinButton: FC<Props> = ({ channel }) => {
   const { trigger, isMutating } = useSWRMutation(['/channels/members', channel.id], join);
   const { data: spaceMember } = useMySpaceMember(channel.spaceId);
   const { data: channelMembers } = useQueryChannelMembers(channel.id, channel.spaceId);
-  const paneAdd = usePaneAdd();
+  const { openPane } = usePaneActions();
   const [showError, setShowError] = useState(false);
   const banner = useBannerNode();
 
@@ -97,7 +97,10 @@ export const MemberJoinButton: FC<Props> = ({ channel }) => {
                 space: (
                   <ButtonInline
                     onClick={() => {
-                      paneAdd({ type: 'SPACE', spaceId: channel.spaceId });
+                      openPane(
+                        { type: 'SPACE', spaceId: channel.spaceId },
+                        { type: 'NEW_COLUMN' },
+                      );
                     }}
                   >
                     <FormattedMessage defaultMessage="Space" />

@@ -23,7 +23,7 @@ export const PaneHeaderBox: FC<Props> = ({
   extra,
   withoutDefaultOperators = false,
 }) => {
-  const { focused: isFocused, canClose } = use(PaneContext);
+  const { isFocused, canClose } = use(PaneContext);
   const paneBanner = usePaneBanner();
   const setBanner = useSetBanner();
   const dismissBanner = useCallback(() => setBanner(null), [setBanner]);

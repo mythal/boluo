@@ -7,7 +7,7 @@ import { selectAtom } from 'jotai/utils';
 import { useEffect, useEffectEvent, useMemo } from 'react';
 import { type ComposeParseResult } from '../../hooks/useChannelAtoms';
 import { type ComposeAtom } from '../../hooks/useComposeAtom';
-import { usePaneIsFocus } from '../../hooks/usePaneIsFocus';
+import { useIsPaneFocused } from '../../hooks/useIsPaneFocused';
 import { chatAtom, connectionStateAtom, isChatInitializedAtom } from '../../state/chat.atoms';
 import { isChannelHistoryFull } from '../../state/channel.reducer';
 import {
@@ -31,7 +31,7 @@ export const useSendPreview = (
   defaultInGame: boolean,
 ) => {
   const store = useStore();
-  const isFocused = usePaneIsFocus();
+  const isFocused = useIsPaneFocused();
   const connectionState = useAtomValue(connectionStateAtom);
   const initialized = useAtomValue(isChatInitializedAtom);
   const { resolve } = usePortrayableCharacters(spaceId);

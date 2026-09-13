@@ -105,7 +105,7 @@ const ChatPaneChannelView: FC<{
   return (
     <ChannelContext value={channel}>
       <ChannelAtomsContext value={atoms}>
-        <PaneBox header={header} initSizeLevel={1}>
+        <PaneBox header={header} standaloneSizeLevel={1}>
           {errorNode}
           <div
             className={clsx(
@@ -189,7 +189,7 @@ export const ChatPaneChannel = memo(({ channelId, spaceId }: Props) => {
       : null;
   }
   if (isChannelLoading || isMembersLoading || isCurrentUserLoading) {
-    return <PaneLoading initSizeLevel={1}>{errorNode}</PaneLoading>;
+    return <PaneLoading standaloneSizeLevel={1}>{errorNode}</PaneLoading>;
   }
   if (channel == null) {
     return (

@@ -1,6 +1,6 @@
 import { useBreakpoint } from '../breakpoint';
 
-export const usePaneLimit = () => {
+export const useColumnLimit = () => {
   const breakpoint = useBreakpoint();
   if (breakpoint === 'xs' || breakpoint === 'sm') {
     return 1;

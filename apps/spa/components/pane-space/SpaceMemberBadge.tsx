@@ -4,7 +4,7 @@ import { type FC } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { Badge } from '@boluo/ui/Badge';
 import Icon from '@boluo/ui/Icon';
-import { usePaneToggle } from '../../hooks/usePaneToggle';
+import { usePaneActions } from '../../hooks/usePaneActions';
 
 interface Props {
   spaceId: string;
@@ -13,9 +13,12 @@ interface Props {
 
 export const SpaceMemberBadge: FC<Props> = ({ members, spaceId }) => {
   const count = members == null ? '...' : members.length;
-  const toggleChild = usePaneToggle({ child: '2/3' });
+  const { togglePane } = usePaneActions();
   const handleClick = () => {
-    toggleChild({ type: 'SPACE_MEMBERS', spaceId });
+    togglePane(
+      { type: 'SPACE_MEMBERS', spaceId },
+      { type: 'SHOW_BELOW', ratio: '2/3' },
+    );
   };
   return (
     <Badge icon={<Icon icon={Users} />} onClick={handleClick}>

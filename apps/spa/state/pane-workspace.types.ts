@@ -1,8 +1,26 @@
-import type { PaneData } from './view.types';
-
 export type PaneId = string;
 export type PaneColumnId = string;
-export type PaneTarget = PaneData;
+export type PaneTarget =
+  | { type: 'SPACE'; spaceId: string }
+  | { type: 'CHANNEL'; channelId: string }
+  | { type: 'CHARACTER'; spaceId: string; characterId: string }
+  | { type: 'EMPTY' }
+  | { type: 'SETTINGS' }
+  | { type: 'HELP' }
+  | { type: 'WELCOME' }
+  | { type: 'SPACE_SETTINGS'; spaceId: string }
+  | { type: 'SPACE_GREETING'; spaceId: string }
+  | { type: 'CHANNEL_SETTINGS'; channelId: string }
+  | { type: 'CHANNEL_TOPIC'; channelId: string }
+  | { type: 'CREATE_CHANNEL'; spaceId: string }
+  | { type: 'CREATE_SPACE' }
+  | { type: 'LOGIN' }
+  | { type: 'SIGN_UP' }
+  | { type: 'RESET_PASSWORD' }
+  | { type: 'PROFILE'; userId: string }
+  | { type: 'CHANNEL_EXPORT'; channelId: string }
+  | { type: 'SPACE_MEMBERS'; spaceId: string };
+export type PaneSplitRatio = '1/3' | '1/2' | '2/3';
 
 export interface PaneInstance {
   id: PaneId;
@@ -11,14 +29,14 @@ export interface PaneInstance {
 
 export interface PaneTile {
   paneId: PaneId;
-  /** Relative height within its column. */
+  /** Proportional height among tiles in the column. */
   weight: number;
   collapsed: boolean;
 }
 
 export interface PaneColumn {
   id: PaneColumnId;
-  /** Relative width within the scrolling workspace. */
+  /** Proportional width among columns. */
   width: number;
   collapsed: boolean;
   tiles: PaneTile[];
@@ -39,7 +57,6 @@ export interface PaneWorkspace {
 export interface ExistingColumnDestination {
   type: 'COLUMN';
   columnId: PaneColumnId;
-  /** Index after the pane has been removed from its previous location. */
   index?: number;
   weight?: number;
 }
@@ -47,7 +64,6 @@ export interface ExistingColumnDestination {
 export interface NewColumnDestination {
   type: 'NEW_COLUMN';
   columnId: PaneColumnId;
-  /** Index after the pane's previous empty column has been removed. */
   index?: number;
   width?: number;
   weight?: number;
@@ -59,6 +75,7 @@ export interface TransientDestination {
   anchorPaneId?: PaneId | null;
 }
 
+/** For moves, indexes refer to the layout after removing the pane and any column it leaves empty. */
 export type PaneDestination =
   ExistingColumnDestination | NewColumnDestination | TransientDestination;
 

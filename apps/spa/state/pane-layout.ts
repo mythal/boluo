@@ -3,12 +3,14 @@ import { isUuid, makeId } from '@boluo/utils/id';
 import {
   DEFAULT_PANE_COLUMN_WIDTH,
   DEFAULT_PANE_TILE_WEIGHT,
+  PANE_SPLIT_RATIO_WEIGHTS,
   assertPaneWorkspace,
 } from './pane-workspace';
 import type {
   PaneColumn,
   PaneId,
   PaneInstance,
+  PaneSplitRatio,
   PaneTarget,
   PaneWorkspace,
 } from './pane-workspace.types';
@@ -24,6 +26,27 @@ export const emptyPaneLayout = (): PaneLayout => ({
   columns: [],
   transient: [],
 });
+
+export const placeTransientPanesInColumns = (layout: PaneLayout): PaneLayout => {
+  if (layout.transient.length === 0) return layout;
+  return {
+    columns: [
+      ...layout.columns,
+      ...layout.transient.map((pane): PaneLayoutColumn => ({
+        width: DEFAULT_PANE_COLUMN_WIDTH,
+        collapsed: false,
+        tiles: [
+          {
+            target: pane.target,
+            weight: DEFAULT_PANE_TILE_WEIGHT,
+            collapsed: false,
+          },
+        ],
+      })),
+    ],
+    transient: [],
+  };
+};
 
 const validSize = (value: number): boolean => Number.isFinite(value) && value > 0;
 
@@ -233,12 +256,6 @@ export const paneLayoutFromWorkspace = (workspace: PaneWorkspace): PaneLayout =>
   };
 };
 
-const panesJsonRatioWeights = {
-  '1/2': [1, 1],
-  '2/3': [1, 2],
-  '1/3': [2, 1],
-} as const;
-
 export const paneLayoutFromPanesJson = (raw: string): Result<PaneLayout, PaneLayoutError> => {
   let value: unknown;
   try {
@@ -262,7 +279,7 @@ export const paneLayoutFromPanesJson = (raw: string): Result<PaneLayout, PaneLay
       if (!isRecord(child) || !isRecord(child.pane)) {
         return new Err({ type: 'INVALID_PANES_LAYOUT' });
       }
-      const weights = panesJsonRatioWeights[child.ratio as keyof typeof panesJsonRatioWeights];
+      const weights = PANE_SPLIT_RATIO_WEIGHTS[child.ratio as PaneSplitRatio];
       if (!weights) {
         return new Err({
           type: 'INVALID_PANES_CHILD_RATIO',

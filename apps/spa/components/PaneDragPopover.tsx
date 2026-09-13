@@ -1,59 +1,89 @@
 import { use, useMemo } from 'react';
 import { FormattedMessage } from 'react-intl';
-import { SizeLevelContext } from '../state/pane-size';
-import { useAtom, useAtomValue, useSetAtom } from 'jotai';
+import { useAtomValue, useSetAtom } from 'jotai';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 import ChevronDown from '@boluo/icons/ChevronDown';
 import ChevronUp from '@boluo/icons/ChevronUp';
 import { selectAtom } from 'jotai/utils';
-import { panesAtom } from '../state/view.atoms';
+import { paneWorkspaceAtom, paneWorkspaceCommandsAtom } from '../state/view.atoms';
 import { PaneContext } from '../state/view.context';
-import { type ChildPaneRatio } from '../state/view.types';
+import {
+  DEFAULT_PANE_COLUMN_WIDTH,
+  nearestPaneSplitRatio,
+  PANE_SPLIT_RATIOS,
+  PANE_SPLIT_RATIO_WEIGHTS,
+} from '../state/pane-workspace';
 
 interface Props {
-  isChild?: boolean;
+  dragKind: 'column' | 'tile';
 }
 
-const CHILD_RATIOS: ChildPaneRatio[] = ['1/3', '1/2', '2/3'];
-
-export const PaneDragPopover = ({ isChild }: Props) => {
-  const sizeLevelAtom = use(SizeLevelContext);
-  const [sizeLevel, setSizeLevel] = useAtom(sizeLevelAtom);
-  const { key: paneKey } = use(PaneContext);
-  const setPanes = useSetAtom(panesAtom);
-  const childRatioAtom = useMemo(
+export const PaneDragPopover = ({ dragKind }: Props) => {
+  const { columnId, tileIndex } = use(PaneContext);
+  const dispatch = useSetAtom(paneWorkspaceCommandsAtom);
+  const columnWidthAtom = useMemo(
     () =>
-      selectAtom(panesAtom, (panes) => {
-        if (paneKey == null) return null;
-        const pane = panes.find((item) => item.key === paneKey);
-        return pane?.child?.ratio ?? null;
+      selectAtom(paneWorkspaceAtom, (workspace) => {
+        if (columnId == null) return null;
+        return workspace.columns.find((column) => column.id === columnId)?.width ?? null;
       }),
-    [paneKey],
+    [columnId],
   );
-  const childRatio = useAtomValue(childRatioAtom);
+  const columnWidth = useAtomValue(columnWidthAtom);
+  const splitRatioAtom = useMemo(
+    () =>
+      selectAtom(paneWorkspaceAtom, (workspace) => {
+        if (columnId == null || tileIndex == null || tileIndex === 0) return null;
+        const column = workspace.columns.find((item) => item.id === columnId);
+        const above = column?.tiles[tileIndex - 1];
+        const current = column?.tiles[tileIndex];
+        return above && current ? nearestPaneSplitRatio(above.weight, current.weight) : null;
+      }),
+    [columnId, tileIndex],
+  );
+  const splitRatio = useAtomValue(splitRatioAtom);
 
-  const updateChildRatio = (direction: -1 | 1) => {
-    if (paneKey == null) return;
-    setPanes((prev) => {
-      const index = prev.findIndex((pane) => pane.key === paneKey);
-      if (index === -1) return prev;
-      const pane = prev[index]!;
-      const child = pane.child;
-      if (!child) return prev;
-      const currentIndex = CHILD_RATIOS.indexOf(child.ratio);
-      if (currentIndex === -1) return prev;
-      const nextIndex = Math.min(Math.max(currentIndex + direction, 0), CHILD_RATIOS.length - 1);
-      if (nextIndex === currentIndex) return prev;
-      const nextPanes = [...prev];
-      nextPanes[index] = { ...pane, child: { ...child, ratio: CHILD_RATIOS[nextIndex]! } };
-      return nextPanes;
-    });
+  const updateSplitRatio = (direction: -1 | 1) => {
+    dispatch(
+      (workspace) => {
+        if (columnId == null || tileIndex == null || tileIndex === 0) return null;
+        const column = workspace.columns.find((item) => item.id === columnId);
+        const abovePaneId = column?.tiles[tileIndex - 1]?.paneId;
+        const currentPaneId = column?.tiles[tileIndex]?.paneId;
+        if (abovePaneId == null || currentPaneId == null || splitRatio == null) return null;
+        const currentIndex = PANE_SPLIT_RATIOS.indexOf(splitRatio);
+        if (currentIndex === -1) return null;
+        const nextIndex = Math.min(
+          Math.max(currentIndex + direction, 0),
+          PANE_SPLIT_RATIOS.length - 1,
+        );
+        if (nextIndex === currentIndex) return null;
+        const [aboveWeight, currentWeight] =
+          PANE_SPLIT_RATIO_WEIGHTS[PANE_SPLIT_RATIOS[nextIndex]!];
+        return [
+          { type: 'SET_TILE_WEIGHT', paneId: abovePaneId, weight: aboveWeight },
+          { type: 'SET_TILE_WEIGHT', paneId: currentPaneId, weight: currentWeight },
+        ];
+      },
+      { history: 'replace' },
+    );
+  };
+  const updateColumnWidth = (width: number) => {
+    dispatch(
+      (workspace) => {
+        if (columnId == null) return null;
+        const column = workspace.columns.find((item) => item.id === columnId);
+        if (column == null || column.width === width) return null;
+        return [{ type: 'SET_COLUMN_WIDTH', columnId, width }];
+      },
+      { history: 'replace' },
+    );
   };
   return (
     <div>
       <div className="font-bold">
-        {isChild ? (
-          <FormattedMessage defaultMessage="Drag to Move Child Pane" />
+        {dragKind === 'tile' ? (
+          <FormattedMessage defaultMessage="Drag to Move Pane" />
         ) : (
           <FormattedMessage defaultMessage="Drag to Move Column" />
         )}
@@ -62,26 +92,35 @@ export const PaneDragPopover = ({ isChild }: Props) => {
         <div className="pt-4 pb-2">
           <FormattedMessage defaultMessage="Adjust Size" />
         </div>
-        {isChild ? (
+        {dragKind === 'tile' ? (
           <div className="flex gap-1">
-            <span className="grow">{childRatio ?? '-'}</span>
-            <ButtonInline className="w-6" onClick={() => updateChildRatio(1)}>
+            <span className="grow">{splitRatio ?? '-'}</span>
+            <ButtonInline className="w-6" onClick={() => updateSplitRatio(1)}>
               <ChevronUp />
             </ButtonInline>
-            <ButtonInline className="w-6" onClick={() => updateChildRatio(-1)}>
+            <ButtonInline className="w-6" onClick={() => updateSplitRatio(-1)}>
               <ChevronDown />
             </ButtonInline>
           </div>
         ) : (
           <div className="flex gap-1">
-            <span className="grow">{sizeLevel}</span>
-            <ButtonInline className="w-6" onClick={() => setSizeLevel(0)}>
-              0
+            <span className="grow">{columnWidth ?? '-'}</span>
+            <ButtonInline
+              className="w-6"
+              onClick={() => updateColumnWidth(DEFAULT_PANE_COLUMN_WIDTH)}
+            >
+              1
             </ButtonInline>
-            <ButtonInline className="w-6" onClick={() => setSizeLevel(sizeLevel - 1)}>
+            <ButtonInline
+              className="w-6"
+              onClick={() => updateColumnWidth(Math.max(0.25, (columnWidth ?? 1) - 0.25))}
+            >
               -
             </ButtonInline>
-            <ButtonInline className="w-6" onClick={() => setSizeLevel(sizeLevel + 1)}>
+            <ButtonInline
+              className="w-6"
+              onClick={() => updateColumnWidth((columnWidth ?? 1) + 0.25)}
+            >
               +
             </ButtonInline>
           </div>

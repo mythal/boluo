@@ -1,26 +1,16 @@
 import { useAtomValue } from 'jotai';
 import { useCallback } from 'react';
-import { panesAtom } from '../state/view.atoms';
-import { usePaneToggle } from './usePaneToggle';
+import { hasPaneWithTarget } from '../state/pane-workspace';
+import { paneInstancesAtom } from '../state/view.atoms';
+import { usePaneActions } from './usePaneActions';
 
 export const useToggleCharacterPane = (spaceId: string) => {
-  const panes = useAtomValue(panesAtom);
-  const toggleCharacterPane = usePaneToggle();
-  const toggleCharacterChildPane = usePaneToggle({ child: '1/2' });
+  const panes = useAtomValue(paneInstancesAtom);
+  const { togglePane } = usePaneActions();
 
   const isCharacterPaneOpen = useCallback(
     (characterId: string): boolean =>
-      panes.some((pane) => {
-        const matches = (candidate: typeof pane | typeof pane.child) => {
-          const data = candidate && 'pane' in candidate ? candidate.pane : candidate;
-          return (
-            data?.type === 'CHARACTER' &&
-            data.spaceId === spaceId &&
-            data.characterId === characterId
-          );
-        };
-        return matches(pane) || matches(pane.child);
-      }),
+      hasPaneWithTarget(panes, { type: 'CHARACTER', spaceId, characterId }),
     [panes, spaceId],
   );
 
@@ -28,12 +18,12 @@ export const useToggleCharacterPane = (spaceId: string) => {
     (characterId: string) => {
       const pane = { type: 'CHARACTER' as const, spaceId, characterId };
       if (isCharacterPaneOpen(characterId)) {
-        toggleCharacterPane(pane);
+        togglePane(pane);
       } else {
-        toggleCharacterChildPane(pane);
+        togglePane(pane, { type: 'SHOW_BELOW', ratio: '1/2' });
       }
     },
-    [isCharacterPaneOpen, spaceId, toggleCharacterChildPane, toggleCharacterPane],
+    [isCharacterPaneOpen, spaceId, togglePane],
   );
 
   return { isCharacterPaneOpen, toggleCharacterDetails };

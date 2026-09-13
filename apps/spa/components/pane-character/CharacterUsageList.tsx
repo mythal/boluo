@@ -7,8 +7,8 @@ import { Avatar } from '@boluo/ui/users/Avatar';
 import { useAtomValue } from 'jotai';
 import { useMemo, type FC } from 'react';
 import { FormattedMessage } from 'react-intl';
-import { usePaneToggle } from '../../hooks/usePaneToggle';
-import { panesAtom } from '../../state/view.atoms';
+import { usePaneActions } from '../../hooks/usePaneActions';
+import { openChannelIdsAtom } from '../../state/view.atoms';
 
 interface Props {
   spaceId: string;
@@ -23,8 +23,8 @@ interface UsagesByUser {
 export const CharacterUsageList: FC<Props> = ({ spaceId, characterId }) => {
   const { data: usages, error, isLoading } = useQueryCharacterUsages(spaceId, characterId);
   const { data: appSettings } = useQueryAppSettings();
-  const togglePane = usePaneToggle();
-  const panes = useAtomValue(panesAtom);
+  const { togglePane } = usePaneActions();
+  const openChannelIds = useAtomValue(openChannelIdsAtom);
   const usagesByUser = useMemo(() => {
     const groups = new Map<string, UsagesByUser>();
     for (const { channel, user } of usages ?? []) {
@@ -38,12 +38,7 @@ export const CharacterUsageList: FC<Props> = ({ spaceId, characterId }) => {
     return Array.from(groups.values());
   }, [usages]);
 
-  const isChannelOpen = (channelId: string): boolean =>
-    panes.some(
-      (pane) =>
-        (pane.type === 'CHANNEL' && pane.channelId === channelId) ||
-        (pane.child?.pane.type === 'CHANNEL' && pane.child.pane.channelId === channelId),
-    );
+  const isChannelOpen = (channelId: string): boolean => openChannelIds.includes(channelId);
 
   if (!isLoading && !error && usages?.length === 0) {
     return <div className="border-border-subtle border-t" />;

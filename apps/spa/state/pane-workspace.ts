@@ -5,6 +5,8 @@ import type {
   PaneDestination,
   PaneId,
   PaneInstance,
+  PaneSplitRatio,
+  PaneTarget,
   PanePlacement,
   PaneTile,
   PaneWorkspace,
@@ -17,12 +19,88 @@ import type {
 export const DEFAULT_PANE_COLUMN_WIDTH = 1;
 export const DEFAULT_PANE_TILE_WEIGHT = 1;
 
+export const PANE_SPLIT_RATIOS: readonly PaneSplitRatio[] = ['1/3', '1/2', '2/3'];
+
+export const PANE_SPLIT_RATIO_WEIGHTS: Record<
+  PaneSplitRatio,
+  readonly [first: number, second: number]
+> = {
+  '1/2': [1, 1],
+  '2/3': [1, 2],
+  '1/3': [2, 1],
+};
+
+export const nearestPaneSplitRatio = (
+  firstWeight: number,
+  secondWeight: number,
+): PaneSplitRatio => {
+  const secondShare = secondWeight / (firstWeight + secondWeight);
+  return PANE_SPLIT_RATIOS.reduce((nearest, ratio) => {
+    const [first, second] = PANE_SPLIT_RATIO_WEIGHTS[ratio];
+    const candidateShare = second / (first + second);
+    const [nearestFirst, nearestSecond] = PANE_SPLIT_RATIO_WEIGHTS[nearest];
+    const nearestShare = nearestSecond / (nearestFirst + nearestSecond);
+    return Math.abs(candidateShare - secondShare) < Math.abs(nearestShare - secondShare)
+      ? ratio
+      : nearest;
+  });
+};
+
 export const emptyPaneWorkspace = (): PaneWorkspace => ({
   panes: {},
   columns: [],
   transient: [],
   focusedPaneId: null,
 });
+
+export const paneTargetsEqual = (left: PaneTarget, right: PaneTarget): boolean => {
+  if (left.type !== right.type) return false;
+  switch (left.type) {
+    case 'SPACE':
+    case 'SPACE_SETTINGS':
+    case 'SPACE_GREETING':
+    case 'CREATE_CHANNEL':
+    case 'SPACE_MEMBERS':
+      return left.spaceId === (right as typeof left).spaceId;
+    case 'CHANNEL':
+    case 'CHANNEL_SETTINGS':
+    case 'CHANNEL_TOPIC':
+    case 'CHANNEL_EXPORT':
+      return left.channelId === (right as typeof left).channelId;
+    case 'CHARACTER': {
+      const other = right as typeof left;
+      return left.spaceId === other.spaceId && left.characterId === other.characterId;
+    }
+    case 'PROFILE':
+      return left.userId === (right as typeof left).userId;
+    case 'EMPTY':
+    case 'SETTINGS':
+    case 'HELP':
+    case 'WELCOME':
+    case 'CREATE_SPACE':
+    case 'LOGIN':
+    case 'SIGN_UP':
+    case 'RESET_PASSWORD':
+      return true;
+  }
+};
+
+export const hasPaneWithTarget = (
+  panes: Readonly<Record<PaneId, PaneInstance>>,
+  target: PaneTarget,
+): boolean => Object.values(panes).some((pane) => paneTargetsEqual(pane.target, target));
+
+export const findPaneIdByTarget = (workspace: PaneWorkspace, target: PaneTarget): PaneId | null => {
+  for (const column of workspace.columns) {
+    for (const tile of column.tiles) {
+      if (paneTargetsEqual(workspace.panes[tile.paneId]!.target, target)) return tile.paneId;
+    }
+  }
+  for (const pane of workspace.transient) {
+    if (paneTargetsEqual(workspace.panes[pane.paneId]!.target, target)) return pane.paneId;
+  }
+  return null;
+};
 
 const hasOwn = (record: Record<string, unknown>, id: string): boolean =>
   Object.prototype.hasOwnProperty.call(record, id);
@@ -42,6 +120,19 @@ export const findPanePlacement = (
   }
   const index = workspace.transient.findIndex((pane) => pane.paneId === paneId);
   return index === -1 ? null : { type: 'TRANSIENT', index };
+};
+
+export const paneBelowHasTarget = (
+  workspace: PaneWorkspace,
+  sourcePaneId: PaneId,
+  target: PaneTarget,
+): boolean => {
+  const placement = findPanePlacement(workspace, sourcePaneId);
+  if (placement?.type !== 'COLUMN') return false;
+  const belowPaneId = workspace.columns[placement.columnIndex]!.tiles[placement.tileIndex + 1]?.paneId;
+  return (
+    belowPaneId != null && paneTargetsEqual(workspace.panes[belowPaneId]!.target, target)
+  );
 };
 
 export const validatePaneWorkspace = (
@@ -524,6 +615,32 @@ export const applyPaneWorkspaceCommandOrThrow = (
   const result = applyPaneWorkspaceCommand(workspace, command);
   if (result.isErr) {
     throw new Error(`Cannot apply pane workspace command: ${result.err.type}`, {
+      cause: result.err,
+    });
+  }
+  return result.some;
+};
+
+export const applyPaneWorkspaceCommands = (
+  workspace: PaneWorkspace,
+  commands: readonly PaneWorkspaceCommand[],
+): Result<PaneWorkspace, PaneWorkspaceError> => {
+  let next = workspace;
+  for (const command of commands) {
+    const result = applyPaneWorkspaceCommand(next, command);
+    if (result.isErr) return result;
+    next = result.some;
+  }
+  return new Ok(next);
+};
+
+export const applyPaneWorkspaceCommandsOrThrow = (
+  workspace: PaneWorkspace,
+  commands: readonly PaneWorkspaceCommand[],
+): PaneWorkspace => {
+  const result = applyPaneWorkspaceCommands(workspace, commands);
+  if (result.isErr) {
+    throw new Error(`Cannot apply pane workspace commands: ${result.err.type}`, {
       cause: result.err,
     });
   }

@@ -1,40 +1,27 @@
 import { type Channel } from '@boluo/api';
 import MoonStar from '@boluo/icons/MoonStar';
 import Settings from '@boluo/icons/Settings';
-import { type FC, useCallback, useMemo } from 'react';
+import { type FC, useCallback } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
 import { PaneHeaderBox } from '../PaneHeaderBox';
 import Icon from '@boluo/ui/Icon';
-import { usePaneToggle } from '../../hooks/usePaneToggle';
-import { usePaneKey } from '../../hooks/usePaneKey';
-import { useAtomValue } from 'jotai';
-import { selectAtom } from 'jotai/utils';
-import { panesAtom } from '../../state/view.atoms';
+import { usePaneActions } from '../../hooks/usePaneActions';
+import { usePaneBelowHasTarget } from '../../hooks/usePaneBelowHasTarget';
 
 interface Props {
   channel: Channel;
 }
 
 const SpaceSettingsPaneButton: FC<{ spaceId: string }> = ({ spaceId }) => {
-  const toggleChild = usePaneToggle({ child: '2/3' });
-  const paneKey = usePaneKey();
-  const opened = useAtomValue(
-    useMemo(
-      () =>
-        selectAtom(panesAtom, (panes) => {
-          if (paneKey == null) {
-            return false;
-          }
-          const pane = panes.find((entry) => entry.key === paneKey);
-          return pane?.child?.pane.type === 'SPACE_SETTINGS' && pane.child.pane.spaceId === spaceId;
-        }),
-      [paneKey, spaceId],
-    ),
-  );
+  const { togglePane } = usePaneActions();
+  const opened = usePaneBelowHasTarget({ type: 'SPACE_SETTINGS', spaceId });
   const handleClick = useCallback(() => {
-    toggleChild({ type: 'SPACE_SETTINGS', spaceId });
-  }, [spaceId, toggleChild]);
+    togglePane(
+      { type: 'SPACE_SETTINGS', spaceId },
+      { type: 'SHOW_BELOW', ratio: '2/3' },
+    );
+  }, [spaceId, togglePane]);
   return (
     <PaneHeaderButton size="small" onClick={handleClick} active={opened}>
       <Icon icon={MoonStar} />

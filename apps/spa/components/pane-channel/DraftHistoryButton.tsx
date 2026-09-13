@@ -19,7 +19,7 @@ import Icon from '@boluo/ui/Icon';
 import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { useAtom } from 'jotai';
-import { usePaneIsFocus } from '../../hooks/usePaneIsFocus';
+import { useIsPaneFocused } from '../../hooks/useIsPaneFocused';
 
 interface DraftHistoryButtonProps {
   drafts: ComposeDraftEntry[];
@@ -28,7 +28,7 @@ interface DraftHistoryButtonProps {
 
 export const DraftHistoryButton: FC<DraftHistoryButtonProps> = ({ drafts, onRestore }) => {
   const { selfPreviewDraftHistoryOpenAtom } = useChannelAtoms();
-  const isFocused = usePaneIsFocus();
+  const isFocused = useIsPaneFocused();
   const [open, setOpen] = useAtom(selfPreviewDraftHistoryOpenAtom);
 
   const { refs, floatingStyles, context } = useFloating<HTMLSpanElement>({

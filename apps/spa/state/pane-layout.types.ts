@@ -14,7 +14,7 @@ export interface PaneLayoutColumn {
 
 export interface PaneLayoutTransient {
   target: PaneTarget;
-  /** Index in tiled-then-transient pane order. */
+  /** Index in serialized pane order: tiled panes first, then transient panes. */
   anchorIndex: number | null;
 }
 

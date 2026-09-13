@@ -9,7 +9,7 @@ import { selectAtom } from 'jotai/utils';
 import { type FC, useCallback, useMemo } from 'react';
 import { useIntl } from 'react-intl';
 import Icon from '@boluo/ui/Icon';
-import { usePaneReplace } from '../../hooks/usePaneReplace';
+import { usePaneActions } from '../../hooks/usePaneActions';
 import { paneHrefWithRoute } from '../../href';
 import { chatAtom, chatSessionGenerationAtom, isChatInitializedAtom } from '../../state/chat.atoms';
 import { channelReadFamily } from '../../state/unread.atoms';
@@ -20,7 +20,7 @@ import { SidebarChannelItemPreview } from './SidebarChannelItemPreview';
 import { SidebarChannelItemOrderableBox } from '../SidebarChannelItemOrderableBox';
 import { SidebarChannelItemButtons } from './SidebarChannelItemButtons';
 import { isChannelHistoryFull, isChannelHistoryInitialized } from '../../state/channel.reducer';
-import { panesAtom } from '../../state/view.atoms';
+import { openChannelIdsAtom } from '../../state/view.atoms';
 import { useSidebarChannelMessages } from '../../hooks/useSidebarChannelMessages';
 
 interface Props {
@@ -47,7 +47,7 @@ export const SidebarChannelItem: FC<Props> = ({
   myId,
   disableOrderingContainer = false,
 }) => {
-  const replacePane = usePaneReplace();
+  const { openPane } = usePaneActions();
   const intl = useIntl();
   const isReordering = useIsReordering();
   const isOrderingEnabled = isReordering && !disableOrderingContainer;
@@ -61,14 +61,7 @@ export const SidebarChannelItem: FC<Props> = ({
     [channelStateAtom],
   );
   const isChannelOpenAtom = useMemo(
-    () =>
-      selectAtom(panesAtom, (panes) =>
-        panes.some(
-          (pane) =>
-            (pane.type === 'CHANNEL' && pane.channelId === channel.id) ||
-            (pane.child?.pane.type === 'CHANNEL' && pane.child.pane.channelId === channel.id),
-        ),
-      ),
+    () => selectAtom(openChannelIdsAtom, (channelIds) => channelIds.includes(channel.id)),
     [channel.id],
   );
   const historyState = useAtomValue(historyStateAtom);
@@ -138,9 +131,9 @@ export const SidebarChannelItem: FC<Props> = ({
       if (isOrderingEnabled) {
         return;
       }
-      replacePane({ type: 'CHANNEL', channelId: channel.id });
+      openPane({ type: 'CHANNEL', channelId: channel.id });
     },
-    [channel.id, isOrderingEnabled, replacePane],
+    [channel.id, isOrderingEnabled, openPane],
   );
   const channelHref = paneHrefWithRoute(channel.spaceId, {
     type: 'CHANNEL',

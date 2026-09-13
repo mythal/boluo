@@ -10,8 +10,7 @@ import useSWRMutation, { type MutationFetcher } from 'swr/mutation';
 import { Button } from '@boluo/ui/Button';
 import { ErrorMessageBox } from '@boluo/ui/ErrorMessageBox';
 import { TextInput } from '@boluo/ui/TextInput';
-import { usePaneClose } from '../../hooks/usePaneClose';
-import { usePaneReplace } from '../../hooks/usePaneReplace';
+import { usePaneActions } from '../../hooks/usePaneActions';
 import { ChannelNameField } from '../pane-channel-settings/ChannelNameField';
 import { DefaultDiceField } from '../pane-channel-settings/DefaultDiceField';
 import { IsSecretField } from '../pane-channel-settings/IsPrivateField';
@@ -65,10 +64,9 @@ const CharacterNameField: FC = () => {
 
 export const CreateChannelForm: FC<{ space: Space }> = ({ space }) => {
   const intl = useIntl();
-  const close = usePaneClose();
+  const { closePane: close, openPane } = usePaneActions();
   const spaceId = space.id;
   const { mutate } = useSWRConfig();
-  const replacePane = usePaneReplace();
   const form = useForm<FormSchema>({
     defaultValues: {
       name: '',
@@ -89,7 +87,7 @@ export const CreateChannelForm: FC<{ space: Space }> = ({ space }) => {
     const channelWithMember = await trigger(data).catch(neverMind);
     if (channelWithMember) {
       await mutate(['/channels/by_space', spaceId]);
-      replacePane({ type: 'CHANNEL', channelId: channelWithMember.channel.id });
+      openPane({ type: 'CHANNEL', channelId: channelWithMember.channel.id });
     }
   };
   return (

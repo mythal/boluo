@@ -19,7 +19,7 @@ import { TextInput } from '@boluo/ui/TextInput';
 import * as classes from '@boluo/ui/classes';
 import { PaneBox } from './PaneBox';
 import { PaneHeaderBox } from './PaneHeaderBox';
-import { usePaneReplace } from '../hooks/usePaneReplace';
+import { usePaneActions } from '../hooks/usePaneActions';
 import { paneHref } from '../href';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 
@@ -190,7 +190,7 @@ const FormContent: FC<{ error: ApiError | null }> = ({ error }) => {
 };
 
 export const PaneSignUp: FC = () => {
-  const replacePane = usePaneReplace();
+  const { openPane } = usePaneActions();
   const methods = useForm<Schema>({ mode: 'onChange' });
   const [error, setError] = useState<ApiError | null>(null);
   const loginPaneHref = paneHref({ type: 'LOGIN' });
@@ -208,17 +208,17 @@ export const PaneSignUp: FC = () => {
           return;
         }
         setError(null);
-        replacePane({ type: 'LOGIN' }, (pane) => pane.type === 'SIGN_UP');
+        openPane({ type: 'LOGIN' });
       }),
-    [replacePane],
+    [openPane],
   );
 
   const handleOpenLogin: MouseEventHandler<HTMLAnchorElement> = useCallback(
     (event) => {
       event.preventDefault();
-      replacePane({ type: 'LOGIN' }, (pane) => pane.type === 'SIGN_UP');
+      openPane({ type: 'LOGIN' });
     },
-    [replacePane],
+    [openPane],
   );
 
   return (

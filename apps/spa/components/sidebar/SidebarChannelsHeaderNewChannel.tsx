@@ -4,18 +4,18 @@ import Icon from '@boluo/ui/Icon';
 import { useAtomValue } from 'jotai';
 import { type FC, useMemo } from 'react';
 import { useIntl } from 'react-intl';
-import { usePaneToggle } from '../../hooks/usePaneToggle';
-import { panesAtom } from '../../state/view.atoms';
-import { findPane } from '../../state/view.utils';
+import { usePaneActions } from '../../hooks/usePaneActions';
+import { paneInstancesAtom } from '../../state/view.atoms';
+import { hasPaneWithTarget } from '../../state/pane-workspace';
 
 export const SidebarChannelsHeaderNewChannel: FC<{ spaceId: string }> = ({ spaceId }) => {
-  const panes = useAtomValue(panesAtom);
-  const togglePane = usePaneToggle();
+  const panes = useAtomValue(paneInstancesAtom);
+  const { togglePane } = usePaneActions();
   const intl = useIntl();
   const newChannelLabel = intl.formatMessage({ defaultMessage: 'New Channel' });
   const isCreateChannelPaneOpened = useMemo(
-    () => findPane(panes, (pane) => pane.type === 'CREATE_CHANNEL') !== null,
-    [panes],
+    () => hasPaneWithTarget(panes, { type: 'CREATE_CHANNEL', spaceId }),
+    [panes, spaceId],
   );
 
   const handleToggleCreateChannelPane = () => {

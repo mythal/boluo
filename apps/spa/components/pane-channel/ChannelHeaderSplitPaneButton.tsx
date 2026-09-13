@@ -4,35 +4,28 @@ import {
   type MouseEvent,
   type PointerEvent,
   useCallback,
-  use,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { atom, useAtomValue, useSetAtom } from 'jotai';
-import { usePaneSplit } from '../../hooks/usePaneSplit';
+import { usePaneActions } from '../../hooks/usePaneActions';
 import { useChannelId } from '../../hooks/useChannelId';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
 import { useTooltip } from '@boluo/ui/hooks/useTooltip';
 import { TooltipBox } from '@boluo/ui/TooltipBox';
 import { CircleIndicator } from '@boluo/ui/CircleIndicator';
-import { PaneContext } from '../../state/view.context';
-import { panesAtom } from '../../state/view.atoms';
-import { type ChildPaneRatio } from '../../state/view.types';
 import { useLongPressProgress } from '../../hooks/useLongPressProgress';
+import { usePaneBelowHasTarget } from '../../hooks/usePaneBelowHasTarget';
 
 const LONG_PRESS_DURATION = 1000;
 const SHORT_PRESS_THRESHOLD = 100;
-const CHILD_RATIO: ChildPaneRatio = '1/2';
+const BELOW_PANE_RATIO = '1/2';
 
 export const ChannelHeaderSplitPaneButton: FC = () => {
   const intl = useIntl();
-  const dup = usePaneSplit();
+  const { duplicatePane, openPane } = usePaneActions();
   const channelId = useChannelId();
-  const { key: paneKey } = use(PaneContext);
-  const setPanes = useSetAtom(panesAtom);
   const longPressTimeoutRef = useRef<number | null>(null);
   const longPressVisualTimeoutRef = useRef<number | null>(null);
   const [longPressStart, setLongPressStart] = useState<number | null>(null);
@@ -45,19 +38,8 @@ export const ChannelHeaderSplitPaneButton: FC = () => {
     getReferenceProps,
     floatingStyles,
   } = useTooltip('bottom');
-  const hasSameChildPane = useAtomValue(
-    useMemo(
-      () =>
-        atom((get) => {
-          if (paneKey == null) return false;
-          const pane = get(panesAtom).find((item) => item.key === paneKey);
-          const childPane = pane?.child?.pane;
-          return childPane?.type === 'CHANNEL' && childPane.channelId === channelId;
-        }),
-      [channelId, paneKey],
-    ),
-  );
-  const longPressDisabled = hasSameChildPane;
+  const hasSameBelowPane = usePaneBelowHasTarget({ type: 'CHANNEL', channelId });
+  const longPressDisabled = hasSameBelowPane;
   const showProgress = longPressStart != null;
   const { progress, resetProgress } = useLongPressProgress(
     longPressStart,
@@ -65,24 +47,12 @@ export const ChannelHeaderSplitPaneButton: FC = () => {
     showProgress,
   );
 
-  const createChildPane = useCallback(() => {
-    setPanes((panes) => {
-      if (paneKey == null) return panes;
-      const index = panes.findIndex((pane) => pane.key === paneKey);
-      if (index === -1) return panes;
-      const pane = panes[index]!;
-      if (pane.child?.pane.type === 'CHANNEL' && pane.child.pane.channelId === channelId) {
-        return panes;
-      }
-      const ratio = pane.child?.ratio ?? CHILD_RATIO;
-      const nextPanes = [...panes];
-      nextPanes[index] = {
-        ...pane,
-        child: { pane: { type: 'CHANNEL', channelId }, ratio },
-      };
-      return nextPanes;
-    });
-  }, [channelId, paneKey, setPanes]);
+  const createBelowPane = useCallback(() => {
+    openPane(
+      { type: 'CHANNEL', channelId },
+      { type: 'SHOW_BELOW', ratio: BELOW_PANE_RATIO },
+    );
+  }, [channelId, openPane]);
 
   const clearLongPressTimeout = useCallback(() => {
     if (longPressTimeoutRef.current != null) {
@@ -120,11 +90,11 @@ export const ChannelHeaderSplitPaneButton: FC = () => {
     longPressTriggeredRef.current = true;
     resetProgress();
     setLongPressStart(null);
-    createChildPane();
+    createBelowPane();
   }, [
     clearLongPressTimeout,
     clearLongPressVisualTimeout,
-    createChildPane,
+    createBelowPane,
     longPressDisabled,
     resetProgress,
   ]);
@@ -177,9 +147,9 @@ export const ChannelHeaderSplitPaneButton: FC = () => {
       const shouldSkip = longPressTriggeredRef.current;
       longPressTriggeredRef.current = false;
       if (shouldSkip) return;
-      dup();
+      duplicatePane();
     },
-    [dup],
+    [duplicatePane],
   );
 
   return (

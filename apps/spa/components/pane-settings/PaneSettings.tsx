@@ -10,7 +10,7 @@ import { Button } from '@boluo/ui/Button';
 import { ButtonWithLamp } from '@boluo/ui/ButtonWithLamp';
 import { type ChildrenProps } from '@boluo/types';
 import { useLogout } from '@boluo/hooks/useLogout';
-import { usePaneToggle } from '../../hooks/usePaneToggle';
+import { usePaneActions } from '../../hooks/usePaneActions';
 import { devMode as devModeAtom } from '../../state/dev.atoms';
 import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
@@ -113,7 +113,7 @@ export const PaneSettings: FC = () => {
   const { data: currentUser } = useQueryCurrentUser();
   const [devMode, setDevMode] = useAtom(devModeAtom);
   const isProfileOpen = useAtomValue(isProfileOpenAtom);
-  const togglePane = usePaneToggle();
+  const { togglePane } = usePaneActions();
   const handleToggleProfile = useCallback(() => {
     if (!currentUser) return;
     togglePane({ type: 'PROFILE', userId: currentUser.id });

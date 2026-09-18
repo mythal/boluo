@@ -22,7 +22,7 @@ export function LoadMoreContainer({ children }: { children: React.ReactNode }) {
   );
 }
 
-function LoadMore() {
+function LoadMore({ isDragging }: { isDragging: boolean }) {
   const pane = useChannelId();
   const channelId = useSelector((state) => state.chatStates.get(pane)!.channel.id);
   const spaceId = useSelector((state) => state.chatStates.get(pane)!.channel.spaceId);
@@ -34,7 +34,6 @@ function LoadMore() {
   const historyMutationGeneration = useSelector(
     (state) => state.chatStates.get(pane)!.historyMutationGeneration,
   );
-  const moving = useSelector((state) => state.chatStates.get(pane)!.moving);
   const dispatch = useDispatch();
   const button = useRef<HTMLButtonElement | null>(null);
   const mounted = useRef(true);
@@ -130,7 +129,7 @@ function LoadMore() {
   };
   return (
     <LoadMoreContainer>
-      <Button size="small" ref={button} onClick={loadMore} disabled={loading || moving}>
+      <Button size="small" ref={button} onClick={loadMore} disabled={loading || isDragging}>
         {loading ? <Icon icon={RotateCw} loading /> : '载入更多'}
       </Button>
     </LoadMoreContainer>

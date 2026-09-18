@@ -1,0 +1,11 @@
+{
+  "extends": "@boluo/typescript-config/react-library.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "module": "Preserve",
+    "moduleResolution": "bundler",
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx"],
+  "exclude": ["dist", "build", "node_modules"]
+}

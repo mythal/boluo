@@ -9,14 +9,15 @@ import {
   paneWorkspaceFromLayout,
   validatePaneLayout,
 } from './pane-layout';
+import { decodePaneLayoutQuery, encodePaneLayoutQuery } from './pane-layout-url';
 import {
-  decodePaneLayoutQuery,
   decodePaneTarget,
-  encodePaneLayoutQuery,
   encodePaneTarget,
-} from './pane-layout-url';
+  paneTargetDefinitions,
+  paneTargetsEqual,
+  type PaneTarget,
+} from './pane-target';
 import type { PaneLayout } from './pane-layout.types';
-import type { PaneTarget } from './pane-workspace.types';
 
 const spaceId = '11111111-1111-4111-8111-111111111111';
 const otherSpaceId = '22222222-2222-4222-8222-222222222222';
@@ -88,7 +89,7 @@ test('transient panes become columns without changing existing columns', () => {
   });
 });
 
-test('all pane target types have stable compact encodings', () => {
+test('pane target compact encodings remain stable', () => {
   const cases: Array<[PaneTarget, string]> = [
     [{ type: 'SPACE', spaceId }, 'space'],
     [{ type: 'SPACE', spaceId: otherSpaceId }, `space.${otherSpaceId}`],
@@ -104,22 +105,44 @@ test('all pane target types have stable compact encodings', () => {
     [{ type: 'WELCOME' }, 'welcome'],
     [{ type: 'SPACE_SETTINGS', spaceId }, 'space-settings'],
     [{ type: 'SPACE_GREETING', spaceId }, 'space-greeting'],
+    [{ type: 'CHANNEL_SETTINGS', channelId }, `channel-settings.${channelId}`],
+    [{ type: 'CHANNEL_TOPIC', channelId }, `channel-topic.${channelId}`],
     [{ type: 'CREATE_CHANNEL', spaceId }, 'create-channel'],
     [{ type: 'CREATE_SPACE' }, 'create-space'],
     [{ type: 'LOGIN' }, 'login'],
     [{ type: 'SIGN_UP' }, 'sign-up'],
     [{ type: 'RESET_PASSWORD' }, 'reset-password'],
     [{ type: 'PROFILE', userId }, `profile.${userId}`],
-    [{ type: 'SPACE_MEMBERS', spaceId }, 'space-members'],
-    [{ type: 'CHANNEL_SETTINGS', channelId }, `channel-settings.${channelId}`],
-    [{ type: 'CHANNEL_TOPIC', channelId }, `channel-topic.${channelId}`],
     [{ type: 'CHANNEL_EXPORT', channelId }, `channel-export.${channelId}`],
+    [{ type: 'SPACE_MEMBERS', spaceId }, 'space-members'],
   ];
 
   for (const [target, encoded] of cases) {
     assert.equal(encodePaneTarget(target, 0, spaceId).unwrap(), encoded);
     assert.deepEqual(decodePaneTarget(encoded, 0, spaceId).unwrap(), target);
   }
+  assert.equal(
+    new Set(Object.values(paneTargetDefinitions).map((definition) => definition.code)).size,
+    Object.keys(paneTargetDefinitions).length,
+  );
+});
+
+test('pane target equality uses every declared parameter', () => {
+  assert.equal(
+    paneTargetsEqual(
+      { type: 'CHARACTER', spaceId, characterId },
+      { type: 'CHARACTER', spaceId, characterId },
+    ),
+    true,
+  );
+  assert.equal(
+    paneTargetsEqual(
+      { type: 'CHARACTER', spaceId, characterId },
+      { type: 'CHARACTER', spaceId: otherSpaceId, characterId },
+    ),
+    false,
+  );
+  assert.equal(paneTargetsEqual({ type: 'HELP' }, { type: 'SETTINGS' }), false);
 });
 
 test('compact layout encoding omits defaults and round-trips the complete layout', () => {

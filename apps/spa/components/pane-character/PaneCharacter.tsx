@@ -168,7 +168,7 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
 
   return (
     <PaneBox
-      standaloneSizeLevel={1}
+      standaloneWidth={1.25}
       header={
         <PaneHeaderBox
           operators={operators}

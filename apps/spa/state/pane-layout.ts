@@ -1,19 +1,19 @@
 import { Err, Ok, type Result } from '@boluo/utils/result';
-import { isUuid, makeId } from '@boluo/utils/id';
+import { makeId } from '@boluo/utils/id';
 import {
   DEFAULT_PANE_COLUMN_WIDTH,
   DEFAULT_PANE_TILE_WEIGHT,
   PANE_SPLIT_RATIO_WEIGHTS,
   assertPaneWorkspace,
-} from './pane-workspace';
+} from '@boluo/pane/workspace';
 import type {
   PaneColumn,
   PaneId,
   PaneInstance,
   PaneSplitRatio,
-  PaneTarget,
   PaneWorkspace,
 } from './pane-workspace.types';
+import { parsePaneTarget } from './pane-target';
 import type {
   PaneLayout,
   PaneLayoutColumn,
@@ -52,72 +52,6 @@ const validSize = (value: number): boolean => Number.isFinite(value) && value > 
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value != null && !Array.isArray(value);
-
-const paneTargetId = (
-  value: unknown,
-  paneIndex: number,
-  targetType: PaneTarget['type'],
-  field: 'spaceId' | 'channelId' | 'characterId' | 'userId',
-): Result<string, PaneLayoutError> => {
-  if (!isUuid(value)) {
-    return new Err({ type: 'INVALID_TARGET_ID', paneIndex, targetType, field, value });
-  }
-  return new Ok(value);
-};
-
-export const parsePaneTarget = (
-  value: unknown,
-  paneIndex: number,
-): Result<PaneTarget, PaneLayoutError> => {
-  if (!isRecord(value) || typeof value.type !== 'string') {
-    return new Err({
-      type: 'INVALID_TARGET',
-      paneIndex,
-      targetType: isRecord(value) ? value.type : undefined,
-    });
-  }
-  const targetType = value.type;
-  switch (targetType) {
-    case 'SPACE':
-    case 'SPACE_SETTINGS':
-    case 'SPACE_GREETING':
-    case 'CREATE_CHANNEL':
-    case 'SPACE_MEMBERS': {
-      const spaceId = paneTargetId(value.spaceId, paneIndex, targetType, 'spaceId');
-      return spaceId.isErr ? spaceId : new Ok({ type: targetType, spaceId: spaceId.some });
-    }
-    case 'CHANNEL':
-    case 'CHANNEL_SETTINGS':
-    case 'CHANNEL_TOPIC':
-    case 'CHANNEL_EXPORT': {
-      const channelId = paneTargetId(value.channelId, paneIndex, targetType, 'channelId');
-      return channelId.isErr ? channelId : new Ok({ type: targetType, channelId: channelId.some });
-    }
-    case 'CHARACTER': {
-      const spaceId = paneTargetId(value.spaceId, paneIndex, targetType, 'spaceId');
-      if (spaceId.isErr) return spaceId;
-      const characterId = paneTargetId(value.characterId, paneIndex, targetType, 'characterId');
-      return characterId.isErr
-        ? characterId
-        : new Ok({ type: targetType, spaceId: spaceId.some, characterId: characterId.some });
-    }
-    case 'PROFILE': {
-      const userId = paneTargetId(value.userId, paneIndex, targetType, 'userId');
-      return userId.isErr ? userId : new Ok({ type: targetType, userId: userId.some });
-    }
-    case 'EMPTY':
-    case 'SETTINGS':
-    case 'HELP':
-    case 'WELCOME':
-    case 'CREATE_SPACE':
-    case 'LOGIN':
-    case 'SIGN_UP':
-    case 'RESET_PASSWORD':
-      return new Ok({ type: targetType });
-    default:
-      return new Err({ type: 'INVALID_TARGET', paneIndex, targetType });
-  }
-};
 
 export const validatePaneLayout = (layout: PaneLayout): Result<void, PaneLayoutError> => {
   let paneIndex = 0;

@@ -6,7 +6,7 @@ import {
   paneWorkspaceFromLayout,
   placeTransientPanesInColumns,
 } from './pane-layout';
-import { applyPaneWorkspaceCommandsOrThrow, emptyPaneWorkspace } from './pane-workspace';
+import { applyPaneWorkspaceCommandsOrThrow, emptyPaneWorkspace } from '@boluo/pane/workspace';
 import type { DecodedPaneLayout } from './pane-layout.types';
 import type { PaneWorkspace, PaneWorkspaceCommand } from './pane-workspace.types';
 import { decodeViewHash, encodeViewHash, routeFromViewHash } from './view-hash';
@@ -135,10 +135,7 @@ export const paneWorkspaceCommandsAtom = atom<
   if (commands == null || commands.length === 0) return;
   const workspace = applyPaneWorkspaceCommandsOrThrow(previous.workspace, commands);
   if (workspace === previous.workspace) return;
-  set(
-    baseViewStateAtom,
-    persistViewState({ ...previous, workspace }, options?.history ?? 'push'),
-  );
+  set(baseViewStateAtom, persistViewState({ ...previous, workspace }, options?.history ?? 'push'));
 });
 
 export const paneInstancesAtom = selectAtom(paneWorkspaceAtom, (workspace) => workspace.panes);
@@ -174,7 +171,5 @@ export const paneColumnCountAtom = selectAtom(
   paneWorkspaceAtom,
   (workspace) => workspace.columns.length,
 );
-
-export const isSingleColumnLayoutAtom = selectAtom(paneColumnCountAtom, (count) => count === 1);
 
 export const isPaneWorkspaceEmptyAtom = selectAtom(paneColumnCountAtom, (count) => count === 0);

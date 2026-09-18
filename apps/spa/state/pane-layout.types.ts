@@ -1,4 +1,5 @@
-import type { PaneColumnId, PaneId, PaneTarget } from './pane-workspace.types';
+import type { PaneTarget, PaneTargetError } from './pane-target';
+import type { PaneColumnId, PaneId } from './pane-workspace.types';
 
 export interface PaneLayoutTile {
   target: PaneTarget;
@@ -29,21 +30,13 @@ export interface PaneWorkspaceIdFactory {
 }
 
 export type PaneLayoutError =
+  | PaneTargetError
   | { type: 'INVALID_COLUMN_SIZE'; columnIndex: number; value: number }
   | { type: 'INVALID_TILE_SIZE'; paneIndex: number; value: number }
   | { type: 'EMPTY_COLUMN'; columnIndex: number }
   | { type: 'INVALID_ANCHOR_INDEX'; paneIndex: number; anchorIndex: number }
-  | { type: 'INVALID_TARGET'; paneIndex: number; targetType: unknown }
-  | {
-      type: 'INVALID_TARGET_ID';
-      paneIndex: number;
-      targetType: PaneTarget['type'];
-      field: 'spaceId' | 'channelId' | 'characterId' | 'userId';
-      value: unknown;
-    }
   | { type: 'INVALID_RUNTIME_ID'; kind: 'PANE' | 'COLUMN'; index: number; value: string }
   | { type: 'DUPLICATE_RUNTIME_ID'; kind: 'PANE' | 'COLUMN'; value: string }
-  | { type: 'INVALID_ENCODING'; value: string }
   | { type: 'INVALID_PANES_JSON' }
   | { type: 'INVALID_PANES_LAYOUT' }
   | { type: 'INVALID_PANES_CHILD_RATIO'; paneIndex: number; value: unknown };

@@ -1,25 +1,16 @@
 import { makeId } from '@boluo/utils/id';
-import { clamp } from '@boluo/utils/number';
-import {
-  DEFAULT_PANE_TILE_WEIGHT,
-  PANE_SPLIT_RATIO_WEIGHTS,
-  findPaneIdByTarget,
-  findPanePlacement,
-  paneTargetsEqual,
-} from './pane-workspace';
+import { findPanePlacement, PANE_SPLIT_RATIO_WEIGHTS } from '@boluo/pane/workspace';
+import { paneTargetsEqual, type PaneTarget } from './pane-target';
+import { findPaneIdByTarget } from './pane-workspace';
 import type {
-  PaneColumnId,
   PaneId,
   PaneSplitRatio,
-  PaneTarget,
   PaneWorkspace,
   PaneWorkspaceCommand,
 } from './pane-workspace.types';
 
 export type PaneColumnPlacement =
-  | 'LEFTMOST'
-  | 'RIGHTMOST'
-  | { paneId: PaneId; side: 'LEFT' | 'RIGHT' };
+  'LEFTMOST' | 'RIGHTMOST' | { paneId: PaneId; side: 'LEFT' | 'RIGHT' };
 
 export type PaneOpenIntent =
   | { type: 'REPLACE' }
@@ -52,27 +43,13 @@ export type PaneToggleIntent = Extract<
   { type: 'NEW_COLUMN' | 'SPLIT' | 'SHOW_BELOW' }
 >;
 
-export type PaneDropTarget =
-  | { kind: 'column-gap'; index: number }
-  | { kind: 'tile-gap'; columnId: PaneColumnId; index: number }
-  | { kind: 'none' };
-
-export interface PaneDragSource {
-  paneId: PaneId;
-  columnId: PaneColumnId;
-  kind: 'column' | 'tile';
-}
-
 const openPaneInNewColumnCommand = (target: PaneTarget, index = 0): PaneWorkspaceCommand => ({
   type: 'OPEN_PANE',
   pane: { id: makeId(), target },
   destination: { type: 'NEW_COLUMN', columnId: makeId(), index },
 });
 
-const planShowOnlyPane = (
-  workspace: PaneWorkspace,
-  target: PaneTarget,
-): PaneWorkspaceCommand[] => {
+const planShowOnlyPane = (workspace: PaneWorkspace, target: PaneTarget): PaneWorkspaceCommand[] => {
   const existingPaneId = findPaneIdByTarget(workspace, target);
   if (existingPaneId == null) {
     return [
@@ -98,10 +75,8 @@ const planShowOnlyPane = (
   return commands;
 };
 
-const resolveSourcePaneId = (
-  workspace: PaneWorkspace,
-  context: PaneActionContext,
-): PaneId | null => context.sourcePaneId ?? workspace.focusedPaneId;
+const resolveSourcePaneId = (workspace: PaneWorkspace, context: PaneActionContext): PaneId | null =>
+  context.sourcePaneId ?? workspace.focusedPaneId;
 
 const resolveNewColumnIndex = (
   workspace: PaneWorkspace,
@@ -217,7 +192,9 @@ export const planOpenPane = (
     case 'REPLACE':
       return planReplacePane(workspace, target, context);
     case 'NEW_COLUMN':
-      return [openPaneInNewColumnCommand(target, resolveNewColumnIndex(workspace, intent.placement))];
+      return [
+        openPaneInNewColumnCommand(target, resolveNewColumnIndex(workspace, intent.placement)),
+      ];
     case 'SPLIT':
     case 'SHOW_BELOW':
       return planOpenInColumn(workspace, target, intent, context);
@@ -278,10 +255,11 @@ export const planTogglePane = (
     : [{ type: 'CLOSE_PANE', paneId: existingPaneId }];
 };
 
-const paneIdsByTarget = (workspace: PaneWorkspace, target: PaneTarget): PaneId[] => [
-  ...workspace.columns.flatMap((column) => column.tiles.map((tile) => tile.paneId)),
-  ...workspace.transient.map((pane) => pane.paneId),
-].filter((paneId) => paneTargetsEqual(workspace.panes[paneId]!.target, target));
+const paneIdsByTarget = (workspace: PaneWorkspace, target: PaneTarget): PaneId[] =>
+  [
+    ...workspace.columns.flatMap((column) => column.tiles.map((tile) => tile.paneId)),
+    ...workspace.transient.map((pane) => pane.paneId),
+  ].filter((paneId) => paneTargetsEqual(workspace.panes[paneId]!.target, target));
 
 export const planClosePaneByTarget = (
   workspace: PaneWorkspace,
@@ -302,9 +280,7 @@ export const planClosePanesByTargets = (
   const paneIds = Object.values(workspace.panes)
     .filter((pane) => targets.some((target) => paneTargetsEqual(pane.target, target)))
     .map((pane) => pane.id);
-  return paneIds.length === 0
-    ? null
-    : paneIds.map((paneId) => ({ type: 'CLOSE_PANE', paneId }));
+  return paneIds.length === 0 ? null : paneIds.map((paneId) => ({ type: 'CLOSE_PANE', paneId }));
 };
 
 export const planFocusNextPaneByTarget = (
@@ -318,104 +294,4 @@ export const planFocusNextPaneByTarget = (
   if (currentIndex !== -1 && paneIds.length === 1) return null;
   const paneId = currentIndex === -1 ? paneIds[0]! : paneIds[(currentIndex + 1) % paneIds.length]!;
   return [{ type: 'FOCUS_PANE', paneId }];
-};
-
-export const planPaneDropCommands = (
-  workspace: PaneWorkspace,
-  source: PaneDragSource,
-  target: PaneDropTarget,
-  visibleColumnCount: number,
-  createColumnId: () => PaneColumnId = makeId,
-): PaneWorkspaceCommand[] | null => {
-  if (target.kind === 'none') return null;
-  const visibleColumns = workspace.columns.slice(0, visibleColumnCount);
-  const sourceColumnIndex = visibleColumns.findIndex((column) => column.id === source.columnId);
-  const sourceColumn = visibleColumns[sourceColumnIndex];
-  if (sourceColumn == null) return null;
-  const sourceTileIndex = sourceColumn.tiles.findIndex((tile) => tile.paneId === source.paneId);
-  if (sourceTileIndex === -1) return null;
-
-  if (source.kind === 'tile') {
-    if (sourceTileIndex === 0) return null;
-    if (target.kind === 'tile-gap') {
-      if (target.columnId === source.columnId) return null;
-      const targetColumn = visibleColumns.find((column) => column.id === target.columnId);
-      const targetPaneId = targetColumn?.tiles[0]?.paneId;
-      if (
-        !targetColumn ||
-        targetColumn.tiles.length !== 1 ||
-        targetPaneId == null ||
-        target.index !== 1
-      ) {
-        return null;
-      }
-      const precedingTileWeight = sourceColumn.tiles[sourceTileIndex - 1]!.weight;
-      const sourceTileWeight = sourceColumn.tiles[sourceTileIndex]!.weight;
-      return [
-        { type: 'SET_TILE_WEIGHT', paneId: targetPaneId, weight: precedingTileWeight },
-        {
-          type: 'MOVE_PANE',
-          paneId: source.paneId,
-          destination: {
-            type: 'COLUMN',
-            columnId: targetColumn.id,
-            index: target.index,
-            weight: sourceTileWeight,
-          },
-        },
-        { type: 'FOCUS_PANE', paneId: source.paneId },
-      ];
-    }
-    const index = clamp(target.index, 0, visibleColumns.length);
-    return [
-      {
-        type: 'MOVE_PANE',
-        paneId: source.paneId,
-        destination: { type: 'NEW_COLUMN', columnId: createColumnId(), index },
-      },
-      { type: 'FOCUS_PANE', paneId: source.paneId },
-    ];
-  }
-
-  if (sourceTileIndex !== 0) return null;
-  if (target.kind === 'column-gap') {
-    const dropIndex = clamp(target.index, 0, visibleColumns.length);
-    const index = sourceColumnIndex < dropIndex ? dropIndex - 1 : dropIndex;
-    if (index === sourceColumnIndex) return null;
-    return [
-      { type: 'MOVE_COLUMN', columnId: source.columnId, index },
-      { type: 'FOCUS_PANE', paneId: source.paneId },
-    ];
-  }
-  if (target.columnId === source.columnId) return null;
-  const targetColumn = visibleColumns.find((column) => column.id === target.columnId);
-  const targetPaneId = targetColumn?.tiles[0]?.paneId;
-  if (
-    !targetColumn ||
-    targetColumn.tiles.length !== 1 ||
-    targetPaneId == null ||
-    target.index !== 1
-  ) {
-    return null;
-  }
-  return [
-    {
-      type: 'SET_TILE_WEIGHT',
-      paneId: targetPaneId,
-      weight: DEFAULT_PANE_TILE_WEIGHT,
-    },
-    ...sourceColumn.tiles.map(
-      (tile, index): PaneWorkspaceCommand => ({
-        type: 'MOVE_PANE',
-        paneId: tile.paneId,
-        destination: {
-          type: 'COLUMN',
-          columnId: targetColumn.id,
-          index: target.index + index,
-          weight: tile.weight,
-        },
-      }),
-    ),
-    { type: 'FOCUS_PANE', paneId: source.paneId },
-  ];
 };

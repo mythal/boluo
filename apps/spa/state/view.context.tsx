@@ -1,6 +1,4 @@
-import { atom, useAtomValue } from 'jotai';
 import { createContext, type FC, type ReactNode, useMemo } from 'react';
-import { paneWorkspaceAtom } from './view.atoms';
 import type { PaneColumnId, PaneId } from './pane-workspace.types';
 
 interface PaneContextValue {
@@ -24,6 +22,7 @@ interface Props {
   paneId: PaneId;
   columnId: PaneColumnId;
   tileIndex: number;
+  isFocused: boolean;
   canClose?: boolean;
 }
 
@@ -31,17 +30,10 @@ export const PaneProvider: FC<Props> = ({
   paneId,
   columnId,
   tileIndex,
+  isFocused,
   children,
   canClose = true,
 }) => {
-  const isFocusedAtom = useMemo(
-    () =>
-      atom((get) => {
-        return get(paneWorkspaceAtom).focusedPaneId === paneId;
-      }),
-    [paneId],
-  );
-  const isFocused = useAtomValue(isFocusedAtom);
   const value: PaneContextValue = useMemo(
     () => ({ paneId, columnId, tileIndex, isFocused, canClose }),
     [canClose, columnId, isFocused, paneId, tileIndex],

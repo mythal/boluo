@@ -1,11 +1,7 @@
 import { Err, Ok, type Result } from '@boluo/utils/result';
-import { DEFAULT_PANE_COLUMN_WIDTH, DEFAULT_PANE_TILE_WEIGHT } from './pane-workspace';
-import {
-  emptyPaneLayout,
-  parsePaneTarget,
-  paneLayoutFromPanesJson,
-  validatePaneLayout,
-} from './pane-layout';
+import { DEFAULT_PANE_COLUMN_WIDTH, DEFAULT_PANE_TILE_WEIGHT } from '@boluo/pane/workspace';
+import { emptyPaneLayout, paneLayoutFromPanesJson, validatePaneLayout } from './pane-layout';
+import { decodePaneTarget, encodePaneTarget } from './pane-target';
 import type {
   DecodedPaneLayout,
   PaneLayout,
@@ -14,165 +10,11 @@ import type {
   PaneLayoutTile,
   PaneLayoutTransient,
 } from './pane-layout.types';
-import type { PaneTarget } from './pane-workspace.types';
 
 const COLUMN_SEPARATOR = '!';
 const TILE_SEPARATOR = '~';
 const TRANSIENT_SEPARATOR = ',';
 const ATTRIBUTE_SEPARATOR = '@';
-
-export const encodePaneTarget = (
-  target: PaneTarget,
-  paneIndex: number,
-  currentSpaceId?: string,
-): Result<string, PaneLayoutError> => {
-  const parsed = parsePaneTarget(target, paneIndex);
-  if (parsed.isErr) return parsed;
-  const validTarget = parsed.some;
-  switch (validTarget.type) {
-    case 'SPACE':
-      return new Ok(
-        validTarget.spaceId === currentSpaceId ? 'space' : `space.${validTarget.spaceId}`,
-      );
-    case 'CHANNEL':
-      return new Ok(`channel.${validTarget.channelId}`);
-    case 'CHARACTER':
-      return new Ok(
-        validTarget.spaceId === currentSpaceId
-          ? `character.${validTarget.characterId}`
-          : `character.${validTarget.spaceId}.${validTarget.characterId}`,
-      );
-    case 'EMPTY':
-      return new Ok('empty');
-    case 'SETTINGS':
-      return new Ok('settings');
-    case 'HELP':
-      return new Ok('help');
-    case 'WELCOME':
-      return new Ok('welcome');
-    case 'SPACE_SETTINGS':
-      return new Ok(
-        validTarget.spaceId === currentSpaceId
-          ? 'space-settings'
-          : `space-settings.${validTarget.spaceId}`,
-      );
-    case 'SPACE_GREETING':
-      return new Ok(
-        validTarget.spaceId === currentSpaceId
-          ? 'space-greeting'
-          : `space-greeting.${validTarget.spaceId}`,
-      );
-    case 'CREATE_CHANNEL':
-      return new Ok(
-        validTarget.spaceId === currentSpaceId
-          ? 'create-channel'
-          : `create-channel.${validTarget.spaceId}`,
-      );
-    case 'CREATE_SPACE':
-      return new Ok('create-space');
-    case 'LOGIN':
-      return new Ok('login');
-    case 'SIGN_UP':
-      return new Ok('sign-up');
-    case 'RESET_PASSWORD':
-      return new Ok('reset-password');
-    case 'PROFILE':
-      return new Ok(`profile.${validTarget.userId}`);
-    case 'SPACE_MEMBERS':
-      return new Ok(
-        validTarget.spaceId === currentSpaceId
-          ? 'space-members'
-          : `space-members.${validTarget.spaceId}`,
-      );
-    case 'CHANNEL_SETTINGS':
-      return new Ok(`channel-settings.${validTarget.channelId}`);
-    case 'CHANNEL_TOPIC':
-      return new Ok(`channel-topic.${validTarget.channelId}`);
-    case 'CHANNEL_EXPORT':
-      return new Ok(`channel-export.${validTarget.channelId}`);
-  }
-};
-
-export const decodePaneTarget = (
-  value: string,
-  paneIndex: number,
-  currentSpaceId?: string,
-): Result<PaneTarget, PaneLayoutError> => {
-  const [code, ...args] = value.split('.');
-  const parse = (target: unknown): Result<PaneTarget, PaneLayoutError> =>
-    parsePaneTarget(target, paneIndex);
-  switch (code) {
-    case 'space': {
-      if (args.length > 1) break;
-      return parse({ type: 'SPACE', spaceId: args[0] ?? currentSpaceId });
-    }
-    case 'channel': {
-      if (args.length !== 1) break;
-      return parse({ type: 'CHANNEL', channelId: args[0] });
-    }
-    case 'character': {
-      if (args.length < 1 || args.length > 2) break;
-      return parse({
-        type: 'CHARACTER',
-        spaceId: args.length === 2 ? args[0] : currentSpaceId,
-        characterId: args.at(-1),
-      });
-    }
-    case 'empty':
-      if (args.length === 0) return parse({ type: 'EMPTY' });
-      break;
-    case 'settings':
-      if (args.length === 0) return parse({ type: 'SETTINGS' });
-      break;
-    case 'help':
-      if (args.length === 0) return parse({ type: 'HELP' });
-      break;
-    case 'welcome':
-      if (args.length === 0) return parse({ type: 'WELCOME' });
-      break;
-    case 'space-settings':
-    case 'space-greeting':
-    case 'create-channel':
-    case 'space-members': {
-      if (args.length > 1) break;
-      const type = {
-        'space-settings': 'SPACE_SETTINGS',
-        'space-greeting': 'SPACE_GREETING',
-        'create-channel': 'CREATE_CHANNEL',
-        'space-members': 'SPACE_MEMBERS',
-      }[code] as 'SPACE_SETTINGS' | 'SPACE_GREETING' | 'CREATE_CHANNEL' | 'SPACE_MEMBERS';
-      return parse({ type, spaceId: args[0] ?? currentSpaceId });
-    }
-    case 'create-space':
-      if (args.length === 0) return parse({ type: 'CREATE_SPACE' });
-      break;
-    case 'login':
-      if (args.length === 0) return parse({ type: 'LOGIN' });
-      break;
-    case 'sign-up':
-      if (args.length === 0) return parse({ type: 'SIGN_UP' });
-      break;
-    case 'reset-password':
-      if (args.length === 0) return parse({ type: 'RESET_PASSWORD' });
-      break;
-    case 'profile': {
-      if (args.length !== 1) break;
-      return parse({ type: 'PROFILE', userId: args[0] });
-    }
-    case 'channel-settings':
-    case 'channel-topic':
-    case 'channel-export': {
-      if (args.length !== 1) break;
-      const type = {
-        'channel-settings': 'CHANNEL_SETTINGS',
-        'channel-topic': 'CHANNEL_TOPIC',
-        'channel-export': 'CHANNEL_EXPORT',
-      }[code] as 'CHANNEL_SETTINGS' | 'CHANNEL_TOPIC' | 'CHANNEL_EXPORT';
-      return parse({ type, channelId: args[0] });
-    }
-  }
-  return new Err({ type: 'INVALID_ENCODING', value });
-};
 
 const sizePattern = String.raw`(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?`;
 const sizeAttributesPattern = new RegExp(

@@ -1,5 +1,5 @@
 import { type FC, use, useState } from 'react';
-import { usePaneDrag } from '../hooks/usePaneDrag';
+import { usePaneDrag } from '@boluo/pane/react';
 import { PaneContext } from '../state/view.context';
 import clsx from 'clsx';
 import { useIntl } from 'react-intl';
@@ -13,16 +13,11 @@ import {
 } from '@floating-ui/react';
 import { TooltipBox } from '@boluo/ui/TooltipBox';
 import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
-import { PaneDragPopover } from './PaneDragPopover';
-import { useAtomValue } from 'jotai';
-import { isSingleColumnLayoutAtom } from '../state/view.atoms';
 
 export const PaneDragHandle: FC = () => {
-  const { isFocused, paneId, columnId, tileIndex } = use(PaneContext);
+  const { isFocused, paneId, columnId } = use(PaneContext);
   const { canDrag, onHandlePointerDown, dragSource } = usePaneDrag();
-  const isSingleColumnLayout = useAtomValue(isSingleColumnLayoutAtom);
   const intl = useIntl();
-  const dragKind = tileIndex === 0 ? 'column' : 'tile';
   const isDraggingCurrentPane = dragSource?.paneId === paneId;
   const [showPopover, setShowPopover] = useState(false);
   const [wasDragging, setWasDragging] = useState(isDraggingCurrentPane);
@@ -46,19 +41,8 @@ export const PaneDragHandle: FC = () => {
   });
   const dismiss = useDismiss(context, {});
   const { getReferenceProps, getFloatingProps } = useInteractions([hover, dismiss]);
-  const title =
-    dragKind === 'column'
-      ? intl.formatMessage({ defaultMessage: 'Move Column' })
-      : intl.formatMessage({ defaultMessage: 'Move Pane' });
-  if (
-    !canDrag ||
-    paneId == null ||
-    columnId == null ||
-    tileIndex == null ||
-    (isSingleColumnLayout && dragKind === 'column')
-  ) {
-    return null;
-  }
+  const title = intl.formatMessage({ defaultMessage: 'Move Pane' });
+  if (!canDrag || paneId == null || columnId == null) return null;
   return (
     <>
       <button
@@ -68,14 +52,14 @@ export const PaneDragHandle: FC = () => {
         className={clsx(
           'rounded: absolute left-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center',
           isDraggingCurrentPane ? 'bg-surface-strong opacity-70' : 'hover:bg-surface-strong',
-          'cursor-grab active:cursor-grabbing',
+          'cursor-grab touch-none active:cursor-grabbing',
           isFocused ? 'text-text-subtle' : 'text-text-subtle/50',
           'hover:text-text-secondary',
         )}
         {...getReferenceProps({
           onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
             if (!onHandlePointerDown || !canDrag) return;
-            onHandlePointerDown({ paneId, columnId, kind: dragKind }, event);
+            onHandlePointerDown({ paneId, columnId }, event);
           },
         })}
       >
@@ -89,7 +73,7 @@ export const PaneDragHandle: FC = () => {
         className=""
         {...getFloatingProps()}
       >
-        <PaneDragPopover dragKind={dragKind} />
+        <span>{title}</span>
       </TooltipBox>
     </>
   );

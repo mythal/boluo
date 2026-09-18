@@ -1,40 +1,33 @@
-import {
-  type CSSProperties,
-  type FC,
-  type ReactNode,
-  Suspense,
-  use,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { type FC, type ReactNode, Suspense, use, useEffect, useRef, useState } from 'react';
 import { Loading } from '@boluo/ui/Loading';
 import { type ChildrenProps } from '@boluo/types';
 import clsx from 'clsx';
-import { scrollPaneIntoView, usePaneFocus } from '../hooks/usePaneFocus';
+import { PaneColumnFrame, usePaneDrag, useRevealPane } from '@boluo/pane/react';
 import { Delay } from '@boluo/ui/Delay';
 import { PaneBodyError } from './PaneBodyError';
 import { BannerContext } from '../hooks/useBannerNode';
 import { PaneContext } from '../state/view.context';
-import { usePaneDrag } from '../hooks/usePaneDrag';
 
 interface Props extends ChildrenProps {
   header?: ReactNode;
-  standaloneSizeLevel?: number | undefined;
+  standaloneWidth?: number | undefined;
 }
 
 const Placeholder = () => {
   return <div className="h-full"></div>;
 };
 
-export const PaneBox: FC<Props> = ({ header, children, standaloneSizeLevel = 0 }) => {
+export const PaneBox: FC<Props> = ({ header, children, standaloneWidth = 1 }) => {
   const { paneId, isFocused, tileIndex } = use(PaneContext);
   const paneBoxRef = useRef<HTMLDivElement | null>(null);
   const bannerRef = useRef<HTMLDivElement | null>(null);
-  const focus = usePaneFocus(paneBoxRef);
+  const revealPane = useRevealPane();
+  const revealStandalonePane = () => {
+    if (paneId == null && paneBoxRef.current) revealPane(paneBoxRef.current);
+  };
   const { dragSource } = usePaneDrag();
   const [animateIn, setAnimateIn] = useState(false);
-  const isDraggingCurrentPane = dragSource?.kind === 'tile' && dragSource.paneId === paneId;
+  const isDraggingCurrentPane = paneId != null && dragSource?.paneId === paneId;
   const isLowerTile = tileIndex != null && tileIndex > 0;
 
   useEffect(() => {
@@ -45,18 +38,17 @@ export const PaneBox: FC<Props> = ({ header, children, standaloneSizeLevel = 0 }
   }, []);
 
   useEffect(() => {
-    if (!isFocused) return;
-    scrollPaneIntoView(paneBoxRef.current);
-  }, [isFocused]);
+    if (paneId == null && isFocused && paneBoxRef.current) revealPane(paneBoxRef.current);
+  }, [paneId, isFocused, revealPane]);
 
   const content = (
     <div
       ref={paneBoxRef}
-      onClick={focus}
+      onClick={paneId == null ? revealStandalonePane : undefined}
       className={clsx(
         '@container relative flex h-full min-h-0 flex-[1_1_100%] flex-col',
         isLowerTile && 'border-border-subtle border-t',
-        isDraggingCurrentPane && isLowerTile && 'opacity-50',
+        isDraggingCurrentPane && 'opacity-50',
         animateIn && 'animate-pane-pop-in',
       )}
     >
@@ -67,7 +59,7 @@ export const PaneBox: FC<Props> = ({ header, children, standaloneSizeLevel = 0 }
       ></div>
 
       <div
-        onFocus={focus}
+        onFocus={paneId == null ? revealStandalonePane : undefined}
         className={clsx(
           'bg-pane-bg relative grow overflow-x-hidden overflow-y-auto transition-shadow duration-100',
           isFocused && 'shadow-pane-focus-shadow shadow-[0_10px_4px_-10px_inset]',
@@ -92,26 +84,9 @@ export const PaneBox: FC<Props> = ({ header, children, standaloneSizeLevel = 0 }
     return <BannerContext value={bannerRef}>{content}</BannerContext>;
   }
 
-  const growStyle: CSSProperties = {
-    ['--pane-flex-grow' as string]: (1 + standaloneSizeLevel * 0.25).toString(),
-    ['--pane-min-delta' as string]: `${standaloneSizeLevel * 4}vw`,
-  };
   return (
     <BannerContext value={bannerRef}>
-      <div
-        style={growStyle}
-        className={clsx(
-          'PaneColumn min-w-pane-min flex h-full flex-[0_0_0] flex-col max-md:flex-[1_1_100%]',
-          'md:min-w-[max(calc(40%+var(--pane-min-delta,0)),375px)] md:flex-[var(--pane-flex-grow,1)_1]',
-          'lg:min-w-[max(calc(38%+var(--pane-min-delta,0)),375px)]',
-          'xl:min-w-[max(calc(32%+var(--pane-min-delta,0)),375px)]',
-          '2xl:min-w-[max(calc(30%+var(--pane-min-delta,0)),375px)]',
-          'min-[1890px]:min-w-[max(calc(20%+var(--pane-min-delta,0)),375px)]',
-          'min-[2220px]:min-w-[max(calc(16%+var(--pane-min-delta,0)),375px)]',
-        )}
-      >
-        {content}
-      </div>
+      <PaneColumnFrame width={standaloneWidth}>{content}</PaneColumnFrame>
     </BannerContext>
   );
 };

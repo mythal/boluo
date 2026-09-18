@@ -66,12 +66,12 @@ export const PaneSpace: FC<Props> = ({ spaceId }) => {
     );
   }, [isSpaceMembersLoading, myId, mySpaceMember, space]);
   if (isLoading || !space) {
-    return <PaneLoading standaloneSizeLevel={1} />;
+    return <PaneLoading standaloneWidth={1.25} />;
   }
   const { description, isPublic } = space;
   return (
     <PaneBox
-      standaloneSizeLevel={1}
+      standaloneWidth={1.25}
       header={
         <PaneHeaderBox icon={<MoonStar />} operators={operators}>
           {space.name}

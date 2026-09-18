@@ -1,7 +1,7 @@
 import { useAtomValue } from 'jotai';
 import { use } from 'react';
 import { paneBelowHasTarget } from '../state/pane-workspace';
-import type { PaneTarget } from '../state/pane-workspace.types';
+import type { PaneTarget } from '../state/pane-target';
 import { paneWorkspaceAtom } from '../state/view.atoms';
 import { PaneContext } from '../state/view.context';
 

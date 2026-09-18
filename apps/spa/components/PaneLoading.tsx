@@ -7,10 +7,10 @@ import { LoadingText } from '@boluo/ui/LoadingText';
 
 interface Props {
   children?: React.ReactNode;
-  standaloneSizeLevel?: number;
+  standaloneWidth?: number;
 }
 
-export const PaneLoading: FC<Props> = ({ children, standaloneSizeLevel }) => {
+export const PaneLoading: FC<Props> = ({ children, standaloneWidth }) => {
   const header = useMemo(
     () => (
       <PaneHeaderBox withoutDefaultOperators icon={<Spinner />}>
@@ -20,7 +20,7 @@ export const PaneLoading: FC<Props> = ({ children, standaloneSizeLevel }) => {
     [],
   );
   return (
-    <PaneBox standaloneSizeLevel={standaloneSizeLevel} header={header}>
+    <PaneBox standaloneWidth={standaloneWidth} header={header}>
       <Loading />
       {children}
     </PaneBox>

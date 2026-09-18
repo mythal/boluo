@@ -9,7 +9,8 @@ import {
   type PaneOpenIntent,
   type PaneToggleIntent,
 } from '../state/pane-workspace-actions';
-import type { PaneId, PaneTarget } from '../state/pane-workspace.types';
+import type { PaneTarget } from '../state/pane-target';
+import type { PaneId } from '../state/pane-workspace.types';
 import { paneWorkspaceCommandsAtom } from '../state/view.atoms';
 import { PaneContext } from '../state/view.context';
 import { useColumnLimit } from './useColumnLimit';
@@ -60,9 +61,7 @@ export const usePaneActions = () => {
   const closePane = useCallback(() => {
     if (sourcePaneId == null) return;
     dispatch((workspace) =>
-      workspace.panes[sourcePaneId]
-        ? [{ type: 'CLOSE_PANE', paneId: sourcePaneId }]
-        : null,
+      workspace.panes[sourcePaneId] ? [{ type: 'CLOSE_PANE', paneId: sourcePaneId }] : null,
     );
   }, [dispatch, sourcePaneId]);
 

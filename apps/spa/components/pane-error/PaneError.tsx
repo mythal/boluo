@@ -15,7 +15,7 @@ export const PaneError: FC<{ children: React.ReactNode }> = ({ children }) => {
     if (isChunkLoadError(error)) {
       return (
         <PaneBox
-          standaloneSizeLevel={1}
+          standaloneWidth={1.25}
           header={
             <PaneHeaderBox>
               <FormattedMessage defaultMessage="Oops!" />
@@ -38,7 +38,7 @@ export const PaneError: FC<{ children: React.ReactNode }> = ({ children }) => {
     }
     return (
       <PaneBox
-        standaloneSizeLevel={1}
+        standaloneWidth={1.25}
         header={
           <PaneHeaderBox>
             <FormattedMessage defaultMessage="Oops!" />

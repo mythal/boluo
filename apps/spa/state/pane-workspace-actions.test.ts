@@ -1,11 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyPaneWorkspaceCommandsOrThrow, emptyPaneWorkspace } from './pane-workspace';
-import {
-  planOpenPane,
-  planPaneDropCommands,
-  planTogglePane,
-} from './pane-workspace-actions';
+import { applyPaneWorkspaceCommandsOrThrow, emptyPaneWorkspace } from '@boluo/pane/workspace';
+import { planOpenPane, planTogglePane } from './pane-workspace-actions';
+import type { PaneTarget } from './pane-target';
 import type { PaneColumnId, PaneId, PaneWorkspace } from './pane-workspace.types';
 
 const openPane = (
@@ -23,7 +20,7 @@ const openPane = (
   ]);
 
 test('showing an existing pane alone preserves its identity', () => {
-  let workspace = applyPaneWorkspaceCommandsOrThrow(emptyPaneWorkspace(), [
+  let workspace = applyPaneWorkspaceCommandsOrThrow(emptyPaneWorkspace<PaneTarget>(), [
     {
       type: 'OPEN_PANE',
       pane: { id: 'first', target: { type: 'CHANNEL', channelId: 'first-channel' } },
@@ -133,7 +130,10 @@ test('show-below moves a lower tile into a new column before opening below it', 
   workspace = applyPaneWorkspaceCommandsOrThrow(workspace, commands);
 
   assert.equal(workspace.columns.length, 2);
-  assert.deepEqual(workspace.columns[1]!.tiles.map((tile) => tile.weight), [1, 2]);
+  assert.deepEqual(
+    workspace.columns[1]!.tiles.map((tile) => tile.weight),
+    [1, 2],
+  );
   assert.equal(workspace.columns[1]!.tiles[0]!.paneId, 'lower');
   assert.equal(workspace.panes[workspace.columns[1]!.tiles[1]!.paneId]!.target.type, 'HELP');
 });
@@ -159,7 +159,10 @@ test('show-below replaces the existing tile below the source', () => {
 
   assert.equal(workspace.columns[0]!.tiles.length, 2);
   assert.equal(workspace.panes['old-lower'], undefined);
-  assert.deepEqual(workspace.columns[0]!.tiles.map((tile) => tile.weight), [2, 1]);
+  assert.deepEqual(
+    workspace.columns[0]!.tiles.map((tile) => tile.weight),
+    [2, 1],
+  );
   assert.equal(workspace.panes[workspace.columns[0]!.tiles[1]!.paneId]!.target.type, 'HELP');
 });
 
@@ -198,93 +201,4 @@ test('show-below toggle closes only the matching pane directly below the source'
   assert.equal(workspace.panes['first-help'], undefined);
   assert.notEqual(workspace.panes['later-help'], undefined);
   assert.notEqual(workspace.panes['second-help'], undefined);
-});
-
-test('pane drop planning reorders a complete column', () => {
-  let workspace = openPane(emptyPaneWorkspace(), 'first', 'first-column');
-  workspace = openPane(workspace, 'second', 'second-column');
-  workspace = openPane(workspace, 'third', 'third-column');
-
-  const commands = planPaneDropCommands(
-    workspace,
-    { paneId: 'first', columnId: 'first-column', kind: 'column' },
-    { kind: 'column-gap', index: 3 },
-    3,
-  );
-  assert.ok(commands);
-  workspace = applyPaneWorkspaceCommandsOrThrow(workspace, commands);
-
-  assert.deepEqual(
-    workspace.columns.map((column) => column.id),
-    ['second-column', 'third-column', 'first-column'],
-  );
-  assert.equal(workspace.focusedPaneId, 'first');
-});
-
-test('dropping a column below a pane moves all of its tiles', () => {
-  let workspace = openPane(emptyPaneWorkspace(), 'source-upper', 'source-column');
-  workspace = applyPaneWorkspaceCommandsOrThrow(workspace, [
-    {
-      type: 'OPEN_PANE',
-      pane: { id: 'source-lower', target: { type: 'HELP' } },
-      destination: { type: 'COLUMN', columnId: 'source-column' },
-    },
-    { type: 'SET_TILE_WEIGHT', paneId: 'source-upper', weight: 2 },
-    { type: 'SET_TILE_WEIGHT', paneId: 'source-lower', weight: 3 },
-  ]);
-  workspace = openPane(workspace, 'target-upper', 'target-column');
-
-  const commands = planPaneDropCommands(
-    workspace,
-    {
-      paneId: 'source-upper',
-      columnId: 'source-column',
-      kind: 'column',
-    },
-    { kind: 'tile-gap', columnId: 'target-column', index: 1 },
-    2,
-  );
-  assert.ok(commands);
-  workspace = applyPaneWorkspaceCommandsOrThrow(workspace, commands);
-
-  assert.deepEqual(workspace.columns[0]?.tiles, [
-    { paneId: 'target-upper', weight: 1, collapsed: false },
-    { paneId: 'source-upper', weight: 2, collapsed: false },
-    { paneId: 'source-lower', weight: 3, collapsed: false },
-  ]);
-  assert.equal(workspace.focusedPaneId, 'source-upper');
-});
-
-test('moving a tile to another column preserves its split with the preceding tile', () => {
-  let workspace = openPane(emptyPaneWorkspace(), 'source-upper', 'source-column');
-  workspace = applyPaneWorkspaceCommandsOrThrow(workspace, [
-    {
-      type: 'OPEN_PANE',
-      pane: { id: 'source-middle', target: { type: 'SETTINGS' } },
-      destination: { type: 'COLUMN', columnId: 'source-column' },
-    },
-    {
-      type: 'OPEN_PANE',
-      pane: { id: 'source-lower', target: { type: 'HELP' } },
-      destination: { type: 'COLUMN', columnId: 'source-column' },
-    },
-    { type: 'SET_TILE_WEIGHT', paneId: 'source-upper', weight: 2.5 },
-    { type: 'SET_TILE_WEIGHT', paneId: 'source-middle', weight: 4 },
-    { type: 'SET_TILE_WEIGHT', paneId: 'source-lower', weight: 7 },
-  ]);
-  workspace = openPane(workspace, 'target-upper', 'target-column');
-
-  const commands = planPaneDropCommands(
-    workspace,
-    { paneId: 'source-lower', columnId: 'source-column', kind: 'tile' },
-    { kind: 'tile-gap', columnId: 'target-column', index: 1 },
-    2,
-  );
-  assert.ok(commands);
-  workspace = applyPaneWorkspaceCommandsOrThrow(workspace, commands);
-
-  assert.deepEqual(workspace.columns[1]?.tiles, [
-    { paneId: 'target-upper', weight: 4, collapsed: false },
-    { paneId: 'source-lower', weight: 7, collapsed: false },
-  ]);
 });

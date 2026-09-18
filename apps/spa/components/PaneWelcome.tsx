@@ -8,7 +8,7 @@ import { GreetingHeader } from './GreetingHeader';
 export const PaneWelcome: FC = () => {
   return (
     <PaneBox
-      standaloneSizeLevel={1}
+      standaloneWidth={1.25}
       header={
         <PaneHeaderBox>
           <FormattedMessage defaultMessage="Welcome" />

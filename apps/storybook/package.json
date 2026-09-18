@@ -5,6 +5,7 @@
     "@boluo/avatar": "0.0.0",
     "@boluo/common": "0.0.0",
     "@boluo/locale": "0.0.0",
+    "@boluo/pane": "0.0.0",
     "@boluo/ui": "0.0.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
@@ -14,6 +15,7 @@
     "@boluo/tailwind-config": "0.0.0",
     "@eslint/js": "^10.0.1",
     "@formatjs/unplugin": "^1.2.3",
+    "@playwright/test": "1.61.1",
     "@storybook/addon-docs": "^11.0.2",
     "@storybook/addon-themes": "^11.0.2",
     "@storybook/react-vite": "^11.0.2",
@@ -39,7 +41,8 @@
     "check": "tsc --build",
     "dev": "vite",
     "lint": "eslint .",
-    "storybook": "storybook dev -p 6006 --disable-telemetry --no-version-updates --no-open"
+    "storybook": "storybook dev -p 6006 --disable-telemetry --no-version-updates --no-open",
+    "test": "playwright test"
   },
   "type": "module"
 }

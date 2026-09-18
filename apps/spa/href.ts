@@ -1,7 +1,7 @@
-import { DEFAULT_PANE_COLUMN_WIDTH, DEFAULT_PANE_TILE_WEIGHT } from './state/pane-workspace';
+import { DEFAULT_PANE_COLUMN_WIDTH, DEFAULT_PANE_TILE_WEIGHT } from '@boluo/pane/workspace';
 import type { PaneLayout } from './state/pane-layout.types';
 import { encodeViewHash } from './state/view-hash';
-import type { PaneTarget } from './state/pane-workspace.types';
+import type { PaneTarget } from './state/pane-target';
 
 const layoutForPanes = (panes: PaneTarget | PaneTarget[]): PaneLayout => ({
   columns: (Array.isArray(panes) ? panes : [panes]).map((target) => ({

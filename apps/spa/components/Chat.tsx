@@ -25,6 +25,7 @@ import { ChatInvite } from './ChatInvite';
 import { PaneEmpty } from './PaneEmpty';
 import { useIsClient } from '@boluo/hooks/useIsClient';
 import clsx from 'clsx';
+import { PaneViewport } from '@boluo/pane/react';
 import { ResolvedThemeContext } from '../hooks/useResolvedTheme';
 import { SettingsContext } from '../hooks/useSettings';
 import type { Settings } from '@boluo/settings';
@@ -93,7 +94,7 @@ const Chat: FC = () => {
                   {!isClient ? (
                     <PaneEmpty />
                   ) : (
-                    <Suspense fallback={<PaneLoading standaloneSizeLevel={1} />}>
+                    <Suspense fallback={<PaneLoading standaloneWidth={1.25} />}>
                       {route.type === 'SPACE' && (
                         <ChatSpace key={route.spaceId} spaceId={route.spaceId} />
                       )}
@@ -139,7 +140,7 @@ export const ChatContentBox: FC<{ children: ReactNode }> = ({ children }) => {
   };
   const showMask = isSidebarExpanded && shouldAutoFold && !isWorkspaceEmpty;
   return (
-    <div
+    <PaneViewport
       onTouchStart={autoFoldSidebar}
       onClick={autoFoldSidebar}
       className={clsx(
@@ -149,7 +150,7 @@ export const ChatContentBox: FC<{ children: ReactNode }> = ({ children }) => {
       )}
     >
       {children}
-    </div>
+    </PaneViewport>
   );
 };
 

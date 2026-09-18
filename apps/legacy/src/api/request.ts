@@ -278,7 +278,7 @@ export function post(path: '/messages/move_to', payload: MoveTo): Promise<AppRes
 export function post(
   path: '/messages/move_between',
   payload: MoveMessageBetween,
-): Promise<AppResult<Message>>;
+): Promise<AppResult<boolean>>;
 export function post(
   path: '/media/presigned',
   payload: {},

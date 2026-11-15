@@ -24,6 +24,7 @@ pub fn export() {
         // Specta maps these to a string for other languages; keep the Rust identity.
         .inline_as("uuid::Uuid", "::uuid::Uuid")
         .inline_as("time::OffsetDateTime", "::time::OffsetDateTime")
+        .field_serde_with("time::OffsetDateTime", "time::serde::rfc3339")
         .opaque_type(|reference| {
             reference
                 .downcast_ref::<Opaque>()

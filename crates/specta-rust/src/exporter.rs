@@ -56,6 +56,7 @@ pub struct Rust {
     attributes: Vec<Cow<'static, str>>,
     opaque_renderer: Option<OpaqueRenderer>,
     inline_as: HashMap<Cow<'static, str>, Cow<'static, str>>,
+    field_serde_with: HashMap<Cow<'static, str>, Cow<'static, str>>,
 }
 
 type OpaqueRenderFn = dyn Fn(&OpaqueReference) -> Option<Cow<'static, str>> + Send + Sync + 'static;
@@ -92,6 +93,7 @@ impl Default for Rust {
             attributes: Vec::new(),
             opaque_renderer: None,
             inline_as: HashMap::new(),
+            field_serde_with: HashMap::new(),
         }
     }
 }
@@ -151,6 +153,19 @@ impl Rust {
         rust_type: impl Into<Cow<'static, str>>,
     ) -> Self {
         self.inline_as.insert(specta_path.into(), rust_type.into());
+        self
+    }
+
+    /// Use a serde module for fields referencing the given Specta type path.
+    /// Specta does not preserve serde module paths, and type overrides can
+    /// discard the serde metadata entirely. This mapping applies by type.
+    pub fn field_serde_with(
+        mut self,
+        specta_path: impl Into<Cow<'static, str>>,
+        module: impl Into<Cow<'static, str>>,
+    ) -> Self {
+        self.field_serde_with
+            .insert(specta_path.into(), module.into());
         self
     }
 
@@ -367,7 +382,7 @@ fn render_struct(
                 render_docs(out, &field.docs, depth + 1);
                 render_deprecated(out, field.deprecated.as_ref(), depth + 1);
                 let ident = identifier(field_name, &format!("{}.{}", rust_path(ndt), field_name))?;
-                for attr in serde_field_attrs(field, field_name) {
+                for attr in serde_field_attrs(exporter, types, field, field_name) {
                     line(out, depth + 1, &attr);
                 }
                 let ty = render_field_type(
@@ -451,7 +466,7 @@ fn render_enum(
                     render_docs(out, &field.docs, depth + 2);
                     render_deprecated(out, field.deprecated.as_ref(), depth + 2);
                     let path = format!("{variant_path}.{field_name}");
-                    let field_serde = serde_field_attrs(field, field_name);
+                    let field_serde = serde_field_attrs(exporter, types, field, field_name);
                     let field_name = identifier(field_name, &path)?;
                     for attr in field_serde {
                         line(out, depth + 2, &attr);
@@ -1022,9 +1037,21 @@ fn render_container_serde(out: &mut String, ty: &DataType, depth: usize) {
     }
 }
 
-fn serde_field_attrs(field: &Field, original_name: &str) -> Vec<String> {
+fn serde_field_attrs(
+    exporter: &Rust,
+    types: &Types,
+    field: &Field,
+    original_name: &str,
+) -> Vec<String> {
     let attributes = &field.attributes;
     let mut out = Vec::new();
+    if let Some(DataType::Reference(Reference::Named(reference))) = &field.ty
+        && let Some(module) = types
+            .get(reference)
+            .and_then(|ty| exporter.field_serde_with.get(rust_path(ty).as_str()))
+    {
+        out.push(format!("#[serde(with = {})]", string_literal(module)));
+    }
     if let Some(rename) = serde_rename(
         attributes.get_named_as::<String>("serde:field:rename_serialize"),
         attributes.get_named_as::<String>("serde:field:rename_deserialize"),

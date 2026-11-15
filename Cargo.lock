@@ -3411,7 +3411,9 @@ dependencies = [
 name = "specta-rust"
 version = "0.0.1"
 dependencies = [
+ "serde",
  "specta",
+ "time",
  "unicode-ident",
 ]
 

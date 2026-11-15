@@ -14,6 +14,7 @@ pub struct Channel {
     pub name: ::std::string::String,
     pub topic: ::std::string::String,
     pub space_id: ::uuid::Uuid,
+    #[serde(with = "time::serde::rfc3339")]
     pub created: ::time::OffsetDateTime,
     pub is_public: bool,
     pub default_dice_type: ::std::string::String,
@@ -30,6 +31,7 @@ pub struct Channel {
 pub struct ChannelMember {
     pub user_id: ::uuid::Uuid,
     pub channel_id: ::uuid::Uuid,
+    #[serde(with = "time::serde::rfc3339")]
     pub join_date: ::time::OffsetDateTime,
     pub character_name: ::std::string::String,
     pub text_color: ::std::option::Option<::std::string::String>,
@@ -144,7 +146,9 @@ pub struct Message {
     #[serde(default)]
     pub whisper_to_users: ::std::option::Option<::std::vec::Vec<::uuid::Uuid>>,
     pub entities: shared_types::messages::Entities,
+    #[serde(with = "time::serde::rfc3339")]
     pub created: ::time::OffsetDateTime,
+    #[serde(with = "time::serde::rfc3339")]
     pub modified: ::time::OffsetDateTime,
     pub pos_p: i32,
     pub pos_q: i32,
@@ -204,6 +208,7 @@ pub struct NewMessage {
 pub struct Space {
     #[serde(flatten)]
     pub record: SpaceRecord,
+    #[serde(with = "time::serde::rfc3339")]
     pub latest_activity: ::time::OffsetDateTime,
 }
 
@@ -214,6 +219,7 @@ pub struct SpaceMember {
     pub user_id: ::uuid::Uuid,
     pub space_id: ::uuid::Uuid,
     pub is_admin: bool,
+    #[serde(with = "time::serde::rfc3339")]
     pub join_date: ::time::OffsetDateTime,
     pub is_game_master: bool,
 }
@@ -233,7 +239,9 @@ pub struct SpaceRecord {
     pub id: ::uuid::Uuid,
     pub name: ::std::string::String,
     pub description: ::std::string::String,
+    #[serde(with = "time::serde::rfc3339")]
     pub created: ::time::OffsetDateTime,
+    #[serde(with = "time::serde::rfc3339")]
     pub modified: ::time::OffsetDateTime,
     pub owner_id: ::uuid::Uuid,
     pub is_public: bool,
@@ -417,6 +425,7 @@ pub struct User {
     pub username: ::std::string::String,
     pub nickname: ::std::string::String,
     pub bio: ::std::string::String,
+    #[serde(with = "time::serde::rfc3339")]
     pub joined: ::time::OffsetDateTime,
     pub avatar_id: ::std::option::Option<::uuid::Uuid>,
     /// See `Message::color`

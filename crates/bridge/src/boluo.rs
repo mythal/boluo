@@ -423,6 +423,37 @@ mod tests {
     use shared_types::preview::PreviewPost;
 
     #[test]
+    fn login_response_accepts_server_rfc3339_timestamps() {
+        let response = json!({
+            "isOk": true,
+            "ok": {
+                "me": {
+                    "user": {
+                        "id": "00000000-0000-0000-0000-000000000001",
+                        "username": "bridge",
+                        "nickname": "Bridge",
+                        "bio": "",
+                        "joined": "2026-11-15T08:54:14.188763Z",
+                        "avatarId": null,
+                        "defaultColor": "#ffffff"
+                    },
+                    "settings": {},
+                    "myChannels": [],
+                    "mySpaces": []
+                },
+                "token": "test-session"
+            },
+            "err": null
+        });
+        let decoded: WebResult<LoginReturn> = serde_json::from_value(response).unwrap();
+        let login = decoded.into_result().unwrap();
+        assert_eq!(login.me.user.id, Uuid::from_u128(1));
+        assert_eq!(login.token.as_deref(), Some("test-session"));
+        let encoded = serde_json::to_value(login.me.user).unwrap();
+        assert_eq!(encoded["joined"], "2026-11-15T08:54:14.188763Z");
+    }
+
+    #[test]
     fn preview_frame_matches_the_server_client_event() {
         let channel_id = Uuid::new_v4();
         let id = Uuid::new_v4();

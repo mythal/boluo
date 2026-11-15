@@ -9,3 +9,7 @@ publish = false
 [dependencies]
 specta.workspace = true
 unicode-ident = "1"
+
+[dev-dependencies]
+serde.workspace = true
+time = { version = "0.3", features = ["serde", "formatting", "parsing"] }

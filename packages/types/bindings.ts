@@ -413,7 +413,6 @@ export type EditEntryComponents = {
   entryId: string;
   messageId: string | null;
   skipRecordHistory?: boolean;
-  /**  Defaults to deleting the Entry when no Components remain. */
   onEmpty?: EmptyEntryAction;
   changes: EntryComponentMutation[];
 };

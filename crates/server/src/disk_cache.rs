@@ -1,5 +1,7 @@
 use crate::events::EventId;
-use redb::{Database, Durability, ReadableDatabase, TableDefinition};
+use redb::{
+    CompactionMode, Database, Durability, ReadableDatabase, ReadableTable, TableDefinition,
+};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -372,7 +374,9 @@ fn maybe_compact(database: &mut Database, config: &Config) -> Result<(), CacheEr
 
     metrics::counter!("boluo_server_disk_cache_compaction_attempts_total").increment(1);
     let start = Instant::now();
-    let compacted = database.compact().map_err(storage_error)?;
+    let compacted = database
+        .compact(CompactionMode::Balanced)
+        .map_err(storage_error)?;
     metrics::histogram!("boluo_server_disk_cache_compaction_duration_ms")
         .record(start.elapsed().as_secs_f64() * 1000.0);
 

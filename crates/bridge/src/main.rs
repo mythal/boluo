@@ -138,6 +138,7 @@ async fn main() -> Result<()> {
         ws_senders: std::sync::Mutex::new(HashMap::new()),
     });
 
+    tokio::spawn(telegram::run_previews(bridge.clone()));
     for binding in bindings {
         start_binding_worker(&bridge, binding).await;
     }
@@ -279,7 +280,7 @@ async fn run_boluo_to_tg(bridge: Arc<Bridge>, binding: Binding) -> Result<()> {
                 }
                 return Ok(());
             }
-            warn!(error = %e, group = binding.tg_chat_id, space_id = %binding.space_id, "WS session ended; reconnecting in 5s");
+            warn!(error = %format_args!("{e:#}"), group = binding.tg_chat_id, space_id = %binding.space_id, "WS session ended; reconnecting in 5s");
         }
         tokio::time::sleep(Duration::from_secs(5)).await;
     }
@@ -363,22 +364,23 @@ async fn ws_session(bridge: &Bridge, binding: Binding) -> Result<()> {
                     UpdateBody::NewMessage { channel_id, message, preview_id } => {
                         // Skip our own messages coming back over the socket.
                         if message.sender_id != bridge.boluo.user_id() {
+                            // Retire the preview even if forwarding the real message
+                            // is temporarily rejected by Telegram's rate limit.
+                            if let Some(preview_id) = preview_id {
+                                bridge.previews.clear(preview_id).await;
+                            }
                             telegram::forward_message(bridge, binding, channel_id, &message)
                                 .await
                                 .with_context(|| {
                                     format!("failed to forward channel {channel_id} message to Telegram")
                                 })?;
-                            if let Some(preview_id) = preview_id
-                                && let Err(error) =
-                                    telegram::clear_preview(bridge, binding, preview_id).await
-                            {
-                                warn!(error = %error, "failed to delete preview message after send");
-                            }
                         }
                     }
                     UpdateBody::MessageEdited { message, .. } => {
                         // Skip our own edits (e.g. when syncing a Telegram edit back).
                         if message.sender_id != bridge.boluo.user_id() {
+                            // Edit previews use the edited message's ID.
+                            bridge.previews.clear(message.id).await;
                             telegram::edit_forwarded_message(bridge, binding, &message)
                                 .await
                                 .with_context(|| {

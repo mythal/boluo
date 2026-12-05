@@ -20,7 +20,7 @@ use tracing::{info, warn};
 use uuid::Uuid;
 
 pub use outbound::OutboundTracker;
-pub use preview::{PreviewTracker, clear_preview, sync_preview, sync_preview_diff};
+pub use preview::{PreviewTracker, run as run_previews, sync_preview, sync_preview_diff};
 
 use crate::boluo::{SpaceLookup, plain_message};
 use crate::store::{Binding, TopicRef};
@@ -103,6 +103,16 @@ pub async fn forward_message(
     channel_id: Uuid,
     message: &generated::Message,
 ) -> Result<()> {
+    // The event cursor may lag behind a successful send after a restart or
+    // reconnect. The persisted mapping is the delivery receipt in that case.
+    if bridge
+        .store
+        .tg_message_by_boluo(binding.id, message.id)
+        .await?
+        .is_some()
+    {
+        return Ok(());
+    }
     let Some(topic) = ensure_topic(bridge, binding, channel_id).await? else {
         return Ok(());
     };
@@ -178,7 +188,7 @@ pub async fn edit_forwarded_message(
         return Ok(());
     };
     let is_whisper = message.whisper_to_users.is_some();
-    if tg_is_media && !is_whisper {
+    let result = if tg_is_media && !is_whisper {
         let caption = truncate_to(
             format!("{}: {}", message.name, message.text),
             TELEGRAM_CAPTION_LIMIT,
@@ -188,11 +198,7 @@ pub async fn edit_forwarded_message(
             .message_id(tg_message_id)
             .caption(caption)
             .build();
-        bridge
-            .tg
-            .edit_message_caption(&params)
-            .await
-            .context("editMessageCaption failed")?;
+        bridge.tg.edit_message_caption(&params).await
     } else {
         let (body, entities) = telegram_text(&message.name, &message.text, is_whisper)?;
         let builder = EditMessageTextParams::builder()
@@ -203,11 +209,22 @@ pub async fn edit_forwarded_message(
             Some(entities) => builder.entities(entities).build(),
             None => builder.build(),
         };
-        bridge
-            .tg
-            .edit_message_text(&params)
-            .await
-            .context("editMessageText failed")?;
+        bridge.tg.edit_message_text(&params).await
+    };
+    match result {
+        Ok(_) => {}
+        // Replaying an edit that reached Telegram before the cursor was saved.
+        Err(frankenstein::Error::Api(error))
+            if error.error_code == 400 && error.description.contains("message is not modified") => {
+        }
+        Err(frankenstein::Error::Api(error))
+            if (400..500).contains(&error.error_code) && !matches!(error.error_code, 408 | 429) =>
+        {
+            // Preserve the mapping for future edits/deletion, but do not let
+            // one rejected edit block the rest of the space's event stream.
+            warn!(error = ?error, tg_message_id, "Telegram permanently rejected message edit; skipping event");
+        }
+        Err(error) => return Err(error).context("failed to edit forwarded Telegram message"),
     }
     Ok(())
 }
@@ -228,8 +245,21 @@ pub async fn delete_forwarded_message(
         .chat_id(binding.tg_chat_id)
         .message_id(tg_message_id)
         .build();
-    if let Err(error) = bridge.tg.delete_message(&params).await {
-        warn!(error = %error, tg_message_id, "failed to delete Telegram message");
+    match bridge.tg.delete_message(&params).await {
+        Ok(_) => {}
+        // A previous attempt may have deleted it before the process exited.
+        Err(frankenstein::Error::Api(error))
+            if error.error_code == 400
+                && error.description.contains("message to delete not found") => {}
+        Err(frankenstein::Error::Api(error))
+            if (400..500).contains(&error.error_code) && !matches!(error.error_code, 408 | 429) =>
+        {
+            // Keep the mapping for manual cleanup, but let the caller advance
+            // its cursor so this rejected deletion cannot block later events.
+            warn!(error = ?error, tg_message_id, "Telegram permanently rejected message deletion; skipping event");
+            return Ok(());
+        }
+        Err(error) => return Err(error).context("failed to delete forwarded Telegram message"),
     }
     bridge
         .store

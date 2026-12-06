@@ -471,6 +471,12 @@
               // {
                 pname = "boluo-storybook";
                 npmBuildScript = "build:storybook";
+                preBuild = ''
+                  # The npm configuration hook only patches the root node_modules.
+                  if [ -d apps/storybook/node_modules ]; then
+                    patchShebangs --build apps/storybook/node_modules
+                  fi
+                '';
                 installPhase = ''
                   mkdir -p $out
                   cp -r apps/storybook/storybook-static/* $out/

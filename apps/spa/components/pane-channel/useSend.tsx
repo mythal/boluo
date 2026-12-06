@@ -42,7 +42,13 @@ export const useSend = () => {
   const channelId = useChannelId();
   const defaultInGame = useDefaultInGame();
   const intl = useIntl();
-  const { composeAtom, composeIssuesAtom, defaultDiceFaceRef, sendingAtom } = useChannelAtoms();
+  const {
+    composeAtom,
+    composeIssuesAtom,
+    defaultDiceFaceRef,
+    sendingAtom,
+    followBottomRequestAtom,
+  } = useChannelAtoms();
   const store = useStore();
 
   const myMember = useMember();
@@ -227,6 +233,7 @@ export const useSend = () => {
           composeState,
         },
       });
+      store.set(followBottomRequestAtom, (request) => request + 1);
     } else {
       const originalAttribution = composeState.originalMessageAttribution;
       const attributionUnchanged =
@@ -420,6 +427,7 @@ export const useSend = () => {
     setBanner,
     intl,
     channelId,
+    followBottomRequestAtom,
   ]);
 
   return useCallback(async () => {

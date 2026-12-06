@@ -96,6 +96,35 @@ test('keeps immediate upward correction outside iOS', () => {
   assert.equal(u.getValue(system.iosScrollFixInProgress), false)
 })
 
+test('corrects changes above the visible item without following growth below it', () => {
+  const system = u.init(listSystem)
+  const offsets: (number | undefined)[] = []
+  u.subscribe(system.scrollBy, ({ top }) => offsets.push(top))
+
+  const measuredList = (growthAbove: number, growthBelow: number): ListState => {
+    const bottom = 1050 + growthAbove + growthBelow
+    return {
+      ...listState(bottom),
+      items: [
+        { index: 5, offset: 900, originalIndex: 5, size: 50 + growthAbove },
+        { index: 6, offset: 950 + growthAbove, originalIndex: 6, size: 50 },
+        { index: 7, offset: 1000 + growthAbove, originalIndex: 7, size: 50 + growthBelow },
+      ],
+      offsetTop: 900,
+      top: 900,
+    }
+  }
+
+  u.publish(system.scrollTop, 975)
+  u.publish(system.scrollDirection, UP)
+  u.publish(system.listState, measuredList(0, 0))
+  u.publish(system.listState, measuredList(0, 200))
+  assert.deepEqual(offsets, [])
+
+  u.publish(system.listState, measuredList(25, 175))
+  assert.deepEqual(offsets, [25])
+})
+
 test('defers iPadOS upward correction until scrolling stops', async () => {
   useIPadOSNavigator()
   const animationFrames = useAnimationFrameQueue()
@@ -146,4 +175,63 @@ test('normalizes a deferred correction that reaches the top edge', async () => {
 
   assert.deepEqual(scrollTargets, [0])
   assert.equal(u.getValue(system.iosScrollFixInProgress), false)
+})
+
+test('corrects growth above that pushes the visible item past the rendered items', () => {
+  const system = u.init(listSystem)
+  const offsets: (number | undefined)[] = []
+  u.subscribe(system.scrollBy, ({ top }) => offsets.push(top))
+
+  u.publish(system.propsReady, true)
+  u.publish(system.totalCount, 40)
+  u.publish(system.sizeRanges, [{ endIndex: 39, size: 50, startIndex: 0 }])
+  u.publish(system.viewportHeight, 100)
+  u.publish(system.scrollContainerState, { scrollHeight: 2_000, scrollTop: 1_000, viewportHeight: 100 })
+  // Scrolling up: item 19 at 950 is cut by the top edge, item 20 at 1000 is the first fully in view.
+  u.publish(system.scrollContainerState, { scrollHeight: 2_000, scrollTop: 975, viewportHeight: 100 })
+  assert.ok(u.getValue(system.listState).items.some((item) => item.originalIndex === 20))
+
+  // Item 19 is measured 100px taller, which moves item 20 to 1100, below the rendered items.
+  u.publish(system.sizeRanges, [{ endIndex: 19, size: 150, startIndex: 19 }])
+  assert.ok(!u.getValue(system.listState).items.some((item) => item.originalIndex === 20))
+
+  assert.deepEqual(offsets, [100])
+})
+
+function uniformList(scrollTop: number) {
+  const system = u.init(listSystem)
+  const offsets: (number | undefined)[] = []
+  u.subscribe(system.scrollBy, ({ top }) => offsets.push(top))
+
+  u.publish(system.propsReady, true)
+  u.publish(system.totalCount, 40)
+  u.publish(system.sizeRanges, [{ endIndex: 39, size: 50, startIndex: 0 }])
+  u.publish(system.viewportHeight, 100)
+  u.publish(system.scrollContainerState, { scrollHeight: 2_000, scrollTop: scrollTop + 25, viewportHeight: 100 })
+  u.publish(system.scrollContainerState, { scrollHeight: 2_000, scrollTop, viewportHeight: 100 })
+  return { offsets, system }
+}
+
+test('corrects a second growth above before the first correction is reported', () => {
+  const { offsets, system } = uniformList(975)
+
+  // The scroll position is not reported between the two measurements.
+  u.publish(system.sizeRanges, [{ endIndex: 19, size: 150, startIndex: 19 }])
+  u.publish(system.sizeRanges, [{ endIndex: 19, size: 200, startIndex: 19 }])
+
+  assert.deepEqual(offsets, [100, 50])
+})
+
+test('corrects growth of an item that fills the viewport while scrolling up', () => {
+  const { offsets, system } = uniformList(1_000)
+  // Item 19 at 950 fills the viewport from 1000 to 1100.
+  u.publish(system.sizeRanges, [{ endIndex: 19, size: 300, startIndex: 19 }])
+  u.publish(system.scrollContainerState, { scrollHeight: 2_250, scrollTop: 1_000, viewportHeight: 100 })
+  assert.ok(!u.getValue(system.listState).items.some((item) => item.offset >= 1_000))
+  offsets.length = 0
+
+  // Its content above the viewport grows, as when first measured while scrolling up.
+  u.publish(system.sizeRanges, [{ endIndex: 19, size: 330, startIndex: 19 }])
+
+  assert.deepEqual(offsets, [30])
 })

@@ -1,9 +1,9 @@
 import { type DataRef, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { post } from '@boluo/api-browser';
-import { useSetAtom, useStore } from 'jotai';
-import type { FC, RefObject } from 'react';
-import { useRef } from 'react';
+import { useAtomValue, useSetAtom, useStore } from 'jotai';
+import type { FC } from 'react';
+import { useEffect, useRef } from 'react';
 import { useCallback } from 'react';
 import { useState } from 'react';
 import { FormattedMessage } from 'react-intl';
@@ -11,8 +11,6 @@ import type { VirtuosoHandle } from 'react-virtuoso';
 import { useSetBanner } from '../../hooks/useBanner';
 import { useChannelId } from '../../hooks/useChannelId';
 import { findNeighborPos, isDummySelfPreview, useChatList } from '../../hooks/useChatList';
-import { ScrollerRefContext } from '../../hooks/useScrollerRef';
-import { VirtuosoRefContext } from '../../hooks/useVirtuosoRef';
 import { type ChatItem, type MessageItem } from '../../state/channel.types';
 import { chatAtom } from '../../state/chat.atoms';
 import { ChatListDndContext } from './ChatContentDndContext';
@@ -27,44 +25,13 @@ import { useScrollToMessage } from '../../hooks/useScrollToMessage';
 import { useMessageGcProtection } from '../../hooks/useMessageGc';
 import { ImagePreviewProvider } from './ImagePreviewOverlay';
 import { ChatContentContainer } from './ChatContentContainer';
+import { useChatBottomFollow } from './useChatBottomFollow';
+import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 
 interface Props {
   setIsScrolling: (isScrolling: boolean) => void;
   currentUserId?: string | undefined | null;
 }
-
-const SHOW_BOTTOM_BUTTON_TIMEOUT = 2000;
-
-interface UseScrollToBottom {
-  showButton: boolean;
-  onBottomStateChange: (bottom: boolean) => void;
-  goBottom: () => void;
-}
-
-const useScrollToBottom = (virtuosoRef: RefObject<VirtuosoHandle | null>): UseScrollToBottom => {
-  // ref: https://virtuoso.dev/stick-to-bottom/
-  const [showButton, setShowButton] = useState(false);
-  const showButtonTimeoutRef = useRef<number | undefined>(undefined);
-  const onBottomStateChange = useCallback((bottom: boolean) => {
-    window.clearTimeout(showButtonTimeoutRef.current);
-    if (bottom) {
-      setShowButton(false);
-    } else {
-      showButtonTimeoutRef.current = window.setTimeout(
-        () => setShowButton(true),
-        SHOW_BOTTOM_BUTTON_TIMEOUT,
-      );
-    }
-  }, []);
-
-  const goBottom = useCallback(() => {
-    const virtuoso = virtuosoRef.current;
-    if (!virtuoso) return;
-    virtuoso.scrollToIndex({ index: 'LAST', align: 'end' });
-    setShowButton(false);
-  }, [virtuosoRef]);
-  return { showButton, onBottomStateChange, goBottom };
-};
 
 interface SortableData {
   message: MessageItem;
@@ -208,11 +175,25 @@ export const ChatContentView: FC<Props> = ({ setIsScrolling, currentUserId }) =>
   const myMember = useMember();
 
   const myId: string | undefined = myMember?.user.id;
-  const {
-    showButton,
-    onBottomStateChange: goBottomButtonOnBottomChange,
-    goBottom,
-  } = useScrollToBottom(virtuosoRef);
+  const { scrollToMessageAtom, followBottomRequestAtom, composeFocusedAtom } = useChannelAtoms();
+  const scrollToMessage = useAtomValue(scrollToMessageAtom);
+  const setScrollToMessage = useSetAtom(scrollToMessageAtom);
+  const [scroller, setScrollerState] = useState<HTMLDivElement | null>(null);
+  const clearNavigation = useCallback(() => setScrollToMessage(null), [setScrollToMessage]);
+  const isComposeFocused = useCallback(
+    () => store.get(composeFocusedAtom),
+    [store, composeFocusedAtom],
+  );
+  const { showButton, goBottom } = useChatBottomFollow({
+    scroller,
+    navigating: scrollToMessage !== null,
+    onCancelNavigation: clearNavigation,
+    isComposeFocused,
+  });
+  useEffect(
+    () => store.sub(followBottomRequestAtom, goBottom),
+    [store, followBottomRequestAtom, goBottom],
+  );
   const { chatList, firstItemIndex, virtualListKey, filteredMessagesCount } = useChatList(
     channelId,
     myId,
@@ -233,11 +214,13 @@ export const ChatContentView: FC<Props> = ({ setIsScrolling, currentUserId }) =>
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const positionObserverRef = useRef<IntersectionObserver | null>(null);
-  const setScroller = useCallback((scroller: HTMLDivElement | null) => {
-    if (scrollerRef.current === scroller) return;
+  const setScroller = useCallback((next: HTMLElement | Window | null) => {
+    if (next !== null && !(next instanceof HTMLDivElement)) return;
+    if (scrollerRef.current === next) return;
     positionObserverRef.current?.disconnect();
     positionObserverRef.current = null;
-    scrollerRef.current = scroller;
+    scrollerRef.current = next;
+    setScrollerState(next);
   }, []);
 
   type UnregisterOberver = () => void;
@@ -288,36 +271,31 @@ export const ChatContentView: FC<Props> = ({ setIsScrolling, currentUserId }) =>
   return (
     <ChatContentContainer ref={wrapperRef}>
       <ImagePreviewProvider>
-        <VirtuosoRefContext value={virtuosoRef}>
-          <ScrollerRefContext value={scrollerRef}>
-            <ReadObserverContext value={readObserve}>
-              <ChatListDndContext
-                active={active}
-                onDragCancel={handleDragCancel}
-                onDragStart={handleDragStart}
-                onDragEnd={(event) => void handleDragEnd(event)}
-              >
-                <SortableContext items={chatList} strategy={verticalListSortingStrategy}>
-                  <ChatContentVirtualList
-                    key={virtualListKey}
-                    firstItemIndex={firstItemIndex}
-                    setIsScrolling={setIsScrolling}
-                    onRangeStartChange={handleRangeStartChange}
-                    filteredMessagesCount={filteredMessagesCount}
-                    handleBottomStateChange={goBottomButtonOnBottomChange}
-                    virtuosoRef={virtuosoRef}
-                    setScroller={setScroller}
-                    chatList={chatList}
-                    currentUserId={currentUserId}
-                  />
-                  {showButton && (
-                    <GoBottomButton channelId={channelId} chatList={chatList} onClick={goBottom} />
-                  )}
-                </SortableContext>
-              </ChatListDndContext>
-            </ReadObserverContext>
-          </ScrollerRefContext>
-        </VirtuosoRefContext>
+        <ReadObserverContext value={readObserve}>
+          <ChatListDndContext
+            active={active}
+            onDragCancel={handleDragCancel}
+            onDragStart={handleDragStart}
+            onDragEnd={(event) => void handleDragEnd(event)}
+          >
+            <SortableContext items={chatList} strategy={verticalListSortingStrategy}>
+              <ChatContentVirtualList
+                key={virtualListKey}
+                firstItemIndex={firstItemIndex}
+                setIsScrolling={setIsScrolling}
+                onRangeStartChange={handleRangeStartChange}
+                filteredMessagesCount={filteredMessagesCount}
+                virtuosoRef={virtuosoRef}
+                setScroller={setScroller}
+                chatList={chatList}
+                currentUserId={currentUserId}
+              />
+              {showButton && (
+                <GoBottomButton channelId={channelId} chatList={chatList} onClick={goBottom} />
+              )}
+            </SortableContext>
+          </ChatListDndContext>
+        </ReadObserverContext>
       </ImagePreviewProvider>
     </ChatContentContainer>
   );

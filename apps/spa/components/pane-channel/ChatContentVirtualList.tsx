@@ -1,4 +1,4 @@
-import { type FC, type RefObject, useCallback, useMemo, useRef } from 'react';
+import { type FC, type RefObject, useCallback, useMemo } from 'react';
 import {
   type ListRange,
   type ScrollSeekPlaceholderProps,
@@ -7,10 +7,6 @@ import {
 } from 'react-virtuoso';
 import { type ChatItem } from '../../state/channel.types';
 import { ChatContentHeader } from './ChatContentHeader';
-import {
-  type OnVirtualKeybroadChange,
-  useVirtualKeybroadChange,
-} from '../../hooks/useVirtualKeybroadChange';
 import { useSettings } from '../../hooks/useSettings';
 import { useMutateSettings } from '@boluo/hooks/useMutateSettings';
 import { IsOptimisticContext } from '../../hooks/useIsOptimistic';
@@ -25,10 +21,9 @@ interface Props {
   firstItemIndex: number;
   onRangeStartChange: (index: number) => void;
   virtuosoRef: RefObject<VirtuosoHandle | null>;
-  setScroller: (scroller: HTMLDivElement | null) => void;
+  setScroller: (scroller: HTMLElement | Window | null) => void;
   chatList: ChatItem[];
   filteredMessagesCount: number;
-  handleBottomStateChange?: (bottom: boolean) => void;
   setIsScrolling: (isScrolling: boolean) => void;
   currentUserId?: string | undefined | null;
 }
@@ -62,27 +57,10 @@ export const ChatContentVirtualList: FC<Props> = (props) => {
     chatList,
     setScroller,
     filteredMessagesCount,
-    handleBottomStateChange,
     setIsScrolling,
     currentUserId,
   } = props;
   const totalCount = chatList.length;
-  const isAtBottomRef = useRef(true);
-  const onBottomStateChange = useCallback(
-    (bottom: boolean) => {
-      isAtBottomRef.current = bottom;
-      handleBottomStateChange?.(bottom);
-    },
-    [handleBottomStateChange],
-  );
-  const onVirtualKeybroadChange: OnVirtualKeybroadChange = useCallback(
-    (rect, prevRect) => {
-      if (rect.height <= prevRect.height || !isAtBottomRef.current || totalCount === 0) return;
-      virtuosoRef.current?.scrollToIndex({ index: totalCount - 1, align: 'end' });
-    },
-    [totalCount, virtuosoRef],
-  );
-  useVirtualKeybroadChange(onVirtualKeybroadChange);
 
   const firstItemIndex = props.firstItemIndex;
   const itemContent = (logicalIndex: number, item: ChatItem) => {
@@ -101,7 +79,7 @@ export const ChatContentVirtualList: FC<Props> = (props) => {
         return (
           <IsOptimisticContext value={item.optimistic || false}>
             {currentUserId && item.senderId === currentUserId ? (
-              <SelfPreview isLast={isLast} preview={item} displayIndex={displayIndex} />
+              <SelfPreview isLast={isLast} preview={item} />
             ) : (
               <OthersPreview isLast={isLast} preview={item} />
             )}
@@ -127,11 +105,9 @@ export const ChatContentVirtualList: FC<Props> = (props) => {
   return (
     <Virtuoso<ChatItem, VirtualListContext>
       className="overflow-x-hidden"
-      style={{ overflowY: 'scroll', overscrollBehavior: 'none' }}
+      style={{ overflowY: 'scroll', overscrollBehavior: 'none', overflowAnchor: 'none' }}
       ref={virtuosoRef}
-      scrollerRef={(ref) => {
-        if (ref instanceof HTMLDivElement || ref == null) setScroller(ref);
-      }}
+      scrollerRef={setScroller}
       isScrolling={setIsScrolling}
       rangeChanged={handleRangeChange}
       alignToBottom={alignToBottom}
@@ -149,13 +125,10 @@ export const ChatContentVirtualList: FC<Props> = (props) => {
       }}
       data={chatList}
       computeItemKey={(_index, item) => virtualChatItemKey(item)}
-      initialTopMostItemIndex={{ index: totalCount - 1, align: 'end' }}
-      atBottomThreshold={64}
+      initialTopMostItemIndex={{ index: Math.max(0, totalCount - 1), align: 'end' }}
       increaseViewportBy={{ top: 512, bottom: 128 }}
       overscan={{ main: 128, reverse: 512 }}
       itemContent={itemContent}
-      followOutput="auto"
-      atBottomStateChange={onBottomStateChange}
       firstItemIndex={firstItemIndex}
     />
   );

@@ -1,7 +1,7 @@
 import { type MemberWithUser } from '@boluo/api';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { selectAtom } from 'jotai/utils';
-import { type FC, type RefObject, useCallback, useEffect, useMemo, useRef } from 'react';
+import { type FC, useEffect, useMemo, useRef } from 'react';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { useMediaDrop } from '../../hooks/useMediaDrop';
 import { type PreviewItem } from '../../state/channel.types';
@@ -21,8 +21,6 @@ import { useReadObserve } from '../../hooks/useReadObserve';
 import { useIsInGameChannel } from '../../hooks/useIsInGameChannel';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { useScrollerRef } from '../../hooks/useScrollerRef';
-import { useVirtuosoRef } from '../../hooks/useVirtuosoRef';
 import { useMember } from '../../hooks/useMember';
 import { useChannelCharacter } from '../../hooks/useChannelCharacter';
 import { usePortrayableCharacters } from '../../hooks/usePortrayableCharacters';
@@ -47,113 +45,12 @@ const selector = ({
   return { editMode, originalMessageAttribution, media };
 };
 
-// Keep the self preview fully visible when its own height or the scroller height changes.
-const useSelfPreviewVisibility = (
-  displayIndex: number | null | undefined,
-  visibilityKey: string,
-  boxRef: RefObject<HTMLDivElement | null>,
-) => {
-  const scrollerRef = useScrollerRef();
-  const virtuosoRef = useVirtuosoRef();
-  const isVisibleRef = useRef(false);
-
-  const ensureFullyVisible = useCallback(() => {
-    if (displayIndex == null) return;
-    const element = boxRef.current;
-    const scroller = scrollerRef.current;
-    const virtuoso = virtuosoRef.current;
-    if (!element || !scroller || !virtuoso) return;
-
-    const rect = element.getBoundingClientRect();
-    const scrollerRect = scroller.getBoundingClientRect();
-    const intersects = rect.bottom > scrollerRect.top && rect.top < scrollerRect.bottom;
-    if (!intersects) return;
-
-    const fullyVisible = rect.top >= scrollerRect.top && rect.bottom <= scrollerRect.bottom;
-    if (fullyVisible) return;
-
-    virtuoso.scrollIntoView({ index: displayIndex, behavior: 'auto' });
-  }, [boxRef, displayIndex, scrollerRef, virtuosoRef]);
-
-  useEffect(() => {
-    let frame: number | null = null;
-    let cleanup: (() => void) | null = null;
-    isVisibleRef.current = false;
-
-    const setup = () => {
-      const element = boxRef.current;
-      const scroller = scrollerRef.current;
-      if (!element || !scroller) {
-        frame = window.requestAnimationFrame(setup);
-        return;
-      }
-
-      const sizeRef = {
-        selfHeight: element.getBoundingClientRect().height,
-        scrollerHeight: scroller.getBoundingClientRect().height,
-      };
-
-      const resizeObserver = new ResizeObserver((entries) => {
-        let changed = false;
-        for (const entry of entries) {
-          if (entry.target === element) {
-            const next = entry.contentRect.height;
-            if (Math.round(next) !== Math.round(sizeRef.selfHeight)) {
-              sizeRef.selfHeight = next;
-              changed = true;
-            }
-          } else if (entry.target === scroller) {
-            const next = entry.contentRect.height;
-            if (Math.round(next) !== Math.round(sizeRef.scrollerHeight)) {
-              sizeRef.scrollerHeight = next;
-              changed = true;
-            }
-          }
-        }
-        if (changed) {
-          if (isVisibleRef.current) {
-            ensureFullyVisible();
-          }
-        }
-      });
-
-      const intersectionObserver = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (entry.target === element) {
-              isVisibleRef.current = entry.isIntersecting && entry.intersectionRatio > 0;
-            }
-          }
-        },
-        { root: scroller, threshold: [0, 0.01, 0.5, 0.99] },
-      );
-
-      resizeObserver.observe(element);
-      resizeObserver.observe(scroller);
-      intersectionObserver.observe(element);
-      cleanup = () => {
-        resizeObserver.disconnect();
-        intersectionObserver.disconnect();
-      };
-    };
-
-    setup();
-    return () => {
-      if (frame != null) {
-        window.cancelAnimationFrame(frame);
-      }
-      cleanup?.();
-    };
-  }, [boxRef, ensureFullyVisible, scrollerRef, visibilityKey]);
-};
-
 interface Props {
   preview: PreviewItem;
   isLast: boolean;
-  displayIndex?: number;
 }
 
-export const SelfPreview: FC<Props> = ({ preview, isLast, displayIndex }) => {
+export const SelfPreview: FC<Props> = ({ preview, isLast }) => {
   const isFocused = usePaneIsFocus();
   const member = useMember()!;
   const isMaster = member.channel.isMaster;
@@ -232,8 +129,6 @@ export const SelfPreview: FC<Props> = ({ preview, isLast, displayIndex }) => {
   const readObserve = useReadObserve();
   const isInGameChannel = useIsInGameChannel();
   const boxRef = useRef<HTMLDivElement | null>(null);
-  const visibilityKey = `${preview.id}:${preview.edit?.time ?? 'preview'}:${preview.posP}/${preview.posQ}`;
-  useSelfPreviewVisibility(displayIndex, visibilityKey, boxRef);
   useEffect(() => {
     if (boxRef.current == null) return;
     return readObserve(boxRef.current);

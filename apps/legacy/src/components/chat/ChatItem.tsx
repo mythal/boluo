@@ -5,9 +5,7 @@ import {
   type DraggableProvidedDragHandleProps,
 } from '@hello-pangea/dnd';
 import { type ChannelMember } from '../../api/channels';
-import { useChannelId } from '../../hooks/useChannelId';
 import { type MessageItem, type PreviewItem } from '../../states/chat-item-set';
-import { useSelector } from '../../store';
 import MyPreview from './compose/MyPreview';
 import ChatMessageItem from './MessageItem';
 import ChatPreviewItem from './PreviewItem';
@@ -17,6 +15,7 @@ interface Props {
   myMember?: ChannelMember | undefined;
   sameSender?: boolean;
   index: number;
+  editItem: PreviewItem | undefined;
 }
 
 const itemSwitch = (
@@ -41,7 +40,6 @@ const itemSwitch = (
         mine={item.mine}
         myMember={myMember}
         handleProps={handleProps}
-        moving={item.moving}
         sameSender={sameSender}
       />
     );
@@ -51,23 +49,7 @@ const itemSwitch = (
     return <ChatPreviewItem key={item.id} preview={item.preview} />;
   }
 };
-function ChatItem({ item, myMember, index, sameSender = false }: Props) {
-  const pane = useChannelId();
-
-  const editItem = useSelector((state) => {
-    if (item === undefined || item.type !== 'MESSAGE') {
-      return;
-    }
-    const previewItem = state.chatStates.get(pane)?.itemSet.previews.get(item.message.senderId);
-    if (!previewItem) {
-      return;
-    }
-    const preview = previewItem.preview;
-    if (preview.id !== item.message.id || preview.edit?.time !== item.message.modified) {
-      return;
-    }
-    return previewItem;
-  });
+function ChatItem({ item, myMember, index, sameSender = false, editItem }: Props) {
   const draggable =
     myMember && item?.type === 'MESSAGE' && (item.mine || myMember.isMaster) && !editItem;
   const id = item?.id || myMember?.userId || 'UNEXPECTED';

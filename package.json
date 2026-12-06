@@ -12,12 +12,13 @@
     }
   },
   "devDependencies": {
+    "@playwright/test": "1.64.1",
     "@types/node": "^26.1.1",
     "prettier": "^3.9.4",
     "prettier-plugin-tailwindcss": "^0.8.0",
     "turbo": "^2.10.4",
     "typescript": "^6",
-    "vitest": "^4.1.10",
+    "vitest": "^5.1.2",
     "wrangler": "^4.113.0"
   },
   "engines": {
@@ -50,7 +51,9 @@
     "lint:versions": "syncpack lint",
     "lang:extract": "npm run extract --workspace=@boluo/lang",
     "storybook": "turbo storybook",
-    "test": "turbo run test"
+    "test": "turbo run test",
+    "pretest:e2e": "npm run generate",
+    "test:e2e": "playwright test"
   },
   "workspaces": [
     "apps/*",

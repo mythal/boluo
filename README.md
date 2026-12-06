@@ -90,6 +90,21 @@ You can run the following commands to check code quality and run tests:
 - `npm run check` to run TypeScript type checker.
 - `npm run test` to run frontend tests.
 
+### Chat browser tests
+
+Install the Playwright browsers and run the chat E2E suite from the repository root.
+
+```sh
+npm ci
+npx playwright install
+npm run test:e2e
+```
+
+The suite requires the Rust development toolchain and PostgreSQL 18's `initdb` and `pg_ctl` on the path. It starts the Rust server against a fresh temporary database and runs the SPA locally on ports 3635 and 3620. Each test creates its channel and history through the real API. Separate browser sessions exchange live previews and send messages over the app's normal connections.
+
+Use `npm run test:e2e -- --project=chromium` for a single browser. Failed tests leave a trace in `.tmp/playwright`.
+For system-provided browsers, set `PLAYWRIGHT_BROWSERS_PATH` to the browser bundle matching the installed Playwright version.
+
 ## Database Migrations
 
 Generate new migration files using:

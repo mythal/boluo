@@ -35,6 +35,7 @@ const config: NextConfig = {
   output: 'standalone',
   productionBrowserSourceMaps: true,
   rewrites: process.env.NODE_ENV === 'development' ? rewrites : undefined,
+  agentRules: false,
   turbopack: {
     // Workaround for https://github.com/vercel/next.js/issues/81628
     root,
@@ -43,6 +44,8 @@ const config: NextConfig = {
     },
   },
   experimental: {
+    agentUpgrade: false,
+    agentFeedback: false,
     swcPlugins: [
       [
         '@swc/plugin-formatjs',

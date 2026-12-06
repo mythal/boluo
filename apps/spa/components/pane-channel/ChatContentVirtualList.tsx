@@ -5,7 +5,7 @@ import {
   Virtuoso,
   type VirtuosoHandle,
 } from 'react-virtuoso';
-import { type ChatItem } from '../../state/channel.types';
+import { type ChatItem, type PreviewItem } from '../../state/channel.types';
 import { ChatContentHeader } from './ChatContentHeader';
 import { useSettings } from '../../hooks/useSettings';
 import { useMutateSettings } from '@boluo/hooks/useMutateSettings';
@@ -23,6 +23,7 @@ interface Props {
   virtuosoRef: RefObject<VirtuosoHandle | null>;
   setScroller: (scroller: HTMLElement | Window | null) => void;
   chatList: ChatItem[];
+  dragPreviews: ReadonlyMap<string, PreviewItem> | undefined;
   filteredMessagesCount: number;
   setIsScrolling: (isScrolling: boolean) => void;
   currentUserId?: string | undefined | null;
@@ -55,6 +56,7 @@ export const ChatContentVirtualList: FC<Props> = (props) => {
     onRangeStartChange,
     virtuosoRef,
     chatList,
+    dragPreviews,
     setScroller,
     filteredMessagesCount,
     setIsScrolling,
@@ -75,16 +77,20 @@ export const ChatContentVirtualList: FC<Props> = (props) => {
             <ChatItemMessage isLast={isLast} message={item} continuous={continuous} />
           </IsOptimisticContext>
         );
-      case 'PREVIEW':
+      case 'PREVIEW': {
+        // Keep an existing remote preview's height stable for the drag measurements.
+        const captured = dragPreviews?.get(item.id);
+        const remotePreview = captured?.pos === item.pos ? captured : item;
         return (
           <IsOptimisticContext value={item.optimistic || false}>
             {currentUserId && item.senderId === currentUserId ? (
               <SelfPreview isLast={isLast} preview={item} />
             ) : (
-              <OthersPreview isLast={isLast} preview={item} />
+              <OthersPreview isLast={isLast} preview={remotePreview} />
             )}
           </IsOptimisticContext>
         );
+      }
       default:
         return <div className="p-4">Not implemented</div>;
     }

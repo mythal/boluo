@@ -11,7 +11,7 @@ import type { VirtuosoHandle } from 'react-virtuoso';
 import { useSetBanner } from '../../hooks/useBanner';
 import { useChannelId } from '../../hooks/useChannelId';
 import { findNeighborPos, isDummySelfPreview, useChatList } from '../../hooks/useChatList';
-import { type ChatItem, type MessageItem } from '../../state/channel.types';
+import { type ChatItem, type MessageItem, type PreviewItem } from '../../state/channel.types';
 import { chatAtom } from '../../state/chat.atoms';
 import { ChatListDndContext } from './ChatContentDndContext';
 import { ChatContentVirtualList } from './ChatContentVirtualList';
@@ -41,8 +41,8 @@ interface SortableData {
 }
 
 export interface DraggingItem {
-  realIndex: number;
   message: MessageItem;
+  previews: ReadonlyMap<string, PreviewItem>;
 }
 
 interface UseDragHandlesResult {
@@ -58,12 +58,19 @@ const useDndHandles = (channelId: string, chatList: ChatItem[]): UseDragHandlesR
   const dispatch = useSetAtom(chatAtom);
   const [draggingItem, setDraggingItem] = useState<DraggingItem | null>(null);
 
-  const handleDragStart = useCallback((event: DragStartEvent) => {
-    const data = event.active.data as DataRef<SortableData>;
-    if (!data.current) return;
-    const { message, sortable } = data.current;
-    setDraggingItem({ realIndex: sortable.index, message });
-  }, []);
+  const handleDragStart = useCallback(
+    (event: DragStartEvent) => {
+      const data = event.active.data as DataRef<SortableData>;
+      if (!data.current) return;
+      const { message } = data.current;
+      const previews = new Map<string, PreviewItem>();
+      for (const item of chatList) {
+        if (item.type === 'PREVIEW') previews.set(item.id, item);
+      }
+      setDraggingItem({ message, previews });
+    },
+    [chatList],
+  );
   const resetDragging = useCallback(() => setDraggingItem(null), []);
 
   const handleDragEnd = useCallback(
@@ -184,19 +191,24 @@ export const ChatContentView: FC<Props> = ({ setIsScrolling, currentUserId }) =>
     () => store.get(composeFocusedAtom),
     [store, composeFocusedAtom],
   );
+  const { chatList, firstItemIndex, virtualListKey, filteredMessagesCount } = useChatList(
+    channelId,
+    myId,
+  );
+  const { handleDragStart, handleDragEnd, active, handleDragCancel } = useDndHandles(
+    channelId,
+    chatList,
+  );
   const { showButton, goBottom } = useChatBottomFollow({
     scroller,
     navigating: scrollToMessage !== null,
+    dragging: active !== null,
     onCancelNavigation: clearNavigation,
     isComposeFocused,
   });
   useEffect(
     () => store.sub(followBottomRequestAtom, goBottom),
     [store, followBottomRequestAtom, goBottom],
-  );
-  const { chatList, firstItemIndex, virtualListKey, filteredMessagesCount } = useChatList(
-    channelId,
-    myId,
   );
   const handleRangeStartChange = useMessageGcProtection(channelId, chatList);
 
@@ -205,11 +217,6 @@ export const ChatContentView: FC<Props> = ({ setIsScrolling, currentUserId }) =>
     virtuosoRef,
     chatList,
   });
-
-  const { handleDragStart, handleDragEnd, active, handleDragCancel } = useDndHandles(
-    channelId,
-    chatList,
-  );
 
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
@@ -288,6 +295,7 @@ export const ChatContentView: FC<Props> = ({ setIsScrolling, currentUserId }) =>
                 virtuosoRef={virtuosoRef}
                 setScroller={setScroller}
                 chatList={chatList}
+                dragPreviews={active?.previews}
                 currentUserId={currentUserId}
               />
               {showButton && (

@@ -167,6 +167,7 @@ const createHarness = (initial?: {
   let cancelNavigationCalls = 0;
   const controller = createBottomFollowController(scroller, {
     initialNavigating: initial?.initialNavigating ?? false,
+    initialDragging: false,
     onShowButtonChange: (show) => buttonStates.push(show),
     onCancelNavigation: () => {
       cancelNavigationCalls += 1;
@@ -386,6 +387,17 @@ test('stays in follow mode when the browser clamps the position after content sh
   h.setMetrics({ scrollHeight: 1100 });
   h.triggerResize();
   assert.equal(h.scroller.scrollTop, 700);
+});
+
+test('pauses bottom following through a resize and resumes when the drag ends', () => {
+  const h = createHarness();
+  h.controller.setDragging(true);
+  h.setMetrics({ scrollHeight: 1200 });
+  h.triggerResize();
+  assert.equal(h.scroller.scrollTop, 600);
+
+  h.controller.setDragging(false);
+  assert.equal(h.scroller.scrollTop, 800);
 });
 
 test('detaches on upward wheel, delays GoBottomButton, and resumes on goBottom', () => {

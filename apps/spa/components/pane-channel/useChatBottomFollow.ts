@@ -52,6 +52,7 @@ export interface BottomFollowEnv {
 
 export interface BottomFollowControllerOptions {
   initialNavigating: boolean;
+  initialDragging: boolean;
   onShowButtonChange: (show: boolean) => void;
   /** Called when the reader scrolls or returns to the bottom, which ends any navigation. */
   onCancelNavigation?: () => void;
@@ -61,6 +62,7 @@ export interface BottomFollowControllerOptions {
 
 export interface BottomFollowController {
   setNavigating: (navigating: boolean) => void;
+  setDragging: (dragging: boolean) => void;
   goBottom: () => void;
   dispose: () => void;
 }
@@ -183,6 +185,7 @@ export const createBottomFollowController = (
   const env = options.env ?? defaultEnv();
   const keepSelfPreview = createSelfPreviewKeeper(scroller);
   let mode: FollowMode = options.initialNavigating ? 'navigating' : 'following';
+  let dragging = options.initialDragging;
   let frame: number | undefined;
   let buttonTimer: number | undefined;
   let offerBottom = false;
@@ -221,7 +224,7 @@ export const createBottomFollowController = (
   };
 
   const scrollOwn = (top: number) => {
-    scroller.scrollTo({ top, behavior: 'instant' });
+    if (!dragging) scroller.scrollTo({ top, behavior: 'instant' });
   };
 
   // Not pinning after the reader's scrolls lets a smooth upward scroll leave the bottom tolerance.
@@ -404,6 +407,11 @@ export const createBottomFollowController = (
       mode = navigating ? 'navigating' : modeAtPosition();
       scheduleUpdate();
     },
+    setDragging: (nextDragging: boolean) => {
+      if (dragging === nextDragging) return;
+      dragging = nextDragging;
+      if (!dragging) update(true);
+    },
     goBottom,
     dispose: () => {
       listeners.abort();
@@ -419,6 +427,7 @@ export const createBottomFollowController = (
 interface UseChatBottomFollowOptions {
   scroller: HTMLDivElement | null;
   navigating: boolean;
+  dragging: boolean;
   onCancelNavigation?: () => void;
   isComposeFocused?: () => boolean;
 }
@@ -431,23 +440,27 @@ interface UseChatBottomFollowReturn {
 export const useChatBottomFollow = ({
   scroller,
   navigating,
+  dragging,
   onCancelNavigation,
   isComposeFocused,
 }: UseChatBottomFollowOptions): UseChatBottomFollowReturn => {
   const [showButton, setShowButton] = useState(false);
   const controllerRef = useRef<BottomFollowController | null>(null);
   const isNavigating = useEffectEvent(() => navigating);
+  const isDragging = useEffectEvent(() => dragging);
   const cancelNavigation = useEffectEvent(() => onCancelNavigation?.());
   const composeFocused = useEffectEvent(() => isComposeFocused?.() ?? false);
 
   useLayoutEffect(() => {
     controllerRef.current?.setNavigating(navigating);
-  }, [navigating]);
+    controllerRef.current?.setDragging(dragging);
+  }, [navigating, dragging]);
 
   useLayoutEffect(() => {
     if (!scroller) return;
     const controller = createBottomFollowController(scroller, {
       initialNavigating: isNavigating(),
+      initialDragging: isDragging(),
       onShowButtonChange: setShowButton,
       onCancelNavigation: cancelNavigation,
       isComposeFocused: composeFocused,

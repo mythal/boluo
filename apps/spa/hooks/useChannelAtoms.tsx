@@ -70,6 +70,8 @@ export interface ChannelAtoms {
   showArchivedAtom: PrimitiveAtom<boolean>;
   subPaneStateAtom: PrimitiveAtom<SubPaneState>;
   scrollToMessageAtom: PrimitiveAtom<ScrollToMessageRequest | null>;
+  /** Incremented when the user sends a new message, asking the chat list to return to the bottom. */
+  followBottomRequestAtom: PrimitiveAtom<number>;
   highlightMessageAtom: PrimitiveAtom<string | null>;
   defaultDiceFaceRef: React.RefObject<number>;
 }
@@ -229,6 +231,7 @@ export const useMakeChannelAtoms = (
       showArchivedAtom: atomWithStorage(`${channelId}:show-archived`, false),
       subPaneStateAtom: atom<SubPaneState>('NONE'),
       scrollToMessageAtom: atom<ScrollToMessageRequest | null>(null),
+      followBottomRequestAtom: atom(0),
       highlightMessageAtom: atom<string | null>(null),
     };
   }, [channelId, composeAtom, countersStateAtom]);

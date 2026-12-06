@@ -3,11 +3,12 @@ import { domIOSystem } from './domIOSystem'
 import { listStateSystem } from './listStateSystem'
 import { loggerSystem, LogLevel } from './loggerSystem'
 import { recalcSystem } from './recalcSystem'
-import { sizeSystem } from './sizeSystem'
+import { offsetOf, sizeSystem } from './sizeSystem'
 import { stateFlagsSystem, UP } from './stateFlagsSystem'
 import * as u from './urx'
 
-import type { ListItem } from './interfaces'
+import type { ListState } from './listStateSystem'
+import type { SizeState } from './sizeSystem'
 
 export function isIOSWebKit() {
   if (typeof navigator === 'undefined') {
@@ -19,14 +20,48 @@ export function isIOSWebKit() {
   return (iPadOS || iOS) && /WebKit/i.test(navigator.userAgent)
 }
 
-type UpwardFixState = [number, ListItem<any>[], number, number]
+function anchorOffsetChange(
+  previous: ListState,
+  next: ListState,
+  sizes: SizeState,
+  gap: number,
+  viewportTop: number
+) {
+  if (
+    previous.totalCount !== next.totalCount ||
+    previous.firstItemIndex !== next.firstItemIndex ||
+    (previous.items[0]?.originalIndex === 0 && next.items[0]?.originalIndex === 0)
+  ) {
+    return 0
+  }
+
+  // Anchor on the first item starting at or below the viewport top: a resize below its start does
+  // not move the reader, and an item cut by the top edge (e.g. first measured while scrolling up)
+  // grows upward. When the last rendered item reaches past the viewport top, anchor on the item
+  // right after it. The viewport top may lag a correction that is not yet reported.
+  const last = previous.items.at(-1)
+  const anchor =
+    previous.items.find((item) => item.offset >= viewportTop) ??
+    (last && last.originalIndex !== undefined && last.originalIndex + 1 < previous.totalCount
+      ? { offset: last.offset + last.size + gap, originalIndex: last.originalIndex + 1 }
+      : undefined)
+  if (anchor?.originalIndex === undefined) {
+    return 0
+  }
+  // Growth above may push the anchor past the rendered items, so fall back to the size tree.
+  const nextOffset =
+    next.items.find((item) => item.originalIndex === anchor.originalIndex)?.offset ??
+    offsetOf(anchor.originalIndex, sizes.offsetTree, gap)
+  return nextOffset - anchor.offset
+}
+
 /**
  * Fixes upward scrolling by calculating and compensation from changed item heights, using scrollBy.
  */
 export const upwardScrollFixSystem = u.system(
   ([
-    { deviation, scrollBy, scrollingInProgress, scrollTo, scrollTop },
-    { isAtBottom, isScrolling, lastJumpDueToItemResize, scrollDirection },
+    { deviation, headerHeight, scrollBy, scrollingInProgress, scrollTo, scrollTop, statefulScrollTop },
+    { isScrolling, lastJumpDueToItemResize, scrollDirection },
     { listState },
     { beforeUnshiftWith, gap, shiftWithOffset, sizes },
     { log },
@@ -36,34 +71,24 @@ export const upwardScrollFixSystem = u.system(
     const deviationOffset = u.streamFromEmitter(
       u.pipe(
         listState,
-        u.withLatestFrom(lastJumpDueToItemResize),
+        u.withLatestFrom(lastJumpDueToItemResize, statefulScrollTop, headerHeight, deviation, gap),
         u.scan(
-          ([, prevItems, prevTotalCount, prevTotalHeight], [{ bottom, items, offsetBottom, totalCount }, lastJumpDueToItemResize]) => {
-            const totalHeight = bottom + offsetBottom
-
-            let newDev = 0
-            if (prevTotalCount === totalCount) {
-              if (prevItems.length > 0 && items.length > 0) {
-                const atStart = items[0]!.originalIndex === 0 && prevItems[0]!.originalIndex === 0
-                if (!atStart) {
-                  newDev = totalHeight - prevTotalHeight
-                  if (newDev !== 0) {
-                    newDev += lastJumpDueToItemResize
-                  }
-                }
-              }
-            }
-
-            return [newDev, items, totalCount, totalHeight] as UpwardFixState
+          ({ state: previous }, [state, lastJumpDueToItemResize, scrollTop, headerHeight, deviation, gapValue]) => {
+            const viewportTop = scrollTop - headerHeight - deviation + state.topListHeight
+            const offset = previous
+              ? // Read now: a size change reaches the list state before this system's own subscription.
+                anchorOffsetChange(previous, state, u.getValue(sizes), gapValue, viewportTop)
+              : 0
+            return { amount: offset === 0 ? 0 : offset + lastJumpDueToItemResize, state }
           },
-          [0, [], 0, 0] as UpwardFixState
+          { amount: 0, state: null as ListState | null }
         ),
-        u.filter(([amount]) => amount !== 0),
-        u.withLatestFrom(scrollTop, scrollDirection, scrollingInProgress, isAtBottom, log, recalcInProgress),
-        u.filter(([, scrollTop, scrollDirection, scrollingInProgress, , , recalcInProgress]) => {
+        u.filter(({ amount }) => amount !== 0),
+        u.withLatestFrom(scrollTop, scrollDirection, scrollingInProgress, log, recalcInProgress),
+        u.filter(([, scrollTop, scrollDirection, scrollingInProgress, , recalcInProgress]) => {
           return !recalcInProgress && !scrollingInProgress && scrollTop !== 0 && scrollDirection === UP
         }),
-        u.map(([[amount], , , , , log]) => {
+        u.map(([{ amount }, , , , log]) => {
           log('Upward scrolling compensation', { amount }, LogLevel.DEBUG)
           return amount
         })

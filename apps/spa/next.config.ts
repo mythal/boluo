@@ -49,11 +49,14 @@ const config: NextConfig = {
     },
   },
   devIndicators: false,
+  agentRules: false,
   // https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
   allowedDevOrigins: env.DEV_ALLOWED_ORIGINS?.split(',')
     .map((origin) => origin.trim())
     .filter(Boolean),
   experimental: {
+    agentUpgrade: false,
+    agentFeedback: false,
     // TODO: Turn off it if the app switched to `app` router.
     externalDir: true,
     swcPlugins: [

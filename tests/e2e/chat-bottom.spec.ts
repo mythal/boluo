@@ -365,6 +365,59 @@ test('keeps the drop position in a short list when a remote draft grows', async 
   expect(moveRequests).toBe(1);
 });
 
+test('drops after a remote draft when the empty own preview has hidden', async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(60_000);
+  const room = await createRoom(4);
+  const bob = await openChat(browser, baseURL, writer, room);
+  const alice = await openChat(browser, baseURL, reader, room);
+  const ownPreview = list(alice).locator('[data-self=true]');
+  await expect(ownPreview).toBeAttached();
+  await fillDraft(bob, 'Remote drop target', 5);
+  await alice.bringToFront();
+  await compose(alice).blur();
+  await expect(ownPreview).toHaveCount(0, { timeout: 25_000 });
+
+  const remoteDraft = preview(alice, 'Remote drop target 5.');
+  await expect(remoteDraft).toBeVisible();
+  await expectAtBottom(alice);
+  const previewPosition = Number(await remoteDraft.getAttribute('data-pos'));
+  const message = room.messages.at(-3)!;
+  const handle = messageRow(alice, message).locator('.cursor-grab[tabindex]');
+  await expect(handle).toBeVisible();
+  const box = (await handle.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const target = (await remoteDraft.boundingBox())!;
+
+  await alice.mouse.move(x, y);
+  await alice.mouse.down();
+  try {
+    await alice.mouse.move(x, y + 8);
+    await expect(alice.locator('[data-lifting="true"]')).toBeVisible();
+    await alice.mouse.move(x, target.y + target.height - 20, { steps: 14 });
+  } catch (error) {
+    await alice.mouse.up();
+    throw error;
+  }
+  const [moveResponse] = await Promise.all([
+    alice.waitForResponse(
+      (entry) => new URL(entry.url()).pathname === '/api/messages/move_between',
+    ),
+    alice.mouse.up(),
+  ]);
+  await apiResult<boolean>(moveResponse);
+
+  const sent = await sendDraft(bob);
+  const moved = await apiResult<Message>(
+    await reader.get('/api/messages/query', { params: { id: message.id } }),
+  );
+  expect(sent.pos).toBe(previewPosition);
+  expect(moved.pos).toBeGreaterThan(sent.pos);
+});
+
 test('follows an oversized own draft and its confirmed send while another player types', async ({
   browser,
   baseURL,

@@ -444,6 +444,8 @@ const projectChatList = ({
       continue;
     }
     if (preview.edit) {
+      // Edit previews share a key with their message. Keep the optimistic row when both exist.
+      if (optimisticMessageItems.some(({ item }) => item.id === preview.id)) continue;
       const resolved = applyEditPreview(preview, messages, itemList);
       if (resolved == null) continue;
       preview = resolved;

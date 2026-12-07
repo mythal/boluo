@@ -567,7 +567,7 @@ test("keeps the reading anchor through another player's preview and send, then r
   await expectAtBottom(alice);
 });
 
-test('keeps a jump to an offscreen search result while a preview and message arrive', async ({
+test('jumps to an offscreen search result from an empty filter while chat updates arrive', async ({
   browser,
   baseURL,
 }) => {
@@ -576,6 +576,12 @@ test('keeps a jump to an offscreen search result while a preview and message arr
   const alice = await openChat(browser, baseURL, reader, room);
   const target = room.messages[2]!;
   await expect(messageRow(alice, target)).toHaveCount(0);
+
+  const more = alice.locator('.ChannelHeaderMoreButton button');
+  await more.click();
+  await alice.locator('.ChannelHeaderFilter select').selectOption('OOC');
+  await expect(list(alice).locator('[data-pos]')).toHaveCount(0);
+  await more.click();
 
   await alice.getByRole('button', { name: 'Search messages', exact: true }).click();
   const keyword = alice.getByPlaceholder('Search messages', { exact: true });

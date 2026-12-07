@@ -59,6 +59,8 @@ const assignment = choice<StateAssignment>([
   compactAssignmentName.and(unsignedNumber).map(([name, value]) => ({ type: 'Set', name, value })),
 ]);
 
+const assignmentSeparator = regex(/^(?:\s*\n[^\S\n]*[.。]st)*\s*/i, true);
+
 const commands: Parser<StateCommand, void>[] = [
   // match .st, .st show
   regex(/^(?:show)?$/i, true).map(() => ({ type: 'Show' })),
@@ -71,7 +73,10 @@ const commands: Parser<StateCommand, void>[] = [
       name,
     })),
   // match .sthp12, .st 力量60敏捷70, .st hp:12 mp-3
-  many1(assignment.skip(spaces)).map((assignments) => ({ type: 'Update', assignments })),
+  many1(assignment.skip(assignmentSeparator)).map((assignments) => ({
+    type: 'Update',
+    assignments,
+  })),
   name.map((name) => ({ type: 'Show', name })), // match .st hp
 ];
 const commandBody = choice(commands.map((command) => command.skip(end)));

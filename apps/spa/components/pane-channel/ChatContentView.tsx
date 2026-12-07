@@ -205,13 +205,14 @@ export const ChatContentView: FC<Props> = ({ setIsScrolling, currentUserId }) =>
   );
   const handleRangeStartChange = useMessageGcProtection(channelId, chatList);
 
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
   useScrollToMessage({
     channelId,
     virtuosoRef,
+    scrollerRef,
     chatList,
   });
 
-  const scrollerRef = useRef<HTMLDivElement | null>(null);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const positionObserverRef = useRef<IntersectionObserver | null>(null);
   const setScroller = useCallback((next: HTMLElement | Window | null) => {

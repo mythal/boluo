@@ -16,12 +16,14 @@ const HIGHLIGHT_DURATION = 3000;
 interface UseScrollToMessageParams {
   channelId: string;
   virtuosoRef: RefObject<VirtuosoHandle | null>;
+  scrollerRef: RefObject<HTMLDivElement | null>;
   chatList: ChatItem[];
 }
 
 export const useScrollToMessage = ({
   channelId,
   virtuosoRef,
+  scrollerRef,
   chatList,
 }: UseScrollToMessageParams): void => {
   const store = useStore();
@@ -89,11 +91,6 @@ export const useScrollToMessage = ({
 
     const tryScrollToMessage = () => {
       const currentChatList = getLatestChatList();
-
-      if (currentChatList.length === 0) {
-        return;
-      }
-
       const chatState = store.get(chatAtom);
       const channelState = chatState.channels[channelId];
       if (!channelState) {
@@ -101,20 +98,19 @@ export const useScrollToMessage = ({
         return;
       }
 
-      // Find the message in chatList
-      // Skip find if "pos" is small than first item pos
-      const topPos = currentChatList[0]!.pos;
-      if (pos >= topPos) {
+      // Clearing a filter can briefly leave the list empty. Virtuoso hides the remounted list
+      // during its initial scroll, which can override an early search jump.
+      const topPos = currentChatList[0]?.pos;
+      if (topPos == null || pos >= topPos) {
         const chatListIndex = currentChatList.findIndex(
           (item) => item.type === 'MESSAGE' && item.id === messageId,
         );
 
-        if (chatListIndex !== -1) {
-          const virtuoso = virtuosoRef.current;
-          if (!virtuoso) {
-            scheduleRetry(50);
-            return;
-          }
+        const virtuoso = virtuosoRef.current;
+        const items = scrollerRef.current?.querySelector<HTMLElement>(
+          '[data-testid="virtuoso-item-list"]',
+        );
+        if (chatListIndex !== -1 && virtuoso && items && items.style.visibility !== 'hidden') {
           retryAttemptsRef.current = 0;
           clearRetryTimeouts();
           virtuoso.scrollIntoView({
@@ -145,23 +141,16 @@ export const useScrollToMessage = ({
           scheduleRetry(retryDelay);
           return;
         }
-
-        setBanner({
-          level: 'WARNING',
-          content: 'The message you are looking for is no longer available.',
-        });
-        setScrollToMessage(null);
-        retryAttemptsRef.current = 0;
-        clearRetryTimeouts();
-        return;
       }
 
-      if (isChannelHistoryFull(channelState)) {
+      const oldestPos = topPos ?? head(channelState.messages.ordered)?.pos;
+      if (isChannelHistoryFull(channelState) || (oldestPos != null && pos >= oldestPos)) {
         setBanner({
           level: 'WARNING',
           content: 'The message you are looking for is no longer available.',
         });
         setScrollToMessage(null);
+        clearRetryTimeouts();
         return;
       }
 
@@ -239,6 +228,7 @@ export const useScrollToMessage = ({
     setHighlightMessage,
     setScrollToMessage,
     store,
+    scrollerRef,
     virtuosoRef,
   ]);
 

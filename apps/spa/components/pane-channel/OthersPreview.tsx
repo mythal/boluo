@@ -124,7 +124,7 @@ export const OthersPreview: FC<Props> = ({ preview, isLast }) => {
       pos={preview.pos}
       disablePreviewStyle={original != null}
       handle={handle}
-      className="text-text-secondary pr-message-small compact:pr-message-compact irc:pr-message"
+      className="text-text-secondary pr-message-compact irc:pr-message"
     >
       <div className="irc:text-right">{displayIsAction ? null : <>{nameNode}:</>}</div>
       {original == null && preview.text == null ? (

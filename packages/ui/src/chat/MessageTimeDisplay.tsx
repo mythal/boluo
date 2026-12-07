@@ -21,7 +21,7 @@ export const MessageTimeDisplay: FC<Props> = ({
 }) => {
   if (failed) {
     return (
-      <span className="text-state-danger-text text-xs">
+      <span className="MessageTime text-state-danger-text text-xs">
         <Delay fallback={<FallbackIcon />}>
           <Icon icon={AlertTriangle} />
         </Delay>
@@ -36,7 +36,7 @@ export const MessageTimeDisplay: FC<Props> = ({
   return (
     <time
       data-edited={edited}
-      className="text-text-muted text-xs decoration-dotted data-[edited=true]:underline"
+      className="MessageTime text-text-muted text-xs decoration-dotted data-[edited=true]:underline"
       dateTime={dateTime}
       title={generateDetailDate(createdAt)}
       onTouchEnd={onTouchEnd}

@@ -3,6 +3,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { selectAtom } from 'jotai/utils';
 import { type FC, useEffect, useMemo, useRef } from 'react';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
+import { isDummySelfPreview } from '../../hooks/useChatList';
 import { useMediaDrop } from '../../hooks/useMediaDrop';
 import { type PreviewItem } from '../../state/channel.types';
 import { type ComposeState } from '../../state/compose.reducer';
@@ -139,7 +140,10 @@ export const SelfPreview: FC<Props> = ({ preview, isLast }) => {
     },
     [setSelfPreviewHover],
   );
-  const { setNodeRef, transform, transition } = useSortable({ id: preview.id, disabled: true });
+  const { setNodeRef, transform, transition } = useSortable({
+    id: preview.id,
+    disabled: { draggable: true, droppable: isDummySelfPreview(preview) },
+  });
 
   return (
     <DisableDelay.Provider value={isFocused}>

@@ -76,9 +76,12 @@ const useDndHandles = (channelId: string, sortableItems: ChatItem[]): UseDragHan
       const { message: draggingMessage } = active;
       const targetIndex = sortableItems.findIndex((item) => item.id === over.id);
       const sourceIndex = sortableItems.findIndex(
-        (chatItem) => chatItem.type === 'MESSAGE' && chatItem.id === draggingMessage.id,
+        (item) =>
+          item.id === draggingMessage.id &&
+          (item.type === 'MESSAGE' || item.original?.id === draggingMessage.id),
       );
-      if (sourceIndex === -1) {
+      const sourceItem = sortableItems[sourceIndex];
+      if (!sourceItem) {
         setBanner({
           level: 'WARNING',
           content: (
@@ -98,8 +101,6 @@ const useDndHandles = (channelId: string, sortableItems: ChatItem[]): UseDragHan
         });
         return;
       }
-      const timestamp = Date.now();
-      const item: MessageItem = { ...draggingMessage, optimistic: true };
       const channelState = store.get(chatAtom).channels[channelId];
       let range: [[number, number] | null, [number, number] | null];
       let optimisticPos: number;
@@ -118,10 +119,17 @@ const useDndHandles = (channelId: string, sortableItems: ChatItem[]): UseDragHan
           ? (before[0] + targetItem.posP) / (before[1] + targetItem.posQ)
           : targetItem.posP / (targetItem.posQ + 1);
       }
-      dispatch({
-        type: 'setOptimisticMessage',
-        payload: { ref: draggingMessage, item: { optimisticPos, timestamp, item } },
-      });
+      // The existing edit preview follows the move event. Inserting a message
+      // here would show the original alongside its preview.
+      const showOptimisticMove = sourceItem.type === 'MESSAGE';
+      if (showOptimisticMove) {
+        const timestamp = Date.now();
+        const item: MessageItem = { ...draggingMessage, optimistic: true };
+        dispatch({
+          type: 'setOptimisticMessage',
+          payload: { ref: draggingMessage, item: { optimisticPos, timestamp, item } },
+        });
+      }
       const result = await Promise.race([
         post('/messages/move_between', null, {
           channelId,
@@ -131,7 +139,9 @@ const useDndHandles = (channelId: string, sortableItems: ChatItem[]): UseDragHan
         }),
         timeout(8000),
       ]);
-      dispatch({ type: 'removeOptimisticMessage', payload: { id: draggingMessage.id } });
+      if (showOptimisticMove) {
+        dispatch({ type: 'removeOptimisticMessage', payload: { id: draggingMessage.id } });
+      }
       if (result === 'TIMEOUT' || result.isErr) {
         dispatch({
           type: 'fail',

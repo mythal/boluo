@@ -953,6 +953,9 @@
   "Yy/yDL": {
     "message": "重置密码"
   },
+  "Z184O6": {
+    "message": "显示其余 {count} 项"
+  },
   "ZgsEsn": {
     "message": "没有权限"
   },
@@ -1390,6 +1393,9 @@
   },
   "qXRz37": {
     "message": "使用第 {number} 张肖像"
+  },
+  "qYC/HB": {
+    "message": "{label} — 点击复制"
   },
   "qbB8pg": {
     "message": "位面描述"

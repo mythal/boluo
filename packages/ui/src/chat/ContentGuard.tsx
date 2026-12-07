@@ -12,7 +12,9 @@ export const ContentGuard: FC<Props> = ({ active, children }) => {
   const hidden = active && !revealed;
   return (
     <div className={clsx(active && 'relative')}>
-      <div aria-hidden={hidden}>{children}</div>
+      <div className="isolate" aria-hidden={hidden} inert={hidden}>
+        {children}
+      </div>
       {hidden && (
         <ContentGuardButton
           onReveal={() => {

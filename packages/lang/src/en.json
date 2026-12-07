@@ -992,6 +992,9 @@
   "Yy/yDL": {
     "message": "Reset password"
   },
+  "Z184O6": {
+    "message": "Show {count} more"
+  },
   "ZgsEsn": {
     "message": "No permission"
   },
@@ -1456,6 +1459,9 @@
   },
   "qXRz37": {
     "message": "Use portrait {number}"
+  },
+  "qYC/HB": {
+    "message": "{label} — Click to copy"
   },
   "qadmdI": {
     "message": "Could not send message. Please try again."

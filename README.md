@@ -119,7 +119,6 @@ Generate TypeScript bindings and type-safe query definitions using:
 cargo run -p server -- types
 ```
 
-
 ## LLM Usage
 
 I would really like to avoid using LLMs, and I'd rather not have an `AGENTS.md` in this project. However, in today's world, there is little reward or incentive for doing so.

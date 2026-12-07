@@ -3,18 +3,30 @@ import { type FC, type ReactNode } from 'react';
 
 interface Props {
   children: ReactNode;
+  timestamp?: ReactNode;
   shouldConcealNameOnLeft?: boolean;
 }
 
-export const MessageNamePlate: FC<Props> = ({ children, shouldConcealNameOnLeft = false }) => {
+export const MessageNamePlate: FC<Props> = ({
+  children,
+  timestamp,
+  shouldConcealNameOnLeft = false,
+}) => {
   return (
     <div
       className={clsx(
-        'irc:text-right self-start',
-        shouldConcealNameOnLeft ? 'irc:block hidden' : '',
+        'irc:block irc:text-right self-start',
+        shouldConcealNameOnLeft ? 'hidden' : 'flex min-w-0 items-baseline justify-between gap-2',
       )}
     >
-      {!shouldConcealNameOnLeft && <span>{children}:</span>}
+      {!shouldConcealNameOnLeft && (
+        <>
+          <span className="min-w-0">{children}:</span>
+          {timestamp != null && (
+            <span className="irc:hidden shrink-0 select-none">{timestamp}</span>
+          )}
+        </>
+      )}
     </div>
   );
 };

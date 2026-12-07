@@ -9,6 +9,7 @@ import {
   type BrowserContext,
   type Locator,
   type Page,
+  type WebSocket,
 } from '@playwright/test';
 import type {
   ChannelWithMaybeMember,
@@ -142,6 +143,7 @@ async function openChat(
   appUrl: string | undefined,
   account: APIRequestContext,
   room: Room,
+  onConnected?: (socket: WebSocket) => void,
 ) {
   if (!appUrl) throw new Error('The Playwright project needs a base URL');
   const storageState = await account.storageState();
@@ -165,7 +167,8 @@ async function openChat(
     socket.url().includes('/api/updates/connect?'),
   );
   await page.goto(`${appUrl}/en#${fragment}`);
-  await connected;
+  const socket = await connected;
+  onConnected?.(socket);
   const latest = room.messages.at(-1);
   if (!latest) throw new Error('Expected channel history');
   await expect(messageRow(page, latest)).toBeVisible();
@@ -294,6 +297,125 @@ test('follows a remote preview through text updates and narrower wrapping', asyn
     .poll(() => draftRow.evaluate((node) => node.getBoundingClientRect().height))
     .toBeGreaterThan(wideHeight);
   await expectAtBottom(alice);
+});
+
+test('keeps the drop position in a short list when a remote draft grows', async ({
+  browser,
+  baseURL,
+}) => {
+  const room = await createRoom(4);
+  const bob = await openChat(browser, baseURL, writer, room);
+  let socket: WebSocket | undefined;
+  const alice = await openChat(browser, baseURL, reader, room, (connected) => {
+    socket = connected;
+  });
+  if (!socket) throw new Error('Expected a chat WebSocket');
+  await fillDraft(bob, 'Remote drag draft', 1);
+  await expect(preview(alice, 'Remote drag draft 1.')).toBeAttached();
+  await expectAtBottom(alice);
+
+  const message = room.messages.at(-3)!;
+  const last = room.messages.at(-1)!;
+  const handle = messageRow(alice, message).locator('.cursor-grab[tabindex]');
+  await expect(handle).toBeVisible();
+  const box = (await handle.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  let moveRequests = 0;
+  alice.on('request', (entry) => {
+    if (new URL(entry.url()).pathname === '/api/messages/move_between') moveRequests++;
+  });
+
+  const overlay = alice.locator('[data-lifting="true"]');
+  await alice.bringToFront();
+  await alice.mouse.move(x, y);
+  await alice.mouse.down();
+  try {
+    await alice.mouse.move(x, y + 8);
+    await expect(overlay).toBeVisible();
+    const scrollTop = await list(alice).evaluate((node) => node.scrollTop);
+    const lastBox = (await messageRow(alice, last).boundingBox())!;
+    const expanded = socket.waitForEvent('framereceived', ({ payload }) =>
+      payload.toString().includes('Remote drag draft 17.'),
+    );
+    await Promise.all([expanded, fillDraft(bob, 'Remote drag draft', 17)]);
+    await alice.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    const currentTop = await list(alice).evaluate((node) => node.scrollTop);
+    const currentLast = (await messageRow(alice, last).boundingBox())!;
+    expect(Math.abs(currentTop - scrollTop)).toBeLessThanOrEqual(2);
+    expect(Math.abs(currentLast.y - lastBox.y)).toBeLessThanOrEqual(2);
+
+    await alice.mouse.move(x, currentLast.y + currentLast.height * 0.75, { steps: 10 });
+  } finally {
+    await alice.mouse.up();
+  }
+
+  await expect(overlay).toHaveCount(0);
+  await expect(preview(alice, 'Remote drag draft 17.')).toBeAttached();
+  await expectAtBottom(alice);
+  const savedPosition = async () =>
+    (
+      await apiResult<Message>(
+        await reader.get('/api/messages/query', { params: { id: message.id } }),
+      )
+    ).pos;
+  await expect.poll(savedPosition).toBeGreaterThan(last.pos);
+  expect(moveRequests).toBe(1);
+});
+
+test('drops after a remote draft when the empty own preview has hidden', async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(60_000);
+  const room = await createRoom(4);
+  const bob = await openChat(browser, baseURL, writer, room);
+  const alice = await openChat(browser, baseURL, reader, room);
+  const ownPreview = list(alice).locator('[data-self=true]');
+  await expect(ownPreview).toBeAttached();
+  await fillDraft(bob, 'Remote drop target', 5);
+  await alice.bringToFront();
+  await compose(alice).blur();
+  await expect(ownPreview).toHaveCount(0, { timeout: 25_000 });
+
+  const remoteDraft = preview(alice, 'Remote drop target 5.');
+  await expect(remoteDraft).toBeVisible();
+  await expectAtBottom(alice);
+  const previewPosition = Number(await remoteDraft.getAttribute('data-pos'));
+  const message = room.messages.at(-3)!;
+  const handle = messageRow(alice, message).locator('.cursor-grab[tabindex]');
+  await expect(handle).toBeVisible();
+  const box = (await handle.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const target = (await remoteDraft.boundingBox())!;
+
+  await alice.mouse.move(x, y);
+  await alice.mouse.down();
+  try {
+    await alice.mouse.move(x, y + 8);
+    await expect(alice.locator('[data-lifting="true"]')).toBeVisible();
+    await alice.mouse.move(x, target.y + target.height - 20, { steps: 14 });
+  } catch (error) {
+    await alice.mouse.up();
+    throw error;
+  }
+  const [moveResponse] = await Promise.all([
+    alice.waitForResponse(
+      (entry) => new URL(entry.url()).pathname === '/api/messages/move_between',
+    ),
+    alice.mouse.up(),
+  ]);
+  await apiResult<boolean>(moveResponse);
+
+  const sent = await sendDraft(bob);
+  const moved = await apiResult<Message>(
+    await reader.get('/api/messages/query', { params: { id: message.id } }),
+  );
+  expect(sent.pos).toBe(previewPosition);
+  expect(moved.pos).toBeGreaterThan(sent.pos);
 });
 
 test('follows an oversized own draft and its confirmed send while another player types', async ({
@@ -445,7 +567,7 @@ test("keeps the reading anchor through another player's preview and send, then r
   await expectAtBottom(alice);
 });
 
-test('keeps a jump to an offscreen search result while a preview and message arrive', async ({
+test('jumps to an offscreen search result from an empty filter while chat updates arrive', async ({
   browser,
   baseURL,
 }) => {
@@ -454,6 +576,12 @@ test('keeps a jump to an offscreen search result while a preview and message arr
   const alice = await openChat(browser, baseURL, reader, room);
   const target = room.messages[2]!;
   await expect(messageRow(alice, target)).toHaveCount(0);
+
+  const more = alice.locator('.ChannelHeaderMoreButton button');
+  await more.click();
+  await alice.locator('.ChannelHeaderFilter select').selectOption('OOC');
+  await expect(list(alice).locator('[data-pos]')).toHaveCount(0);
+  await more.click();
 
   await alice.getByRole('button', { name: 'Search messages', exact: true }).click();
   const keyword = alice.getByPlaceholder('Search messages', { exact: true });

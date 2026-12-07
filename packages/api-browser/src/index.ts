@@ -2,7 +2,7 @@ import { appFetch, type Get, makeUri, type Patch, type Post, type Put } from '@b
 import { atom } from 'jotai';
 import { store } from '@boluo/store';
 import type { Result } from '@boluo/utils/result';
-import { isCrossOrigin } from '@boluo/utils/browser';
+import { isCrossOrigin, isEmbedded } from '@boluo/utils/browser';
 import { type ApiError } from '@boluo/api/errors';
 import type { LoginReturn, Media, User } from '@boluo/types/bindings';
 import type { StringKeyOf } from '@boluo/types';
@@ -140,7 +140,8 @@ export async function login(
   username: string,
   password: string,
 ): Promise<Result<LoginReturn, ApiError>> {
-  const withToken = isCrossOrigin();
+  // Cookies are SameSite=Lax, so browsers do not store or send them in a cross-site frame.
+  const withToken = isCrossOrigin() || isEmbedded();
   const result = await post('/users/login', null, { password, username, withToken });
   if (result.isOk && result.some.token) {
     setToken(result.some.token);

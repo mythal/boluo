@@ -1,9 +1,9 @@
-import { type DataRef, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
+import { type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { post } from '@boluo/api-browser';
 import { useAtomValue, useSetAtom, useStore } from 'jotai';
 import type { FC } from 'react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useCallback } from 'react';
 import { useState } from 'react';
 import { FormattedMessage } from 'react-intl';
@@ -11,7 +11,7 @@ import type { VirtuosoHandle } from 'react-virtuoso';
 import { useSetBanner } from '../../hooks/useBanner';
 import { useChannelId } from '../../hooks/useChannelId';
 import { findNeighborPos, isDummySelfPreview, useChatList } from '../../hooks/useChatList';
-import { type ChatItem, type MessageItem } from '../../state/channel.types';
+import { type ChatItem, type MessageItem, type PreviewItem } from '../../state/channel.types';
 import { chatAtom } from '../../state/chat.atoms';
 import { ChatListDndContext } from './ChatContentDndContext';
 import { ChatContentVirtualList } from './ChatContentVirtualList';
@@ -33,16 +33,9 @@ interface Props {
   currentUserId?: string | undefined | null;
 }
 
-interface SortableData {
-  message: MessageItem;
-  sortable: {
-    index: number;
-  };
-}
-
 export interface DraggingItem {
-  realIndex: number;
   message: MessageItem;
+  previews: ReadonlyMap<string, PreviewItem>;
 }
 
 interface UseDragHandlesResult {
@@ -52,37 +45,43 @@ interface UseDragHandlesResult {
   handleDragCancel: () => void;
 }
 
-const useDndHandles = (channelId: string, chatList: ChatItem[]): UseDragHandlesResult => {
+const useDndHandles = (channelId: string, sortableItems: ChatItem[]): UseDragHandlesResult => {
   const setBanner = useSetBanner();
   const store = useStore();
   const dispatch = useSetAtom(chatAtom);
   const [draggingItem, setDraggingItem] = useState<DraggingItem | null>(null);
 
-  const handleDragStart = useCallback((event: DragStartEvent) => {
-    const data = event.active.data as DataRef<SortableData>;
-    if (!data.current) return;
-    const { message, sortable } = data.current;
-    setDraggingItem({ realIndex: sortable.index, message });
-  }, []);
+  const handleDragStart = useCallback(
+    (event: DragStartEvent) => {
+      const data = event.active.data.current as { message?: MessageItem } | undefined;
+      const message = data?.message;
+      if (!message) return;
+      const previews = new Map<string, PreviewItem>();
+      for (const item of sortableItems) {
+        if (item.type === 'PREVIEW') previews.set(item.id, item);
+      }
+      setDraggingItem({ message, previews });
+    },
+    [sortableItems],
+  );
   const resetDragging = useCallback(() => setDraggingItem(null), []);
 
   const handleDragEnd = useCallback(
     async (event: DragEndEvent) => {
       const active = draggingItem;
-      const messagesCount = chatList.length;
       if (active == null) return;
       resetDragging();
-      if (messagesCount < 2) return;
-      if (!event.over) return;
-      const overData = event.over.data as DataRef<SortableData>;
-      if (!overData.current) return;
-      const { sortable } = overData.current;
+      const { over } = event;
+      if (sortableItems.length < 2 || !over) return;
       const { message: draggingMessage } = active;
-      const targetIndex = Math.min(messagesCount - 1, sortable.index);
-      const sourceIndex = chatList.findIndex(
-        (chatItem) => chatItem.type === 'MESSAGE' && chatItem.id === draggingMessage.id,
+      const targetIndex = sortableItems.findIndex((item) => item.id === over.id);
+      const sourceIndex = sortableItems.findIndex(
+        (item) =>
+          item.id === draggingMessage.id &&
+          (item.type === 'MESSAGE' || item.original?.id === draggingMessage.id),
       );
-      if (sourceIndex === -1) {
+      const sourceItem = sortableItems[sourceIndex];
+      if (!sourceItem) {
         setBanner({
           level: 'WARNING',
           content: (
@@ -92,7 +91,7 @@ const useDndHandles = (channelId: string, chatList: ChatItem[]): UseDragHandlesR
         return;
       }
       if (sourceIndex === targetIndex) return;
-      const targetItem = chatList[targetIndex];
+      const targetItem = sortableItems[targetIndex];
       if (!targetItem) {
         setBanner({
           level: 'WARNING',
@@ -102,35 +101,30 @@ const useDndHandles = (channelId: string, chatList: ChatItem[]): UseDragHandlesR
         });
         return;
       }
-      const timestamp = Date.now();
-      const item: MessageItem = { ...draggingMessage, optimistic: true };
       const channelState = store.get(chatAtom).channels[channelId];
       let range: [[number, number] | null, [number, number] | null];
+      let optimisticPos: number;
       if (sourceIndex < targetIndex) {
-        let anchor = targetItem;
-        if (targetItem.type === 'PREVIEW' && isDummySelfPreview(targetItem)) {
-          // The dummy preview's position is fabricated past the tail, not a reserved slot.
-          const targetBefore = chatList[targetIndex - 1];
-          if (!targetBefore) return;
-          anchor = targetBefore;
-        }
-        const after = channelState ? findNeighborPos(channelState, anchor.pos, 'AFTER') : null;
-        range = [[anchor.posP, anchor.posQ], after];
-        const optimisticPos = after
-          ? (anchor.pos + after[0] / after[1]) / 2
-          : (anchor.posP + 1) / anchor.posQ;
-        dispatch({
-          type: 'setOptimisticMessage',
-          payload: { ref: draggingMessage, item: { optimisticPos, timestamp, item } },
-        });
+        const after = channelState ? findNeighborPos(channelState, targetItem.pos, 'AFTER') : null;
+        range = [[targetItem.posP, targetItem.posQ], after];
+        optimisticPos = after
+          ? (targetItem.pos + after[0] / after[1]) / 2
+          : (targetItem.posP + 1) / targetItem.posQ;
       } else {
         const before = channelState
           ? findNeighborPos(channelState, targetItem.pos, 'BEFORE')
           : null;
         range = [before, [targetItem.posP, targetItem.posQ]];
-        const optimisticPos = before
+        optimisticPos = before
           ? (before[0] + targetItem.posP) / (before[1] + targetItem.posQ)
           : targetItem.posP / (targetItem.posQ + 1);
+      }
+      // The existing edit preview follows the move event. Inserting a message
+      // here would show the original alongside its preview.
+      const showOptimisticMove = sourceItem.type === 'MESSAGE';
+      if (showOptimisticMove) {
+        const timestamp = Date.now();
+        const item: MessageItem = { ...draggingMessage, optimistic: true };
         dispatch({
           type: 'setOptimisticMessage',
           payload: { ref: draggingMessage, item: { optimisticPos, timestamp, item } },
@@ -145,7 +139,9 @@ const useDndHandles = (channelId: string, chatList: ChatItem[]): UseDragHandlesR
         }),
         timeout(8000),
       ]);
-      dispatch({ type: 'removeOptimisticMessage', payload: { id: draggingMessage.id } });
+      if (showOptimisticMove) {
+        dispatch({ type: 'removeOptimisticMessage', payload: { id: draggingMessage.id } });
+      }
       if (result === 'TIMEOUT' || result.isErr) {
         dispatch({
           type: 'fail',
@@ -158,7 +154,7 @@ const useDndHandles = (channelId: string, chatList: ChatItem[]): UseDragHandlesR
         });
       }
     },
-    [channelId, chatList, dispatch, draggingItem, resetDragging, setBanner, store],
+    [channelId, dispatch, draggingItem, resetDragging, setBanner, sortableItems, store],
   );
 
   const handleDragCancel = useCallback(() => {
@@ -184,9 +180,22 @@ export const ChatContentView: FC<Props> = ({ setIsScrolling, currentUserId }) =>
     () => store.get(composeFocusedAtom),
     [store, composeFocusedAtom],
   );
+  const { chatList, firstItemIndex, virtualListKey, filteredMessagesCount } = useChatList(
+    channelId,
+    myId,
+  );
+  const sortableItems = useMemo(
+    () => chatList.filter((item) => item.type !== 'PREVIEW' || !isDummySelfPreview(item)),
+    [chatList],
+  );
+  const { handleDragStart, handleDragEnd, active, handleDragCancel } = useDndHandles(
+    channelId,
+    sortableItems,
+  );
   const { showButton, goBottom } = useChatBottomFollow({
     scroller,
     navigating: scrollToMessage !== null,
+    dragging: active !== null,
     onCancelNavigation: clearNavigation,
     isComposeFocused,
   });
@@ -194,24 +203,16 @@ export const ChatContentView: FC<Props> = ({ setIsScrolling, currentUserId }) =>
     () => store.sub(followBottomRequestAtom, goBottom),
     [store, followBottomRequestAtom, goBottom],
   );
-  const { chatList, firstItemIndex, virtualListKey, filteredMessagesCount } = useChatList(
-    channelId,
-    myId,
-  );
   const handleRangeStartChange = useMessageGcProtection(channelId, chatList);
 
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
   useScrollToMessage({
     channelId,
     virtuosoRef,
+    scrollerRef,
     chatList,
   });
 
-  const { handleDragStart, handleDragEnd, active, handleDragCancel } = useDndHandles(
-    channelId,
-    chatList,
-  );
-
-  const scrollerRef = useRef<HTMLDivElement | null>(null);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const positionObserverRef = useRef<IntersectionObserver | null>(null);
   const setScroller = useCallback((next: HTMLElement | Window | null) => {
@@ -278,7 +279,7 @@ export const ChatContentView: FC<Props> = ({ setIsScrolling, currentUserId }) =>
             onDragStart={handleDragStart}
             onDragEnd={(event) => void handleDragEnd(event)}
           >
-            <SortableContext items={chatList} strategy={verticalListSortingStrategy}>
+            <SortableContext items={sortableItems} strategy={verticalListSortingStrategy}>
               <ChatContentVirtualList
                 key={virtualListKey}
                 firstItemIndex={firstItemIndex}
@@ -288,6 +289,7 @@ export const ChatContentView: FC<Props> = ({ setIsScrolling, currentUserId }) =>
                 virtuosoRef={virtuosoRef}
                 setScroller={setScroller}
                 chatList={chatList}
+                dragPreviews={active?.previews}
                 currentUserId={currentUserId}
               />
               {showButton && (

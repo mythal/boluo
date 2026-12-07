@@ -3,9 +3,16 @@ import { type ResolvedTheme } from '@boluo/types';
 import { type HTMLAttributes, type ReactNode, type Ref } from 'react';
 import { Delay } from '../Delay';
 import { FallbackIcon } from '../FallbackIcon';
-import { getNameStrokeStyle } from './nameStroke';
+import { getNameColorPresentation } from './nameColor';
 
-export { getNameStrokeStyle, type NameStrokeSurface } from './nameStroke';
+export {
+  getNameColorPresentation,
+  type NameColorPresentation,
+  type NameColorSurface,
+} from './nameColor';
+
+export const nameContrastPlateClassName =
+  'bg-name-plate-bg text-name-plate-icon [--color-text-muted:var(--color-name-plate-icon-muted)] shadow-[inset_0_0_0_1px_var(--color-name-plate-border)]';
 
 interface Props extends HTMLAttributes<HTMLSpanElement> {
   color?: string;
@@ -34,7 +41,7 @@ export const NameBox = ({
   style,
   ...props
 }: Props) => {
-  const nameStrokeStyle = getNameStrokeStyle(
+  const presentation = getNameColorPresentation(
     color,
     theme,
     inGame ? inGameNameBoxSurface : outOfGameNameBoxSurface,
@@ -46,16 +53,31 @@ export const NameBox = ({
       role={interactive ? 'button' : undefined}
       tabIndex={interactive ? 0 : undefined}
       aria-pressed={pressed}
-      style={style == null ? nameStrokeStyle : { ...nameStrokeStyle, ...style }}
+      data-contrast-plate={presentation.useContrastPlate ? 'true' : undefined}
+      style={style}
       className={clsx(
         'NameBox',
-        'bg-name-bg aria-pressed:bg-name-editable-hover irc:w-48 relative mr-1 w-32 flex-none rounded-sm font-bold break-all @xl:w-40',
-        'stroke-name',
-        interactive && 'hover:bg-name-editable-hover cursor-pointer select-text focus:ring',
+        'irc:w-48 relative mr-1 w-32 flex-none rounded-sm font-bold break-all @xl:w-40',
+        interactive && 'cursor-pointer select-text focus:ring',
+        presentation.useContrastPlate
+          ? [
+              nameContrastPlateClassName,
+              'aria-pressed:bg-name-plate-bg-hover',
+              interactive && 'hover:bg-name-plate-bg-hover',
+            ]
+          : [
+              'bg-name-bg aria-pressed:bg-name-editable-hover',
+              interactive && 'hover:bg-name-editable-hover',
+            ],
         className,
       )}
     >
-      <span className="mx-1 text-(--name-color)">{children}</span>
+      <span
+        className="mx-1"
+        style={presentation.color == null ? undefined : { color: presentation.color }}
+      >
+        {children}
+      </span>
       {icon && <Delay fallback={<FallbackIcon />}>{icon}</Delay>}
     </span>
   );

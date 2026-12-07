@@ -8,7 +8,14 @@ import type {
   Message,
 } from '@boluo/api';
 import { exportComponentReportText } from './component-report';
-import { exportMessage, jsonBlob, txtBlob, csvBlob, type ExportMessage } from './export';
+import {
+  bbCodeTextBlob,
+  exportMessage,
+  jsonBlob,
+  txtBlob,
+  csvBlob,
+  type ExportMessage,
+} from './export';
 
 const baseIntl = createIntl({ locale: 'en' });
 const intl = {
@@ -158,6 +165,7 @@ test('exports actual changes as text and preserves full history in JSON', async 
         includeArchived: true,
         simple: true,
         splitByLineBreak: false,
+        colorOutGame: false,
       },
     },
     [result],
@@ -198,4 +206,71 @@ test('CSV headers align with action, in-game status, and message content', async
   assert.equal(cells[columns.indexOf('Is Action?')], 'No');
   assert.equal(cells[columns.indexOf('In Game?')], 'Yes');
   assert.equal(cells[columns.indexOf('Content')], 'Hello');
+});
+
+test('BBCode colors out-of-game messages only when requested', async () => {
+  const sender = {
+    userId: 'user',
+    nickname: 'Alice',
+    characterName: 'Hero',
+    isMaster: false,
+    color: '#123456',
+  };
+  const message = (inGame: boolean, text: string): ExportMessage => ({
+    id: text,
+    sender,
+    name: inGame ? 'Hero' : 'Alice',
+    mediaUrl: null,
+    inGame,
+    isAction: false,
+    isMaster: false,
+    folded: false,
+    created: effect.created,
+    modified: effect.created,
+    text,
+    entities: [
+      { type: 'Text', start: 0, len: text.length, text },
+      {
+        type: 'CodeBlock',
+        start: text.length,
+        len: 4,
+        child: { type: 'Text', start: text.length, len: 4 },
+        text: 'code',
+      },
+    ],
+    entryEffects: [],
+    whisperTo: null,
+  });
+  const messages = [message(true, 'In'), message(false, 'Out')];
+  const exportBbCode = async (colorOutGame: boolean) => {
+    const text = await bbCodeTextBlob(
+      {
+        intl,
+        options: {
+          format: 'bbcode',
+          range: 'all',
+          includeOutGame: true,
+          includeArchived: true,
+          simple: true,
+          splitByLineBreak: false,
+          colorOutGame,
+        },
+      },
+      messages,
+    ).text();
+    return text.trim().split('\n[color=silver]');
+  };
+
+  const [inGame, outGame] = await exportBbCode(false);
+  assert.match(
+    inGame ?? '',
+    /\[color=#123456\]In\[\/color\]\n\[code\]code\[\/code\]\n\[color=#123456\]\[\/color\]/,
+  );
+  assert.equal(outGame, '<Alice>[/color] Out\n[code]code[/code]');
+
+  const [, coloredOutGame] = await exportBbCode(true);
+  assert.equal(
+    coloredOutGame,
+    '<Alice>[/color] [color=#123456]Out[/color]\n[code]code[/code]\n[color=#123456][/color]',
+  );
 });

@@ -83,6 +83,9 @@
   "1iEPTM": {
     "message": "General"
   },
+  "1lwscG": {
+    "message": "Color out-of-game messages"
+  },
   "2J8pRn": {
     "message": "Character name must be at most {maxLength} characters."
   },

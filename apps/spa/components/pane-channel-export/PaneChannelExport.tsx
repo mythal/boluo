@@ -24,6 +24,7 @@ export interface ExportSchema {
   includeArchived: boolean;
   simple: boolean;
   splitByLineBreak: boolean;
+  colorOutGame: boolean;
 }
 
 const defaultValues = {
@@ -33,6 +34,7 @@ const defaultValues = {
   includeArchived: false,
   simple: false,
   splitByLineBreak: false,
+  colorOutGame: false,
 } satisfies ExportSchema;
 
 const parseExportOptions = (schema: ExportSchema): ExportOptions => {
@@ -181,6 +183,17 @@ const ExportForm: FC<{ channel: Channel }> = ({ channel }) => {
         />
         <label htmlFor={id + 'out-game'} className="select-none">
           <FormattedMessage defaultMessage="Include out-of-game messages" />
+        </label>
+        <input
+          id={id + 'color-out-game'}
+          type="checkbox"
+          className="justify-self-end"
+          checked={formData.colorOutGame}
+          disabled={formData.format !== 'bbcode' || !formData.includeOutGame}
+          onChange={(e) => handleInputChange('colorOutGame', e.target.checked)}
+        />
+        <label htmlFor={id + 'color-out-game'} className="select-none">
+          <FormattedMessage defaultMessage="Color out-of-game messages" />
         </label>
         <input
           id={id + 'simple'}

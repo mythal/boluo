@@ -156,3 +156,26 @@ test('omitting the prefix space only recognizes updates, not similar words', () 
   }
   assert.deepEqual(parsedCommand('.st showman'), { type: 'Show', name: 'showman' });
 });
+
+test('updates accept a repeated prefix at the start of each line', () => {
+  const expected = [
+    { type: 'Set', name: 'HP', value: 1 },
+    { type: 'Set', name: 'MP', value: 2 },
+    { type: 'Set', name: 'GP', value: 3 },
+  ];
+  for (const source of [
+    '.st HP=1\n.st MP=2\n.st GP=3',
+    '.st HP=1\r\n.st MP=2\r\n.st GP=3\r\n',
+    '.st HP=1\n\n  。ST MP=2\n.stGP3',
+    '.st HP=1 MP=2\n.st GP=3',
+  ]) {
+    assert.deepEqual(parsedAssignments(source), expected, JSON.stringify(source));
+  }
+  for (const source of ['.st HP=1 .st MP=2', '.st HP=1\n.st show', '.st HP=1\n.r 1d6']) {
+    assert.deepEqual(
+      parseStateCommandSyntax(source, 0)?.diagnostic,
+      { type: 'InvalidStateCommand' },
+      JSON.stringify(source),
+    );
+  }
+});

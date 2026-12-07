@@ -119,6 +119,14 @@ Generate TypeScript bindings and type-safe query definitions using:
 cargo run -p server -- types
 ```
 
+## LLM Usage
+
+I would really like to avoid using LLMs, and I'd rather not have an `AGENTS.md` in this project. However, in today's world, there is little reward or incentive for doing so.
+
+This project is written and designed by humans. LLMs are used mainly for debugging, bug fixes, and tedious work, and are subject to the same strict review as human contributions.
+
+Contributing with LLMs is allowed, but it should be done thoughtfully. You should not use LLMs to cut corners (vibe coding). You need to understand your changes and take responsibility for them. You should not use LLMs to communicate in community spaces, such as writing documentation, reports, or issues.
+
 ## Credits
 
 Thanks to the following open source projects:

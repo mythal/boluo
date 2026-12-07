@@ -1,4 +1,6 @@
 import { type FC, useDeferredValue, useMemo, useState } from 'react';
+import { useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { useIntl } from 'react-intl';
 import Edit from '@boluo/icons/Edit';
 import View from '@boluo/icons/View';
@@ -94,6 +96,10 @@ export const OthersPreview: FC<Props> = ({ preview, isLast }) => {
 
   const { text: source, entities } = useDeferredValue(parsed);
   const isInGameChannel = useIsInGameChannel();
+  const { setNodeRef, transform, transition } = useSortable({
+    id: preview.id,
+    disabled: { draggable: true, droppable: false },
+  });
   const displayIsAction = (original != null ? original.isAction : isAction) ?? false;
 
   const handle =
@@ -106,6 +112,9 @@ export const OthersPreview: FC<Props> = ({ preview, isLast }) => {
 
   return (
     <PreviewBox
+      ref={setNodeRef}
+      transform={CSS.Transform.toString(transform)}
+      transition={transition}
       id={preview.id}
       inEditMode={preview.edit != null}
       isSelf={false}

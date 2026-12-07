@@ -114,6 +114,11 @@
 
   --color-name-bg: color-mix(in srgb, var(--dusha-200) 50%, transparent 50%);
   --color-name-editable-hover: color-mix(in srgb, var(--dusha-300) 60%, transparent 40%);
+  --color-name-plate-bg: var(--dusha-800);
+  --color-name-plate-bg-hover: var(--dusha-700);
+  --color-name-plate-border: rgba(0, 0, 0, 0.18);
+  --color-name-plate-icon: #f8fafc;
+  --color-name-plate-icon-muted: rgba(248, 250, 252, 0.72);
 
   --color-message-in-game-bg: #f4f8f0;
   --color-message-in-game-bg-hover: #ebf2e4;
@@ -240,6 +245,11 @@
   /* Name */
   --color-name-bg: color-mix(in srgb, var(--color-neutral-600) 35%, transparent 65%);
   --color-name-editable-hover: color-mix(in srgb, var(--color-neutral-500) 50%, transparent 50%);
+  --color-name-plate-bg: var(--color-zinc-300);
+  --color-name-plate-bg-hover: var(--color-zinc-200);
+  --color-name-plate-border: rgba(255, 255, 255, 0.35);
+  --color-name-plate-icon: #111827;
+  --color-name-plate-icon-muted: rgba(17, 24, 39, 0.65);
 
   /* Messages */
   --color-message-in-game-bg: var(--color-zinc-700);
@@ -418,6 +428,11 @@
   /* Name */
   --color-name-bg: color-mix(in srgb, var(--color-neutral-600) 35%, transparent 65%);
   --color-name-editable-hover: color-mix(in srgb, var(--color-neutral-500) 50%, transparent 50%);
+  --color-name-plate-bg: var(--color-night-400);
+  --color-name-plate-bg-hover: var(--color-night-300);
+  --color-name-plate-border: rgba(255, 255, 255, 0.35);
+  --color-name-plate-icon: #111827;
+  --color-name-plate-icon-muted: rgba(17, 24, 39, 0.65);
 
   /* Messages */
   --color-message-in-game-bg: var(--color-night-800);
@@ -457,6 +472,16 @@
     var(--color-night-900)
   );
   --color-sidebar-channels-placeholder-random3: var(--color-night-800);
+}
+
+/* Explicit light scope so nested `.light` previews (e.g. ColorEditor) override dark root themes. */
+.light,
+[data-theme='light'] {
+  --color-name-plate-bg: var(--color-neutral-600);
+  --color-name-plate-bg-hover: var(--color-neutral-700);
+  --color-name-plate-border: rgba(0, 0, 0, 0.18);
+  --color-name-plate-icon: #f8fafc;
+  --color-name-plate-icon-muted: rgba(248, 250, 252, 0.72);
 }
 
 @theme {
@@ -592,6 +617,11 @@
   /* Name */
   --color-name-bg: color-mix(in srgb, var(--color-neutral-200) 35%, transparent 65%);
   --color-name-editable-hover: color-mix(in srgb, var(--color-neutral-300) 50%, transparent 50%);
+  --color-name-plate-bg: var(--color-neutral-600);
+  --color-name-plate-bg-hover: var(--color-neutral-700);
+  --color-name-plate-border: rgba(0, 0, 0, 0.18);
+  --color-name-plate-icon: #f8fafc;
+  --color-name-plate-icon-muted: rgba(248, 250, 252, 0.72);
 
   /* Messages */
   --color-message-in-game-bg: #fbfdf6;

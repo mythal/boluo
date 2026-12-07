@@ -71,9 +71,10 @@ export const MessageToolbar: FC<{
   sendBySelf: boolean;
   message: Message;
   messageBoxRef: RefObject<HTMLDivElement | null>;
+  timestamp?: ReactNode;
   longPressStart: number | null;
   longPressDuration: number;
-}> = ({ sendBySelf, messageBoxRef, message, longPressStart, longPressDuration }) => {
+}> = ({ sendBySelf, messageBoxRef, message, timestamp, longPressStart, longPressDuration }) => {
   const optimistic = useIsOptimistic();
   const [, startTransition] = useTransition();
   const permsEdit = sendBySelf && !optimistic;
@@ -94,15 +95,42 @@ export const MessageToolbar: FC<{
     };
     const handleMouseLeave = () => {
       if (isDragging) return;
+      if (
+        document.activeElement instanceof Element &&
+        messageBox.contains(document.activeElement) &&
+        document.activeElement.matches(':focus-visible')
+      ) {
+        return;
+      }
+      startTransition(() => {
+        setDisplay((prevDisplay) => (prevDisplay.type !== 'SHOW' ? prevDisplay : HIDDEN));
+      });
+    };
+    const handleFocusIn = (event: FocusEvent) => {
+      if (isDragging) return;
+      if (!(event.target instanceof Element) || !event.target.matches(':focus-visible')) return;
+      startTransition(() => {
+        setDisplay((prevDisplay) => (prevDisplay.type === 'HIDDEN' ? SHOW : prevDisplay));
+      });
+    };
+    const handleFocusOut = (event: FocusEvent) => {
+      if (isDragging) return;
+      const nextTarget = event.relatedTarget;
+      if (nextTarget instanceof Node && messageBox.contains(nextTarget)) return;
+      if (messageBox.matches(':hover')) return;
       startTransition(() => {
         setDisplay((prevDisplay) => (prevDisplay.type !== 'SHOW' ? prevDisplay : HIDDEN));
       });
     };
     messageBox.addEventListener('mouseenter', handleMouseEnter);
     messageBox.addEventListener('mouseleave', handleMouseLeave);
+    messageBox.addEventListener('focusin', handleFocusIn);
+    messageBox.addEventListener('focusout', handleFocusOut);
     return () => {
       messageBox.removeEventListener('mouseenter', handleMouseEnter);
       messageBox.removeEventListener('mouseleave', handleMouseLeave);
+      messageBox.removeEventListener('focusin', handleFocusIn);
+      messageBox.removeEventListener('focusout', handleFocusOut);
     };
   }, [isDragging, messageBoxRef, setDisplay, store]);
   useEffect(() => {
@@ -143,7 +171,7 @@ export const MessageToolbar: FC<{
   }, [longPressDuration, longPressStart, message]);
   if (display.type === 'HIDDEN') return null;
   return (
-    <MessageToolbarBox ref={toolbarRef}>
+    <MessageToolbarBox ref={toolbarRef} timestamp={timestamp}>
       {editButton}
       {moreButton}
     </MessageToolbarBox>

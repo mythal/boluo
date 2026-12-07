@@ -16,6 +16,8 @@ import { OthersPreview } from './OthersPreview';
 import { virtualChatItemKey } from '../../hooks/useChatList';
 import { isContinuousMessage } from './isContinuousMessage';
 import { neverMind } from '@boluo/utils/function';
+import { MessageBox } from '@boluo/ui/chat/MessageBox';
+import { MessageContentBox } from '@boluo/ui/chat/MessageContentBox';
 
 interface Props {
   firstItemIndex: number;
@@ -121,11 +123,9 @@ export const ChatContentVirtualList: FC<Props> = (props) => {
       components={{ Header: ChatContentHeader, ScrollSeekPlaceholder }}
       scrollSeekConfiguration={{
         enter: (velocity) => {
-          return (
-            Math.abs(velocity) > 1200 &&
-            /* High velocity also can be triggered by load messages */
-            velocity < 1600
-          );
+          const speed = Math.abs(velocity);
+          // History changes can produce large scroll position jumps.
+          return speed > 1200 && speed < 1600;
         },
         exit: (velocity) => Math.abs(velocity) < 100,
       }}
@@ -150,14 +150,20 @@ const placeHolderColors = [
 ];
 
 const ScrollSeekPlaceholder: FC<ScrollSeekPlaceholderProps> = ({ height, index }) => (
-  <div
-    className={`irc:pl-70 py-2 pr-4 pl-20 ${index % 2 === 0 ? 'bg-message-in-game-bg' : ''}`}
-    style={{
-      height,
-      boxSizing: 'border-box',
-      overflow: 'hidden',
-    }}
-  >
-    <div className={`${placeHolderColors[index % placeHolderColors.length]} h-full rounded`}></div>
+  <div aria-hidden="true" className="overflow-hidden" style={{ height }}>
+    <MessageBox
+      inGame={index % 2 === 0}
+      continued
+      disableHoverEffect
+      style={{ height: '100%', gridTemplateRows: 'minmax(0, 1fr)' }}
+    >
+      <div className="irc:col-start-3 col-start-2 grid h-full grid-rows-[minmax(0,1fr)]">
+        <MessageContentBox>
+          <div
+            className={`${placeHolderColors[index % placeHolderColors.length]} h-full rounded`}
+          />
+        </MessageContentBox>
+      </div>
+    </MessageBox>
   </div>
 );

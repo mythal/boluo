@@ -57,7 +57,7 @@ export function MessageBox({
         'grid-cols-[1.5rem_minmax(0,1fr)]',
         'irc:grid-cols-[1.5rem_12rem_minmax(0,1fr)]',
         inGame && 'in-game-serif:font-old',
-        continued ? 'continued-message' : 'irc:grid-rows-1 grid-rows-[auto_auto]',
+        !continued && 'irc:grid-rows-1 grid-rows-[auto_auto]',
         highlighted && 'shadow-[0_0_0_2px_var(--color-brand-strong)_inset]',
         outOfGameMessageInInGameChannel
           ? [
@@ -92,7 +92,22 @@ export function MessageBox({
     >
       {children}
 
-      <div className="compact:hidden absolute top-1 right-2 select-none">{timestamp}</div>
+      {timestamp != null && (
+        <div
+          className={clsx(
+            'absolute top-1 right-2 select-none',
+            continued ? 'block' : 'irc:block hidden',
+          )}
+        >
+          {continued ? (
+            <div className="irc:not-sr-only irc:pointer-events-auto pointer-events-none sr-only">
+              {timestamp}
+            </div>
+          ) : (
+            timestamp
+          )}
+        </div>
+      )}
       {toolbar}
     </div>
   );

@@ -16,13 +16,6 @@
   }
 }
 
-/* IRC-like messages layout */
-@custom-variant compact {
-  .compact-layout & {
-    @slot;
-  }
-}
-
 @custom-variant msg-large {
   .message-size-large & {
     @slot;
@@ -50,7 +43,6 @@
   --spacing-pane-min: 375px;
 
   --spacing-message: 5rem;
-  --spacing-message-small: 2rem;
   --spacing-message-compact: 0.5rem;
   --spacing-pane: var(--spacing-pane-padding);
 

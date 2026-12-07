@@ -68,7 +68,11 @@ const useMessageLongPress = (
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (document.getSelection()?.toString()) return;
       if (e.target instanceof Element) {
-        if (e.target.closest('.MessageToolbar') || e.target.closest('.MessageHandleBox')) {
+        if (
+          e.target.closest('.MessageToolbar') ||
+          e.target.closest('.MessageHandleBox') ||
+          e.target.closest('.MessageTime')
+        ) {
           return;
         }
       }
@@ -210,13 +214,18 @@ const ChatItemMessageComponent: FC<Props> = ({
   );
   const shouldConcealNameOnLeft = continuous || isAction;
 
+  const timestamp = useMemo(
+    () => <MessageTime message={message} failTo={failTo} />,
+    [failTo, message],
+  );
+
   const namePlate = useMemo(() => {
     return (
-      <MessageNamePlate shouldConcealNameOnLeft={shouldConcealNameOnLeft}>
+      <MessageNamePlate shouldConcealNameOnLeft={shouldConcealNameOnLeft} timestamp={timestamp}>
         {nameNode}
       </MessageNamePlate>
     );
-  }, [shouldConcealNameOnLeft, nameNode]);
+  }, [shouldConcealNameOnLeft, nameNode, timestamp]);
   const draggable = sendBySelf || iAmMaster;
   const content = useMemo(() => {
     return <ChatItemMessageContent message={message} parsed={parsed} nameNode={nameNode} />;
@@ -251,10 +260,6 @@ const ChatItemMessageComponent: FC<Props> = ({
     }),
     [transform, transition],
   );
-  const timestamp = useMemo(
-    () => <MessageTime message={message} failTo={failTo} />,
-    [failTo, message],
-  );
   const handle = useMemo(
     () => (
       <MessageReorderHandle
@@ -263,11 +268,10 @@ const ChatItemMessageComponent: FC<Props> = ({
         ref={setActivatorNodeRef}
         attributes={attributes}
         listeners={listeners}
-        timestamp={timestamp}
         failTo={failTo}
       />
     ),
-    [attributes, draggable, failTo, listeners, overlay, setActivatorNodeRef, timestamp],
+    [attributes, draggable, failTo, listeners, overlay, setActivatorNodeRef],
   );
   const toolbar = useMemo(() => {
     if (isDragging || overlay) return null;
@@ -277,12 +281,13 @@ const ChatItemMessageComponent: FC<Props> = ({
           message={message}
           messageBoxRef={messageBoxRef}
           sendBySelf={sendBySelf}
+          timestamp={timestamp}
           longPressStart={longPressStart}
           longPressDuration={LONG_PRESS_DURATION}
         />
       </Delay>
     );
-  }, [isDragging, longPressStart, message, overlay, sendBySelf]);
+  }, [isDragging, longPressStart, message, overlay, sendBySelf, timestamp]);
   return (
     <ToolbarDisplayContext value={toolbarDisplayAtom}>
       <MessageBox

@@ -10,7 +10,11 @@ import type { ReactNode } from 'react';
 import MoveVertical from '@boluo/icons/MoveVertical';
 import PersonRunning from '@boluo/icons/PersonRunning';
 import TowerBroadcast from '@boluo/icons/TowerBroadcast';
+import Gamemaster from '@boluo/icons/Gamemaster';
+import Icon from '@boluo/ui/Icon';
 import { MessageToolbarButton } from '@boluo/ui/chat/MessageToolbarButton';
+
+const defaultTimestamp = <MessageTimeDisplay createdAt={new Date('2024-07-08T10:32:00Z')} />;
 
 const meta: Meta<typeof MessageBox> = {
   title: 'Chat/MessageBox',
@@ -27,7 +31,7 @@ const meta: Meta<typeof MessageBox> = {
   ],
   args: {
     pos: 128,
-    timestamp: <MessageTimeDisplay createdAt={new Date('2024-07-08T10:32:00Z')} />,
+    timestamp: defaultTimestamp,
   },
 };
 
@@ -36,16 +40,29 @@ type Story = StoryObj<typeof MessageBox>;
 
 interface DemoChildrenOptions {
   shouldConcealNameOnLeft?: boolean;
+  name?: ReactNode;
+  color?: string;
+  icon?: ReactNode;
+  timestamp?: ReactNode;
   body?: ReactNode;
 }
 
-const getChildren = ({ shouldConcealNameOnLeft = false, body }: DemoChildrenOptions = {}) => (
+const getChildren = ({
+  shouldConcealNameOnLeft = false,
+  name = 'ほむら',
+  color = '#3b82f6',
+  icon,
+  timestamp = defaultTimestamp,
+  body,
+}: DemoChildrenOptions = {}) => (
   <>
     <MessageHandleBox>
       <MoveVertical className="inline text-xs" />
     </MessageHandleBox>
-    <MessageNamePlate shouldConcealNameOnLeft={shouldConcealNameOnLeft}>
-      <NameBox color="#3b82f6">ほむら</NameBox>
+    <MessageNamePlate shouldConcealNameOnLeft={shouldConcealNameOnLeft} timestamp={timestamp}>
+      <NameBox color={color} icon={icon} interactive>
+        {name}
+      </NameBox>
     </MessageNamePlate>
     <MessageContentBox>
       {body ?? (
@@ -69,7 +86,7 @@ export const WithToolbar: Story = {
   args: {
     children: getChildren(),
     toolbar: (
-      <MessageToolbarBox>
+      <MessageToolbarBox timestamp={defaultTimestamp}>
         <MessageToolbarButton>
           <PersonRunning />
         </MessageToolbarButton>
@@ -118,4 +135,98 @@ export const Highlighted: Story = {
     highlighted: true,
     children: getChildren(),
   },
+};
+
+const gmIcon = <Icon icon={Gamemaster} className="inline-block h-[1em] w-[1em]" />;
+
+const renderLayoutShowcase = (containerClassName: string, width: number, continuedNote: string) => {
+  const t1 = <MessageTimeDisplay createdAt={new Date('2024-07-08T10:32:00Z')} />;
+  const t2 = <MessageTimeDisplay createdAt={new Date('2024-07-08T10:33:00Z')} />;
+  const t3 = <MessageTimeDisplay createdAt={new Date('2024-07-08T10:35:00Z')} edited />;
+  const t4 = <MessageTimeDisplay createdAt={new Date('2024-07-08T10:36:00Z')} failed />;
+
+  return (
+    <div className="px-6">
+      <div
+        className={`border-border-default @container overflow-hidden rounded-md border py-2 ${containerClassName}`}
+        style={{ width }}
+      >
+        <MessageBox inGame isInGameChannel pos={1} timestamp={t1}>
+          {getChildren({ timestamp: t1 })}
+        </MessageBox>
+        <MessageBox
+          inGame
+          isInGameChannel
+          pos={2}
+          continued
+          timestamp={t2}
+          toolbar={
+            <MessageToolbarBox timestamp={t2}>
+              <MessageToolbarButton>
+                <PersonRunning />
+              </MessageToolbarButton>
+              <MessageToolbarButton>
+                <TowerBroadcast />
+              </MessageToolbarButton>
+            </MessageToolbarBox>
+          }
+        >
+          {getChildren({
+            shouldConcealNameOnLeft: true,
+            timestamp: t2,
+            body: <span>{continuedNote}</span>,
+          })}
+        </MessageBox>
+        <MessageBox inGame isInGameChannel pos={3} timestamp={t3}>
+          {getChildren({
+            name: 'Archmage Bartholomew von Ravenscroft III (Disguised)',
+            color: '#d97706',
+            icon: gmIcon,
+            timestamp: t3,
+            body: (
+              <span>
+                Long character name wraps at word boundaries while keeping timestamp aligned on the
+                first line.
+              </span>
+            ),
+          })}
+        </MessageBox>
+        <MessageBox inGame isInGameChannel pos={4} timestamp={t4}>
+          {getChildren({
+            name: '星野・爱丽丝・冯・克劳斯三世（发送失败测试）',
+            color: '#dc2626',
+            timestamp: t4,
+            body: <span>Wider error indicator never collides with a long character name.</span>,
+          })}
+        </MessageBox>
+      </div>
+    </div>
+  );
+};
+
+export const CompactLayout: Story = {
+  render: () =>
+    renderLayoutShowcase(
+      'compact-layout',
+      520,
+      'Continued message with hover toolbar showing timestamp.',
+    ),
+};
+
+export const NarrowIrcLayout: Story = {
+  render: () =>
+    renderLayoutShowcase(
+      'irc-layout',
+      375,
+      'Continued message with hover toolbar showing timestamp.',
+    ),
+};
+
+export const WideIrcLayout: Story = {
+  render: () =>
+    renderLayoutShowcase(
+      'irc-layout',
+      760,
+      'Continued message in wide IRC keeps toolbar compact within the 5rem gutter.',
+    ),
 };

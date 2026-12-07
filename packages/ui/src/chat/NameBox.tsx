@@ -57,7 +57,7 @@ export const NameBox = ({
       style={style}
       className={clsx(
         'NameBox',
-        'irc:w-48 relative mr-1 w-32 flex-none rounded-sm font-bold break-all @xl:w-40',
+        'irc:w-48 relative mr-1 w-32 flex-none rounded-sm font-bold wrap-anywhere @xl:w-40',
         interactive && 'cursor-pointer select-text focus:ring',
         presentation.useContrastPlate
           ? [

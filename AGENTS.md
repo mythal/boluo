@@ -7,6 +7,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for maintenance and development guidance 
 - Treat questions as requests for an answer. Do any necessary read-only investigation first. Carry out changes when the user explicitly asks for them.
 - Use English by default. Follow the existing Chinese-language conventions in `apps/legacy`.
 - Use the ignored `.tmp/` directory for temporary development files.
+- Do not add `Co-Authored-By` trailers or other AI attribution to commit messages or pull request descriptions.
+- Do not push, without the user's explicit permission.
 
 ## Planning
 

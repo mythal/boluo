@@ -7,7 +7,6 @@ Important design decisions are documented in `docs/DESIGN.md`, which is intentio
 - The language of the codebase is English.
 - Before making changes, ensure you understand the relevant parts of the codebase.
 - Use [Scoped Commits](https://scopedcommits.com/) as the commit convention. For example: `spa, legacy: add some new feature`.
-- Temporary files created during development can be placed in the `.tmp/` directory, which is ignored.
 
 ## Observability
 

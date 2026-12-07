@@ -3,7 +3,6 @@ import { isServerUpdate } from '@boluo/api/events';
 import { publishOwnPreviewAcknowledgement } from '@boluo/api/preview/ack';
 import { closeWebSocketNormally } from '@boluo/api/websocket/close';
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
-import { webSocketUrlAtom } from '@boluo/hooks/useWebSocketUrl';
 import { useAtomValue, useSetAtom, useStore } from 'jotai';
 import { useEffect, useRef } from 'react';
 import { isUuid } from '@boluo/utils/id';
@@ -11,8 +10,8 @@ import { PING, PONG } from '../const';
 import { chatAtom, type ChatDispatch, connectionStateAtom } from '../state/chat.atoms';
 import { zeroEventId } from '../state/chat.reducer';
 import { type ConnectionState } from '../state/connection.reducer';
-import { get } from '@boluo/api-browser';
-import { sleep } from '@boluo/utils/async';
+import { apiUrlAtom, get, getDefaultBaseUrl } from '@boluo/api-browser';
+import { sleep, timeout } from '@boluo/utils/async';
 import { useLogout } from '@boluo/hooks/useLogout';
 import { type ClientConnectionError } from '../state/chat.actions';
 import { recordError, recordWarn } from '../error';
@@ -151,14 +150,18 @@ const handleIncomingMessage = async (
 
 const getToken = async (
   makeToken: MakeToken,
-): Promise<{ token: string; issuedAt: number } | ClientConnectionError> => {
+  apiEndpoint: string,
+  isDisposed: () => boolean,
+): Promise<{ token: string; issuedAt: number } | ClientConnectionError | null> => {
   let errorCode: ClientConnectionError | null = null;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const sleepMs = SLEEP_MS[Math.min(attempt, SLEEP_MS.length - 1)]!;
     if (sleepMs > 0) {
       await sleep(sleepMs);
     }
-    const tokenResult = await get('/updates/token', makeToken);
+    if (isDisposed()) return null;
+    const tokenResult = await get('/updates/token', makeToken, apiEndpoint);
+    if (isDisposed()) return null;
     if (tokenResult.isOk) {
       return { token: tokenResult.some.token, issuedAt: tokenResult.some.issuedAt };
     }
@@ -208,7 +211,7 @@ const buildWebsocket = (
 const TOKEN_SPAN = 'CLIENT';
 
 const connect = async (
-  webSocketEndpoint: string,
+  apiEndpoint: string,
   mailboxId: string,
   userId: string | null,
   connectionState: ConnectionState,
@@ -220,7 +223,9 @@ const connect = async (
   if (!isUuid(mailboxId)) return null;
   if (connectionState.type !== 'CLOSED') return null;
   if (connectionState.countdown > 0) {
-    setTimeout(() => dispatch({ type: 'reconnectCountdownTick', payload: {} }), 1000);
+    setTimeout(() => {
+      if (!isDisposed()) dispatch({ type: 'reconnectCountdownTick', payload: {} });
+    }, 1000);
     return null;
   }
   let resumeCursor = cursor;
@@ -229,12 +234,23 @@ const connect = async (
     resumeCursor = zeroEventId;
   }
   dispatch({ type: 'connecting', payload: { mailboxId } });
-  const tokenResult = await getToken({ spaceId: mailboxId, userId });
-  if (isDisposed()) return null;
+  const tokenResult = await getToken({ spaceId: mailboxId, userId }, apiEndpoint, isDisposed);
+  if (isDisposed() || tokenResult === null) return null;
   if (typeof tokenResult === 'string') {
+    let code = tokenResult;
+    if (code === UNAUTHENTICATED && userId !== null) {
+      const session = await Promise.race([
+        get('/users/query_self', null, `${getDefaultBaseUrl()}/api`),
+        timeout(3000),
+      ]);
+      if (isDisposed()) return null;
+      if (session === 'TIMEOUT' || session.isErr || session.some !== null) {
+        code = NETWORK_ERROR;
+      }
+    }
     dispatch({
       type: 'connectionError',
-      payload: { mailboxId, code: tokenResult, span: TOKEN_SPAN, timestamp: Date.now() },
+      payload: { mailboxId, code, span: TOKEN_SPAN, timestamp: Date.now() },
     });
     return null;
   }
@@ -249,7 +265,7 @@ const connect = async (
   }
   const encoding = detectUpdateEncoding();
   const newConnection = buildWebsocket(
-    webSocketEndpoint,
+    apiEndpoint.replace(/^http/, 'ws'),
     mailboxId,
     userId,
     tokenResult.token,
@@ -257,6 +273,7 @@ const connect = async (
     resumeCursor,
   );
   newConnection.onopen = (_) => {
+    if (isDisposed()) return;
     console.info(`connection established for ${mailboxId}`);
     lastAliveAt = Date.now();
     dispatch({ type: 'connected', payload: { connection: newConnection, mailboxId } });
@@ -285,7 +302,7 @@ const connect = async (
 
 export const useConnectionEffect = (mailboxId: string) => {
   const { data: user, isLoading: isQueryingUser } = useQueryCurrentUser();
-  const webSocketEndpoint = useAtomValue(webSocketUrlAtom);
+  const apiEndpoint = useAtomValue(apiUrlAtom);
   const connectionState = useAtomValue(connectionStateAtom);
   const userId = user?.id ?? null;
   const store = useStore();
@@ -308,23 +325,24 @@ export const useConnectionEffect = (mailboxId: string) => {
     if (!isUuid(mailboxId)) return;
     if (isQueryingUser) return;
     let disposed = false;
+    const isDisposed = () => disposed || store.get(apiUrlAtom) !== apiEndpoint;
     let connectInFlight = false;
     let currentConnection: WebSocket | null = null;
     const performConnect = (): void => {
-      if (connectInFlight) return;
+      if (connectInFlight || isDisposed()) return;
       connectInFlight = true;
       const chatState = store.get(chatAtom);
       void connect(
-        webSocketEndpoint,
+        apiEndpoint,
         mailboxId,
         userId,
         chatState.connection,
         chatState.cursor,
         dispatch,
-        () => disposed,
+        isDisposed,
       )
         .then((connectionResult) => {
-          if (disposed && connectionResult) {
+          if (isDisposed() && connectionResult) {
             closeWebSocketNormally(connectionResult, 'CHAT_CONTEXT_DISPOSED');
             return;
           }
@@ -334,7 +352,7 @@ export const useConnectionEffect = (mailboxId: string) => {
           connectInFlight = false;
           const latestConnectionState = store.get(connectionStateAtom);
           if (
-            !disposed &&
+            !isDisposed() &&
             latestConnectionState.type === 'CLOSED' &&
             latestConnectionState.countdown === 0
           ) {
@@ -356,12 +374,18 @@ export const useConnectionEffect = (mailboxId: string) => {
       disposed = true;
       window.clearTimeout(handle);
       unsub();
-      if (connectInFlight) {
+      const connection = store.get(connectionStateAtom);
+      if (
+        connectInFlight ||
+        (store.get(apiUrlAtom) !== apiEndpoint &&
+          (connection.type === 'ERROR' ||
+            (connection.type === 'CONNECTING' && currentConnection === null)))
+      ) {
         dispatch({ type: 'retryConnection', payload: { mailboxId } });
       }
       if (currentConnection) {
         closeWebSocketNormally(currentConnection, 'CHAT_CONTEXT_DISPOSED');
       }
     };
-  }, [dispatch, isQueryingUser, mailboxId, store, userId, webSocketEndpoint]);
+  }, [apiEndpoint, dispatch, isQueryingUser, mailboxId, store, userId]);
 };

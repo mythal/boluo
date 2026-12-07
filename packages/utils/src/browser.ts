@@ -51,6 +51,16 @@ export const isBrowserSupported = (): boolean => {
   );
 };
 
+/** Whether the page runs inside a frame, such as an Owlbear Rodeo extension popover. */
+export const isEmbedded = () => {
+  try {
+    return window.self !== window.top;
+  } catch {
+    // Accessing `window.top` can throw in some sandboxed cross-origin frames.
+    return true;
+  }
+};
+
 export const isCrossOrigin = () => {
   const hostname = window.location.hostname;
   const localHosts = ['localhost', '127.0.0.1', '::1'];

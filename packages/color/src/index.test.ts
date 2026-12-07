@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
 import {
+  apcaContrast,
   computeColors,
-  computeTextStroke,
   contrastRatio,
   generateColor,
+  hexToOklch,
   isGameColor,
+  oklchToHex,
   parseColorPart,
   parseGameColor,
   parseHexColor,
@@ -13,6 +15,7 @@ import {
   palette,
   mixHexColors,
   relativeLuminance,
+  resolveNameColor,
 } from '@boluo/color';
 
 describe('parseHexColor', () => {
@@ -63,28 +66,74 @@ describe('color contrast', () => {
     assert.equal(mixHexColors('invalid', '#FFFFFF'), null);
   });
 
-  test('does not stroke colors that meet the target contrast', () => {
-    const stroke = computeTextStroke('#000000', ['#FFFFFF']);
-    assert.equal(stroke?.strength, 0);
-    assert.equal(stroke?.contrast, 21);
+  test('round-trips sRGB hex through OKLCH and gamut-maps out-of-gamut chroma', () => {
+    const sample = '#3B82F6';
+    const oklch = hexToOklch(sample);
+    assert.ok(oklch != null);
+    assert.equal(oklchToHex(oklch), sample);
+    assert.equal(hexToOklch('invalid'), null);
+    assert.match(oklchToHex({ l: 0.65, c: 0.4, h: 120 }), /^#[0-9A-F]{6}$/);
   });
 
-  test('chooses a contrasting stroke and scales strength with the deficit', () => {
-    const lightCollision = computeTextStroke('#F5F5F5', ['#FFFFFF']);
-    const darkCollision = computeTextStroke('#111111', ['#000000']);
-    assert.equal(lightCollision?.color, '#000000');
-    assert.equal(darkCollision?.color, '#FFFFFF');
-    assert.ok((lightCollision?.strength ?? 0) > 0.9);
-    assert.ok((darkCollision?.strength ?? 0) > 0.9);
-
-    const borderline = computeTextStroke('#999999', ['#FFFFFF']);
-    assert.ok((borderline?.strength ?? 1) < (lightCollision?.strength ?? 0));
+  test('computes signed APCA contrast', () => {
+    const darkOnLight = apcaContrast('#000000', '#FFFFFF');
+    const lightOnDark = apcaContrast('#FFFFFF', '#000000');
+    assert.ok((darkOnLight ?? 0) > 100);
+    assert.ok((lightOnDark ?? 0) < -100);
+    assert.equal(apcaContrast('#808080', '#808080'), 0);
+    assert.equal(apcaContrast('invalid', '#FFFFFF'), null);
   });
 
-  test('uses the least contrasting background', () => {
-    const stroke = computeTextStroke('#777777', ['#000000', '#808080', '#FFFFFF']);
-    assert.ok((stroke?.contrast ?? Number.POSITIVE_INFINITY) < 1.2);
-    assert.ok((stroke?.strength ?? 0) > 0.85);
+  test('leaves colors untouched when they already meet APCA contrast', () => {
+    const resolved = resolveNameColor('#1D2B53', '#FFFFFF');
+    assert.deepStrictEqual(resolved, {
+      color: '#1D2B53',
+      useContrastPlate: false,
+      adjusted: false,
+    });
+  });
+
+  test('uses a contrast plate for near-white on light and near-black on dark', () => {
+    assert.deepStrictEqual(resolveNameColor('#FFFFFF', '#F6F6F6'), {
+      color: '#FFFFFF',
+      useContrastPlate: true,
+      adjusted: true,
+    });
+    assert.deepStrictEqual(resolveNameColor('#000000', '#2E323A'), {
+      color: '#000000',
+      useContrastPlate: true,
+      adjusted: true,
+    });
+  });
+
+  test('adjusts OKLCH lightness for chromatic low-contrast colors without triggering a plate', () => {
+    const yellowOnLight = resolveNameColor('#FACC15', '#F6F6F6');
+    assert.ok(yellowOnLight != null);
+    assert.equal(yellowOnLight.useContrastPlate, false);
+    assert.equal(yellowOnLight.adjusted, true);
+    assert.ok(Math.abs(apcaContrast(yellowOnLight.color, '#F6F6F6') ?? 0) >= 59.5);
+
+    const navyOnDark = resolveNameColor('#1D2B53', '#3A414C');
+    assert.ok(navyOnDark != null);
+    assert.equal(navyOnDark.useContrastPlate, false);
+    assert.equal(navyOnDark.adjusted, true);
+    assert.ok(Math.abs(apcaContrast(navyOnDark.color, '#3A414C') ?? 0) >= 59.5);
+  });
+
+  test('falls back to OKLCH adjustment when allowContrastPlate is false', () => {
+    const whiteOnLight = resolveNameColor('#FFFFFF', '#F6F6F6', { allowContrastPlate: false });
+    assert.ok(whiteOnLight != null);
+    assert.equal(whiteOnLight.useContrastPlate, false);
+    assert.equal(whiteOnLight.adjusted, true);
+    assert.ok(Math.abs(apcaContrast(whiteOnLight.color, '#F6F6F6') ?? 0) >= 59.5);
+  });
+
+  test('chooses higher-contrast APCA polarity on mid-gray backgrounds', () => {
+    const lightOnMidGray = resolveNameColor('#E5E5E5', '#737373', { allowContrastPlate: false });
+    assert.ok(lightOnMidGray != null);
+    assert.ok(Math.abs(apcaContrast(lightOnMidGray.color, '#737373') ?? 0) >= 59.5);
+    assert.equal(resolveNameColor('invalid', '#FFFFFF'), null);
+    assert.equal(resolveNameColor('#FFFFFF', 'invalid'), null);
   });
 });
 

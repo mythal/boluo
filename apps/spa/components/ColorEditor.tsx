@@ -8,10 +8,11 @@ import {
   parseGameColor,
   parseHexColor,
 } from '@boluo/color';
+import clsx from 'clsx';
 import { Button } from '@boluo/ui/Button';
 import { ColorCell } from '@boluo/ui/ColorCell';
 import { ColorPickerInput } from '@boluo/ui/ColorPickerInput';
-import { getNameStrokeStyle } from '@boluo/ui/chat/NameBox';
+import { getNameColorPresentation, nameContrastPlateClassName } from '@boluo/ui/chat/NameBox';
 import { classifyLightOrDark } from '@boluo/theme';
 import { type FC, type ReactNode, useMemo } from 'react';
 import { FormattedMessage } from 'react-intl';
@@ -52,37 +53,49 @@ export const ColorEditor: FC<Props> = ({
   const computedColor = computedColors[lightOrDark];
   const isInvalid = !isGameColor(textValue.trim());
   const colorPickerValue = parseHexColor(textValue.trim())?.toUpperCase() ?? computedColor;
+  const lightPresentation = getNameColorPresentation(computedColors.light, 'light', {
+    type: 'solid',
+    color: '#FFFFFF',
+  });
+  const darkPresentation = getNameColorPresentation(computedColors.dark, 'dark', {
+    type: 'solid',
+    color: '#0F172A',
+  });
 
   return (
     <div>
       {title != null && <div className="block pb-1 font-bold">{title}</div>}
       <div className="flex w-full gap-2 py-4">
         <div className="light mode-light">
-          <div
-            className="stroke-name border-border-strong rounded-lg border bg-white p-6"
-            style={{
-              color: computedColors.light,
-              ...getNameStrokeStyle(computedColors.light, 'light', {
-                type: 'solid',
-                color: '#FFFFFF',
-              }),
-            }}
-          >
-            <FormattedMessage defaultMessage="In Light Mode" />
+          <div className="border-border-strong rounded-lg border bg-white p-6">
+            <span
+              className={clsx(
+                'font-bold',
+                lightPresentation.useContrastPlate && [
+                  nameContrastPlateClassName,
+                  'inline-block rounded-sm px-1.5 py-0.5',
+                ],
+              )}
+              style={{ color: lightPresentation.color }}
+            >
+              <FormattedMessage defaultMessage="In Light Mode" />
+            </span>
           </div>
         </div>
         <div className="dark mode-dark">
-          <div
-            className="stroke-name border-border-strong rounded-lg border bg-slate-900 p-6"
-            style={{
-              color: computedColors.dark,
-              ...getNameStrokeStyle(computedColors.dark, 'dark', {
-                type: 'solid',
-                color: '#0F172A',
-              }),
-            }}
-          >
-            <FormattedMessage defaultMessage="In Dark Mode" />
+          <div className="border-border-strong rounded-lg border bg-slate-900 p-6">
+            <span
+              className={clsx(
+                'font-bold',
+                darkPresentation.useContrastPlate && [
+                  nameContrastPlateClassName,
+                  'inline-block rounded-sm px-1.5 py-0.5',
+                ],
+              )}
+              style={{ color: darkPresentation.color }}
+            >
+              <FormattedMessage defaultMessage="In Dark Mode" />
+            </span>
           </div>
         </div>
       </div>

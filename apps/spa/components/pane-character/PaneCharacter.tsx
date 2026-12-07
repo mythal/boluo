@@ -18,7 +18,8 @@ import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
 import { useState, type FC } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useResolvedTheme } from '../../hooks/useResolvedTheme';
-import { getNameStrokeStyle } from '@boluo/ui/chat/NameBox';
+import clsx from 'clsx';
+import { getNameColorPresentation, nameContrastPlateClassName } from '@boluo/ui/chat/NameBox';
 import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
 import { CharacterEditForm } from './CharacterEditForm';
@@ -130,6 +131,10 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
         ? undefined
         : computeColors(currentUser.id, parseGameColor(currentUser.defaultColor))[lightOrDark]
       : computeColors(character.id, parseGameColor(character.color))[lightOrDark];
+  const characterNamePresentation =
+    characterDisplayColor == null
+      ? null
+      : getNameColorPresentation(characterDisplayColor, resolvedTheme, { type: 'pane' });
   const openPortraitEditor = (returnTo: 'VIEW' | 'EDIT_CHARACTER') =>
     setPaneState({ type: 'EDIT_PORTRAITS', returnTo });
   const operators =
@@ -238,16 +243,17 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
                 />
               </div>
               <h2
-                className="stroke-name text-xl font-bold"
+                className={clsx(
+                  'text-xl font-bold',
+                  characterNamePresentation?.useContrastPlate && [
+                    nameContrastPlateClassName,
+                    'inline-block rounded-sm px-2 py-0.5',
+                  ],
+                )}
                 style={
-                  characterDisplayColor == null
+                  characterNamePresentation == null
                     ? undefined
-                    : {
-                        color: characterDisplayColor,
-                        ...getNameStrokeStyle(characterDisplayColor, resolvedTheme, {
-                          type: 'pane',
-                        }),
-                      }
+                    : { color: characterNamePresentation.color }
                 }
               >
                 {character.name}

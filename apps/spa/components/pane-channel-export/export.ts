@@ -16,8 +16,6 @@ import { exportComponentReportText } from './component-report';
 import { fileNameDateTimeFormat, generateDetailDate } from '../../date';
 import { splitByLine } from '@boluo/utils/string';
 
-const DEFAULT_COLOR = '#000';
-
 export interface ExportOptions {
   format: 'txt' | 'csv' | 'json' | 'bbcode';
   range: '30d' | '7d' | '1d' | 'all';
@@ -25,6 +23,7 @@ export interface ExportOptions {
   includeArchived: boolean;
   simple: boolean;
   splitByLineBreak: boolean;
+  colorOutGame: boolean;
 }
 
 export interface ExportResult {
@@ -210,11 +209,14 @@ function whisperToText(intl: IntlShape, whisperTo: ExportMember[], inGame: boole
   }
 }
 
-function entityBbCode(entity: ExportEntity, color: string): string {
+function entityBbCode(entity: ExportEntity, color: string | null): string {
   switch (entity.type) {
     case 'Code':
       return `[tt]${entity.text}[/tt]`;
     case 'CodeBlock':
+      if (color == null) {
+        return `\n[code]${entity.text}[/code]\n`;
+      }
       return `[/color]\n[code]${entity.text}[/code]\n[color=${color}]`;
     case 'Emphasis':
       return `[i]${entity.text}[/i]`;
@@ -344,7 +346,7 @@ function messageMetaDataText(intl: IntlShape, message: ExportMessage): string {
 export function bbCodeTextBlob(context: ExportContext, messages: ExportMessage[]): Blob {
   const {
     intl,
-    options: { simple, splitByLineBreak },
+    options: { simple, splitByLineBreak, colorOutGame },
   } = context;
   let text = '';
   for (const message of messages) {
@@ -365,7 +367,7 @@ export function bbCodeTextBlob(context: ExportContext, messages: ExportMessage[]
       }
     }
     const lines: string[] = [];
-    const contentColor = message.inGame ? message.sender.color : DEFAULT_COLOR;
+    const contentColor = message.inGame || colorOutGame ? message.sender.color : null;
     let currentLine: string = '';
     for (const entity of message.entities) {
       const fragment = entityBbCode(entity, contentColor);
@@ -396,7 +398,11 @@ export function bbCodeTextBlob(context: ExportContext, messages: ExportMessage[]
       lines
         .map((line) => {
           const actionHead = message.isAction ? `* ${name} ` : '';
-          return `${header}[color=${contentColor}]${actionHead}${line}[/color]`;
+          const content = actionHead + line;
+          if (contentColor == null) {
+            return header + content;
+          }
+          return `${header}[color=${contentColor}]${content}[/color]`;
         })
         .join('\n') + '\n';
 

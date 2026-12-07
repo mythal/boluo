@@ -51,12 +51,48 @@ export const Pressed: Story = {
   },
 };
 
-const lightnessSteps = [45, 55, 59, 61, 70, 74, 76, 85] as const;
+const renderThemedPlateStory: Story['render'] = (args) => {
+  const theme = args.theme ?? 'light';
+  const isDark = theme === 'dark' || theme === 'graphite';
+  return (
+    <div
+      data-theme={theme}
+      className={`${theme} ${isDark ? 'mode-dark' : 'mode-light'} ${theme === 'light' ? 'bg-white' : 'bg-message-out-of-game-bg'} rounded-md p-6`}
+    >
+      <NameBox {...args} theme={theme} />
+    </div>
+  );
+};
+
+export const ExtremeWhiteContrastPlate: Story = {
+  args: {
+    color: '#FFFFFF',
+    theme: 'light',
+    interactive: true,
+    icon: gmIcon,
+    children: '白雪・エルサ',
+  },
+  render: renderThemedPlateStory,
+};
+
+export const ExtremeBlackContrastPlate: Story = {
+  args: {
+    color: '#000000',
+    theme: 'dark',
+    interactive: true,
+    icon: gmIcon,
+    children: '黒影・ノクス',
+  },
+  render: renderThemedPlateStory,
+};
+
+const lightnessSteps = [25, 45, 55, 59, 61, 70, 74, 76, 85, 95] as const;
 
 const colorFamilies = [
   {
     name: 'Neutral',
     colors: [
+      '#222222',
       '#555555',
       '#717171',
       '#7D7D7D',
@@ -65,11 +101,13 @@ const colorFamilies = [
       '#ABABAB',
       '#B1B1B1',
       '#CECECE',
+      '#EEEEEE',
     ],
   },
   {
     name: 'Red',
     colors: [
+      '#461412',
       '#843C38',
       '#A45953',
       '#B1645F',
@@ -78,11 +116,13 @@ const colorFamilies = [
       '#E3928B',
       '#EA9891',
       '#FFB4AD',
+      '#FFE2DF',
     ],
   },
   {
     name: 'Yellow',
     colors: [
+      '#302400',
       '#675400',
       '#847020',
       '#907C2E',
@@ -91,11 +131,13 @@ const colorFamilies = [
       '#BEAA5E',
       '#C5B164',
       '#E2CE80',
+      '#FFF3C4',
     ],
   },
   {
     name: 'Green',
     colors: [
+      '#092D0E',
       '#2C6330',
       '#49814C',
       '#558D57',
@@ -104,11 +146,13 @@ const colorFamilies = [
       '#82BC83',
       '#88C28A',
       '#A5E0A5',
+      '#DCF8DC',
     ],
   },
   {
     name: 'Blue',
     colors: [
+      '#0B2344',
       '#2B568B',
       '#4773AB',
       '#537FB8',
@@ -117,11 +161,13 @@ const colorFamilies = [
       '#7FAEE9',
       '#85B4F0',
       '#A1D1FF',
+      '#DCEEFF',
     ],
   },
   {
     name: 'Purple',
     colors: [
+      '#301843',
       '#66447E',
       '#83609D',
       '#8F6CAA',
@@ -130,6 +176,7 @@ const colorFamilies = [
       '#BE99DA',
       '#C59FE1',
       '#E2BCFF',
+      '#F3E4FF',
     ],
   },
 ] as const;
@@ -207,11 +254,12 @@ export const CurrentContrastMatrix: Story = {
     return (
       <main className="bg-pane-bg text-text-primary min-h-screen space-y-8 p-8">
         <header className="max-w-3xl">
-          <h1 className="mb-2 text-xl font-bold">Name stroke contrast matrix</h1>
+          <h1 className="mb-2 text-xl font-bold">Name color contrast matrix</h1>
           <p className="text-text-secondary text-sm">
-            Every row has the same OKLCH lightness and varies only in hue and chroma. A solid 3px
-            stroke appears below 2.2:1 contrast. Switch themes from the Storybook toolbar to compare
-            all four themes.
+            Every row has the same OKLCH lightness and varies only in hue and chroma. Colors below
+            APCA Lc 60 adjust OKLCH lightness minimally while near-white (light themes) and
+            near-black (dark themes) preserve their hex on a theme contrast plate. Switch themes
+            from the Storybook toolbar to compare all four themes.
           </p>
         </header>
         <ColorMatrix background="out-of-game" theme={theme} />

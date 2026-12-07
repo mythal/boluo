@@ -152,11 +152,6 @@
     text-autospace: no-autospace;
   }
 
-  .stroke-name {
-    paint-order: stroke fill;
-    -webkit-text-stroke: var(--name-stroke, 0 transparent);
-  }
-
   .scrollbar-hidden {
     scrollbar-width: none;
   }

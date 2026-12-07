@@ -14,9 +14,10 @@ export const EntityExprSubExpr = ({ node }: Props) => {
   if (isTopLevel && 'value' in node) {
     resultNode = <Result final>{node.value}</Result>;
   }
+  const inner = 'evaluatedNode' in node ? node.evaluatedNode : node.node;
   const entityNode = (
     <span className="EntityExprSubExpr">
-      (<EntityExprNode node={node.node} />){resultNode}
+      (<EntityExprNode node={inner} />){resultNode}
     </span>
   );
   if (isTopLevel) {

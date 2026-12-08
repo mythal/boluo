@@ -65,6 +65,9 @@
   "1QosTr": {
     "message": "使用者"
   },
+  "1Wpign": {
+    "message": "查看全部 {count} 个角色…"
+  },
   "1eF8/3": {
     "message": "保存元数据"
   },
@@ -193,6 +196,9 @@
   },
   "6SKklv": {
     "message": "移除附件"
+  },
+  "6SSpmN": {
+    "message": "由 {name} 创建"
   },
   "6WiliO": {
     "message": "可以访问论坛 {forumUrl} 进行讨论和反馈。"
@@ -524,6 +530,9 @@
   "K3r6DQ": {
     "message": "删除"
   },
+  "K6PYJo": {
+    "message": "新建角色"
+  },
   "K7AkdL": {
     "message": "显示"
   },
@@ -806,6 +815,9 @@
   "TdbPNK": {
     "message": "自己"
   },
+  "TjcsAk": {
+    "message": "角色"
+  },
   "Tuwpkq": {
     "message": "添加一次掷骰"
   },
@@ -992,8 +1004,14 @@
   "bGay8d": {
     "message": "位面设置"
   },
+  "bLvY5j": {
+    "message": "没有匹配的角色。"
+  },
   "bT0FEQ": {
     "message": "你确定要删除「{channelName}」频道吗？"
+  },
+  "bcYdbQ": {
+    "message": "查看已归档 ({count})…"
   },
   "bqv1I1": {
     "message": "角色身份"
@@ -1117,6 +1135,9 @@
   },
   "fnihsY": {
     "message": "离开"
+  },
+  "fqJtkV": {
+    "message": "其他"
   },
   "ftDYZo": {
     "message": "取消归档"
@@ -1282,6 +1303,9 @@
   },
   "l+qC1C": {
     "message": "包括名字"
+  },
+  "l54lJz": {
+    "message": "{count} 个角色"
   },
   "lJePcp": {
     "message": "失败"
@@ -1475,6 +1499,9 @@
   "sjzLbX": {
     "message": "接受"
   },
+  "snC7V6": {
+    "message": "我的"
+  },
   "snqrYf": {
     "message": "你没有登录，{signUp} 或者 {login}。"
   },
@@ -1504,6 +1531,9 @@
   },
   "u0Jaxy": {
     "message": "仅所有者和游戏主持人可以查看、编辑和扮演。"
+  },
+  "u9XJJE": {
+    "message": "搜索名称或 @key…"
   },
   "uMhpKe": {
     "message": "颜色"

@@ -23,6 +23,9 @@ export const isSamePane = (pane: PaneData, target: PaneData): boolean => {
   if (pane.type === 'CHARACTER' && target.type === 'CHARACTER') {
     return pane.spaceId === target.spaceId && pane.characterId === target.characterId;
   }
+  if (pane.type === 'CHARACTERS' && target.type === 'CHARACTERS') {
+    return pane.spaceId === target.spaceId;
+  }
   if (pane.type === 'SPACE_SETTINGS' && target.type === 'SPACE_SETTINGS') {
     return pane.spaceId === target.spaceId;
   }

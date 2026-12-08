@@ -89,7 +89,7 @@ export const SidebarChannels: FC<Props> = ({ spaceId }) => {
   );
 
   return (
-    <div className="flex flex-1 flex-col overflow-y-auto">
+    <div className="flex flex-col">
       <div className="text-text-secondary flex items-center gap-1 px-4 py-2 text-sm">
         <div className="grow">
           <FormattedMessage defaultMessage="Channels" />

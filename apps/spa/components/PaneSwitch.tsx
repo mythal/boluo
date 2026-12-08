@@ -39,6 +39,7 @@ const PaneSignUp = lazy(() => import('./PaneSignUp'));
 const PaneResetPassword = lazy(() => import('./PaneResetPassword'));
 const PaneHelp = lazy(() => import('./PaneHelp'));
 const PaneCharacter = lazy(() => import('./pane-character/PaneCharacter'));
+const PaneCharacters = lazy(() => import('./pane-characters/PaneCharacters'));
 
 interface Props {
   pane: Pane;
@@ -63,6 +64,7 @@ const PANE_MAP = {
   CHANNEL_TOPIC: PaneChannelTopic,
   CHANNEL_EXPORT: PaneChannelExport,
   CHARACTER: PaneCharacter,
+  CHARACTERS: PaneCharacters,
   EMPTY: PaneEmpty,
 } satisfies Record<Pane['type'], unknown>;
 
@@ -97,6 +99,8 @@ const Switch: FC<Props> = ({ pane }) => {
           characterId={pane.characterId}
         />
       );
+    case 'CHARACTERS':
+      return <PaneCharacters key={pane.spaceId} spaceId={pane.spaceId} />;
     case 'SPACE_SETTINGS':
       return <PaneSpaceSettings spaceId={pane.spaceId} />;
     case 'CREATE_CHANNEL':

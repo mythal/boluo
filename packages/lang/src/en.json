@@ -71,6 +71,9 @@
   "1QosTr": {
     "message": "Used by"
   },
+  "1Wpign": {
+    "message": "View all {count} characters…"
+  },
   "1eF8/3": {
     "message": "Save metadata"
   },
@@ -202,6 +205,9 @@
   },
   "6SKklv": {
     "message": "Remove attachment"
+  },
+  "6SSpmN": {
+    "message": "Created by {name}"
   },
   "6WiliO": {
     "message": "The forum is available at {forumUrl} (Chinese only for now), you can feedback issues and discuss there."
@@ -548,6 +554,9 @@
   "K3r6DQ": {
     "message": "Delete"
   },
+  "K6PYJo": {
+    "message": "New character"
+  },
   "K7AkdL": {
     "message": "Show"
   },
@@ -842,6 +851,9 @@
   "TdbPNK": {
     "message": "Me"
   },
+  "TjcsAk": {
+    "message": "Characters"
+  },
   "Tuwpkq": {
     "message": "Add a dice roll"
   },
@@ -1037,8 +1049,14 @@
   "bLakAH": {
     "message": "Loading counters…"
   },
+  "bLvY5j": {
+    "message": "No matching characters."
+  },
   "bT0FEQ": {
     "message": "Are you sure you want to delete the \"{channelName}\" channel?"
+  },
+  "bcYdbQ": {
+    "message": "View archived ({count})…"
   },
   "bqv1I1": {
     "message": "In Character"
@@ -1168,6 +1186,9 @@
   },
   "fnihsY": {
     "message": "Leave"
+  },
+  "fqJtkV": {
+    "message": "Others"
   },
   "ftDYZo": {
     "message": "Unarchive"
@@ -1345,6 +1366,9 @@
   },
   "l/m0AW": {
     "message": "Loading result…"
+  },
+  "l54lJz": {
+    "message": "{count} characters"
   },
   "lJePcp": {
     "message": "Failure"
@@ -1550,6 +1574,9 @@
   "sjzLbX": {
     "message": "Accept"
   },
+  "snC7V6": {
+    "message": "Mine"
+  },
   "snqrYf": {
     "message": "You are not logged in, {signUp} or {login}."
   },
@@ -1585,6 +1612,9 @@
   },
   "u0Jaxy": {
     "message": "Only the owner and game masters can view, edit, and portray it."
+  },
+  "u9XJJE": {
+    "message": "Search name or @key..."
   },
   "uMhpKe": {
     "message": "Color"

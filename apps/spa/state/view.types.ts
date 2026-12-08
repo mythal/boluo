@@ -13,6 +13,11 @@ export interface CharacterPane {
   characterId: string;
 }
 
+export interface CharactersPane {
+  type: 'CHARACTERS';
+  spaceId: string;
+}
+
 export interface SettingsPane {
   type: 'SETTINGS';
 }
@@ -89,6 +94,7 @@ export type PaneData =
   | SpacePane
   | ChannelPane
   | CharacterPane
+  | CharactersPane
   | EmptyPane
   | SettingsPane
   | HelpPane

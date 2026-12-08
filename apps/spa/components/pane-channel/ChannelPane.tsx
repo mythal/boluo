@@ -58,7 +58,10 @@ const ChatPaneChannelView: FC<{
 }> = ({ channel, errorNode }) => {
   const member = useMember();
   const nickname = member?.user.nickname ?? undefined;
-  const { character: defaultCharacter, name: defaultCharacterName } = useChannelCharacter(member);
+  const resolvedChannelCharacter = useChannelCharacter(member);
+  const defaultCharacter =
+    resolvedChannelCharacter.type === 'Character' ? resolvedChannelCharacter.character : undefined;
+  const defaultCharacterName = resolvedChannelCharacter.name;
   const defaultInGame = channel?.type === 'IN_GAME';
   const atoms: ChannelAtoms = useMakeChannelAtoms(
     channel.id,

@@ -1,4 +1,5 @@
 import { refreshEntries } from '../entries/cache';
+import { matchesCharactersBySpace } from '@boluo/hooks/useQueryCharacters';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { useEffect } from 'react';
 import { useSWRConfig } from 'swr';
@@ -62,7 +63,7 @@ export const applyEffect = async (
       );
       return;
     case 'CHARACTER_CHANGED':
-      await mutate(swrKeyStartsWith('/characters/by_space', effect.spaceId));
+      await mutate(matchesCharactersBySpace(effect.spaceId));
       await mutate(['/characters/query', effect.spaceId, effect.characterId]);
       await mutate(['/characters/usages', effect.spaceId, effect.characterId]);
       return;

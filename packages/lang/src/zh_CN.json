@@ -26,9 +26,6 @@
   "/I//hN": {
     "message": "载入消息失败 ({errorCode})"
   },
-  "/iUStU": {
-    "message": "例如：耐门·休·柯曼"
-  },
   "/jxJyw": {
     "message": "试图放置消息的位置发生了变化。"
   },
@@ -62,9 +59,6 @@
   "0pHoT3": {
     "message": "正在加载肖像"
   },
-  "0pT/2d": {
-    "message": "无角色名"
-  },
   "198Skw": {
     "message": "个性化"
   },
@@ -91,9 +85,6 @@
   },
   "2pzTGC": {
     "message": "大成功"
-  },
-  "2s3EZW": {
-    "message": "需要名字"
   },
   "2tXtyi": {
     "message": "请验证您的电子邮件以继续。"
@@ -410,6 +401,9 @@
   "G/yZLu": {
     "message": "移除"
   },
+  "GDWtm4": {
+    "message": "例如：守卫、旁白"
+  },
   "GEhexi": {
     "message": "在暗色模式"
   },
@@ -433,6 +427,9 @@
   },
   "H5g3Pq": {
     "message": "加载用户信息失败。"
+  },
+  "HAbqG9": {
+    "message": "临时名字不能以 @ 开头。"
   },
   "HAlOn1": {
     "message": "名字"
@@ -611,6 +608,9 @@
   "Mtd9LO": {
     "message": "超时"
   },
+  "N0vHIt": {
+    "message": "稍后选择"
+  },
   "N97hnL": {
     "message": "没有权限"
   },
@@ -628,9 +628,6 @@
   },
   "NXv+Ue": {
     "message": "关闭通知"
-  },
-  "NYTPf9": {
-    "message": "设好角色名才能发送游戏内消息。"
   },
   "NZyhSX": {
     "message": "新闻"
@@ -848,11 +845,11 @@
   "VA/Z1S": {
     "message": "隐藏"
   },
+  "VHE5Mk": {
+    "message": "发送游戏内消息需要选择角色或输入临时名字。"
+  },
   "VKjzDV": {
     "message": "以角色“{name}”身份"
-  },
-  "VeLEVu": {
-    "message": "角色名："
   },
   "Vl357u": {
     "message": "时间范围"
@@ -962,6 +959,9 @@
   "Zs4hlI": {
     "message": "编辑肖像"
   },
+  "ZsKE8Z": {
+    "message": "创建角色以使用肖像、颜色和数值。"
+  },
   "ZsZAvL": {
     "message": "拖动移动子窗格"
   },
@@ -995,11 +995,11 @@
   "bT0FEQ": {
     "message": "你确定要删除「{channelName}」频道吗？"
   },
+  "bqv1I1": {
+    "message": "角色身份"
+  },
   "bqyi2y": {
     "message": "请{login}以验证邮箱。"
-  },
-  "c1nBz9": {
-    "message": "以 … 角色"
   },
   "c65UQI": {
     "message": "频道名称需要至少 2 个字符。"
@@ -1042,9 +1042,6 @@
   },
   "dOQCL8": {
     "message": "显示名称"
-  },
-  "dVoumD": {
-    "message": "我在频道中的角色名（可选）"
   },
   "dZYazP": {
     "message": "最新开始"
@@ -1187,6 +1184,9 @@
   "hw9PdM": {
     "message": "继承你的默认颜色。"
   },
+  "i5C2BG": {
+    "message": "临时名字"
+  },
   "i6h/mR": {
     "message": "频道：{channel}"
   },
@@ -1292,11 +1292,17 @@
   "lOmCRF": {
     "message": "仅限某个频道"
   },
+  "lj1St2": {
+    "message": "频道中的默认角色（可选）"
+  },
   "lo1ANX": {
     "message": "无法查询角色状态"
   },
   "lx+ssX": {
     "message": "离开位面"
+  },
+  "mKBUXD": {
+    "message": "选择角色"
   },
   "mLZ+cF": {
     "message": "您的电子邮件已验证。"
@@ -1328,9 +1334,6 @@
   "nmSKJK": {
     "message": "不能为空。"
   },
-  "o0OcU0": {
-    "message": "使用此名称"
-  },
   "oGBmRj": {
     "message": "查询频道成员失败"
   },
@@ -1354,9 +1357,6 @@
   },
   "p556q3": {
     "message": "已复制"
-  },
-  "p5LNtB": {
-    "message": "未设置"
   },
   "pBBbOP": {
     "message": "有一个匹配的角色可用："
@@ -1498,9 +1498,6 @@
   },
   "taJuye": {
     "message": "为了使用本应用，推荐使用最新版本的 {chromeLink}，{firefoxLink} 或 {edgeLink}。"
-  },
-  "tcCPK0": {
-    "message": "以角色身份"
   },
   "tiLDlf": {
     "message": "豆沙绿"

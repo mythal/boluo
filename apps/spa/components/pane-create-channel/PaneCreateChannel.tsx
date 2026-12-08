@@ -1,17 +1,19 @@
-import { type ApiError, type ChannelWithMember, type Space } from '@boluo/api';
+import { type ApiError, type ChannelWithMember, type Character, type Space } from '@boluo/api';
 import { post } from '@boluo/api-browser';
 import { explainError } from '@boluo/locale/errors';
 import Plus from '@boluo/icons/Plus';
-import type { FC } from 'react';
-import { FormProvider, useForm, useFormContext } from 'react-hook-form';
+import { type FC, useMemo } from 'react';
+import { Controller, FormProvider, useForm, useFormContext, useWatch } from 'react-hook-form';
 import { FormattedMessage, type IntlShape, useIntl } from 'react-intl';
 import { useSWRConfig } from 'swr';
 import useSWRMutation, { type MutationFetcher } from 'swr/mutation';
 import { Button } from '@boluo/ui/Button';
 import { ErrorMessageBox } from '@boluo/ui/ErrorMessageBox';
-import { TextInput } from '@boluo/ui/TextInput';
+import { Select } from '@boluo/ui/Select';
+import { useCheckCurrentSpace } from '../../hooks/useCheckCurrentSpace';
 import { usePaneClose } from '../../hooks/usePaneClose';
 import { usePaneReplace } from '../../hooks/usePaneReplace';
+import { usePortrayableCharacters } from '../../hooks/usePortrayableCharacters';
 import { ChannelNameField } from '../pane-channel-settings/ChannelNameField';
 import { DefaultDiceField } from '../pane-channel-settings/DefaultDiceField';
 import { IsSecretField } from '../pane-channel-settings/IsPrivateField';
@@ -24,6 +26,10 @@ import { useQuerySpace } from '@boluo/hooks/useQuerySpace';
 import { PaneLoading } from '../PaneLoading';
 import { PaneFailed } from '../pane-failed/PaneFailed';
 import { neverMind } from '@boluo/utils/function';
+import {
+  buildDefaultCharacterOptions,
+  resolveAvailableCharacterId,
+} from './defaultCharacterOptions';
 
 const FormErrorDispay: FC<{ error: ApiError; intl: IntlShape }> = ({ error, intl }) => {
   return <ErrorMessageBox>{explainError(intl, error)}</ErrorMessageBox>;
@@ -33,31 +39,68 @@ export interface FormSchema {
   name: string;
   spaceId: string;
   defaultDiceType: string;
-  characterName: string;
+  characterId: string;
   isSecret: boolean;
   type: ChannelType;
 }
 
+interface CreateChannelArg extends Omit<FormSchema, 'characterId'> {
+  characterId: string | null;
+}
+
 const key = ['/channel/create'];
-const createChannel: MutationFetcher<ChannelWithMember, typeof key, FormSchema> = async (
+const createChannel: MutationFetcher<ChannelWithMember, typeof key, CreateChannelArg> = async (
   _,
-  { arg: { isSecret, ...payload } },
+  { arg: { isSecret, characterId, type, ...payload } },
 ) => {
-  const result = await post('/channels/create', null, { ...payload, isPublic: !isSecret });
+  const result = await post('/channels/create', null, {
+    ...payload,
+    type,
+    characterName: '',
+    characterId,
+    isPublic: !isSecret,
+  });
   return result.unwrap();
 };
 
-const CharacterNameField: FC = () => {
-  const { register } = useFormContext<FormSchema>();
-  const intl = useIntl();
+const DefaultCharacterField: FC<{ activeCharacters: Character[] | undefined }> = ({
+  activeCharacters,
+}) => {
+  const { control } = useFormContext<FormSchema>();
+  const channelType = useWatch({ control, name: 'type' });
+  const options = useMemo(
+    () => (activeCharacters == null ? [] : buildDefaultCharacterOptions(activeCharacters)),
+    [activeCharacters],
+  );
+  if (channelType !== 'IN_GAME' || options.length === 0) {
+    return null;
+  }
   return (
     <label className="flex flex-col">
       <div className="py-1">
-        <FormattedMessage defaultMessage="My Character Name in the Channel (Optional)" />
+        <FormattedMessage defaultMessage="Default Character in the Channel (Optional)" />
       </div>
-      <TextInput
-        {...register('characterName')}
-        placeholder={intl.formatMessage({ defaultMessage: 'e.g. Gandalf' })}
+      <Controller
+        control={control}
+        name="characterId"
+        render={({ field }) => (
+          <Select
+            name={field.name}
+            ref={field.ref}
+            onBlur={field.onBlur}
+            value={resolveAvailableCharacterId(field.value, activeCharacters)}
+            onChange={(event) => field.onChange(event.target.value)}
+          >
+            <option value="">
+              <FormattedMessage defaultMessage="Choose later" />
+            </option>
+            {options.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.label}
+              </option>
+            ))}
+          </Select>
+        )}
       />
     </label>
   );
@@ -67,14 +110,16 @@ export const CreateChannelForm: FC<{ space: Space }> = ({ space }) => {
   const intl = useIntl();
   const close = usePaneClose();
   const spaceId = space.id;
+  const checkCurrentSpace = useCheckCurrentSpace(spaceId);
   const { mutate } = useSWRConfig();
   const replacePane = usePaneReplace();
+  const { activeCharacters } = usePortrayableCharacters(spaceId);
   const form = useForm<FormSchema>({
     defaultValues: {
       name: '',
       spaceId,
       defaultDiceType: space.defaultDiceType || 'd20',
-      characterName: '',
+      characterId: '',
       isSecret: false,
       type: 'IN_GAME',
     },
@@ -83,12 +128,20 @@ export const CreateChannelForm: FC<{ space: Space }> = ({ space }) => {
     ChannelWithMember,
     ApiError,
     typeof key,
-    FormSchema
+    CreateChannelArg
   >(key, createChannel, {});
   const onSubmit = async (data: FormSchema) => {
-    const channelWithMember = await trigger(data).catch(neverMind);
+    const validCharacterId =
+      data.type === 'IN_GAME'
+        ? resolveAvailableCharacterId(data.characterId, activeCharacters)
+        : '';
+    const channelWithMember = await trigger({
+      ...data,
+      characterId: validCharacterId || null,
+    }).catch(neverMind);
     if (channelWithMember) {
       await mutate(['/channels/by_space', spaceId]);
+      if (!checkCurrentSpace()) return;
       replacePane({ type: 'CHANNEL', channelId: channelWithMember.channel.id });
     }
   };
@@ -105,8 +158,8 @@ export const CreateChannelForm: FC<{ space: Space }> = ({ space }) => {
           <form onSubmit={form.handleSubmit(onSubmit)}>
             <div className="p-pane flex h-full max-w-md flex-col gap-4">
               <ChannelNameField spaceId={spaceId} />
-              <CharacterNameField />
               <ChannelTypeField />
+              <DefaultCharacterField activeCharacters={activeCharacters} />
               <IsSecretField />
               <DefaultDiceField />
               {error && <FormErrorDispay error={error} intl={intl} />}

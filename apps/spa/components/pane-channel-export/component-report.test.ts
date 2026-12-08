@@ -2,11 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createIntl, type MessageDescriptor } from 'react-intl';
 import type {
+  ChannelMemberWithUser,
+  Character,
   ComponentPayload,
   ComponentReportEntity,
   EntryEffectHistory,
   Message,
 } from '@boluo/api';
+import { indexCharactersById } from '../../characters/memberCharacter';
 import { exportComponentReportText } from './component-report';
 import {
   bbCodeTextBlob,
@@ -273,4 +276,75 @@ test('BBCode colors out-of-game messages only when requested', async () => {
     coloredOutGame,
     '<Alice>[/color] [color=#123456]Out[/color]\n[code]code[/code]\n[color=#123456][/color]',
   );
+});
+
+test('export formats whisper targets using live character names with snapshot fallback', async () => {
+  const members: ChannelMemberWithUser[] = [
+    {
+      user: {
+        id: 'user-1',
+        nickname: 'Alice Player',
+        defaultColor: '',
+      } as ChannelMemberWithUser['user'],
+      member: {
+        characterId: 'char-1',
+        characterName: 'Alice Old',
+        isMaster: false,
+      } as ChannelMemberWithUser['member'],
+    },
+    {
+      user: {
+        id: 'user-2',
+        nickname: 'Bob Player',
+        defaultColor: '',
+      } as ChannelMemberWithUser['user'],
+      member: {
+        characterId: 'char-hidden',
+        characterName: 'Bob Snapshot',
+        isMaster: false,
+      } as ChannelMemberWithUser['member'],
+    },
+  ];
+  const characterById = indexCharactersById([{ id: 'char-1', name: 'Alice New' } as Character]);
+  const message: Message = {
+    id: 'msg-1',
+    senderId: 'user-1',
+    channelId: 'channel',
+    name: 'Alice New',
+    mediaId: null,
+    inGame: true,
+    isAction: false,
+    isMaster: false,
+    folded: false,
+    created: effect.created,
+    modified: effect.created,
+    pos: 1,
+    posP: 1,
+    posQ: 1,
+    color: '#000000',
+    hasEntryEffects: false,
+    text: 'Secret plan',
+    entities: [{ type: 'Text', start: 0, len: 11 }],
+    seed: [],
+    whisperToUsers: ['user-1', 'user-2'],
+  };
+  const exported = exportMessage(intl, 'https://media.example', members, characterById)(message);
+  const text = await txtBlob(
+    {
+      intl,
+      options: {
+        format: 'txt',
+        range: 'all',
+        includeOutGame: true,
+        includeArchived: true,
+        simple: false,
+        splitByLineBreak: false,
+        colorOutGame: false,
+      },
+    },
+    [exported],
+  ).text();
+
+  assert.match(text, /\[Whisper to Alice New, Bob Snapshot\]/);
+  assert.doesNotMatch(text, /Alice Old/);
 });

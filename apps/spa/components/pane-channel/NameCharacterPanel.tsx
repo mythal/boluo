@@ -1,8 +1,6 @@
 import { useQueryCharacter } from '@boluo/hooks/useQueryCharacter';
 import { useQueryUser } from '@boluo/hooks/useQueryUser';
 import Users from '@boluo/icons/Users';
-import HatGlasses from '@boluo/icons/HatGlasses';
-import { Button } from '@boluo/ui/Button';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 import { FloatingBox } from '@boluo/ui/FloatingBox';
 import Icon from '@boluo/ui/Icon';
@@ -11,8 +9,8 @@ import { UserCardError } from '@boluo/ui/users/UserCardError';
 import { UserCardLoading } from '@boluo/ui/users/UserCardLoading';
 import { useQueryAppSettings } from '@boluo/hooks/useQueryAppSettings';
 import { useState, type FC } from 'react';
-import { FormattedMessage, useIntl } from 'react-intl';
-import { useToggleCharacterPane } from '../../hooks/useToggleCharacterPane';
+import { FormattedMessage } from 'react-intl';
+import { CharacterDetailsButton } from '../pane-character/CharacterDetailsButton';
 import {
   CharacterPortrait,
   type CharacterPortraitSource,
@@ -46,8 +44,6 @@ export const NameCharacterPanel: FC<Props> = ({
   playerDetailsPosition,
 }) => {
   const [showPlayer, setShowPlayer] = useState(false);
-  const intl = useIntl();
-  const { isCharacterPaneOpen, toggleCharacterDetails } = useToggleCharacterPane(spaceId);
   const {
     data: character,
     isLoading: isCharacterLoading,
@@ -90,16 +86,7 @@ export const NameCharacterPanel: FC<Props> = ({
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 pt-1 font-bold">{character.name}</div>
-            <Button
-              small
-              on={isCharacterPaneOpen(character.id)}
-              active={isCharacterPaneOpen(character.id)}
-              aria-label={intl.formatMessage({ defaultMessage: 'Toggle character details' })}
-              onClick={() => toggleCharacterDetails(character.id)}
-              className="shrink-0 px-2"
-            >
-              <HatGlasses />
-            </Button>
+            <CharacterDetailsButton spaceId={spaceId} characterId={character.id} />
           </div>
           {character.description !== '' ? (
             <div className="text-text-secondary max-h-32 overflow-y-auto text-sm whitespace-pre-line">

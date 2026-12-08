@@ -9,6 +9,7 @@ import { post } from '@boluo/api-browser';
 import clsx from 'clsx';
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import Gamemaster from '@boluo/icons/Gamemaster';
+import HatGlasses from '@boluo/icons/HatGlasses';
 import Mask from '@boluo/icons/Mask';
 import UserCog from '@boluo/icons/UserCog';
 import UserPlus from '@boluo/icons/UserPlus';
@@ -23,6 +24,8 @@ import { Avatar } from '@boluo/ui/users/Avatar';
 import { neverMind } from '@boluo/utils/function';
 import { FloatingBox } from '@boluo/ui/FloatingBox';
 import { useQueryAppSettings } from '@boluo/hooks/useQueryAppSettings';
+import type { ResolvedMemberCharacter } from '../../characters/memberCharacter';
+import { CharacterDetailsButton } from '../pane-character/CharacterDetailsButton';
 
 const JUST_NOW = 1000 * 10;
 const SECONDS_IN_MS = 1000;
@@ -224,12 +227,13 @@ const LastSeen = React.memo(
 );
 LastSeen.displayName = 'LastSeen';
 
-const Names: FC<{ username: string; nickname: string; characterName: string }> = ({
-  username,
-  nickname,
-  characterName,
-}) => {
-  if (characterName === '') {
+const Names: FC<{
+  username: string;
+  nickname: string;
+  resolvedCharacter: ResolvedMemberCharacter;
+  spaceId: string;
+}> = ({ username, nickname, resolvedCharacter, spaceId }) => {
+  if (resolvedCharacter.type === 'None' || resolvedCharacter.name === '') {
     return (
       <div className="space-x-1">
         <span className="font-bold">{nickname}</span>
@@ -237,10 +241,18 @@ const Names: FC<{ username: string; nickname: string; characterName: string }> =
       </div>
     );
   }
+  const visibleCharacter =
+    resolvedCharacter.type === 'Character' ? resolvedCharacter.character : undefined;
   return (
     <div>
-      <div className="">
-        <Icon icon={Mask} /> <span className="font-bold">{characterName}</span>
+      <div className="flex items-center gap-1.5">
+        <span className="min-w-0 truncate">
+          <Icon icon={resolvedCharacter.type === 'Character' ? HatGlasses : Mask} />{' '}
+          <span className="font-bold">{resolvedCharacter.name}</span>
+        </span>
+        {visibleCharacter != null && (
+          <CharacterDetailsButton spaceId={spaceId} characterId={visibleCharacter.id} />
+        )}
       </div>
       <div className="space-x-1 text-sm">
         <span className="text-text-secondary">{nickname}</span>
@@ -283,11 +295,16 @@ const Badges: FC<{ thisIsMe: boolean; isMaster: boolean; isAdmin: boolean }> = (
   return <div className="flex gap-1">{badges}</div>;
 };
 
+export interface MemberCardChannelMembership {
+  member: ChannelMember;
+  resolvedCharacter: ResolvedMemberCharacter;
+}
+
 interface Props extends React.HTMLAttributes<HTMLDivElement> {
   channel: Channel;
   user: User;
   spaceMember: SpaceMember;
-  channelMember?: ChannelMember;
+  membership?: MemberCardChannelMembership;
   status?: UserStatus;
   canIKick?: boolean;
   canIInvite?: boolean;
@@ -298,7 +315,7 @@ interface Props extends React.HTMLAttributes<HTMLDivElement> {
 export const MemberCard: React.FC<Props> = ({
   user,
   spaceMember,
-  channelMember,
+  membership,
   canIKick = false,
   canIInvite = false,
   canIEditMaster = false,
@@ -307,6 +324,11 @@ export const MemberCard: React.FC<Props> = ({
   ref,
   ...props
 }) => {
+  const channelMember = membership?.member;
+  const resolvedCharacter: ResolvedMemberCharacter = membership?.resolvedCharacter ?? {
+    type: 'None',
+    name: '',
+  };
   const { data: currentUser } = useQueryCurrentUser();
   const { data: appSettings } = useQueryAppSettings();
   const thisIsMe = user.id === currentUser?.id;
@@ -341,11 +363,12 @@ export const MemberCard: React.FC<Props> = ({
             name={user.nickname}
             mediaUrl={appSettings?.mediaUrl}
           />
-          <div className="space-y-1">
+          <div className="min-w-0 flex-1 space-y-1">
             <Names
               username={user.username}
               nickname={user.nickname}
-              characterName={channelMember?.characterName ?? ''}
+              resolvedCharacter={resolvedCharacter}
+              spaceId={spaceMember.spaceId}
             />
 
             {status != null && (

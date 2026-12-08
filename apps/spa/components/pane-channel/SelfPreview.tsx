@@ -68,7 +68,10 @@ export const SelfPreview: FC<Props> = ({ preview, isLast }) => {
   const composeInGame = useAtomValue(inGameAtom);
   const { resolve } = usePortrayableCharacters(member.space.spaceId);
   const { originalMessageAttribution, editMode, media } = compose;
-  const { character, name: channelCharacterName } = useChannelCharacter(member, composeInGame);
+  const resolvedChannelCharacter = useChannelCharacter(member, composeInGame);
+  const character =
+    resolvedChannelCharacter.type === 'Character' ? resolvedChannelCharacter.character : undefined;
+  const channelCharacterName = resolvedChannelCharacter.name;
   const { speaker } = resolveSpeaker({
     nickname: member.user.nickname,
     defaultInGame,

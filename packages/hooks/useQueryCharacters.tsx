@@ -3,6 +3,13 @@ import { get } from '@boluo/api-browser';
 import { unwrap } from '@boluo/utils/result';
 import useSWR, { type SWRConfiguration, type SWRResponse } from 'swr';
 
+const CHARACTERS_BY_SPACE_KEY = '/characters/by_space' as const;
+
+export const matchesCharactersBySpace =
+  (spaceId: string) =>
+  (key: unknown): boolean =>
+    Array.isArray(key) && key[0] === CHARACTERS_BY_SPACE_KEY && key[1] === spaceId;
+
 export interface UseQueryCharactersProps {
   spaceId: string | undefined;
   includeArchived?: boolean;
@@ -17,12 +24,12 @@ export const useQueryCharacters = ({
   config,
 }: UseQueryCharactersProps): SWRResponse<Character[], ApiError> => {
   const key = spaceId
-    ? (['/characters/by_space', spaceId, includeArchived, portrayableOnly] as const)
+    ? ([CHARACTERS_BY_SPACE_KEY, spaceId, includeArchived, portrayableOnly] as const)
     : null;
   return useSWR<Character[], ApiError, typeof key>(
     key,
     ([, id, archived, portrayable]) =>
-      get('/characters/by_space', {
+      get(CHARACTERS_BY_SPACE_KEY, {
         spaceId: id,
         includeArchived: archived,
         portrayableOnly: portrayable,

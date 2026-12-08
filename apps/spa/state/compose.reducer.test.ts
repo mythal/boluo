@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { parseModifiers } from '@boluo/interpreter';
 import { checkCompose, composeReducer, makeInitialComposeState } from './compose.reducer';
 
 test('selects and clears a character portrait', () => {
@@ -114,4 +115,19 @@ test('keeps the original message attribution while applying speaker overrides', 
     },
   };
   assert.deepEqual(checkCompose('', false)(originalOutOfGame), { type: 'NO_NAME' });
+});
+
+test('setAsTargetText with @ preserves semicolons and newlines as body and selects DefaultCharacter', () => {
+  const state = {
+    ...makeInitialComposeState(),
+    source: 'Wait; what?\nSecond line',
+  };
+  const updated = composeReducer(state, {
+    type: 'setAsTargetText',
+    payload: { text: '@', setInGame: true },
+  });
+  assert.equal(updated.source, '.as @; Wait; what?\nSecond line');
+  const parsed = parseModifiers(updated.source);
+  assert.deepEqual(parsed.asTarget, { type: 'DefaultCharacter' });
+  assert.equal(parsed.rest, 'Wait; what?\nSecond line');
 });

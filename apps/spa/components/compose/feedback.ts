@@ -82,7 +82,7 @@ const composeIssueMessage = (intl: IntlShape, issue: ComposeIssue): string => {
       return intl.formatMessage({ defaultMessage: 'Message cannot be empty.' });
     case 'NO_NAME':
       return intl.formatMessage({
-        defaultMessage: 'Sending an in-game message requires a character name.',
+        defaultMessage: 'Sending an in-game message requires a character or temporary name.',
       });
     case 'MEDIA_TOO_LARGE':
       return intl.formatMessage(

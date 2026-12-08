@@ -26,9 +26,6 @@
   "/I//hN": {
     "message": "Failed to load messages ({errorCode})"
   },
-  "/iUStU": {
-    "message": "e.g. Gandalf"
-  },
   "/jxJyw": {
     "message": "The position you are trying to place the message is changed."
   },
@@ -68,9 +65,6 @@
   "0pHoT3": {
     "message": "Loading portrait"
   },
-  "0pT/2d": {
-    "message": "No Character Name"
-  },
   "198Skw": {
     "message": "Customization"
   },
@@ -97,9 +91,6 @@
   },
   "2pzTGC": {
     "message": "Critical"
-  },
-  "2s3EZW": {
-    "message": "Need A Name"
   },
   "2tXtyi": {
     "message": "Please verify your email to continue."
@@ -428,6 +419,9 @@
   "G/yZLu": {
     "message": "Remove"
   },
+  "GDWtm4": {
+    "message": "e.g. Guard, Narrator"
+  },
   "GEhexi": {
     "message": "In Dark Mode"
   },
@@ -451,6 +445,9 @@
   },
   "H5g3Pq": {
     "message": "Failed to load user information."
+  },
+  "HAbqG9": {
+    "message": "Temporary names cannot start with @."
   },
   "HAlOn1": {
     "message": "Name"
@@ -635,6 +632,9 @@
   "Mtd9LO": {
     "message": "Timeout"
   },
+  "N0vHIt": {
+    "message": "Choose later"
+  },
   "N97hnL": {
     "message": "No permission."
   },
@@ -652,9 +652,6 @@
   },
   "NXv+Ue": {
     "message": "Turn off notification"
-  },
-  "NYTPf9": {
-    "message": "Sending an in-game message requires a character name."
   },
   "NZyhSX": {
     "message": "News"
@@ -884,11 +881,11 @@
   "VA/Z1S": {
     "message": "Hide"
   },
+  "VHE5Mk": {
+    "message": "Sending an in-game message requires a character or temporary name."
+  },
   "VKjzDV": {
     "message": "As character “{name}”"
-  },
-  "VeLEVu": {
-    "message": "Character Name:"
   },
   "Vl357u": {
     "message": "Time Range"
@@ -1001,6 +998,9 @@
   "Zs4hlI": {
     "message": "Edit portraits"
   },
+  "ZsKE8Z": {
+    "message": "Create a character to use portraits, colors, and stats."
+  },
   "ZsZAvL": {
     "message": "Drag to Move Child Pane"
   },
@@ -1040,11 +1040,11 @@
   "bT0FEQ": {
     "message": "Are you sure you want to delete the \"{channelName}\" channel?"
   },
+  "bqv1I1": {
+    "message": "In Character"
+  },
   "bqyi2y": {
     "message": "Please {login} to verify your email."
-  },
-  "c1nBz9": {
-    "message": "As the character of …"
   },
   "c65UQI": {
     "message": "Channel name must be at least 2 characters."
@@ -1090,9 +1090,6 @@
   },
   "dOQCL8": {
     "message": "Display name"
-  },
-  "dVoumD": {
-    "message": "My Character Name in the Channel (Optional)"
   },
   "dZYazP": {
     "message": "Newest First"
@@ -1238,6 +1235,9 @@
   "hw9PdM": {
     "message": "Inherits your default color."
   },
+  "i5C2BG": {
+    "message": "Temporary name"
+  },
   "i6h/mR": {
     "message": "Channel: {channel}"
   },
@@ -1355,11 +1355,17 @@
   "lOmCRF": {
     "message": "Restricted to a channel"
   },
+  "lj1St2": {
+    "message": "Default Character in the Channel (Optional)"
+  },
   "lo1ANX": {
     "message": "Failed to query character states"
   },
   "lx+ssX": {
     "message": "Leave Space"
+  },
+  "mKBUXD": {
+    "message": "Choose Character"
   },
   "mLZ+cF": {
     "message": "Your email has been verified."
@@ -1391,9 +1397,6 @@
   "nmSKJK": {
     "message": "Can't be empty."
   },
-  "o0OcU0": {
-    "message": "As this name"
-  },
   "oGBmRj": {
     "message": "Failed to query the channel members"
   },
@@ -1417,9 +1420,6 @@
   },
   "p556q3": {
     "message": "Copied"
-  },
-  "p5LNtB": {
-    "message": "Not set"
   },
   "pBBbOP": {
     "message": "A matching character is available:"
@@ -1573,9 +1573,6 @@
   },
   "taJuye": {
     "message": "We recommend using the latest version of {chromeLink}, {firefoxLink}, or {edgeLink} to use this application."
-  },
-  "tcCPK0": {
-    "message": "As character"
   },
   "tiLDlf": {
     "message": "Dusha Green"

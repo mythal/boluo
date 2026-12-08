@@ -1,31 +1,27 @@
 import type { Character } from '@boluo/api';
 import Archive from '@boluo/icons/Archive';
-import HatGlasses from '@boluo/icons/HatGlasses';
 import { Button } from '@boluo/ui/Button';
 import clsx from 'clsx';
 import type { FC } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
+import { CharacterDetailsButton } from '../pane-character/CharacterDetailsButton';
 
 interface Props {
   character: Character;
+  spaceId: string;
   current: boolean;
   isDefault: boolean;
   displayColor?: string;
   onSelect: (character: Character) => void;
-  onToggleDetails: (character: Character) => void;
-  detailsOpen: boolean;
-  disabled: boolean;
 }
 
 export const CharacterSelectorItem: FC<Props> = ({
   character,
+  spaceId,
   current,
   isDefault,
   displayColor,
   onSelect,
-  onToggleDetails,
-  detailsOpen,
-  disabled,
 }) => {
   const intl = useIntl();
   const archived = character.archivedAt != null;
@@ -35,7 +31,7 @@ export const CharacterSelectorItem: FC<Props> = ({
         small
         on={current}
         active={current}
-        disabled={disabled}
+        disabled={archived}
         onClick={() => onSelect(character)}
         className="min-w-0 grow justify-start"
         style={displayColor ? { borderColor: displayColor } : undefined}
@@ -85,16 +81,7 @@ export const CharacterSelectorItem: FC<Props> = ({
           </span>
         )}
       </Button>
-      <Button
-        small
-        on={detailsOpen}
-        active={detailsOpen}
-        aria-label={intl.formatMessage({ defaultMessage: 'Toggle character details' })}
-        onClick={() => onToggleDetails(character)}
-        className="shrink-0 px-2"
-      >
-        <HatGlasses />
-      </Button>
+      <CharacterDetailsButton spaceId={spaceId} characterId={character.id} />
     </div>
   );
 };

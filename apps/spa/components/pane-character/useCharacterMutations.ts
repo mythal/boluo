@@ -4,6 +4,7 @@ import { unwrap } from '@boluo/utils/result';
 import { useCallback } from 'react';
 import { useIntl } from 'react-intl';
 import { useSWRConfig } from 'swr';
+import { matchesCharactersBySpace } from '@boluo/hooks/useQueryCharacters';
 import type { CharacterEditDraft } from './character-edit-types';
 import { CharacterStaleError, toCharacterMutationError } from './character-errors';
 
@@ -29,10 +30,7 @@ export const useCharacterMutations = (character: Character | undefined) => {
       if (character == null) throw new Error('Character is not loaded');
       await mutate(['/characters/query', character.spaceId, character.id], updatedCharacter, false);
       await Promise.all([
-        mutate(['/characters/by_space', character.spaceId, false, false]),
-        mutate(['/characters/by_space', character.spaceId, false, true]),
-        mutate(['/characters/by_space', character.spaceId, true, false]),
-        mutate(['/characters/by_space', character.spaceId, true, true]),
+        mutate(matchesCharactersBySpace(character.spaceId)),
         mutate(['/characters/usages', character.spaceId, character.id]),
       ]);
     },

@@ -3,10 +3,7 @@ import { atom, useAtomValue, useSetAtom } from 'jotai';
 import { type FC, useMemo, useState } from 'react';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 
-const NameButton: FC<{ name: string; defaultCharacterName: string }> = ({
-  name,
-  defaultCharacterName,
-}) => {
+const NameButton: FC<{ name: string }> = ({ name }) => {
   const { composeAtom, asTargetTextAtom } = useChannelAtoms();
   const dispatch = useSetAtom(composeAtom);
   const pressedAtom = useMemo(
@@ -36,10 +33,9 @@ const NameButton: FC<{ name: string; defaultCharacterName: string }> = ({
 
 interface Props {
   names: string[];
-  defaultCharacterName: string;
 }
 
-export const NameEditContentNameHistory: FC<Props> = ({ names, defaultCharacterName }) => {
+export const NameEditContentNameHistory: FC<Props> = ({ names }) => {
   const [showAllNames, setShowAllNames] = useState(false);
   if (names.length === 0) return null;
 
@@ -48,7 +44,7 @@ export const NameEditContentNameHistory: FC<Props> = ({ names, defaultCharacterN
   return (
     <div className="flex flex-wrap gap-1">
       {visibleNames.map((name) => (
-        <NameButton key={name} name={name} defaultCharacterName={defaultCharacterName} />
+        <NameButton key={name} name={name} />
       ))}
       {!showAllNames && names.length > 5 && (
         <ButtonInline

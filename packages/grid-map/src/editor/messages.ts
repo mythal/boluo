@@ -101,6 +101,8 @@ export const uiMessages = defineMessages({
   fitView: { defaultMessage: 'Fit to View' },
   layer: { defaultMessage: 'Layer' },
   showAllLayers: { defaultMessage: 'Show all' },
+  dimOtherLayers: { defaultMessage: 'Dim other layers' },
+  dimShort: { defaultMessage: 'Dim', description: 'Short label for dimming other map layers' },
   palette: { defaultMessage: 'Colors' },
   customColor: { defaultMessage: 'Custom color' },
   brushSize: { defaultMessage: 'Brush size' },

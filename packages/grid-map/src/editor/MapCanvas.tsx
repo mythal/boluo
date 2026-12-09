@@ -163,6 +163,8 @@ export const MapCanvas: FC<Props> = ({
 }) => {
   const { map, view, tool, selection } = state;
   const { hiddenLayers } = state;
+  const hoveredLayer = layers.find(({ id }) => id === state.hoveredLayer);
+  const dimExcept = hoveredLayer?.id ?? (state.dimOtherLayers ? state.layer : null);
   const layout = layoutFor(map);
   const containerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLCanvasElement>(null);
@@ -222,8 +224,18 @@ export const MapCanvas: FC<Props> = ({
   useEffect(() => {
     const ctx = prepareCanvas(contentRef.current, size);
     if (ctx == null || size == null) return;
-    drawContent(ctx, layout, displayMap, view, size.width, size.height, emoji, displayLayers);
-  }, [layout, displayMap, view, size, emoji, emojiVersion, displayLayers]);
+    drawContent(
+      ctx,
+      layout,
+      displayMap,
+      view,
+      size.width,
+      size.height,
+      emoji,
+      displayLayers,
+      dimExcept,
+    );
+  }, [layout, displayMap, view, size, emoji, emojiVersion, displayLayers, dimExcept]);
 
   const grabAt = (point: Point): Grab | null => {
     const key = cellKey(point.x, point.y);

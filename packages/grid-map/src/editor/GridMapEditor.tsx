@@ -293,7 +293,10 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
             state={state}
             dispatch={dispatch}
             panelOpen={panelOpen}
-            onTogglePanel={() => setPanelOpen((open) => !open)}
+            onTogglePanel={() => {
+              dispatch({ type: 'setHoveredLayer', layer: null });
+              setPanelOpen((open) => !open);
+            }}
           />
           <ToolOptions
             state={state}

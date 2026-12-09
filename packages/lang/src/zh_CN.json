@@ -455,6 +455,9 @@
   "F3Wc9W": {
     "message": "过去{day}天"
   },
+  "FFNIuQ": {
+    "message": "淡化其他图层"
+  },
   "FGo9HD": {
     "message": "我的位面"
   },
@@ -1492,6 +1495,10 @@
   },
   "kWRZBe": {
     "message": "条目元数据"
+  },
+  "kXmA4J": {
+    "description": "Short label for dimming other map layers",
+    "message": "淡化"
   },
   "kdRsn5": {
     "message": "您正在编辑的消息已被删除，草稿已保存。"

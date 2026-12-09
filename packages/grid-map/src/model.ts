@@ -115,23 +115,48 @@ export const topmostLayerAt = (layers: readonly Layer[], x: number, y: number): 
   return null;
 };
 
-export const getVisibleCell = (layers: readonly Layer[], x: number, y: number): Cell | null => {
+interface VisiblePart<T> {
+  readonly value: T;
+  readonly layer: LayerId;
+}
+
+export interface VisibleCellParts {
+  readonly text: VisiblePart<Pick<Cell, 'text' | 'fg'>> | null;
+  readonly badge: VisiblePart<string> | null;
+  readonly bg: VisiblePart<Color> | null;
+}
+
+export const getVisibleCellParts = (
+  layers: readonly Layer[],
+  x: number,
+  y: number,
+): VisibleCellParts | null => {
   const key = cellKey(x, y);
-  let text = '';
-  let badge = '';
-  let fg: Color | null = null;
-  let bg: Color | null = null;
+  let text: VisibleCellParts['text'] = null;
+  let badge: VisibleCellParts['badge'] = null;
+  let bg: VisibleCellParts['bg'] = null;
   for (let i = layers.length - 1; i >= 0; i--) {
-    const cell = layers[i]!.cells[key];
+    const { id: layer, cells } = layers[i]!;
+    const cell = cells[key];
     if (cell == null) continue;
-    if (text === '') {
+    if (text == null) {
       // The first layer with text also covers badges from layers below it.
-      if (badge === '') badge = cell.badge;
-      text = cell.text;
-      if (text !== '') fg = cell.fg;
+      if (badge == null && cell.badge !== '') badge = { value: cell.badge, layer };
+      if (cell.text !== '') text = { value: cell, layer };
     }
-    bg ??= cell.bg;
-    if (text !== '' && bg != null) break;
+    if (bg == null && cell.bg != null) bg = { value: cell.bg, layer };
+    if (text != null && bg != null) break;
   }
-  return text === '' && badge === '' && bg == null ? null : { text, badge, fg, bg };
+  return text == null && badge == null && bg == null ? null : { text, badge, bg };
+};
+
+export const getVisibleCell = (layers: readonly Layer[], x: number, y: number): Cell | null => {
+  const parts = getVisibleCellParts(layers, x, y);
+  if (parts == null) return null;
+  return {
+    text: parts.text?.value.text ?? '',
+    fg: parts.text?.value.fg ?? null,
+    badge: parts.badge?.value ?? '',
+    bg: parts.bg?.value ?? null,
+  };
 };

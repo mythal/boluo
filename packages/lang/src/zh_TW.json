@@ -458,6 +458,9 @@
   "F3Wc9W": {
     "message": "過去 {day} 天"
   },
+  "FFNIuQ": {
+    "message": "淡化其他圖層"
+  },
   "FGo9HD": {
     "message": "我的位面"
   },
@@ -1471,6 +1474,10 @@
   },
   "kWRZBe": {
     "message": "條目中繼資料"
+  },
+  "kXmA4J": {
+    "description": "Short label for dimming other map layers",
+    "message": "淡化"
   },
   "kdRsn5": {
     "message": "您正在編輯的訊息已被刪除。您的編輯內容已儲存為草稿。"

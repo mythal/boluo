@@ -1,11 +1,13 @@
+import { mixHexColors } from '@boluo/color';
 import { type BoxGlyph, boxGlyph, boxShapes } from '../boxDrawing';
 import {
-  type Cell,
   type GridMap,
   type Layer,
+  type LayerId,
   type Point,
+  type VisibleCellParts,
   cellKey,
-  getVisibleCell,
+  getVisibleCellParts,
   parseCellKey,
 } from '../model';
 import { type Selection } from '../selection';
@@ -23,6 +25,7 @@ const BADGE_BG = 'rgba(17, 24, 39, 0.88)';
 const BADGE_BORDER = 'rgba(255, 255, 255, 0.9)';
 const BADGE_TEXT = '#ffffff';
 const MIN_BADGE_CELL_SIZE = 16;
+const DIMMED_OPACITY = 0.25;
 const FONT_FAMILY = 'system-ui, sans-serif';
 
 const tracePolygon = (ctx: CanvasRenderingContext2D, corners: readonly Pixel[]) => {
@@ -45,7 +48,7 @@ const inset = (corners: readonly Pixel[], center: Pixel, amount: number): Pixel[
 interface CellFrame {
   readonly point: Point;
   readonly corners: readonly Pixel[];
-  readonly cell: Cell | null;
+  readonly parts: VisibleCellParts | null;
 }
 
 export const drawContent = (
@@ -57,29 +60,34 @@ export const drawContent = (
   height: number,
   emoji: TwemojiCache,
   layers: readonly Layer[],
+  dimExcept: LayerId | null,
 ) => {
   ctx.clearRect(0, 0, width, height);
+  const opacity = (layer: LayerId) =>
+    dimExcept == null || layer === dimExcept ? 1 : DIMMED_OPACITY;
   const range = layout.visibleRange(map, view, width, height);
   const frames: CellFrame[] = [];
   for (let y = range.y0; y <= range.y1; y++) {
     for (let x = range.x0; x <= range.x1; x++) {
       const point = { x, y };
       const corners = layout.corners(view, point);
-      frames.push({ point, corners, cell: getVisibleCell(layers, x, y) });
+      frames.push({ point, corners, parts: getVisibleCellParts(layers, x, y) });
     }
   }
   // Backgrounds and grid lines first: a neighbor's grid line drawn later would cut through lines
   // that reach the cell edges.
   const showGrid = view.cellSize >= 12;
   ctx.lineWidth = 1;
-  for (const { corners, cell } of frames) {
+  for (const { corners, parts } of frames) {
     ctx.beginPath();
     tracePolygon(ctx, corners);
     ctx.fillStyle = MAP_BACKGROUND;
     ctx.fill();
-    if (cell?.bg != null) {
-      ctx.fillStyle = cell.bg;
+    if (parts?.bg != null) {
+      ctx.fillStyle = parts.bg.value;
+      ctx.globalAlpha = opacity(parts.bg.layer);
       ctx.fill();
+      ctx.globalAlpha = 1;
     }
     if (showGrid) {
       ctx.strokeStyle = GRID_LINE;
@@ -89,18 +97,33 @@ export const drawContent = (
   const contentSize = layout.contentSize(view.cellSize);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  for (const { point, cell } of frames) {
-    if (cell == null) continue;
-    const { text, badge, fg, bg } = cell;
-    if (text !== '') {
+  for (const { point, parts } of frames) {
+    if (parts == null) continue;
+    const { text, badge, bg } = parts;
+    if (text != null) {
       const center = layout.center(view, point);
       const box = layout.lineBox(view, point);
-      drawCellText(ctx, text, fg, bg, center, contentSize, box, emoji);
+      const background =
+        bg != null && opacity(bg.layer) < 1
+          ? mixHexColors(bg.value, MAP_BACKGROUND, DIMMED_OPACITY)
+          : (bg?.value ?? null);
+      ctx.globalAlpha = opacity(text.layer);
+      drawCellText(
+        ctx,
+        text.value.text,
+        text.value.fg,
+        background,
+        center,
+        contentSize,
+        box,
+        emoji,
+      );
     }
-    if (badge !== '') {
+    if (badge != null) {
+      ctx.globalAlpha = opacity(badge.layer);
       drawCellBadge(
         ctx,
-        badge,
+        badge.value,
         layout.badgeAnchor(view, point),
         view.cellSize,
         layout.maxBadgeWidth(view.cellSize),
@@ -108,6 +131,7 @@ export const drawContent = (
       );
     }
   }
+  ctx.globalAlpha = 1;
 };
 
 const drawBoxGlyph = (

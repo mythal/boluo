@@ -476,6 +476,9 @@
   "F3Wc9W": {
     "message": "Last {day} days"
   },
+  "FFNIuQ": {
+    "message": "Dim other layers"
+  },
   "FGo9HD": {
     "message": "My Spaces"
   },
@@ -1556,6 +1559,10 @@
   },
   "kWRZBe": {
     "message": "Entry metadata"
+  },
+  "kXmA4J": {
+    "description": "Short label for dimming other map layers",
+    "message": "Dim"
   },
   "kdRsn5": {
     "message": "The message you were editing was deleted. Your edits have been saved as a draft."

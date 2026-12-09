@@ -77,6 +77,8 @@ export interface EditorState {
   readonly tool: Tool;
   readonly layer: LayerId;
   readonly hiddenLayers: ReadonlySet<LayerId>;
+  readonly dimOtherLayers: boolean;
+  readonly hoveredLayer: LayerId | null;
   readonly colors: Readonly<Record<PaintTarget, Color>>;
   readonly paintTarget: PaintTarget;
   readonly selectionMode: SelectionMode;
@@ -111,6 +113,8 @@ export type EditorAction =
   | { readonly type: 'setLayer'; readonly layer: LayerId }
   | { readonly type: 'toggleLayerVisibility'; readonly layer: LayerId }
   | { readonly type: 'showAllLayers' }
+  | { readonly type: 'toggleDimOtherLayers' }
+  | { readonly type: 'setHoveredLayer'; readonly layer: LayerId | null }
   | { readonly type: 'setColor'; readonly target: PaintTarget; readonly color: Color }
   | { readonly type: 'setPaintTarget'; readonly target: PaintTarget }
   | { readonly type: 'setSelectionMode'; readonly mode: SelectionMode }
@@ -137,6 +141,8 @@ export const createEditorState = (map: GridMap, isTouch: boolean): EditorState =
   tool: isTouch ? 'pan' : 'brush',
   layer: bottomLayer(map).id,
   hiddenLayers: emptyHiddenLayers,
+  dimOtherLayers: false,
+  hoveredLayer: null,
   colors: { bg: PALETTE[1]!, fg: PALETTE[0]! },
   paintTarget: 'bg',
   selectionMode: 'replace',
@@ -210,6 +216,10 @@ export const editorReducer = (state: EditorState, action: EditorAction): EditorS
     }
     case 'showAllLayers':
       return state.hiddenLayers.size === 0 ? state : { ...state, hiddenLayers: emptyHiddenLayers };
+    case 'toggleDimOtherLayers':
+      return { ...state, dimOtherLayers: !state.dimOtherLayers };
+    case 'setHoveredLayer':
+      return action.layer === state.hoveredLayer ? state : { ...state, hoveredLayer: action.layer };
     case 'setColor':
       return { ...state, colors: { ...state.colors, [action.target]: action.color } };
     case 'setPaintTarget':

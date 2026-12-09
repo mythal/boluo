@@ -344,6 +344,9 @@
   "F3Wc9W": {
     "message": "直近の {day} 日"
   },
+  "FFNIuQ": {
+    "message": "他のレイヤーを薄く表示"
+  },
   "FGo9HD": {
     "message": "自分のスペース"
   },
@@ -1093,6 +1096,10 @@
   },
   "kMogDE": {
     "message": "メールアドレスのフォーマットが不正です。"
+  },
+  "kXmA4J": {
+    "description": "Short label for dimming other map layers",
+    "message": "薄く表示"
   },
   "kdRsn5": {
     "message": "編集中のメッセージが削除されました。編集内容は下書きとして保存されています。"

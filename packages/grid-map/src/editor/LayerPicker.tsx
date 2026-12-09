@@ -44,6 +44,9 @@ const PRESET_ICONS: Record<PresetLayer, IconComponent> = {
 const layerIcon = (name: LayerName): IconComponent =>
   name.kind === 'preset' ? PRESET_ICONS[name.preset] : Layers;
 
+const headerButtonClassName =
+  'focus-visible:ring-border-focus min-h-6 cursor-pointer rounded-sm px-1.5 text-xs focus-visible:ring-2';
+
 interface LayerListProps {
   state: EditorState;
   dispatch: Dispatch<EditorAction>;
@@ -52,27 +55,51 @@ interface LayerListProps {
 
 export const LayerList: FC<LayerListProps> = ({ state, dispatch, onSelect }) => {
   const intl = useIntl();
+  const dimLabel = intl.formatMessage(uiMessages.dimOtherLayers);
 
   return (
     <div className="flex flex-col gap-1.5">
-      <h3 className="flex items-baseline justify-between gap-2 text-xs">
-        <span className="text-text-secondary font-semibold">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-text-secondary text-xs font-semibold">
           {intl.formatMessage(uiMessages.layer)}
-        </span>
-        {state.hiddenLayers.size > 0 && (
+        </h3>
+        <div className="flex items-center gap-1">
+          {state.hiddenLayers.size > 0 && (
+            <button
+              type="button"
+              onClick={() => dispatch({ type: 'showAllLayers' })}
+              className={clsx(
+                headerButtonClassName,
+                'text-text-secondary hover:bg-surface-selectable-hover hover:text-text-primary',
+              )}
+            >
+              {intl.formatMessage(uiMessages.showAllLayers)}
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => dispatch({ type: 'showAllLayers' })}
-            className="text-text-secondary hover:text-text-primary cursor-pointer font-normal"
+            aria-label={dimLabel}
+            aria-pressed={state.dimOtherLayers}
+            title={dimLabel}
+            onClick={() => dispatch({ type: 'toggleDimOtherLayers' })}
+            className={clsx(
+              headerButtonClassName,
+              state.dimOtherLayers
+                ? 'bg-surface-selectable-selected text-text-primary'
+                : 'text-text-secondary hover:bg-surface-selectable-hover hover:text-text-primary',
+            )}
           >
-            {intl.formatMessage(uiMessages.showAllLayers)}
+            {intl.formatMessage(uiMessages.dimShort)}
           </button>
-        )}
-      </h3>
+        </div>
+      </div>
       <div
         role="radiogroup"
         aria-label={intl.formatMessage(uiMessages.layer)}
         className="flex flex-col gap-0.5"
+        onPointerLeave={(event) => {
+          if (event.pointerType !== 'touch') dispatch({ type: 'setHoveredLayer', layer: null });
+        }}
       >
         {[...state.map.layers].reverse().map(({ id: layer, name: layerName, cells }) => {
           const name = formatLayerName(intl, layerName);
@@ -83,7 +110,13 @@ export const LayerList: FC<LayerListProps> = ({ state, dispatch, onSelect }) => 
             ? intl.formatMessage({ defaultMessage: 'Show {layer}' }, { layer: name })
             : intl.formatMessage({ defaultMessage: 'Hide {layer}' }, { layer: name });
           return (
-            <div key={layer} className="flex items-center gap-1">
+            <div
+              key={layer}
+              className="flex items-center gap-1"
+              onPointerEnter={(event) => {
+                if (event.pointerType !== 'touch') dispatch({ type: 'setHoveredLayer', layer });
+              }}
+            >
               <button
                 type="button"
                 role="radio"
@@ -140,9 +173,13 @@ interface PickerProps {
 export const LayerPicker: FC<PickerProps> = ({ state, dispatch }) => {
   const intl = useIntl();
   const [open, setOpen] = useState(false);
+  const changeOpen = (open: boolean) => {
+    if (!open) dispatch({ type: 'setHoveredLayer', layer: null });
+    setOpen(open);
+  };
   const { refs, floatingStyles, context } = useFloating({
     open,
-    onOpenChange: setOpen,
+    onOpenChange: changeOpen,
     placement: 'bottom-start',
     middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
     whileElementsMounted: autoUpdate,
@@ -176,7 +213,7 @@ export const LayerPicker: FC<PickerProps> = ({ state, dispatch }) => {
         {activeHidden ? (
           <Icon icon={EyeOff} className="text-text-secondary" />
         ) : (
-          state.hiddenLayers.size > 0 && (
+          (state.hiddenLayers.size > 0 || state.dimOtherLayers) && (
             <span aria-hidden className="bg-action-primary-bg h-1.5 w-1.5 shrink-0 rounded-full" />
           )
         )}
@@ -191,7 +228,7 @@ export const LayerPicker: FC<PickerProps> = ({ state, dispatch }) => {
               className="z-10 flex w-56 flex-col gap-1.5 p-2 text-sm"
               {...getFloatingProps()}
             >
-              <LayerList state={state} dispatch={dispatch} onSelect={() => setOpen(false)} />
+              <LayerList state={state} dispatch={dispatch} onSelect={() => changeOpen(false)} />
             </FloatingBox>
           </FloatingFocusManager>
         </FloatingPortal>

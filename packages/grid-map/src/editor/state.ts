@@ -1,14 +1,15 @@
 import { type Command } from '../command';
 import { type History, emptyHistory, execute, redo, undo } from '../history';
-import { type Color, type GridMap, type LayerId, LAYERS } from '../model';
+import { type Color, type GridMap, type Layer, type LayerId } from '../model';
 import { MAX_BRUSH_SIZE, MIN_BRUSH_SIZE } from '../operations';
-import { PALETTE } from '../presets';
+import { PALETTE, type SymbolGroupId, type SymbolTarget } from '../presets';
 import {
   type Selection,
   type SelectionMode,
   emptySelection,
   selectionModeFromModifiers,
 } from '../selection';
+import { nextBadge } from '../text';
 import { layoutFor } from './layout';
 
 export const TOOLS = ['brush', 'text', 'eraser', 'select', 'move', 'picker', 'pan'] as const;
@@ -32,42 +33,38 @@ export interface Modifiers {
 
 export const noModifiers: Modifiers = { shift: false, ctrl: false };
 
-/*
- * Modifier keys are desktop shortcuts that temporarily flip a visible setting.
- * Everything they do is also reachable without a keyboard, for touch screens.
- */
-
-/** The color the brush paints: Shift paints the other one. */
 export const effectivePaintTarget = (state: EditorState, { shift }: Modifiers): PaintTarget =>
   shift ? otherTarget(state.paintTarget) : state.paintTarget;
 
-/** Shift flips the eraser scope. */
-export const effectiveEraseScope = (state: EditorState, { shift }: Modifiers): EraseScope =>
-  shift ? (state.eraseScope === 'layer' ? 'all' : 'layer') : state.eraseScope;
+const emptyHiddenLayers: ReadonlySet<LayerId> = new Set();
 
-export const erasedLayers = (scope: EraseScope, layer: LayerId): readonly LayerId[] =>
-  scope === 'all' ? LAYERS : [layer];
+export const visibleLayers = (
+  map: GridMap,
+  hiddenLayers: ReadonlySet<LayerId>,
+): readonly Layer[] =>
+  hiddenLayers.size === 0 ? map.layers : map.layers.filter((layer) => !hiddenLayers.has(layer.id));
 
-/** Held modifiers pick the selection mode; otherwise the toolbar setting applies. */
 export const effectiveSelectionMode = (
   state: EditorState,
   { shift, ctrl }: Modifiers,
 ): SelectionMode => (shift || ctrl ? selectionModeFromModifiers(ctrl, shift) : state.selectionMode);
 
 export interface View {
-  /** Pixels per cell. */
   readonly cellSize: number;
-  /** Position of the map's top-left corner in the viewport, in CSS pixels. */
+  /** Position of the map's top-left corner in the viewport. */
   readonly x: number;
   readonly y: number;
 }
 
-/** Which of the two current colors the brush paints and palette clicks set. */
 export type PaintTarget = 'bg' | 'fg';
 
 export const otherTarget = (target: PaintTarget): PaintTarget => (target === 'bg' ? 'fg' : 'bg');
 
-export type EraseScope = 'layer' | 'all';
+export const RECENT_SYMBOL_LIMIT = 14;
+export const RECENT_COLOR_LIMIT = 7;
+
+const remember = <T>(list: readonly T[], item: T, limit: number): readonly T[] =>
+  [item, ...list.filter((other) => other !== item)].slice(0, limit);
 
 export const MIN_CELL_SIZE = 8;
 export const MAX_CELL_SIZE = 96;
@@ -79,50 +76,77 @@ export interface EditorState {
   readonly selection: Selection;
   readonly tool: Tool;
   readonly layer: LayerId;
-  /** Current background and text colors. */
+  readonly hiddenLayers: ReadonlySet<LayerId>;
   readonly colors: Readonly<Record<PaintTarget, Color>>;
   readonly paintTarget: PaintTarget;
-  readonly eraseScope: EraseScope;
-  /** How the select tool combines; held modifier keys override it. */
   readonly selectionMode: SelectionMode;
   readonly text: string;
+  readonly badge: string;
+  readonly recentSymbols: readonly string[];
+  readonly expandedSymbolGroups: ReadonlySet<SymbolGroupId>;
+  readonly recentColors: readonly Color[];
   readonly brushSize: number;
+  readonly autoSelectLayer: boolean;
   readonly view: View;
 }
 
 export type EditorAction =
-  /** Apply an edit, if anything changed, and move the selection along with it. */
   | {
       readonly type: 'execute';
+      readonly base: GridMap;
       readonly command: Command | null;
       readonly selection?: Selection;
+    }
+  | {
+      readonly type: 'commitStroke';
+      readonly base: GridMap;
+      readonly command: Command;
+      /** The last symbol becomes the most recent. */
+      readonly symbols: readonly string[];
     }
   | { readonly type: 'undo' }
   | { readonly type: 'redo' }
   | { readonly type: 'setSelection'; readonly selection: Selection }
   | { readonly type: 'setTool'; readonly tool: Tool }
   | { readonly type: 'setLayer'; readonly layer: LayerId }
+  | { readonly type: 'toggleLayerVisibility'; readonly layer: LayerId }
+  | { readonly type: 'showAllLayers' }
   | { readonly type: 'setColor'; readonly target: PaintTarget; readonly color: Color }
   | { readonly type: 'setPaintTarget'; readonly target: PaintTarget }
-  | { readonly type: 'setEraseScope'; readonly scope: EraseScope }
   | { readonly type: 'setSelectionMode'; readonly mode: SelectionMode }
   | { readonly type: 'setText'; readonly text: string }
+  | { readonly type: 'setBadge'; readonly badge: string }
+  | { readonly type: 'incrementBadge' }
+  | { readonly type: 'pickSymbol'; readonly symbol: string; readonly target: SymbolTarget }
+  | { readonly type: 'toggleSymbolGroup'; readonly group: SymbolGroupId }
+  | { readonly type: 'rememberColor'; readonly color: Color }
   | { readonly type: 'setBrushSize'; readonly size: number }
+  | { readonly type: 'setAutoSelectLayer'; readonly enabled: boolean }
   | { readonly type: 'setView'; readonly view: View };
 
-/** On touch screens, start with the pan tool so that scrolling around does not draw by accident. */
+const bottomLayer = (map: GridMap): Layer => {
+  const layer = map.layers[0];
+  if (layer == null) throw new Error('A map has no layers');
+  return layer;
+};
+
 export const createEditorState = (map: GridMap, isTouch: boolean): EditorState => ({
   map,
   history: emptyHistory,
   selection: emptySelection,
   tool: isTouch ? 'pan' : 'brush',
-  layer: 'terrain',
+  layer: bottomLayer(map).id,
+  hiddenLayers: emptyHiddenLayers,
   colors: { bg: PALETTE[1]!, fg: PALETTE[0]! },
   paintTarget: 'bg',
-  eraseScope: 'layer',
   selectionMode: 'replace',
   text: '',
+  badge: '',
+  recentSymbols: [],
+  expandedSymbolGroups: new Set(),
+  recentColors: [],
   brushSize: 1,
+  autoSelectLayer: true,
   view: { cellSize: DEFAULT_CELL_SIZE, x: 16, y: 16 },
 });
 
@@ -130,10 +154,38 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 
 export const editorReducer = (state: EditorState, action: EditorAction): EditorState => {
   switch (action.type) {
-    case 'execute': {
-      const selection = action.selection ?? state.selection;
-      if (action.command == null) return { ...state, selection };
-      return { ...state, ...execute(state.map, state.history, action.command), selection };
+    case 'execute':
+    case 'commitStroke': {
+      if (action.base !== state.map) return state;
+      const selection =
+        action.type === 'execute' ? (action.selection ?? state.selection) : state.selection;
+      if (action.command == null) {
+        return selection === state.selection ? state : { ...state, selection };
+      }
+      let { hiddenLayers } = state;
+      if (hiddenLayers.size > 0) {
+        const editedHidden = action.command.changes.some((change) =>
+          hiddenLayers.has(change.layer),
+        );
+        if (editedHidden) {
+          const next = new Set(hiddenLayers);
+          for (const change of action.command.changes) next.delete(change.layer);
+          hiddenLayers = next;
+        }
+      }
+      return {
+        ...state,
+        ...execute(state.map, state.history, action.command),
+        selection,
+        hiddenLayers,
+        recentSymbols:
+          action.type === 'commitStroke'
+            ? action.symbols.reduce(
+                (recent, symbol) => remember(recent, symbol, RECENT_SYMBOL_LIMIT),
+                state.recentSymbols,
+              )
+            : state.recentSymbols,
+      };
     }
     case 'undo':
     case 'redo': {
@@ -144,18 +196,52 @@ export const editorReducer = (state: EditorState, action: EditorAction): EditorS
       return { ...state, selection: action.selection };
     case 'setTool':
       return { ...state, tool: action.tool };
-    case 'setLayer':
-      return { ...state, layer: action.layer };
+    case 'setLayer': {
+      if (!state.hiddenLayers.has(action.layer)) return { ...state, layer: action.layer };
+      const hiddenLayers = new Set(state.hiddenLayers);
+      hiddenLayers.delete(action.layer);
+      return { ...state, layer: action.layer, hiddenLayers };
+    }
+    case 'toggleLayerVisibility': {
+      const hiddenLayers = new Set(state.hiddenLayers);
+      if (hiddenLayers.has(action.layer)) hiddenLayers.delete(action.layer);
+      else hiddenLayers.add(action.layer);
+      return { ...state, hiddenLayers };
+    }
+    case 'showAllLayers':
+      return state.hiddenLayers.size === 0 ? state : { ...state, hiddenLayers: emptyHiddenLayers };
     case 'setColor':
       return { ...state, colors: { ...state.colors, [action.target]: action.color } };
     case 'setPaintTarget':
       return { ...state, paintTarget: action.target };
-    case 'setEraseScope':
-      return { ...state, eraseScope: action.scope };
     case 'setSelectionMode':
       return { ...state, selectionMode: action.mode };
     case 'setText':
       return { ...state, text: action.text };
+    case 'setBadge':
+      return { ...state, badge: action.badge };
+    case 'incrementBadge': {
+      const badge = nextBadge(state.badge);
+      return badge == null ? state : { ...state, badge };
+    }
+    case 'pickSymbol':
+      return {
+        ...state,
+        [action.target]: action.symbol,
+        tool: 'text',
+      };
+    case 'toggleSymbolGroup': {
+      const expanded = new Set(state.expandedSymbolGroups);
+      if (!expanded.delete(action.group)) expanded.add(action.group);
+      return { ...state, expandedSymbolGroups: expanded };
+    }
+    case 'rememberColor':
+      return {
+        ...state,
+        recentColors: remember(state.recentColors, action.color, RECENT_COLOR_LIMIT),
+      };
+    case 'setAutoSelectLayer':
+      return { ...state, autoSelectLayer: action.enabled };
     case 'setBrushSize':
       return { ...state, brushSize: clamp(action.size, MIN_BRUSH_SIZE, MAX_BRUSH_SIZE) };
     case 'setView':
@@ -163,27 +249,34 @@ export const editorReducer = (state: EditorState, action: EditorAction): EditorS
   }
 };
 
-/** Zoom by a factor while keeping the point `(px, py)` of the viewport in place. */
 export const zoomView = (view: View, factor: number, px: number, py: number): View => {
   const cellSize = clamp(view.cellSize * factor, MIN_CELL_SIZE, MAX_CELL_SIZE);
   const ratio = cellSize / view.cellSize;
   return { cellSize, x: px - (px - view.x) * ratio, y: py - (py - view.y) * ratio };
 };
 
-/** Fit the whole map into a viewport, with some margin. */
-export const fitView = (map: GridMap, width: number, height: number): View => {
+export interface Area {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+export const fitView = (map: GridMap, area: Area): View => {
   const margin = 16;
   const layout = layoutFor(map);
   const unit = layout.mapSize(map, 1);
   const cellSize = clamp(
-    Math.floor(Math.min((width - margin * 2) / unit.width, (height - margin * 2) / unit.height)),
+    Math.floor(
+      Math.min((area.width - margin * 2) / unit.width, (area.height - margin * 2) / unit.height),
+    ),
     MIN_CELL_SIZE,
     MAX_CELL_SIZE,
   );
   const size = layout.mapSize(map, cellSize);
   return {
     cellSize,
-    x: Math.round((width - size.width) / 2),
-    y: Math.round((height - size.height) / 2),
+    x: Math.round(area.x + (area.width - size.width) / 2),
+    y: Math.round(area.y + (area.height - size.height) / 2),
   };
 };

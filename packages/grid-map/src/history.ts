@@ -15,7 +15,6 @@ export interface Edited {
   readonly history: History;
 }
 
-/** Apply a new command and record it. Clears the redo stack. */
 export const execute = (map: GridMap, history: History, command: Command): Edited => ({
   map: applyCommand(map, command),
   history: { past: [...history.past, command].slice(-HISTORY_LIMIT), future: [] },

@@ -6,16 +6,14 @@ import {
   type LayerId,
   cellEquals,
   cellKey,
+  getCell,
+  getLayer,
   normalizeCell,
 } from './model';
 
 /**
- * A change to one cell of one layer, with normalized cells.
- *
- * Commands record results, not intents: "set these cells to these values",
- * never "move region A to B". This keeps undo, redo, and replaying local edits
- * on top of a newer version predictable: a change conflicts with someone else's
- * edit exactly when its `before` no longer matches the map.
+ * Commands record results, not intents, so that a change conflicts with someone else's edit
+ * exactly when its `before` no longer matches the map.
  */
 export interface CellChange {
   readonly layer: LayerId;
@@ -25,7 +23,6 @@ export interface CellChange {
   readonly after: Cell | null;
 }
 
-/** Used to name a command in the UI, e.g. "Undo Move Selection". */
 export type CommandKind = 'paint' | 'text' | 'erase' | 'fill' | 'clear' | 'move' | 'copy';
 
 export interface Command {
@@ -37,22 +34,22 @@ export const applyChanges = (map: GridMap, changes: readonly CellChange[]): Grid
   if (changes.length === 0) return map;
   const touched = new Map<LayerId, Record<CellKey, Cell>>();
   for (const change of changes) {
-    let layer = touched.get(change.layer);
-    if (layer == null) {
-      layer = { ...map.layers[change.layer] };
-      touched.set(change.layer, layer);
+    let cells = touched.get(change.layer);
+    if (cells == null) {
+      cells = { ...getLayer(map, change.layer).cells };
+      touched.set(change.layer, cells);
     }
     const key = cellKey(change.x, change.y);
     if (change.after == null) {
-      delete layer[key];
+      delete cells[key];
     } else {
-      layer[key] = change.after;
+      cells[key] = change.after;
     }
   }
-  const layers: Record<LayerId, Layer> = { ...map.layers };
-  for (const [id, layer] of touched) {
-    layers[id] = layer;
-  }
+  const layers = map.layers.map((layer): Layer => {
+    const cells = touched.get(layer.id);
+    return cells == null ? layer : { ...layer, cells };
+  });
   return { ...map, layers };
 };
 
@@ -66,28 +63,21 @@ export const invertCommand = (command: Command): Command => ({
     .reverse(),
 });
 
-/**
- * Collects cell changes while a command is being built, e.g. during a brush stroke.
- *
- * Several writes to the same cell are merged: the first `before` and the last
- * `after` are kept. Changes that end up as no-ops are dropped.
- */
 export class ChangeSet {
   private readonly entries = new Map<string, CellChange>();
 
   constructor(private readonly base: GridMap) {}
 
-  /** The current value of a cell, including changes already recorded. */
   get(layer: LayerId, x: number, y: number): Cell | null {
     const entry = this.entries.get(changeKey(layer, x, y));
     if (entry != null) return entry.after;
-    return this.base.layers[layer][cellKey(x, y)] ?? null;
+    return getCell(this.base, layer, x, y);
   }
 
   set(layer: LayerId, x: number, y: number, after: Cell | null): void {
     const key = changeKey(layer, x, y);
     const existing = this.entries.get(key);
-    const before = existing ? existing.before : (this.base.layers[layer][cellKey(x, y)] ?? null);
+    const before = existing ? existing.before : getCell(this.base, layer, x, y);
     this.entries.set(key, { layer, x, y, before, after: normalizeCell(after) });
   }
 

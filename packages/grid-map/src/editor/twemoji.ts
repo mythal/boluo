@@ -1,17 +1,17 @@
-import { twemojiName } from '../text';
+const ZWJ = '\u{200D}';
+const VARIATION_SELECTOR_16 = /\u{FE0F}/gu;
 
-/** `baseUrl` is where Twemoji SVGs are served from, e.g. `/twemoji/svg/`. */
+/** Like Twemoji, FE0F is dropped unless the sequence contains a ZWJ. */
+export const twemojiName = (emoji: string): string => {
+  const source = emoji.includes(ZWJ) ? emoji : emoji.replace(VARIATION_SELECTOR_16, '');
+  return Array.from(source, (char) => char.codePointAt(0)!.toString(16)).join('-');
+};
+
 export const twemojiUrl = (baseUrl: string, emoji: string): string =>
   `${baseUrl}${twemojiName(emoji)}.svg`;
 
 type Entry = HTMLImageElement | 'loading' | 'missing';
 
-/**
- * Loads Twemoji images on demand for canvas drawing, as an external store: the version
- * changes whenever an image finishes loading, so that the canvas can redraw.
- * Without a base URL, and for emoji Twemoji does not have (yet), nothing is loaded and
- * the system font is used instead.
- */
 export class TwemojiCache {
   private readonly entries = new Map<string, Entry>();
   private readonly listeners = new Set<() => void>();
@@ -19,7 +19,6 @@ export class TwemojiCache {
 
   constructor(private readonly baseUrl: string | undefined) {}
 
-  /** The loaded image, or `null` while loading or when unavailable. */
   get(emoji: string): HTMLImageElement | null {
     if (this.baseUrl == null) return null;
     const entry = this.entries.get(emoji);

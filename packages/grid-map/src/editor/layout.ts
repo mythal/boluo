@@ -2,10 +2,15 @@ import { axialToCell, neighbors } from '../geometry';
 import { type GridMap, type Point } from '../model';
 import { type View } from './state';
 
-/** A position in the viewport, in CSS pixels. */
 export interface Pixel {
   readonly x: number;
   readonly y: number;
+}
+
+export interface CellBox {
+  readonly left: number;
+  readonly top: number;
+  readonly size: number;
 }
 
 export interface CellRange {
@@ -15,24 +20,21 @@ export interface CellRange {
   readonly y1: number;
 }
 
-/**
- * Where cells are on screen. `view.cellSize` is the distance between the centers of
- * horizontally adjacent cells, for both kinds of grid.
- */
+/** `view.cellSize` is the distance between the centers of horizontally adjacent cells. */
 export interface Layout {
-  /** The cell under a viewport position. May be outside the map. */
+  /** May be outside the map. */
   cellAt(view: View, px: number, py: number): Point;
   center(view: View, cell: Point): Pixel;
-  /** Outline corners in order. Edge `i` runs from corner `i` to corner `i + 1`. */
+  /** Edge `i` runs from corner `i` to corner `i + 1`. */
   corners(view: View, cell: Point): Pixel[];
-  /** The neighbor across each edge, in the same order as the edges. */
+  lineBox(view: View, cell: Point): CellBox | null;
+  /** In the same order as the edges. */
   edgeNeighbors(cell: Point): Point[];
-  /** Size of the whole map in pixels. */
   mapSize(map: GridMap, cellSize: number): { width: number; height: number };
-  /** Cells that may be visible in a viewport, clipped to the map. */
   visibleRange(map: GridMap, view: View, width: number, height: number): CellRange;
-  /** The side of the square that text and emoji are fitted into. */
   contentSize(cellSize: number): number;
+  badgeAnchor(view: View, cell: Point): Pixel;
+  maxBadgeWidth(cellSize: number): number;
 }
 
 const clipRange = (map: GridMap, range: CellRange): CellRange => ({
@@ -62,6 +64,11 @@ const squareLayout: Layout = {
       { x: left, y: top + size },
     ];
   },
+  lineBox: (view, { x, y }) => ({
+    left: view.x + x * view.cellSize,
+    top: view.y + y * view.cellSize,
+    size: view.cellSize,
+  }),
   edgeNeighbors: ({ x, y }) => [
     { x, y: y - 1 },
     { x: x + 1, y },
@@ -75,11 +82,16 @@ const squareLayout: Layout = {
     return clipRange(map, { x0: start.x, y0: start.y, x1: end.x, y1: end.y });
   },
   contentSize: (cellSize) => cellSize * 0.66,
+  badgeAnchor: (view, { x, y }) => {
+    const size = view.cellSize;
+    const inset = Math.max(1.5, size * 0.06);
+    return { x: view.x + (x + 1) * size - inset, y: view.y + (y + 1) * size - inset };
+  },
+  maxBadgeWidth: (cellSize) => cellSize * 0.72,
 };
 
 const SQRT3 = Math.sqrt(3);
 
-/** Pointy-top hexagons, odd rows shifted right by half a cell. */
 const hexLayout: Layout = {
   cellAt: (view, px, py) => {
     const radius = view.cellSize / SQRT3;
@@ -102,6 +114,7 @@ const hexLayout: Layout = {
       return { x: center.x + radius * Math.cos(angle), y: center.y + radius * Math.sin(angle) };
     });
   },
+  lineBox: () => null,
   edgeNeighbors: (cell) => neighbors('hex', cell),
   mapSize: (map, cellSize) => {
     const radius = cellSize / SQRT3;
@@ -120,6 +133,11 @@ const hexLayout: Layout = {
     });
   },
   contentSize: (cellSize) => cellSize * 0.6,
+  badgeAnchor: (view, cell) => {
+    const center = hexLayout.center(view, cell);
+    return { x: center.x + view.cellSize * 0.35, y: center.y + view.cellSize * 0.35 };
+  },
+  maxBadgeWidth: (cellSize) => cellSize * 0.56,
 };
 
 export const layoutFor = (map: GridMap): Layout => (map.grid === 'hex' ? hexLayout : squareLayout);

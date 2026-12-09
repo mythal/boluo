@@ -3,7 +3,14 @@ import test, { describe } from 'node:test';
 import { ChangeSet, applyCommand, invertCommand } from './command';
 import { distance, line, neighbors, translate } from './geometry';
 import { execute, redo, undo, emptyHistory } from './history';
-import { type Cell, LAYERS, createGridMap, getCell, getVisibleCell } from './model';
+import {
+  type Cell,
+  type GridMap,
+  createGridMap,
+  getCell,
+  getVisibleCell,
+  topmostLayerAt,
+} from './model';
 import {
   brushFootprint,
   clearSelection,
@@ -15,21 +22,24 @@ import {
 import {
   combineSelection,
   rectSelection,
+  selectAll,
   selectSimilar,
   selectionBounds,
   selectionModeFromModifiers,
 } from './selection';
-import { autoIncrement, graphemes, isSingleEmoji, normalizeCellText, twemojiName } from './text';
+import { graphemes, isSingleEmoji, nextBadge, normalizeBadge, normalizeText } from './text';
 
-const tree: Cell = { text: '🌲', fg: null, bg: null };
-const grass: Cell = { text: '', fg: null, bg: '#86efac' };
-const door: Cell = { text: '🚪', fg: null, bg: '#78350f' };
+const tree: Cell = { text: '🌲', badge: '', fg: null, bg: null };
+const grass: Cell = { text: '', badge: '', fg: null, bg: '#86efac' };
+const door: Cell = { text: '🚪', badge: '', fg: null, bg: '#78350f' };
 
 const mapWith = (cells: [number, number, Cell][]) => {
   const changes = new ChangeSet(createGridMap(5, 5));
   for (const [x, y, cell] of cells) changes.set('terrain', x, y, cell);
   return applyCommand(createGridMap(5, 5), changes.toCommand('paint')!);
 };
+
+const only = (map: GridMap, id: string) => map.layers.filter((layer) => layer.id === id);
 
 describe('model', () => {
   test('rejects invalid sizes', () => {
@@ -40,11 +50,77 @@ describe('model', () => {
 
   test('upper layers cover text and background independently', () => {
     const changes = new ChangeSet(createGridMap(3, 3));
-    changes.set('terrain', 1, 1, grass);
-    changes.set('creature', 1, 1, { text: '🧙', fg: null, bg: null });
+    changes.set('terrain', 1, 1, { text: '🌲', badge: '9', fg: null, bg: '#86efac' });
+    changes.set('creature', 1, 1, { text: '🧙', badge: '', fg: null, bg: null });
     const map = applyCommand(createGridMap(3, 3), changes.toCommand('paint')!);
-    assert.deepEqual(getVisibleCell(map, 1, 1), { text: '🧙', fg: null, bg: '#86efac' });
-    assert.equal(getVisibleCell(map, 0, 0), null);
+    assert.deepEqual(getVisibleCell(map.layers, 1, 1), {
+      text: '🧙',
+      badge: '',
+      fg: null,
+      bg: '#86efac',
+    });
+    assert.equal(getVisibleCell(map.layers, 0, 0), null);
+    assert.equal(topmostLayerAt(map.layers, 1, 1)?.id, 'creature');
+    assert.equal(topmostLayerAt(map.layers, 0, 0), null);
+    assert.deepEqual(getVisibleCell(only(map, 'terrain'), 1, 1), {
+      text: '🌲',
+      badge: '9',
+      fg: null,
+      bg: '#86efac',
+    });
+    assert.equal(topmostLayerAt(only(map, 'terrain'), 1, 1)?.id, 'terrain');
+    assert.equal(getVisibleCell(only(map, 'object'), 1, 1), null);
+    assert.equal(topmostLayerAt(only(map, 'object'), 1, 1), null);
+
+    const withOverlay = new ChangeSet(map);
+    withOverlay.set('overlay', 1, 1, { text: '', badge: '3', fg: null, bg: null });
+    const overlaid = applyCommand(map, withOverlay.toCommand('text')!);
+    assert.deepEqual(getVisibleCell(overlaid.layers, 1, 1), {
+      text: '🧙',
+      badge: '3',
+      fg: null,
+      bg: '#86efac',
+    });
+  });
+
+  test('a text color is kept only where there is text to color', () => {
+    const paintFg = (cell: Cell | null) => {
+      const changes = new ChangeSet(createGridMap(1, 1));
+      if (cell != null) changes.set('terrain', 0, 0, cell);
+      changes.set('terrain', 0, 0, patchCell(changes.get('terrain', 0, 0), { fg: '#ff0000' }));
+      return changes.get('terrain', 0, 0);
+    };
+    assert.equal(paintFg(null), null);
+    assert.deepEqual(paintFg({ text: '🚪', badge: '', fg: null, bg: '#ffffff' }), {
+      text: '🚪',
+      badge: '',
+      fg: null,
+      bg: '#ffffff',
+    });
+    assert.equal(paintFg({ text: '', badge: '1', fg: null, bg: null })?.fg, null);
+    assert.equal(paintFg({ text: 'G', badge: '', fg: null, bg: null })?.fg, '#ff0000');
+    assert.equal(paintFg({ text: '─', badge: '', fg: null, bg: null })?.fg, '#ff0000');
+  });
+
+  test('commands address layers by id, so they survive reordering and renaming', () => {
+    const map = createGridMap(3, 3);
+    const changes = new ChangeSet(map);
+    changes.set('terrain', 0, 0, { text: '', badge: '', fg: null, bg: '#86efac' });
+    const command = changes.toCommand('paint')!;
+    const [terrain, ...rest] = map.layers;
+    const reordered: GridMap = {
+      ...map,
+      layers: [...rest, { ...terrain!, name: { kind: 'custom', text: 'Ground' } }],
+    };
+    const painted = applyCommand(reordered, command);
+    assert.deepEqual(
+      painted.layers.map(({ id }) => id),
+      ['object', 'effect', 'creature', 'overlay', 'terrain'],
+    );
+    assert.equal(getCell(painted, 'terrain', 0, 0)?.bg, '#86efac');
+    assert.deepEqual(painted.layers.at(-1)!.name, { kind: 'custom', text: 'Ground' });
+    assert.deepEqual(applyCommand(painted, invertCommand(command)).layers, reordered.layers);
+    assert.throws(() => getCell(painted, 'missing', 0, 0));
   });
 });
 
@@ -74,7 +150,7 @@ describe('commands', () => {
 
   test('empty cells are stored as nothing', () => {
     const changes = new ChangeSet(createGridMap(2, 2));
-    changes.set('terrain', 0, 0, { text: '', fg: null, bg: null });
+    changes.set('terrain', 0, 0, { text: '', badge: '', fg: null, bg: null });
     assert.equal(changes.toCommand('paint'), null);
   });
 });
@@ -149,18 +225,47 @@ describe('operations', () => {
   });
 
   test('patch keeps unspecified fields', () => {
-    assert.deepEqual(patchCell(door, { bg: null }), { text: '🚪', fg: null, bg: null });
-    assert.deepEqual(patchCell(null, { text: 'A' }), { text: 'A', fg: null, bg: null });
+    assert.deepEqual(patchCell(door, { bg: null }), { text: '🚪', badge: '', fg: null, bg: null });
+    assert.deepEqual(patchCell(door, { badge: 'A' }), {
+      text: '🚪',
+      badge: 'A',
+      fg: null,
+      bg: '#78350f',
+    });
+    assert.deepEqual(patchCell(null, { text: 'A' }), { text: 'A', badge: '', fg: null, bg: null });
   });
 
   test('fill and clear selection', () => {
     const map = mapWith([[0, 0, tree]]);
     const selection = rectSelection(map, { x: 0, y: 0 }, { x: 1, y: 0 });
     const filled = applyCommand(map, fillSelection(map, 'terrain', selection, { bg: '#fff' })!);
-    assert.deepEqual(getCell(filled, 'terrain', 0, 0), { text: '🌲', fg: null, bg: '#fff' });
-    assert.deepEqual(getCell(filled, 'terrain', 1, 0), { text: '', fg: null, bg: '#fff' });
-    const cleared = applyCommand(filled, clearSelection(filled, LAYERS, selection)!);
-    assert.equal(getVisibleCell(cleared, 0, 0), null);
+    assert.deepEqual(getCell(filled, 'terrain', 0, 0), {
+      text: '🌲',
+      badge: '',
+      fg: null,
+      bg: '#fff',
+    });
+    assert.deepEqual(getCell(filled, 'terrain', 1, 0), {
+      text: '',
+      badge: '',
+      fg: null,
+      bg: '#fff',
+    });
+    const cleared = applyCommand(filled, clearSelection(filled, 'terrain', selection)!);
+    assert.equal(getVisibleCell(cleared.layers, 0, 0), null);
+  });
+
+  test('clearing the selected layer preserves overlapping cells on other layers', () => {
+    const changes = new ChangeSet(createGridMap(3, 3));
+    changes.set('terrain', 0, 0, door);
+    changes.set('creature', 0, 0, { text: '🧙', badge: '', fg: null, bg: null });
+    changes.set('terrain', 1, 0, door);
+    const map = applyCommand(createGridMap(3, 3), changes.toCommand('paint')!);
+    const selection = new Set(['0,0', '1,0']);
+    const cleared = applyCommand(map, clearSelection(map, 'terrain', selection)!);
+    assert.equal(getCell(cleared, 'terrain', 0, 0), null);
+    assert.deepEqual(getCell(cleared, 'creature', 0, 0), getCell(map, 'creature', 0, 0));
+    assert.equal(getVisibleCell(cleared.layers, 1, 0), null);
   });
 
   test('move records results and drops cells outside the map', () => {
@@ -215,12 +320,19 @@ describe('operations', () => {
     assert.deepEqual(getCell(result, 'terrain', 3, 0), door);
     assert.deepEqual(getCell(result, 'terrain', 0, 0), tree);
     assert.deepEqual([...right.selection].sort(), ['2,0', '3,0']);
-    // At the right edge, the copy goes below instead.
     const edge = rectSelection(map, { x: 3, y: 0 }, { x: 4, y: 0 });
     assert.deepEqual([...duplicateSelection(map, 'terrain', edge).selection].sort(), [
       '3,1',
       '4,1',
     ]);
+  });
+
+  test('duplicate keeps the selection when no complete copy fits', () => {
+    const map = mapWith([[0, 0, tree]]);
+    const selection = selectAll(map);
+    const result = duplicateSelection(map, 'terrain', selection);
+    assert.equal(result.command, null);
+    assert.deepEqual(result.selection, selection);
   });
 
   test('copy keeps the source', () => {
@@ -246,7 +358,6 @@ describe('hex grid', () => {
     points.map(({ x, y }) => `${x},${y}`).sort();
 
   test('neighbors depend on row parity', () => {
-    // Odd rows are shifted right by half a cell.
     assert.deepEqual(sorted(neighbors('hex', { x: 2, y: 2 })), [
       '1,1',
       '1,2',
@@ -282,14 +393,12 @@ describe('hex grid', () => {
   });
 
   test('translation keeps shapes across row parity', () => {
-    // A cell and its east neighbor stay neighbors after moving down by one row.
     const from = { x: 0, y: 0 };
     const to = { x: 0, y: 1 };
     const a = translate('hex', { x: 2, y: 2 }, from, to);
     const b = translate('hex', { x: 3, y: 2 }, from, to);
     assert.equal(distance('hex', a, b), 1);
     assert.equal(a.y, b.y);
-    // A vertical pair (two rows apart in the same column) keeps its column.
     const c = translate('hex', { x: 2, y: 4 }, from, to);
     assert.equal(c.x, a.x);
   });
@@ -303,7 +412,6 @@ describe('hex grid', () => {
 
   test('similar contiguous cells use six neighbors', () => {
     const changes = new ChangeSet(createGridMap(5, 5, 'hex'));
-    // (2,1) and (3,2) touch only on a hex grid (odd row 1 is shifted right).
     changes.set('terrain', 2, 1, tree);
     changes.set('terrain', 3, 2, tree);
     const map = applyCommand(createGridMap(5, 5, 'hex'), changes.toCommand('paint')!);
@@ -319,7 +427,7 @@ describe('hex grid', () => {
 describe('text', () => {
   test('graphemes keep emoji sequences together', () => {
     assert.deepEqual(graphemes('🧑‍🚒A🇯🇵'), ['🧑‍🚒', 'A', '🇯🇵']);
-    assert.equal(normalizeCellText('  abcdef '), 'abcd');
+    assert.equal(normalizeText('  abcdef '), 'abcd');
   });
 
   test('single emoji detection', () => {
@@ -333,17 +441,19 @@ describe('text', () => {
     assert.ok(!isSingleEmoji('🚪🚪'));
   });
 
-  test('twemoji names', () => {
-    assert.equal(twemojiName('🚪'), '1f6aa');
-    assert.equal(twemojiName('⛰️'), '26f0');
-    assert.equal(twemojiName('🧑‍🚒'), '1f9d1-200d-1f692');
-    assert.equal(twemojiName('🏳️‍🌈'), '1f3f3-fe0f-200d-1f308');
-  });
-
-  test('auto increment', () => {
-    assert.deepEqual(autoIncrement('Goblin++'), { text: 'Goblin1', next: 'Goblin2++' });
-    assert.deepEqual(autoIncrement('A9++'), { text: 'A9', next: 'A10++' });
-    assert.deepEqual(autoIncrement('07++'), { text: '07', next: '08++' });
-    assert.equal(autoIncrement('A+'), null);
+  test('badge normalization and the next badge', () => {
+    assert.equal(normalizeBadge('  12345 '), '1234');
+    assert.equal(nextBadge('1'), '2');
+    assert.equal(nextBadge('09'), '10');
+    assert.equal(nextBadge('  A08  '), 'A09');
+    assert.equal(nextBadge('A9'), 'A10');
+    assert.equal(nextBadge('Orc9'), 'Or10');
+    assert.equal(nextBadge('A'), 'B');
+    assert.equal(nextBadge('a'), 'b');
+    assert.equal(nextBadge(''), '1');
+    assert.equal(nextBadge(' '), '1');
+    assert.equal(nextBadge('Z'), null);
+    assert.equal(nextBadge('门'), null);
+    assert.equal(nextBadge('9'.repeat(40_000) + 'x'), null);
   });
 });

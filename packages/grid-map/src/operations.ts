@@ -4,7 +4,7 @@ import {
   type GridMap,
   type LayerId,
   type Point,
-  cellKey,
+  getCell,
   isInside,
   parseCellKey,
 } from './model';
@@ -14,12 +14,14 @@ import { type Selection, selectionBounds, translateSelection } from './selection
 /** Fields to overwrite on a cell. Missing fields keep their current value. */
 export interface CellPatch {
   readonly text?: string;
+  readonly badge?: string;
   readonly fg?: Cell['fg'];
   readonly bg?: Cell['bg'];
 }
 
 export const patchCell = (cell: Cell | null, patch: CellPatch): Cell => ({
   text: patch.text ?? cell?.text ?? '',
+  badge: patch.badge ?? cell?.badge ?? '',
   fg: patch.fg !== undefined ? patch.fg : (cell?.fg ?? null),
   bg: patch.bg !== undefined ? patch.bg : (cell?.bg ?? null),
 });
@@ -27,10 +29,6 @@ export const patchCell = (cell: Cell | null, patch: CellPatch): Cell => ({
 export const MIN_BRUSH_SIZE = 1;
 export const MAX_BRUSH_SIZE = 9;
 
-/**
- * The cells a brush of `size` covers around `center`, clipped to the map.
- * Square maps: a `size`×`size` square. Hex maps: every cell within `size - 1` steps.
- */
 export const brushFootprint = (map: GridMap, center: Point, size: number): Point[] => {
   const points: Point[] = [];
   if (map.grid === 'hex') {
@@ -58,7 +56,6 @@ export const brushFootprint = (map: GridMap, center: Point, size: number): Point
 
 const selectedPoints = (selection: Selection): Point[] => [...selection].map(parseCellKey);
 
-/** Apply a patch to every selected cell, e.g. fill the selection with a color. */
 export const fillSelection = (
   map: GridMap,
   layer: LayerId,
@@ -74,13 +71,11 @@ export const fillSelection = (
 
 export const clearSelection = (
   map: GridMap,
-  layers: readonly LayerId[],
+  layer: LayerId,
   selection: Selection,
 ): Command | null => {
   const changes = new ChangeSet(map);
-  for (const { x, y } of selectedPoints(selection)) {
-    for (const layer of layers) changes.set(layer, x, y, null);
-  }
+  for (const { x, y } of selectedPoints(selection)) changes.set(layer, x, y, null);
   return changes.toCommand('clear');
 };
 
@@ -89,13 +84,7 @@ export interface MoveResult {
   readonly selection: Selection;
 }
 
-/**
- * Move or copy the selected cells of one layer by the displacement from one cell to another.
- *
- * Recorded as plain cell changes: the sources are cleared (unless copying) and the
- * targets are set to the source content. Empty selected cells are transparent: they do not
- * overwrite what is under them. Cells moved outside the map are dropped.
- */
+/** Empty selected cells are transparent: they do not overwrite what is under them. */
 export const moveSelection = (
   map: GridMap,
   layer: LayerId,
@@ -107,7 +96,7 @@ export const moveSelection = (
   if (from.x === to.x && from.y === to.y) return { command: null, selection };
   const sources = selectedPoints(selection).map((point) => ({
     point,
-    cell: map.layers[layer][cellKey(point.x, point.y)] ?? null,
+    cell: getCell(map, layer, point.x, point.y),
   }));
   const changes = new ChangeSet(map);
   if (!copy) {
@@ -124,11 +113,6 @@ export const moveSelection = (
   };
 };
 
-/**
- * Copy the selected cells of one layer next to themselves, so that the copy can be dragged into
- * place. The copy goes to the right of the selection, or below, left, or above when it does not
- * fit. The selection follows the copy.
- */
 export const duplicateSelection = (
   map: GridMap,
   layer: LayerId,
@@ -147,6 +131,7 @@ export const duplicateSelection = (
   ];
   const fits = (offset: Point) =>
     translateSelection(map, selection, origin, offset).size === selection.size;
-  const offset = offsets.find(fits) ?? offsets[0]!;
+  const offset = offsets.find(fits);
+  if (offset == null) return { command: null, selection };
   return moveSelection(map, layer, selection, origin, offset, true);
 };

@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import {
   type FC,
   type KeyboardEvent as ReactKeyboardEvent,
+  useCallback,
   useEffect,
   useMemo,
   useReducer,
@@ -15,32 +16,38 @@ import { clearSelection, duplicateSelection, fillSelection, moveSelection } from
 import { PALETTE, PALETTE_DIGITS } from '../presets';
 import { emptySelection, selectAll } from '../selection';
 import { MapCanvas } from './MapCanvas';
-import { SelectionActions, SidePanel, StatusBar, ToolOptions, Toolbar } from './panels';
+import {
+  PropertiesPanel,
+  SelectionActions,
+  StatusHint,
+  ToolOptions,
+  Toolbar,
+  ZoomControls,
+} from './panels';
 import {
   type Modifiers,
-  type Tool,
+  TOOLS,
   TOOL_SHORTCUTS,
+  type Area,
   createEditorState,
   editorReducer,
-  erasedLayers,
   fitView,
   noModifiers,
   otherTarget,
+  visibleLayers,
   zoomView,
 } from './state';
 import { TwemojiCache } from './twemoji';
 
 export interface GridMapEditorProps {
-  /** The map to start with. Only read on mount. */
+  /** Only read on mount. */
   initialMap?: GridMap;
-  /** Where Twemoji SVGs are served from. Without it, the system emoji font is used. */
+  /** Ends with `/`. Without it, the system emoji font is used. */
   twemojiBaseUrl?: string;
   className?: string;
 }
 
-const TOOL_BY_KEY = new Map(
-  Object.entries(TOOL_SHORTCUTS).map(([tool, key]) => [key.toLowerCase(), tool as Tool]),
-);
+const TOOL_BY_KEY = new Map(TOOLS.map((tool) => [TOOL_SHORTCUTS[tool].toLowerCase(), tool]));
 
 export const GridMapEditor: FC<GridMapEditorProps> = ({
   initialMap,
@@ -55,12 +62,37 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   const [hover, setHover] = useState<Point | null>(null);
   const [modifiers, setModifiers] = useState<Modifiers>(noModifiers);
   const [spaceHeld, setSpaceHeld] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(!isTouch);
   const viewportRef = useRef<HTMLDivElement>(null);
-  const textInputRef = useRef<HTMLInputElement>(null);
+  const topBarRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const bottomBarRef = useRef<HTMLDivElement>(null);
+  const textInputRef = useRef<HTMLInputElement | null>(null);
+  const focusTextOnMountRef = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const { map, layer, selection } = state;
+  const { map, layer, selection, hiddenLayers } = state;
+  const layers = useMemo(() => visibleLayers(map, hiddenLayers), [map, hiddenLayers]);
 
-  // Modifier keys are tracked globally so that the status bar hint follows them while hovering.
+  const setTextInput = useCallback((input: HTMLInputElement | null) => {
+    textInputRef.current = input;
+    if (input != null && focusTextOnMountRef.current) {
+      focusTextOnMountRef.current = false;
+      input.focus();
+      input.select();
+    }
+  }, []);
+
+  const focusTextInput = () => {
+    const input = textInputRef.current;
+    if (input != null) {
+      input.focus();
+      input.select();
+    } else {
+      focusTextOnMountRef.current = true;
+      dispatch({ type: 'setTool', tool: 'text' });
+    }
+  };
+
   useEffect(() => {
     const update = (event: KeyboardEvent) =>
       setModifiers({ shift: event.shiftKey, ctrl: event.ctrlKey || event.metaKey });
@@ -78,48 +110,58 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     };
   }, []);
 
-  const viewportSize = () => {
-    const viewport = viewportRef.current;
-    return viewport == null ? null : { width: viewport.clientWidth, height: viewport.clientHeight };
+  const visibleArea = (): Area | null => {
+    const viewport = viewportRef.current?.getBoundingClientRect();
+    if (viewport == null) return null;
+    const top = (topBarRef.current?.getBoundingClientRect().bottom ?? viewport.top) - viewport.top;
+    const left = (panelRef.current?.getBoundingClientRect().right ?? viewport.left) - viewport.left;
+    const bottom =
+      viewport.bottom - (bottomBarRef.current?.getBoundingClientRect().top ?? viewport.bottom);
+    return {
+      x: left,
+      y: top,
+      width: viewport.width - left,
+      height: viewport.height - top - bottom,
+    };
   };
 
   const zoomAtCenter = (factor: number) => {
-    const size = viewportSize();
-    if (size == null) return;
-    dispatch({
-      type: 'setView',
-      view: zoomView(state.view, factor, size.width / 2, size.height / 2),
-    });
+    const area = visibleArea();
+    if (area == null) return;
+    const x = area.x + area.width / 2;
+    const y = area.y + area.height / 2;
+    dispatch({ type: 'setView', view: zoomView(state.view, factor, x, y) });
   };
 
   const fit = () => {
-    const size = viewportSize();
-    if (size == null) return;
-    dispatch({ type: 'setView', view: fitView(map, size.width, size.height) });
+    const area = visibleArea();
+    if (area == null) return;
+    dispatch({ type: 'setView', view: fitView(map, area) });
   };
 
-  /** Set the current paint target's color, or the other one. */
   const setColor = (color: Color, other: boolean) => {
     const target = other ? otherTarget(state.paintTarget) : state.paintTarget;
     dispatch({ type: 'setColor', target, color });
   };
+
+  const clearCurrentSelection = () =>
+    dispatch({ type: 'execute', base: map, command: clearSelection(map, layer, selection) });
 
   const fillColor = state.colors[state.paintTarget];
   const selectionActions = (
     <SelectionActions
       fillColor={fillColor}
       onDuplicate={() =>
-        dispatch({ type: 'execute', ...duplicateSelection(map, layer, selection) })
+        dispatch({ type: 'execute', base: map, ...duplicateSelection(map, layer, selection) })
       }
       onFill={() =>
         dispatch({
           type: 'execute',
+          base: map,
           command: fillSelection(map, layer, selection, { [state.paintTarget]: fillColor }),
         })
       }
-      onClear={() =>
-        dispatch({ type: 'execute', command: clearSelection(map, [layer], selection) })
-      }
+      onClear={clearCurrentSelection}
       onDeselect={() => dispatch({ type: 'setSelection', selection: emptySelection })}
     />
   );
@@ -127,9 +169,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   const focusEditor = () => rootRef.current?.focus({ preventScroll: true });
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
-      return;
-    }
+    if (event.target !== event.currentTarget || event.defaultPrevented) return;
     const ctrl = event.ctrlKey || event.metaKey;
     const key = event.key;
     const handled = (): void => event.preventDefault();
@@ -159,13 +199,11 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
       return handled();
     }
     if (key === 'Enter') {
-      textInputRef.current?.focus();
-      textInputRef.current?.select();
+      focusTextInput();
       return handled();
     }
     if (key === 'Delete' || key === 'Backspace') {
-      const layers = erasedLayers(event.shiftKey ? 'all' : 'layer', layer);
-      dispatch({ type: 'execute', command: clearSelection(map, layers, selection) });
+      clearCurrentSelection();
       return handled();
     }
     if (key.startsWith('Arrow')) {
@@ -173,7 +211,11 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
       const dy = key === 'ArrowUp' ? -1 : key === 'ArrowDown' ? 1 : 0;
       if (selection.size > 0) {
         const [from, to] = nudge(map.grid, dx, dy);
-        dispatch({ type: 'execute', ...moveSelection(map, layer, selection, from, to, ctrl) });
+        dispatch({
+          type: 'execute',
+          base: map,
+          ...moveSelection(map, layer, selection, from, to, ctrl),
+        });
       } else {
         const { view } = state;
         dispatch({
@@ -190,6 +232,12 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     }
     if (key === '-' || key === '_') {
       dispatch({ type: 'setBrushSize', size: state.brushSize - 1 });
+      return handled();
+    }
+    if (key === '[' || key === ']') {
+      const index = map.layers.findIndex(({ id }) => id === layer);
+      const next = map.layers[index + (key === ']' ? 1 : -1)];
+      if (next != null) dispatch({ type: 'setLayer', layer: next.id });
       return handled();
     }
     // Use the physical key, since Shift changes the character (Shift+1 is "!").
@@ -216,35 +264,69 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
       tabIndex={0}
       onKeyDown={handleKeyDown}
       onKeyUp={handleKeyUp}
+      onBlur={(event) => {
+        if (event.target === event.currentTarget) setSpaceHeld(false);
+      }}
       className={clsx(
-        'GridMapEditor bg-pane-bg text-text-primary flex h-full min-h-0 w-full flex-col outline-none',
+        'GridMapEditor bg-surface-canvas text-text-primary relative h-full min-h-0 w-full overflow-hidden outline-none',
         className,
       )}
     >
-      <Toolbar state={state} dispatch={dispatch} onZoom={zoomAtCenter} onFit={fit} />
-      <ToolOptions state={state} dispatch={dispatch} />
-      <div className="flex min-h-0 flex-1 flex-col-reverse md:flex-row">
-        <SidePanel
+      <div ref={viewportRef} className="absolute inset-0">
+        <MapCanvas
           state={state}
           dispatch={dispatch}
-          twemojiBaseUrl={twemojiBaseUrl}
-          textInputRef={textInputRef}
-          onColor={setColor}
-          onDone={focusEditor}
+          panning={spaceHeld}
+          layers={layers}
+          emoji={emoji}
+          hover={hover}
+          onHover={setHover}
+          onMeasured={fit}
+          onFocusEditor={focusEditor}
+          onFocusText={focusTextInput}
+          selectionActions={selectionActions}
         />
-        <div ref={viewportRef} className="bg-surface-canvas min-h-0 min-w-0 flex-1 basis-0">
-          <MapCanvas
+      </div>
+      <div className="pointer-events-none absolute inset-0 flex flex-col gap-2 p-2">
+        <div ref={topBarRef} className="flex flex-wrap items-stretch gap-2">
+          <Toolbar
             state={state}
             dispatch={dispatch}
-            panning={spaceHeld}
-            emoji={emoji}
-            hover={hover}
-            onHover={setHover}
-            selectionActions={selectionActions}
+            panelOpen={panelOpen}
+            onTogglePanel={() => setPanelOpen((open) => !open)}
+          />
+          <ToolOptions
+            state={state}
+            dispatch={dispatch}
+            panelOpen={panelOpen}
+            twemojiBaseUrl={twemojiBaseUrl}
+            textInputRef={setTextInput}
+            onDone={focusEditor}
           />
         </div>
+        <div className="flex min-h-0 flex-1 items-start">
+          {panelOpen && (
+            <div ref={panelRef} className="flex max-h-full min-h-0">
+              <PropertiesPanel
+                state={state}
+                dispatch={dispatch}
+                twemojiBaseUrl={twemojiBaseUrl}
+                textInputRef={setTextInput}
+                onColor={setColor}
+                onDone={focusEditor}
+              />
+            </div>
+          )}
+        </div>
+        <div ref={bottomBarRef} className="flex items-end justify-between gap-2">
+          {isTouch ? (
+            <span />
+          ) : (
+            <StatusHint state={state} layers={layers} hover={hover} modifiers={modifiers} />
+          )}
+          <ZoomControls cellSize={state.view.cellSize} onZoom={zoomAtCenter} onFit={fit} />
+        </div>
       </div>
-      <StatusBar state={state} hover={hover} modifiers={modifiers} />
     </div>
   );
 };

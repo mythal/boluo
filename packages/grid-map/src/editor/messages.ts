@@ -1,7 +1,7 @@
-import { defineMessages, type MessageDescriptor } from 'react-intl';
+import { type IntlShape, defineMessages, type MessageDescriptor } from 'react-intl';
 import { type CommandKind } from '../command';
-import { type LayerId } from '../model';
-import { type EmojiGroupId } from '../presets';
+import { type LayerName, type PresetLayer } from '../model';
+import { type SymbolGroupId } from '../presets';
 import { type Tool } from './state';
 
 export const toolMessages = defineMessages({
@@ -20,7 +20,10 @@ export const layerMessages = defineMessages({
   effect: { defaultMessage: 'Effects' },
   creature: { defaultMessage: 'Creatures' },
   overlay: { defaultMessage: 'Overlay' },
-}) satisfies Record<LayerId, MessageDescriptor>;
+}) satisfies Record<PresetLayer, MessageDescriptor>;
+
+export const formatLayerName = (intl: IntlShape, name: LayerName): string =>
+  name.kind === 'preset' ? intl.formatMessage(layerMessages[name.preset]) : name.text;
 
 export const commandMessages = defineMessages({
   paint: { defaultMessage: 'Paint' },
@@ -28,63 +31,58 @@ export const commandMessages = defineMessages({
   erase: { defaultMessage: 'Erase' },
   fill: { defaultMessage: 'Fill Selection' },
   clear: { defaultMessage: 'Clear Selection' },
-  move: { defaultMessage: 'Move Selection' },
-  copy: { defaultMessage: 'Copy Selection' },
+  move: { defaultMessage: 'Move', description: 'Map edit, as in "Undo Move"' },
+  copy: { defaultMessage: 'Copy', description: 'Map edit, as in "Undo Copy"' },
 }) satisfies Record<CommandKind, MessageDescriptor>;
 
-export const emojiGroupMessages = defineMessages({
+export const symbolGroupMessages = defineMessages({
+  line: { defaultMessage: 'Lines' },
   terrain: { defaultMessage: 'Terrain' },
   object: { defaultMessage: 'Objects' },
   effect: { defaultMessage: 'Effects' },
   creature: { defaultMessage: 'Creatures' },
   marker: { defaultMessage: 'Markers' },
-}) satisfies Record<EmojiGroupId, MessageDescriptor>;
+}) satisfies Record<SymbolGroupId, MessageDescriptor>;
 
-/** Status bar hints. They follow the tool, its options, and held modifier keys. */
 export const hintMessages = defineMessages({
-  brushBg: { defaultMessage: 'Drag to paint the background color.' },
+  brushBg: { defaultMessage: 'Drag to paint the background.' },
   brushFg: { defaultMessage: 'Drag to paint the text color.' },
-  brushTip: { defaultMessage: 'Hold Shift to paint the other color.' },
-  text: {
-    defaultMessage:
-      'Click to place the text. End it with ++ to number each placement, e.g. Goblin++.',
-  },
+  brushTip: { defaultMessage: 'Shift paints the other color.' },
+  text: { defaultMessage: 'Click to place. Without text, only the badge is placed.' },
   eraserLayer: { defaultMessage: 'Drag to erase the current layer.' },
-  eraserAll: { defaultMessage: 'Drag to erase all layers.' },
-  eraserTip: { defaultMessage: 'Hold Shift to switch between the current layer and all layers.' },
-  select: {
-    defaultMessage:
-      'Drag to select. Double-click selects similar connected cells, triple-click all similar cells. Drag inside the selection to move it.',
-  },
-  selectTip: {
-    defaultMessage: 'Ctrl adds, Shift subtracts, both toggle. Ctrl-drag inside copies.',
-  },
+  select: { defaultMessage: 'Drag to select. Double- or triple-click selects similar cells.' },
+  selectTip: { defaultMessage: 'Ctrl adds, Shift subtracts.' },
   selectAdd: { defaultMessage: 'Drag to add to the selection.' },
   selectSubtract: { defaultMessage: 'Drag to remove from the selection.' },
   selectXor: { defaultMessage: 'Drag to toggle cells in the selection.' },
-  move: { defaultMessage: 'Drag to move the selection on the current layer. Arrow keys nudge it.' },
-  moveTip: { defaultMessage: 'Hold Ctrl to copy.' },
-  moveCtrl: { defaultMessage: 'Drag to copy the selection.' },
-  moveEmpty: { defaultMessage: 'Select some cells first, then drag to move them.' },
+  move: { defaultMessage: 'Drag a cell, or the selection on this layer, to move it.' },
+  moveTip: { defaultMessage: 'Ctrl copies. Arrow keys nudge.' },
+  moveCtrl: { defaultMessage: 'Drag a cell, or the selection on this layer, to copy it.' },
   picker: { defaultMessage: 'Click a cell to pick its text and colors.' },
-  pan: {
-    defaultMessage:
-      'Drag to pan. Pinch or Ctrl + scroll to zoom. Hold Space with another tool to pan.',
-  },
+  pan: { defaultMessage: 'Drag to pan. Pinch or Ctrl + scroll to zoom.' },
 });
 
 export const optionMessages = defineMessages({
   paintTarget: { defaultMessage: 'Paint' },
   targetBg: { defaultMessage: 'Background' },
   targetFg: { defaultMessage: 'Text color' },
-  eraseScope: { defaultMessage: 'Erase' },
-  scopeLayer: { defaultMessage: 'Current layer' },
-  scopeAll: { defaultMessage: 'All layers' },
+  targetBgShort: {
+    defaultMessage: 'Back',
+    description: 'Short for the background color, on a button next to its swatch',
+  },
+  targetFgShort: {
+    defaultMessage: 'Text',
+    description: 'Short for the text color, on a button next to its swatch',
+  },
   selectionMode: { defaultMessage: 'Selection mode' },
   modeReplace: { defaultMessage: 'Replace' },
   modeAdd: { defaultMessage: 'Add' },
   modeSubtract: { defaultMessage: 'Subtract' },
   modeXor: { defaultMessage: 'Toggle' },
+  autoSelectLayer: { defaultMessage: 'Auto-select layer' },
+  autoSelectLayerTip: {
+    defaultMessage: 'Grab from the uppermost layer under the pointer and switch to it.',
+  },
 });
 
 export const selectionActionMessages = defineMessages({
@@ -102,9 +100,19 @@ export const uiMessages = defineMessages({
   zoomOut: { defaultMessage: 'Zoom Out' },
   fitView: { defaultMessage: 'Fit to View' },
   layer: { defaultMessage: 'Layer' },
+  showAllLayers: { defaultMessage: 'Show all' },
   palette: { defaultMessage: 'Colors' },
+  customColor: { defaultMessage: 'Custom color' },
   brushSize: { defaultMessage: 'Brush size' },
   smallerBrush: { defaultMessage: 'Smaller brush' },
   largerBrush: { defaultMessage: 'Larger brush' },
-  textInput: { defaultMessage: 'Text or emoji' },
+  textInput: { defaultMessage: 'Text or symbol' },
+  badge: { defaultMessage: 'Badge' },
+  incrementBadge: { defaultMessage: 'Next badge' },
+  incrementBadgeTip: { defaultMessage: 'Advance the badge by one (1 → 2, A → B).' },
+  chooseSymbol: { defaultMessage: 'Choose symbol' },
+  chooseBadgeSymbol: { defaultMessage: 'Choose symbol for the badge' },
+  recentSymbols: { defaultMessage: 'Recent' },
+  showPanel: { defaultMessage: 'Show panel' },
+  hidePanel: { defaultMessage: 'Hide panel' },
 });

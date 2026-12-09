@@ -9,9 +9,7 @@ describe('halo', () => {
   });
 
   test('low-contrast text gets the opposite outline', () => {
-    // Default dark text on a dark background.
     assert.equal(textHalo(null, '#1d4ed8'), '#ffffff');
-    // Light text on a light background.
     assert.equal(textHalo('#facc15', '#ffffff'), '#000000');
     assert.equal(textHalo('#ffffff', null), '#000000');
   });

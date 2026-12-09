@@ -77,9 +77,6 @@
   "0pHoT3": {
     "message": "Loading portrait"
   },
-  "0s0iCU": {
-    "message": "Drag to pan. Pinch or Ctrl + scroll to zoom. Hold Space with another tool to pan."
-  },
   "198Skw": {
     "message": "Customization"
   },
@@ -109,6 +106,10 @@
   },
   "2S+c8D": {
     "message": "The primary identifier used by commands."
+  },
+  "2esRTb": {
+    "description": "Map edit, as in \"Undo Copy\"",
+    "message": "Copy"
   },
   "2mSiu0": {
     "message": "Draft History ({count})"
@@ -140,9 +141,6 @@
   "3XyF4d": {
     "message": "Redo"
   },
-  "3a2LRr": {
-    "message": "Drag to copy the selection."
-  },
   "3c9Xiy": {
     "message": "An unknown error occurred."
   },
@@ -160,6 +158,10 @@
   },
   "3py9Sd": {
     "message": "Mini Member List"
+  },
+  "43MoVI": {
+    "description": "Short for the background color, on a button next to its swatch",
+    "message": "Back"
   },
   "47FYwb": {
     "message": "Cancel"
@@ -235,6 +237,9 @@
   },
   "6QtXvB": {
     "message": "Verification email sent! Please check your inbox."
+  },
+  "6ROm6x": {
+    "message": "Choose symbol for the badge"
   },
   "6SKklv": {
     "message": "Remove attachment"
@@ -335,6 +340,9 @@
   "9to/Le": {
     "message": "Change Avatar"
   },
+  "9vmDGX": {
+    "message": "Show all {group}"
+  },
   "A3J8Sf": {
     "message": "Waiting {countdown}s"
   },
@@ -358,9 +366,6 @@
   },
   "AcAA5x": {
     "message": "Components"
-  },
-  "AeKUa2": {
-    "message": "Drag to select. Double-click selects similar connected cells, triple-click all similar cells. Drag inside the selection to move it."
   },
   "AtML1q": {
     "message": "Master"
@@ -389,11 +394,21 @@
   "BTp/5U": {
     "message": "No characters yet."
   },
+  "BYrcCw": {
+    "message": "Shift paints the other color."
+  },
   "BfE7dl": {
     "message": "Character name"
   },
+  "BicOli": {
+    "description": "Map edit, as in \"Undo Move\"",
+    "message": "Move"
+  },
   "Bm9rWe": {
     "message": "Failed to delete the message"
+  },
+  "BmtPjA": {
+    "message": "Drag to paint the background."
   },
   "Bp3LVS": {
     "message": "Space not found"
@@ -455,9 +470,6 @@
   "EcW+hX": {
     "message": "Only visible to selected people."
   },
-  "EkmKOe": {
-    "message": "Ctrl adds, Shift subtracts, both toggle. Ctrl-drag inside copies."
-  },
   "EtKLpO": {
     "message": "Could not load counters. Please try again."
   },
@@ -467,8 +479,8 @@
   "FGo9HD": {
     "message": "My Spaces"
   },
-  "FKll5S": {
-    "message": "Hold Shift to paint the other color."
+  "FKfpS+": {
+    "message": "Drag a cell, or the selection on this layer, to copy it."
   },
   "FN6jdd": {
     "message": "Hi, {username}!"
@@ -506,8 +518,14 @@
   "GbWVAh": {
     "message": "Yes, Kick"
   },
+  "GyGMin": {
+    "message": "Hide {layer}"
+  },
   "GzZ3jc": {
     "message": "Only game masters can view, edit, and portray it."
+  },
+  "H1pTIh": {
+    "message": "Custom color"
   },
   "H2WXs6": {
     "message": "Destroy Space"
@@ -521,17 +539,11 @@
   "HAlOn1": {
     "message": "Name"
   },
-  "HF7gB3": {
-    "message": "Drag to erase all layers."
-  },
   "HH8O0c": {
     "message": "Request failed, possible network anomaly."
   },
   "HNzJ19": {
     "message": "Drag to add to the selection."
-  },
-  "HOZkYo": {
-    "message": "Text or emoji"
   },
   "HOuWsl": {
     "message": "Developer Options"
@@ -544,9 +556,6 @@
   },
   "HpyhN3": {
     "message": "Boluo"
-  },
-  "HuVgFK": {
-    "message": "Current layer"
   },
   "Hvp+/6": {
     "message": "Replace"
@@ -608,6 +617,9 @@
   "JFOsky": {
     "message": "Undo {command}"
   },
+  "JMac37": {
+    "message": "Show all"
+  },
   "JQt0RP": {
     "message": "Pull to Load"
   },
@@ -647,6 +659,9 @@
   "K8uxGU": {
     "message": "The password reset email has been sent."
   },
+  "KEtgqm": {
+    "message": "Choose symbol"
+  },
   "KFfRH2": {
     "message": "Entire space"
   },
@@ -682,9 +697,6 @@
   },
   "KzpV1w": {
     "message": "Your email is not verified, please {verifyEmail}."
-  },
-  "L+Ps9j": {
-    "message": "Hold Shift to switch between the current layer and all layers."
   },
   "L/Ows0": {
     "message": "Scanned {scanned}, matched {matched}"
@@ -724,6 +736,9 @@
   },
   "M8AFCu": {
     "message": "Long press to vertical split"
+  },
+  "MWy8Xr": {
+    "message": "Drag to pan. Pinch or Ctrl + scroll to zoom."
   },
   "MgRaWS": {
     "message": "Channel name cannot be empty."
@@ -773,6 +788,9 @@
   "Nk36gs": {
     "message": "Select and reorder portrait {number}"
   },
+  "Nnf7Nd": {
+    "message": "Show {layer}"
+  },
   "No0obH": {
     "message": "Switch to serif font for In-Game messages."
   },
@@ -793,6 +811,12 @@
   },
   "OZEgJY": {
     "message": "Copy entry key {key}"
+  },
+  "OafHLx": {
+    "message": "Show fewer {group}"
+  },
+  "OtPaxQ": {
+    "message": "Ctrl adds, Shift subtracts."
   },
   "OtUXSR": {
     "message": "Type a message"
@@ -899,6 +923,9 @@
   "Ryulue": {
     "message": "Failed to query the space"
   },
+  "S2tt3L": {
+    "message": "Drag to select. Double- or triple-click selects similar cells."
+  },
   "SBkvpf": {
     "message": "Nickname"
   },
@@ -944,6 +971,9 @@
   "Swo2Kd": {
     "message": "No portrait"
   },
+  "T2ZVQY": {
+    "message": "Lines"
+  },
   "TAyWna": {
     "message": "You have been invited to the space"
   },
@@ -961,6 +991,9 @@
   },
   "TZbufw": {
     "message": "Portrait gallery"
+  },
+  "TasUSU": {
+    "message": "Auto-select layer"
   },
   "TdbPNK": {
     "message": "Me"
@@ -1118,6 +1151,9 @@
   "Yh4Uqn": {
     "message": "Your email has been verified. You will be redirected shortly."
   },
+  "Yj6tjx": {
+    "message": "Next badge"
+  },
   "YjO/0+": {
     "message": "Myself"
   },
@@ -1199,11 +1235,18 @@
   "bcYdbQ": {
     "message": "View archived ({count})…"
   },
+  "bicImP": {
+    "description": "Short for the text color, on a button next to its swatch",
+    "message": "Text"
+  },
   "bqv1I1": {
     "message": "In Character"
   },
   "bqyi2y": {
     "message": "Please {login} to verify your email."
+  },
+  "c2t8lg": {
+    "message": "Ctrl copies. Arrow keys nudge."
   },
   "c65UQI": {
     "message": "Channel name must be at least 2 characters."
@@ -1213,9 +1256,6 @@
   },
   "cLIHUg": {
     "message": "Hard Success"
-  },
-  "cMdhF3": {
-    "message": "Click to place the text. End it with ++ to number each placement, e.g. Goblin++."
   },
   "cXUE4o": {
     "message": "Basic information"
@@ -1312,6 +1352,9 @@
   },
   "f2CunY": {
     "message": "Custom theme overrides"
+  },
+  "f2bOx2": {
+    "message": "Drag a cell, or the selection on this layer, to move it."
   },
   "f81+gv": {
     "message": "Try refreshing the page. If the problem persists, clear your browser cache or try another browser."
@@ -1433,8 +1476,8 @@
   "iU6/rV": {
     "message": "Move Pane"
   },
-  "iUF7FD": {
-    "message": "Move Selection"
+  "iXpep1": {
+    "message": "Recent"
   },
   "ihr8Vi": {
     "message": "Select and reorder main portrait"
@@ -1471,6 +1514,9 @@
   },
   "jsy7pk": {
     "message": "Try Again"
+  },
+  "k08kxg": {
+    "message": "Click to place. Without text, only the badge is placed."
   },
   "k1s9UW": {
     "message": "Not Found"
@@ -1517,6 +1563,9 @@
   "kh4wt0": {
     "message": "Toggle Sidebar"
   },
+  "kjyNEd": {
+    "message": "Grab from the uppermost layer under the pointer and switch to it."
+  },
   "knwSYE": {
     "message": "Use 1–64 letters, numbers, emoji, or supported punctuation, without spaces."
   },
@@ -1547,8 +1596,14 @@
   "lo1ANX": {
     "message": "Failed to query character states"
   },
+  "lpkCog": {
+    "message": "Text or symbol"
+  },
   "lx+ssX": {
     "message": "Leave Space"
+  },
+  "lymGEA": {
+    "message": "Hide panel"
   },
   "mKBUXD": {
     "message": "Choose Character"
@@ -1561,6 +1616,9 @@
   },
   "mYgmal": {
     "message": "Out of Character"
+  },
+  "maXODv": {
+    "message": "Advance the badge by one (1 → 2, A → B)."
   },
   "muMPUp": {
     "message": "Fumble"
@@ -1604,9 +1662,6 @@
   "oeO284": {
     "message": "{name} and {count} others are composing…"
   },
-  "oiypvX": {
-    "message": "Copy Selection"
-  },
   "onmBf2": {
     "message": "Shuffle Random Color"
   },
@@ -1630,9 +1685,6 @@
   },
   "po7PV2": {
     "message": "Can not send message, please check if you are in the channel."
-  },
-  "q1lefY": {
-    "message": "Drag to move the selection on the current layer. Arrow keys nudge it."
   },
   "q7JBy1": {
     "message": "Change Settings"
@@ -1784,9 +1836,6 @@
   "ts5w+M": {
     "message": "Unconfirmed"
   },
-  "txtRHl": {
-    "message": "Drag to paint the background color."
-  },
   "u0Jaxy": {
     "message": "Only the owner and game masters can view, edit, and portray it."
   },
@@ -1819,9 +1868,6 @@
   },
   "ulwJ59": {
     "message": "Absent"
-  },
-  "uq8pwt": {
-    "message": "All layers"
   },
   "v3aFf1": {
     "message": "Create Space"
@@ -1856,9 +1902,6 @@
   "wLHlL9": {
     "message": "Alias {number}"
   },
-  "wPajq1": {
-    "message": "Hold Ctrl to copy."
-  },
   "wSL4YI": {
     "message": "Will not broadcast when whispering."
   },
@@ -1892,9 +1935,6 @@
   "xil+Fb": {
     "message": "This channel name is already taken."
   },
-  "xkr2g8": {
-    "message": "Select some cells first, then drag to move them."
-  },
   "xl27nc": {
     "message": "Reset Password"
   },
@@ -1912,6 +1952,12 @@
   },
   "y63e7m": {
     "message": "EMail"
+  },
+  "y6m2Mg": {
+    "message": "Show panel"
+  },
+  "yG6fKd": {
+    "message": "Badge"
   },
   "yRiTuw": {
     "message": "“{name}” is not a valid counter name."

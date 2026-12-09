@@ -8,20 +8,22 @@ import {
   line,
 } from '@boluo/grid-map';
 import { GridMapEditor } from '@boluo/grid-map/editor';
+import { IsTouchContext } from '@boluo/ui/hooks/useIsTouch';
 
-/**
- * Twemoji from the jdecked fork. Production will self-host these files;
- * the prototype loads them from a CDN to avoid vendoring thousands of SVGs.
- */
 const TWEMOJI_BASE_URL = 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@v17.0.2/assets/svg/';
 
 const sampleDungeon = (): GridMap => {
   const map = createGridMap(24, 16);
   const changes = new ChangeSet(map);
-  const put = (layer: LayerId, x: number, y: number, text: string, bg: string | null = null) =>
-    changes.set(layer, x, y, { text, fg: null, bg });
+  const put = (
+    layer: LayerId,
+    x: number,
+    y: number,
+    text: string,
+    bg: string | null = null,
+    badge = '',
+  ) => changes.set(layer, x, y, { text, badge, fg: null, bg });
 
-  // A room with stone walls and a wooden door.
   for (let x = 2; x <= 13; x++) {
     for (let y = 2; y <= 10; y++) {
       const wall = x === 2 || x === 13 || y === 2 || y === 10;
@@ -29,8 +31,7 @@ const sampleDungeon = (): GridMap => {
     }
   }
   put('terrain', 13, 6, '', '#e5e7eb');
-  put('object', 13, 6, '🚪', '#78350f');
-  // A corridor and a forest outside.
+  put('object', 13, 6, '🚪', '#78350f', 'A');
   for (let x = 14; x <= 18; x++) put('terrain', x, 6, '', '#d6b98c');
   for (const [x, y] of [
     [19, 3],
@@ -41,14 +42,13 @@ const sampleDungeon = (): GridMap => {
   ] as const) {
     put('terrain', x, y, '🌲', '#86efac');
   }
-  // Furniture, hazards, and creatures.
   put('object', 4, 4, '📦');
   put('object', 11, 9, '💰');
-  put('effect', 7, 3, '🔥');
+  put('effect', 7, 3, '🔥', null, '2');
   put('effect', 9, 8, '🪤');
   put('creature', 5, 7, '🧙');
-  put('creature', 10, 5, 'G1', null);
-  put('creature', 11, 5, 'G2', null);
+  put('creature', 10, 5, '👹', null, '1');
+  put('creature', 11, 5, '👹', null, '2');
   put('overlay', 16, 6, '❗');
 
   return applyCommand(map, changes.toCommand('paint')!);
@@ -57,10 +57,15 @@ const sampleDungeon = (): GridMap => {
 const sampleWilderness = (): GridMap => {
   const map = createGridMap(20, 14, 'hex');
   const changes = new ChangeSet(map);
-  const put = (layer: LayerId, x: number, y: number, text: string, bg: string | null = null) =>
-    changes.set(layer, x, y, { text, fg: null, bg });
+  const put = (
+    layer: LayerId,
+    x: number,
+    y: number,
+    text: string,
+    bg: string | null = null,
+    badge = '',
+  ) => changes.set(layer, x, y, { text, badge, fg: null, bg });
 
-  // A river running down the map, with a forest on one side and mountains on the other.
   for (const { x, y } of line('hex', { x: 7, y: 0 }, { x: 13, y: 13 })) {
     put('terrain', x, y, '', '#93c5fd');
   }
@@ -88,7 +93,7 @@ const sampleWilderness = (): GridMap => {
   put('object', 5, 9, '🛖');
   put('object', 13, 11, '🏰');
   put('creature', 6, 8, '🧙');
-  put('creature', 16, 6, '🐉');
+  put('creature', 16, 6, '🐉', null, '1');
   put('overlay', 12, 11, '🚩');
 
   return applyCommand(map, changes.toCommand('paint')!);
@@ -123,4 +128,15 @@ export const HexWilderness: Story = {
 
 export const SystemEmoji: Story = {
   args: { initialMap: sampleDungeon(), twemojiBaseUrl: undefined },
+};
+
+export const TouchScreen: Story = {
+  args: { initialMap: sampleWilderness() },
+  decorators: [
+    (Story) => (
+      <IsTouchContext.Provider value={true}>
+        <Story />
+      </IsTouchContext.Provider>
+    ),
+  ],
 };

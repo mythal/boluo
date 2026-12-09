@@ -1,3 +1,4 @@
+export * from './boxDrawing';
 export * from './command';
 export * from './geometry';
 export * from './history';

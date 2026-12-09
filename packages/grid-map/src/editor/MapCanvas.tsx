@@ -15,18 +15,28 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { ChangeSet, type CommandKind, applyChanges, applyCommand } from '../command';
+import { ChangeSet, type Command, type CommandKind, applyCommand } from '../command';
 import { line } from '../geometry';
 import {
+  type Color,
   type GridMap,
+  type Layer,
   type LayerId,
   type Point,
   cellKey,
+  getCell,
   getVisibleCell,
   isInside,
   parseCellKey,
+  topmostLayerAt,
 } from '../model';
-import { type CellPatch, brushFootprint, moveSelection, patchCell } from '../operations';
+import {
+  type CellPatch,
+  type MoveResult,
+  brushFootprint,
+  moveSelection,
+  patchCell,
+} from '../operations';
 import {
   type Selection,
   type SelectionMode,
@@ -34,7 +44,8 @@ import {
   rectSelection,
   selectSimilar,
 } from '../selection';
-import { autoIncrement, normalizeCellText } from '../text';
+import { isSymbol } from '../presets';
+import { isSingleEmoji, normalizeBadge, normalizeText } from '../text';
 import { type Layout, layoutFor } from './layout';
 import { drawContent, drawOverlay } from './render';
 import {
@@ -42,21 +53,29 @@ import {
   type EditorState,
   type Modifiers,
   type View,
-  effectiveEraseScope,
   effectivePaintTarget,
   effectiveSelectionMode,
-  erasedLayers,
-  fitView,
+  visibleLayers,
   zoomView,
 } from './state';
 import { type TwemojiCache } from './twemoji';
 
-/** What a stroke writes into each cell it passes. */
 type Stroke =
-  | { readonly tool: 'brush'; readonly patch: CellPatch }
-  | { readonly tool: 'eraser'; readonly layers: readonly LayerId[] }
-  /** `text` advances with `++` auto-increment as cells are placed. */
-  | { readonly tool: 'text'; text: string };
+  | {
+      readonly tool: 'brush';
+      readonly patch: CellPatch;
+      readonly brushSize: number;
+    }
+  | {
+      readonly tool: 'eraser';
+      readonly brushSize: number;
+    }
+  | {
+      readonly tool: 'text';
+      readonly text: string;
+      readonly fg: Color;
+      readonly badge: string;
+    };
 
 const STROKE_COMMANDS: Record<Stroke['tool'], CommandKind> = {
   brush: 'paint',
@@ -64,23 +83,51 @@ const STROKE_COMMANDS: Record<Stroke['tool'], CommandKind> = {
   text: 'text',
 };
 
-/** The pointer interaction in progress. Mutable, so it lives in a ref. */
+interface StrokeGesture {
+  readonly kind: 'stroke';
+  readonly stroke: Stroke;
+  readonly base: GridMap;
+  readonly layer: LayerId;
+  readonly selection: Selection;
+  readonly changes: ChangeSet;
+  readonly last: Point;
+  readonly command: Command | null;
+}
+
+interface MoveGesture extends Grab {
+  readonly kind: 'move';
+  readonly base: GridMap;
+  readonly from: Point;
+  readonly to: Point;
+  readonly copy: boolean;
+  readonly result: MoveResult;
+}
+
 type Gesture =
-  | { readonly kind: 'stroke'; readonly stroke: Stroke; readonly changes: ChangeSet; last: Point }
-  | { readonly kind: 'rect'; readonly from: Point; readonly mode: SelectionMode }
-  | { readonly kind: 'move'; readonly from: Point; readonly copy: boolean }
+  | StrokeGesture
+  | MoveGesture
+  | {
+      readonly kind: 'rect';
+      readonly from: Point;
+      readonly mode: SelectionMode;
+      readonly rect: Selection;
+    }
   | { readonly kind: 'pan'; readonly start: Point; readonly view: View }
   | { readonly kind: 'pinch'; readonly distance: number; readonly mid: Point; readonly view: View };
 
-/** What the gesture in progress shows, before it is committed. */
-type GestureView =
-  | { readonly kind: 'idle' }
-  | { readonly kind: 'pan' }
-  | { readonly kind: 'stroke'; readonly preview: GridMap }
-  | { readonly kind: 'rect'; readonly rect: Selection }
-  | { readonly kind: 'move'; readonly preview: GridMap; readonly selection: Selection };
+interface Grab {
+  readonly source: 'selection' | 'cell';
+  readonly layer: LayerId;
+  readonly selection: Selection;
+}
 
-const IDLE: GestureView = { kind: 'idle' };
+const sameCell = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y;
+
+const moveTo = (gesture: MoveGesture, to: Point): MoveGesture => {
+  if (sameCell(gesture.to, to)) return gesture;
+  const { base, layer, selection, from, copy } = gesture;
+  return { ...gesture, to, result: moveSelection(base, layer, selection, from, to, copy) };
+};
 
 interface Size {
   readonly width: number;
@@ -90,13 +137,14 @@ interface Size {
 interface Props {
   state: EditorState;
   dispatch: Dispatch<EditorAction>;
-  /** Space is held: any tool pans. */
   panning: boolean;
+  layers: readonly Layer[];
   emoji: TwemojiCache;
-  /** The map cell under the pointer. */
   hover: Point | null;
   onHover: (cell: Point | null) => void;
-  /** Shown next to the selection while the select or move tool is active. */
+  onMeasured: () => void;
+  onFocusEditor: () => void;
+  onFocusText: () => void;
   selectionActions: ReactNode;
 }
 
@@ -104,12 +152,17 @@ export const MapCanvas: FC<Props> = ({
   state,
   dispatch,
   panning,
+  layers,
   emoji,
   hover,
   onHover,
+  onMeasured,
+  onFocusEditor,
+  onFocusText,
   selectionActions,
 }) => {
   const { map, view, tool, selection } = state;
+  const { hiddenLayers } = state;
   const layout = layoutFor(map);
   const containerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLCanvasElement>(null);
@@ -117,16 +170,24 @@ export const MapCanvas: FC<Props> = ({
   const gestureRef = useRef<Gesture | null>(null);
   const pointersRef = useRef(new Map<number, Point>());
   const [size, setSize] = useState<Size | null>(null);
-  const [gestureView, setGestureView] = useState<GestureView>(IDLE);
+  const [gestureSnapshot, setGestureSnapshot] = useState<Gesture | null>(null);
+  const gesture =
+    gestureSnapshot != null && 'base' in gestureSnapshot && gestureSnapshot.base !== map
+      ? null
+      : gestureSnapshot;
   const emojiVersion = useSyncExternalStore(emoji.subscribe, emoji.getVersion);
 
-  const fitInitially = useEffectEvent((size: Size) => {
-    dispatch({ type: 'setView', view: fitView(map, size.width, size.height) });
-  });
+  const updateGesture = (next: Gesture | null) => {
+    // A pointer event can arrive before React renders the preceding update.
+    gestureRef.current = next;
+    setGestureSnapshot(next);
+  };
+
+  const notifyMeasured = useEffectEvent(() => onMeasured());
   useEffect(() => {
     const container = containerRef.current;
     if (container == null) return;
-    let fitted = false;
+    let measuredOnce = false;
     const observer = new ResizeObserver(([entry]) => {
       if (entry == null) return;
       const measured = {
@@ -134,54 +195,84 @@ export const MapCanvas: FC<Props> = ({
         height: Math.floor(entry.contentRect.height),
       };
       setSize(measured);
-      if (!fitted) {
-        fitted = true;
-        fitInitially(measured);
+      if (!measuredOnce) {
+        measuredOnce = true;
+        notifyMeasured();
       }
     });
     observer.observe(container);
     return () => observer.disconnect();
   }, []);
 
-  const displayMap = 'preview' in gestureView ? gestureView.preview : map;
+  const preview =
+    gesture?.kind === 'stroke'
+      ? gesture.command
+      : gesture?.kind === 'move'
+        ? gesture.result.command
+        : null;
+  const displayMap = useMemo(
+    () => (preview == null ? map : applyCommand(map, preview)),
+    [map, preview],
+  );
+  const displayLayers = useMemo(
+    () => (displayMap === map ? layers : visibleLayers(displayMap, hiddenLayers)),
+    [displayMap, map, hiddenLayers, layers],
+  );
 
-  // Canvas drawing is imperative, so it is synchronized with state in effects.
   useEffect(() => {
     const ctx = prepareCanvas(contentRef.current, size);
     if (ctx == null || size == null) return;
-    drawContent(ctx, layout, displayMap, view, size.width, size.height, emoji);
-  }, [layout, displayMap, view, size, emoji, emojiVersion]);
+    drawContent(ctx, layout, displayMap, view, size.width, size.height, emoji, displayLayers);
+  }, [layout, displayMap, view, size, emoji, emojiVersion, displayLayers]);
+
+  const grabAt = (point: Point): Grab | null => {
+    const key = cellKey(point.x, point.y);
+    if (selection.has(key)) return { source: 'selection', layer: state.layer, selection };
+    if (!isInside(map, point.x, point.y)) return null;
+    const layer = state.autoSelectLayer
+      ? topmostLayerAt(layers, point.x, point.y)?.id
+      : state.hiddenLayers.has(state.layer) || getCell(map, state.layer, point.x, point.y) == null
+        ? null
+        : state.layer;
+    return layer == null ? null : { source: 'cell', layer, selection: new Set([key]) };
+  };
+  const hoverGrabbable = tool === 'move' && hover != null && !panning && grabAt(hover) != null;
+  const hoverInSelection = hover != null && selection.has(cellKey(hover.x, hover.y));
+  const gestureActive = gesture != null;
 
   const hoverCells = useMemo((): Point[] => {
-    if (hover == null || panning || gestureView.kind === 'rect') return [];
+    if (hover == null || panning || gestureActive) return [];
     switch (tool) {
       case 'brush':
       case 'eraser':
         return brushFootprint(map, hover, state.brushSize);
       case 'pan':
-      case 'move':
         return [];
+      case 'move':
+        return hoverGrabbable && !hoverInSelection ? [hover] : [];
       default:
         return [hover];
     }
-  }, [hover, panning, gestureView.kind, map, tool, state.brushSize]);
+  }, [hover, panning, gestureActive, map, tool, state.brushSize, hoverGrabbable, hoverInSelection]);
 
+  const displayedSelection = gesture?.kind === 'move' ? gesture.result.selection : selection;
+  const selectionOutline = gesture?.kind === 'rect' ? gesture.rect : null;
   useEffect(() => {
     const ctx = prepareCanvas(overlayRef.current, size);
     if (ctx == null || size == null) return;
     drawOverlay(ctx, layout, view, size.width, size.height, {
-      selection: gestureView.kind === 'move' ? gestureView.selection : selection,
+      selection: displayedSelection,
       hover: hoverCells,
-      rect: gestureView.kind === 'rect' ? gestureView.rect : null,
+      rect: selectionOutline,
     });
-  }, [layout, view, size, selection, hoverCells, gestureView]);
+  }, [layout, view, size, displayedSelection, hoverCells, selectionOutline]);
 
   const actionsAnchor = useMemo(
     () =>
-      gestureView.kind === 'idle' && (tool === 'select' || tool === 'move')
+      !gestureActive && (tool === 'select' || tool === 'move')
         ? selectionRect(layout, view, selection)
         : null,
-    [gestureView.kind, tool, layout, view, selection],
+    [gestureActive, tool, layout, view, selection],
   );
   const { refs, floatingStyles } = useFloating({
     placement: 'top',
@@ -229,77 +320,91 @@ export const MapCanvas: FC<Props> = ({
     if (hover?.x !== cell?.x || hover?.y !== cell?.y) onHover(cell);
   };
 
-  const paint = (gesture: Extract<Gesture, { kind: 'stroke' }>, points: readonly Point[]) => {
-    const { stroke, changes } = gesture;
+  const extendStroke = (gesture: StrokeGesture, points: readonly Point[], last: Point) => {
+    const { stroke, base, layer, selection, changes } = gesture;
     const allowed = (point: Point) =>
-      isInside(map, point.x, point.y) &&
+      isInside(base, point.x, point.y) &&
       (selection.size === 0 || selection.has(cellKey(point.x, point.y)));
     const cells =
       stroke.tool === 'text'
         ? points
-        : points.flatMap((center) => brushFootprint(map, center, state.brushSize));
+        : points.flatMap((center) => brushFootprint(base, center, stroke.brushSize));
     for (const { x, y } of cells.filter(allowed)) {
       switch (stroke.tool) {
         case 'brush':
-          changes.set(state.layer, x, y, patchCell(changes.get(state.layer, x, y), stroke.patch));
+          changes.set(layer, x, y, patchCell(changes.get(layer, x, y), stroke.patch));
           break;
         case 'eraser':
-          for (const layer of stroke.layers) changes.set(layer, x, y, null);
+          changes.set(layer, x, y, null);
           break;
         case 'text': {
-          if (stroke.text === '') break;
-          const increment = autoIncrement(stroke.text);
-          const text = normalizeCellText(increment?.text ?? stroke.text);
-          if (increment != null) stroke.text = increment.next;
-          changes.set(state.layer, x, y, patchCell(changes.get(state.layer, x, y), { text }));
+          const { text, badge, fg } = stroke;
+          const patch: CellPatch = text === '' ? { badge } : { text, badge, fg };
+          changes.set(layer, x, y, patchCell(changes.get(layer, x, y), patch));
           break;
         }
       }
     }
-    setGestureView({ kind: 'stroke', preview: applyChanges(map, changes.changes()) });
+    updateGesture({ ...gesture, last, command: changes.toCommand(STROKE_COMMANDS[stroke.tool]) });
   };
 
   const startStroke = (mods: Modifiers): Stroke | null => {
     switch (tool) {
       case 'brush': {
         const target = effectivePaintTarget(state, mods);
-        return { tool, patch: { [target]: state.colors[target] } };
+        return {
+          tool,
+          patch: { [target]: state.colors[target] },
+          brushSize: state.brushSize,
+        };
       }
       case 'eraser':
-        return { tool, layers: erasedLayers(effectiveEraseScope(state, mods), state.layer) };
-      case 'text':
-        return { tool, text: state.text };
+        return { tool, brushSize: state.brushSize };
+      case 'text': {
+        const text = normalizeText(state.text);
+        const badge = normalizeBadge(state.badge);
+        return { tool, text, fg: state.colors.fg, badge };
+      }
       default:
         return null;
     }
   };
 
+  const startMove = (from: Point, grab: Grab, copy: boolean) => {
+    updateGesture({
+      kind: 'move',
+      base: map,
+      from,
+      to: from,
+      copy,
+      ...grab,
+      result: { command: null, selection: grab.selection },
+    });
+  };
+
   const startPinch = () => {
     const [a, b] = [...pointersRef.current.values()];
     if (a == null || b == null) return;
-    gestureRef.current = {
+    updateGesture({
       kind: 'pinch',
       distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
       mid: midpoint(a, b),
       view,
-    };
-    setGestureView(IDLE);
+    });
   };
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    containerRef.current?.focus({ preventScroll: true });
+    onFocusEditor();
     const position = localPosition(event, containerRef.current);
     pointersRef.current.set(event.pointerId, position);
     event.currentTarget.setPointerCapture(event.pointerId);
     if (pointersRef.current.size === 2) {
-      // A second finger turns any gesture into pinch zoom; the unfinished edit is dropped.
       startPinch();
       return;
     }
     if (pointersRef.current.size > 2) return;
     if (panning || tool === 'pan' || event.button === 1) {
-      gestureRef.current = { kind: 'pan', start: position, view };
-      setGestureView({ kind: 'pan' });
+      updateGesture({ kind: 'pan', start: position, view });
       return;
     }
     if (event.button !== 0) return;
@@ -307,33 +412,58 @@ export const MapCanvas: FC<Props> = ({
     const mods = eventModifiers(event);
     const stroke = startStroke(mods);
     if (stroke != null) {
-      const gesture = { kind: 'stroke', stroke, changes: new ChangeSet(map), last: point } as const;
-      gestureRef.current = gesture;
-      paint(gesture, [point]);
+      if (stroke.tool === 'text' && stroke.text === '' && stroke.badge === '') {
+        // Keep native pointer focus from overriding the text input focus.
+        event.preventDefault();
+        onFocusText();
+        return;
+      }
+      if (hiddenLayers.has(state.layer)) {
+        dispatch({ type: 'setLayer', layer: state.layer });
+      }
+      const gesture: StrokeGesture = {
+        kind: 'stroke',
+        stroke,
+        base: map,
+        layer: state.layer,
+        selection,
+        changes: new ChangeSet(map),
+        last: point,
+        command: null,
+      };
+      extendStroke(gesture, [point], point);
       return;
     }
     switch (tool) {
       case 'select': {
         const mode = effectiveSelectionMode(state, mods);
-        // Dragging inside the selection moves it (Ctrl copies), unless adding to or editing it.
         const movable = !mods.shift && (mods.ctrl || mode === 'replace');
         if (movable && selection.has(cellKey(point.x, point.y))) {
-          gestureRef.current = { kind: 'move', from: point, copy: mods.ctrl };
+          startMove(point, { source: 'selection', layer: state.layer, selection }, mods.ctrl);
         } else {
-          gestureRef.current = { kind: 'rect', from: point, mode };
-          setGestureView({ kind: 'rect', rect: rectSelection(map, point, point) });
+          updateGesture({
+            kind: 'rect',
+            from: point,
+            mode,
+            rect: rectSelection(map, point, point),
+          });
         }
         return;
       }
-      case 'move':
-        if (selection.size > 0) {
-          gestureRef.current = { kind: 'move', from: point, copy: mods.ctrl };
-        }
+      case 'move': {
+        const grab = grabAt(point);
+        if (grab == null) return;
+        if (grab.layer !== state.layer) dispatch({ type: 'setLayer', layer: grab.layer });
+        startMove(point, grab, mods.ctrl);
         return;
+      }
       case 'picker': {
-        const cell = getVisibleCell(map, point.x, point.y);
+        const cell = getVisibleCell(layers, point.x, point.y);
         if (cell == null) return;
-        if (cell.text !== '') dispatch({ type: 'setText', text: cell.text });
+        if (cell.text !== '' || cell.badge !== '') {
+          dispatch({ type: 'setText', text: cell.text });
+          dispatch({ type: 'setBadge', badge: cell.badge });
+        }
         if (cell.fg != null) dispatch({ type: 'setColor', target: 'fg', color: cell.fg });
         if (cell.bg != null) dispatch({ type: 'setColor', target: 'bg', color: cell.bg });
         return;
@@ -349,6 +479,10 @@ export const MapCanvas: FC<Props> = ({
     const point = layout.cellAt(view, position.x, position.y);
     updateHover(point);
     const gesture = gestureRef.current;
+    if (gesture != null && 'base' in gesture && gesture.base !== map) {
+      updateGesture(null);
+      return;
+    }
     switch (gesture?.kind) {
       case 'pinch': {
         const [a, b] = [...pointersRef.current.values()];
@@ -377,50 +511,48 @@ export const MapCanvas: FC<Props> = ({
         });
         return;
       case 'stroke': {
-        if (point.x === gesture.last.x && point.y === gesture.last.y) return;
+        if (sameCell(point, gesture.last)) return;
         // The text brush places only where the pointer goes; other brushes fill the gaps.
         const points =
-          gesture.stroke.tool === 'text' ? [point] : line(map.grid, gesture.last, point).slice(1);
-        gesture.last = point;
-        paint(gesture, points);
+          gesture.stroke.tool === 'text'
+            ? [point]
+            : line(gesture.base.grid, gesture.last, point).slice(1);
+        extendStroke(gesture, points, point);
         return;
       }
       case 'rect':
-        setGestureView({ kind: 'rect', rect: rectSelection(map, gesture.from, point) });
+        updateGesture({ ...gesture, rect: rectSelection(map, gesture.from, point) });
         return;
-      case 'move': {
-        const moved = moveSelection(map, state.layer, selection, gesture.from, point, gesture.copy);
-        setGestureView({
-          kind: 'move',
-          preview: moved.command == null ? map : applyCommand(map, moved.command),
-          selection: moved.selection,
-        });
+      case 'move':
+        updateGesture(moveTo(gesture, point));
         return;
-      }
     }
   };
 
   const finishGesture = (event: ReactPointerEvent<HTMLDivElement>, cancelled: boolean) => {
-    pointersRef.current.delete(event.pointerId);
+    if (!pointersRef.current.delete(event.pointerId)) return;
     const gesture = gestureRef.current;
     if (gesture == null) return;
     if (gesture.kind === 'pinch') {
-      // Wait for every finger to lift before starting anything else.
-      if (pointersRef.current.size === 0) gestureRef.current = null;
+      if (pointersRef.current.size === 0) updateGesture(null);
       return;
     }
-    gestureRef.current = null;
-    setGestureView(IDLE);
-    if (cancelled) return;
+    updateGesture(null);
+    if (cancelled || ('base' in gesture && gesture.base !== map)) return;
     const position = localPosition(event, containerRef.current);
     const point = layout.cellAt(view, position.x, position.y);
     switch (gesture.kind) {
       case 'stroke': {
-        const { stroke, changes } = gesture;
-        dispatch({ type: 'execute', command: changes.toCommand(STROKE_COMMANDS[stroke.tool]) });
-        if (stroke.tool === 'text' && stroke.text !== state.text) {
-          dispatch({ type: 'setText', text: stroke.text });
-        }
+        const { stroke, base, command } = gesture;
+        if (command == null) return;
+        const symbols =
+          stroke.tool === 'text'
+            ? [
+                isSingleEmoji(stroke.badge) ? stroke.badge : '',
+                isSymbol(stroke.text) ? stroke.text : '',
+              ].filter((symbol) => symbol !== '')
+            : [];
+        dispatch({ type: 'commitStroke', base, command, symbols });
         return;
       }
       case 'rect': {
@@ -432,8 +564,10 @@ export const MapCanvas: FC<Props> = ({
         return;
       }
       case 'move': {
-        const moved = moveSelection(map, state.layer, selection, gesture.from, point, gesture.copy);
-        dispatch({ type: 'execute', ...moved });
+        const { source, base, from, result } = moveTo(gesture, point);
+        const selection =
+          source === 'selection' || sameCell(point, from) ? result.selection : undefined;
+        dispatch({ type: 'execute', base, command: result.command, selection });
         return;
       }
     }
@@ -452,24 +586,23 @@ export const MapCanvas: FC<Props> = ({
     });
   };
 
-  const cursor =
-    gestureView.kind === 'pan'
-      ? 'cursor-grabbing'
-      : panning || tool === 'pan'
-        ? 'cursor-grab'
-        : tool === 'move'
-          ? 'cursor-move'
-          : 'cursor-crosshair';
+  const cursor = (() => {
+    if (gesture?.kind === 'pan' || gesture?.kind === 'move') return 'cursor-grabbing';
+    if (panning || tool === 'pan') return 'cursor-grab';
+    if (tool === 'move') return hoverGrabbable ? 'cursor-grab' : 'cursor-default';
+    if (tool === 'select' && hoverInSelection) return 'cursor-grab';
+    return 'cursor-crosshair';
+  })();
 
   return (
     <div
       ref={containerRef}
-      tabIndex={-1}
       className={clsx('relative h-full w-full touch-none overflow-hidden outline-none', cursor)}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={(event) => finishGesture(event, false)}
       onPointerCancel={(event) => finishGesture(event, true)}
+      onLostPointerCapture={(event) => finishGesture(event, true)}
       onPointerLeave={() => updateHover(null)}
       onClick={handleClick}
       onContextMenu={(event) => event.preventDefault()}
@@ -480,7 +613,6 @@ export const MapCanvas: FC<Props> = ({
         <div
           ref={setFloating}
           style={floatingStyles}
-          // Keep clicks on the actions from starting a gesture on the map.
           onPointerDown={(event) => event.stopPropagation()}
           onPointerMove={(event) => event.stopPropagation()}
           onPointerUp={(event) => event.stopPropagation()}
@@ -493,7 +625,6 @@ export const MapCanvas: FC<Props> = ({
   );
 };
 
-/** Modifier keys held during a pointer event. They flip the tool options while held. */
 const eventModifiers = (event: ReactMouseEvent): Modifiers => ({
   shift: event.shiftKey,
   ctrl: event.ctrlKey || event.metaKey,
@@ -506,7 +637,6 @@ const localPosition = (event: { clientX: number; clientY: number }, element: Ele
   return { x: event.clientX - (rect?.left ?? 0), y: event.clientY - (rect?.top ?? 0) };
 };
 
-/** The bounding box of the selection on screen, relative to the canvas. */
 const selectionRect = (layout: Layout, view: View, selection: Selection) => {
   if (selection.size === 0) return null;
   let left = Infinity;
@@ -524,7 +654,6 @@ const selectionRect = (layout: Layout, view: View, selection: Selection) => {
   return { x: left, y: top, width: right - left, height: bottom - top };
 };
 
-/** Match the canvas backing store to its CSS size and the device pixel ratio. */
 const prepareCanvas = (
   canvas: HTMLCanvasElement | null,
   size: Size | null,

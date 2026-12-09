@@ -15,11 +15,9 @@ export type Selection = ReadonlySet<CellKey>;
 
 export const emptySelection: Selection = new Set();
 
-/**
- * How a new selection combines with the current one.
- * Plain: replace. Ctrl: add. Shift: subtract. Ctrl+Shift: XOR.
- */
-export type SelectionMode = 'replace' | 'add' | 'subtract' | 'xor';
+export const SELECTION_MODES = ['replace', 'add', 'subtract', 'xor'] as const;
+
+export type SelectionMode = (typeof SELECTION_MODES)[number];
 
 export const selectionModeFromModifiers = (ctrl: boolean, shift: boolean): SelectionMode => {
   if (ctrl && shift) return 'xor';
@@ -28,7 +26,6 @@ export const selectionModeFromModifiers = (ctrl: boolean, shift: boolean): Selec
   return 'replace';
 };
 
-/** All cells in the rectangle spanned by two corners, clipped to the map. */
 export const rectSelection = (map: GridMap, a: Point, b: Point): Selection => {
   const x0 = Math.max(0, Math.min(a.x, b.x));
   const x1 = Math.min(map.width - 1, Math.max(a.x, b.x));
@@ -69,10 +66,6 @@ export const combineSelection = (
   }
 };
 
-/**
- * Cells on `layer` with the same content as the cell at `origin`.
- * With `contiguous`, only cells connected to it through shared edges are included.
- */
 export const selectSimilar = (
   map: GridMap,
   layer: LayerId,
@@ -105,7 +98,6 @@ export const selectSimilar = (
   return selection;
 };
 
-/** Apply the displacement between two cells to a selection, dropping cells that leave the map. */
 export const translateSelection = (
   map: GridMap,
   selection: Selection,

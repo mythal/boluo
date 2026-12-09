@@ -1,12 +1,8 @@
 import { useSetAtom } from 'jotai';
 import { useCallback } from 'react';
-import { findNextPaneKey, panesAtom } from '../state/view.atoms';
-import {
-  insertPaneByPosition,
-  type NewPanePosition,
-  type Pane,
-  type PaneData,
-} from '../state/view.types';
+import { panesAtom } from '../state/view.atoms';
+import { findNextPaneKey, insertPaneByPosition } from '../state/panes';
+import type { NewPanePosition, Pane, PaneData } from '../state/view.types';
 import { usePaneLimit } from './useMaxPane';
 
 export const usePaneAdd = () => {

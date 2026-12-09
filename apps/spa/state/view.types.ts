@@ -137,27 +137,3 @@ interface NotFoundRoute {
 export type Route = RootRoute | SpaceRoute | NotFoundRoute | InviteRoute;
 
 export type NewPanePosition = 'HEAD' | 'TAIL' | { refKey: number; before?: boolean };
-
-export const insertPaneByPosition = (
-  panes: Pane[],
-  pane: Pane,
-  position: NewPanePosition,
-): Pane[] => {
-  const nextPanes = [...panes];
-  if (position === 'HEAD') {
-    nextPanes.unshift(pane);
-    return nextPanes;
-  } else if (position === 'TAIL') {
-    nextPanes.push(pane);
-    return nextPanes;
-  }
-
-  const { refKey, before } = position;
-  const refIndex = nextPanes.findIndex((pane) => pane.key === refKey);
-  if (refIndex !== -1) {
-    nextPanes.splice(before ? refIndex : refIndex + 1, 0, pane);
-    return nextPanes;
-  }
-  nextPanes.push(pane);
-  return nextPanes;
-};

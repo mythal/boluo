@@ -8,7 +8,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { clamp } from '@boluo/utils/number';
 import { type Pane } from '../../state/view.types';
 import { type PaneDragContextValue } from '../../hooks/usePaneDrag';
-import { findNextPaneKey, type FocusPane } from '../../state/view.atoms';
+import { type FocusPane } from '../../state/view.atoms';
+import { findNextPaneKey } from '../../state/panes';
 
 type DropTarget =
   { kind: 'insert'; index: number } | { kind: 'child'; targetKey: number } | { kind: 'none' };

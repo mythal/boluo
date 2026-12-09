@@ -1,39 +1,38 @@
-import { useAtomValue } from 'jotai';
+import { useAtomValue, useSetAtom } from 'jotai';
 import { useCallback } from 'react';
+import { hasOpenPane, toggleCharacterDetailsPane } from '../state/panes';
 import { panesAtom } from '../state/view.atoms';
-import { usePaneToggle } from './usePaneToggle';
+import type { CharacterPane, ChildPaneRatio } from '../state/view.types';
+import { useIsChildPane } from './useIsChildPane';
+import { usePaneLimit } from './useMaxPane';
+import { usePaneKey } from './usePaneKey';
 
-export const useToggleCharacterPane = (spaceId: string) => {
+export const useToggleCharacterPane = (spaceId: string, childRatio: ChildPaneRatio = '1/2') => {
   const panes = useAtomValue(panesAtom);
-  const toggleCharacterPane = usePaneToggle();
-  const toggleCharacterChildPane = usePaneToggle({ child: '1/2' });
+  const setPanes = useSetAtom(panesAtom);
+  const paneLimit = usePaneLimit();
+  const paneKey = usePaneKey();
+  const isChildPane = useIsChildPane();
 
   const isCharacterPaneOpen = useCallback(
     (characterId: string): boolean =>
-      panes.some((pane) => {
-        const matches = (candidate: typeof pane | typeof pane.child) => {
-          const data = candidate && 'pane' in candidate ? candidate.pane : candidate;
-          return (
-            data?.type === 'CHARACTER' &&
-            data.spaceId === spaceId &&
-            data.characterId === characterId
-          );
-        };
-        return matches(pane) || matches(pane.child);
-      }),
-    [panes, spaceId],
+      hasOpenPane(panes.slice(0, paneLimit), { type: 'CHARACTER', spaceId, characterId }),
+    [paneLimit, panes, spaceId],
   );
 
   const toggleCharacterDetails = useCallback(
     (characterId: string) => {
-      const pane = { type: 'CHARACTER' as const, spaceId, characterId };
-      if (isCharacterPaneOpen(characterId)) {
-        toggleCharacterPane(pane);
-      } else {
-        toggleCharacterChildPane(pane);
-      }
+      const pane: CharacterPane = { type: 'CHARACTER', spaceId, characterId };
+      setPanes((currentPanes) =>
+        toggleCharacterDetailsPane(currentPanes, pane, {
+          paneLimit,
+          paneKey,
+          isChildPane,
+          ratio: childRatio,
+        }),
+      );
     },
-    [isCharacterPaneOpen, spaceId, toggleCharacterChildPane, toggleCharacterPane],
+    [childRatio, isChildPane, paneKey, paneLimit, setPanes, spaceId],
   );
 
   return { isCharacterPaneOpen, toggleCharacterDetails };

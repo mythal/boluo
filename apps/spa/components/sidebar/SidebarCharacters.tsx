@@ -1,7 +1,5 @@
 import type { Character, User } from '@boluo/api';
 import { useMySpaceMember } from '@boluo/hooks/useQueryMySpaceMember';
-import ChevronDown from '@boluo/icons/ChevronDown';
-import ChevronRight from '@boluo/icons/ChevronRight';
 import Plus from '@boluo/icons/Plus';
 import { classifyLightOrDark } from '@boluo/theme';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
@@ -21,6 +19,7 @@ import { findPaneLocation, hasOpenPane, listOpenPaneData } from '../../state/pan
 import { selectSidebarCharacters } from '../pane-characters/characterList';
 import { QuickCreateCharacterForm } from '../pane-characters/QuickCreateCharacterForm';
 import { SidebarItem } from './SidebarItem';
+import { SidebarSectionHeader } from './SidebarSectionHeader';
 
 export const isSidebarCharactersFoldedAtom = atomWithStorage('isSidebarCharactersFolded:v0', true);
 
@@ -107,49 +106,44 @@ export const SidebarCharacters: FC<Props> = ({ spaceId, currentUser }) => {
 
   return (
     <div className="mt-2 pb-2">
-      <div className="border-sidebar-border mx-4 border-t" />
-      <div className="text-text-secondary flex items-center gap-1 px-4 pt-3 pb-2 text-sm">
-        <button
-          type="button"
-          aria-expanded={!folded}
-          onClick={() => {
-            if (!folded) setCreating(false);
-            setFolded(!folded);
-          }}
-          className="hover:text-text-primary flex min-w-0 grow cursor-pointer items-center gap-1 text-left"
-        >
-          <Icon icon={folded ? ChevronRight : ChevronDown} className="shrink-0 text-xs" />
-          <span className="truncate">
-            <FormattedMessage defaultMessage="Characters" />
-          </span>
-        </button>
+      <div className="border-sidebar-border mx-4 mb-1 border-t" />
+      <SidebarSectionHeader
+        title={<FormattedMessage defaultMessage="Characters" />}
+        folded={folded}
+        onToggleFold={() => {
+          if (!folded) setCreating(false);
+          setFolded(!folded);
+        }}
+        actions={
+          <>
+            <ButtonInline
+              aria-label={intl.formatMessage({ defaultMessage: 'New character' })}
+              title={intl.formatMessage({ defaultMessage: 'New character' })}
+              aria-pressed={creating && !folded}
+              onClick={() => {
+                if (folded) {
+                  setFolded(false);
+                  setCreating(true);
+                } else {
+                  setCreating((prev) => !prev);
+                }
+              }}
+            >
+              <Icon icon={Plus} />
+            </ButtonInline>
 
-        <ButtonInline
-          aria-label={intl.formatMessage({ defaultMessage: 'New character' })}
-          title={intl.formatMessage({ defaultMessage: 'New character' })}
-          aria-pressed={creating && !folded}
-          onClick={() => {
-            if (folded) {
-              setFolded(false);
-              setCreating(true);
-            } else {
-              setCreating((prev) => !prev);
-            }
-          }}
-        >
-          <Icon icon={Plus} />
-        </ButtonInline>
-
-        <ButtonInline
-          aria-pressed={isDirectoryOpen}
-          title={intl.formatMessage({ defaultMessage: 'All characters' })}
-          onClick={() => togglePane({ type: 'CHARACTERS', spaceId })}
-        >
-          <span className="text-xs">
-            <FormattedMessage defaultMessage="All" />
-          </span>
-        </ButtonInline>
-      </div>
+            <ButtonInline
+              aria-pressed={isDirectoryOpen}
+              title={intl.formatMessage({ defaultMessage: 'All characters' })}
+              onClick={() => togglePane({ type: 'CHARACTERS', spaceId })}
+            >
+              <span className="text-xs">
+                <FormattedMessage defaultMessage="All" />
+              </span>
+            </ButtonInline>
+          </>
+        }
+      />
 
       {!folded && (
         <div>

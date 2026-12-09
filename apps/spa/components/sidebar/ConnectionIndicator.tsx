@@ -60,7 +60,9 @@ export const ConnectionIndicatior: FC<Props> = ({ spaceId }) => {
           setSidebarContentState((prev) => (prev === 'CONNECTIONS' ? 'CHANNELS' : 'CONNECTIONS'))
         }
       >
-        {icon}
+        <span aria-hidden className="flex h-5 w-5 shrink-0 items-center justify-center">
+          {icon}
+        </span>
         {connectionState.type === 'CLOSED' && (
           <span>
             <FormattedMessage defaultMessage="Offline" />

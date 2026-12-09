@@ -1,6 +1,7 @@
 import Archive from '@boluo/icons/Archive';
 import ArrowDownWideShort from '@boluo/icons/ArrowDownWideShort';
-import { useAtomValue } from 'jotai';
+import { useAtom, useAtomValue } from 'jotai';
+import { atomWithStorage } from 'jotai/utils';
 import type { FC } from 'react';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
@@ -15,8 +16,11 @@ import { ButtonInline } from '@boluo/ui/ButtonInline';
 import { SidebarChannelsHeaderNewChannel } from './SidebarChannelsHeaderNewChannel';
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { SidebarChannelItem } from './SidebarChannelItem';
+import { SidebarSectionHeader } from './SidebarSectionHeader';
 
 const SidebarChannelList = lazy(() => import('./SidebarChannelList'));
+
+export const isSidebarChannelsFoldedAtom = atomWithStorage('isSidebarChannelsFolded:v0', false);
 
 interface Props {
   spaceId: string;
@@ -24,6 +28,7 @@ interface Props {
 
 export const SidebarChannels: FC<Props> = ({ spaceId }) => {
   const panes = useAtomValue(panesAtom);
+  const [folded, setFolded] = useAtom(isSidebarChannelsFoldedAtom);
   const [isReordering, setIsReordering] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const { data: mySpaceMember } = useMySpaceMember(spaceId);
@@ -90,64 +95,79 @@ export const SidebarChannels: FC<Props> = ({ spaceId }) => {
 
   return (
     <div className="flex flex-col">
-      <div className="text-text-secondary flex items-center gap-1 px-4 py-2 text-sm">
-        <div className="grow">
-          <FormattedMessage defaultMessage="Channels" />
-        </div>
-
-        {mySpaceMember?.isAdmin && (
-          <>
-            <SidebarChannelsHeaderNewChannel spaceId={spaceId} />
-            <ButtonInline
-              aria-pressed={isReordering}
-              onClick={() => setIsReordering((prev) => !prev)}
-            >
-              <Icon icon={ArrowDownWideShort} className="mr-1" />
-              <span className="text-xs">
-                <FormattedMessage defaultMessage="Reorder" />
-              </span>
-            </ButtonInline>
-          </>
-        )}
-      </div>
-      <Suspense fallback={<SidebarChannelListSkeleton />}>
-        {activeChannels == null ? (
-          <SidebarChannelListSkeleton />
-        ) : (
-          <SidebarChannelList
-            spaceId={spaceId}
-            channelWithMemberList={activeChannels}
-            isReordering={isReordering}
-            activeChannelIds={activeChannelIds}
-            myId={myId}
-            archivedChannelIds={archivedChannelIds}
-          />
-        )}
-      </Suspense>
-      {archivedChannelsSorted != null && archivedChannelsSorted.length > 0 && (
+      <SidebarSectionHeader
+        title={<FormattedMessage defaultMessage="Channels" />}
+        folded={folded}
+        onToggleFold={() => {
+          if (!folded) setIsReordering(false);
+          setFolded(!folded);
+        }}
+        actions={
+          mySpaceMember?.isAdmin && (
+            <>
+              <SidebarChannelsHeaderNewChannel spaceId={spaceId} />
+              <ButtonInline
+                aria-pressed={isReordering && !folded}
+                onClick={() => {
+                  if (folded) {
+                    setFolded(false);
+                    setIsReordering(true);
+                  } else {
+                    setIsReordering((prev) => !prev);
+                  }
+                }}
+              >
+                <Icon icon={ArrowDownWideShort} className="mr-1" />
+                <span className="text-xs">
+                  <FormattedMessage defaultMessage="Reorder" />
+                </span>
+              </ButtonInline>
+            </>
+          )
+        }
+      />
+      {!folded && (
         <>
-          <SidebarItem
-            icon={<Archive />}
-            toggle
-            active={showArchived}
-            onClick={() => setShowArchived((prev) => !prev)}
-          >
-            <span className="">
-              <FormattedMessage defaultMessage="Archived Channels" />
-            </span>
-          </SidebarItem>
-          {showArchived && (
-            <div className="pb-2">
-              {archivedChannelsSorted.map(({ channel }) => (
-                <SidebarChannelItem
-                  key={channel.id}
-                  channel={channel}
-                  active={activeChannelIds.includes(channel.id)}
-                  myId={myId}
-                  disableOrderingContainer
-                />
-              ))}
-            </div>
+          <Suspense fallback={<SidebarChannelListSkeleton />}>
+            {activeChannels == null ? (
+              <SidebarChannelListSkeleton />
+            ) : (
+              <SidebarChannelList
+                spaceId={spaceId}
+                channelWithMemberList={activeChannels}
+                isReordering={isReordering}
+                activeChannelIds={activeChannelIds}
+                myId={myId}
+                archivedChannelIds={archivedChannelIds}
+              />
+            )}
+          </Suspense>
+          {archivedChannelsSorted != null && archivedChannelsSorted.length > 0 && (
+            <>
+              <SidebarItem
+                icon={<Archive />}
+                toggle
+                active={showArchived}
+                onClick={() => setShowArchived((prev) => !prev)}
+              >
+                <span className="">
+                  <FormattedMessage defaultMessage="Archived Channels" />
+                </span>
+              </SidebarItem>
+              {showArchived && (
+                <div className="pb-2">
+                  {archivedChannelsSorted.map(({ channel }) => (
+                    <SidebarChannelItem
+                      key={channel.id}
+                      channel={channel}
+                      active={activeChannelIds.includes(channel.id)}
+                      myId={myId}
+                      disableOrderingContainer
+                    />
+                  ))}
+                </div>
+              )}
+            </>
           )}
         </>
       )}

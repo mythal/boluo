@@ -1,0 +1,368 @@
+import { type BoxGlyph, boxGlyph, boxShapes } from '../boxDrawing';
+import {
+  type Cell,
+  type GridMap,
+  type Layer,
+  type Point,
+  cellKey,
+  getVisibleCell,
+  parseCellKey,
+} from '../model';
+import { type Selection } from '../selection';
+import { isSingleEmoji } from '../text';
+import { DEFAULT_TEXT, MAP_BACKGROUND, emojiHalo, textHalo } from './halo';
+import { type CellBox, type Layout, type Pixel } from './layout';
+import { type View } from './state';
+import { type TwemojiCache } from './twemoji';
+
+const GRID_LINE = '#e5e7eb';
+const SELECTION_FILL = 'rgba(37, 99, 235, 0.16)';
+const SELECTION_STROKE = '#2563eb';
+const HOVER_STROKE = 'rgba(17, 24, 39, 0.6)';
+const BADGE_BG = 'rgba(17, 24, 39, 0.88)';
+const BADGE_BORDER = 'rgba(255, 255, 255, 0.9)';
+const BADGE_TEXT = '#ffffff';
+const MIN_BADGE_CELL_SIZE = 16;
+const FONT_FAMILY = 'system-ui, sans-serif';
+
+const tracePolygon = (ctx: CanvasRenderingContext2D, corners: readonly Pixel[]) => {
+  const [first, ...rest] = corners;
+  if (first == null) return;
+  ctx.moveTo(first.x, first.y);
+  for (const corner of rest) ctx.lineTo(corner.x, corner.y);
+  ctx.closePath();
+};
+
+const inset = (corners: readonly Pixel[], center: Pixel, amount: number): Pixel[] =>
+  corners.map((corner) => {
+    const dx = corner.x - center.x;
+    const dy = corner.y - center.y;
+    const length = Math.hypot(dx, dy) || 1;
+    const scale = Math.max(0, length - amount) / length;
+    return { x: center.x + dx * scale, y: center.y + dy * scale };
+  });
+
+interface CellFrame {
+  readonly point: Point;
+  readonly corners: readonly Pixel[];
+  readonly cell: Cell | null;
+}
+
+export const drawContent = (
+  ctx: CanvasRenderingContext2D,
+  layout: Layout,
+  map: GridMap,
+  view: View,
+  width: number,
+  height: number,
+  emoji: TwemojiCache,
+  layers: readonly Layer[],
+) => {
+  ctx.clearRect(0, 0, width, height);
+  const range = layout.visibleRange(map, view, width, height);
+  const frames: CellFrame[] = [];
+  for (let y = range.y0; y <= range.y1; y++) {
+    for (let x = range.x0; x <= range.x1; x++) {
+      const point = { x, y };
+      const corners = layout.corners(view, point);
+      frames.push({ point, corners, cell: getVisibleCell(layers, x, y) });
+    }
+  }
+  // Backgrounds and grid lines first: a neighbor's grid line drawn later would cut through lines
+  // that reach the cell edges.
+  const showGrid = view.cellSize >= 12;
+  ctx.lineWidth = 1;
+  for (const { corners, cell } of frames) {
+    ctx.beginPath();
+    tracePolygon(ctx, corners);
+    ctx.fillStyle = MAP_BACKGROUND;
+    ctx.fill();
+    if (cell?.bg != null) {
+      ctx.fillStyle = cell.bg;
+      ctx.fill();
+    }
+    if (showGrid) {
+      ctx.strokeStyle = GRID_LINE;
+      ctx.stroke();
+    }
+  }
+  const contentSize = layout.contentSize(view.cellSize);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const { point, cell } of frames) {
+    if (cell == null) continue;
+    const { text, badge, fg, bg } = cell;
+    if (text !== '') {
+      const center = layout.center(view, point);
+      const box = layout.lineBox(view, point);
+      drawCellText(ctx, text, fg, bg, center, contentSize, box, emoji);
+    }
+    if (badge !== '') {
+      drawCellBadge(
+        ctx,
+        badge,
+        layout.badgeAnchor(view, point),
+        view.cellSize,
+        layout.maxBadgeWidth(view.cellSize),
+        emoji,
+      );
+    }
+  }
+};
+
+const drawBoxGlyph = (
+  ctx: CanvasRenderingContext2D,
+  glyph: BoxGlyph,
+  { left, top, size }: CellBox,
+  color: string,
+) => {
+  const { fill, cut, arc, segments, lineWidth } = boxShapes(glyph, size);
+  ctx.save();
+  ctx.translate(left, top);
+  ctx.beginPath();
+  ctx.rect(0, 0, size, size);
+  if (cut.length > 0) {
+    for (const rect of cut) ctx.rect(rect.x, rect.y, rect.width, rect.height);
+    ctx.clip('evenodd');
+  } else {
+    ctx.clip();
+  }
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.beginPath();
+  for (const rect of fill) ctx.rect(rect.x, rect.y, rect.width, rect.height);
+  ctx.fill();
+  ctx.lineWidth = lineWidth;
+  if (arc != null) {
+    ctx.beginPath();
+    ctx.arc(arc.cx, arc.cy, arc.r, 0, 2 * Math.PI);
+    ctx.stroke();
+  }
+  if (segments.length > 0) {
+    ctx.beginPath();
+    for (const { x1, y1, x2, y2 } of segments) {
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+};
+
+const OUTLINE_STEPS = 16;
+const SILHOUETTE_SIZE = 128;
+const silhouettes = new WeakMap<HTMLImageElement, Map<string, HTMLCanvasElement>>();
+
+const silhouette = (image: HTMLImageElement, color: string): HTMLCanvasElement => {
+  let byColor = silhouettes.get(image);
+  if (byColor == null) {
+    byColor = new Map();
+    silhouettes.set(image, byColor);
+  }
+  const cached = byColor.get(color);
+  if (cached != null) return cached;
+  const canvas = document.createElement('canvas');
+  canvas.width = SILHOUETTE_SIZE;
+  canvas.height = SILHOUETTE_SIZE;
+  const ctx = canvas.getContext('2d');
+  if (ctx != null) {
+    ctx.drawImage(image, 0, 0, SILHOUETTE_SIZE, SILHOUETTE_SIZE);
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, SILHOUETTE_SIZE, SILHOUETTE_SIZE);
+  }
+  byColor.set(color, canvas);
+  return canvas;
+};
+
+const drawCellText = (
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  fg: string | null,
+  bg: string | null,
+  center: Pixel,
+  size: number,
+  box: CellBox | null,
+  emoji: TwemojiCache,
+) => {
+  const glyph = boxGlyph(text);
+  if (glyph != null && box != null) {
+    drawBoxGlyph(ctx, glyph, box, fg ?? DEFAULT_TEXT);
+    return;
+  }
+  if (isSingleEmoji(text)) {
+    const image = emoji.get(text);
+    if (image != null) {
+      const left = center.x - size / 2;
+      const top = center.y - size / 2;
+      const halo = emojiHalo(bg);
+      if (halo != null) {
+        const shape = silhouette(image, halo);
+        const radius = Math.max(1, size * 0.06);
+        for (let i = 0; i < OUTLINE_STEPS; i++) {
+          const angle = (2 * Math.PI * i) / OUTLINE_STEPS;
+          const dx = radius * Math.cos(angle);
+          const dy = radius * Math.sin(angle);
+          ctx.drawImage(shape, left + dx, top + dy, size, size);
+        }
+      }
+      ctx.drawImage(image, left, top, size, size);
+      return;
+    }
+  }
+  let fontSize = size;
+  ctx.font = `${fontSize}px ${FONT_FAMILY}`;
+  const measured = ctx.measureText(text).width;
+  if (measured > size) {
+    fontSize = Math.max(6, (fontSize * size) / measured);
+    ctx.font = `${fontSize}px ${FONT_FAMILY}`;
+  }
+  const y = center.y + fontSize * 0.05;
+  const halo = textHalo(fg, bg);
+  if (halo != null) {
+    ctx.strokeStyle = halo;
+    ctx.lineWidth = Math.max(2, fontSize * 0.16);
+    ctx.lineJoin = 'round';
+    ctx.strokeText(text, center.x, y);
+    ctx.lineWidth = 1;
+  }
+  ctx.fillStyle = fg ?? DEFAULT_TEXT;
+  ctx.fillText(text, center.x, y);
+};
+
+const tracePill = (
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number,
+) => {
+  const r = Math.min(radius, width / 2, height / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + width, y, x + width, y + height, r);
+  ctx.arcTo(x + width, y + height, x, y + height, r);
+  ctx.arcTo(x, y + height, x, y, r);
+  ctx.arcTo(x, y, x + width, y, r);
+  ctx.closePath();
+};
+
+const drawCellBadge = (
+  ctx: CanvasRenderingContext2D,
+  badge: string,
+  anchor: Pixel,
+  cellSize: number,
+  maxWidth: number,
+  emoji: TwemojiCache,
+) => {
+  if (cellSize < MIN_BADGE_CELL_SIZE) return;
+  let fontSize = Math.max(8, Math.round(cellSize * 0.28));
+  const padX = Math.max(2.5, fontSize * 0.32);
+  const padY = Math.max(1, fontSize * 0.14);
+  const image = isSingleEmoji(badge) ? emoji.get(badge) : null;
+  if (image != null) {
+    const diameter = Math.round(fontSize + padY * 2);
+    const left = anchor.x - diameter;
+    const top = anchor.y - diameter;
+    tracePill(ctx, left, top, diameter, diameter, diameter / 2);
+    ctx.fillStyle = BADGE_TEXT;
+    ctx.fill();
+    ctx.strokeStyle = BADGE_BG;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    const size = diameter * 0.72;
+    ctx.drawImage(image, left + (diameter - size) / 2, top + (diameter - size) / 2, size, size);
+    return;
+  }
+  ctx.font = `600 ${fontSize}px ${FONT_FAMILY}`;
+  let textWidth = ctx.measureText(badge).width;
+  const maxTextWidth = Math.max(4, maxWidth - padX * 2);
+  if (textWidth > maxTextWidth) {
+    fontSize = Math.max(6, (fontSize * maxTextWidth) / textWidth);
+    ctx.font = `600 ${fontSize}px ${FONT_FAMILY}`;
+    textWidth = ctx.measureText(badge).width;
+  }
+  const height = Math.round(fontSize + padY * 2);
+  const width = Math.max(height, Math.round(textWidth + padX * 2));
+  const left = anchor.x - width;
+  const top = anchor.y - height;
+  tracePill(ctx, left, top, width, height, height / 2);
+  ctx.fillStyle = BADGE_BG;
+  ctx.fill();
+  ctx.strokeStyle = BADGE_BORDER;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = BADGE_TEXT;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(badge, left + width / 2, top + height / 2 + fontSize * 0.04);
+};
+
+export interface Overlay {
+  readonly selection: Selection;
+  readonly hover: readonly Point[];
+  readonly rect: Selection | null;
+}
+
+export const drawOverlay = (
+  ctx: CanvasRenderingContext2D,
+  layout: Layout,
+  view: View,
+  width: number,
+  height: number,
+  overlay: Overlay,
+) => {
+  ctx.clearRect(0, 0, width, height);
+
+  if (overlay.selection.size > 0) {
+    ctx.fillStyle = SELECTION_FILL;
+    ctx.beginPath();
+    for (const key of overlay.selection) {
+      tracePolygon(ctx, layout.corners(view, parseCellKey(key)));
+    }
+    ctx.fill();
+    ctx.strokeStyle = SELECTION_STROKE;
+    ctx.lineWidth = 2;
+    strokeOutline(ctx, layout, view, overlay.selection);
+  }
+
+  if (overlay.rect != null && overlay.rect.size > 0) {
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = SELECTION_STROKE;
+    ctx.lineWidth = 1.5;
+    strokeOutline(ctx, layout, view, overlay.rect);
+    ctx.setLineDash([]);
+  }
+
+  if (overlay.hover.length > 0) {
+    ctx.strokeStyle = HOVER_STROKE;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (const point of overlay.hover) {
+      tracePolygon(ctx, inset(layout.corners(view, point), layout.center(view, point), 1));
+    }
+    ctx.stroke();
+  }
+};
+
+const strokeOutline = (
+  ctx: CanvasRenderingContext2D,
+  layout: Layout,
+  view: View,
+  cells: Selection,
+) => {
+  ctx.beginPath();
+  for (const key of cells) {
+    const point = parseCellKey(key);
+    const corners = layout.corners(view, point);
+    layout.edgeNeighbors(point).forEach((neighbor, i) => {
+      if (cells.has(cellKey(neighbor.x, neighbor.y))) return;
+      const from = corners[i]!;
+      const to = corners[(i + 1) % corners.length]!;
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(to.x, to.y);
+    });
+  }
+  ctx.stroke();
+};

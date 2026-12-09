@@ -1,0 +1,118 @@
+import { type IntlShape, defineMessages, type MessageDescriptor } from 'react-intl';
+import { type CommandKind } from '../command';
+import { type LayerName, type PresetLayer } from '../model';
+import { type SymbolGroupId } from '../presets';
+import { type Tool } from './state';
+
+export const toolMessages = defineMessages({
+  brush: { defaultMessage: 'Brush' },
+  text: { defaultMessage: 'Text' },
+  eraser: { defaultMessage: 'Eraser' },
+  select: { defaultMessage: 'Select' },
+  move: { defaultMessage: 'Move' },
+  picker: { defaultMessage: 'Eyedropper' },
+  pan: { defaultMessage: 'Pan' },
+}) satisfies Record<Tool, MessageDescriptor>;
+
+export const layerMessages = defineMessages({
+  terrain: { defaultMessage: 'Terrain' },
+  object: { defaultMessage: 'Objects' },
+  effect: { defaultMessage: 'Effects' },
+  creature: { defaultMessage: 'Creatures' },
+  overlay: { defaultMessage: 'Overlay' },
+}) satisfies Record<PresetLayer, MessageDescriptor>;
+
+export const formatLayerName = (intl: IntlShape, name: LayerName): string =>
+  name.kind === 'preset' ? intl.formatMessage(layerMessages[name.preset]) : name.text;
+
+export const commandMessages = defineMessages({
+  paint: { defaultMessage: 'Paint' },
+  text: { defaultMessage: 'Place Text' },
+  erase: { defaultMessage: 'Erase' },
+  fill: { defaultMessage: 'Fill Selection' },
+  clear: { defaultMessage: 'Clear Selection' },
+  move: { defaultMessage: 'Move', description: 'Map edit, as in "Undo Move"' },
+  copy: { defaultMessage: 'Copy', description: 'Map edit, as in "Undo Copy"' },
+}) satisfies Record<CommandKind, MessageDescriptor>;
+
+export const symbolGroupMessages = defineMessages({
+  line: { defaultMessage: 'Lines' },
+  terrain: { defaultMessage: 'Terrain' },
+  object: { defaultMessage: 'Objects' },
+  effect: { defaultMessage: 'Effects' },
+  creature: { defaultMessage: 'Creatures' },
+  marker: { defaultMessage: 'Markers' },
+}) satisfies Record<SymbolGroupId, MessageDescriptor>;
+
+export const hintMessages = defineMessages({
+  brushBg: { defaultMessage: 'Drag to paint the background.' },
+  brushFg: { defaultMessage: 'Drag to paint the text color.' },
+  brushTip: { defaultMessage: 'Shift paints the other color.' },
+  text: { defaultMessage: 'Click to place. Without text, only the badge is placed.' },
+  eraserLayer: { defaultMessage: 'Drag to erase the current layer.' },
+  select: { defaultMessage: 'Drag to select. Double- or triple-click selects similar cells.' },
+  selectTip: { defaultMessage: 'Ctrl adds, Shift subtracts.' },
+  selectAdd: { defaultMessage: 'Drag to add to the selection.' },
+  selectSubtract: { defaultMessage: 'Drag to remove from the selection.' },
+  selectXor: { defaultMessage: 'Drag to toggle cells in the selection.' },
+  move: { defaultMessage: 'Drag a cell, or the selection on this layer, to move it.' },
+  moveTip: { defaultMessage: 'Ctrl copies. Arrow keys nudge.' },
+  moveCtrl: { defaultMessage: 'Drag a cell, or the selection on this layer, to copy it.' },
+  picker: { defaultMessage: 'Click a cell to pick its text and colors.' },
+  pan: { defaultMessage: 'Drag to pan. Pinch or Ctrl + scroll to zoom.' },
+});
+
+export const optionMessages = defineMessages({
+  paintTarget: { defaultMessage: 'Paint' },
+  targetBg: { defaultMessage: 'Background' },
+  targetFg: { defaultMessage: 'Text color' },
+  targetBgShort: {
+    defaultMessage: 'Back',
+    description: 'Short for the background color, on a button next to its swatch',
+  },
+  targetFgShort: {
+    defaultMessage: 'Text',
+    description: 'Short for the text color, on a button next to its swatch',
+  },
+  selectionMode: { defaultMessage: 'Selection mode' },
+  modeReplace: { defaultMessage: 'Replace' },
+  modeAdd: { defaultMessage: 'Add' },
+  modeSubtract: { defaultMessage: 'Subtract' },
+  modeXor: { defaultMessage: 'Toggle' },
+  autoSelectLayer: { defaultMessage: 'Auto-select layer' },
+  autoSelectLayerTip: {
+    defaultMessage: 'Grab from the uppermost layer under the pointer and switch to it.',
+  },
+});
+
+export const selectionActionMessages = defineMessages({
+  group: { defaultMessage: 'Selection actions' },
+  duplicate: { defaultMessage: 'Duplicate' },
+  fill: { defaultMessage: 'Fill' },
+  clear: { defaultMessage: 'Clear' },
+  deselect: { defaultMessage: 'Deselect' },
+});
+
+export const uiMessages = defineMessages({
+  undo: { defaultMessage: 'Undo' },
+  redo: { defaultMessage: 'Redo' },
+  zoomIn: { defaultMessage: 'Zoom In' },
+  zoomOut: { defaultMessage: 'Zoom Out' },
+  fitView: { defaultMessage: 'Fit to View' },
+  layer: { defaultMessage: 'Layer' },
+  showAllLayers: { defaultMessage: 'Show all' },
+  palette: { defaultMessage: 'Colors' },
+  customColor: { defaultMessage: 'Custom color' },
+  brushSize: { defaultMessage: 'Brush size' },
+  smallerBrush: { defaultMessage: 'Smaller brush' },
+  largerBrush: { defaultMessage: 'Larger brush' },
+  textInput: { defaultMessage: 'Text or symbol' },
+  badge: { defaultMessage: 'Badge' },
+  incrementBadge: { defaultMessage: 'Next badge' },
+  incrementBadgeTip: { defaultMessage: 'Advance the badge by one (1 → 2, A → B).' },
+  chooseSymbol: { defaultMessage: 'Choose symbol' },
+  chooseBadgeSymbol: { defaultMessage: 'Choose symbol for the badge' },
+  recentSymbols: { defaultMessage: 'Recent' },
+  showPanel: { defaultMessage: 'Show panel' },
+  hidePanel: { defaultMessage: 'Hide panel' },
+});

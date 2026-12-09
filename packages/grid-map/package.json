@@ -1,0 +1,42 @@
+{
+  "name": "@boluo/grid-map",
+  "version": "0.0.0",
+  "dependencies": {
+    "@boluo/color": "0.0.0",
+    "@boluo/icons": "0.0.0",
+    "@boluo/ui": "0.0.0",
+    "@floating-ui/react": "^0.27.19",
+    "clsx": "^2.1.1",
+    "react-intl": "^12.1.5"
+  },
+  "devDependencies": {
+    "@boluo/eslint-config": "0.0.0",
+    "@boluo/typescript-config": "0.0.0",
+    "@types/node": "^26.1.1",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "eslint": "^10.6.0",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "tsx": "^4.23.0",
+    "typescript": "^6"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./editor": "./src/editor/index.ts"
+  },
+  "homepage": "https://github.com/mythal/boluo",
+  "license": "AGPL-3.0",
+  "peerDependencies": {
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7"
+  },
+  "private": true,
+  "scripts": {
+    "check": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "node --import tsx --test \"src/**/*.test.ts\""
+  },
+  "sideEffects": false,
+  "type": "module"
+}

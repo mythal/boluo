@@ -8,6 +8,7 @@ docker-compose.override.yml
 *.tsbuildinfo
 .tmp/
 docs/memory/
+docs/plans/
 bridge.kdl
 *.sqlite
 *.sqlite-shm

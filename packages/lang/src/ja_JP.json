@@ -1645,5 +1645,200 @@
   },
   "qYC/HB": {
     "message": "{label} — クリックしてコピー"
+  },
+  "/aDI29": {
+    "message": "スポイト"
+  },
+  "/uQkH6": {
+    "message": "全体を表示"
+  },
+  "0g2Anc": {
+    "message": "ブラシ"
+  },
+  "0s0iCU": {
+    "message": "ドラッグで移動。ピンチまたは Ctrl + スクロールで拡大縮小。他のツール使用中もスペースを押しながらドラッグで移動できます。"
+  },
+  "3OI9Og": {
+    "message": "効果"
+  },
+  "3XyF4d": {
+    "message": "やり直す"
+  },
+  "3a2LRr": {
+    "message": "ドラッグで選択範囲をコピーします。"
+  },
+  "9fv+qV": {
+    "message": "レイヤー"
+  },
+  "AZkKD4": {
+    "message": "地形"
+  },
+  "Eb2IEl": {
+    "message": "クリーチャー"
+  },
+  "HF7gB3": {
+    "message": "ドラッグで全レイヤーを消去します。"
+  },
+  "HOZkYo": {
+    "message": "テキストまたは絵文字"
+  },
+  "IY+Trc": {
+    "message": "ドラッグで選択範囲のマスを反転します。"
+  },
+  "JFOsky": {
+    "message": "{command}を元に戻す"
+  },
+  "JkS37H": {
+    "message": "元に戻す"
+  },
+  "KLiK/x": {
+    "message": "オーバーレイ"
+  },
+  "KQ9L9d": {
+    "message": "拡大"
+  },
+  "KzJrQo": {
+    "message": "{command}をやり直す"
+  },
+  "R+QHGF": {
+    "message": "塗る"
+  },
+  "SIRCuu": {
+    "message": "ドラッグで選択範囲から除外します。"
+  },
+  "SvdI9p": {
+    "message": "消しゴム"
+  },
+  "U+dGE5": {
+    "message": "色"
+  },
+  "U1+ED7": {
+    "message": "ブラシサイズ"
+  },
+  "UMbBzo": {
+    "message": "移動"
+  },
+  "WbPFiM": {
+    "message": "選択範囲を消去"
+  },
+  "X1wiTs": {
+    "message": "選択範囲を塗りつぶす"
+  },
+  "aA8bDw": {
+    "message": "テキスト"
+  },
+  "aFiZEL": {
+    "message": "移動（パン）"
+  },
+  "b8jGMU": {
+    "message": "マーカー"
+  },
+  "cMdhF3": {
+    "message": "クリックでテキストを配置します。末尾を ++ にすると配置ごとに番号が増えます（例：Goblin++）。"
+  },
+  "e6u8ZI": {
+    "message": "消去"
+  },
+  "gwbv3N": {
+    "message": "ドラッグで文字色を塗ります。"
+  },
+  "iUF7FD": {
+    "message": "選択範囲を移動"
+  },
+  "kQAf2d": {
+    "message": "選択"
+  },
+  "oiypvX": {
+    "message": "選択範囲をコピー"
+  },
+  "sWVioT": {
+    "message": "オブジェクト"
+  },
+  "uMyr8d": {
+    "message": "テキストを配置"
+  },
+  "uln7eT": {
+    "message": "縮小"
+  },
+  "wlA9XT": {
+    "message": "{count} マスを選択中"
+  },
+  "xkr2g8": {
+    "message": "先にマスを選択してから、ドラッグで移動します。"
+  },
+  "2Kided": {
+    "message": "ブラシを大きく"
+  },
+  "Ls1is7": {
+    "message": "ブラシを小さく"
+  },
+  "/GCoTA": {
+    "message": "消去"
+  },
+  "2/2yg+": {
+    "message": "追加"
+  },
+  "4fHiNl": {
+    "message": "複製"
+  },
+  "7thI9m": {
+    "message": "選択解除"
+  },
+  "AEMsy2": {
+    "message": "選択モード"
+  },
+  "AeKUa2": {
+    "message": "ドラッグで範囲選択。ダブルクリックでつながった同じマス、トリプルクリックですべての同じマスを選択。選択範囲内をドラッグすると移動します。"
+  },
+  "BOvQ0x": {
+    "message": "ドラッグで現在のレイヤーを消去します。"
+  },
+  "EkmKOe": {
+    "message": "Ctrl で追加、Shift で除外、両方で反転。Ctrl を押しながら選択範囲内をドラッグするとコピーします。"
+  },
+  "FKll5S": {
+    "message": "Shift を押すともう一方の色を塗ります。"
+  },
+  "G0FULy": {
+    "message": "マスをクリックしてテキストと色を取得します。"
+  },
+  "HNzJ19": {
+    "message": "ドラッグで選択範囲に追加します。"
+  },
+  "HuVgFK": {
+    "message": "現在のレイヤー"
+  },
+  "L+Ps9j": {
+    "message": "Shift を押すと現在のレイヤーと全レイヤーを切り替えます。"
+  },
+  "LaoRGw": {
+    "message": "反転"
+  },
+  "SqR9Fu": {
+    "message": "選択範囲の操作"
+  },
+  "XQZA8e": {
+    "message": "背景"
+  },
+  "fz/t+s": {
+    "message": "塗りつぶし"
+  },
+  "jGi3Y4": {
+    "message": "文字色"
+  },
+  "mP2QZ7": {
+    "message": "除外"
+  },
+  "q1lefY": {
+    "message": "ドラッグで現在のレイヤーの選択範囲を移動。矢印キーで微調整できます。"
+  },
+  "txtRHl": {
+    "message": "ドラッグで背景色を塗ります。"
+  },
+  "uq8pwt": {
+    "message": "全レイヤー"
+  },
+  "wPajq1": {
+    "message": "Ctrl を押すとコピーします。"
   }
 }

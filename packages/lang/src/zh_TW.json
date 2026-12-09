@@ -23,14 +23,23 @@
   "/DfISw": {
     "message": "取消編輯"
   },
+  "/GCoTA": {
+    "message": "清除"
+  },
   "/I//hN": {
     "message": "載入訊息失敗 ({errorCode})"
+  },
+  "/aDI29": {
+    "message": "滴管"
   },
   "/iUStU": {
     "message": "例如： 素還真"
   },
   "/jxJyw": {
     "message": "試圖放置訊息的位置發生了改變。"
+  },
+  "/uQkH6": {
+    "message": "適應視圖"
   },
   "03KVTC": {
     "message": "選擇肖像圖片"
@@ -59,11 +68,17 @@
   "0eanrB": {
     "message": "包括已歸檔的訊息"
   },
+  "0g2Anc": {
+    "message": "畫筆"
+  },
   "0pHoT3": {
     "message": "正在載入肖像"
   },
   "0pT/2d": {
     "message": "無角色名"
+  },
+  "0s0iCU": {
+    "message": "拖曳以平移。雙指捏合或 Ctrl + 滾輪縮放。使用其他工具時按住空白鍵也可以平移。"
   },
   "198Skw": {
     "message": "客製化"
@@ -80,8 +95,14 @@
   "1lwscG": {
     "message": "為遊戲外訊息上色"
   },
+  "2/2yg+": {
+    "message": "加選"
+  },
   "2J8pRn": {
     "message": "角色名稱最多 {maxLength} 個字元。"
+  },
+  "2Kided": {
+    "message": "放大畫筆"
   },
   "2S+c8D": {
     "message": "用於指令的主要識別碼。"
@@ -104,11 +125,20 @@
   "3ImDYr": {
     "message": "包含已封存"
   },
+  "3OI9Og": {
+    "message": "效果"
+  },
   "3VG8rb": {
     "message": "發生未知錯誤"
   },
   "3VI9mt": {
     "message": "保存變更"
+  },
+  "3XyF4d": {
+    "message": "重做"
+  },
+  "3a2LRr": {
+    "message": "拖曳以複製選取範圍。"
   },
   "3c9Xiy": {
     "message": "發生了未知錯誤。"
@@ -139,6 +169,9 @@
   },
   "4KGRux": {
     "message": "啟用通知"
+  },
+  "4fHiNl": {
+    "message": "複製一份"
   },
   "4l6vz1": {
     "message": "拷貝"
@@ -242,6 +275,9 @@
   "7tSUe8": {
     "message": "返回登入"
   },
+  "7thI9m": {
+    "message": "取消選取"
+  },
   "8+j66D": {
     "message": "確實要刪除這條訊息？"
   },
@@ -284,11 +320,17 @@
   "9dRayY": {
     "message": "您的瀏覽器不受支援"
   },
+  "9fv+qV": {
+    "message": "圖層"
+  },
   "9to/Le": {
     "message": "變更大頭貼"
   },
   "A3J8Sf": {
     "message": "等待 {countdown} 秒"
+  },
+  "AEMsy2": {
+    "message": "選取模式"
   },
   "ANFxqj": {
     "message": "僅限遊戲內"
@@ -299,8 +341,14 @@
   "AYIKp4": {
     "message": "已有帳號？登入"
   },
+  "AZkKD4": {
+    "message": "地形"
+  },
   "AbXVP4": {
     "message": "建立於"
+  },
+  "AeKUa2": {
+    "message": "拖曳以框選。雙擊選取相連的相同格子，三擊選取所有相同格子。在選取範圍內拖曳可以移動它。"
   },
   "AtML1q": {
     "message": "主持人"
@@ -322,6 +370,9 @@
   },
   "BHk/Of": {
     "message": "對所有具備存取權限的人可見。只有擁有者、遊戲主持人和位面管理員可以編輯。"
+  },
+  "BOvQ0x": {
+    "message": "拖曳以擦除目前圖層。"
   },
   "BTp/5U": {
     "message": "目前沒有角色。"
@@ -386,14 +437,23 @@
   "EWw/tK": {
     "message": "套用"
   },
+  "Eb2IEl": {
+    "message": "生物"
+  },
   "EcW+hX": {
     "message": "只有選中的人可見。"
+  },
+  "EkmKOe": {
+    "message": "Ctrl 加選，Shift 減選，同時按住則反轉。按住 Ctrl 在選取範圍內拖曳則複製。"
   },
   "F3Wc9W": {
     "message": "過去 {day} 天"
   },
   "FGo9HD": {
     "message": "我的位面"
+  },
+  "FKll5S": {
+    "message": "按住 Shift 改塗另一種顏色。"
   },
   "FN6jdd": {
     "message": "嗨，{username}！"
@@ -409,6 +469,9 @@
   },
   "G/yZLu": {
     "message": "移除"
+  },
+  "G0FULy": {
+    "message": "點擊格子吸取它的文字和顏色。"
   },
   "GEhexi": {
     "message": "在暗色模式"
@@ -437,8 +500,17 @@
   "HAlOn1": {
     "message": "名稱"
   },
+  "HF7gB3": {
+    "message": "拖曳以擦除所有圖層。"
+  },
   "HH8O0c": {
     "message": "請求失敗，可能是網路異常。"
+  },
+  "HNzJ19": {
+    "message": "拖曳以加選。"
+  },
+  "HOZkYo": {
+    "message": "文字或 emoji"
   },
   "HOuWsl": {
     "message": "開發人員選項"
@@ -454,6 +526,9 @@
   },
   "HpyhN3": {
     "message": "菠蘿"
+  },
+  "HuVgFK": {
+    "message": "目前圖層"
   },
   "Hvp+/6": {
     "message": "取代"
@@ -482,6 +557,9 @@
   "IW0/M8": {
     "message": "自動選擇"
   },
+  "IY+Trc": {
+    "message": "拖曳以反轉選取範圍中的格子。"
+  },
   "Ibwf8a": {
     "message": "輸入框已崩潰。"
   },
@@ -503,6 +581,9 @@
   "JCIgkj": {
     "message": "使用者名稱"
   },
+  "JFOsky": {
+    "message": "復原 {command}"
+  },
   "JQt0RP": {
     "message": "下拉載入"
   },
@@ -511,6 +592,9 @@
   },
   "Jc0JUv": {
     "message": "輸入框崩潰了。您最後的輸入是："
+  },
+  "JkS37H": {
+    "message": "復原"
   },
   "Jq3FDz": {
     "message": "內容"
@@ -536,8 +620,14 @@
   "KFfRH2": {
     "message": "整個位面"
   },
+  "KLiK/x": {
+    "message": "覆蓋"
+  },
   "KN7zKn": {
     "message": "錯誤"
+  },
+  "KQ9L9d": {
+    "message": "放大"
   },
   "KUUb8m": {
     "message": "不支援的媒體類型。"
@@ -554,8 +644,14 @@
   "KqJr7f": {
     "message": "點擊複製"
   },
+  "KzJrQo": {
+    "message": "重做 {command}"
+  },
   "KzpV1w": {
     "message": "您的電子郵件尚未驗證，請{verifyEmail}。"
+  },
+  "L+Ps9j": {
+    "message": "按住 Shift 在目前圖層和所有圖層之間切換。"
   },
   "L/Ows0": {
     "message": "已掃描 {scanned} 則訊息，找到 {matched} 則相符結果"
@@ -575,11 +671,17 @@
   "LXxsbk": {
     "message": "匿名"
   },
+  "LaoRGw": {
+    "message": "反轉"
+  },
   "Ln00Sy": {
     "message": "無法傳送訊息。"
   },
   "LnM0On": {
     "message": "{a}和{b}正在輸入…"
+  },
+  "Ls1is7": {
+    "message": "縮小畫筆"
   },
   "LtEjKk": {
     "message": "移至下一個焦點"
@@ -734,6 +836,9 @@
   "QudmKz": {
     "message": "切換連線"
   },
+  "R+QHGF": {
+    "message": "塗色"
+  },
   "R59CS8": {
     "message": "移除大頭貼"
   },
@@ -767,6 +872,9 @@
   "SHMAcP": {
     "message": "請檢查你的網路連線並重試。"
   },
+  "SIRCuu": {
+    "message": "拖曳以從選取範圍中減去。"
+  },
   "SVwJTM": {
     "message": "匯出"
   },
@@ -782,11 +890,17 @@
   "SpLs8U": {
     "message": "您必須先加入 {space} 才能加入頻道。"
   },
+  "SqR9Fu": {
+    "message": "選取範圍操作"
+  },
   "SqVNRz": {
     "message": "建立位面"
   },
   "StUScz": {
     "message": "{count} 位成員"
+  },
+  "SvdI9p": {
+    "message": "橡皮擦"
   },
   "Swo2Kd": {
     "message": "目前沒有肖像"
@@ -815,6 +929,12 @@
   "TwyMau": {
     "message": "帳號"
   },
+  "U+dGE5": {
+    "message": "顏色"
+  },
+  "U1+ED7": {
+    "message": "畫筆大小"
+  },
   "U7Z0l+": {
     "message": "請參閱<link>原始碼</link>，歡迎提交 PR！"
   },
@@ -823,6 +943,9 @@
   },
   "UKhyJG": {
     "message": "檔案大小不能超過 {sizeLimit}M。"
+  },
+  "UMbBzo": {
+    "message": "移動"
   },
   "UdtpV7": {
     "message": "主題"
@@ -881,6 +1004,9 @@
   "Wa3nyB": {
     "message": "「{channelName}」頻道設定"
   },
+  "WbPFiM": {
+    "message": "清除選取範圍"
+  },
   "We16k/": {
     "message": "確認要離開「{spaceName}」位面嗎？"
   },
@@ -896,6 +1022,9 @@
   "Wy+RsN": {
     "message": "訊息不得為空。"
   },
+  "X1wiTs": {
+    "message": "填滿選取範圍"
+  },
   "X2YA3V": {
     "message": "提交的資料沒有通過稽核。"
   },
@@ -907,6 +1036,9 @@
   },
   "XPj4VR": {
     "message": "發生未知錯誤。請重新整理。"
+  },
+  "XQZA8e": {
+    "message": "背景"
   },
   "XTqS60": {
     "message": "請將 {errorCode} 告訴系統管理員。"
@@ -974,6 +1106,12 @@
   "a5msuh": {
     "message": "是"
   },
+  "aA8bDw": {
+    "message": "文字"
+  },
+  "aFiZEL": {
+    "message": "平移"
+  },
   "aLncO3": {
     "message": "秘密頻道"
   },
@@ -985,6 +1123,9 @@
   },
   "b2XKbY": {
     "message": "例如：一群狗頭人試圖攻擊我們"
+  },
+  "b8jGMU": {
+    "message": "標記"
   },
   "bF0HPN": {
     "message": "資料條目間存在衝突。"
@@ -1009,6 +1150,9 @@
   },
   "cLIHUg": {
     "message": "困難成功"
+  },
+  "cMdhF3": {
+    "message": "點擊放置文字。以 ++ 結尾會為每次放置自動編號，例如 Goblin++。"
   },
   "cXUE4o": {
     "message": "基本資訊"
@@ -1066,6 +1210,9 @@
   },
   "e3Ttmb": {
     "message": "遊戲內"
+  },
+  "e6u8ZI": {
+    "message": "擦除"
   },
   "eHA8Ex": {
     "message": "悄悄話給 …"
@@ -1130,6 +1277,9 @@
   "fxvXUy": {
     "message": "揭示"
   },
+  "fz/t+s": {
+    "message": "填滿"
+  },
   "g4nsRX": {
     "message": "您無法使用目前的權限和存取範圍編輯角色。"
   },
@@ -1150,6 +1300,9 @@
   },
   "gk+yeE": {
     "message": "無法查詢角色"
+  },
+  "gwbv3N": {
+    "message": "拖曳以塗文字顏色。"
   },
   "hCMGkK": {
     "message": "您尚未登入"
@@ -1208,6 +1361,9 @@
   "iU6/rV": {
     "message": "移動窗格"
   },
+  "iUF7FD": {
+    "message": "移動選取範圍"
+  },
   "ihr8Vi": {
     "message": "選擇並重新排序主肖像"
   },
@@ -1222,6 +1378,9 @@
   },
   "j8d+YP": {
     "message": "分數：{score}"
+  },
+  "jGi3Y4": {
+    "message": "文字顏色"
   },
   "jRANBd": {
     "message": "編輯訊息"
@@ -1265,6 +1424,9 @@
   "kP8cI1": {
     "message": "建立角色"
   },
+  "kQAf2d": {
+    "message": "選取"
+  },
   "kWRZBe": {
     "message": "條目中繼資料"
   },
@@ -1300,6 +1462,9 @@
   },
   "mLZ+cF": {
     "message": "您的電子信箱已經驗證。"
+  },
+  "mP2QZ7": {
+    "message": "減選"
   },
   "mYgmal": {
     "message": "角色外身分"
@@ -1349,6 +1514,9 @@
   "oeO284": {
     "message": "{name}和其他{count}人正在輸入…"
   },
+  "oiypvX": {
+    "message": "複製選取範圍"
+  },
   "onmBf2": {
     "message": "換一個隨機顏色"
   },
@@ -1375,6 +1543,9 @@
   },
   "po7PV2": {
     "message": "無法傳送訊息，請確認您是否仍在這個頻道中。"
+  },
+  "q1lefY": {
+    "message": "拖曳以移動目前圖層上的選取範圍。方向鍵可以微調。"
   },
   "q7JBy1": {
     "message": "變更設定"
@@ -1469,6 +1640,9 @@
   "sNa4oH": {
     "message": "關閉窗格"
   },
+  "sWVioT": {
+    "message": "物件"
+  },
   "sfFk7R": {
     "message": "扮演者"
   },
@@ -1505,11 +1679,17 @@
   "tiLDlf": {
     "message": "豆沙綠"
   },
+  "txtRHl": {
+    "message": "拖曳以塗背景色。"
+  },
   "u0Jaxy": {
     "message": "只有擁有者和遊戲主持人可以檢視、編輯及以角色身分發言。"
   },
   "uMhpKe": {
     "message": "顏色"
+  },
+  "uMyr8d": {
+    "message": "放置文字"
   },
   "ufBuw4": {
     "message": "目前沒有狀態。"
@@ -1525,6 +1705,12 @@
   },
   "ulAzZl": {
     "message": "查詢使用者失敗"
+  },
+  "uln7eT": {
+    "message": "縮小"
+  },
+  "uq8pwt": {
+    "message": "所有圖層"
   },
   "v3aFf1": {
     "message": "建立位面"
@@ -1559,6 +1745,9 @@
   "wLHlL9": {
     "message": "別名 {number}"
   },
+  "wPajq1": {
+    "message": "按住 Ctrl 複製。"
+  },
   "wSL4YI": {
     "message": "悄悄話時始終不會廣播。"
   },
@@ -1567,6 +1756,9 @@
   },
   "wb3MSp": {
     "message": "此使用者名稱已被使用。"
+  },
+  "wlA9XT": {
+    "message": "已選取 {count} 格"
   },
   "wrxYAn": {
     "message": "不支援的元件：{types}"
@@ -1588,6 +1780,9 @@
   },
   "xil+Fb": {
     "message": "此頻道名稱已被使用。"
+  },
+  "xkr2g8": {
+    "message": "先選取一些格子，再拖曳來移動它們。"
   },
   "xl27nc": {
     "message": "重設密碼"

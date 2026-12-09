@@ -23,11 +23,20 @@
   "/DfISw": {
     "message": "取消编辑"
   },
+  "/GCoTA": {
+    "message": "清除"
+  },
   "/I//hN": {
     "message": "载入消息失败 ({errorCode})"
   },
+  "/aDI29": {
+    "message": "吸管"
+  },
   "/jxJyw": {
     "message": "试图放置消息的位置发生了变化。"
+  },
+  "/uQkH6": {
+    "message": "适应视图"
   },
   "03KVTC": {
     "message": "选择肖像图片"
@@ -56,8 +65,14 @@
   "0eanrB": {
     "message": "包括已存档的消息"
   },
+  "0g2Anc": {
+    "message": "画笔"
+  },
   "0pHoT3": {
     "message": "正在加载肖像"
+  },
+  "0s0iCU": {
+    "message": "拖动以平移。双指捏合或 Ctrl + 滚轮缩放。使用其他工具时按住空格也可以平移。"
   },
   "198Skw": {
     "message": "个性化"
@@ -77,8 +92,14 @@
   "1lwscG": {
     "message": "为游戏外消息上色"
   },
+  "2/2yg+": {
+    "message": "加选"
+  },
   "2J8pRn": {
     "message": "角色名称不能超过 {maxLength} 个字符。"
+  },
+  "2Kided": {
+    "message": "放大画笔"
   },
   "2S+c8D": {
     "message": "命令使用的主要标识符。"
@@ -98,11 +119,20 @@
   "3ImDYr": {
     "message": "包括已归档"
   },
+  "3OI9Og": {
+    "message": "效果"
+  },
   "3VG8rb": {
     "message": "发生未知错误"
   },
   "3VI9mt": {
     "message": "保存更改"
+  },
+  "3XyF4d": {
+    "message": "重做"
+  },
+  "3a2LRr": {
+    "message": "拖动以复制选区。"
   },
   "3c9Xiy": {
     "message": "发生了未知错误。"
@@ -133,6 +163,9 @@
   },
   "4KGRux": {
     "message": "启用通知"
+  },
+  "4fHiNl": {
+    "message": "复制一份"
   },
   "4l6vz1": {
     "message": "复制"
@@ -239,6 +272,9 @@
   "7tSUe8": {
     "message": "返回登入"
   },
+  "7thI9m": {
+    "message": "取消选择"
+  },
   "8+j66D": {
     "message": "确实要删除这条消息？"
   },
@@ -281,11 +317,17 @@
   "9dRayY": {
     "message": "您的浏览器不受支持"
   },
+  "9fv+qV": {
+    "message": "图层"
+  },
   "9to/Le": {
     "message": "更改头像"
   },
   "A3J8Sf": {
     "message": "等{countdown}秒"
+  },
+  "AEMsy2": {
+    "message": "选区模式"
   },
   "ANFxqj": {
     "message": "只要游戏内"
@@ -296,8 +338,14 @@
   "AYIKp4": {
     "message": "已经有账户了？登入"
   },
+  "AZkKD4": {
+    "message": "地形"
+  },
   "AbXVP4": {
     "message": "创建于"
+  },
+  "AeKUa2": {
+    "message": "拖动以框选。双击选中相连的相同格子，三击选中所有相同格子。在选区内拖动可以移动它。"
   },
   "AtML1q": {
     "message": "主持人"
@@ -319,6 +367,9 @@
   },
   "BHk/Of": {
     "message": "对所有有访问权限的人可见。仅所有者、游戏主持人和位面管理员可以编辑。"
+  },
+  "BOvQ0x": {
+    "message": "拖动以擦除当前图层。"
   },
   "BTp/5U": {
     "message": "暂无角色。"
@@ -383,14 +434,23 @@
   "EWw/tK": {
     "message": "应用"
   },
+  "Eb2IEl": {
+    "message": "生物"
+  },
   "EcW+hX": {
     "message": "仅选中的人可见。"
+  },
+  "EkmKOe": {
+    "message": "Ctrl 加选，Shift 减选，同时按住则反转。按住 Ctrl 在选区内拖动则复制。"
   },
   "F3Wc9W": {
     "message": "过去{day}天"
   },
   "FGo9HD": {
     "message": "我的位面"
+  },
+  "FKll5S": {
+    "message": "按住 Shift 改涂另一种颜色。"
   },
   "FN6jdd": {
     "message": "贵安，{username}！"
@@ -406,6 +466,9 @@
   },
   "G/yZLu": {
     "message": "移除"
+  },
+  "G0FULy": {
+    "message": "点击格子吸取它的文字和颜色。"
   },
   "GDWtm4": {
     "message": "例如：守卫、旁白"
@@ -440,8 +503,17 @@
   "HAlOn1": {
     "message": "名字"
   },
+  "HF7gB3": {
+    "message": "拖动以擦除所有图层。"
+  },
   "HH8O0c": {
     "message": "请求失败，可能是网络异常。"
+  },
+  "HNzJ19": {
+    "message": "拖动以加选。"
+  },
+  "HOZkYo": {
+    "message": "文字或 emoji"
   },
   "HOuWsl": {
     "message": "开发者选项"
@@ -457,6 +529,9 @@
   },
   "HpyhN3": {
     "message": "菠萝"
+  },
+  "HuVgFK": {
+    "message": "当前图层"
   },
   "Hvp+/6": {
     "message": "替换"
@@ -485,6 +560,9 @@
   "IW0/M8": {
     "message": "自动选择"
   },
+  "IY+Trc": {
+    "message": "拖动以反转选区中的格子。"
+  },
   "Ibwf8a": {
     "message": "输入框已经崩溃。"
   },
@@ -506,6 +584,9 @@
   "JCIgkj": {
     "message": "用户名"
   },
+  "JFOsky": {
+    "message": "撤销 {command}"
+  },
   "JQt0RP": {
     "message": "下拉加载"
   },
@@ -514,6 +595,9 @@
   },
   "Jc0JUv": {
     "message": "输入框崩溃了。您最后的输入是："
+  },
+  "JkS37H": {
+    "message": "撤销"
   },
   "Jq3FDz": {
     "message": "内容"
@@ -542,8 +626,14 @@
   "KFfRH2": {
     "message": "整个位面"
   },
+  "KLiK/x": {
+    "message": "覆盖"
+  },
   "KN7zKn": {
     "message": "错误"
+  },
+  "KQ9L9d": {
+    "message": "放大"
   },
   "KUUb8m": {
     "message": "不支持的媒体类型。"
@@ -560,8 +650,14 @@
   "KqJr7f": {
     "message": "点击复制"
   },
+  "KzJrQo": {
+    "message": "重做 {command}"
+  },
   "KzpV1w": {
     "message": "你的邮箱还没验证，请{verifyEmail}。"
+  },
+  "L+Ps9j": {
+    "message": "按住 Shift 在当前图层和所有图层之间切换。"
   },
   "L/Ows0": {
     "message": "已扫描 {scanned} 条消息，匹配到 {matched} 条。"
@@ -581,11 +677,17 @@
   "LXxsbk": {
     "message": "匿名"
   },
+  "LaoRGw": {
+    "message": "反转"
+  },
   "Ln00Sy": {
     "message": "无法发送信息。"
   },
   "LnM0On": {
     "message": "{a} 和 {b} 正撰写…"
+  },
+  "Ls1is7": {
+    "message": "缩小画笔"
   },
   "LtEjKk": {
     "message": "聚焦下一个"
@@ -740,6 +842,9 @@
   "QudmKz": {
     "message": "切换连接"
   },
+  "R+QHGF": {
+    "message": "涂色"
+  },
   "R59CS8": {
     "message": "移除头像"
   },
@@ -773,6 +878,9 @@
   "SHMAcP": {
     "message": "请检查你的网络连接并重试。"
   },
+  "SIRCuu": {
+    "message": "拖动以从选区中减去。"
+  },
   "SVwJTM": {
     "message": "导出"
   },
@@ -788,11 +896,17 @@
   "SpLs8U": {
     "message": "您必须先加入 {space} 才能加入频道。"
   },
+  "SqR9Fu": {
+    "message": "选区操作"
+  },
   "SqVNRz": {
     "message": "创建位面"
   },
   "StUScz": {
     "message": "{count} 位成员"
+  },
+  "SvdI9p": {
+    "message": "橡皮擦"
   },
   "Swo2Kd": {
     "message": "暂无肖像"
@@ -824,6 +938,12 @@
   "TwyMau": {
     "message": "账号"
   },
+  "U+dGE5": {
+    "message": "颜色"
+  },
+  "U1+ED7": {
+    "message": "画笔大小"
+  },
   "U7Z0l+": {
     "message": "请参考<link>源代码</link>，并且欢迎贡献！"
   },
@@ -832,6 +952,9 @@
   },
   "UKhyJG": {
     "message": "文件大小不能超过 {sizeLimit}M。"
+  },
+  "UMbBzo": {
+    "message": "移动"
   },
   "UdtpV7": {
     "message": "主题"
@@ -890,6 +1013,9 @@
   "Wa3nyB": {
     "message": "「{channelName}」频道设置"
   },
+  "WbPFiM": {
+    "message": "清除选区"
+  },
   "We16k/": {
     "message": "确认要离开「{spaceName}」位面吗？"
   },
@@ -905,6 +1031,9 @@
   "Wy+RsN": {
     "message": "信息不得为空。"
   },
+  "X1wiTs": {
+    "message": "填充选区"
+  },
   "X2YA3V": {
     "message": "提交的数据没有通过核查。"
   },
@@ -916,6 +1045,9 @@
   },
   "XPj4VR": {
     "message": "发生未知错误。请刷新。"
+  },
+  "XQZA8e": {
+    "message": "背景"
   },
   "XTqS60": {
     "message": "请将 {errorCode} 告诉系统管理员。"
@@ -986,6 +1118,12 @@
   "a5msuh": {
     "message": "是"
   },
+  "aA8bDw": {
+    "message": "文字"
+  },
+  "aFiZEL": {
+    "message": "平移"
+  },
   "aLncO3": {
     "message": "秘密频道"
   },
@@ -997,6 +1135,9 @@
   },
   "b2XKbY": {
     "message": "例如：一群狗头人试图攻击我们"
+  },
+  "b8jGMU": {
+    "message": "标记"
   },
   "bF0HPN": {
     "message": "数据条目间存在冲突。"
@@ -1027,6 +1168,9 @@
   },
   "cLIHUg": {
     "message": "困难成功"
+  },
+  "cMdhF3": {
+    "message": "点击放置文字。以 ++ 结尾会给每次放置自动编号，例如 Goblin++。"
   },
   "cXUE4o": {
     "message": "基本信息"
@@ -1081,6 +1225,9 @@
   },
   "e3Ttmb": {
     "message": "游戏内"
+  },
+  "e6u8ZI": {
+    "message": "擦除"
   },
   "eHA8Ex": {
     "message": "悄悄话给 …"
@@ -1148,6 +1295,9 @@
   "fxvXUy": {
     "message": "揭开"
   },
+  "fz/t+s": {
+    "message": "填充"
+  },
   "g4nsRX": {
     "message": "您不能使用当前权限和访问范围编辑角色。"
   },
@@ -1168,6 +1318,9 @@
   },
   "gk+yeE": {
     "message": "无法查询角色"
+  },
+  "gwbv3N": {
+    "message": "拖动以涂文字颜色。"
   },
   "hCMGkK": {
     "message": "您尚未登录"
@@ -1229,6 +1382,9 @@
   "iU6/rV": {
     "message": "移动窗格"
   },
+  "iUF7FD": {
+    "message": "移动选区"
+  },
   "ihr8Vi": {
     "message": "选择并重新排序主肖像"
   },
@@ -1243,6 +1399,9 @@
   },
   "j8d+YP": {
     "message": "分数：{score}"
+  },
+  "jGi3Y4": {
+    "message": "文字颜色"
   },
   "jRANBd": {
     "message": "编辑消息"
@@ -1285,6 +1444,9 @@
   },
   "kP8cI1": {
     "message": "创建角色"
+  },
+  "kQAf2d": {
+    "message": "选区"
   },
   "kWRZBe": {
     "message": "条目元数据"
@@ -1331,6 +1493,9 @@
   "mLZ+cF": {
     "message": "您的电子邮件已验证。"
   },
+  "mP2QZ7": {
+    "message": "减选"
+  },
   "mYgmal": {
     "message": "角色外身份"
   },
@@ -1376,6 +1541,9 @@
   "oeO284": {
     "message": "{name} 以及{count}人正在撰写…"
   },
+  "oiypvX": {
+    "message": "复制选区"
+  },
   "onmBf2": {
     "message": "换一个随机颜色"
   },
@@ -1399,6 +1567,9 @@
   },
   "po7PV2": {
     "message": "无法发送，请检查您是否还在这个频道。"
+  },
+  "q1lefY": {
+    "message": "拖动以移动当前图层上的选区。方向键可以微调。"
   },
   "q7JBy1": {
     "message": "更改设置"
@@ -1493,6 +1664,9 @@
   "sNa4oH": {
     "message": "关闭窗格"
   },
+  "sWVioT": {
+    "message": "物件"
+  },
   "sfFk7R": {
     "message": "扮演者"
   },
@@ -1529,6 +1703,9 @@
   "tiLDlf": {
     "message": "豆沙绿"
   },
+  "txtRHl": {
+    "message": "拖动以涂背景色。"
+  },
   "u0Jaxy": {
     "message": "仅所有者和游戏主持人可以查看、编辑和扮演。"
   },
@@ -1537,6 +1714,9 @@
   },
   "uMhpKe": {
     "message": "颜色"
+  },
+  "uMyr8d": {
+    "message": "放置文字"
   },
   "ufBuw4": {
     "message": "暂无状态。"
@@ -1552,6 +1732,12 @@
   },
   "ulAzZl": {
     "message": "查询用户失败"
+  },
+  "uln7eT": {
+    "message": "缩小"
+  },
+  "uq8pwt": {
+    "message": "所有图层"
   },
   "v3aFf1": {
     "message": "创建位面"
@@ -1586,6 +1772,9 @@
   "wLHlL9": {
     "message": "别名 {number}"
   },
+  "wPajq1": {
+    "message": "按住 Ctrl 复制。"
+  },
   "wSL4YI": {
     "message": "悄悄话时始终不会广播。"
   },
@@ -1594,6 +1783,9 @@
   },
   "wb3MSp": {
     "message": "此用户名已被占用。"
+  },
+  "wlA9XT": {
+    "message": "已选中 {count} 格"
   },
   "wrxYAn": {
     "message": "不支持的组件：{types}"
@@ -1615,6 +1807,9 @@
   },
   "xil+Fb": {
     "message": "此频道名已被占用。"
+  },
+  "xkr2g8": {
+    "message": "先选中一些格子，再拖动来移动它们。"
   },
   "xl27nc": {
     "message": "重置密码"

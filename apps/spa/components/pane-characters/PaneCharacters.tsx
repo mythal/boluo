@@ -34,7 +34,7 @@ import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
 import { CharacterAccessSummary } from '../pane-character/CharacterAccessFields';
 import { groupDirectoryCharacters } from './characterList';
-import { QuickCreateCharacterForm } from './QuickCreateCharacterForm';
+import { CreateCharacterForm } from './CreateCharacterForm';
 
 type SectionKey = 'mine' | 'others' | 'archived';
 
@@ -318,7 +318,7 @@ export const PaneCharacters: FC<Props> = ({ spaceId }) => {
 
           {isSpaceMember &&
             (creating ? (
-              <QuickCreateCharacterForm
+              <CreateCharacterForm
                 spaceId={spaceId}
                 onCreated={handleCreated}
                 onCancel={() => setCreating(false)}

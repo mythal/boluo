@@ -152,7 +152,6 @@ export const SidebarCharacters: FC<Props> = ({ spaceId, currentUser }) => {
               spaceId={spaceId}
               onCreated={handleCreated}
               onCancel={() => setCreating(false)}
-              compact
               className="px-4 pt-1 pb-2.5"
             />
           )}

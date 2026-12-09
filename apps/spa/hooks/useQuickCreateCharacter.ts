@@ -20,10 +20,17 @@ export const useQuickCreateCharacter = ({
   const isCreating = submission.type === 'creating';
   const trimmedName = name.trim();
 
-  const setName = useCallback((next: string | ((current: string) => string)) => {
-    setNameState(next);
+  const clearError = useCallback(() => {
     setSubmission((current) => (current.type === 'error' ? { type: 'idle' } : current));
   }, []);
+
+  const setName = useCallback(
+    (next: string | ((current: string) => string)) => {
+      setNameState(next);
+      clearError();
+    },
+    [clearError],
+  );
 
   const submit = useCallback(async (): Promise<boolean> => {
     if (trimmedName === '' || isSubmittingRef.current) return false;
@@ -51,6 +58,7 @@ export const useQuickCreateCharacter = ({
     trimmedName,
     isCreating,
     errorMessage: submission.type === 'error' ? submission.message : null,
+    clearError,
     submit,
   };
 };

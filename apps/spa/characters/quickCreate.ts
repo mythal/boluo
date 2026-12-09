@@ -17,12 +17,13 @@ export const createQuickCharacter = async (
   spaceId: string,
   name: string,
   mutate: ScopedMutator,
+  options?: { description?: string },
 ): Promise<Character> => {
   const character = await post('/characters/create', null, {
     spaceId,
     name,
     key: makeCharacterKey(name),
-    description: '',
+    description: options?.description ?? '',
     color: '',
     accessPolicy: 'PUBLIC',
     accessChannelId: null,

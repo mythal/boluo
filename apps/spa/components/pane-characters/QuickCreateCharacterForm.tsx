@@ -12,7 +12,6 @@ interface Props {
   spaceId: string;
   onCreated: (character: Character) => void;
   onCancel: () => void;
-  compact?: boolean;
   className?: string;
 }
 
@@ -20,7 +19,6 @@ export const QuickCreateCharacterForm: FC<Props> = ({
   spaceId,
   onCreated,
   onCancel,
-  compact = false,
   className,
 }) => {
   const inputId = useId();
@@ -44,7 +42,7 @@ export const QuickCreateCharacterForm: FC<Props> = ({
   return (
     <form onSubmit={handleSubmit} className={clsx('flex flex-col gap-2', className)}>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={inputId} className={clsx('font-bold', compact && 'text-sm')}>
+        <label htmlFor={inputId} className="text-sm font-bold">
           <FormattedMessage defaultMessage="Create character" />
         </label>
         <TextInput
@@ -59,7 +57,7 @@ export const QuickCreateCharacterForm: FC<Props> = ({
               onCancel();
             }
           }}
-          className={clsx('w-full', compact && 'py-1.5 text-sm')}
+          className="w-full py-1.5 text-sm"
         />
       </div>
       <div className="flex justify-end gap-1">

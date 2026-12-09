@@ -31,6 +31,8 @@ interface Props extends ChildrenProps {
   header?: ReactNode;
   initSizeLevel?: number | undefined;
   resizeable?: boolean;
+  /** `children`: the children own the main scroll container and keep fixed content below the header's fade. */
+  scroll?: 'pane' | 'children';
 }
 
 const Placeholder = () => {
@@ -50,7 +52,7 @@ const getChildGridStyle = (ratio: ChildPaneRatio): CSSProperties => {
   };
 };
 
-export const PaneBox: FC<Props> = ({ header, children, initSizeLevel = 0 }) => {
+export const PaneBox: FC<Props> = ({ header, children, initSizeLevel = 0, scroll = 'pane' }) => {
   const { key: paneKey, focused } = use(PaneContext);
   const paneBoxRef = useRef<HTMLDivElement | null>(null);
   const bannerRef = useRef<HTMLDivElement | null>(null);
@@ -99,6 +101,7 @@ export const PaneBox: FC<Props> = ({ header, children, initSizeLevel = 0 }) => {
     if (!focused) return;
     scrollPaneIntoView(paneBoxRef.current);
   }, [focused]);
+  const hasHeader = header != null;
   const content = (
     <div
       ref={isChildPane ? paneBoxRef : undefined}
@@ -111,17 +114,33 @@ export const PaneBox: FC<Props> = ({ header, children, initSizeLevel = 0 }) => {
       )}
     >
       {isChildPane && <div className="bg-border-subtle absolute top-0 h-px w-full" />}
-      {header}
+      <div className="z-pane-header relative flex max-h-1/2 shrink-0 flex-col">
+        {hasHeader && (
+          <div
+            aria-hidden
+            className="bg-pane-header-fade -bottom-pane-header-fade-overhang pointer-events-none absolute inset-x-0 top-0"
+          />
+        )}
+        <div className="relative flex min-h-0 flex-col">
+          {header}
+          <div ref={bannerRef}></div>
+        </div>
+      </div>
       <div
-        ref={bannerRef}
-        className={`${focused ? 'border-border-default' : 'border-border-subtle'} border-b`}
-      ></div>
+        aria-hidden
+        className={clsx(
+          'bg-border-focus z-pane-focus-line pointer-events-none absolute inset-x-0 top-0 h-px',
+          'transition-opacity duration-150',
+          focused ? 'opacity-100' : 'opacity-0',
+        )}
+      />
 
       <div
         onFocus={focus}
         className={clsx(
-          'bg-pane-bg relative grow overflow-x-hidden overflow-y-auto transition-shadow duration-100',
-          focused && 'shadow-pane-focus-shadow shadow-[0_10px_4px_-10px_inset]',
+          'bg-pane-bg relative grow overflow-x-hidden overflow-y-auto',
+          hasHeader && '-mt-pane-header-fade-under',
+          scroll === 'pane' && hasHeader && 'scroll-pt-pane-header-fade pt-pane-header-fade',
         )}
       >
         <Suspense

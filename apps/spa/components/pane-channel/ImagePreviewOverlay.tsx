@@ -185,7 +185,7 @@ const ImagePreviewOverlay: FC<{ src: string; onClose: () => void }> = ({ src, on
   );
 
   const container = (
-    <div className="fixed inset-0 z-50 cursor-pointer">
+    <div className="z-overlay fixed inset-0 cursor-pointer">
       <div
         className="bg-surface-default/30 absolute inset-0 backdrop-blur-sm"
         onClick={onClose}

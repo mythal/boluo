@@ -39,7 +39,7 @@ export const ChannelHeader: FC = () => {
       <ChannelHeaderOperations stateAtom={headerStateAtom} channel={channel} />
     ) : null;
   }, [channel, headerStateAtom]);
-  const extra = useMemo(() => {
+  const subheader = useMemo(() => {
     return (
       <ChannelHeaderExtra
         channelId={channelId}
@@ -49,7 +49,7 @@ export const ChannelHeader: FC = () => {
     );
   }, [channel?.spaceId, channelId, headerStateAtom]);
   return (
-    <PaneHeaderBox icon={icon} operators={operators} extra={extra}>
+    <PaneHeaderBox icon={icon} operators={operators} subheader={subheader}>
       {channelName}
     </PaneHeaderBox>
   );

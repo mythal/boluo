@@ -17,6 +17,7 @@ import { PaneHeaderBox } from '../PaneHeaderBox';
 import { PaneLoading } from '../PaneLoading';
 import { ChannelHeader } from './ChannelHeader';
 import { ChatContent } from './ChatContent';
+import { ChatDisplaySettings } from './ChatDisplaySettings';
 import { ChannelSubPaneMemberList } from './ChannelSubPaneMemberList';
 import { ChannelSubPaneSearch } from './ChannelSubPaneSearch';
 import { FailedBanner } from '@boluo/ui/chat/FailedBanner';
@@ -102,19 +103,43 @@ const ChatPaneChannelView: FC<{
       </PaneBox>
     );
   }
-  const showMemberList = subPaneState === 'MEMBER_LIST';
-  const showSearchPane = subPaneState === 'SEARCH';
-  const hasRightPane = subPaneState !== 'NONE';
+  const closeSubPane = () => setSubPaneState('NONE');
+  const subPane = ((): ReactNode => {
+    switch (subPaneState) {
+      case 'NONE':
+        return null;
+      case 'MEMBER_LIST':
+        return (
+          <ChannelSubPaneMemberList
+            currentUser={member?.user}
+            channel={channel}
+            onClose={closeSubPane}
+          />
+        );
+      case 'SEARCH':
+        return (
+          <ChannelSubPaneSearch
+            channelId={channel.id}
+            spaceId={channel.spaceId}
+            onClose={closeSubPane}
+          />
+        );
+      default:
+        return subPaneState satisfies never;
+    }
+  })();
   return (
     <ChannelContext value={channel}>
       <ChannelAtomsContext value={atoms}>
-        <PaneBox header={header} initSizeLevel={1}>
+        <PaneBox header={header} initSizeLevel={1} scroll="children">
           {errorNode}
           <div
             className={clsx(
               'ChatPaneChannelView',
-              'relative grid h-full grid-cols-1 grid-rows-[minmax(0,1fr)_auto]',
-              hasRightPane && 'grid-cols-[1fr_auto]',
+              'relative grid h-full grid-rows-[var(--spacing-pane-header-fade)_minmax(0,1fr)_auto]',
+              subPane != null
+                ? "grid-cols-[1fr_auto] [grid-template-areas:'header_.'_'body_side'_'compose_compose']"
+                : "grid-cols-1 [grid-template-areas:'header'_'body'_'compose']",
             )}
             onDragEnter={handleDragEnter}
             onDragOver={handleDragOver}
@@ -122,26 +147,20 @@ const ChatPaneChannelView: FC<{
             onDrop={handleDrop}
           >
             {isDraggingFile && member && <FileDropOverlay />}
-            <ChatContent currentUserId={member?.user.id} />
-            {showMemberList && (
-              <ChannelSubPaneMemberList
-                currentUser={member?.user}
-                channel={channel}
-                onClose={() => setSubPaneState('NONE')}
-              />
-            )}
-            {showSearchPane && (
-              <ChannelSubPaneSearch
-                channelId={channel.id}
-                spaceId={channel.spaceId}
-                onClose={() => setSubPaneState('NONE')}
-              />
-            )}
-            {member ? (
-              <Compose channelAtoms={atoms} member={member} />
-            ) : (
-              <GuestCompose channelId={channel.id} spaceId={channel.spaceId} />
-            )}
+            <div className="relative h-0 self-start [grid-area:body]">
+              <ChatDisplaySettings />
+            </div>
+            <div className="col-[body] row-[header-start/body-end] grid min-h-0 grid-rows-[minmax(0,1fr)]">
+              <ChatContent currentUserId={member?.user.id} />
+            </div>
+            {subPane != null && <div className="relative min-h-0 [grid-area:side]">{subPane}</div>}
+            <div className="min-w-0 [grid-area:compose]">
+              {member ? (
+                <Compose channelAtoms={atoms} member={member} />
+              ) : (
+                <GuestCompose channelId={channel.id} spaceId={channel.spaceId} />
+              )}
+            </div>
           </div>
         </PaneBox>
       </ChannelAtomsContext>

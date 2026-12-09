@@ -127,8 +127,6 @@
   --color-message-preview-dot: var(--dusha-300);
 
   --color-pane-bg: #fcfdf9;
-  --color-pane-header-bg: #f8faf6;
-  --color-pane-focus-shadow: rgba(107, 142, 86, 0.1);
 
   --color-lamp-on-border: var(--dusha-600);
   --color-lamp-on-bg: var(--dusha-400);
@@ -268,8 +266,6 @@
 
   /* Pane */
   --color-pane-bg: color-mix(in srgb, var(--color-zinc-800) 75%, var(--color-zinc-700) 25%);
-  --color-pane-header-bg: var(--color-neutral-800);
-  --color-pane-focus-shadow: rgba(0, 0, 0, 0.5);
 
   /* Lamp */
   --color-lamp-on-border: var(--color-yellow-500);
@@ -447,8 +443,6 @@
 
   /* Pane */
   --color-pane-bg: var(--color-night-900);
-  --color-pane-header-bg: var(--color-night-800);
-  --color-pane-focus-shadow: rgba(0, 0, 0, 0.5);
 
   /* Lamp */
   --color-lamp-on-border: var(--color-orange-400);
@@ -632,8 +626,6 @@
 
   /* Pane */
   --color-pane-bg: var(--color-white);
-  --color-pane-header-bg: var(--color-white);
-  --color-pane-focus-shadow: rgba(0, 0, 0, 0.05);
 
   /* Lamp */
   --color-lamp-on-border: var(--color-green-600);

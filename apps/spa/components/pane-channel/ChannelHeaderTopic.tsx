@@ -22,7 +22,7 @@ interface Props {
 }
 
 const classes = {
-  box: 'bg-pane-header-bg pl-pane py-2 text-sm pr-1.5',
+  box: 'pl-pane py-2 text-sm pr-1.5',
 };
 
 export const ChannelHeaderTopic: FC<Props> = ({ channelId, spaceId, dismiss }) => {

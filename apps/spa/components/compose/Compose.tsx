@@ -81,7 +81,7 @@ export const Compose = ({ member, channelAtoms }: Props) => {
       <div
         onDrop={onDrop}
         onDragOver={handleDragOver}
-        className="Compose group/compose bg-surface-default standalone-bottom-padding border-border-subtle relative col-span-full border-t p-2"
+        className="Compose group/compose bg-surface-default standalone-bottom-padding border-border-subtle relative border-t p-2"
       >
         <ComposeResizer composeContainerRef={composeContainerRef} />
         {mediaLine}

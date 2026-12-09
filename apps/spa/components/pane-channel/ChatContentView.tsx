@@ -213,7 +213,6 @@ export const ChatContentView: FC<Props> = ({ setIsScrolling, currentUserId }) =>
     chatList,
   });
 
-  const wrapperRef = useRef<HTMLDivElement | null>(null);
   const positionObserverRef = useRef<IntersectionObserver | null>(null);
   const setScroller = useCallback((next: HTMLElement | Window | null) => {
     if (next !== null && !(next instanceof HTMLDivElement)) return;
@@ -270,7 +269,7 @@ export const ChatContentView: FC<Props> = ({ setIsScrolling, currentUserId }) =>
   );
 
   return (
-    <ChatContentContainer ref={wrapperRef}>
+    <ChatContentContainer>
       <ImagePreviewProvider>
         <ReadObserverContext value={readObserve}>
           <ChatListDndContext

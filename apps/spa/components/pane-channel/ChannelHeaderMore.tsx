@@ -37,7 +37,7 @@ export const ChannelHeaderMore: FC<Props> = ({ channelId, spaceId, setHeaderStat
   }
 
   return (
-    <div className="bg-pane-header-bg pl-pane flex items-baseline gap-x-1 gap-y-1 py-2 pr-2">
+    <div className="pl-pane flex items-baseline gap-x-1 gap-y-1 py-2 pr-2">
       <ChannelHeaderFilter />
       <ChannelHeaderFilterShowArchive />
       <div className="grow" />

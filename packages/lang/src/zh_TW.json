@@ -23,6 +23,9 @@
   "/DfISw": {
     "message": "取消編輯"
   },
+  "/EtTXA": {
+    "message": "地圖過大，無法儲存。"
+  },
   "/GCoTA": {
     "message": "清除"
   },
@@ -34,6 +37,9 @@
   },
   "/iUStU": {
     "message": "例如： 素還真"
+  },
+  "/eROgG": {
+    "message": "地圖是實驗功能。地圖資料會在後續版本中清除，請勿用於保存重要內容。"
   },
   "/jxJyw": {
     "message": "試圖放置訊息的位置發生了改變。"
@@ -82,6 +88,9 @@
   },
   "1QosTr": {
     "message": "使用者"
+  },
+  "1bFy3d": {
+    "message": "六邊形"
   },
   "1eF8/3": {
     "message": "儲存中繼資料"
@@ -188,6 +197,9 @@
   "5HUwAy": {
     "message": "只允許字母，數字和下劃線。"
   },
+  "5IP7AP": {
+    "message": "寬"
+  },
   "5WZlnV": {
     "message": "按名稱查找"
   },
@@ -259,6 +271,9 @@
   },
   "77x9YH": {
     "message": "在你送出編輯前，這則訊息已在其他地方被編輯。你的修改已儲存為草稿。"
+  },
+  "7HkNHe": {
+    "message": "地圖名稱"
   },
   "7KDJn8": {
     "message": "正在載入使用者資訊……"
@@ -443,6 +458,12 @@
   "DBP+Od": {
     "message": "回聲"
   },
+  "DfVT/P": {
+    "message": "無法建立地圖。"
+  },
+  "EFWGgA": {
+    "message": "地圖"
+  },
   "EQjIkI": {
     "message": "無法載入存取選項。請重試請求，或在不變更權限的情況下儲存。"
   },
@@ -500,6 +521,9 @@
   "GbWVAh": {
     "message": "是的，踢走"
   },
+  "GkRQDR": {
+    "message": "刪除這張地圖？"
+  },
   "GyGMin": {
     "message": "隱藏{layer}"
   },
@@ -536,11 +560,17 @@
   "HlQPHQ": {
     "message": "加入位面"
   },
+  "Hlp6/3": {
+    "message": "所有成員可編輯"
+  },
   "HpyhN3": {
     "message": "菠蘿"
   },
   "Hvp+/6": {
     "message": "取代"
+  },
+  "HzfrYu": {
+    "message": "網格"
   },
   "I5NMJ8": {
     "message": "更多"
@@ -706,6 +736,9 @@
   },
   "M8AFCu": {
     "message": "長按以垂直分割"
+  },
+  "MOhMJg": {
+    "message": "無法載入地圖。"
   },
   "MWy8Xr": {
     "message": "拖曳以平移。雙指捏合或 Ctrl + 滾輪縮放。"
@@ -1025,11 +1058,17 @@
   "W14DRL": {
     "message": "使用 {key} 傳送訊息"
   },
+  "W55alU": {
+    "message": "你的修改覆蓋了其他人同時修改的 {count} 個格子。"
+  },
   "WASph7": {
     "message": "踢走這個成員"
   },
   "WJSlkx": {
     "message": "來自「{name}」的新訊息"
+  },
+  "WUV28A": {
+    "message": "儲存中…"
   },
   "WZlcDP": {
     "message": "角色鍵"
@@ -1088,6 +1127,9 @@
   "Y78Gyb": {
     "message": "{minutes} 分前"
   },
+  "Y9PMT/": {
+    "message": "還沒有地圖。"
+  },
   "YETHtM": {
     "message": "介面"
   },
@@ -1123,6 +1165,9 @@
   },
   "Z184O6": {
     "message": "顯示其餘 {count} 項"
+  },
+  "Z45jwO": {
+    "message": "寬和高必須在 1 到 {max} 之間。"
   },
   "ZgsEsn": {
     "message": "沒有權限"
@@ -1310,6 +1355,9 @@
   "fnihsY": {
     "message": "離開"
   },
+  "fsB/4p": {
+    "message": "已儲存"
+  },
   "ftDYZo": {
     "message": "取消歸檔"
   },
@@ -1352,8 +1400,14 @@
   "hFIEcy": {
     "message": "請求格式不正確。"
   },
+  "hGHdUQ": {
+    "message": "儲存失敗，正在重試…"
+  },
   "hHl2J0": {
     "message": "石墨灰"
+  },
+  "hRnADa": {
+    "message": "地圖資料已損壞。"
   },
   "hSOOaa": {
     "message": "你被邀請到「{spaceName}」"
@@ -1512,6 +1566,9 @@
   "lpkCog": {
     "message": "文字或符號"
   },
+  "lqrJdE": {
+    "message": "無法載入地圖列表。"
+  },
   "lx+ssX": {
     "message": "離開位面"
   },
@@ -1668,6 +1725,9 @@
   "rbrahO": {
     "message": "關閉"
   },
+  "rcHY+I": {
+    "message": "地圖（實驗）"
+  },
   "rl4pg7": {
     "message": "重排頻道"
   },
@@ -1728,8 +1788,14 @@
   "taJuye": {
     "message": "為了使用本應用，推薦使用最新版本的 {chromeLink}，{firefoxLink} 或 {edgeLink}。"
   },
+  "tb1a3K": {
+    "message": "儲存失敗"
+  },
   "tcCPK0": {
     "message": "以角色身分"
+  },
+  "teLZyZ": {
+    "message": "高"
   },
   "tiLDlf": {
     "message": "豆沙綠"
@@ -1860,6 +1926,9 @@
   "z/ipXX": {
     "message": "糟糕！"
   },
+  "z0D6wH": {
+    "message": "新增地圖"
+  },
   "z16Lmv": {
     "message": "無法載入角色使用情況。"
   },
@@ -1881,11 +1950,17 @@
   "zQvVDJ": {
     "message": "所有"
   },
+  "zX9mV/": {
+    "message": "方格"
+  },
   "zlIkXt": {
     "message": "角色仍在載入中。請重試。"
   },
   "zqHxkG": {
     "message": "搜尋訊息失敗"
+  },
+  "zuqMfZ": {
+    "message": "地圖"
   },
   "zywf7W": {
     "message": "符合螢幕大小"

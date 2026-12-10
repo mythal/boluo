@@ -23,6 +23,9 @@
   "/DfISw": {
     "message": "取消编辑"
   },
+  "/EtTXA": {
+    "message": "地图过大，无法保存。"
+  },
   "/GCoTA": {
     "message": "清除"
   },
@@ -31,6 +34,9 @@
   },
   "/aDI29": {
     "message": "吸管"
+  },
+  "/eROgG": {
+    "message": "地图是实验功能。地图数据会在后续版本中清除，请勿用于保存重要内容。"
   },
   "/jxJyw": {
     "message": "试图放置消息的位置发生了变化。"
@@ -79,6 +85,9 @@
   },
   "1Wpign": {
     "message": "查看全部 {count} 个角色…"
+  },
+  "1bFy3d": {
+    "message": "六边形"
   },
   "1eF8/3": {
     "message": "保存元数据"
@@ -182,6 +191,9 @@
   "5HUwAy": {
     "message": "只允许字母，数字和下划线。"
   },
+  "5IP7AP": {
+    "message": "宽"
+  },
   "5WZlnV": {
     "message": "按名称查找"
   },
@@ -256,6 +268,9 @@
   },
   "77x9YH": {
     "message": "在你提交编辑前，这条消息已在其他位置被编辑。你的修改已保存为草稿。"
+  },
+  "7HkNHe": {
+    "message": "地图名称"
   },
   "7KDJn8": {
     "message": "正在加载用户信息……"
@@ -440,6 +455,12 @@
   "DBP+Od": {
     "message": "回声"
   },
+  "DfVT/P": {
+    "message": "无法创建地图。"
+  },
+  "EFWGgA": {
+    "message": "地图"
+  },
   "EQjIkI": {
     "message": "无法加载访问选项。请重试请求，或者在不更改权限的情况下保存。"
   },
@@ -500,6 +521,9 @@
   "GbWVAh": {
     "message": "是的，踢走"
   },
+  "GkRQDR": {
+    "message": "删除这张地图？"
+  },
   "GyGMin": {
     "message": "隐藏{layer}"
   },
@@ -539,11 +563,17 @@
   "HlQPHQ": {
     "message": "加入位面"
   },
+  "Hlp6/3": {
+    "message": "所有成员可编辑"
+  },
   "HpyhN3": {
     "message": "菠萝"
   },
   "Hvp+/6": {
     "message": "替换"
+  },
+  "HzfrYu": {
+    "message": "网格"
   },
   "I5NMJ8": {
     "message": "更多"
@@ -712,6 +742,9 @@
   },
   "M8AFCu": {
     "message": "长按垂直拆分"
+  },
+  "MOhMJg": {
+    "message": "无法加载地图。"
   },
   "MWy8Xr": {
     "message": "拖动以平移。双指捏合或 Ctrl + 滚轮缩放。"
@@ -1034,11 +1067,17 @@
   "W14DRL": {
     "message": "使用 {key} 键发送消息"
   },
+  "W55alU": {
+    "message": "你的修改覆盖了其他人同时修改的 {count} 个格子。"
+  },
   "WASph7": {
     "message": "踢走这个成员"
   },
   "WJSlkx": {
     "message": "来自「{name}」的新消息"
+  },
+  "WUV28A": {
+    "message": "保存中…"
   },
   "WZlcDP": {
     "message": "角色键"
@@ -1097,6 +1136,9 @@
   "Y78Gyb": {
     "message": "{minutes} 分前"
   },
+  "Y9PMT/": {
+    "message": "还没有地图。"
+  },
   "YETHtM": {
     "message": "界面"
   },
@@ -1132,6 +1174,9 @@
   },
   "Z184O6": {
     "message": "显示其余 {count} 项"
+  },
+  "Z45jwO": {
+    "message": "宽和高必须在 1 到 {max} 之间。"
   },
   "ZgsEsn": {
     "message": "没有权限"
@@ -1328,6 +1373,9 @@
   "fqJtkV": {
     "message": "其他"
   },
+  "fsB/4p": {
+    "message": "已保存"
+  },
   "ftDYZo": {
     "message": "取消归档"
   },
@@ -1370,8 +1418,14 @@
   "hFIEcy": {
     "message": "请求格式不正确。"
   },
+  "hGHdUQ": {
+    "message": "保存失败，正在重试…"
+  },
   "hHl2J0": {
     "message": "石墨灰"
+  },
+  "hRnADa": {
+    "message": "地图数据已损坏。"
   },
   "hSOOaa": {
     "message": "你被邀请到「{spaceName}」"
@@ -1539,6 +1593,9 @@
   "lpkCog": {
     "message": "文字或符号"
   },
+  "lqrJdE": {
+    "message": "无法加载地图列表。"
+  },
   "lx+ssX": {
     "message": "离开位面"
   },
@@ -1692,6 +1749,9 @@
   "rbrahO": {
     "message": "关闭"
   },
+  "rcHY+I": {
+    "message": "地图（实验）"
+  },
   "rl4pg7": {
     "message": "重排频道"
   },
@@ -1754,6 +1814,12 @@
   },
   "taJuye": {
     "message": "为了使用本应用，推荐使用最新版本的 {chromeLink}，{firefoxLink} 或 {edgeLink}。"
+  },
+  "tb1a3K": {
+    "message": "保存失败"
+  },
+  "teLZyZ": {
+    "message": "高"
   },
   "tiLDlf": {
     "message": "豆沙绿"
@@ -1887,6 +1953,9 @@
   "z/ipXX": {
     "message": "糟糕！"
   },
+  "z0D6wH": {
+    "message": "新建地图"
+  },
   "z16Lmv": {
     "message": "无法加载角色使用情况。"
   },
@@ -1908,11 +1977,17 @@
   "zQvVDJ": {
     "message": "所有"
   },
+  "zX9mV/": {
+    "message": "方格"
+  },
   "zlIkXt": {
     "message": "角色仍在加载中。请重试。"
   },
   "zqHxkG": {
     "message": "搜索消息失败"
+  },
+  "zuqMfZ": {
+    "message": "地图"
   },
   "zywf7W": {
     "message": "适应屏幕"

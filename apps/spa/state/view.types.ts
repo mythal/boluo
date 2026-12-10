@@ -18,6 +18,18 @@ export interface CharactersPane {
   spaceId: string;
 }
 
+export interface GridMapsPane {
+  type: 'GRID_MAPS';
+  spaceId: string;
+}
+
+export interface GridMapPane {
+  type: 'GRID_MAP';
+  spaceId: string;
+  scopeId: string;
+  entryId: string;
+}
+
 export interface SettingsPane {
   type: 'SETTINGS';
 }
@@ -95,6 +107,8 @@ export type PaneData =
   | ChannelPane
   | CharacterPane
   | CharactersPane
+  | GridMapsPane
+  | GridMapPane
   | EmptyPane
   | SettingsPane
   | HelpPane

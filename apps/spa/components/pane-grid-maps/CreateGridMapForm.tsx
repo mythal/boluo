@@ -1,0 +1,180 @@
+import type { Entry } from '@boluo/api';
+import { type GridKind, MAX_MAP_SIZE, createGridMap, isValidMapDimension } from '@boluo/grid-map';
+import { Button } from '@boluo/ui/Button';
+import { Select } from '@boluo/ui/Select';
+import { TextInput } from '@boluo/ui/TextInput';
+import { type FC, type SubmitEvent, useId, useState } from 'react';
+import { FormattedMessage } from 'react-intl';
+import { ENTRY_DISPLAY_NAME_MAX_LENGTH } from '../../entries/metadata';
+import { createGridMapEntry, ensureSharedScope } from '../../grid-maps/api';
+import type { CreateTarget, GridMapAccess } from '../../grid-maps/access';
+
+interface Props {
+  spaceId: string;
+  access: GridMapAccess;
+  onCreated: (entry: Entry) => void;
+  onCancel: () => void;
+}
+
+const parseSize = (value: string): number | null => {
+  const size = Number(value);
+  return isValidMapDimension(size) ? size : null;
+};
+
+export const CreateGridMapForm: FC<Props> = ({ spaceId, access, onCreated, onCancel }) => {
+  const id = useId();
+  const [name, setName] = useState('');
+  const [width, setWidth] = useState('30');
+  const [height, setHeight] = useState('20');
+  const [grid, setGrid] = useState<GridKind>('square');
+  const { createTargets } = access;
+  // Defaults to the target all members can edit.
+  const [target, setTarget] = useState<CreateTarget>(createTargets.at(-1) ?? 'shared');
+  const [phase, setPhase] = useState<'idle' | 'creating' | 'failed'>('idle');
+  const isCreating = phase === 'creating';
+
+  const trimmedName = name.trim();
+  const nameTooLong = Array.from(trimmedName).length > ENTRY_DISPLAY_NAME_MAX_LENGTH;
+  const parsedWidth = parseSize(width);
+  const parsedHeight = parseSize(height);
+  const cannotSubmit =
+    trimmedName === '' || nameTooLong || parsedWidth == null || parsedHeight == null || isCreating;
+
+  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (cannotSubmit) return;
+    setPhase('creating');
+    let scopeId = access.mainScopeId;
+    if (target === 'shared') {
+      const shared = await ensureSharedScope(spaceId);
+      if (!shared.isOk) {
+        setPhase('failed');
+        return;
+      }
+      scopeId = shared.some.scope.id;
+    }
+    const map = createGridMap(parsedWidth, parsedHeight, grid);
+    const result = await createGridMapEntry(spaceId, scopeId, trimmedName, map);
+    if (!result.isOk) {
+      setPhase('failed');
+      return;
+    }
+    setPhase('idle');
+    onCreated(result.some);
+  };
+
+  const sizeInvalid = parsedWidth == null || parsedHeight == null;
+
+  return (
+    <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-2.5 pt-1">
+      <h3 className="text-text-primary text-sm font-semibold">
+        <FormattedMessage defaultMessage="New map" />
+      </h3>
+
+      <label className="flex flex-col gap-1">
+        <span className="text-text-secondary text-sm">
+          <FormattedMessage defaultMessage="Map name" />
+        </span>
+        <TextInput
+          autoFocus
+          value={name}
+          disabled={isCreating}
+          variant={nameTooLong ? 'error' : 'normal'}
+          onChange={(event) => setName(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && !isCreating) onCancel();
+          }}
+          className="w-full py-1.5 text-sm"
+        />
+      </label>
+
+      <div className="flex items-end gap-2">
+        <label className="flex w-20 flex-col gap-1">
+          <span className="text-text-secondary text-sm">
+            <FormattedMessage defaultMessage="Width" />
+          </span>
+          <TextInput
+            type="number"
+            min={1}
+            max={MAX_MAP_SIZE}
+            value={width}
+            disabled={isCreating}
+            variant={parsedWidth == null ? 'error' : 'normal'}
+            onChange={(event) => setWidth(event.target.value)}
+            className="w-full py-1.5 text-sm"
+          />
+        </label>
+        <label className="flex w-20 flex-col gap-1">
+          <span className="text-text-secondary text-sm">
+            <FormattedMessage defaultMessage="Height" />
+          </span>
+          <TextInput
+            type="number"
+            min={1}
+            max={MAX_MAP_SIZE}
+            value={height}
+            disabled={isCreating}
+            variant={parsedHeight == null ? 'error' : 'normal'}
+            onChange={(event) => setHeight(event.target.value)}
+            className="w-full py-1.5 text-sm"
+          />
+        </label>
+        <label className="flex flex-1 flex-col gap-1">
+          <span className="text-text-secondary text-sm">
+            <FormattedMessage defaultMessage="Grid" />
+          </span>
+          <Select
+            value={grid}
+            disabled={isCreating}
+            onChange={(event) => setGrid(event.target.value === 'hex' ? 'hex' : 'square')}
+          >
+            <option value="square">
+              <FormattedMessage defaultMessage="Square" />
+            </option>
+            <option value="hex">
+              <FormattedMessage defaultMessage="Hex" />
+            </option>
+          </Select>
+        </label>
+      </div>
+      {sizeInvalid && (
+        <span className="text-state-danger-text text-xs">
+          <FormattedMessage
+            defaultMessage="Width and height must be between 1 and {max}."
+            values={{ max: MAX_MAP_SIZE }}
+          />
+        </span>
+      )}
+
+      {createTargets.length > 1 && (
+        <div className="flex items-center gap-2 text-sm">
+          <input
+            id={id + 'collaborative'}
+            type="checkbox"
+            checked={target === 'shared'}
+            disabled={isCreating}
+            onChange={(event) => setTarget(event.target.checked ? 'shared' : 'main')}
+          />
+          <label className="select-none" htmlFor={id + 'collaborative'}>
+            <FormattedMessage defaultMessage="All members can edit" />
+          </label>
+        </div>
+      )}
+
+      {phase === 'failed' && (
+        <div className="text-state-danger-text text-xs">
+          <FormattedMessage defaultMessage="The map could not be created." />
+        </div>
+      )}
+
+      <div className="flex justify-end gap-1.5">
+        <Button small disabled={isCreating} onClick={onCancel}>
+          <FormattedMessage defaultMessage="Cancel" />
+        </Button>
+        <Button small variant="primary" type="submit" disabled={cannotSubmit}>
+          <FormattedMessage defaultMessage="Create" />
+        </Button>
+      </div>
+    </form>
+  );
+};

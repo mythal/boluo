@@ -23,6 +23,9 @@
   "/DfISw": {
     "message": "Cancel edit"
   },
+  "/EtTXA": {
+    "message": "The map is too large to save."
+  },
   "/GCoTA": {
     "message": "Clear"
   },
@@ -31,6 +34,9 @@
   },
   "/aDI29": {
     "message": "Eyedropper"
+  },
+  "/eROgG": {
+    "message": "Maps are experimental. Map data will be cleared in a later version, so do not use them to keep anything important."
   },
   "/jxJyw": {
     "message": "The position you are trying to place the message is changed."
@@ -85,6 +91,9 @@
   },
   "1Wpign": {
     "message": "View all {count} characters…"
+  },
+  "1bFy3d": {
+    "message": "Hex"
   },
   "1eF8/3": {
     "message": "Save metadata"
@@ -193,6 +202,9 @@
   "5HUwAy": {
     "message": "Only letters, numbers, and underscores are allowed."
   },
+  "5IP7AP": {
+    "message": "Width"
+  },
   "5WZlnV": {
     "message": "Find By Name"
   },
@@ -267,6 +279,9 @@
   },
   "77x9YH": {
     "message": "This message was edited elsewhere before your edit was submitted. Your edits have been saved as a draft."
+  },
+  "7HkNHe": {
+    "message": "Map name"
   },
   "7KDJn8": {
     "message": "Loading user information..."
@@ -458,6 +473,12 @@
   "DBP+Od": {
     "message": "Echo"
   },
+  "DfVT/P": {
+    "message": "The map could not be created."
+  },
+  "EFWGgA": {
+    "message": "Maps"
+  },
   "EQjIkI": {
     "message": "Could not load access options. Retry the request or save without changing permissions."
   },
@@ -521,6 +542,9 @@
   "GbWVAh": {
     "message": "Yes, Kick"
   },
+  "GkRQDR": {
+    "message": "Delete this map?"
+  },
   "GyGMin": {
     "message": "Hide {layer}"
   },
@@ -557,11 +581,17 @@
   "HlQPHQ": {
     "message": "Join Space"
   },
+  "Hlp6/3": {
+    "message": "All members can edit"
+  },
   "HpyhN3": {
     "message": "Boluo"
   },
   "Hvp+/6": {
     "message": "Replace"
+  },
+  "HzfrYu": {
+    "message": "Grid"
   },
   "I5NMJ8": {
     "message": "More"
@@ -739,6 +769,9 @@
   },
   "M8AFCu": {
     "message": "Long press to vertical split"
+  },
+  "MOhMJg": {
+    "message": "The map could not be loaded."
   },
   "MWy8Xr": {
     "message": "Drag to pan. Pinch or Ctrl + scroll to zoom."
@@ -1073,11 +1106,17 @@
   "W14DRL": {
     "message": "Use {key} to send messages"
   },
+  "W55alU": {
+    "message": "Your edits replaced {count, plural, one {# cell} other {# cells}} that someone else changed at the same time."
+  },
   "WASph7": {
     "message": "Kick this member"
   },
   "WJSlkx": {
     "message": "New message from {name}"
+  },
+  "WUV28A": {
+    "message": "Saving…"
   },
   "WZlcDP": {
     "message": "Character key"
@@ -1139,6 +1178,9 @@
   "Y78Gyb": {
     "message": "{minutes} minutes ago"
   },
+  "Y9PMT/": {
+    "message": "No maps yet."
+  },
   "YETHtM": {
     "message": "Interface"
   },
@@ -1174,6 +1216,9 @@
   },
   "Z184O6": {
     "message": "Show {count} more"
+  },
+  "Z45jwO": {
+    "message": "Width and height must be between 1 and {max}."
   },
   "ZgsEsn": {
     "message": "No permission"
@@ -1383,6 +1428,9 @@
   "fqJtkV": {
     "message": "Others"
   },
+  "fsB/4p": {
+    "message": "Saved"
+  },
   "ftDYZo": {
     "message": "Unarchive"
   },
@@ -1425,8 +1473,14 @@
   "hFIEcy": {
     "message": "Malformed request."
   },
+  "hGHdUQ": {
+    "message": "Could not save. Retrying…"
+  },
   "hHl2J0": {
     "message": "Graphite"
+  },
+  "hRnADa": {
+    "message": "The map data is damaged."
   },
   "hSOOaa": {
     "message": "You have been invited to \"{spaceName}\""
@@ -1606,6 +1660,9 @@
   "lpkCog": {
     "message": "Text or symbol"
   },
+  "lqrJdE": {
+    "message": "Maps could not be loaded."
+  },
   "lx+ssX": {
     "message": "Leave Space"
   },
@@ -1771,6 +1828,9 @@
   "rbrahO": {
     "message": "Close"
   },
+  "rcHY+I": {
+    "message": "Maps (experimental)"
+  },
   "rl4pg7": {
     "message": "Reorder channel"
   },
@@ -1833,6 +1893,12 @@
   },
   "taJuye": {
     "message": "We recommend using the latest version of {chromeLink}, {firefoxLink}, or {edgeLink} to use this application."
+  },
+  "tb1a3K": {
+    "message": "Could not save."
+  },
+  "teLZyZ": {
+    "message": "Height"
   },
   "tiLDlf": {
     "message": "Dusha Green"
@@ -1978,6 +2044,9 @@
   "z/ipXX": {
     "message": "Oops"
   },
+  "z0D6wH": {
+    "message": "New map"
+  },
   "z16Lmv": {
     "message": "Character usage could not be loaded."
   },
@@ -1999,11 +2068,17 @@
   "zQvVDJ": {
     "message": "All"
   },
+  "zX9mV/": {
+    "message": "Square"
+  },
   "zlIkXt": {
     "message": "Characters are still loading. Please try again."
   },
   "zqHxkG": {
     "message": "Failed to search messages"
+  },
+  "zuqMfZ": {
+    "message": "Map"
   },
   "zywf7W": {
     "message": "Fit to Screen"

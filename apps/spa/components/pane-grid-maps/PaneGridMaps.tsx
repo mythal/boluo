@@ -1,0 +1,171 @@
+import type { Entry, EntryComponentMatch } from '@boluo/api';
+import { useQueryEntriesByComponent } from '@boluo/hooks/useQueryEntriesByComponent';
+import Mountain from '@boluo/icons/Mountain';
+import Plus from '@boluo/icons/Plus';
+import { Button } from '@boluo/ui/Button';
+import { Failed } from '@boluo/ui/Failed';
+import { Loading } from '@boluo/ui/Loading';
+import clsx from 'clsx';
+import { useAtomValue } from 'jotai';
+import { type FC, useMemo, useState } from 'react';
+import { FormattedMessage } from 'react-intl';
+import { useSWRConfig } from 'swr';
+import { matchesEntryComponentQueries } from '@boluo/hooks/entryQueryKeys';
+import { useGridMapAccess } from '../../grid-maps/access';
+import { GRID_MAP_COMPONENT_TYPE, readGridMapSize } from '../../grid-maps/payload';
+import { spaceScopesKey } from '../../grid-maps/scopes';
+import { usePaneToggle } from '../../hooks/usePaneToggle';
+import { hasOpenPane } from '../../state/panes';
+import { panesAtom } from '../../state/view.atoms';
+import { PaneBox } from '../PaneBox';
+import { PaneHeaderBox } from '../PaneHeaderBox';
+import { CreateGridMapForm } from './CreateGridMapForm';
+import { ExperimentalNotice } from './ExperimentalNotice';
+
+interface Props {
+  spaceId: string;
+}
+
+interface ListedMap {
+  entry: EntryComponentMatch;
+  collaborative: boolean;
+}
+
+const GridMapItem: FC<{ map: ListedMap; active: boolean; onSelect: () => void }> = ({
+  map: { entry, collaborative },
+  active,
+  onSelect,
+}) => {
+  const size = readGridMapSize(entry.component);
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onSelect}
+      className={clsx(
+        'flex w-full cursor-pointer items-center gap-3 rounded border px-3 py-2.5 text-left transition-colors',
+        active
+          ? 'bg-surface-interactive-active border-border-strong'
+          : 'bg-surface-default border-border-default hover:bg-surface-interactive-hover',
+      )}
+    >
+      <span className="min-w-0 flex-1 truncate text-sm font-semibold">{entry.displayName}</span>
+      {collaborative && (
+        <span className="text-text-muted text-xs">
+          <FormattedMessage defaultMessage="All members can edit" />
+        </span>
+      )}
+      {size != null && (
+        <span className="text-text-muted text-xs tabular-nums">
+          {size.width}×{size.height}
+        </span>
+      )}
+    </button>
+  );
+};
+
+export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
+  const accessState = useGridMapAccess(spaceId);
+  const access = accessState.status === 'ready' ? accessState.access : null;
+  const sharedScopeId = access?.sharedScopeId ?? undefined;
+  const mainMaps = useQueryEntriesByComponent(
+    spaceId,
+    access?.mainScopeId,
+    GRID_MAP_COMPONENT_TYPE,
+  );
+  const sharedMaps = useQueryEntriesByComponent(spaceId, sharedScopeId, GRID_MAP_COMPONENT_TYPE);
+  const [creating, setCreating] = useState(false);
+  const panes = useAtomValue(panesAtom);
+  const togglePane = usePaneToggle();
+  const { mutate } = useSWRConfig();
+
+  const maps = useMemo((): ListedMap[] => {
+    const listed = [
+      ...(mainMaps.data ?? []).map((entry) => ({ entry, collaborative: false })),
+      ...(sharedMaps.data ?? []).map((entry) => ({ entry, collaborative: true })),
+    ];
+    return listed.sort((a, b) => b.entry.created.localeCompare(a.entry.created));
+  }, [mainMaps.data, sharedMaps.data]);
+
+  const error =
+    (accessState.status === 'error' ? accessState.error : null) ??
+    mainMaps.error ??
+    sharedMaps.error;
+  const loading =
+    accessState.status === 'loading' ||
+    mainMaps.isLoading ||
+    (sharedScopeId != null && sharedMaps.isLoading);
+
+  const openMap = (entry: { id: string; scopeId: string }) =>
+    togglePane({ type: 'GRID_MAP', spaceId, scopeId: entry.scopeId, entryId: entry.id });
+
+  const handleCreated = (entry: Entry) => {
+    setCreating(false);
+    void mutate(spaceScopesKey(spaceId));
+    void mutate(matchesEntryComponentQueries(spaceId, entry.scopeId));
+    openMap(entry);
+  };
+
+  return (
+    <PaneBox
+      initSizeLevel={-1}
+      header={
+        <PaneHeaderBox icon={<Mountain />}>
+          <FormattedMessage defaultMessage="Maps" />
+        </PaneHeaderBox>
+      }
+    >
+      <div className="p-pane flex max-w-md flex-col gap-4">
+        <ExperimentalNotice />
+        {access != null &&
+          access.createTargets.length > 0 &&
+          (creating ? (
+            <CreateGridMapForm
+              spaceId={spaceId}
+              access={access}
+              onCreated={handleCreated}
+              onCancel={() => setCreating(false)}
+            />
+          ) : (
+            <Button small className="self-start" onClick={() => setCreating(true)}>
+              <Plus />
+              <FormattedMessage defaultMessage="New map" />
+            </Button>
+          ))}
+        {error != null && (
+          <Failed
+            code={error.code}
+            title={<FormattedMessage defaultMessage="Maps could not be loaded." />}
+          />
+        )}
+        {loading ? (
+          <Loading />
+        ) : maps.length === 0 ? (
+          error == null && (
+            <div className="text-text-muted py-6 text-center text-sm">
+              <FormattedMessage defaultMessage="No maps yet." />
+            </div>
+          )
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            {maps.map((map) => (
+              <GridMapItem
+                key={map.entry.id}
+                map={map}
+                active={hasOpenPane(panes, {
+                  type: 'GRID_MAP',
+                  spaceId,
+                  scopeId: map.entry.scopeId,
+                  entryId: map.entry.id,
+                })}
+                onSelect={() => openMap(map.entry)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </PaneBox>
+  );
+};
+
+export default PaneGridMaps;

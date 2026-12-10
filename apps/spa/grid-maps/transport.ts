@@ -1,0 +1,50 @@
+import type { ApiErrorCode } from '@boluo/api';
+import { get } from '@boluo/api-browser';
+import { type SaveMap, type SaveOutcome } from '@boluo/grid-map';
+import { entryQueryKeys } from '@boluo/hooks/entryQueryKeys';
+import { type ScopedMutator } from 'swr';
+import { gridMapVersion, saveGridMap } from './api';
+import { GRID_MAP_COMPONENT_TYPE, readGridMap } from './payload';
+import { type GridMapRef } from './ref';
+
+type SaveErrorHandling = 'conflict' | 'retry' | 'stop' | 'too-large';
+
+export const SAVE_ERROR_HANDLING = {
+  CONFLICT: 'conflict',
+  FETCH_FAIL: 'retry',
+  REQUEST_TIMEOUT: 'retry',
+  SERVICE_UNAVAILABLE: 'retry',
+  LIMIT_EXCEEDED: 'retry',
+  UNEXPECTED: 'retry',
+  // Also what a server failing without a proper response gives.
+  NOT_JSON: 'retry',
+  UNAUTHENTICATED: 'stop',
+  NO_PERMISSION: 'stop',
+  NOT_FOUND: 'stop',
+  BAD_REQUEST: 'stop',
+  VALIDATION_FAIL: 'stop',
+  METHOD_NOT_ALLOWED: 'stop',
+  PAYLOAD_TOO_LARGE: 'too-large',
+} as const satisfies Record<ApiErrorCode, SaveErrorHandling>;
+
+/** Saves through the API and keeps the cached Entry up to date. */
+export const gridMapSaver =
+  (ref: GridMapRef, mutate: ScopedMutator): SaveMap =>
+  async (request): Promise<SaveOutcome> => {
+    const key = entryQueryKeys.entry(ref.spaceId, ref.scopeId, ref.entryId);
+    const result = await saveGridMap(ref, request);
+    if (result.isOk) {
+      const version = gridMapVersion(result.some);
+      // The response always has the component just set, unless the server misbehaves.
+      if (version == null) return { kind: 'failed', retry: true };
+      void mutate(key, result.some, { revalidate: false });
+      return { kind: 'saved', version };
+    }
+    const handling: SaveErrorHandling = SAVE_ERROR_HANDLING[result.err.code];
+    if (handling === 'too-large') return { kind: 'too-large' };
+    if (handling !== 'conflict') return { kind: 'failed', retry: handling === 'retry' };
+    const latest = await get('/entries/query', ref);
+    if (!latest.isOk) return { kind: 'conflict', latest: null };
+    const read = readGridMap(latest.some.components[GRID_MAP_COMPONENT_TYPE]);
+    return { kind: 'conflict', latest: read.isOk ? read.some : null };
+  };

@@ -23,11 +23,17 @@
   "/DfISw": {
     "message": "編集をキャンセル"
   },
+  "/EtTXA": {
+    "message": "マップが大きすぎるため保存できません。"
+  },
   "/I//hN": {
     "message": "メッセージの読み込みに失敗しました ({errorCode})"
   },
   "/iUStU": {
     "message": "例: 霧雨魔理沙"
+  },
+  "/eROgG": {
+    "message": "マップは実験的な機能です。マップのデータは今後のバージョンで消去されるため、大切な内容の保存には使わないでください。"
   },
   "/jxJyw": {
     "message": "メッセージを配置しようとしている位置が変更されました。"
@@ -64,6 +70,9 @@
   },
   "198Skw": {
     "message": "カスタマイズ"
+  },
+  "1bFy3d": {
+    "message": "六角形"
   },
   "1iEPTM": {
     "message": "全般"
@@ -131,6 +140,9 @@
   "5HUwAy": {
     "message": "文字、数字、アンダースコアのみ使用可能です。"
   },
+  "5IP7AP": {
+    "message": "幅"
+  },
   "5WZlnV": {
     "message": "名前で検索"
   },
@@ -196,6 +208,9 @@
   },
   "72vKlS": {
     "message": "次元の読み込みに失敗しました"
+  },
+  "7HkNHe": {
+    "message": "マップ名"
   },
   "7KDJn8": {
     "message": "ユーザー情報を読み込み中…"
@@ -335,6 +350,12 @@
   "DBP+Od": {
     "message": "エコー"
   },
+  "DfVT/P": {
+    "message": "マップを作成できませんでした。"
+  },
+  "EFWGgA": {
+    "message": "マップ"
+  },
   "EWw/tK": {
     "message": "適用"
   },
@@ -374,6 +395,9 @@
   "GbWVAh": {
     "message": "キックする"
   },
+  "GkRQDR": {
+    "message": "このマップを削除しますか？"
+  },
   "H2WXs6": {
     "message": "位面を破壊する"
   },
@@ -398,8 +422,14 @@
   "HlQPHQ": {
     "message": "次元に参加する"
   },
+  "Hlp6/3": {
+    "message": "メンバー全員が編集可能"
+  },
   "HpyhN3": {
     "message": "パイン"
+  },
+  "HzfrYu": {
+    "message": "グリッド"
   },
   "I5NMJ8": {
     "message": "さらに表示"
@@ -520,6 +550,9 @@
   },
   "M8AFCu": {
     "message": "長押しで垂直分割する"
+  },
+  "MOhMJg": {
+    "message": "マップを読み込めませんでした。"
   },
   "MWy8Xr": {
     "message": "ドラッグで移動。ピンチまたは Ctrl + スクロールで拡大縮小。"
@@ -764,11 +797,17 @@
   "W14DRL": {
     "message": "{key} キーを使ってメッセージを送信する"
   },
+  "W55alU": {
+    "message": "他の人が同時に変更した {count} マスをあなたの編集で上書きしました。"
+  },
   "WASph7": {
     "message": "このメンバーをキックする"
   },
   "WJSlkx": {
     "message": "{name} からの新しいメッセージ"
+  },
+  "WUV28A": {
+    "message": "保存中…"
   },
   "Wa3nyB": {
     "message": "「{channelName}」チャンネルの設定"
@@ -815,6 +854,9 @@
   "Y78Gyb": {
     "message": "{minutes}分前"
   },
+  "Y9PMT/": {
+    "message": "マップはまだありません。"
+  },
   "YETHtM": {
     "message": "インターフェース"
   },
@@ -847,6 +889,9 @@
   },
   "Yy/yDL": {
     "message": "パスワードをリセット"
+  },
+  "Z45jwO": {
+    "message": "幅と高さは 1 から {max} の間で指定してください。"
   },
   "ZgsEsn": {
     "message": "権限がありません"
@@ -995,6 +1040,9 @@
   "fnihsY": {
     "message": "退出する"
   },
+  "fsB/4p": {
+    "message": "保存済み"
+  },
   "ftsMiH": {
     "message": "ゲーム内の切り替え"
   },
@@ -1016,8 +1064,14 @@
   "hFIEcy": {
     "message": "リクエストが不正な形式です。"
   },
+  "hGHdUQ": {
+    "message": "保存に失敗しました。再試行しています…"
+  },
   "hHl2J0": {
     "message": "グラファイト"
+  },
+  "hRnADa": {
+    "message": "マップのデータが壊れています。"
   },
   "hSOOaa": {
     "message": "あなたは「{spaceName}」に招待されました"
@@ -1118,6 +1172,9 @@
   },
   "lKv8ex": {
     "message": "デフォルト"
+  },
+  "lqrJdE": {
+    "message": "マップ一覧を読み込めませんでした。"
   },
   "lx+ssX": {
     "message": "次元を離れる"
@@ -1239,6 +1296,9 @@
   "rbrahO": {
     "message": "閉じる"
   },
+  "rcHY+I": {
+    "message": "マップ（実験的）"
+  },
   "rl4pg7": {
     "message": "チャネルを並べ替え"
   },
@@ -1283,6 +1343,12 @@
   },
   "taJuye": {
     "message": "このアプリを使用するには、最新バージョンの {chromeLink}、 {firefoxLink}、または {edgeLink} を使用することをお勧めします。"
+  },
+  "tb1a3K": {
+    "message": "保存できませんでした"
+  },
+  "teLZyZ": {
+    "message": "高さ"
   },
   "tiLDlf": {
     "message": "ドゥシャグリーン"
@@ -1380,6 +1446,9 @@
   "z/ipXX": {
     "message": "おっとっと！"
   },
+  "z0D6wH": {
+    "message": "新しいマップ"
+  },
   "z9LRLa": {
     "message": "編集日時"
   },
@@ -1395,8 +1464,14 @@
   "zQvVDJ": {
     "message": "全て"
   },
+  "zX9mV/": {
+    "message": "正方形"
+  },
   "zqHxkG": {
     "message": "メッセージの検索に失敗しました"
+  },
+  "zuqMfZ": {
+    "message": "マップ"
   },
   "zywf7W": {
     "message": "画面に合わせる"

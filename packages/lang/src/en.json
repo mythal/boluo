@@ -332,6 +332,9 @@
   "8HQJF3": {
     "message": "Paste CSS variables or any custom CSS to override the theme."
   },
+  "8MFC3a": {
+    "message": "This map comes from a newer version of Boluo. Reload the page to update."
+  },
   "8MYOsd": {
     "message": "Invalid token. Please retry."
   },
@@ -364,6 +367,9 @@
   },
   "9WRlF4": {
     "message": "Send"
+  },
+  "9XUYQt": {
+    "message": "Import"
   },
   "9dRayY": {
     "message": "Your browser is not supported"
@@ -492,6 +498,9 @@
   "DBP+Od": {
     "message": "Echo"
   },
+  "DEk1ZD": {
+    "message": "This file is too large."
+  },
   "DfVT/P": {
     "message": "The map could not be created."
   },
@@ -560,9 +569,6 @@
   },
   "Gc0Jxc": {
     "message": "Copy with the move tool"
-  },
-  "GkRQDR": {
-    "message": "Delete this map?"
   },
   "GyGMin": {
     "message": "Hide {layer}"
@@ -816,6 +822,9 @@
   "NDx+B0": {
     "message": "Personal"
   },
+  "NGwfc6": {
+    "message": "Save as image"
+  },
   "NM9P2n": {
     "message": "Could not refresh."
   },
@@ -869,6 +878,9 @@
   },
   "Oz5LRn": {
     "message": "Permission"
+  },
+  "Oz6WUI": {
+    "message": "The map could not be deleted."
   },
   "P57vjw": {
     "message": "Channel name must be at most 32 characters."
@@ -1158,6 +1170,9 @@
   "WwpJ5A": {
     "message": "Send Password Reset Email"
   },
+  "WxAhTQ": {
+    "message": "Someone else changed what you were moving, so the move was cancelled."
+  },
   "Wy+RsN": {
     "message": "Message cannot be empty."
   },
@@ -1194,6 +1209,9 @@
   "XzgtzD": {
     "message": "This is Boluo, a chat app designed for tabletop roleplaying games."
   },
+  "Y5AMsq": {
+    "message": "The map could not be exported."
+  },
   "Y78Gyb": {
     "message": "{minutes} minutes ago"
   },
@@ -1221,6 +1239,9 @@
   "YjO/0+": {
     "message": "Myself"
   },
+  "YkR4BA": {
+    "message": "The file could not be read."
+  },
   "Yq91Dy": {
     "message": "Export \"{channelName}\""
   },
@@ -1232,6 +1253,9 @@
   },
   "Yy/yDL": {
     "message": "Reset password"
+  },
+  "Z/dpNz": {
+    "message": "{width}×{height} hex grid"
   },
   "Z184O6": {
     "message": "Show {count} more"
@@ -1274,6 +1298,9 @@
   },
   "aifEPM": {
     "message": "This is a secret channel. You must be invited to join this channel."
+  },
+  "aqv8ri": {
+    "message": "This file is not a Boluo map."
   },
   "aw8eqe": {
     "message": "Use {key} to make a line break."
@@ -1638,6 +1665,9 @@
   "kdRsn5": {
     "message": "The message you were editing was deleted. Your edits have been saved as a draft."
   },
+  "kdvHW7": {
+    "message": "The map data in this file is damaged."
+  },
   "kh4wt0": {
     "message": "Toggle Sidebar"
   },
@@ -1658,6 +1688,9 @@
   },
   "l54lJz": {
     "message": "{count} characters"
+  },
+  "lBfi+/": {
+    "message": "{width}×{height} square grid"
   },
   "lJePcp": {
     "message": "Failure"
@@ -1700,6 +1733,9 @@
   },
   "maXODv": {
     "message": "Advance the badge by one (1 → 2, A → B)."
+  },
+  "mjd7mQ": {
+    "message": "Delete the map \"{mapName}\"?"
   },
   "muMPUp": {
     "message": "Fumble"
@@ -1949,6 +1985,9 @@
   },
   "uMyr8d": {
     "message": "Place Text"
+  },
+  "uaWacP": {
+    "message": "Import map"
   },
   "ufBuw4": {
     "message": "No states have been added yet."

@@ -55,6 +55,10 @@ export class GridMapSync {
     return this.overwrittenCells;
   }
 
+  get localMap(): GridMap {
+    return this.local;
+  }
+
   get hasUnsaved(): boolean {
     return this.pending.size > 0 || this.unconfirmed.length > 0 || this.phase.kind === 'saving';
   }

@@ -317,6 +317,9 @@
   "8HQJF3": {
     "message": "粘贴CSS变量或其他自定义CSS来覆盖主题。"
   },
+  "8MFC3a": {
+    "message": "此地图来自更新版本的 Boluo，请刷新页面以更新。"
+  },
   "8MYOsd": {
     "message": "令牌不对，请重试。"
   },
@@ -349,6 +352,9 @@
   },
   "9WRlF4": {
     "message": "发送"
+  },
+  "9XUYQt": {
+    "message": "导入"
   },
   "9dRayY": {
     "message": "您的浏览器不受支持"
@@ -473,6 +479,9 @@
   "DBP+Od": {
     "message": "回声"
   },
+  "DEk1ZD": {
+    "message": "文件过大。"
+  },
   "DfVT/P": {
     "message": "无法创建地图。"
   },
@@ -538,9 +547,6 @@
   },
   "Gc0Jxc": {
     "message": "用移动工具复制"
-  },
-  "GkRQDR": {
-    "message": "删除这张地图？"
   },
   "GyGMin": {
     "message": "隐藏{layer}"
@@ -788,6 +794,9 @@
   "NDx+B0": {
     "message": "个人"
   },
+  "NGwfc6": {
+    "message": "存为图片"
+  },
   "NM9P2n": {
     "message": "无法刷新。"
   },
@@ -832,6 +841,9 @@
   },
   "Oz5LRn": {
     "message": "权限"
+  },
+  "Oz6WUI": {
+    "message": "无法删除地图。"
   },
   "P57vjw": {
     "message": "频道名称不能超过 32 个字符。"
@@ -1118,6 +1130,9 @@
   "WwpJ5A": {
     "message": "发送密码重置邮件"
   },
+  "WxAhTQ": {
+    "message": "其他人修改了你正在移动的内容，移动已取消。"
+  },
   "Wy+RsN": {
     "message": "信息不得为空。"
   },
@@ -1151,6 +1166,9 @@
   "XzgtzD": {
     "message": "这是「菠萝」，一个专为桌上角色扮演游戏（TRPG）设计的聊天应用。"
   },
+  "Y5AMsq": {
+    "message": "无法导出地图。"
+  },
   "Y78Gyb": {
     "message": "{minutes} 分前"
   },
@@ -1178,6 +1196,9 @@
   "YjO/0+": {
     "message": "我自己"
   },
+  "YkR4BA": {
+    "message": "无法读取文件。"
+  },
   "Yq91Dy": {
     "message": "导出「{channelName}」"
   },
@@ -1189,6 +1210,9 @@
   },
   "Yy/yDL": {
     "message": "重置密码"
+  },
+  "Z/dpNz": {
+    "message": "{width}×{height} 六角格"
   },
   "Z184O6": {
     "message": "显示其余 {count} 项"
@@ -1228,6 +1252,9 @@
   },
   "aifEPM": {
     "message": "这是一个秘密频道。需要邀请才能进入此频道。"
+  },
+  "aqv8ri": {
+    "message": "这不是 Boluo 地图文件。"
   },
   "aw8eqe": {
     "message": "使用 {key} 换行。"
@@ -1572,6 +1599,9 @@
   "kdRsn5": {
     "message": "您正在编辑的消息已被删除，草稿已保存。"
   },
+  "kdvHW7": {
+    "message": "文件中的地图数据已损坏。"
+  },
   "kh4wt0": {
     "message": "切换侧边栏"
   },
@@ -1589,6 +1619,9 @@
   },
   "l54lJz": {
     "message": "{count} 个角色"
+  },
+  "lBfi+/": {
+    "message": "{width}×{height} 方格"
   },
   "lJePcp": {
     "message": "失败"
@@ -1631,6 +1664,9 @@
   },
   "maXODv": {
     "message": "脚标加一（1 → 2，A → B）。"
+  },
+  "mjd7mQ": {
+    "message": "删除地图“{mapName}”？"
   },
   "muMPUp": {
     "message": "大失败"
@@ -1862,6 +1898,9 @@
   },
   "uMyr8d": {
     "message": "放置文字"
+  },
+  "uaWacP": {
+    "message": "导入地图"
   },
   "ufBuw4": {
     "message": "暂无状态。"

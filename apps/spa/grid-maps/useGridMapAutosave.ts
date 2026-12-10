@@ -35,5 +35,6 @@ export const useGridMapAutosave = (ref: GridMapRef, saved: Saved) => {
     ...snapshot,
     onCommand,
     dismissOverwritten: () => autosave.dismissOverwritten(),
+    readLocalMap: () => autosave.localMap,
   };
 };

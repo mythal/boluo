@@ -34,10 +34,29 @@ export class TwemojiCache {
 
   readonly getVersion = (): number => this.version;
 
+  /** Resolves once nothing is loading, or after `timeoutMs`, whichever comes first. */
+  settled(timeoutMs: number): Promise<void> {
+    const loading = () => [...this.entries.values()].includes('loading');
+    if (!loading()) return Promise.resolve();
+    return new Promise((resolve) => {
+      const done = () => {
+        clearTimeout(timer);
+        unsubscribe();
+        resolve();
+      };
+      const timer = setTimeout(done, timeoutMs);
+      const unsubscribe = this.subscribe(() => {
+        if (!loading()) done();
+      });
+    });
+  }
+
   private load(baseUrl: string, emoji: string) {
     this.entries.set(emoji, 'loading');
     const image = new Image();
     image.decoding = 'async';
+    // Without CORS, drawing an image taints the canvas and image export fails.
+    image.crossOrigin = 'anonymous';
     const settle = (entry: Entry) => {
       this.entries.set(emoji, entry);
       this.version += 1;

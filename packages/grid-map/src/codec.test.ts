@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
 import { applyChanges } from './command';
 import { GridMapDecodeError, decodeGridMap, decodeGridMapSize, encodeGridMap } from './codec';
-import { type Cell, type GridMap, createGridMap } from './model';
+import { type Cell, type GridMap, MAX_MAP_SIZE, createGridMap } from './model';
 
 const cell = (partial: Partial<Cell>): Cell => ({
   text: '',
@@ -102,6 +102,22 @@ describe('codec', () => {
       );
     }
   });
+});
+
+test('filled cells are capped at twenty full layers of the largest map', () => {
+  const full = (count: number) => ({
+    ...validPayload,
+    width: MAX_MAP_SIZE,
+    height: MAX_MAP_SIZE,
+    dict: [{ text: 'x' }],
+    layers: Array.from({ length: count }, (_, i) => ({
+      id: String(i),
+      name: { kind: 'preset', preset: 'terrain' },
+      runs: [MAX_MAP_SIZE * MAX_MAP_SIZE, 1],
+    })),
+  });
+  assert.equal(decodeGridMap(full(20)).layers.length, 20);
+  assert.throws(() => decodeGridMap(full(21)), GridMapDecodeError);
 });
 
 test('reads the size alone', () => {

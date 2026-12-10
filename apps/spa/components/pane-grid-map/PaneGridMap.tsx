@@ -1,28 +1,24 @@
 import type { Entry } from '@boluo/api';
-import { post } from '@boluo/api-browser';
 import { type AutosaveStatus, type Saved } from '@boluo/grid-map';
 import { GridMapEditor } from '@boluo/grid-map/editor';
-import { matchesEntryComponentQueries } from '@boluo/hooks/entryQueryKeys';
 import { useQueryEntry } from '@boluo/hooks/useQueryEntry';
 import Mountain from '@boluo/icons/Mountain';
-import Trash from '@boluo/icons/Trash';
 import { Failed } from '@boluo/ui/Failed';
 import { Loading } from '@boluo/ui/Loading';
-import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
 import { useAtom } from 'jotai';
 import { atomWithStorage, createJSONStorage } from 'jotai/utils';
-import { type FC, useEffect, useMemo, useState } from 'react';
+import { type FC, useMemo, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
-import { useSWRConfig } from 'swr';
 import { useGridMapAccess } from '../../grid-maps/access';
 import { GRID_MAP_COMPONENT_TYPE, readGridMap } from '../../grid-maps/payload';
 import { type PointerState, gridMapPointer, useGridMapPeers } from '../../grid-maps/pointer';
 import { blockingError } from '../../grid-maps/queryError';
 import { useGridMapAutosave } from '../../grid-maps/useGridMapAutosave';
 import { usePublishAwareness } from '../../awareness/hooks';
-import { usePaneClose } from '../../hooks/usePaneClose';
 import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
+import { PaneHeaderMoreButton } from '../PaneHeaderMoreButton';
+import { GridMapHeaderMore } from './GridMapHeaderMore';
 import { ExperimentalNotice } from '../pane-grid-maps/ExperimentalNotice';
 
 const MAP_PANE_SIZE_LEVEL = 1;
@@ -69,41 +65,6 @@ const SaveStatusText: FC<{ status: AutosaveStatus }> = ({ status }) => {
   }
 };
 
-const DeleteButton: FC<{ entry: Entry; spaceId: string }> = ({ entry, spaceId }) => {
-  const [confirming, setConfirming] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const { mutate } = useSWRConfig();
-  const closePane = usePaneClose();
-  useEffect(() => {
-    if (!confirming) return;
-    const timer = window.setTimeout(() => setConfirming(false), 5000);
-    return () => window.clearTimeout(timer);
-  }, [confirming]);
-  const remove = async () => {
-    setDeleting(true);
-    const result = await post('/entries/delete', null, {
-      spaceId,
-      scopeId: entry.scopeId,
-      entryId: entry.id,
-      expectedMetadataVersion: entry.metadataVersion,
-      messageId: null,
-    });
-    setDeleting(false);
-    if (!result.isOk) return;
-    void mutate(matchesEntryComponentQueries(spaceId, entry.scopeId));
-    closePane();
-  };
-  return (
-    <PaneHeaderButton
-      icon={<Trash />}
-      isLoading={deleting}
-      onClick={() => (confirming ? void remove() : setConfirming(true))}
-    >
-      {confirming && <FormattedMessage defaultMessage="Delete this map?" />}
-    </PaneHeaderButton>
-  );
-};
-
 interface GridMapViewProps {
   spaceId: string;
   entry: Entry;
@@ -113,11 +74,10 @@ interface GridMapViewProps {
 }
 
 const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, refreshFailed }) => {
-  const { map, onCommand, status, overwritten, dismissOverwritten } = useGridMapAutosave(
-    { spaceId, scopeId: entry.scopeId, entryId: entry.id },
-    saved,
-  );
+  const { map, onCommand, status, overwritten, dismissOverwritten, readLocalMap } =
+    useGridMapAutosave({ spaceId, scopeId: entry.scopeId, entryId: entry.id }, saved);
   const [noticeDismissed, setNoticeDismissed] = useAtom(noticeDismissedAtom);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [pointer, setPointer] = useState<PointerState | null>(null);
   usePublishAwareness(entry.id, gridMapPointer, pointer);
   const peers = useGridMapPeers(spaceId, entry.id);
@@ -128,7 +88,19 @@ const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, ref
       header={
         <PaneHeaderBox
           icon={<Mountain />}
-          operators={canEdit && <DeleteButton entry={entry} spaceId={spaceId} />}
+          operators={<PaneHeaderMoreButton on={moreOpen} toggle={() => setMoreOpen(!moreOpen)} />}
+          subheader={
+            moreOpen && (
+              <GridMapHeaderMore
+                spaceId={spaceId}
+                entry={entry}
+                canEdit={canEdit}
+                map={map}
+                readLocalMap={readLocalMap}
+                twemojiBaseUrl={TWEMOJI_BASE_URL}
+              />
+            )
+          }
         >
           <span className="truncate">{entry.displayName}</span>
           {canEdit && (

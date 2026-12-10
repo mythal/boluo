@@ -320,6 +320,9 @@
   "8HQJF3": {
     "message": "貼上 CSS 變數或任何自訂 CSS 來覆寫主題。"
   },
+  "8MFC3a": {
+    "message": "此地圖來自較新版本的 Boluo，請重新整理頁面以更新。"
+  },
   "8MYOsd": {
     "message": "無效的權杖。請重試。"
   },
@@ -352,6 +355,9 @@
   },
   "9WRlF4": {
     "message": "送出"
+  },
+  "9XUYQt": {
+    "message": "匯入"
   },
   "9dRayY": {
     "message": "您的瀏覽器不受支援"
@@ -476,6 +482,9 @@
   "DBP+Od": {
     "message": "回聲"
   },
+  "DEk1ZD": {
+    "message": "檔案過大。"
+  },
   "DfVT/P": {
     "message": "無法建立地圖。"
   },
@@ -538,9 +547,6 @@
   },
   "Gc0Jxc": {
     "message": "用移動工具複製"
-  },
-  "GkRQDR": {
-    "message": "刪除這張地圖？"
   },
   "GyGMin": {
     "message": "隱藏{layer}"
@@ -779,6 +785,9 @@
   "NDx+B0": {
     "message": "個人"
   },
+  "NGwfc6": {
+    "message": "儲存為圖片"
+  },
   "NM9P2n": {
     "message": "無法重新整理。"
   },
@@ -826,6 +835,9 @@
   },
   "Oz5LRn": {
     "message": "權限"
+  },
+  "Oz6WUI": {
+    "message": "無法刪除地圖。"
   },
   "P57vjw": {
     "message": "頻道名稱不得超過 32 個字元。"
@@ -1145,6 +1157,9 @@
   "XzgtzD": {
     "message": "這是「菠蘿」，一個為桌上角色扮演遊戲（TRPG）量身打造的聊天應用。"
   },
+  "Y5AMsq": {
+    "message": "無法匯出地圖。"
+  },
   "Y78Gyb": {
     "message": "{minutes} 分前"
   },
@@ -1172,6 +1187,9 @@
   "YjO/0+": {
     "message": "我自己"
   },
+  "YkR4BA": {
+    "message": "無法讀取檔案。"
+  },
   "Yq91Dy": {
     "message": "匯出「{channelName}」"
   },
@@ -1183,6 +1201,9 @@
   },
   "Yy/yDL": {
     "message": "重設密碼"
+  },
+  "Z/dpNz": {
+    "message": "{width}×{height} 六角格"
   },
   "Z184O6": {
     "message": "顯示其餘 {count} 項"
@@ -1219,6 +1240,9 @@
   },
   "aifEPM": {
     "message": "這是一個秘密頻道。需要邀請才能進入此頻道。"
+  },
+  "aqv8ri": {
+    "message": "這不是 Boluo 地圖檔案。"
   },
   "aw8eqe": {
     "message": "使用 {key} 換行。"
@@ -1554,6 +1578,9 @@
   "kdRsn5": {
     "message": "您正在編輯的訊息已被刪除。您的編輯內容已儲存為草稿。"
   },
+  "kdvHW7": {
+    "message": "檔案中的地圖資料已損壞。"
+  },
   "kh4wt0": {
     "message": "切換側邊欄"
   },
@@ -1568,6 +1595,9 @@
   },
   "l+qC1C": {
     "message": "包含名稱"
+  },
+  "lBfi+/": {
+    "message": "{width}×{height} 方格"
   },
   "lJePcp": {
     "message": "失敗"
@@ -1604,6 +1634,9 @@
   },
   "maXODv": {
     "message": "腳標加一（1 → 2，A → B）。"
+  },
+  "mjd7mQ": {
+    "message": "刪除地圖「{mapName}」？"
   },
   "muMPUp": {
     "message": "大失敗"
@@ -1838,6 +1871,9 @@
   },
   "uMyr8d": {
     "message": "放置文字"
+  },
+  "uaWacP": {
+    "message": "匯入地圖"
   },
   "ufBuw4": {
     "message": "目前沒有狀態。"

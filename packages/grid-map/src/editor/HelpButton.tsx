@@ -20,6 +20,7 @@ import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
 import { type FC, Fragment, useState } from 'react';
 import { type MessageDescriptor, useIntl } from 'react-intl';
 import { helpMessages, optionMessages, selectionActionMessages, uiMessages } from './messages';
+import { KEY, REDO_COMBOS } from './keys';
 
 type Input = string | MessageDescriptor;
 
@@ -41,8 +42,8 @@ const DESKTOP_VIEW: Section = {
   rows: [
     { inputs: [[m.space, m.drag], [m.middleDrag]], action: m.pan },
     { inputs: [[m.scroll]], action: m.pan },
-    { inputs: [['Shift', m.scroll]], action: m.panSideways },
-    { inputs: [['Ctrl', m.scroll], [m.pinch]], action: m.zoom },
+    { inputs: [[KEY.shift, m.scroll]], action: m.panSideways },
+    { inputs: [[KEY.mod, m.scroll], [m.pinch]], action: m.zoom },
     { inputs: [[ARROWS]], action: m.panUnselected },
   ],
 };
@@ -51,14 +52,8 @@ const DESKTOP_EDITING: readonly Section[] = [
   {
     title: m.editing,
     rows: [
-      { inputs: [['Ctrl', 'Z']], action: uiMessages.undo },
-      {
-        inputs: [
-          ['Ctrl', 'Shift', 'Z'],
-          ['Ctrl', 'Y'],
-        ],
-        action: uiMessages.redo,
-      },
+      { inputs: [[KEY.mod, 'Z']], action: uiMessages.undo },
+      { inputs: REDO_COMBOS, action: uiMessages.redo },
       { inputs: [['Enter']], action: m.editText },
       { inputs: [['['], [']']], action: m.switchLayer },
     ],
@@ -66,25 +61,25 @@ const DESKTOP_EDITING: readonly Section[] = [
   {
     title: m.selection,
     rows: [
-      { inputs: [['Ctrl', m.drag]], action: optionMessages.modeAdd },
-      { inputs: [['Shift', m.drag]], action: optionMessages.modeSubtract },
-      { inputs: [['Ctrl', 'Shift', m.drag]], action: optionMessages.modeXor },
+      { inputs: [[KEY.shift, m.drag]], action: optionMessages.modeAdd },
+      { inputs: [[KEY.alt, m.drag]], action: optionMessages.modeSubtract },
+      { inputs: [[KEY.shift, KEY.alt, m.drag]], action: optionMessages.modeXor },
       { inputs: [[m.doubleClick]], action: m.selectContiguous },
       { inputs: [[m.tripleClick]], action: m.selectAllSimilar },
-      { inputs: [['Ctrl', 'A']], action: m.selectAll },
+      { inputs: [[KEY.mod, 'A']], action: m.selectAll },
       { inputs: [['Esc']], action: selectionActionMessages.deselect },
       { inputs: [['Delete']], action: m.clearSelection },
       { inputs: [[ARROWS]], action: m.nudge },
-      { inputs: [['Ctrl', ARROWS]], action: m.nudgeCopy },
-      { inputs: [['Ctrl', m.drag]], action: m.moveCopy },
+      { inputs: [[KEY.mod, ARROWS]], action: m.nudgeCopy },
+      { inputs: [[KEY.mod, m.drag]], action: m.moveCopy },
     ],
   },
   {
     title: m.painting,
     rows: [
       { inputs: [['1–0']], action: m.pickColor },
-      { inputs: [['Shift', '1–0']], action: m.pickOtherColor },
-      { inputs: [['Shift', m.drag]], action: m.paintOther },
+      { inputs: [[KEY.shift, '1–0']], action: m.pickOtherColor },
+      { inputs: [[KEY.shift, m.drag]], action: m.paintOther },
       { inputs: [['+'], ['-']], action: m.brushSize },
     ],
   },

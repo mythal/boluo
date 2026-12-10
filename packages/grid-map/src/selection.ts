@@ -21,10 +21,10 @@ export const SELECTION_MODES = ['replace', 'add', 'subtract', 'xor'] as const;
 
 export type SelectionMode = (typeof SELECTION_MODES)[number];
 
-export const selectionModeFromModifiers = (ctrl: boolean, shift: boolean): SelectionMode => {
-  if (ctrl && shift) return 'xor';
-  if (ctrl) return 'add';
-  if (shift) return 'subtract';
+export const selectionModeFromModifiers = (shift: boolean, alt: boolean): SelectionMode => {
+  if (shift && alt) return 'xor';
+  if (shift) return 'add';
+  if (alt) return 'subtract';
   return 'replace';
 };
 

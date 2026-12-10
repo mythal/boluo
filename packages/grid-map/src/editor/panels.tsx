@@ -43,6 +43,7 @@ import { SELECTION_MODES, type SelectionMode } from '../selection';
 import {
   commandMessages,
   formatLayerName,
+  helpMessages,
   optionMessages,
   selectionActionMessages,
   toolMessages,
@@ -61,6 +62,7 @@ import {
   effectiveSelectionMode,
 } from './state';
 import { ColorPalette } from './ColorPalette';
+import { KEY, keyCombo } from './keys';
 import { SymbolGrid, SymbolToggle } from './SymbolPicker';
 import { LayerList, LayerPicker } from './LayerPicker';
 
@@ -576,9 +578,13 @@ interface SelectionModeInfo {
 
 const SELECTION_MODE_INFO: Readonly<Record<SelectionMode, SelectionModeInfo>> = {
   replace: { icon: SquareDashed, message: optionMessages.modeReplace },
-  add: { icon: SquaresUnite, message: optionMessages.modeAdd, shortcut: 'Ctrl' },
-  subtract: { icon: SquaresSubtract, message: optionMessages.modeSubtract, shortcut: 'Shift' },
-  xor: { icon: SquaresExclude, message: optionMessages.modeXor, shortcut: 'Ctrl + Shift' },
+  add: { icon: SquaresUnite, message: optionMessages.modeAdd, shortcut: KEY.shift },
+  subtract: { icon: SquaresSubtract, message: optionMessages.modeSubtract, shortcut: KEY.alt },
+  xor: {
+    icon: SquaresExclude,
+    message: optionMessages.modeXor,
+    shortcut: keyCombo(KEY.shift, KEY.alt),
+  },
 };
 
 interface ToolOptionsProps {
@@ -691,7 +697,11 @@ export const SelectionActions: FC<SelectionActionsProps> = ({
       aria-label={intl.formatMessage(selectionActionMessages.group)}
       className="flex flex-wrap items-center gap-1 p-1"
     >
-      <Button small onClick={onDuplicate} title="Ctrl + drag">
+      <Button
+        small
+        onClick={onDuplicate}
+        title={keyCombo(KEY.mod, intl.formatMessage(helpMessages.drag))}
+      >
         {intl.formatMessage(selectionActionMessages.duplicate)}
       </Button>
       <Button small onClick={onFill}>

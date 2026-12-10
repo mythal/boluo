@@ -35,10 +35,12 @@ export const TOOL_SHORTCUTS: Readonly<Record<Tool, string>> = {
 
 export interface Modifiers {
   readonly shift: boolean;
+  readonly alt: boolean;
+  /** Ctrl, or ⌘ on Apple platforms. */
   readonly ctrl: boolean;
 }
 
-export const noModifiers: Modifiers = { shift: false, ctrl: false };
+export const noModifiers: Modifiers = { shift: false, alt: false, ctrl: false };
 
 export const effectivePaintTarget = (state: EditorState, { shift }: Modifiers): PaintTarget =>
   shift ? otherTarget(state.paintTarget) : state.paintTarget;
@@ -53,8 +55,8 @@ export const visibleLayers = (
 
 export const effectiveSelectionMode = (
   state: EditorState,
-  { shift, ctrl }: Modifiers,
-): SelectionMode => (shift || ctrl ? selectionModeFromModifiers(ctrl, shift) : state.selectionMode);
+  { shift, alt }: Modifiers,
+): SelectionMode => (shift || alt ? selectionModeFromModifiers(shift, alt) : state.selectionMode);
 
 export interface View {
   readonly cellSize: number;

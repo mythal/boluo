@@ -456,7 +456,7 @@ export const MapCanvas: FC<Props> = ({
     switch (tool) {
       case 'select': {
         const mode = effectiveSelectionMode(state, mods);
-        const movable = !mods.shift && (mods.ctrl || mode === 'replace');
+        const movable = mods.ctrl ? !mods.shift && !mods.alt : mode === 'replace';
         if (movable && selection.has(cellKey(point.x, point.y))) {
           startMove(point, { source: 'selection', layer: state.layer, selection }, mods.ctrl);
         } else {
@@ -646,6 +646,7 @@ export const MapCanvas: FC<Props> = ({
 
 const eventModifiers = (event: ReactMouseEvent): Modifiers => ({
   shift: event.shiftKey,
+  alt: event.altKey,
   ctrl: event.ctrlKey || event.metaKey,
 });
 

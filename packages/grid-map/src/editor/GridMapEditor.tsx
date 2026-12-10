@@ -154,7 +154,11 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
 
   useEffect(() => {
     const update = (event: KeyboardEvent) =>
-      setModifiers({ shift: event.shiftKey, ctrl: event.ctrlKey || event.metaKey });
+      setModifiers({
+        shift: event.shiftKey,
+        alt: event.altKey,
+        ctrl: event.ctrlKey || event.metaKey,
+      });
     const reset = () => {
       setModifiers(noModifiers);
       setSpaceHeld(false);
@@ -326,6 +330,8 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
 
   const handleKeyUp = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key === ' ') setSpaceHeld(false);
+    // On Windows, releasing Alt alone moves focus to the browser menu.
+    if (event.key === 'Alt') event.preventDefault();
   };
 
   return (

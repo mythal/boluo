@@ -460,6 +460,13 @@ export type EditSpace = {
   removeGameMasters?: string[];
 };
 
+export type EditSpaceScope = {
+  spaceId: string;
+  scopeId: string;
+  expectedVersion: string;
+  accessPolicy: AccessPolicy;
+};
+
 export type EditUser = {
   nickname: string | null;
   bio: string | null;
@@ -473,6 +480,11 @@ export type EmailVerificationStatus = {
 
 /**  What to do when a component update leaves the Entry without Components. */
 export type EmptyEntryAction = 'Keep' | 'Delete';
+
+export type EnsureSpaceScope = {
+  spaceId: string;
+  purpose: SpaceScopePurpose;
+};
 
 export type Entities = Entity[];
 
@@ -1306,6 +1318,20 @@ export type SpaceRecord = {
   explorable: boolean;
   allowSpectator: boolean;
   scopeId: string;
+};
+
+export type SpaceScope = {
+  purpose: SpaceScopePurpose;
+  scope: Scope;
+};
+
+export type SpaceScopePurpose = 'shared' | 'gm';
+
+export type SpaceScopes = {
+  /**  The Scope every Space is created with. */
+  main: Scope;
+  /**  The purpose Scopes the user can view. */
+  purposes: SpaceScope[];
 };
 
 export type SpaceWithMember = {

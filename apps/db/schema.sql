@@ -2,8 +2,8 @@
 -- PostgreSQL database dump
 --
 
--- Dumped from database version 19beta2
--- Dumped by pg_dump version 19beta2
+-- Dumped from database version 19.0
+-- Dumped by pg_dump version 19.0
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -636,6 +636,18 @@ CREATE TABLE public.space_members (
 
 
 --
+-- Name: space_scopes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.space_scopes (
+    space_id uuid NOT NULL,
+    scope_id uuid NOT NULL,
+    purpose text NOT NULL,
+    CONSTRAINT space_scope_purpose_valid CHECK (((purpose <> 'main'::text) AND (length(purpose) <= 64) AND (purpose ~ '^[a-z][a-z0-9_-]*$'::text)))
+);
+
+
+--
 -- Name: spaces; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -975,6 +987,14 @@ ALTER TABLE ONLY public.scopes
 
 
 --
+-- Name: space_activity space_activity_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.space_activity
+    ADD CONSTRAINT space_activity_pkey PRIMARY KEY (space_id);
+
+
+--
 -- Name: spaces space_scope_id_unique; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -983,11 +1003,19 @@ ALTER TABLE ONLY public.spaces
 
 
 --
--- Name: space_activity space_activity_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: space_scopes space_scope_scope_unique; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.space_activity
-    ADD CONSTRAINT space_activity_pkey PRIMARY KEY (space_id);
+ALTER TABLE ONLY public.space_scopes
+    ADD CONSTRAINT space_scope_scope_unique UNIQUE (scope_id);
+
+
+--
+-- Name: space_scopes space_scopes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.space_scopes
+    ADD CONSTRAINT space_scopes_pkey PRIMARY KEY (space_id, purpose);
 
 
 --
@@ -1229,13 +1257,6 @@ CREATE INDEX notes_space_modified_index ON public.notes USING btree (space_id, m
 --
 
 CREATE INDEX reset_token_user ON public.reset_tokens USING btree (user_id);
-
-
---
--- Name: scope_one_space_scope; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX scope_one_space_scope ON public.scopes USING btree (space_id) WHERE (kind = 'Space'::public.scope_kind);
 
 
 --
@@ -1485,14 +1506,6 @@ ALTER TABLE ONLY public.spaces_extension
 
 
 --
--- Name: space_activity space_activity_space; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.space_activity
-    ADD CONSTRAINT space_activity_space FOREIGN KEY (space_id) REFERENCES public.spaces(id) ON DELETE CASCADE;
-
-
---
 -- Name: users_extension extension_user; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1629,6 +1642,14 @@ ALTER TABLE ONLY public.user_sessions
 
 
 --
+-- Name: space_activity space_activity_space; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.space_activity
+    ADD CONSTRAINT space_activity_space FOREIGN KEY (space_id) REFERENCES public.spaces(id) ON DELETE CASCADE;
+
+
+--
 -- Name: space_members space_member_space; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1661,6 +1682,22 @@ ALTER TABLE ONLY public.spaces
 
 
 --
+-- Name: space_scopes space_scope_scope; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.space_scopes
+    ADD CONSTRAINT space_scope_scope FOREIGN KEY (space_id, scope_id) REFERENCES public.scopes(space_id, id) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: space_scopes space_scope_space; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.space_scopes
+    ADD CONSTRAINT space_scope_space FOREIGN KEY (space_id) REFERENCES public.spaces(id) ON DELETE CASCADE;
+
+
+--
 -- Name: users user_avatar; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1671,3 +1708,4 @@ ALTER TABLE ONLY public.users
 --
 -- PostgreSQL database dump complete
 --
+

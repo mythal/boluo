@@ -40,6 +40,7 @@ import type {
   Space,
   SpaceMember,
   SpaceMemberWithUser,
+  SpaceScopes,
   SpaceWithMember,
   SpaceWithRelated,
   User,
@@ -70,6 +71,7 @@ export interface Get {
   '/spaces/members': { query: { id: string }; result: Record<string, SpaceMemberWithUser> };
   '/spaces/token': { query: { id: string }; result: string };
   '/spaces/settings': { query: { id: string }; result: unknown };
+  '/spaces/scopes': { query: { id: string }; result: SpaceScopes };
   // channels
   '/channels/query': { query: { id: string; spaceId?: string }; result: Channel };
   '/channels/by_space': { query: { id: string }; result: ChannelWithMaybeMember[] };

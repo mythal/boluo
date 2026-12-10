@@ -16,7 +16,7 @@ const swrKeyStartsWith =
 
 export const applyEffect = async (
   effect: ChatEffect,
-  mutate: ReturnType<typeof useSWRConfig>['mutate'],
+  { mutate, cache }: Pick<ReturnType<typeof useSWRConfig>, 'mutate' | 'cache'>,
 ): Promise<void> => {
   switch (effect.type) {
     case 'CLOSE_CONNECTION':
@@ -71,7 +71,7 @@ export const applyEffect = async (
     case 'ENTRY_CHANGED':
       await Promise.all([
         refreshEntries(mutate, effect.spaceId, effect.scopeId, effect.entryId),
-        refreshUntilSharedScopeKnown(mutate, effect.spaceId),
+        refreshUntilSharedScopeKnown(cache, mutate, effect.spaceId),
       ]);
       return;
   }
@@ -80,14 +80,14 @@ export const applyEffect = async (
 export const useChatEffects = () => {
   const effects = useAtomValue(chatEffectsAtom);
   const dispatch = useSetAtom(chatAtom);
-  const { mutate } = useSWRConfig();
+  const { mutate, cache } = useSWRConfig();
 
   useEffect(() => {
     if (effects.length === 0) return;
     let active = true;
     const run = async () => {
       for (const effect of effects) {
-        await applyEffect(effect, mutate);
+        await applyEffect(effect, { mutate, cache });
       }
       if (!active) return;
       dispatch({
@@ -99,5 +99,5 @@ export const useChatEffects = () => {
     return () => {
       active = false;
     };
-  }, [dispatch, effects, mutate]);
+  }, [cache, dispatch, effects, mutate]);
 };

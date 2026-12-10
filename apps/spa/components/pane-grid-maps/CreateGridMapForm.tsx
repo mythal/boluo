@@ -5,7 +5,7 @@ import { Select } from '@boluo/ui/Select';
 import { TextInput } from '@boluo/ui/TextInput';
 import { type FC, type SubmitEvent, useId, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
-import { ENTRY_DISPLAY_NAME_MAX_LENGTH } from '../../entries/metadata';
+import { isValidEntryDisplayName, normalizeEntryDisplayName } from '../../entries/metadata';
 import { createGridMapEntry, ensureSharedScope } from '../../grid-maps/api';
 import type { CreateTarget, GridMapAccess } from '../../grid-maps/access';
 
@@ -33,12 +33,12 @@ export const CreateGridMapForm: FC<Props> = ({ spaceId, access, onCreated, onCan
   const [phase, setPhase] = useState<'idle' | 'creating' | 'failed'>('idle');
   const isCreating = phase === 'creating';
 
-  const trimmedName = name.trim();
-  const nameTooLong = Array.from(trimmedName).length > ENTRY_DISPLAY_NAME_MAX_LENGTH;
+  const normalizedName = normalizeEntryDisplayName(name);
+  const nameTooLong = !isValidEntryDisplayName(name);
   const parsedWidth = parseSize(width);
   const parsedHeight = parseSize(height);
   const cannotSubmit =
-    trimmedName === '' || nameTooLong || parsedWidth == null || parsedHeight == null || isCreating;
+    normalizedName === '' || nameTooLong || parsedWidth == null || parsedHeight == null || isCreating;
 
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -54,7 +54,7 @@ export const CreateGridMapForm: FC<Props> = ({ spaceId, access, onCreated, onCan
       scopeId = shared.some.scope.id;
     }
     const map = createGridMap(parsedWidth, parsedHeight, grid);
-    const result = await createGridMapEntry(spaceId, scopeId, trimmedName, map);
+    const result = await createGridMapEntry(spaceId, scopeId, normalizedName, map);
     if (!result.isOk) {
       setPhase('failed');
       return;

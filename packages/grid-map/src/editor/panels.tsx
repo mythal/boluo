@@ -42,7 +42,6 @@ import { MAX_BRUSH_SIZE, MIN_BRUSH_SIZE } from '../operations';
 import { SELECTION_MODES, type SelectionMode } from '../selection';
 import {
   commandMessages,
-  hintMessages,
   formatLayerName,
   optionMessages,
   selectionActionMessages,
@@ -182,9 +181,11 @@ interface ZoomControlsProps {
   cellSize: number;
   onZoom: (factor: number) => void;
   onFit: () => void;
+  /** Extra controls after the zoom buttons. */
+  children?: ReactNode;
 }
 
-export const ZoomControls: FC<ZoomControlsProps> = ({ cellSize, onZoom, onFit }) => {
+export const ZoomControls: FC<ZoomControlsProps> = ({ cellSize, onZoom, onFit, children }) => {
   const intl = useIntl();
   return (
     <Card className="flex items-center gap-0.5 p-1">
@@ -204,6 +205,12 @@ export const ZoomControls: FC<ZoomControlsProps> = ({ cellSize, onZoom, onFit })
       <IconButton label={intl.formatMessage(uiMessages.fitView)} onClick={onFit}>
         <Icon icon={Scaling} />
       </IconButton>
+      {children != null && (
+        <>
+          <Separator />
+          {children}
+        </>
+      )}
     </Card>
   );
 };
@@ -390,9 +397,8 @@ interface StatusHintProps {
 export const StatusHint: FC<StatusHintProps> = ({ state, layers, hover, modifiers }) => {
   const intl = useIntl();
   const hoverLayer = hover == null ? null : topmostLayerAt(layers, hover.x, hover.y);
-  const hint = hintFor(state, modifiers)
-    .map((message) => intl.formatMessage(message))
-    .join(' ');
+  const modified = modifiedAction(state, modifiers);
+  if (hover == null && state.selection.size === 0 && modified == null) return <span />;
   return (
     <div className="text-text-secondary bg-surface-unit/80 pointer-events-auto flex min-w-0 items-center gap-3 rounded-md px-2 py-1 text-xs">
       {hover != null && (
@@ -410,49 +416,39 @@ export const StatusHint: FC<StatusHintProps> = ({ state, layers, hover, modifier
           )}
         </span>
       )}
-      <span className="truncate" title={hint}>
-        {hint}
-      </span>
+      {modified != null && (
+        <span className="text-text-primary shrink-0 font-medium">
+          {intl.formatMessage(modified)}
+        </span>
+      )}
     </div>
   );
 };
 
-const SELECTION_MODE_HINTS: Record<Exclude<SelectionMode, 'replace'>, MessageDescriptor> = {
-  add: hintMessages.selectAdd,
-  subtract: hintMessages.selectSubtract,
-  xor: hintMessages.selectXor,
+const SELECTION_MODE_MESSAGES: Record<Exclude<SelectionMode, 'replace'>, MessageDescriptor> = {
+  add: optionMessages.modeAdd,
+  subtract: optionMessages.modeSubtract,
+  xor: optionMessages.modeXor,
 };
 
-const hintFor = (state: EditorState, modifiers: Modifiers): MessageDescriptor[] => {
-  const held = modifiers.shift || modifiers.ctrl;
-  const withTip = (main: MessageDescriptor, tip: MessageDescriptor) =>
-    held ? [main] : [main, tip];
+/** What a held modifier changes, since the toolbar shows only the chosen options. */
+const modifiedAction = (state: EditorState, modifiers: Modifiers): MessageDescriptor | null => {
   switch (state.tool) {
     case 'brush':
-      return withTip(
-        effectivePaintTarget(state, modifiers) === 'bg'
-          ? hintMessages.brushBg
-          : hintMessages.brushFg,
-        hintMessages.brushTip,
-      );
-    case 'text':
-      return [hintMessages.text];
-    case 'eraser':
-      return [hintMessages.eraserLayer];
+      if (!modifiers.shift) return null;
+      return effectivePaintTarget(state, modifiers) === 'bg'
+        ? optionMessages.targetBg
+        : optionMessages.targetFg;
     case 'select': {
       const mode = effectiveSelectionMode(state, modifiers);
-      return mode === 'replace'
-        ? withTip(hintMessages.select, hintMessages.selectTip)
-        : [SELECTION_MODE_HINTS[mode]];
+      return mode === 'replace' || mode === state.selectionMode
+        ? null
+        : SELECTION_MODE_MESSAGES[mode];
     }
     case 'move':
-      return modifiers.ctrl
-        ? [hintMessages.moveCtrl]
-        : withTip(hintMessages.move, hintMessages.moveTip);
-    case 'picker':
-      return [hintMessages.picker];
-    case 'pan':
-      return [hintMessages.pan];
+      return modifiers.ctrl ? commandMessages.copy : null;
+    default:
+      return null;
   }
 };
 

@@ -17,6 +17,7 @@ import { type Color, type GridMap, type Point } from '../model';
 import { clearSelection, duplicateSelection, fillSelection, moveSelection } from '../operations';
 import { PALETTE, PALETTE_DIGITS } from '../presets';
 import { emptySelection, selectAll } from '../selection';
+import { HelpButton } from './HelpButton';
 import { MapCanvas } from './MapCanvas';
 import {
   PropertiesPanel,
@@ -416,7 +417,9 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
           ) : (
             <StatusHint state={state} layers={layers} hover={hover} modifiers={modifiers} />
           )}
-          <ZoomControls cellSize={state.view.cellSize} onZoom={zoomAtCenter} onFit={fit} />
+          <ZoomControls cellSize={state.view.cellSize} onZoom={zoomAtCenter} onFit={fit}>
+            <HelpButton isTouch={isTouch} readOnly={readOnly} onClose={focusEditor} />
+          </ZoomControls>
         </div>
       </div>
     </div>

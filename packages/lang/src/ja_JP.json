@@ -14,6 +14,9 @@
   "+a+2ug": {
     "message": "メンバー"
   },
+  "+gtziB": {
+    "message": "レイヤー上の同じセルをすべて選択"
+  },
   "+tsDQE": {
     "message": "検索キーワード"
   },
@@ -116,6 +119,9 @@
   "3py9Sd": {
     "message": "ミニメンバー一覧"
   },
+  "3v7ncn": {
+    "message": "選択範囲をコピーして少し動かす"
+  },
   "43MoVI": {
     "message": "背景"
   },
@@ -143,8 +149,14 @@
   "5IP7AP": {
     "message": "幅"
   },
+  "5KOxCm": {
+    "message": "横に移動"
+  },
   "5WZlnV": {
     "message": "名前で検索"
+  },
+  "5byRnq": {
+    "message": "スペース"
   },
   "5jeq8P": {
     "message": "不明"
@@ -251,6 +263,9 @@
   "8pN86+": {
     "message": "{name}が入力中…"
   },
+  "94Fg25": {
+    "message": "すべて選択"
+  },
   "973Dls": {
     "message": "招待された人だけがこの次元に参加できます"
   },
@@ -281,6 +296,9 @@
   "ANFxqj": {
     "message": "ゲーム内のみ"
   },
+  "ASpFsY": {
+    "message": "前または次のレイヤー"
+  },
   "AVI/0j": {
     "message": "分割"
   },
@@ -305,9 +323,6 @@
   "Bm9rWe": {
     "message": "メッセージの削除に失敗しました"
   },
-  "BmtPjA": {
-    "message": "ドラッグで背景色を塗ります。"
-  },
   "Bp3LVS": {
     "message": "次元は見つかりません"
   },
@@ -316,6 +331,9 @@
   },
   "C81/uG": {
     "message": "ログアウト"
+  },
+  "C8md4k": {
+    "message": "ブラシでもう一方の色を塗る"
   },
   "CNLipo": {
     "message": "確認失敗。もう一度試してください。またはサポートにお問い合わせください。"
@@ -371,14 +389,14 @@
   "FGo9HD": {
     "message": "自分のスペース"
   },
-  "FKfpS+": {
-    "message": "マスまたはこのレイヤーの選択範囲をドラッグしてコピーします。"
-  },
   "FN6jdd": {
     "message": "こんにちは、{username}！"
   },
   "FazwRl": {
     "message": "リトライ"
+  },
+  "FgydNe": {
+    "message": "表示"
   },
   "FqI37D": {
     "message": "古い順"
@@ -394,6 +412,9 @@
   },
   "GbWVAh": {
     "message": "キックする"
+  },
+  "Gc0Jxc": {
+    "message": "移動ツールでコピー"
   },
   "GkRQDR": {
     "message": "このマップを削除しますか？"
@@ -554,9 +575,6 @@
   "MOhMJg": {
     "message": "マップを読み込めませんでした。"
   },
-  "MWy8Xr": {
-    "message": "ドラッグで移動。ピンチまたは Ctrl + スクロールで拡大縮小。"
-  },
   "MgRaWS": {
     "message": "チャンネル名は空欄にできません"
   },
@@ -613,9 +631,6 @@
   },
   "OafHLx": {
     "message": "{group}を折りたたむ"
-  },
-  "OtPaxQ": {
-    "message": "Ctrl で追加、Shift で除外。"
   },
   "OtUXSR": {
     "message": "メッセージを入力してください"
@@ -704,8 +719,8 @@
   "Ryulue": {
     "message": "次元の読み込みが失敗しました"
   },
-  "S2tt3L": {
-    "message": "ドラッグで範囲選択。ダブル／トリプルクリックで同じマスを選択。"
+  "S/29K3": {
+    "message": "選択したセルを消去"
   },
   "SBkvpf": {
     "message": "ニックネーム"
@@ -743,6 +758,9 @@
   "TDaF6J": {
     "message": "消去"
   },
+  "TTQQOr": {
+    "message": "テキストを編集"
+  },
   "TThIOM": {
     "message": "見つかりません"
   },
@@ -758,6 +776,9 @@
   "U7Z0l+": {
     "message": "<link>ソースコード</link>を参照してください。プルリクエスト歓迎です！"
   },
+  "U98vMd": {
+    "message": "ショートカットとジェスチャー"
+  },
   "UKhyJG": {
     "message": "ファイルサイズは {sizeLimit}M 以下である必要があります。"
   },
@@ -766,6 +787,9 @@
   },
   "UhsO+i": {
     "message": "メッセージが見つかりません"
+  },
+  "UhybMd": {
+    "message": "もう一方の色に設定"
   },
   "UizMy7": {
     "message": "確認メールを再送できません。後でもう一度お試しください。"
@@ -935,9 +959,6 @@
   "bqyi2y": {
     "message": "メールを確認するために{login}してください。"
   },
-  "c2t8lg": {
-    "message": "Ctrl でコピー、矢印キーで微調整。"
-  },
   "c1nBz9": {
     "message": "…のキャラクターとして"
   },
@@ -980,6 +1001,9 @@
   "dlu6r1": {
     "message": "スプレッドシート"
   },
+  "dnBvWH": {
+    "message": "つながった同じセルを選択"
+  },
   "domxPs": {
     "message": "ささやき"
   },
@@ -1021,9 +1045,6 @@
   },
   "f2CunY": {
     "message": "カスタムテーマの上書き"
-  },
-  "f2bOx2": {
-    "message": "マスまたはこのレイヤーの選択範囲をドラッグして移動します。"
   },
   "f81+gv": {
     "message": "ページを更新してみてください。問題が解決しない場合は、ブラウザのキャッシュをクリアするか、別のブラウザをお試しください。"
@@ -1127,9 +1148,6 @@
   "jsy7pk": {
     "message": "もう一度試してください"
   },
-  "k08kxg": {
-    "message": "クリックで配置。テキストが空ならバッジだけを配置します。"
-  },
   "k1s9UW": {
     "message": "見つかりませんでした"
   },
@@ -1154,6 +1172,9 @@
   "kXmA4J": {
     "description": "Short label for dimming other map layers",
     "message": "薄く表示"
+  },
+  "kakC49": {
+    "message": "中ボタンでドラッグ"
   },
   "kdRsn5": {
     "message": "編集中のメッセージが削除されました。編集内容は下書きとして保存されています。"
@@ -1200,6 +1221,9 @@
   "n3GPkg": {
     "message": "それでも問題を解決できない場合は、バグとして報告してください。"
   },
+  "n4IuTH": {
+    "message": "現在のツールを使う"
+  },
   "n9f3pm": {
     "message": "制限を超過しました。"
   },
@@ -1242,6 +1266,9 @@
   "pJ78jg": {
     "message": "ゲーム外（OOC）"
   },
+  "plSpjt": {
+    "message": "パレットの色を選ぶ"
+  },
   "pm/HIR": {
     "message": "チャンネル名が必要です。"
   },
@@ -1280,6 +1307,9 @@
   },
   "r4YqDx": {
     "message": "例えば、CSS コンテナクエリなど。"
+  },
+  "r5pj/5": {
+    "message": "ドラッグ"
   },
   "rK7cTy": {
     "message": "最初のチャネル名"
@@ -1352,6 +1382,9 @@
   },
   "tiLDlf": {
     "message": "ドゥシャグリーン"
+  },
+  "tsYjjp": {
+    "message": "何も選択していないときは移動"
   },
   "ug01Mk": {
     "message": "時間"
@@ -1446,6 +1479,9 @@
   "z/ipXX": {
     "message": "おっとっと！"
   },
+  "z/mCLz": {
+    "message": "ペイント"
+  },
   "z0D6wH": {
     "message": "新しいマップ"
   },
@@ -1454,6 +1490,9 @@
   },
   "zINlao": {
     "message": "所有者"
+  },
+  "zK6PIC": {
+    "message": "ピンチ"
   },
   "zNnjeF": {
     "message": "本当に「{spaceName}」を削除しますか？"
@@ -1523,9 +1562,6 @@
   },
   "BTp/5U": {
     "message": "キャラクターはまだありません。"
-  },
-  "BYrcCw": {
-    "message": "Shift でもう一方の色を塗ります。"
   },
   "BfE7dl": {
     "message": "キャラクター名"
@@ -1605,6 +1641,9 @@
   "Swo2Kd": {
     "message": "肖像なし"
   },
+  "SxCvYA": {
+    "message": "スクロール"
+  },
   "T2ZVQY": {
     "message": "罫線"
   },
@@ -1640,6 +1679,9 @@
   },
   "dGsoHG": {
     "message": "ゲームマスター"
+  },
+  "dM/2ST": {
+    "message": "選択範囲を少し動かす"
   },
   "dOQCL8": {
     "message": "表示名"
@@ -1779,8 +1821,14 @@
   "wrxYAn": {
     "message": "サポートされていないコンポーネント：{types}"
   },
+  "x0gJoM": {
+    "message": "ダブルクリック"
+  },
   "xHdSK9": {
     "message": "エイリアス"
+  },
+  "xLigG0": {
+    "message": "選択範囲"
   },
   "yyEekH": {
     "message": "肖像を読み込めませんでした。"
@@ -1827,9 +1875,6 @@
   "Eb2IEl": {
     "message": "クリーチャー"
   },
-  "IY+Trc": {
-    "message": "ドラッグで選択範囲のマスを反転します。"
-  },
   "JFOsky": {
     "message": "{command}を元に戻す"
   },
@@ -1847,9 +1892,6 @@
   },
   "R+QHGF": {
     "message": "塗る"
-  },
-  "SIRCuu": {
-    "message": "ドラッグで選択範囲から除外します。"
   },
   "SvdI9p": {
     "message": "消しゴム"
@@ -1880,9 +1922,6 @@
   },
   "e6u8ZI": {
     "message": "消去"
-  },
-  "gwbv3N": {
-    "message": "ドラッグで文字色を塗ります。"
   },
   "iXpep1": {
     "message": "最近使った絵文字"
@@ -1920,17 +1959,14 @@
   "7thI9m": {
     "message": "選択解除"
   },
+  "7xtYbp": {
+    "message": "2 本指でドラッグ"
+  },
   "AEMsy2": {
     "message": "選択モード"
   },
-  "BOvQ0x": {
-    "message": "ドラッグで現在のレイヤーを消去します。"
-  },
-  "G0FULy": {
-    "message": "マスをクリックしてテキストと色を取得します。"
-  },
-  "HNzJ19": {
-    "message": "ドラッグで選択範囲に追加します。"
+  "AG0gBv": {
+    "message": "トリプルクリック"
   },
   "LaoRGw": {
     "message": "反転"
@@ -1964,5 +2000,8 @@
   },
   "yG6fKd": {
     "message": "バッジ"
+  },
+  "yMbKju": {
+    "message": "ズーム"
   }
 }

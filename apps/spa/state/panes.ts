@@ -26,6 +26,12 @@ export const isSamePane = (pane: PaneData, target: PaneData): boolean => {
   if (pane.type === 'CHARACTERS' && target.type === 'CHARACTERS') {
     return pane.spaceId === target.spaceId;
   }
+  if (pane.type === 'GRID_MAPS' && target.type === 'GRID_MAPS') {
+    return pane.spaceId === target.spaceId;
+  }
+  if (pane.type === 'GRID_MAP' && target.type === 'GRID_MAP') {
+    return pane.spaceId === target.spaceId && pane.entryId === target.entryId;
+  }
   if (pane.type === 'SPACE_SETTINGS' && target.type === 'SPACE_SETTINGS') {
     return pane.spaceId === target.spaceId;
   }

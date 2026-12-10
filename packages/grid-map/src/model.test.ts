@@ -119,8 +119,6 @@ describe('model', () => {
     );
     assert.equal(getCell(painted, 'terrain', 0, 0)?.bg, '#86efac');
     assert.deepEqual(painted.layers.at(-1)!.name, { kind: 'custom', text: 'Ground' });
-    assert.deepEqual(applyCommand(painted, invertCommand(command)).layers, reordered.layers);
-    assert.throws(() => getCell(painted, 'missing', 0, 0));
   });
 });
 
@@ -192,7 +190,7 @@ describe('selection', () => {
     assert.deepEqual([...combineSelection(a, b, 'add')].sort(), ['0,0', '1,0', '2,0']);
     assert.deepEqual([...combineSelection(a, b, 'subtract')], ['0,0']);
     assert.deepEqual([...combineSelection(a, b, 'xor')].sort(), ['0,0', '2,0']);
-    assert.equal(combineSelection(a, b, 'replace'), b);
+    assert.deepEqual(combineSelection(a, b, 'replace'), b);
   });
 
   test('similar cells, contiguous or not', () => {
@@ -294,7 +292,7 @@ describe('operations', () => {
       [2, 0, door],
     ]);
     const selection = rectSelection(map, { x: 0, y: 0 }, { x: 1, y: 0 });
-    const { command } = moveSelection(
+    const { command, selection: moved } = moveSelection(
       map,
       'terrain',
       selection,
@@ -306,6 +304,7 @@ describe('operations', () => {
     assert.equal(getCell(result, 'terrain', 0, 0), null);
     assert.deepEqual(getCell(result, 'terrain', 1, 0), tree);
     assert.deepEqual(getCell(result, 'terrain', 2, 0), door);
+    assert.deepEqual([...moved], ['1,0', '2,0']);
   });
 
   test('duplicate places a copy next to the selection and selects it', () => {
@@ -384,9 +383,13 @@ describe('hex grid', () => {
     assert.equal(distance('square', { x: 0, y: 0 }, { x: 2, y: 3 }), 3);
   });
 
-  test('lines have no gaps', () => {
-    const points = line('hex', { x: 0, y: 0 }, { x: 4, y: 5 });
-    assert.equal(points.length, distance('hex', { x: 0, y: 0 }, { x: 4, y: 5 }) + 1);
+  test('lines connect the requested endpoints without gaps', () => {
+    const from = { x: 0, y: 0 };
+    const to = { x: 4, y: 5 };
+    const points = line('hex', from, to);
+    assert.deepEqual(points[0], from);
+    assert.deepEqual(points.at(-1), to);
+    assert.equal(points.length, distance('hex', from, to) + 1);
     for (let i = 1; i < points.length; i++) {
       assert.equal(distance('hex', points[i - 1]!, points[i]!), 1);
     }

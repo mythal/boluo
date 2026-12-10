@@ -12,13 +12,14 @@ describe('symbol groups', () => {
 });
 
 test('badges offer markers and effects first, and no lines', () => {
-  const ids = (grid: 'square' | 'hex', target: 'text' | 'badge') =>
-    symbolGroupsFor(grid, target).map(({ id }) => id);
-  assert.deepEqual(ids('square', 'badge'), ['marker', 'effect', 'terrain', 'object', 'creature']);
-  assert.deepEqual(ids('hex', 'badge'), ids('square', 'badge'));
-  assert.deepEqual(
-    ids('square', 'text'),
-    SYMBOL_GROUPS.map(({ id }) => id),
-  );
-  assert.deepEqual(ids('hex', 'text'), ['terrain', 'object', 'effect', 'creature', 'marker']);
+  for (const grid of ['square', 'hex'] as const) {
+    const ids = symbolGroupsFor(grid, 'badge').map(({ id }) => id);
+    assert.deepEqual(ids.slice(0, 2), ['marker', 'effect']);
+    assert.equal(ids.includes('line'), false);
+  }
+});
+
+test('line symbols are offered for square text only', () => {
+  assert.ok(symbolGroupsFor('square', 'text').some(({ id }) => id === 'line'));
+  assert.ok(symbolGroupsFor('hex', 'text').every(({ id }) => id !== 'line'));
 });

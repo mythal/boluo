@@ -4,6 +4,7 @@
   "dependencies": {
     "@boluo/color": "0.0.0",
     "@boluo/icons": "0.0.0",
+    "@boluo/utils": "0.0.0",
     "@boluo/ui": "0.0.0",
     "@floating-ui/react": "^0.27.19",
     "clsx": "^2.1.1",

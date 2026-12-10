@@ -81,3 +81,28 @@ pub struct SpaceWithMember {
     pub member: super::SpaceMember,
     pub user: crate::users::User,
 }
+
+#[derive(Serialize, Debug, PartialEq, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SpaceScopes {
+    /// The Scope every Space is created with.
+    pub main: crate::scopes::models::Scope,
+    /// The purpose Scopes the user can view.
+    pub purposes: Vec<crate::scopes::models::SpaceScope>,
+}
+
+#[derive(Deserialize, Debug, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct EnsureSpaceScope {
+    pub space_id: Uuid,
+    pub purpose: crate::scopes::models::SpaceScopePurpose,
+}
+
+#[derive(Deserialize, Debug, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct EditSpaceScope {
+    pub space_id: Uuid,
+    pub scope_id: Uuid,
+    pub expected_version: Uuid,
+    pub access_policy: crate::spaces::AccessPolicy,
+}

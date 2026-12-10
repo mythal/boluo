@@ -91,4 +91,4 @@ export class ChangeSet {
   }
 }
 
-const changeKey = (layer: LayerId, x: number, y: number) => `${layer}:${x},${y}`;
+export const changeKey = (layer: LayerId, x: number, y: number) => `${layer}:${x},${y}`;

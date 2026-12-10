@@ -334,6 +334,14 @@ pub async fn check(pool: &sqlx::Pool<sqlx::Postgres>) {
     .execute(&mut *trans)
     .await
     .expect("Cannot bind private Character Scope");
+    crate::scopes::models::SpaceScope::create(
+        &mut trans,
+        space.id,
+        crate::scopes::models::SpaceScopePurpose::Shared,
+        AccessPolicy::Collaborative,
+    )
+    .await
+    .expect("Cannot create Space Scope");
 
     let note_keywords = vec!["magic".to_string()];
     let note = Note::create(
@@ -544,6 +552,12 @@ pub async fn check(pool: &sqlx::Pool<sqlx::Postgres>) {
         purpose: String,
     })
     .expect("Cannot decode character_scopes composite row");
+    check_composite_row!(&mut *trans, "space_scopes", {
+        space_id: uuid::Uuid,
+        scope_id: uuid::Uuid,
+        purpose: String,
+    })
+    .expect("Cannot decode space_scopes composite row");
     check_composite_row!(&mut *trans, "entries", {
         id: uuid::Uuid,
         scope_id: uuid::Uuid,

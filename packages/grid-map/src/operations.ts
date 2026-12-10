@@ -1,17 +1,18 @@
 import { ChangeSet, type Command } from './command';
 import {
   type Cell,
+  type CellKey,
   type GridMap,
   type LayerId,
   type Point,
+  cellKey,
   getCell,
   isInside,
   parseCellKey,
 } from './model';
 import { distance, translate } from './geometry';
-import { type Selection, selectionBounds, translateSelection } from './selection';
+import { type Selection, selectionBounds } from './selection';
 
-/** Fields to overwrite on a cell. Missing fields keep their current value. */
 export interface CellPatch {
   readonly text?: string;
   readonly badge?: string;
@@ -84,6 +85,11 @@ export interface MoveResult {
   readonly selection: Selection;
 }
 
+const destinationWithinMap = (map: GridMap, point: Point, from: Point, to: Point): Point | null => {
+  const target = translate(map.grid, point, from, to);
+  return isInside(map, target.x, target.y) ? target : null;
+};
+
 /** Empty selected cells are transparent: they do not overwrite what is under them. */
 export const moveSelection = (
   map: GridMap,
@@ -94,22 +100,22 @@ export const moveSelection = (
   copy: boolean,
 ): MoveResult => {
   if (from.x === to.x && from.y === to.y) return { command: null, selection };
-  const sources = selectedPoints(selection).map((point) => ({
-    point,
-    cell: getCell(map, layer, point.x, point.y),
-  }));
+  const sources = selectedPoints(selection);
   const changes = new ChangeSet(map);
   if (!copy) {
-    for (const { point } of sources) changes.set(layer, point.x, point.y, null);
+    for (const { x, y } of sources) changes.set(layer, x, y, null);
   }
-  for (const { point, cell } of sources) {
-    if (cell == null) continue;
-    const target = translate(map.grid, point, from, to);
-    if (isInside(map, target.x, target.y)) changes.set(layer, target.x, target.y, cell);
+  const moved = new Set<CellKey>();
+  for (const source of sources) {
+    const target = destinationWithinMap(map, source, from, to);
+    if (target == null) continue;
+    moved.add(cellKey(target.x, target.y));
+    const cell = getCell(map, layer, source.x, source.y);
+    if (cell != null) changes.set(layer, target.x, target.y, cell);
   }
   return {
     command: changes.toCommand(copy ? 'copy' : 'move'),
-    selection: translateSelection(map, selection, from, to),
+    selection: moved,
   };
 };
 
@@ -129,9 +135,10 @@ export const duplicateSelection = (
     { x: -width, y: 0 },
     { x: 0, y: -height },
   ];
-  const fits = (offset: Point) =>
-    translateSelection(map, selection, origin, offset).size === selection.size;
-  const offset = offsets.find(fits);
+  const points = selectedPoints(selection);
+  const offset = offsets.find((offset) =>
+    points.every((point) => destinationWithinMap(map, point, origin, offset) != null),
+  );
   if (offset == null) return { command: null, selection };
   return moveSelection(map, layer, selection, origin, offset, true);
 };

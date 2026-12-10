@@ -74,11 +74,13 @@ pub(crate) struct NotePayload {
 
 impl NotePayload {
     #[cfg(test)]
-    pub(crate) fn empty() -> Self {
-        Self {
-            text: String::new(),
-            entities: Entities::default(),
-        }
+    pub(crate) fn new(text: String, entities: Entities) -> Self {
+        Self { text, entities }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn text(&self) -> &str {
+        &self.text
     }
 
     pub(crate) async fn load(

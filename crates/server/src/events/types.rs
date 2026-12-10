@@ -96,6 +96,13 @@ pub enum ClientEvent {
     Diff { preview: PreviewDiffPost },
     #[serde(rename_all = "camelCase")]
     Status { kind: StatusKind, focus: Vec<Uuid> },
+    /// A null `state` clears it.
+    #[serde(rename_all = "camelCase")]
+    Awareness {
+        target: Uuid,
+        key: String,
+        state: Option<serde_json::Value>,
+    },
 }
 
 #[derive(Serialize, Debug, Clone, specta::Type)]
@@ -134,6 +141,18 @@ pub enum UpdateBody {
         #[serde(rename = "channelId")]
         channel_id: Uuid,
         diff: Box<PreviewDiff>,
+    },
+    Awareness {
+        sender: Uuid,
+        #[serde(rename = "connectionId")]
+        connection_id: Uuid,
+        target: Uuid,
+        key: String,
+        state: Option<serde_json::Value>,
+    },
+    AwarenessGone {
+        #[serde(rename = "connectionId")]
+        connection_id: Uuid,
     },
     ChannelDeleted {
         #[serde(rename = "channelId")]
@@ -249,6 +268,8 @@ impl UpdateBody {
             | EntryChanged { .. }
             | CharacterChanged { .. }
             | NoteChanged { .. }
+            | Awareness { .. }
+            | AwarenessGone { .. }
             | Error { .. }
             | AppUpdated { .. }
             | AppInfo { .. } => None,
@@ -275,6 +296,8 @@ impl UpdateBody {
             | EntryChanged { .. }
             | CharacterChanged { .. }
             | NoteChanged { .. }
+            | Awareness { .. }
+            | AwarenessGone { .. }
             | Error { .. }
             | AppUpdated { .. }
             | AppInfo { .. } => None,
@@ -669,6 +692,17 @@ impl Update {
         Update::send(space_id, payload).await;
     }
 
+    pub async fn transient_in_order(mailbox: Uuid, body: UpdateBody) {
+        let encoded = Update {
+            mailbox,
+            body,
+            id: EventId::new(),
+            live: UpdateLifetime::Transient,
+        }
+        .encode();
+        Update::send(mailbox, encoded).await;
+    }
+
     /// Directly send the update to the mailbox.
     ///
     /// This is used for transient updates that are not required to be persisted.
@@ -759,6 +793,8 @@ impl Update {
             UpdateBody::EntryChanged { .. } => "EntryChanged",
             UpdateBody::CharacterChanged { .. } => "CharacterChanged",
             UpdateBody::NoteChanged { .. } => "NoteChanged",
+            UpdateBody::Awareness { .. } => "Awareness",
+            UpdateBody::AwarenessGone { .. } => "AwarenessGone",
             UpdateBody::Error { .. } => "Error",
             UpdateBody::AppUpdated { .. } => "AppUpdated",
             UpdateBody::AppInfo { .. } => "AppInfo",

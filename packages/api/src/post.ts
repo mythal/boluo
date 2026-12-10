@@ -23,6 +23,8 @@ import type {
   EditChannelMember,
   EditChannelTopic,
   EditSpace,
+  EditSpaceScope,
+  EnsureSpaceScope,
   EditUser,
   GrantOrRemoveChannelMaster,
   JoinChannel,
@@ -46,6 +48,7 @@ import type {
   ResetPasswordConfirm,
   Space,
   SpaceMemberWithUser,
+  SpaceScope,
   SpaceWithMember,
   User,
   UpdateAsset,
@@ -84,6 +87,8 @@ export interface Post {
     query: KickFromSpace;
     result: Record<string, SpaceMemberWithUser>;
   };
+  '/spaces/ensure_scope': { payload: EnsureSpaceScope; query: null; result: SpaceScope };
+  '/spaces/edit_scope': { payload: EditSpaceScope; query: null; result: SpaceScope };
   '/spaces/update_settings': { payload: unknown; query: { id: string }; result: unknown };
   // messages
   '/messages/send': { payload: NewMessage; query: null; result: Message };

@@ -42,8 +42,8 @@ import { MAX_BRUSH_SIZE, MIN_BRUSH_SIZE } from '../operations';
 import { SELECTION_MODES, type SelectionMode } from '../selection';
 import {
   commandMessages,
-  hintMessages,
   formatLayerName,
+  helpMessages,
   optionMessages,
   selectionActionMessages,
   toolMessages,
@@ -62,6 +62,7 @@ import {
   effectiveSelectionMode,
 } from './state';
 import { ColorPalette } from './ColorPalette';
+import { KEY, keyCombo } from './keys';
 import { SymbolGrid, SymbolToggle } from './SymbolPicker';
 import { LayerList, LayerPicker } from './LayerPicker';
 
@@ -163,14 +164,14 @@ export const Toolbar: FC<ToolbarProps> = ({ state, dispatch, panelOpen, onToggle
       <IconButton
         label={undoLabel}
         disabled={lastCommand == null}
-        onClick={() => dispatch({ type: 'undo' })}
+        onClick={() => dispatch({ type: 'edit', edit: { type: 'undo' } })}
       >
         <Icon icon={Undo2} />
       </IconButton>
       <IconButton
         label={redoLabel}
         disabled={nextCommand == null}
-        onClick={() => dispatch({ type: 'redo' })}
+        onClick={() => dispatch({ type: 'edit', edit: { type: 'redo' } })}
       >
         <Icon icon={Redo2} />
       </IconButton>
@@ -182,9 +183,10 @@ interface ZoomControlsProps {
   cellSize: number;
   onZoom: (factor: number) => void;
   onFit: () => void;
+  children?: ReactNode;
 }
 
-export const ZoomControls: FC<ZoomControlsProps> = ({ cellSize, onZoom, onFit }) => {
+export const ZoomControls: FC<ZoomControlsProps> = ({ cellSize, onZoom, onFit, children }) => {
   const intl = useIntl();
   return (
     <Card className="flex items-center gap-0.5 p-1">
@@ -204,6 +206,12 @@ export const ZoomControls: FC<ZoomControlsProps> = ({ cellSize, onZoom, onFit })
       <IconButton label={intl.formatMessage(uiMessages.fitView)} onClick={onFit}>
         <Icon icon={Scaling} />
       </IconButton>
+      {children != null && (
+        <>
+          <Separator />
+          {children}
+        </>
+      )}
     </Card>
   );
 };
@@ -390,9 +398,8 @@ interface StatusHintProps {
 export const StatusHint: FC<StatusHintProps> = ({ state, layers, hover, modifiers }) => {
   const intl = useIntl();
   const hoverLayer = hover == null ? null : topmostLayerAt(layers, hover.x, hover.y);
-  const hint = hintFor(state, modifiers)
-    .map((message) => intl.formatMessage(message))
-    .join(' ');
+  const modified = modifiedAction(state, modifiers);
+  if (hover == null && state.selection.size === 0 && modified == null) return <span />;
   return (
     <div className="text-text-secondary bg-surface-unit/80 pointer-events-auto flex min-w-0 items-center gap-3 rounded-md px-2 py-1 text-xs">
       {hover != null && (
@@ -410,49 +417,38 @@ export const StatusHint: FC<StatusHintProps> = ({ state, layers, hover, modifier
           )}
         </span>
       )}
-      <span className="truncate" title={hint}>
-        {hint}
-      </span>
+      {modified != null && (
+        <span className="text-text-primary shrink-0 font-medium">
+          {intl.formatMessage(modified)}
+        </span>
+      )}
     </div>
   );
 };
 
-const SELECTION_MODE_HINTS: Record<Exclude<SelectionMode, 'replace'>, MessageDescriptor> = {
-  add: hintMessages.selectAdd,
-  subtract: hintMessages.selectSubtract,
-  xor: hintMessages.selectXor,
+const SELECTION_MODE_MESSAGES: Record<Exclude<SelectionMode, 'replace'>, MessageDescriptor> = {
+  add: optionMessages.modeAdd,
+  subtract: optionMessages.modeSubtract,
+  xor: optionMessages.modeXor,
 };
 
-const hintFor = (state: EditorState, modifiers: Modifiers): MessageDescriptor[] => {
-  const held = modifiers.shift || modifiers.ctrl;
-  const withTip = (main: MessageDescriptor, tip: MessageDescriptor) =>
-    held ? [main] : [main, tip];
+const modifiedAction = (state: EditorState, modifiers: Modifiers): MessageDescriptor | null => {
   switch (state.tool) {
     case 'brush':
-      return withTip(
-        effectivePaintTarget(state, modifiers) === 'bg'
-          ? hintMessages.brushBg
-          : hintMessages.brushFg,
-        hintMessages.brushTip,
-      );
-    case 'text':
-      return [hintMessages.text];
-    case 'eraser':
-      return [hintMessages.eraserLayer];
+      if (!modifiers.shift) return null;
+      return effectivePaintTarget(state, modifiers) === 'bg'
+        ? optionMessages.targetBg
+        : optionMessages.targetFg;
     case 'select': {
       const mode = effectiveSelectionMode(state, modifiers);
-      return mode === 'replace'
-        ? withTip(hintMessages.select, hintMessages.selectTip)
-        : [SELECTION_MODE_HINTS[mode]];
+      return mode === 'replace' || mode === state.selectionMode
+        ? null
+        : SELECTION_MODE_MESSAGES[mode];
     }
     case 'move':
-      return modifiers.ctrl
-        ? [hintMessages.moveCtrl]
-        : withTip(hintMessages.move, hintMessages.moveTip);
-    case 'picker':
-      return [hintMessages.picker];
-    case 'pan':
-      return [hintMessages.pan];
+      return modifiers.ctrl ? commandMessages.copy : null;
+    default:
+      return null;
   }
 };
 
@@ -582,9 +578,13 @@ interface SelectionModeInfo {
 
 const SELECTION_MODE_INFO: Readonly<Record<SelectionMode, SelectionModeInfo>> = {
   replace: { icon: SquareDashed, message: optionMessages.modeReplace },
-  add: { icon: SquaresUnite, message: optionMessages.modeAdd, shortcut: 'Ctrl' },
-  subtract: { icon: SquaresSubtract, message: optionMessages.modeSubtract, shortcut: 'Shift' },
-  xor: { icon: SquaresExclude, message: optionMessages.modeXor, shortcut: 'Ctrl + Shift' },
+  add: { icon: SquaresUnite, message: optionMessages.modeAdd, shortcut: KEY.shift },
+  subtract: { icon: SquaresSubtract, message: optionMessages.modeSubtract, shortcut: KEY.alt },
+  xor: {
+    icon: SquaresExclude,
+    message: optionMessages.modeXor,
+    shortcut: keyCombo(KEY.shift, KEY.alt),
+  },
 };
 
 interface ToolOptionsProps {
@@ -697,7 +697,11 @@ export const SelectionActions: FC<SelectionActionsProps> = ({
       aria-label={intl.formatMessage(selectionActionMessages.group)}
       className="flex flex-wrap items-center gap-1 p-1"
     >
-      <Button small onClick={onDuplicate} title="Ctrl + drag">
+      <Button
+        small
+        onClick={onDuplicate}
+        title={keyCombo(KEY.mod, intl.formatMessage(helpMessages.drag))}
+      >
         {intl.formatMessage(selectionActionMessages.duplicate)}
       </Button>
       <Button small onClick={onFill}>

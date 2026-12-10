@@ -1,0 +1,160 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n    binding.purpose,\n    scope.id,\n    scope.space_id,\n    scope.kind AS \"kind!: ScopeKind\",\n    scope.owner_id,\n    scope.access_policy AS \"access_policy!: AccessPolicy\",\n    scope.access_channel_id,\n    scope.version,\n    scope.created,\n    scope.modified\nFROM space_scopes binding\nJOIN scopes scope ON scope.space_id = binding.space_id AND scope.id = binding.scope_id\nWHERE binding.space_id = $1 AND binding.purpose = $2;\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "purpose",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "space_scopes",
+            "name": "purpose"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "scopes",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "space_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "scopes",
+            "name": "space_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "kind!: ScopeKind",
+        "type_info": {
+          "Custom": {
+            "name": "scope_kind",
+            "kind": {
+              "Enum": [
+                "Space",
+                "Character"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "scopes",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "owner_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "scopes",
+            "name": "owner_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "access_policy!: AccessPolicy",
+        "type_info": {
+          "Custom": {
+            "name": "access_policy",
+            "kind": {
+              "Enum": [
+                "Public",
+                "Collaborative",
+                "Personal",
+                "Secret",
+                "GameMaster"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "scopes",
+            "name": "access_policy"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "access_channel_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "scopes",
+            "name": "access_channel_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "version",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "scopes",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "created",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "scopes",
+            "name": "created"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "modified",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "scopes",
+            "name": "modified"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "d373aa521aba35c77c17317fa1719b5c2cd593d865f442aa6e78f9f44860a8f0"
+}

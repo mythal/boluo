@@ -1,11 +1,13 @@
-import { neighbors, translate } from './geometry';
+import { neighbors } from './geometry';
 import {
   type CellKey,
+  type CellRange,
   type GridMap,
   type LayerId,
   type Point,
   cellEquals,
   cellKey,
+  clipCellRange,
   getCell,
   isInside,
   parseCellKey,
@@ -19,18 +21,20 @@ export const SELECTION_MODES = ['replace', 'add', 'subtract', 'xor'] as const;
 
 export type SelectionMode = (typeof SELECTION_MODES)[number];
 
-export const selectionModeFromModifiers = (ctrl: boolean, shift: boolean): SelectionMode => {
-  if (ctrl && shift) return 'xor';
-  if (ctrl) return 'add';
-  if (shift) return 'subtract';
+export const selectionModeFromModifiers = (shift: boolean, alt: boolean): SelectionMode => {
+  if (shift && alt) return 'xor';
+  if (shift) return 'add';
+  if (alt) return 'subtract';
   return 'replace';
 };
 
 export const rectSelection = (map: GridMap, a: Point, b: Point): Selection => {
-  const x0 = Math.max(0, Math.min(a.x, b.x));
-  const x1 = Math.min(map.width - 1, Math.max(a.x, b.x));
-  const y0 = Math.max(0, Math.min(a.y, b.y));
-  const y1 = Math.min(map.height - 1, Math.max(a.y, b.y));
+  const { x0, y0, x1, y1 } = clipCellRange(map, {
+    x0: Math.min(a.x, b.x),
+    y0: Math.min(a.y, b.y),
+    x1: Math.max(a.x, b.x),
+    y1: Math.max(a.y, b.y),
+  });
   const selection = new Set<CellKey>();
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
@@ -98,29 +102,8 @@ export const selectSimilar = (
   return selection;
 };
 
-export const translateSelection = (
-  map: GridMap,
-  selection: Selection,
-  from: Point,
-  to: Point,
-): Selection => {
-  const result = new Set<CellKey>();
-  for (const key of selection) {
-    const target = translate(map.grid, parseCellKey(key), from, to);
-    if (isInside(map, target.x, target.y)) result.add(cellKey(target.x, target.y));
-  }
-  return result;
-};
-
-export interface Bounds {
-  readonly x0: number;
-  readonly y0: number;
-  readonly x1: number;
-  readonly y1: number;
-}
-
-export const selectionBounds = (selection: Selection): Bounds | null => {
-  let bounds: Bounds | null = null;
+export const selectionBounds = (selection: Selection): CellRange | null => {
+  let bounds: CellRange | null = null;
   for (const key of selection) {
     const { x, y } = parseCellKey(key);
     bounds =

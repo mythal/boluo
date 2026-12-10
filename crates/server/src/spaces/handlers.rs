@@ -1,18 +1,22 @@
 use std::collections::HashMap;
 
-use super::api::{CreateSpace, EditSpace, QuerySpace, SpaceWithRelated};
+use super::api::{
+    CreateSpace, EditSpace, EditSpaceScope, EnsureSpaceScope, QuerySpace, SpaceWithRelated,
+};
+use super::{AccessPolicy, resolve_resource_access_context};
 use super::{Space, SpaceMember};
 use crate::channels::models::Member;
 use crate::channels::{Channel, ChannelMember, ChannelType};
 use crate::committed_changes::CommittedChanges;
 use crate::context::SpaceList;
-use crate::csrf::authenticate;
+use crate::csrf::{authenticate, authenticate_optional};
 use crate::error::{AppError, Find};
 use crate::events::models::space_users_status;
 use crate::events::{StatusMap, Update};
 use crate::interface::{self, IdQuery, Response, missing, ok_response, parse_query, response};
 use crate::rate_limit;
-use crate::spaces::api::{JoinSpace, KickFromSpace, SearchParams, SpaceWithMember};
+use crate::scopes::models::{Scope, SpaceScope};
+use crate::spaces::api::{JoinSpace, KickFromSpace, SearchParams, SpaceScopes, SpaceWithMember};
 use crate::spaces::models::{SpaceMemberWithUser, SpaceRecord};
 use crate::users::User;
 use arc_swap::ArcSwap;
@@ -741,6 +745,155 @@ async fn update_settings(
     Ok(settings)
 }
 
+async fn scopes(
+    ctx: &crate::context::AppContext,
+    req: Request<impl Body>,
+) -> Result<SpaceScopes, AppError> {
+    let session = authenticate_optional(ctx, &req).await?;
+    let IdQuery { id } = parse_query(req.uri())?;
+    visible_space_scopes(ctx, id, session.map(|session| session.user_id)).await
+}
+
+async fn visible_space_scopes(
+    ctx: &crate::context::AppContext,
+    id: Uuid,
+    user_id: Option<Uuid>,
+) -> Result<SpaceScopes, AppError> {
+    let space = Space::get_by_id(&ctx.db, &id).await?.or_not_found()?;
+    let context = resolve_resource_access_context(ctx, id, None, user_id).await?;
+    let main = Scope::get_by_id(&ctx.db, space.scope_id)
+        .await?
+        .or_not_found()?;
+    main.can_view(user_id, context)
+        .then_some(())
+        .or_no_permission()?;
+    let mut purposes = Vec::new();
+    for space_scope in SpaceScope::list(&ctx.db, id).await? {
+        let context = match space_scope.scope.access_channel_id {
+            None => context,
+            Some(channel_id) => {
+                resolve_resource_access_context(ctx, id, Some(channel_id), user_id).await?
+            }
+        };
+        if space_scope.scope.can_view(user_id, context) {
+            purposes.push(space_scope);
+        }
+    }
+    Ok(SpaceScopes { main, purposes })
+}
+
+async fn ensure_scope(
+    ctx: &crate::context::AppContext,
+    req: Request<impl Body>,
+) -> Result<SpaceScope, AppError> {
+    let session = authenticate(ctx, &req).await?;
+    let payload = interface::parse_body(req).await?;
+    ensure_space_scope(ctx, session.user_id, payload).await
+}
+
+fn check_space_scope_policy(access_policy: AccessPolicy) -> Result<(), AppError> {
+    if matches!(
+        access_policy,
+        AccessPolicy::Public | AccessPolicy::Collaborative | AccessPolicy::GameMaster
+    ) {
+        Ok(())
+    } else {
+        Err(AppError::BadRequest(
+            "Space Scopes have no owner, so they cannot use owner-based access policies"
+                .to_string(),
+        ))
+    }
+}
+
+async fn ensure_space_manager(
+    trans: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    space_id: Uuid,
+    user_id: Uuid,
+) -> Result<(), AppError> {
+    let space = SpaceRecord::get_by_id(&mut **trans, &space_id)
+        .await?
+        .or_not_found()?;
+    let is_admin = SpaceMember::get(&mut **trans, &user_id, &space_id)
+        .await?
+        .is_some_and(|space_member| space_member.is_admin);
+    if !is_admin && space.owner_id != user_id {
+        return Err(AppError::NoPermission(
+            "Only admins can manage Space Scopes".to_string(),
+        ));
+    }
+    Ok(())
+}
+
+/// Any member may create a purpose Scope because its access policy is fixed by the purpose.
+async fn ensure_space_scope(
+    ctx: &crate::context::AppContext,
+    user_id: Uuid,
+    EnsureSpaceScope { space_id, purpose }: EnsureSpaceScope,
+) -> Result<SpaceScope, AppError> {
+    let mutation = ctx.space_store.acquire_mutation(space_id).await?;
+    let mut trans = ctx.db.begin().await?;
+    SpaceMember::get(&mut *trans, &user_id, &space_id)
+        .await?
+        .or_no_permission()?;
+    if let Some(existing) = SpaceScope::get_by_purpose(&mut *trans, space_id, purpose).await? {
+        return Ok(existing);
+    }
+    let space_scope = SpaceScope::create(
+        &mut trans,
+        space_id,
+        purpose,
+        purpose.default_access_policy(),
+    )
+    .await?;
+    let mutation = mutation.commit(trans).await?;
+    let mut changes = CommittedChanges::default();
+    changes.scope_updated(&space_scope.scope);
+    changes.apply_with_mutation(ctx, &mutation).await;
+    Ok(space_scope)
+}
+
+async fn edit_scope(
+    ctx: &crate::context::AppContext,
+    req: Request<impl Body>,
+) -> Result<SpaceScope, AppError> {
+    let session = authenticate(ctx, &req).await?;
+    let payload = interface::parse_body(req).await?;
+    edit_space_scope(ctx, session.user_id, payload).await
+}
+
+async fn edit_space_scope(
+    ctx: &crate::context::AppContext,
+    user_id: Uuid,
+    EditSpaceScope {
+        space_id,
+        scope_id,
+        expected_version,
+        access_policy,
+    }: EditSpaceScope,
+) -> Result<SpaceScope, AppError> {
+    check_space_scope_policy(access_policy)?;
+    let mutation = ctx.space_store.acquire_mutation(space_id).await?;
+    let mut trans = ctx.db.begin().await?;
+    ensure_space_manager(&mut trans, space_id, user_id).await?;
+    SpaceScope::get(&mut *trans, space_id, scope_id)
+        .await?
+        .or_not_found()?;
+    let space_scope = SpaceScope::update_access_policy(
+        &mut trans,
+        space_id,
+        scope_id,
+        expected_version,
+        access_policy,
+    )
+    .await?
+    .ok_or_else(|| AppError::Conflict("Space Scope version is stale".to_string()))?;
+    let mutation = mutation.commit(trans).await?;
+    let mut changes = CommittedChanges::default();
+    changes.scope_updated(&space_scope.scope);
+    changes.apply_with_mutation(ctx, &mutation).await;
+    Ok(space_scope)
+}
+
 pub async fn router(
     ctx: &crate::context::AppContext,
     req: Request<impl Body>,
@@ -768,6 +921,9 @@ pub async fn router(
         ("/my_space_member", Method::GET) => response(my_space_member(ctx, req).await).await,
         ("/members", Method::GET) => response(members(ctx, req).await).await,
         ("/delete", Method::POST) => response(delete(ctx, req).await).await,
+        ("/scopes", Method::GET) => response(scopes(ctx, req).await).await,
+        ("/ensure_scope", Method::POST) => response(ensure_scope(ctx, req).await).await,
+        ("/edit_scope", Method::POST) => response(edit_scope(ctx, req).await).await,
         _ => missing(),
     }
 }
@@ -883,6 +1039,223 @@ mod tests {
                 .iter()
                 .any(|member| member.channel.user_id == owner.id),
             "the committed channel membership was not applied to mailbox state"
+        );
+    }
+
+    use crate::scopes::models::SpaceScopePurpose;
+
+    fn space_scope(space_id: Uuid, purpose: SpaceScopePurpose) -> EnsureSpaceScope {
+        EnsureSpaceScope { space_id, purpose }
+    }
+
+    async fn can_edit(ctx: &AppContext, space_id: Uuid, scope_id: Uuid, user_id: Uuid) -> bool {
+        let scope = ctx
+            .space_store
+            .resolve_scope(space_id, scope_id)
+            .await
+            .expect("failed to resolve Scope")
+            .expect("Scope is missing from the Space runtime");
+        crate::entries::handlers::can_edit_scope(ctx, &scope, user_id)
+            .await
+            .expect("failed to check Scope access")
+    }
+
+    #[sqlx::test(migrator = "crate::db::MIGRATOR")]
+    async fn db_test_shared_space_scope_lets_members_edit(pool: sqlx::PgPool) {
+        let owner = create_test_user(&pool).await;
+        let player = create_test_user(&pool).await;
+        let outsider = create_test_user(&pool).await;
+        let space = create_test_space(&pool, &owner).await;
+        SpaceMember::add_user(&pool, &player.id, &space.id)
+            .await
+            .expect("failed to add player");
+        let ctx = AppContext::new(pool.clone(), None);
+
+        let shared = ensure_space_scope(
+            &ctx,
+            player.id,
+            space_scope(space.id, SpaceScopePurpose::Shared),
+        )
+        .await
+        .expect("failed to create shared Scope");
+        assert_eq!(shared.scope.access_policy, AccessPolicy::Collaborative);
+        let gm = ensure_space_scope(
+            &ctx,
+            player.id,
+            space_scope(space.id, SpaceScopePurpose::Gm),
+        )
+        .await
+        .expect("failed to create GM Scope");
+        assert_eq!(gm.scope.access_policy, AccessPolicy::GameMaster);
+        assert_eq!(shared.scope.kind, crate::scopes::models::ScopeKind::Space);
+        assert_ne!(shared.scope.id, space.scope_id);
+
+        assert!(can_edit(&ctx, space.id, shared.scope.id, player.id).await);
+        assert!(!can_edit(&ctx, space.id, shared.scope.id, outsider.id).await);
+        assert!(!can_edit(&ctx, space.id, gm.scope.id, player.id).await);
+        assert!(!can_edit(&ctx, space.id, space.scope_id, player.id).await);
+
+        let listed = visible_space_scopes(&ctx, space.id, Some(player.id))
+            .await
+            .expect("failed to list Space Scopes");
+        assert_eq!(listed.main.id, space.scope_id);
+        assert_eq!(listed.main.access_policy, AccessPolicy::Public);
+        assert_eq!(listed.purposes, vec![shared]);
+    }
+
+    #[sqlx::test(migrator = "crate::db::MIGRATOR")]
+    async fn db_test_ensure_space_scope_is_idempotent_for_members(pool: sqlx::PgPool) {
+        let owner = create_test_user(&pool).await;
+        let player = create_test_user(&pool).await;
+        let outsider = create_test_user(&pool).await;
+        let space = create_test_space(&pool, &owner).await;
+        SpaceMember::add_user(&pool, &player.id, &space.id)
+            .await
+            .expect("failed to add player");
+        let ctx = AppContext::new(pool.clone(), None);
+        let shared = || space_scope(space.id, SpaceScopePurpose::Shared);
+
+        assert!(matches!(
+            ensure_space_scope(&ctx, outsider.id, shared()).await,
+            Err(AppError::NoPermission(_))
+        ));
+        let first = ensure_space_scope(&ctx, player.id, shared())
+            .await
+            .expect("failed to create shared Scope");
+        let second = ensure_space_scope(&ctx, owner.id, shared())
+            .await
+            .expect("failed to get shared Scope");
+        assert_eq!(first, second);
+    }
+
+    #[test]
+    fn space_scope_purpose_rejects_unknown_values() {
+        let parse = |purpose: &str| {
+            serde_json::from_value::<SpaceScopePurpose>(serde_json::Value::String(
+                purpose.to_string(),
+            ))
+        };
+        assert_eq!(parse("shared").unwrap(), SpaceScopePurpose::Shared);
+        assert_eq!(parse("gm").unwrap(), SpaceScopePurpose::Gm);
+        assert!(parse("main").is_err());
+        assert!(parse("maps").is_err());
+    }
+
+    #[sqlx::test(migrator = "crate::db::MIGRATOR")]
+    async fn db_test_edit_space_scope_access_policy(pool: sqlx::PgPool) {
+        let owner = create_test_user(&pool).await;
+        let player = create_test_user(&pool).await;
+        let space = create_test_space(&pool, &owner).await;
+        SpaceMember::add_user(&pool, &player.id, &space.id)
+            .await
+            .expect("failed to add player");
+        let ctx = AppContext::new(pool.clone(), None);
+        let created = ensure_space_scope(
+            &ctx,
+            owner.id,
+            space_scope(space.id, SpaceScopePurpose::Shared),
+        )
+        .await
+        .expect("failed to create shared Scope");
+        let edit = |expected_version, access_policy| EditSpaceScope {
+            space_id: space.id,
+            scope_id: created.scope.id,
+            expected_version,
+            access_policy,
+        };
+
+        assert!(matches!(
+            edit_space_scope(
+                &ctx,
+                player.id,
+                edit(created.scope.version, AccessPolicy::GameMaster)
+            )
+            .await,
+            Err(AppError::NoPermission(_))
+        ));
+        assert!(matches!(
+            edit_space_scope(
+                &ctx,
+                owner.id,
+                edit(created.scope.version, AccessPolicy::Secret)
+            )
+            .await,
+            Err(AppError::BadRequest(_))
+        ));
+        let edited = edit_space_scope(
+            &ctx,
+            owner.id,
+            edit(created.scope.version, AccessPolicy::GameMaster),
+        )
+        .await
+        .expect("failed to edit shared Scope");
+        assert_eq!(edited.scope.id, created.scope.id);
+        assert_eq!(edited.scope.access_policy, AccessPolicy::GameMaster);
+        assert_ne!(edited.scope.version, created.scope.version);
+        assert!(!can_edit(&ctx, space.id, created.scope.id, player.id).await);
+        assert!(
+            visible_space_scopes(&ctx, space.id, Some(player.id))
+                .await
+                .unwrap()
+                .purposes
+                .is_empty()
+        );
+
+        assert!(matches!(
+            edit_space_scope(
+                &ctx,
+                owner.id,
+                edit(created.scope.version, AccessPolicy::Collaborative)
+            )
+            .await,
+            Err(AppError::Conflict(_))
+        ));
+        assert!(matches!(
+            edit_space_scope(
+                &ctx,
+                owner.id,
+                EditSpaceScope {
+                    space_id: space.id,
+                    scope_id: space.scope_id,
+                    expected_version: created.scope.version,
+                    access_policy: AccessPolicy::Collaborative,
+                }
+            )
+            .await,
+            Err(AppError::NotFound(_))
+        ));
+    }
+
+    #[sqlx::test(migrator = "crate::db::MIGRATOR")]
+    async fn db_test_space_scopes_cascade_with_space(pool: sqlx::PgPool) {
+        let owner = create_test_user(&pool).await;
+        let space = create_test_space(&pool, &owner).await;
+        let ctx = AppContext::new(pool.clone(), None);
+        let created = ensure_space_scope(
+            &ctx,
+            owner.id,
+            space_scope(space.id, SpaceScopePurpose::Shared),
+        )
+        .await
+        .expect("failed to create shared Scope");
+
+        let mut conn = pool.acquire().await.unwrap();
+        sqlx::query("DELETE FROM spaces WHERE id = $1")
+            .bind(space.id)
+            .execute(&mut *conn)
+            .await
+            .expect("failed to delete Space");
+        assert!(
+            crate::scopes::models::Scope::get_by_id(&mut *conn, created.scope.id)
+                .await
+                .unwrap()
+                .is_none()
+        );
+        assert!(
+            SpaceScope::list(&mut *conn, space.id)
+                .await
+                .unwrap()
+                .is_empty()
         );
     }
 }

@@ -1,46 +1,11 @@
 import type { AccessPolicy, Character } from '@boluo/api';
+import { canEditResource } from '../access/permissions';
 import { useQueryChannelList } from '@boluo/hooks/useQueryChannelList';
 import { useQueryChannelMembers } from '@boluo/hooks/useQueryChannelMembers';
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { useMySpaceMember } from '@boluo/hooks/useQueryMySpaceMember';
 import { useQuerySpace } from '@boluo/hooks/useQuerySpace';
 import { useCallback } from 'react';
-
-export interface CharacterAccessContext {
-  accessPolicy: AccessPolicy;
-  ownerId: Character['ownerId'];
-  userId: string | null | undefined;
-  isResourceMember: boolean;
-  isGameMaster: boolean;
-  canManageSpace: boolean;
-}
-
-// This client-side check only controls whether edit UI is shown; server mutations remain
-// authoritative. Keep it aligned with the server's AccessPolicy::can_edit implementation,
-// including its resource-membership owner semantics.
-export const canEditCharacter = ({
-  accessPolicy,
-  ownerId,
-  userId,
-  isResourceMember,
-  isGameMaster,
-  canManageSpace,
-}: CharacterAccessContext): boolean => {
-  if (userId == null) return false;
-  const isOwner = isResourceMember && ownerId === userId;
-  switch (accessPolicy) {
-    case 'PUBLIC':
-      return canManageSpace || isOwner || isGameMaster;
-    case 'COLLABORATIVE':
-      return canManageSpace || isResourceMember;
-    case 'PERSONAL':
-      return isOwner;
-    case 'SECRET':
-      return isOwner || isGameMaster;
-    case 'GAME_MASTER':
-      return isGameMaster;
-  }
-};
 
 export const isCharacterAccessSelectionInvalid = (
   isLoading: boolean,
@@ -65,7 +30,7 @@ export const useCanEditCharacter = (character: Character | undefined): boolean =
   const isResourceMember =
     mySpaceMember != null && (!hasAccessChannel || myAccessChannelMember != null);
 
-  return canEditCharacter({
+  return canEditResource({
     accessPolicy: character.accessPolicy,
     ownerId: character.ownerId,
     userId: currentUser?.id,
@@ -110,7 +75,7 @@ export const useCharacterAccessOptions = (character: Character) => {
         accessChannelId == null
           ? null
           : channels?.find(({ channel }) => channel.id === accessChannelId)?.member;
-      return canEditCharacter({
+      return canEditResource({
         accessPolicy,
         ownerId: character.ownerId,
         userId: currentUser?.id,

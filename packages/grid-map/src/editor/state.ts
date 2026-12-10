@@ -1,6 +1,13 @@
 import { type Command } from '../command';
 import { type History, emptyHistory, execute, redo, undo } from '../history';
-import { type Color, type GridMap, type Layer, type LayerId } from '../model';
+import {
+  type Color,
+  type GridMap,
+  type Layer,
+  type LayerId,
+  findLayer,
+  gridMapEquals,
+} from '../model';
 import { MAX_BRUSH_SIZE, MIN_BRUSH_SIZE } from '../operations';
 import { PALETTE, type SymbolGroupId, type SymbolTarget } from '../presets';
 import {
@@ -28,10 +35,12 @@ export const TOOL_SHORTCUTS: Readonly<Record<Tool, string>> = {
 
 export interface Modifiers {
   readonly shift: boolean;
+  readonly alt: boolean;
+  /** Ctrl, or ⌘ on Apple platforms. */
   readonly ctrl: boolean;
 }
 
-export const noModifiers: Modifiers = { shift: false, ctrl: false };
+export const noModifiers: Modifiers = { shift: false, alt: false, ctrl: false };
 
 export const effectivePaintTarget = (state: EditorState, { shift }: Modifiers): PaintTarget =>
   shift ? otherTarget(state.paintTarget) : state.paintTarget;
@@ -46,8 +55,8 @@ export const visibleLayers = (
 
 export const effectiveSelectionMode = (
   state: EditorState,
-  { shift, ctrl }: Modifiers,
-): SelectionMode => (shift || ctrl ? selectionModeFromModifiers(ctrl, shift) : state.selectionMode);
+  { shift, alt }: Modifiers,
+): SelectionMode => (shift || alt ? selectionModeFromModifiers(shift, alt) : state.selectionMode);
 
 export interface View {
   readonly cellSize: number;
@@ -73,10 +82,13 @@ export const DEFAULT_CELL_SIZE = 32;
 export interface EditorState {
   readonly map: GridMap;
   readonly history: History;
+  readonly mapRevision: MapRevision;
   readonly selection: Selection;
   readonly tool: Tool;
   readonly layer: LayerId;
   readonly hiddenLayers: ReadonlySet<LayerId>;
+  readonly dimOtherLayers: boolean;
+  readonly hoveredLayer: LayerId | null;
   readonly colors: Readonly<Record<PaintTarget, Color>>;
   readonly paintTarget: PaintTarget;
   readonly selectionMode: SelectionMode;
@@ -90,27 +102,38 @@ export interface EditorState {
   readonly view: View;
 }
 
-export type EditorAction =
+export type MapRevision = number;
+
+export const isStale = (revision: MapRevision, state: EditorState): boolean =>
+  revision !== state.mapRevision;
+
+export type EditAction =
   | {
       readonly type: 'execute';
-      readonly base: GridMap;
+      readonly revision: MapRevision;
       readonly command: Command | null;
       readonly selection?: Selection;
     }
   | {
       readonly type: 'commitStroke';
-      readonly base: GridMap;
+      readonly revision: MapRevision;
       readonly command: Command;
       /** The last symbol becomes the most recent. */
       readonly symbols: readonly string[];
     }
   | { readonly type: 'undo' }
-  | { readonly type: 'redo' }
+  | { readonly type: 'redo' };
+
+export type EditorAction =
+  | { readonly type: 'edit'; readonly edit: EditAction }
+  | { readonly type: 'replaceMap'; readonly map: GridMap }
   | { readonly type: 'setSelection'; readonly selection: Selection }
   | { readonly type: 'setTool'; readonly tool: Tool }
   | { readonly type: 'setLayer'; readonly layer: LayerId }
   | { readonly type: 'toggleLayerVisibility'; readonly layer: LayerId }
   | { readonly type: 'showAllLayers' }
+  | { readonly type: 'toggleDimOtherLayers' }
+  | { readonly type: 'setHoveredLayer'; readonly layer: LayerId | null }
   | { readonly type: 'setColor'; readonly target: PaintTarget; readonly color: Color }
   | { readonly type: 'setPaintTarget'; readonly target: PaintTarget }
   | { readonly type: 'setSelectionMode'; readonly mode: SelectionMode }
@@ -133,10 +156,13 @@ const bottomLayer = (map: GridMap): Layer => {
 export const createEditorState = (map: GridMap, isTouch: boolean): EditorState => ({
   map,
   history: emptyHistory,
+  mapRevision: 0,
   selection: emptySelection,
   tool: isTouch ? 'pan' : 'brush',
   layer: bottomLayer(map).id,
   hiddenLayers: emptyHiddenLayers,
+  dimOtherLayers: false,
+  hoveredLayer: null,
   colors: { bg: PALETTE[1]!, fg: PALETTE[0]! },
   paintTarget: 'bg',
   selectionMode: 'replace',
@@ -152,45 +178,76 @@ export const createEditorState = (map: GridMap, isTouch: boolean): EditorState =
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-export const editorReducer = (state: EditorState, action: EditorAction): EditorState => {
-  switch (action.type) {
+export interface EditResult {
+  readonly state: EditorState;
+  readonly command: Command | null;
+}
+
+export const applyEdit = (state: EditorState, edit: EditAction): EditResult => {
+  const unchanged = { state, command: null };
+  switch (edit.type) {
     case 'execute':
     case 'commitStroke': {
-      if (action.base !== state.map) return state;
+      if (isStale(edit.revision, state)) return unchanged;
+      const { command } = edit;
       const selection =
-        action.type === 'execute' ? (action.selection ?? state.selection) : state.selection;
-      if (action.command == null) {
-        return selection === state.selection ? state : { ...state, selection };
+        edit.type === 'execute' ? (edit.selection ?? state.selection) : state.selection;
+      if (command == null) {
+        return selection === state.selection
+          ? unchanged
+          : { state: { ...state, selection }, command };
       }
       let { hiddenLayers } = state;
       if (hiddenLayers.size > 0) {
-        const editedHidden = action.command.changes.some((change) =>
-          hiddenLayers.has(change.layer),
-        );
+        const editedHidden = command.changes.some((change) => hiddenLayers.has(change.layer));
         if (editedHidden) {
           const next = new Set(hiddenLayers);
-          for (const change of action.command.changes) next.delete(change.layer);
+          for (const change of command.changes) next.delete(change.layer);
           hiddenLayers = next;
         }
       }
-      return {
+      const next: EditorState = {
         ...state,
-        ...execute(state.map, state.history, action.command),
+        ...execute(state.map, state.history, command),
+        mapRevision: state.mapRevision + 1,
         selection,
         hiddenLayers,
         recentSymbols:
-          action.type === 'commitStroke'
-            ? action.symbols.reduce(
+          edit.type === 'commitStroke'
+            ? edit.symbols.reduce(
                 (recent, symbol) => remember(recent, symbol, RECENT_SYMBOL_LIMIT),
                 state.recentSymbols,
               )
             : state.recentSymbols,
       };
+      return { state: next, command };
     }
     case 'undo':
     case 'redo': {
-      const edited = (action.type === 'undo' ? undo : redo)(state.map, state.history);
-      return edited == null ? state : { ...state, ...edited };
+      const edited = (edit.type === 'undo' ? undo : redo)(state.map, state.history);
+      if (edited == null) return unchanged;
+      const { command, map, history } = edited;
+      if (command == null) return { state: { ...state, history }, command };
+      return { state: { ...state, map, history, mapRevision: state.mapRevision + 1 }, command };
+    }
+  }
+};
+
+export const editorReducer = (
+  state: EditorState,
+  action: Exclude<EditorAction, { type: 'edit' }>,
+): EditorState => {
+  switch (action.type) {
+    case 'replaceMap': {
+      if (gridMapEquals(state.map, action.map)) return state;
+      const layer =
+        findLayer(action.map, state.layer) != null ? state.layer : bottomLayer(action.map).id;
+      return {
+        ...state,
+        map: action.map,
+        mapRevision: state.mapRevision + 1,
+        layer,
+      };
     }
     case 'setSelection':
       return { ...state, selection: action.selection };
@@ -210,6 +267,10 @@ export const editorReducer = (state: EditorState, action: EditorAction): EditorS
     }
     case 'showAllLayers':
       return state.hiddenLayers.size === 0 ? state : { ...state, hiddenLayers: emptyHiddenLayers };
+    case 'toggleDimOtherLayers':
+      return { ...state, dimOtherLayers: !state.dimOtherLayers };
+    case 'setHoveredLayer':
+      return action.layer === state.hoveredLayer ? state : { ...state, hoveredLayer: action.layer };
     case 'setColor':
       return { ...state, colors: { ...state.colors, [action.target]: action.color } };
     case 'setPaintTarget':

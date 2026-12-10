@@ -14,5 +14,6 @@ export {
   isValidMapDimension,
   type GridMap,
   type LayerId,
+  type Point,
 } from './model';
 export type { SaveRequest, Saved } from './sync';

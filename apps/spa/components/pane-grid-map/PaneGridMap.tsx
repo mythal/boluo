@@ -16,8 +16,10 @@ import { FormattedMessage } from 'react-intl';
 import { useSWRConfig } from 'swr';
 import { useGridMapAccess } from '../../grid-maps/access';
 import { GRID_MAP_COMPONENT_TYPE, readGridMap } from '../../grid-maps/payload';
+import { type PointerState, gridMapPointer, useGridMapPeers } from '../../grid-maps/pointer';
 import { blockingError } from '../../grid-maps/queryError';
 import { useGridMapAutosave } from '../../grid-maps/useGridMapAutosave';
+import { usePublishAwareness } from '../../awareness/hooks';
 import { usePaneClose } from '../../hooks/usePaneClose';
 import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
@@ -116,6 +118,9 @@ const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, ref
     saved,
   );
   const [noticeDismissed, setNoticeDismissed] = useAtom(noticeDismissedAtom);
+  const [pointer, setPointer] = useState<PointerState | null>(null);
+  usePublishAwareness(entry.id, gridMapPointer, pointer);
+  const peers = useGridMapPeers(spaceId, entry.id);
   return (
     <PaneBox
       initSizeLevel={MAP_PANE_SIZE_LEVEL}
@@ -143,6 +148,8 @@ const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, ref
         map={map}
         readOnly={!canEdit}
         onCommand={onCommand}
+        onHoverChange={setPointer}
+        peers={peers}
         twemojiBaseUrl={TWEMOJI_BASE_URL}
         overlayClassName="pt-pane-header-fade"
         banner={

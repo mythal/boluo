@@ -8,8 +8,9 @@ import {
   decodeGridMap,
   encodeGridMap,
   line,
+  type Point,
 } from '@boluo/grid-map';
-import { GridMapEditor } from '@boluo/grid-map/editor';
+import { GridMapEditor, type PeerCursor } from '@boluo/grid-map/editor';
 import { IsTouchContext } from '@boluo/ui/hooks/useIsTouch';
 import { useState } from 'react';
 
@@ -144,15 +145,56 @@ export const TouchScreen: Story = {
   ],
 };
 
+const samplePeers: readonly PeerCursor[] = [
+  { id: 'a', x: 5, y: 6, color: '#b91c1c', label: 'Alice' },
+  { id: 'g', x: 5, y: 6, color: '#b45309', label: 'Carol' },
+  { id: 'b', x: 10, y: 5, color: '#1d4ed8', label: 'Bob' },
+  { id: 'c', x: 0, y: 0, color: '#047857', label: 'At the corner' },
+  { id: 'd', x: 23, y: 15, color: '#7c3aed', label: 'A rather long nickname here' },
+  { id: 'e', x: 16, y: 7, color: '#4b5563', label: '' },
+  { id: 'f', x: 99, y: 99, color: '#b91c1c', label: 'Outside the map' },
+];
+
+export const Peers: Story = {
+  args: { map: sampleDungeon(), peers: samplePeers },
+};
+
+export const HexPeers: Story = {
+  args: {
+    map: sampleWilderness(),
+    peers: [
+      { id: 'a', x: 6, y: 7, color: '#b91c1c', label: 'Alice' },
+      { id: 'b', x: 19, y: 13, color: '#1d4ed8', label: 'Bob' },
+    ],
+  },
+};
+
+const peerAt = (cell: Point | null, id: string, color: string, label: string) =>
+  cell == null ? [] : [{ id, x: cell.x, y: cell.y, color, label }];
+
 const SyncedEditors = () => {
   const [shared, setShared] = useState(sampleDungeon);
+  const [editorHover, setEditorHover] = useState<Point | null>(null);
+  const [viewerHover, setViewerHover] = useState<Point | null>(null);
   // Round-trips through the storage encoding, like a save followed by a refetch.
   const save = (command: Parameters<typeof applyCommand>[1]) =>
     setShared((map) => decodeGridMap(encodeGridMap(applyCommand(map, command))));
   return (
     <div className="grid h-screen grid-cols-2 gap-1">
-      <GridMapEditor map={shared} onCommand={save} twemojiBaseUrl={TWEMOJI_BASE_URL} />
-      <GridMapEditor map={shared} readOnly twemojiBaseUrl={TWEMOJI_BASE_URL} />
+      <GridMapEditor
+        map={shared}
+        onCommand={save}
+        onHoverChange={setEditorHover}
+        peers={peerAt(viewerHover, 'viewer', '#1d4ed8', 'Viewer')}
+        twemojiBaseUrl={TWEMOJI_BASE_URL}
+      />
+      <GridMapEditor
+        map={shared}
+        readOnly
+        onHoverChange={setViewerHover}
+        peers={peerAt(editorHover, 'editor', '#b91c1c', 'Editor')}
+        twemojiBaseUrl={TWEMOJI_BASE_URL}
+      />
     </div>
   );
 };

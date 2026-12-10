@@ -20,6 +20,7 @@ import { PALETTE, PALETTE_DIGITS } from '../presets';
 import { emptySelection, selectAll } from '../selection';
 import { HelpButton } from './HelpButton';
 import { MapCanvas } from './MapCanvas';
+import { type PeerCursor } from './render';
 import {
   PropertiesPanel,
   SelectionActions,
@@ -55,9 +56,13 @@ export interface GridMapEditorProps {
   /** Must end with `/`. */
   twemojiBaseUrl?: string;
   banner?: ReactNode;
+  onHoverChange?: (cell: Point | null) => void;
+  peers?: readonly PeerCursor[];
   overlayClassName?: string;
   className?: string;
 }
+
+const NO_PEERS: readonly PeerCursor[] = [];
 
 const TOOL_BY_KEY = new Map(TOOLS.map((tool) => [TOOL_SHORTCUTS[tool].toLowerCase(), tool]));
 
@@ -93,6 +98,8 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   onCommand,
   twemojiBaseUrl,
   banner,
+  onHoverChange,
+  peers = NO_PEERS,
   overlayClassName,
   className,
 }) => {
@@ -111,6 +118,10 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   }, [mapProp]);
   const emoji = useMemo(() => new TwemojiCache(twemojiBaseUrl), [twemojiBaseUrl]);
   const [hover, setHover] = useState<Point | null>(null);
+  const changeHover = (cell: Point | null) => {
+    setHover(cell);
+    onHoverChange?.(cell);
+  };
   const [modifiers, setModifiers] = useState<Modifiers>(noModifiers);
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [panelOpen, setPanelOpen] = useState(!isTouch);
@@ -353,7 +364,8 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
           layers={layers}
           emoji={emoji}
           hover={hover}
-          onHover={setHover}
+          onHover={changeHover}
+          peers={peers}
           onMeasured={fit}
           onFocusEditor={focusEditor}
           onFocusText={focusTextInput}

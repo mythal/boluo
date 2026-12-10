@@ -1,4 +1,4 @@
-import { mixHexColors } from '@boluo/color';
+import { contrastRatio, mixHexColors } from '@boluo/color';
 import { type BoxGlyph, boxGlyph, boxShapes } from '../boxDrawing';
 import {
   type GridMap,
@@ -27,6 +27,14 @@ const BADGE_TEXT = '#ffffff';
 const MIN_BADGE_CELL_SIZE = 16;
 const DIMMED_OPACITY = 0.25;
 const FONT_FAMILY = 'system-ui, sans-serif';
+const PEER_FONT_SIZE = 11;
+const PEER_LABEL_PADDING = 3;
+const PEER_LABEL_RADIUS = 3;
+const PEER_TAIL_SIZE = 4;
+const PEER_LABEL_GAP = 2;
+const PEER_OUTLINE_GAP = 3;
+const PEER_LABEL_LIGHT_TEXT = '#ffffff';
+const PEER_LABEL_DARK_TEXT = '#111827';
 
 const tracePolygon = (ctx: CanvasRenderingContext2D, corners: readonly Pixel[]) => {
   const [first, ...rest] = corners;
@@ -323,10 +331,19 @@ const drawCellBadge = (
   ctx.fillText(badge, left + width / 2, top + height / 2 + fontSize * 0.04);
 };
 
+export interface PeerCursor {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly color: string;
+  readonly label: string;
+}
+
 export interface Overlay {
   readonly selection: Selection;
   readonly hover: readonly Point[];
   readonly rect: Selection | null;
+  readonly peers: readonly PeerCursor[];
 }
 
 export const drawOverlay = (
@@ -368,6 +385,107 @@ export const drawOverlay = (
     }
     ctx.stroke();
   }
+
+  drawPeers(ctx, layout, view, width, height, overlay.peers);
+};
+
+const labelTextOn = (background: string) =>
+  (contrastRatio(background, PEER_LABEL_LIGHT_TEXT) ?? 0) >=
+  (contrastRatio(background, PEER_LABEL_DARK_TEXT) ?? 0)
+    ? PEER_LABEL_LIGHT_TEXT
+    : PEER_LABEL_DARK_TEXT;
+
+const edgeMidpoint = (corners: readonly Pixel[], edge: 'top' | 'bottom'): Pixel => {
+  const ys = corners.map(({ y }) => y);
+  const y = edge === 'top' ? Math.min(...ys) : Math.max(...ys);
+  const onEdge = corners.filter((corner) => Math.abs(corner.y - y) < 0.5);
+  return { x: onEdge.reduce((sum, corner) => sum + corner.x, 0) / onEdge.length, y };
+};
+
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+
+const drawPeers = (
+  ctx: CanvasRenderingContext2D,
+  layout: Layout,
+  view: View,
+  width: number,
+  height: number,
+  peers: readonly PeerCursor[],
+) => {
+  const byCell = new Map<string, PeerCursor[]>();
+  for (const peer of peers) {
+    const key = cellKey(peer.x, peer.y);
+    byCell.set(key, [...(byCell.get(key) ?? []), peer]);
+  }
+  for (const group of byCell.values()) {
+    const cell = group[0]!;
+    const corners = layout.corners(view, cell);
+    const xs = corners.map(({ x }) => x);
+    const ys = corners.map(({ y }) => y);
+    if (Math.max(...xs) < 0 || Math.min(...xs) > width) continue;
+    if (Math.max(...ys) < 0 || Math.min(...ys) > height) continue;
+
+    const center = layout.center(view, cell);
+    ctx.lineWidth = 2;
+    group.forEach((peer, index) => {
+      ctx.strokeStyle = peer.color;
+      ctx.beginPath();
+      tracePolygon(ctx, inset(corners, center, 1 + index * PEER_OUTLINE_GAP));
+      ctx.stroke();
+    });
+    drawPeerLabels(
+      ctx,
+      corners,
+      width,
+      height,
+      group.filter(({ label }) => label !== ''),
+    );
+  }
+};
+
+const drawPeerLabels = (
+  ctx: CanvasRenderingContext2D,
+  corners: readonly Pixel[],
+  width: number,
+  height: number,
+  peers: readonly PeerCursor[],
+) => {
+  if (peers.length === 0) return;
+  ctx.font = `${PEER_FONT_SIZE}px ${FONT_FAMILY}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  const labelHeight = PEER_FONT_SIZE + PEER_LABEL_PADDING * 2;
+  const step = labelHeight + PEER_LABEL_GAP;
+  const stackHeight = PEER_TAIL_SIZE + peers.length * step - PEER_LABEL_GAP;
+  const top = edgeMidpoint(corners, 'top');
+  const above = top.y - stackHeight >= 0;
+  const tip = above ? top : edgeMidpoint(corners, 'bottom');
+
+  peers.forEach((peer, index) => {
+    const labelWidth = ctx.measureText(peer.label).width + PEER_LABEL_PADDING * 2;
+    const x = clamp(tip.x - labelWidth / 2, 0, width - labelWidth);
+    const y = above
+      ? tip.y - PEER_TAIL_SIZE - labelHeight - index * step
+      : Math.min(tip.y + PEER_TAIL_SIZE + index * step, height - labelHeight);
+    ctx.fillStyle = peer.color;
+    ctx.beginPath();
+    ctx.roundRect(x, y, labelWidth, labelHeight, PEER_LABEL_RADIUS);
+    if (index === 0) {
+      const tailX = clamp(
+        tip.x,
+        x + PEER_LABEL_RADIUS + PEER_TAIL_SIZE,
+        x + labelWidth - PEER_LABEL_RADIUS - PEER_TAIL_SIZE,
+      );
+      const base = above ? y + labelHeight : y;
+      ctx.moveTo(tailX - PEER_TAIL_SIZE, base);
+      ctx.lineTo(tailX, tip.y);
+      ctx.lineTo(tailX + PEER_TAIL_SIZE, base);
+      ctx.closePath();
+    }
+    ctx.fill();
+    ctx.fillStyle = labelTextOn(peer.color);
+    ctx.fillText(peer.label, x + PEER_LABEL_PADDING, y + labelHeight / 2);
+  });
 };
 
 const strokeOutline = (

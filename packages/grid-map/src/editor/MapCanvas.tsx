@@ -47,7 +47,7 @@ import {
 import { isSymbol } from '../presets';
 import { isSingleEmoji, normalizeBadge, normalizeText } from '../text';
 import { type Layout, layoutFor } from './layout';
-import { drawContent, drawOverlay } from './render';
+import { type PeerCursor, drawContent, drawOverlay } from './render';
 import {
   type MapRevision,
   type EditorAction,
@@ -145,6 +145,7 @@ interface Props {
   emoji: TwemojiCache;
   hover: Point | null;
   onHover: (cell: Point | null) => void;
+  peers: readonly PeerCursor[];
   onMeasured: () => void;
   onFocusEditor: () => void;
   onFocusText: () => void;
@@ -160,6 +161,7 @@ export const MapCanvas: FC<Props> = ({
   emoji,
   hover,
   onHover,
+  peers,
   onMeasured,
   onFocusEditor,
   onFocusText,
@@ -274,6 +276,7 @@ export const MapCanvas: FC<Props> = ({
     }
   }, [hover, panning, gestureActive, map, tool, state.brushSize, hoverGrabbable, hoverInSelection]);
 
+  const visiblePeers = useMemo(() => peers.filter(({ x, y }) => isInside(map, x, y)), [peers, map]);
   const displayedSelection = gesture?.kind === 'move' ? gesture.result.selection : selection;
   const selectionOutline = gesture?.kind === 'rect' ? gesture.rect : null;
   useEffect(() => {
@@ -283,8 +286,9 @@ export const MapCanvas: FC<Props> = ({
       selection: displayedSelection,
       hover: hoverCells,
       rect: selectionOutline,
+      peers: visiblePeers,
     });
-  }, [layout, view, size, displayedSelection, hoverCells, selectionOutline]);
+  }, [layout, view, size, displayedSelection, hoverCells, selectionOutline, visiblePeers]);
 
   const actionsAnchor = useMemo(
     () =>
@@ -334,10 +338,15 @@ export const MapCanvas: FC<Props> = ({
     return () => container.removeEventListener('wheel', listener);
   }, []);
 
-  const updateHover = (point: Point | null) => {
+  const pointerPositionRef = useRef<Point | null>(null);
+  const hoverAt = (position: Point | null) => {
+    pointerPositionRef.current = position;
+    const point = position == null ? null : layout.cellAt(view, position.x, position.y);
     const cell = point != null && isInside(map, point.x, point.y) ? point : null;
     if (hover?.x !== cell?.x || hover?.y !== cell?.y) onHover(cell);
   };
+  const rehover = useEffectEvent(() => hoverAt(pointerPositionRef.current));
+  useEffect(() => rehover(), [view]);
 
   const extendStroke = (gesture: StrokeGesture, points: readonly Point[], last: Point) => {
     const { stroke, layer, selection, changes } = gesture;
@@ -417,6 +426,7 @@ export const MapCanvas: FC<Props> = ({
     const position = localPosition(event, containerRef.current);
     pointersRef.current.set(event.pointerId, position);
     event.currentTarget.setPointerCapture(event.pointerId);
+    hoverAt(position);
     if (pointersRef.current.size === 2) {
       startPinch();
       return;
@@ -495,8 +505,8 @@ export const MapCanvas: FC<Props> = ({
     if (pointersRef.current.has(event.pointerId)) {
       pointersRef.current.set(event.pointerId, position);
     }
+    hoverAt(position);
     const point = layout.cellAt(view, position.x, position.y);
-    updateHover(point);
     const gesture = gestureRef.current;
     if (gesture != null && 'revision' in gesture && isStale(gesture.revision, state)) {
       updateGesture(null);
@@ -622,7 +632,7 @@ export const MapCanvas: FC<Props> = ({
       onPointerUp={(event) => finishGesture(event, false)}
       onPointerCancel={(event) => finishGesture(event, true)}
       onLostPointerCapture={(event) => finishGesture(event, true)}
-      onPointerLeave={() => updateHover(null)}
+      onPointerLeave={() => hoverAt(null)}
       onClick={handleClick}
       onContextMenu={(event) => event.preventDefault()}
     >

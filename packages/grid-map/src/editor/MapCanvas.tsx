@@ -599,6 +599,10 @@ export const MapCanvas: FC<Props> = ({
       onPointerCancel={(event) => finishGesture(event, true)}
       onLostPointerCapture={(event) => finishGesture(event, true)}
       onPointerLeave={() => hoverAt(null)}
+      // Middle-button drag pans the map, so Firefox must not start autoscrolling an ancestor.
+      onMouseDown={(event) => {
+        if (event.button === 1) event.preventDefault();
+      }}
       onClick={handleClick}
       onContextMenu={(event) => event.preventDefault()}
     >

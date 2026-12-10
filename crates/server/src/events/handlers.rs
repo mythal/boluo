@@ -6,7 +6,7 @@ use crate::error::{AppError, Find};
 use crate::events::api::MakeToken;
 use crate::events::get_mailbox_broadcast_rx;
 use crate::events::token::SessionError;
-use crate::events::types::{ClientEvent, ConnectionError, GetFromStateError};
+use crate::events::types::{ClientEvent, ConnectionError, GetFromStateError, UpdateBody};
 use crate::interface::{Response, err_response, missing, ok_response, parse_query};
 use crate::session::{AuthenticateFail, Session};
 use crate::spaces::SpaceMember;
@@ -21,6 +21,7 @@ use hyper::upgrade::Upgraded;
 use hyper_util::rt::TokioIo;
 use shared_types::events::ClientWebSocketCloseReason;
 use std::io::Write;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use thiserror::Error;
 use tokio_stream::StreamExt as _;
@@ -428,6 +429,11 @@ async fn push_updates(
     }
 }
 
+enum ClientEventOutcome {
+    Done,
+    AwarenessPublished,
+}
+
 async fn handle_client_event(
     ctx: &crate::context::AppContext,
     mailbox: Uuid,
@@ -435,7 +441,7 @@ async fn handle_client_event(
     error_sender: tokio::sync::mpsc::Sender<ConnectionError>,
     session: Option<Session>,
     message: Utf8Bytes,
-) {
+) -> ClientEventOutcome {
     let deserialize_result = sonic_rs::from_str::<ClientEvent>(&message);
     let event = match deserialize_result {
         Ok(event) => event,
@@ -443,7 +449,7 @@ async fn handle_client_event(
             tracing::warn!(
                 event = "event_delivery.client_message.invalid", error = %e, "Failed to parse event from client");
             error_sender.send(ConnectionError::BadRequest).await.ok();
-            return;
+            return ClientEventOutcome::Done;
         }
     };
     match event {
@@ -461,7 +467,7 @@ async fn handle_client_event(
                     .await
                     .ok();
 
-                return;
+                return ClientEventOutcome::Done;
             };
             metrics::counter!("boluo_server_events_preview_total").increment(1);
             if let Err(err) = crate::events::preview::broadcast_preview_post(
@@ -493,7 +499,7 @@ async fn handle_client_event(
                     .await
                     .ok();
 
-                return;
+                return ClientEventOutcome::Done;
             };
             metrics::counter!("boluo_server_events_preview_diff_total").increment(1);
             if let Err(err) =
@@ -533,7 +539,38 @@ async fn handle_client_event(
                 }
             }
         }
+        ClientEvent::Awareness { target, key, state } => {
+            // Best effort: unlike other events, never close the connection over it.
+            let Some(session) = session else {
+                return ClientEventOutcome::Done;
+            };
+            if !super::awareness::is_valid(&key, state.as_ref()) {
+                tracing::warn!(
+                    event = "event_delivery.awareness.invalid",
+                    "Dropped invalid awareness state"
+                );
+                return ClientEventOutcome::Done;
+            }
+            let connection_id = match source {
+                ClientEventSource::WebSocket { connection_id } => connection_id,
+                ClientEventSource::Stateless => session.user_id,
+            };
+            metrics::counter!("boluo_server_events_awareness_total").increment(1);
+            Update::transient_in_order(
+                mailbox,
+                UpdateBody::Awareness {
+                    sender: session.user_id,
+                    connection_id,
+                    target,
+                    key,
+                    state,
+                },
+            )
+            .await;
+            return ClientEventOutcome::AwarenessPublished;
+        }
     }
+    ClientEventOutcome::Done
 }
 
 fn connection_error(
@@ -709,6 +746,8 @@ async fn connect(ctx: &crate::context::AppContext, req: hyper::Request<Incoming>
         };
 
         let ctx = ctx.clone();
+        let awareness_published = AtomicBool::new(false);
+        let mark_awareness_published = || awareness_published.store(true, Ordering::Relaxed);
         let incoming = incoming
             .timeout(Duration::from_secs(40))
             .map_err(|_| {
@@ -739,7 +778,7 @@ async fn connect(ctx: &crate::context::AppContext, req: hyper::Request<Incoming>
                         if message == "♡" {
                             continue;
                         }
-                        handle_client_event(
+                        let outcome = handle_client_event(
                             &ctx,
                             mailbox,
                             ClientEventSource::WebSocket { connection_id },
@@ -748,6 +787,9 @@ async fn connect(ctx: &crate::context::AppContext, req: hyper::Request<Incoming>
                             message,
                         )
                         .await;
+                        if let ClientEventOutcome::AwarenessPublished = outcome {
+                            mark_awareness_published();
+                        }
                     }
                     WsMessage::Close(Some(frame)) => {
                         received_close = Some(ReceiveClientEventsTermination::PeerClose {
@@ -889,6 +931,9 @@ async fn connect(ctx: &crate::context::AppContext, req: hyper::Request<Incoming>
                     );
                 }
             }
+        }
+        if awareness_published.load(Ordering::Relaxed) {
+            Update::transient_in_order(mailbox, UpdateBody::AwarenessGone { connection_id }).await;
         }
         event_connections_active.decrement(1);
     })

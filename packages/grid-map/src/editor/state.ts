@@ -227,6 +227,7 @@ export const applyEdit = (state: EditorState, edit: EditAction): EditResult => {
       const edited = (edit.type === 'undo' ? undo : redo)(state.map, state.history);
       if (edited == null) return unchanged;
       const { command, map, history } = edited;
+      if (command == null) return { state: { ...state, history }, command };
       return { state: { ...state, map, history, mapRevision: state.mapRevision + 1 }, command };
     }
   }
@@ -244,7 +245,6 @@ export const editorReducer = (
       return {
         ...state,
         map: action.map,
-        history: emptyHistory,
         mapRevision: state.mapRevision + 1,
         layer,
       };

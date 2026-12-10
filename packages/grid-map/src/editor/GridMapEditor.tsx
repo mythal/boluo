@@ -47,7 +47,7 @@ import {
 import { TwemojiCache } from './twemoji';
 
 export interface GridMapEditorProps {
-  /** Changing its contents replaces the working map and clears the undo history. */
+  /** Changing its contents replaces the working map. Undo then skips cells changed since. */
   map: GridMap;
   readOnly?: boolean;
   onCommand?: (command: Command) => void;

@@ -146,7 +146,7 @@ describe('external sync', () => {
     assert.equal(next.layer, 'effect');
   });
 
-  test('a remote update invalidates a pending stroke, undo, and redo', () => {
+  test('a remote update invalidates a pending stroke but keeps undo for untouched cells', () => {
     const state = createEditorState(createGridMap(2, 1), false);
     const first = new ChangeSet(state.map);
     first.set('terrain', 0, 0, text('A'));
@@ -171,25 +171,25 @@ describe('external sync', () => {
     const remote = applyCommand(undone.map, remoteChanges.toCommand('paint')!);
     const stroke = new ChangeSet(undone.map);
     stroke.set('terrain', 0, 0, text('L'));
-    stroke.set('terrain', 1, 0, text('L'));
-
     const replaced = editorReducer(undone, { type: 'replaceMap', map: remote });
-    const actions: EditAction[] = [
-      {
-        type: 'commitStroke',
-        revision: undone.mapRevision,
-        command: stroke.toCommand('text')!,
-        symbols: [],
-      },
-      { type: 'undo' },
-      { type: 'redo' },
-    ];
-    for (const action of actions) {
-      const result = applyEdit(replaced, action);
-      assert.equal(result.command, null);
-      assert.equal(result.state, replaced);
-    }
-    assert.equal(getCell(replaced.map, 'terrain', 0, 0)?.text, 'R');
+
+    const attempted = applyEdit(replaced, {
+      type: 'commitStroke',
+      revision: undone.mapRevision,
+      command: stroke.toCommand('text')!,
+      symbols: [],
+    });
+    assert.equal(attempted.state, replaced);
+
+    // Undoing A would wipe out R, so the entry is dropped.
+    const undoA = applyEdit(replaced, { type: 'undo' });
+    assert.equal(undoA.command, null);
+    assert.equal(undoA.state.history.past.length, 0);
+    assert.equal(getCell(undoA.state.map, 'terrain', 0, 0)?.text, 'R');
+
+    const redoB = applyEdit(replaced, { type: 'redo' });
+    assert.ok(redoB.command);
+    assert.equal(getCell(redoB.state.map, 'terrain', 1, 0)?.text, 'B');
   });
 
   test('a separately decoded copy of the working map preserves undo history', () => {

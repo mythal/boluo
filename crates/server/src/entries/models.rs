@@ -149,9 +149,9 @@ pub(crate) struct EntryComponentsSnapshot {
 
 impl EntryComponentsSnapshot {
     #[cfg(test)]
-    pub(crate) fn empty() -> Self {
+    pub(crate) fn from_components(components: Vec<(CompactString, EntryComponent)>) -> Self {
         Self {
-            components: Box::new([]),
+            components: components.into_boxed_slice(),
         }
     }
 

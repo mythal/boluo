@@ -38,10 +38,50 @@ enum CacheKey {
     },
 }
 
+/// Stored as JSON because the disk cache's bincode cannot encode these payloads.
 #[derive(Debug, Serialize, Deserialize)]
 enum CachedPayload {
-    EntryComponents(EntryComponentsSnapshot),
-    NotePayload(NotePayload),
+    EntryComponents(#[serde(with = "json_bytes")] EntryComponentsSnapshot),
+    NotePayload(#[serde(with = "json_bytes")] NotePayload),
+}
+
+mod json_bytes {
+    use serde::de::{DeserializeOwned, Error as _, Visitor};
+    use serde::ser::Error as _;
+    use serde::{Deserializer, Serialize, Serializer};
+
+    pub(super) fn serialize<T: Serialize, S: Serializer>(
+        value: &T,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        let bytes = sonic_rs::to_vec(value).map_err(S::Error::custom)?;
+        serializer.serialize_bytes(&bytes)
+    }
+
+    pub(super) fn deserialize<'de, T: DeserializeOwned, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<T, D::Error> {
+        let bytes = deserializer.deserialize_byte_buf(BytesVisitor)?;
+        sonic_rs::from_slice(&bytes).map_err(D::Error::custom)
+    }
+
+    struct BytesVisitor;
+
+    impl<'de> Visitor<'de> for BytesVisitor {
+        type Value = Vec<u8>;
+
+        fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
+            formatter.write_str("JSON bytes")
+        }
+
+        fn visit_bytes<E: serde::de::Error>(self, bytes: &[u8]) -> Result<Vec<u8>, E> {
+            Ok(bytes.to_vec())
+        }
+
+        fn visit_byte_buf<E: serde::de::Error>(self, bytes: Vec<u8>) -> Result<Vec<u8>, E> {
+            Ok(bytes)
+        }
+    }
 }
 
 type MemoryPayloadCache = foyer::Cache<CacheKey, CachedPayload>;
@@ -341,11 +381,28 @@ mod tests {
             note_id: Uuid::new_v4(),
             revision: 1,
         };
+        let component = EntryComponent {
+            payload: shared_types::components::ComponentPayload::Json {
+                schema_version: 1,
+                data: serde_json::json!({ "cells": [[1, 2], { "text": "#" }] }),
+            },
+            version: Uuid::now_v7(),
+            modified: time::OffsetDateTime::UNIX_EPOCH,
+        };
         cache.insert(
             key,
-            CachedPayload::EntryComponents(EntryComponentsSnapshot::empty()),
+            CachedPayload::EntryComponents(EntryComponentsSnapshot::from_components(vec![(
+                "experimental/grid-map".into(),
+                component.clone(),
+            )])),
         );
-        cache.insert(note_key, CachedPayload::NotePayload(NotePayload::empty()));
+        let note_payload = NotePayload::new(
+            "Hello".to_string(),
+            shared_types::messages::Entities(vec![shared_types::entities::Entity::Text(
+                shared_types::entities::Span { start: 0, len: 5 },
+            )]),
+        );
+        cache.insert(note_key, CachedPayload::NotePayload(note_payload));
         let Backend::Hybrid(hybrid) = &cache.backend else {
             panic!("expected a hybrid cache");
         };
@@ -360,14 +417,24 @@ mod tests {
         let CachedPayload::EntryComponents(components) = entry.value() else {
             panic!("expected Entry components");
         };
-        assert!(components.to_response().is_empty());
+        assert_eq!(
+            components.to_response().get("experimental/grid-map"),
+            Some(&component)
+        );
         let note = hybrid
             .get(&note_key)
             .await
             .expect("read Note payload disk cache")
             .expect("Note payload disk cache entry");
         assert_eq!(note.source(), Source::Disk);
-        assert!(matches!(note.value(), CachedPayload::NotePayload(_)));
+        let CachedPayload::NotePayload(note) = note.value() else {
+            panic!("expected a Note payload");
+        };
+        assert_eq!(note.text(), "Hello");
+        assert_eq!(
+            serde_json::to_value(note).unwrap()["entities"][0]["type"],
+            "Text"
+        );
         cache.close().await.expect("close hybrid cache");
         drop(cache);
 

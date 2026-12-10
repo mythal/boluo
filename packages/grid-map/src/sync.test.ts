@@ -97,4 +97,13 @@ describe('GridMapSync', () => {
     assert.equal(getCell(next.map, 'terrain', 0, 0), null);
     assert.equal(getCell(next.map, 'terrain', 1, 0)?.text, 'R');
   });
+
+  test('has nothing to save once local edits cancel out', () => {
+    const sync = new GridMapSync({ version: v1, map: base });
+    const command = paint(0, 'A');
+    sync.apply(command);
+    sync.apply(invertCommand(command));
+    assert.equal(sync.hasUnsaved, false);
+    assert.equal(sync.startSave(), null);
+  });
 });

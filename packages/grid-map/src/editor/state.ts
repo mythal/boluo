@@ -18,6 +18,7 @@ import {
 } from '../selection';
 import { nextBadge } from '../text';
 import { layoutFor } from './layout';
+import { type StrokeTrace, strokeCommand } from './stroke';
 
 export const TOOLS = ['brush', 'text', 'eraser', 'select', 'move', 'picker', 'pan'] as const;
 
@@ -116,8 +117,7 @@ export type EditAction =
     }
   | {
       readonly type: 'commitStroke';
-      readonly revision: MapRevision;
-      readonly command: Command;
+      readonly trace: StrokeTrace;
       /** The last symbol becomes the most recent. */
       readonly symbols: readonly string[];
     }
@@ -188,8 +188,8 @@ export const applyEdit = (state: EditorState, edit: EditAction): EditResult => {
   switch (edit.type) {
     case 'execute':
     case 'commitStroke': {
-      if (isStale(edit.revision, state)) return unchanged;
-      const { command } = edit;
+      if (edit.type === 'execute' && isStale(edit.revision, state)) return unchanged;
+      const command = edit.type === 'execute' ? edit.command : strokeCommand(state.map, edit.trace);
       const selection =
         edit.type === 'execute' ? (edit.selection ?? state.selection) : state.selection;
       if (command == null) {

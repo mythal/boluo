@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useIntl } from 'react-intl';
 import { type Command } from '../command';
 import { nudge } from '../geometry';
 import { type Color, type GridMap, type Point } from '../model';
@@ -20,6 +21,7 @@ import { PALETTE, PALETTE_DIGITS } from '../presets';
 import { emptySelection, selectAll } from '../selection';
 import { HelpButton } from './HelpButton';
 import { MapCanvas } from './MapCanvas';
+import { uiMessages } from './messages';
 import { type PeerCursor } from './render';
 import {
   PropertiesPanel,
@@ -63,6 +65,7 @@ export interface GridMapEditorProps {
 }
 
 const NO_PEERS: readonly PeerCursor[] = [];
+const NOTICE_MS = 4000;
 
 const TOOL_BY_KEY = new Map(TOOLS.map((tool) => [TOOL_SHORTCUTS[tool].toLowerCase(), tool]));
 
@@ -118,6 +121,13 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   }, [mapProp]);
   const emoji = useMemo(() => new TwemojiCache(twemojiBaseUrl), [twemojiBaseUrl]);
   const [hover, setHover] = useState<Point | null>(null);
+  const intl = useIntl();
+  const [moveCancelledAt, setMoveCancelledAt] = useState<number | null>(null);
+  useEffect(() => {
+    if (moveCancelledAt == null) return;
+    const timer = window.setTimeout(() => setMoveCancelledAt(null), NOTICE_MS);
+    return () => window.clearTimeout(timer);
+  }, [moveCancelledAt]);
   const changeHover = (cell: Point | null) => {
     setHover(cell);
     onHoverChange?.(cell);
@@ -366,6 +376,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
           hover={hover}
           onHover={changeHover}
           peers={peers}
+          onMoveCancelled={() => setMoveCancelledAt(Date.now())}
           onMeasured={fit}
           onFocusEditor={focusEditor}
           onFocusText={focusTextInput}
@@ -419,7 +430,14 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
           )}
         </div>
         <div ref={bottomBarRef} className="flex items-end justify-between gap-2">
-          {isTouch || readOnly ? (
+          {moveCancelledAt != null ? (
+            <span
+              role="status"
+              className="bg-state-warning-bg text-state-warning-text border-state-warning-border pointer-events-auto rounded-md border px-2 py-1 text-xs"
+            >
+              {intl.formatMessage(uiMessages.moveCancelled)}
+            </span>
+          ) : isTouch || readOnly ? (
             <span />
           ) : (
             <StatusHint state={state} layers={layers} hover={hover} modifiers={modifiers} />

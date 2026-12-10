@@ -1,9 +1,18 @@
-export * from './boxDrawing';
-export * from './command';
-export * from './geometry';
-export * from './history';
-export * from './model';
-export * from './operations';
-export * from './presets';
-export * from './selection';
-export * from './text';
+export { GridMapAutosave, type AutosaveStatus, type SaveMap, type SaveOutcome } from './autosave';
+export {
+  GRID_MAP_SCHEMA_VERSION,
+  GridMapDecodeError,
+  decodeGridMap,
+  decodeGridMapSize,
+  encodeGridMap,
+} from './codec';
+export { ChangeSet, applyCommand, type Command } from './command';
+export { line, type GridKind } from './geometry';
+export {
+  MAX_MAP_SIZE,
+  createGridMap,
+  isValidMapDimension,
+  type GridMap,
+  type LayerId,
+} from './model';
+export type { SaveRequest, Saved } from './sync';

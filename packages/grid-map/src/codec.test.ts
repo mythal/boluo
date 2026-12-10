@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict';
+import test, { describe } from 'node:test';
+import { applyChanges } from './command';
+import { GridMapDecodeError, decodeGridMap, decodeGridMapSize, encodeGridMap } from './codec';
+import { type Cell, type GridMap, createGridMap } from './model';
+
+const cell = (partial: Partial<Cell>): Cell => ({
+  text: '',
+  badge: '',
+  fg: null,
+  bg: null,
+  ...partial,
+});
+
+const sampleMap = (): GridMap => {
+  const wall = cell({ text: '#', fg: '#112233', bg: '#445566' });
+  const map = createGridMap(4, 3, 'hex');
+  return applyChanges(map, [
+    { layer: 'terrain', x: 0, y: 0, before: null, after: wall },
+    { layer: 'terrain', x: 1, y: 0, before: null, after: wall },
+    { layer: 'terrain', x: 3, y: 1, before: null, after: wall },
+    { layer: 'object', x: 2, y: 2, before: null, after: cell({ text: '🚪', badge: 'A1' }) },
+  ]);
+};
+
+const validPayload = {
+  schemaVersion: 1,
+  grid: 'hex',
+  width: 2,
+  height: 2,
+  dict: [{ bg: '#448866' }],
+  layers: [{ id: 'terrain', name: { kind: 'preset', preset: 'terrain' }, runs: [2, 0, 1, 1] }],
+};
+
+describe('codec', () => {
+  test('round-trips a map', () => {
+    const map = sampleMap();
+    assert.deepEqual(decodeGridMap(JSON.parse(JSON.stringify(encodeGridMap(map)))), map);
+  });
+
+  test('shares dictionary entries, omits defaults and trailing empty cells', () => {
+    const encoded = encodeGridMap(sampleMap());
+    assert.deepEqual(encoded.dict, [
+      { text: '#', fg: '#112233', bg: '#445566' },
+      { text: '🚪', badge: 'A1' },
+    ]);
+    assert.deepEqual(encoded.layers[0]!.runs, [2, 1, 5, 0, 1, 1]);
+    assert.deepEqual(encoded.layers[1]!.runs, [10, 0, 1, 2]);
+    assert.deepEqual(encoded.layers[2]!.runs, []);
+  });
+
+  test('decodes a hand-written version 1 payload', () => {
+    assert.deepEqual(decodeGridMap(validPayload), {
+      grid: 'hex',
+      width: 2,
+      height: 2,
+      layers: [
+        {
+          id: 'terrain',
+          name: { kind: 'preset', preset: 'terrain' },
+          cells: { '0,1': cell({ bg: '#448866' }) },
+        },
+      ],
+    });
+  });
+
+  test('normalizes cells', () => {
+    const map = decodeGridMap({
+      ...validPayload,
+      dict: [{ text: ' 🚪 ', fg: '#AABBCC', bg: '#DDEEFF' }, {}],
+      layers: [{ id: 'a', name: { kind: 'custom', text: ' A ' }, runs: [1, 1, 1, 2] }],
+    });
+    assert.deepEqual(map.layers, [
+      {
+        id: 'a',
+        name: { kind: 'custom', text: 'A' },
+        cells: { '0,0': cell({ text: '🚪', bg: '#ddeeff' }) },
+      },
+    ]);
+  });
+
+  test('rejects invalid data', () => {
+    const layer = validPayload.layers[0]!;
+    const cases = {
+      'unsupported schema version': { schemaVersion: 2 },
+      'zero width': { width: 0 },
+      'unknown grid kind': { grid: 'triangle' },
+      'no layers': { layers: [] },
+      'invalid color': { dict: [{ bg: 'red' }] },
+      'duplicate layer ID': { layers: [layer, { ...layer, runs: [] }] },
+      'unknown preset name': { layers: [{ ...layer, name: { kind: 'preset', preset: 'x' } }] },
+      'run extending past the map': { layers: [{ ...layer, runs: [5, 1] }] },
+      'unknown dictionary index': { layers: [{ ...layer, runs: [2, 0, 1, 2] }] },
+      'run without a dictionary index': { layers: [{ ...layer, runs: [2, 0, 1] }] },
+      'zero-length run': { layers: [{ ...layer, runs: [2, 0, 0, 1] }] },
+    };
+    for (const [name, override] of Object.entries(cases)) {
+      assert.throws(
+        () => decodeGridMap({ ...validPayload, ...override }),
+        GridMapDecodeError,
+        name,
+      );
+    }
+  });
+});
+
+test('reads the size alone', () => {
+  const encoded = { ...validPayload, width: 7, height: 5 };
+  assert.deepEqual(decodeGridMapSize(encoded), { width: 7, height: 5 });
+  assert.equal(decodeGridMapSize({ ...encoded, width: 0 }), null);
+  assert.equal(decodeGridMapSize({ ...encoded, schemaVersion: 2 }), null);
+});

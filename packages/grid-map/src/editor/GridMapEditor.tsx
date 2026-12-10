@@ -6,6 +6,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -67,14 +68,8 @@ const useEditorState = (
 ) => {
   const [state, setState] = useState(init);
   const stateRef = useRef(state);
-  const optionsRef = useRef({ readOnly, onCommand });
-  useLayoutEffect(() => {
-    optionsRef.current = { readOnly, onCommand };
-  });
-  // Runs the reducer outside React so each change is reported exactly once. It reads the latest
-  // options through a ref so it stays stable even if `onCommand` changes on every render.
-  const dispatch = useCallback((action: EditorAction) => {
-    const { readOnly, onCommand } = optionsRef.current;
+  // Runs the reducer outside React so each change is reported exactly once.
+  const dispatch = (action: EditorAction) => {
     const prev = stateRef.current;
     let next: EditorState;
     if (action.type === 'edit') {
@@ -88,7 +83,7 @@ const useEditorState = (
     if (next === prev) return;
     stateRef.current = next;
     setState(next);
-  }, []);
+  };
   return [state, dispatch] as const;
 };
 
@@ -108,11 +103,12 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     onCommand,
   );
   const lastMapProp = useRef(mapProp);
+  const replaceMap = useEffectEvent((map: GridMap) => dispatch({ type: 'replaceMap', map }));
   useLayoutEffect(() => {
     if (mapProp === lastMapProp.current) return;
     lastMapProp.current = mapProp;
-    dispatch({ type: 'replaceMap', map: mapProp });
-  }, [mapProp, dispatch]);
+    replaceMap(mapProp);
+  }, [mapProp]);
   const emoji = useMemo(() => new TwemojiCache(twemojiBaseUrl), [twemojiBaseUrl]);
   const [hover, setHover] = useState<Point | null>(null);
   const [modifiers, setModifiers] = useState<Modifiers>(noModifiers);

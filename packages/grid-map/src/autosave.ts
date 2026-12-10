@@ -6,8 +6,10 @@ export type SaveOutcome =
   | { readonly kind: 'saved'; readonly version: string }
   /** `latest` is the current map on the server, or `null` if it could not be fetched. */
   | { readonly kind: 'conflict'; readonly latest: Saved | null }
-  /** `retry` tells whether saving the same request later may succeed. */
-  | { readonly kind: 'failed'; readonly retry: boolean }
+  /** The request may have been saved, such as when the response was lost. Retried later. */
+  | { readonly kind: 'unknown' }
+  /** The request was not saved, and sending it again will not help. */
+  | { readonly kind: 'rejected' }
   | { readonly kind: 'too-large' };
 
 export type SaveMap = (request: SaveRequest) => Promise<SaveOutcome>;
@@ -118,10 +120,7 @@ export class GridMapAutosave {
   }
 
   private async attempt(request: SaveRequest): Promise<Next> {
-    const outcome = await this.saveMap(request).catch((): SaveOutcome => ({
-      kind: 'failed',
-      retry: true,
-    }));
+    const outcome = await this.saveMap(request).catch((): SaveOutcome => ({ kind: 'unknown' }));
     switch (outcome.kind) {
       case 'saved':
         this.sync.saveSucceeded(outcome.version);
@@ -131,9 +130,12 @@ export class GridMapAutosave {
         return isNewerVersion(this.sync.savedVersion, request.expectedVersion)
           ? 'continue'
           : 'retry';
-      case 'failed':
+      case 'unknown':
+        this.sync.saveUnknown();
+        return 'retry';
+      case 'rejected':
         this.sync.saveFailed();
-        return outcome.retry ? 'retry' : 'stopped';
+        return 'stopped';
       case 'too-large':
         this.sync.saveFailed();
         return 'too-large';

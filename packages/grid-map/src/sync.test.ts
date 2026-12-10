@@ -106,4 +106,89 @@ describe('GridMapSync', () => {
     assert.equal(sync.hasUnsaved, false);
     assert.equal(sync.startSave(), null);
   });
+
+  describe('requests that may have been saved', () => {
+    const v4 = '0004';
+    const undo = (command: Command) => invertCommand(command);
+
+    test('keeps an undo when the edit it undoes turns out to be saved', () => {
+      const sync = new GridMapSync({ version: v1, map: base });
+      const command = paint(0, 'A');
+      sync.apply(command);
+      const request = sync.startSave()!;
+      sync.apply(undo(command));
+      sync.saveUnknown();
+
+      // The retry conflicts with the version the first request created.
+      sync.startSave();
+      sync.saveFailed({ version: v2, map: request.map });
+      assert.equal(sync.overwritten, 0);
+      assert.equal(getCell(sync.shownMap, 'terrain', 0, 0), null);
+      const next = sync.startSave()!;
+      assert.equal(next.expectedVersion, v2);
+      assert.equal(getCell(next.map, 'terrain', 0, 0), null);
+    });
+
+    test('matches the newest request that was saved after repeated failures', () => {
+      const sync = new GridMapSync({ version: v1, map: base });
+      const command = paint(0, 'A');
+      sync.apply(command);
+      sync.startSave();
+      sync.apply(undo(command));
+      sync.saveUnknown();
+      sync.apply(paint(1, 'B'));
+      const second = sync.startSave()!;
+      sync.apply(paint(2, 'C'));
+      sync.saveUnknown();
+
+      // The second request carried the first batch too, so both were saved.
+      sync.receive({ version: v3, map: second.map });
+      const next = sync.startSave()!;
+      assert.equal(next.expectedVersion, v3);
+      assert.equal(getCell(next.map, 'terrain', 0, 0), null);
+      assert.equal(getCell(next.map, 'terrain', 1, 0)?.text, 'B');
+      assert.equal(getCell(next.map, 'terrain', 2, 0)?.text, 'C');
+    });
+
+    test('treats the batch as unsaved when no remote map matches', () => {
+      const sync = new GridMapSync({ version: v1, map: base });
+      sync.apply(paint(0, 'A'));
+      sync.startSave();
+      sync.saveUnknown();
+
+      sync.receive({ version: v2, map: applyCommand(base, paint(0, 'R')) });
+      assert.equal(sync.overwritten, 1);
+      assert.equal(getCell(sync.shownMap, 'terrain', 0, 0)?.text, 'A');
+      assert.equal(sync.startSave()!.expectedVersion, v2);
+    });
+
+    test('retries the batch and confirms it when the retry is saved', () => {
+      const sync = new GridMapSync({ version: v1, map: base });
+      sync.apply(paint(0, 'A'));
+      sync.startSave();
+      sync.saveUnknown();
+      assert.equal(sync.hasUnsaved, true);
+
+      const retry = sync.startSave()!;
+      assert.equal(retry.expectedVersion, v1);
+      assert.equal(getCell(retry.map, 'terrain', 0, 0)?.text, 'A');
+      sync.saveSucceeded(v4);
+      assert.equal(sync.hasUnsaved, false);
+    });
+
+    test('keeps the batch unconfirmed when a later request is rejected', () => {
+      const sync = new GridMapSync({ version: v1, map: base });
+      const command = paint(0, 'A');
+      sync.apply(command);
+      const first = sync.startSave()!;
+      sync.saveUnknown();
+      sync.apply(undo(command));
+      sync.startSave();
+      sync.saveFailed();
+
+      sync.receive({ version: v2, map: first.map });
+      assert.equal(getCell(sync.shownMap, 'terrain', 0, 0), null);
+      assert.equal(sync.startSave()!.expectedVersion, v2);
+    });
+  });
 });

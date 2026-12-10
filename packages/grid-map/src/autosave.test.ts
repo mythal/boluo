@@ -89,7 +89,7 @@ describe('GridMapAutosave', () => {
   });
 
   test('stops after a failure that would repeat, until the next edit', async () => {
-    const { requests, save } = server({ kind: 'failed', retry: false });
+    const { requests, save } = server({ kind: 'rejected' });
     const autosave = new GridMapAutosave({ version: 'v1', map: base }, save, timing);
     autosave.attach();
     autosave.apply(paint(0, 'A'));
@@ -107,7 +107,7 @@ describe('GridMapAutosave', () => {
   });
 
   test('saves on detach but does not retry afterwards', async () => {
-    const { requests, save } = server({ kind: 'failed', retry: true });
+    const { requests, save } = server({ kind: 'unknown' });
     const autosave = new GridMapAutosave({ version: 'v1', map: base }, save, timing);
     const detach = autosave.attach();
     autosave.apply(paint(0, 'A'));

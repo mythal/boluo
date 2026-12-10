@@ -7,23 +7,24 @@ import { gridMapVersion, saveGridMap } from './api';
 import { GRID_MAP_COMPONENT_TYPE, readGridMap } from './payload';
 import { type GridMapRef } from './ref';
 
-type SaveErrorHandling = 'conflict' | 'retry' | 'stop' | 'too-large';
+/** `unknown` errors may come after the server saved the map; `rejected` ones mean it did not. */
+type SaveErrorHandling = 'conflict' | 'unknown' | 'rejected' | 'too-large';
 
 export const SAVE_ERROR_HANDLING = {
   CONFLICT: 'conflict',
-  FETCH_FAIL: 'retry',
-  REQUEST_TIMEOUT: 'retry',
-  SERVICE_UNAVAILABLE: 'retry',
-  LIMIT_EXCEEDED: 'retry',
-  UNEXPECTED: 'retry',
+  FETCH_FAIL: 'unknown',
+  REQUEST_TIMEOUT: 'unknown',
+  SERVICE_UNAVAILABLE: 'unknown',
+  LIMIT_EXCEEDED: 'unknown',
+  UNEXPECTED: 'unknown',
   // Also what a server failing without a proper response gives.
-  NOT_JSON: 'retry',
-  UNAUTHENTICATED: 'stop',
-  NO_PERMISSION: 'stop',
-  NOT_FOUND: 'stop',
-  BAD_REQUEST: 'stop',
-  VALIDATION_FAIL: 'stop',
-  METHOD_NOT_ALLOWED: 'stop',
+  NOT_JSON: 'unknown',
+  UNAUTHENTICATED: 'rejected',
+  NO_PERMISSION: 'rejected',
+  NOT_FOUND: 'rejected',
+  BAD_REQUEST: 'rejected',
+  VALIDATION_FAIL: 'rejected',
+  METHOD_NOT_ALLOWED: 'rejected',
   PAYLOAD_TOO_LARGE: 'too-large',
 } as const satisfies Record<ApiErrorCode, SaveErrorHandling>;
 
@@ -36,13 +37,12 @@ export const gridMapSaver =
     if (result.isOk) {
       const version = gridMapVersion(result.some);
       // The response always has the component just set, unless the server misbehaves.
-      if (version == null) return { kind: 'failed', retry: true };
+      if (version == null) return { kind: 'unknown' };
       void mutate(key, result.some, { revalidate: false });
       return { kind: 'saved', version };
     }
     const handling: SaveErrorHandling = SAVE_ERROR_HANDLING[result.err.code];
-    if (handling === 'too-large') return { kind: 'too-large' };
-    if (handling !== 'conflict') return { kind: 'failed', retry: handling === 'retry' };
+    if (handling !== 'conflict') return { kind: handling };
     const latest = await get('/entries/query', ref);
     if (!latest.isOk) return { kind: 'conflict', latest: null };
     const read = readGridMap(latest.some.components[GRID_MAP_COMPONENT_TYPE]);

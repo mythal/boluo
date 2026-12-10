@@ -3,6 +3,7 @@ import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { useMySpaceMember } from '@boluo/hooks/useQueryMySpaceMember';
 import { useQuerySpace } from '@boluo/hooks/useQuerySpace';
 import { canEditResource } from '../access/permissions';
+import { blockingError } from './queryError';
 import { findSharedScope, useSpaceScopes } from './scopes';
 
 /** `main` maps only managers and GMs can edit; `shared` maps all members can. */
@@ -27,7 +28,7 @@ export const useGridMapAccess = (spaceId: string): GridMapAccessState => {
   const space = useQuerySpace(spaceId);
   const member = useMySpaceMember(spaceId);
   const scopes = useSpaceScopes(spaceId);
-  const error = space.error ?? scopes.error ?? member.error;
+  const error = blockingError(space) ?? blockingError(scopes) ?? blockingError(member);
   if (error != null) return { status: 'error', error };
   const spaceData = space.data;
   const spaceScopes = scopes.data;

@@ -16,6 +16,7 @@ import { FormattedMessage } from 'react-intl';
 import { useSWRConfig } from 'swr';
 import { useGridMapAccess } from '../../grid-maps/access';
 import { GRID_MAP_COMPONENT_TYPE, readGridMap } from '../../grid-maps/payload';
+import { blockingError } from '../../grid-maps/queryError';
 import { useGridMapAutosave } from '../../grid-maps/useGridMapAutosave';
 import { usePaneClose } from '../../hooks/usePaneClose';
 import { PaneBox } from '../PaneBox';
@@ -102,12 +103,16 @@ const DeleteButton: FC<{ entry: Entry; spaceId: string }> = ({ entry, spaceId })
   );
 };
 
-const GridMapView: FC<{ spaceId: string; entry: Entry; saved: Saved; canEdit: boolean }> = ({
-  spaceId,
-  entry,
-  saved,
-  canEdit,
-}) => {
+interface GridMapViewProps {
+  spaceId: string;
+  entry: Entry;
+  saved: Saved;
+  canEdit: boolean;
+  /** The last refresh failed, so changes from others may be missing until the next one. */
+  refreshFailed: boolean;
+}
+
+const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, refreshFailed }) => {
   const { map, onCommand, status, overwritten, dismissOverwritten } = useGridMapAutosave(
     { spaceId, scopeId: entry.scopeId, entryId: entry.id },
     saved,
@@ -126,6 +131,11 @@ const GridMapView: FC<{ spaceId: string; entry: Entry; saved: Saved; canEdit: bo
           {canEdit && (
             <span className="text-text-muted ml-2 text-xs font-normal">
               <SaveStatusText status={status} />
+            </span>
+          )}
+          {refreshFailed && (
+            <span className="text-state-danger-text ml-2 text-xs font-normal">
+              <FormattedMessage defaultMessage="Could not refresh." />
             </span>
           )}
         </PaneHeaderBox>
@@ -164,11 +174,13 @@ const GridMapView: FC<{ spaceId: string; entry: Entry; saved: Saved; canEdit: bo
 };
 
 export const PaneGridMap: FC<Props> = ({ spaceId, scopeId, entryId }) => {
-  const { data: entry, error } = useQueryEntry(spaceId, scopeId, entryId);
+  const entryQuery = useQueryEntry(spaceId, scopeId, entryId);
+  const entry = entryQuery.data;
   const accessState = useGridMapAccess(spaceId);
   const component = entry?.components[GRID_MAP_COMPONENT_TYPE];
   const read = useMemo(() => (component == null ? null : readGridMap(component)), [component]);
-  const loadError = error ?? (accessState.status === 'error' ? accessState.error : null);
+  const loadError =
+    blockingError(entryQuery) ?? (accessState.status === 'error' ? accessState.error : null);
 
   if (loadError != null) {
     return (
@@ -224,6 +236,7 @@ export const PaneGridMap: FC<Props> = ({ spaceId, scopeId, entryId }) => {
       entry={entry}
       saved={read.some}
       canEdit={accessState.access.canEditScope(scopeId)}
+      refreshFailed={entryQuery.error != null}
     />
   );
 };

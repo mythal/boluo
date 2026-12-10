@@ -49,9 +49,11 @@ import { isSingleEmoji, normalizeBadge, normalizeText } from '../text';
 import { type Layout, layoutFor } from './layout';
 import { drawContent, drawOverlay } from './render';
 import {
+  type MapRevision,
   type EditorAction,
   type EditorState,
   type Modifiers,
+  isStale,
   type View,
   effectivePaintTarget,
   effectiveSelectionMode,
@@ -86,7 +88,7 @@ const STROKE_COMMANDS: Record<Stroke['tool'], CommandKind> = {
 interface StrokeGesture {
   readonly kind: 'stroke';
   readonly stroke: Stroke;
-  readonly base: GridMap;
+  readonly revision: MapRevision;
   readonly layer: LayerId;
   readonly selection: Selection;
   readonly changes: ChangeSet;
@@ -96,7 +98,7 @@ interface StrokeGesture {
 
 interface MoveGesture extends Grab {
   readonly kind: 'move';
-  readonly base: GridMap;
+  readonly revision: MapRevision;
   readonly from: Point;
   readonly to: Point;
   readonly copy: boolean;
@@ -123,10 +125,10 @@ interface Grab {
 
 const sameCell = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y;
 
-const moveTo = (gesture: MoveGesture, to: Point): MoveGesture => {
+const moveTo = (map: GridMap, gesture: MoveGesture, to: Point): MoveGesture => {
   if (sameCell(gesture.to, to)) return gesture;
-  const { base, layer, selection, from, copy } = gesture;
-  return { ...gesture, to, result: moveSelection(base, layer, selection, from, to, copy) };
+  const { layer, selection, from, copy } = gesture;
+  return { ...gesture, to, result: moveSelection(map, layer, selection, from, to, copy) };
 };
 
 interface Size {
@@ -136,6 +138,8 @@ interface Size {
 
 interface Props {
   state: EditorState;
+  /** Uses the pan tool whatever tool is chosen. */
+  readOnly: boolean;
   dispatch: Dispatch<EditorAction>;
   panning: boolean;
   layers: readonly Layer[];
@@ -150,6 +154,7 @@ interface Props {
 
 export const MapCanvas: FC<Props> = ({
   state,
+  readOnly,
   dispatch,
   panning,
   layers,
@@ -161,7 +166,8 @@ export const MapCanvas: FC<Props> = ({
   onFocusText,
   selectionActions,
 }) => {
-  const { map, view, tool, selection } = state;
+  const { map, view, selection } = state;
+  const tool = readOnly ? 'pan' : state.tool;
   const { hiddenLayers } = state;
   const hoveredLayer = layers.find(({ id }) => id === state.hoveredLayer);
   const dimExcept = hoveredLayer?.id ?? (state.dimOtherLayers ? state.layer : null);
@@ -174,7 +180,9 @@ export const MapCanvas: FC<Props> = ({
   const [size, setSize] = useState<Size | null>(null);
   const [gestureSnapshot, setGestureSnapshot] = useState<Gesture | null>(null);
   const gesture =
-    gestureSnapshot != null && 'base' in gestureSnapshot && gestureSnapshot.base !== map
+    gestureSnapshot != null &&
+    'revision' in gestureSnapshot &&
+    isStale(gestureSnapshot.revision, state)
       ? null
       : gestureSnapshot;
   const emojiVersion = useSyncExternalStore(emoji.subscribe, emoji.getVersion);
@@ -333,14 +341,14 @@ export const MapCanvas: FC<Props> = ({
   };
 
   const extendStroke = (gesture: StrokeGesture, points: readonly Point[], last: Point) => {
-    const { stroke, base, layer, selection, changes } = gesture;
+    const { stroke, layer, selection, changes } = gesture;
     const allowed = (point: Point) =>
-      isInside(base, point.x, point.y) &&
+      isInside(map, point.x, point.y) &&
       (selection.size === 0 || selection.has(cellKey(point.x, point.y)));
     const cells =
       stroke.tool === 'text'
         ? points
-        : points.flatMap((center) => brushFootprint(base, center, stroke.brushSize));
+        : points.flatMap((center) => brushFootprint(map, center, stroke.brushSize));
     for (const { x, y } of cells.filter(allowed)) {
       switch (stroke.tool) {
         case 'brush':
@@ -385,7 +393,7 @@ export const MapCanvas: FC<Props> = ({
   const startMove = (from: Point, grab: Grab, copy: boolean) => {
     updateGesture({
       kind: 'move',
-      base: map,
+      revision: state.mapRevision,
       from,
       to: from,
       copy,
@@ -436,7 +444,7 @@ export const MapCanvas: FC<Props> = ({
       const gesture: StrokeGesture = {
         kind: 'stroke',
         stroke,
-        base: map,
+        revision: state.mapRevision,
         layer: state.layer,
         selection,
         changes: new ChangeSet(map),
@@ -491,7 +499,7 @@ export const MapCanvas: FC<Props> = ({
     const point = layout.cellAt(view, position.x, position.y);
     updateHover(point);
     const gesture = gestureRef.current;
-    if (gesture != null && 'base' in gesture && gesture.base !== map) {
+    if (gesture != null && 'revision' in gesture && isStale(gesture.revision, state)) {
       updateGesture(null);
       return;
     }
@@ -526,9 +534,7 @@ export const MapCanvas: FC<Props> = ({
         if (sameCell(point, gesture.last)) return;
         // The text brush places only where the pointer goes; other brushes fill the gaps.
         const points =
-          gesture.stroke.tool === 'text'
-            ? [point]
-            : line(gesture.base.grid, gesture.last, point).slice(1);
+          gesture.stroke.tool === 'text' ? [point] : line(map.grid, gesture.last, point).slice(1);
         extendStroke(gesture, points, point);
         return;
       }
@@ -536,7 +542,7 @@ export const MapCanvas: FC<Props> = ({
         updateGesture({ ...gesture, rect: rectSelection(map, gesture.from, point) });
         return;
       case 'move':
-        updateGesture(moveTo(gesture, point));
+        updateGesture(moveTo(map, gesture, point));
         return;
     }
   };
@@ -550,12 +556,12 @@ export const MapCanvas: FC<Props> = ({
       return;
     }
     updateGesture(null);
-    if (cancelled || ('base' in gesture && gesture.base !== map)) return;
+    if (cancelled || ('revision' in gesture && isStale(gesture.revision, state))) return;
     const position = localPosition(event, containerRef.current);
     const point = layout.cellAt(view, position.x, position.y);
     switch (gesture.kind) {
       case 'stroke': {
-        const { stroke, base, command } = gesture;
+        const { stroke, revision, command } = gesture;
         if (command == null) return;
         const symbols =
           stroke.tool === 'text'
@@ -564,7 +570,7 @@ export const MapCanvas: FC<Props> = ({
                 isSymbol(stroke.text) ? stroke.text : '',
               ].filter((symbol) => symbol !== '')
             : [];
-        dispatch({ type: 'commitStroke', base, command, symbols });
+        dispatch({ type: 'edit', edit: { type: 'commitStroke', revision, command, symbols } });
         return;
       }
       case 'rect': {
@@ -576,10 +582,13 @@ export const MapCanvas: FC<Props> = ({
         return;
       }
       case 'move': {
-        const { source, base, from, result } = moveTo(gesture, point);
+        const { source, revision, from, result } = moveTo(map, gesture, point);
         const selection =
           source === 'selection' || sameCell(point, from) ? result.selection : undefined;
-        dispatch({ type: 'execute', base, command: result.command, selection });
+        dispatch({
+          type: 'edit',
+          edit: { type: 'execute', revision, command: result.command, selection },
+        });
         return;
       }
     }

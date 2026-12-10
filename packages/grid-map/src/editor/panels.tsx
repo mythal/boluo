@@ -163,14 +163,14 @@ export const Toolbar: FC<ToolbarProps> = ({ state, dispatch, panelOpen, onToggle
       <IconButton
         label={undoLabel}
         disabled={lastCommand == null}
-        onClick={() => dispatch({ type: 'undo' })}
+        onClick={() => dispatch({ type: 'edit', edit: { type: 'undo' } })}
       >
         <Icon icon={Undo2} />
       </IconButton>
       <IconButton
         label={redoLabel}
         disabled={nextCommand == null}
-        onClick={() => dispatch({ type: 'redo' })}
+        onClick={() => dispatch({ type: 'edit', edit: { type: 'redo' } })}
       >
         <Icon icon={Redo2} />
       </IconButton>

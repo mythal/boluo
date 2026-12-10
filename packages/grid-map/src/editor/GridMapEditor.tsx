@@ -3,15 +3,17 @@ import clsx from 'clsx';
 import {
   type FC,
   type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
-  useReducer,
   useRef,
   useState,
 } from 'react';
+import { type Command } from '../command';
 import { nudge } from '../geometry';
-import { type Color, type GridMap, type Point, createGridMap } from '../model';
+import { type Color, type GridMap, type Point } from '../model';
 import { clearSelection, duplicateSelection, fillSelection, moveSelection } from '../operations';
 import { PALETTE, PALETTE_DIGITS } from '../presets';
 import { emptySelection, selectAll } from '../selection';
@@ -25,6 +27,9 @@ import {
   ZoomControls,
 } from './panels';
 import {
+  type EditAction,
+  type EditorAction,
+  type EditorState,
   type Modifiers,
   TOOLS,
   TOOL_SHORTCUTS,
@@ -32,6 +37,7 @@ import {
   createEditorState,
   editorReducer,
   fitView,
+  applyEdit,
   noModifiers,
   otherTarget,
   visibleLayers,
@@ -40,24 +46,79 @@ import {
 import { TwemojiCache } from './twemoji';
 
 export interface GridMapEditorProps {
-  /** Only read on mount. */
-  initialMap?: GridMap;
+  /**
+   * The map to edit. Changing its contents replaces the working map and clears the undo history.
+   * Local changes are reported through `onCommand`.
+   */
+  map: GridMap;
+  /** Allows only panning and zooming. */
+  readOnly?: boolean;
+  /** Called with each change made to the map, including undo and redo. */
+  onCommand?: (command: Command) => void;
   /** Ends with `/`. Without it, the system emoji font is used. */
   twemojiBaseUrl?: string;
+  /** Shown above the toolbar, over the map. */
+  banner?: ReactNode;
+  /** Applied to the controls over the map, e.g. to keep them clear of an overlapping header. */
+  overlayClassName?: string;
   className?: string;
 }
 
 const TOOL_BY_KEY = new Map(TOOLS.map((tool) => [TOOL_SHORTCUTS[tool].toLowerCase(), tool]));
 
+const useEditorState = (
+  init: () => EditorState,
+  readOnly: boolean,
+  onCommand: ((command: Command) => void) | undefined,
+) => {
+  const [state, setState] = useState(init);
+  const stateRef = useRef(state);
+  const optionsRef = useRef({ readOnly, onCommand });
+  useLayoutEffect(() => {
+    optionsRef.current = { readOnly, onCommand };
+  });
+  // Runs the reducer outside React so each change is reported exactly once. It reads the latest
+  // options through a ref so it stays stable even if `onCommand` changes on every render.
+  const dispatch = useCallback((action: EditorAction) => {
+    const { readOnly, onCommand } = optionsRef.current;
+    const prev = stateRef.current;
+    let next: EditorState;
+    if (action.type === 'edit') {
+      if (readOnly) return;
+      const result = applyEdit(prev, action.edit);
+      next = result.state;
+      if (result.command != null) onCommand?.(result.command);
+    } else {
+      next = editorReducer(prev, action);
+    }
+    if (next === prev) return;
+    stateRef.current = next;
+    setState(next);
+  }, []);
+  return [state, dispatch] as const;
+};
+
 export const GridMapEditor: FC<GridMapEditorProps> = ({
-  initialMap,
+  map: mapProp,
+  readOnly = false,
+  onCommand,
   twemojiBaseUrl,
+  banner,
+  overlayClassName,
   className,
 }) => {
   const isTouch = useIsTouch();
-  const [state, dispatch] = useReducer(editorReducer, initialMap, (map) =>
-    createEditorState(map ?? createGridMap(30, 20), isTouch),
+  const [state, dispatch] = useEditorState(
+    () => createEditorState(mapProp, isTouch),
+    readOnly,
+    onCommand,
   );
+  const lastMapProp = useRef(mapProp);
+  useLayoutEffect(() => {
+    if (mapProp === lastMapProp.current) return;
+    lastMapProp.current = mapProp;
+    dispatch({ type: 'replaceMap', map: mapProp });
+  }, [mapProp, dispatch]);
   const emoji = useMemo(() => new TwemojiCache(twemojiBaseUrl), [twemojiBaseUrl]);
   const [hover, setHover] = useState<Point | null>(null);
   const [modifiers, setModifiers] = useState<Modifiers>(noModifiers);
@@ -74,12 +135,16 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   const layers = useMemo(() => visibleLayers(map, hiddenLayers), [map, hiddenLayers]);
 
   const setTextInput = useCallback((input: HTMLInputElement | null) => {
+    if (input == null) return;
     textInputRef.current = input;
-    if (input != null && focusTextOnMountRef.current) {
+    if (focusTextOnMountRef.current) {
       focusTextOnMountRef.current = false;
       input.focus();
       input.select();
     }
+    return () => {
+      if (textInputRef.current === input) textInputRef.current = null;
+    };
   }, []);
 
   const focusTextInput = () => {
@@ -139,25 +204,35 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     dispatch({ type: 'setView', view: fitView(map, area) });
   };
 
+  const edit = (action: EditAction) => dispatch({ type: 'edit', edit: action });
+
   const setColor = (color: Color, other: boolean) => {
     const target = other ? otherTarget(state.paintTarget) : state.paintTarget;
     dispatch({ type: 'setColor', target, color });
   };
 
   const clearCurrentSelection = () =>
-    dispatch({ type: 'execute', base: map, command: clearSelection(map, layer, selection) });
+    edit({
+      type: 'execute',
+      revision: state.mapRevision,
+      command: clearSelection(map, layer, selection),
+    });
 
   const fillColor = state.colors[state.paintTarget];
   const selectionActions = (
     <SelectionActions
       fillColor={fillColor}
       onDuplicate={() =>
-        dispatch({ type: 'execute', base: map, ...duplicateSelection(map, layer, selection) })
+        edit({
+          type: 'execute',
+          revision: state.mapRevision,
+          ...duplicateSelection(map, layer, selection),
+        })
       }
       onFill={() =>
-        dispatch({
+        edit({
           type: 'execute',
-          base: map,
+          revision: state.mapRevision,
           command: fillSelection(map, layer, selection, { [state.paintTarget]: fillColor }),
         })
       }
@@ -174,14 +249,15 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     const key = event.key;
     const handled = (): void => event.preventDefault();
 
+    if (readOnly && !key.startsWith('Arrow') && key !== ' ') return;
     if (ctrl) {
       const lower = key.toLowerCase();
       if (lower === 'z') {
-        dispatch({ type: event.shiftKey ? 'redo' : 'undo' });
+        edit({ type: event.shiftKey ? 'redo' : 'undo' });
         return handled();
       }
       if (lower === 'y') {
-        dispatch({ type: 'redo' });
+        edit({ type: 'redo' });
         return handled();
       }
       if (lower === 'a') {
@@ -209,11 +285,11 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     if (key.startsWith('Arrow')) {
       const dx = key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : 0;
       const dy = key === 'ArrowUp' ? -1 : key === 'ArrowDown' ? 1 : 0;
-      if (selection.size > 0) {
+      if (selection.size > 0 && !readOnly) {
         const [from, to] = nudge(map.grid, dx, dy);
-        dispatch({
+        edit({
           type: 'execute',
-          base: map,
+          revision: state.mapRevision,
           ...moveSelection(map, layer, selection, from, to, ctrl),
         });
       } else {
@@ -275,6 +351,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
       <div ref={viewportRef} className="absolute inset-0">
         <MapCanvas
           state={state}
+          readOnly={readOnly}
           dispatch={dispatch}
           panning={spaceHeld}
           layers={layers}
@@ -287,28 +364,40 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
           selectionActions={selectionActions}
         />
       </div>
-      <div className="pointer-events-none absolute inset-0 flex flex-col gap-2 p-2">
-        <div ref={topBarRef} className="flex flex-wrap items-stretch gap-2">
-          <Toolbar
-            state={state}
-            dispatch={dispatch}
-            panelOpen={panelOpen}
-            onTogglePanel={() => {
-              dispatch({ type: 'setHoveredLayer', layer: null });
-              setPanelOpen((open) => !open);
-            }}
-          />
-          <ToolOptions
-            state={state}
-            dispatch={dispatch}
-            panelOpen={panelOpen}
-            twemojiBaseUrl={twemojiBaseUrl}
-            textInputRef={setTextInput}
-            onDone={focusEditor}
-          />
-        </div>
+      <div
+        className={clsx(
+          'pointer-events-none absolute inset-0 flex flex-col gap-2 p-2',
+          overlayClassName,
+        )}
+      >
+        {(banner != null || !readOnly) && (
+          <div ref={topBarRef} className="flex flex-col gap-2">
+            {banner != null && <div className="pointer-events-auto">{banner}</div>}
+            {!readOnly && (
+              <div className="flex flex-wrap items-stretch gap-2">
+                <Toolbar
+                  state={state}
+                  dispatch={dispatch}
+                  panelOpen={panelOpen}
+                  onTogglePanel={() => {
+                    dispatch({ type: 'setHoveredLayer', layer: null });
+                    setPanelOpen((open) => !open);
+                  }}
+                />
+                <ToolOptions
+                  state={state}
+                  dispatch={dispatch}
+                  panelOpen={panelOpen}
+                  twemojiBaseUrl={twemojiBaseUrl}
+                  textInputRef={setTextInput}
+                  onDone={focusEditor}
+                />
+              </div>
+            )}
+          </div>
+        )}
         <div className="flex min-h-0 flex-1 items-start">
-          {panelOpen && (
+          {panelOpen && !readOnly && (
             <div ref={panelRef} className="flex max-h-full min-h-0">
               <PropertiesPanel
                 state={state}
@@ -322,7 +411,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
           )}
         </div>
         <div ref={bottomBarRef} className="flex items-end justify-between gap-2">
-          {isTouch ? (
+          {isTouch || readOnly ? (
             <span />
           ) : (
             <StatusHint state={state} layers={layers} hover={hover} modifiers={modifiers} />

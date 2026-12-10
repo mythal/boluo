@@ -5,10 +5,13 @@ import {
   type LayerId,
   applyCommand,
   createGridMap,
+  decodeGridMap,
+  encodeGridMap,
   line,
 } from '@boluo/grid-map';
 import { GridMapEditor } from '@boluo/grid-map/editor';
 import { IsTouchContext } from '@boluo/ui/hooks/useIsTouch';
+import { useState } from 'react';
 
 const TWEMOJI_BASE_URL = 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@v17.0.2/assets/svg/';
 
@@ -115,23 +118,23 @@ export default meta;
 type Story = StoryObj<typeof GridMapEditor>;
 
 export const Dungeon: Story = {
-  args: { initialMap: sampleDungeon() },
+  args: { map: sampleDungeon() },
 };
 
 export const Empty: Story = {
-  args: { initialMap: createGridMap(40, 30) },
+  args: { map: createGridMap(40, 30) },
 };
 
 export const HexWilderness: Story = {
-  args: { initialMap: sampleWilderness() },
+  args: { map: sampleWilderness() },
 };
 
 export const SystemEmoji: Story = {
-  args: { initialMap: sampleDungeon(), twemojiBaseUrl: undefined },
+  args: { map: sampleDungeon(), twemojiBaseUrl: undefined },
 };
 
 export const TouchScreen: Story = {
-  args: { initialMap: sampleWilderness() },
+  args: { map: sampleWilderness() },
   decorators: [
     (Story) => (
       <IsTouchContext.Provider value={true}>
@@ -139,4 +142,21 @@ export const TouchScreen: Story = {
       </IsTouchContext.Provider>
     ),
   ],
+};
+
+const SyncedEditors = () => {
+  const [shared, setShared] = useState(sampleDungeon);
+  // Round-trips through the storage encoding, like a save followed by a refetch.
+  const save = (command: Parameters<typeof applyCommand>[1]) =>
+    setShared((map) => decodeGridMap(encodeGridMap(applyCommand(map, command))));
+  return (
+    <div className="grid h-screen grid-cols-2 gap-1">
+      <GridMapEditor map={shared} onCommand={save} twemojiBaseUrl={TWEMOJI_BASE_URL} />
+      <GridMapEditor map={shared} readOnly twemojiBaseUrl={TWEMOJI_BASE_URL} />
+    </div>
+  );
+};
+
+export const EditorAndViewer: Story = {
+  render: () => <SyncedEditors />,
 };

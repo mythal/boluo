@@ -1,6 +1,13 @@
 import { type Command } from '../command';
 import { type History, emptyHistory, execute, redo, undo } from '../history';
-import { type Color, type GridMap, type Layer, type LayerId } from '../model';
+import {
+  type Color,
+  type GridMap,
+  type Layer,
+  type LayerId,
+  findLayer,
+  gridMapEquals,
+} from '../model';
 import { MAX_BRUSH_SIZE, MIN_BRUSH_SIZE } from '../operations';
 import { PALETTE, type SymbolGroupId, type SymbolTarget } from '../presets';
 import {
@@ -73,6 +80,7 @@ export const DEFAULT_CELL_SIZE = 32;
 export interface EditorState {
   readonly map: GridMap;
   readonly history: History;
+  readonly mapRevision: MapRevision;
   readonly selection: Selection;
   readonly tool: Tool;
   readonly layer: LayerId;
@@ -92,22 +100,33 @@ export interface EditorState {
   readonly view: View;
 }
 
-export type EditorAction =
+/** Counts changes to the map, local or replaced from elsewhere. */
+export type MapRevision = number;
+
+export const isStale = (revision: MapRevision, state: EditorState): boolean =>
+  revision !== state.mapRevision;
+
+/** Actions that change the map, which read-only editors refuse. */
+export type EditAction =
   | {
       readonly type: 'execute';
-      readonly base: GridMap;
+      readonly revision: MapRevision;
       readonly command: Command | null;
       readonly selection?: Selection;
     }
   | {
       readonly type: 'commitStroke';
-      readonly base: GridMap;
+      readonly revision: MapRevision;
       readonly command: Command;
       /** The last symbol becomes the most recent. */
       readonly symbols: readonly string[];
     }
   | { readonly type: 'undo' }
-  | { readonly type: 'redo' }
+  | { readonly type: 'redo' };
+
+export type EditorAction =
+  | { readonly type: 'edit'; readonly edit: EditAction }
+  | { readonly type: 'replaceMap'; readonly map: GridMap }
   | { readonly type: 'setSelection'; readonly selection: Selection }
   | { readonly type: 'setTool'; readonly tool: Tool }
   | { readonly type: 'setLayer'; readonly layer: LayerId }
@@ -137,6 +156,7 @@ const bottomLayer = (map: GridMap): Layer => {
 export const createEditorState = (map: GridMap, isTouch: boolean): EditorState => ({
   map,
   history: emptyHistory,
+  mapRevision: 0,
   selection: emptySelection,
   tool: isTouch ? 'pan' : 'brush',
   layer: bottomLayer(map).id,
@@ -158,45 +178,77 @@ export const createEditorState = (map: GridMap, isTouch: boolean): EditorState =
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-export const editorReducer = (state: EditorState, action: EditorAction): EditorState => {
-  switch (action.type) {
+export interface EditResult {
+  readonly state: EditorState;
+  /** The change to the map, for others keeping a copy of it. */
+  readonly command: Command | null;
+}
+
+export const applyEdit = (state: EditorState, edit: EditAction): EditResult => {
+  const unchanged = { state, command: null };
+  switch (edit.type) {
     case 'execute':
     case 'commitStroke': {
-      if (action.base !== state.map) return state;
+      if (isStale(edit.revision, state)) return unchanged;
+      const { command } = edit;
       const selection =
-        action.type === 'execute' ? (action.selection ?? state.selection) : state.selection;
-      if (action.command == null) {
-        return selection === state.selection ? state : { ...state, selection };
+        edit.type === 'execute' ? (edit.selection ?? state.selection) : state.selection;
+      if (command == null) {
+        return selection === state.selection
+          ? unchanged
+          : { state: { ...state, selection }, command };
       }
       let { hiddenLayers } = state;
       if (hiddenLayers.size > 0) {
-        const editedHidden = action.command.changes.some((change) =>
-          hiddenLayers.has(change.layer),
-        );
+        const editedHidden = command.changes.some((change) => hiddenLayers.has(change.layer));
         if (editedHidden) {
           const next = new Set(hiddenLayers);
-          for (const change of action.command.changes) next.delete(change.layer);
+          for (const change of command.changes) next.delete(change.layer);
           hiddenLayers = next;
         }
       }
-      return {
+      const next: EditorState = {
         ...state,
-        ...execute(state.map, state.history, action.command),
+        ...execute(state.map, state.history, command),
+        mapRevision: state.mapRevision + 1,
         selection,
         hiddenLayers,
         recentSymbols:
-          action.type === 'commitStroke'
-            ? action.symbols.reduce(
+          edit.type === 'commitStroke'
+            ? edit.symbols.reduce(
                 (recent, symbol) => remember(recent, symbol, RECENT_SYMBOL_LIMIT),
                 state.recentSymbols,
               )
             : state.recentSymbols,
       };
+      return { state: next, command };
     }
     case 'undo':
     case 'redo': {
-      const edited = (action.type === 'undo' ? undo : redo)(state.map, state.history);
-      return edited == null ? state : { ...state, ...edited };
+      const edited = (edit.type === 'undo' ? undo : redo)(state.map, state.history);
+      if (edited == null) return unchanged;
+      const { command, map, history } = edited;
+      return { state: { ...state, map, history, mapRevision: state.mapRevision + 1 }, command };
+    }
+  }
+};
+
+export const editorReducer = (
+  state: EditorState,
+  action: Exclude<EditorAction, { type: 'edit' }>,
+): EditorState => {
+  switch (action.type) {
+    case 'replaceMap': {
+      if (gridMapEquals(state.map, action.map)) return state;
+      const layer =
+        findLayer(action.map, state.layer) != null ? state.layer : bottomLayer(action.map).id;
+      return {
+        ...state,
+        map: action.map,
+        history: emptyHistory,
+        mapRevision: state.mapRevision + 1,
+        layer,
+      };
     }
     case 'setSelection':
       return { ...state, selection: action.selection };

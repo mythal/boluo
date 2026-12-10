@@ -1,8 +1,17 @@
 import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
-import { ChangeSet } from '../command';
+import { ChangeSet, applyCommand } from '../command';
 import { createGridMap, getCell } from '../model';
-import { createEditorState, editorReducer, visibleLayers } from './state';
+import {
+  type EditAction,
+  type EditorState,
+  applyEdit,
+  createEditorState,
+  editorReducer,
+  visibleLayers,
+} from './state';
+
+const edit = (state: EditorState, action: EditAction) => applyEdit(state, action).state;
 
 describe('layer visibility state', () => {
   test('filters visible layers in map order with reordered and custom layers', () => {
@@ -33,9 +42,9 @@ describe('layer visibility state', () => {
     assert.equal(state.hiddenLayers.has('object'), true);
     const changes = new ChangeSet(state.map);
     changes.set('object', 0, 0, { text: '🚪', badge: '', fg: null, bg: null });
-    state = editorReducer(state, {
+    state = edit(state, {
       type: 'execute',
-      base: state.map,
+      revision: state.mapRevision,
       command: changes.toCommand('text'),
     });
     assert.equal(state.hiddenLayers.has('object'), false);
@@ -51,17 +60,17 @@ describe('layer visibility state', () => {
     assert.deepEqual(state.recentSymbols, []);
     const changes = new ChangeSet(state.map);
     changes.set(state.layer, 0, 0, { text: state.text, badge: state.badge, fg: null, bg: null });
-    state = editorReducer(state, {
+    state = edit(state, {
       type: 'commitStroke',
-      base: state.map,
+      revision: state.mapRevision,
       command: changes.toCommand('text')!,
       symbols: ['💀', '👹'],
     });
     const next = new ChangeSet(state.map);
     next.set(state.layer, 1, 0, { text: '', badge: state.badge, fg: null, bg: null });
-    state = editorReducer(state, {
+    state = edit(state, {
       type: 'commitStroke',
-      base: state.map,
+      revision: state.mapRevision,
       command: next.toCommand('text')!,
       symbols: ['💀'],
     });
@@ -84,22 +93,118 @@ test('a stroke on a previous map cannot change the current map, history, or rece
   const initial = createEditorState(createGridMap(2, 2), false);
   const first = new ChangeSet(initial.map);
   first.set(initial.layer, 0, 0, { text: 'A', badge: '', fg: null, bg: null });
-  const painted = editorReducer(initial, {
+  const painted = edit(initial, {
     type: 'execute',
-    base: initial.map,
+    revision: initial.mapRevision,
     command: first.toCommand('text'),
   });
 
   const pending = new ChangeSet(painted.map);
   pending.set(painted.layer, 0, 0, { text: '👹', badge: '', fg: null, bg: null });
-  const undone = editorReducer(painted, { type: 'undo' });
-  const attempted = editorReducer(undone, {
+  const undone = edit(painted, { type: 'undo' });
+  const attempted = edit(undone, {
     type: 'commitStroke',
-    base: painted.map,
+    revision: painted.mapRevision,
     command: pending.toCommand('text')!,
     symbols: ['👹'],
   });
   assert.equal(getCell(attempted.map, painted.layer, 0, 0), null);
   assert.deepEqual(attempted.history, undone.history);
   assert.deepEqual(attempted.recentSymbols, []);
+});
+
+describe('external sync', () => {
+  const text = (value: string) => ({ text: value, badge: '', fg: null, bg: null });
+
+  test('reported commands keep another map in sync through edit, undo, and redo', () => {
+    let replica = createGridMap(2, 1);
+    let state = createEditorState(createGridMap(2, 1), false);
+    const changes = new ChangeSet(state.map);
+    changes.set('terrain', 0, 0, text('A'));
+    const command = changes.toCommand('paint')!;
+    const steps: [EditAction, string | null][] = [
+      [{ type: 'execute', revision: state.mapRevision, command }, 'A'],
+      [{ type: 'undo' }, null],
+      [{ type: 'redo' }, 'A'],
+    ];
+    for (const [action, expected] of steps) {
+      const result = applyEdit(state, action);
+      state = result.state;
+      assert.ok(result.command);
+      replica = applyCommand(replica, result.command);
+      assert.equal(getCell(state.map, 'terrain', 0, 0)?.text ?? null, expected);
+      assert.deepEqual(replica, state.map);
+    }
+  });
+
+  test('replacing the map falls back to an existing layer', () => {
+    let state = createEditorState(createGridMap(2, 1), false);
+    state = editorReducer(state, { type: 'setLayer', layer: 'object' });
+    const remote = { ...createGridMap(2, 1), layers: createGridMap(2, 1).layers.slice(2) };
+    const next = editorReducer(state, { type: 'replaceMap', map: remote });
+    assert.equal(next.map, remote);
+    assert.equal(next.layer, 'effect');
+  });
+
+  test('a remote update invalidates a pending stroke, undo, and redo', () => {
+    const state = createEditorState(createGridMap(2, 1), false);
+    const first = new ChangeSet(state.map);
+    first.set('terrain', 0, 0, text('A'));
+    const edited = edit(state, {
+      type: 'execute',
+      revision: state.mapRevision,
+      command: first.toCommand('text'),
+    });
+    const second = new ChangeSet(edited.map);
+    second.set('terrain', 1, 0, text('B'));
+    const undone = edit(
+      edit(edited, {
+        type: 'execute',
+        revision: edited.mapRevision,
+        command: second.toCommand('text'),
+      }),
+      { type: 'undo' },
+    );
+
+    const remoteChanges = new ChangeSet(undone.map);
+    remoteChanges.set('terrain', 0, 0, text('R'));
+    const remote = applyCommand(undone.map, remoteChanges.toCommand('paint')!);
+    const stroke = new ChangeSet(undone.map);
+    stroke.set('terrain', 0, 0, text('L'));
+    stroke.set('terrain', 1, 0, text('L'));
+
+    const replaced = editorReducer(undone, { type: 'replaceMap', map: remote });
+    const actions: EditAction[] = [
+      {
+        type: 'commitStroke',
+        revision: undone.mapRevision,
+        command: stroke.toCommand('text')!,
+        symbols: [],
+      },
+      { type: 'undo' },
+      { type: 'redo' },
+    ];
+    for (const action of actions) {
+      const result = applyEdit(replaced, action);
+      assert.equal(result.command, null);
+      assert.equal(result.state, replaced);
+    }
+    assert.equal(getCell(replaced.map, 'terrain', 0, 0)?.text, 'R');
+  });
+
+  test('a separately decoded copy of the working map preserves undo history', () => {
+    const state = createEditorState(createGridMap(1, 1), false);
+    const changes = new ChangeSet(state.map);
+    changes.set('terrain', 0, 0, text('A'));
+    const command = changes.toCommand('paint')!;
+    const edited = edit(state, {
+      type: 'execute',
+      revision: state.mapRevision,
+      command,
+    });
+    const echoed = editorReducer(edited, { type: 'replaceMap', map: structuredClone(edited.map) });
+    const undone = applyEdit(echoed, { type: 'undo' });
+    assert.ok(undone.command);
+    assert.equal(getCell(undone.state.map, 'terrain', 0, 0), null);
+  });
 });

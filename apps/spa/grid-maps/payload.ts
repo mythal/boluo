@@ -28,6 +28,8 @@ export const readGridMapSize = (component: EntryComponent) =>
 
 export const gridMapPayload = (map: GridMap): EntryComponentPayloadInput => ({
   payloadType: 'JSON',
+  // The Component requires a version, but only the one inside the encoded map is read, so the
+  // codec works without an Entry. Both come from the same constant.
   schemaVersion: GRID_MAP_SCHEMA_VERSION,
   data: encodeGridMap(map) satisfies JsonValue,
 });

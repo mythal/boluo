@@ -1,5 +1,11 @@
 import type { Entry } from '@boluo/api';
-import { type GridKind, MAX_MAP_SIZE, createGridMap, isValidMapDimension } from '@boluo/grid-map';
+import {
+  type GridKind,
+  type GridMapFile,
+  MAX_MAP_SIZE,
+  createGridMap,
+  isValidMapDimension,
+} from '@boluo/grid-map';
 import { Button } from '@boluo/ui/Button';
 import { Select } from '@boluo/ui/Select';
 import { TextInput } from '@boluo/ui/TextInput';
@@ -8,10 +14,12 @@ import { FormattedMessage } from 'react-intl';
 import { isValidEntryDisplayName, normalizeEntryDisplayName } from '../../entries/metadata';
 import { createGridMapEntry, ensureSharedScope } from '../../grid-maps/api';
 import type { CreateTarget, GridMapAccess } from '../../grid-maps/access';
+import { GridMapSize } from '../pane-grid-map/GridMapSize';
 
 interface Props {
   spaceId: string;
   access: GridMapAccess;
+  imported?: GridMapFile;
   onCreated: (entry: Entry) => void;
   onCancel: () => void;
 }
@@ -21,21 +29,27 @@ const parseSize = (value: string): number | null => {
   return isValidMapDimension(size) ? size : null;
 };
 
-export const CreateGridMapForm: FC<Props> = ({ spaceId, access, onCreated, onCancel }) => {
+export const CreateGridMapForm: FC<Props> = ({
+  spaceId,
+  access,
+  imported,
+  onCreated,
+  onCancel,
+}) => {
   const id = useId();
-  const [name, setName] = useState('');
+  const [name, setName] = useState(imported?.name ?? '');
   const [width, setWidth] = useState('30');
   const [height, setHeight] = useState('20');
   const [grid, setGrid] = useState<GridKind>('square');
   const { createTargets } = access;
   const [target, setTarget] = useState<CreateTarget>('shared');
-  const [phase, setPhase] = useState<'idle' | 'creating' | 'failed'>('idle');
+  const [phase, setPhase] = useState<'idle' | 'creating' | 'failed' | 'too-large'>('idle');
   const isCreating = phase === 'creating';
 
   const normalizedName = normalizeEntryDisplayName(name);
   const nameTooLong = !isValidEntryDisplayName(name);
-  const parsedWidth = parseSize(width);
-  const parsedHeight = parseSize(height);
+  const parsedWidth = imported != null ? imported.map.width : parseSize(width);
+  const parsedHeight = imported != null ? imported.map.height : parseSize(height);
   const cannotSubmit =
     normalizedName === '' ||
     nameTooLong ||
@@ -56,10 +70,10 @@ export const CreateGridMapForm: FC<Props> = ({ spaceId, access, onCreated, onCan
       }
       scopeId = shared.some.scope.id;
     }
-    const map = createGridMap(parsedWidth, parsedHeight, grid);
+    const map = imported?.map ?? createGridMap(parsedWidth, parsedHeight, grid);
     const result = await createGridMapEntry(spaceId, scopeId, normalizedName, map);
     if (!result.isOk) {
-      setPhase('failed');
+      setPhase(result.err.code === 'PAYLOAD_TOO_LARGE' ? 'too-large' : 'failed');
       return;
     }
     setPhase('idle');
@@ -71,7 +85,11 @@ export const CreateGridMapForm: FC<Props> = ({ spaceId, access, onCreated, onCan
   return (
     <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-2.5 pt-1">
       <h3 className="text-text-primary text-sm font-semibold">
-        <FormattedMessage defaultMessage="New map" />
+        {imported != null ? (
+          <FormattedMessage defaultMessage="Import map" />
+        ) : (
+          <FormattedMessage defaultMessage="New map" />
+        )}
       </h3>
 
       <label className="flex flex-col gap-1">
@@ -91,62 +109,70 @@ export const CreateGridMapForm: FC<Props> = ({ spaceId, access, onCreated, onCan
         />
       </label>
 
-      <div className="flex items-end gap-2">
-        <label className="flex w-20 flex-col gap-1">
-          <span className="text-text-secondary text-sm">
-            <FormattedMessage defaultMessage="Width" />
-          </span>
-          <TextInput
-            type="number"
-            min={1}
-            max={MAX_MAP_SIZE}
-            value={width}
-            disabled={isCreating}
-            variant={parsedWidth == null ? 'error' : 'normal'}
-            onChange={(event) => setWidth(event.target.value)}
-            className="w-full py-1.5 text-sm"
-          />
-        </label>
-        <label className="flex w-20 flex-col gap-1">
-          <span className="text-text-secondary text-sm">
-            <FormattedMessage defaultMessage="Height" />
-          </span>
-          <TextInput
-            type="number"
-            min={1}
-            max={MAX_MAP_SIZE}
-            value={height}
-            disabled={isCreating}
-            variant={parsedHeight == null ? 'error' : 'normal'}
-            onChange={(event) => setHeight(event.target.value)}
-            className="w-full py-1.5 text-sm"
-          />
-        </label>
-        <label className="flex flex-1 flex-col gap-1">
-          <span className="text-text-secondary text-sm">
-            <FormattedMessage defaultMessage="Grid" />
-          </span>
-          <Select
-            value={grid}
-            disabled={isCreating}
-            onChange={(event) => setGrid(event.target.value === 'hex' ? 'hex' : 'square')}
-          >
-            <option value="square">
-              <FormattedMessage defaultMessage="Square" />
-            </option>
-            <option value="hex">
-              <FormattedMessage defaultMessage="Hex" />
-            </option>
-          </Select>
-        </label>
-      </div>
-      {sizeInvalid && (
-        <span className="text-state-danger-text text-xs">
-          <FormattedMessage
-            defaultMessage="Width and height must be between 1 and {max}."
-            values={{ max: MAX_MAP_SIZE }}
-          />
+      {imported != null ? (
+        <span className="text-text-secondary text-sm">
+          <GridMapSize map={imported.map} />
         </span>
+      ) : (
+        <>
+          <div className="flex items-end gap-2">
+            <label className="flex w-20 flex-col gap-1">
+              <span className="text-text-secondary text-sm">
+                <FormattedMessage defaultMessage="Width" />
+              </span>
+              <TextInput
+                type="number"
+                min={1}
+                max={MAX_MAP_SIZE}
+                value={width}
+                disabled={isCreating}
+                variant={parsedWidth == null ? 'error' : 'normal'}
+                onChange={(event) => setWidth(event.target.value)}
+                className="w-full py-1.5 text-sm"
+              />
+            </label>
+            <label className="flex w-20 flex-col gap-1">
+              <span className="text-text-secondary text-sm">
+                <FormattedMessage defaultMessage="Height" />
+              </span>
+              <TextInput
+                type="number"
+                min={1}
+                max={MAX_MAP_SIZE}
+                value={height}
+                disabled={isCreating}
+                variant={parsedHeight == null ? 'error' : 'normal'}
+                onChange={(event) => setHeight(event.target.value)}
+                className="w-full py-1.5 text-sm"
+              />
+            </label>
+            <label className="flex flex-1 flex-col gap-1">
+              <span className="text-text-secondary text-sm">
+                <FormattedMessage defaultMessage="Grid" />
+              </span>
+              <Select
+                value={grid}
+                disabled={isCreating}
+                onChange={(event) => setGrid(event.target.value === 'hex' ? 'hex' : 'square')}
+              >
+                <option value="square">
+                  <FormattedMessage defaultMessage="Square" />
+                </option>
+                <option value="hex">
+                  <FormattedMessage defaultMessage="Hex" />
+                </option>
+              </Select>
+            </label>
+          </div>
+          {sizeInvalid && (
+            <span className="text-state-danger-text text-xs">
+              <FormattedMessage
+                defaultMessage="Width and height must be between 1 and {max}."
+                values={{ max: MAX_MAP_SIZE }}
+              />
+            </span>
+          )}
+        </>
       )}
 
       {createTargets.length > 1 && (
@@ -169,13 +195,22 @@ export const CreateGridMapForm: FC<Props> = ({ spaceId, access, onCreated, onCan
           <FormattedMessage defaultMessage="The map could not be created." />
         </div>
       )}
+      {phase === 'too-large' && (
+        <div className="text-state-danger-text text-xs">
+          <FormattedMessage defaultMessage="The map is too large to save." />
+        </div>
+      )}
 
       <div className="flex justify-end gap-1.5">
         <Button small disabled={isCreating} onClick={onCancel}>
           <FormattedMessage defaultMessage="Cancel" />
         </Button>
         <Button small variant="primary" type="submit" disabled={cannotSubmit}>
-          <FormattedMessage defaultMessage="Create" />
+          {imported != null ? (
+            <FormattedMessage defaultMessage="Import" />
+          ) : (
+            <FormattedMessage defaultMessage="Create" />
+          )}
         </Button>
       </div>
     </form>

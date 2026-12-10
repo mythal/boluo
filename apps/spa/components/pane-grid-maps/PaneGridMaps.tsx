@@ -1,4 +1,5 @@
 import type { Entry, EntryComponentMatch } from '@boluo/api';
+import { type GridMapFile } from '@boluo/grid-map';
 import { useQueryEntriesByComponent } from '@boluo/hooks/useQueryEntriesByComponent';
 import Mountain from '@boluo/icons/Mountain';
 import Plus from '@boluo/icons/Plus';
@@ -13,6 +14,7 @@ import { useSWRConfig } from 'swr';
 import { matchesEntryComponentQueries } from '@boluo/hooks/entryQueryKeys';
 import { useGridMapAccess } from '../../grid-maps/access';
 import { GRID_MAP_COMPONENT_TYPE, readGridMapSize } from '../../grid-maps/payload';
+import { unusedName } from '../../grid-maps/names';
 import { spaceScopesKey } from '../../grid-maps/scopes';
 import { usePaneToggle } from '../../hooks/usePaneToggle';
 import { hasOpenPane } from '../../state/panes';
@@ -21,6 +23,7 @@ import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
 import { CreateGridMapForm } from './CreateGridMapForm';
 import { ExperimentalNotice } from './ExperimentalNotice';
+import { ImportGridMapButton } from './ImportGridMapButton';
 
 interface Props {
   spaceId: string;
@@ -74,7 +77,9 @@ export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
     GRID_MAP_COMPONENT_TYPE,
   );
   const sharedMaps = useQueryEntriesByComponent(spaceId, sharedScopeId, GRID_MAP_COMPONENT_TYPE);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState<
+    { readonly kind: 'new' } | { readonly kind: 'import'; readonly file: GridMapFile } | null
+  >(null);
   const panes = useAtomValue(panesAtom);
   const togglePane = usePaneToggle();
   const { mutate } = useSWRConfig();
@@ -100,7 +105,7 @@ export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
     togglePane({ type: 'GRID_MAP', spaceId, scopeId: entry.scopeId, entryId: entry.id });
 
   const handleCreated = (entry: Entry) => {
-    setCreating(false);
+    setCreating(null);
     void mutate(spaceScopesKey(spaceId));
     void mutate(matchesEntryComponentQueries(spaceId, entry.scopeId));
     openMap(entry);
@@ -119,18 +124,30 @@ export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
         <ExperimentalNotice />
         {access != null &&
           access.createTargets.length > 0 &&
-          (creating ? (
+          (creating != null ? (
             <CreateGridMapForm
               spaceId={spaceId}
               access={access}
+              imported={creating.kind === 'import' ? creating.file : undefined}
               onCreated={handleCreated}
-              onCancel={() => setCreating(false)}
+              onCancel={() => setCreating(null)}
             />
           ) : (
-            <Button small className="self-start" onClick={() => setCreating(true)}>
-              <Plus />
-              <FormattedMessage defaultMessage="New map" />
-            </Button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Button small onClick={() => setCreating({ kind: 'new' })}>
+                <Plus />
+                <FormattedMessage defaultMessage="New map" />
+              </Button>
+              <ImportGridMapButton
+                onRead={(file) => {
+                  const name = unusedName(
+                    file.name,
+                    maps.map((map) => map.entry.displayName),
+                  );
+                  setCreating({ kind: 'import', file: { ...file, name } });
+                }}
+              />
+            </div>
           ))}
         {error != null && (
           <Failed

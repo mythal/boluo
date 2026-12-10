@@ -107,6 +107,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const MAX_CUSTOM_LAYER_NAME_LENGTH = 32;
 const MAX_LAYER_ID_LENGTH = 64;
+/** A guard against crafted maps, not a drawing limit. */
+const MAX_FILLED_CELLS = 200_000;
 
 const decodeColor = (value: unknown): string | null => {
   if (value == null) return null;
@@ -171,6 +173,7 @@ export const decodeGridMap = (value: unknown): GridMap => {
   const dict = value.dict.map(decodeCell);
   if (!Array.isArray(value.layers) || value.layers.length === 0) return fail('No layers');
   const ids = new Set<string>();
+  let filled = 0;
   const layers = value.layers.map((raw: unknown): Layer => {
     if (!isRecord(raw)) return fail('Layer is not an object');
     const { id } = raw;
@@ -196,6 +199,8 @@ export const decodeGridMap = (value: unknown): GridMap => {
       if (position + count > total) return fail('Runs exceed the map');
       const cell = index === 0 ? null : dict[index - 1]!;
       if (cell != null) {
+        filled += count;
+        if (filled > MAX_FILLED_CELLS) return fail('Too many filled cells');
         for (let p = position; p < position + count; p++) {
           cells[cellKey(p % width, Math.floor(p / width))] = cell;
         }

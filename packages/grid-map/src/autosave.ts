@@ -55,6 +55,10 @@ export class GridMapAutosave {
 
   readonly getSnapshot = (): AutosaveSnapshot => this.snapshot;
 
+  get localMap(): GridMap {
+    return this.sync.localMap;
+  }
+
   apply(command: Command): void {
     this.sync.apply(command);
     this.blocked = null;

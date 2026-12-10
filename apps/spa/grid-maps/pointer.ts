@@ -1,4 +1,4 @@
-import type { JsonValue, User } from '@boluo/api';
+import type { User } from '@boluo/api';
 import { computeColors, parseGameColor } from '@boluo/color';
 import { type PeerCursor } from '@boluo/grid-map/editor';
 import { useQuerySpaceMembers } from '@boluo/hooks/useQuerySpaceMembers';

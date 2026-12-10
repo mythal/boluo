@@ -17,3 +17,12 @@ export {
   type Point,
 } from './model';
 export type { SaveRequest, Saved } from './sync';
+export {
+  GRID_MAP_FILE_EXTENSION,
+  GridMapFileError,
+  type GridMapFile,
+  type GridMapFileProblem,
+  gridMapFileName,
+  readGridMapFile,
+  writeGridMapFile,
+} from './file';

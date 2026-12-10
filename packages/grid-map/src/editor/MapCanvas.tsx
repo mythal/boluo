@@ -138,7 +138,6 @@ interface Size {
 
 interface Props {
   state: EditorState;
-  /** Uses the pan tool whatever tool is chosen. */
   readOnly: boolean;
   dispatch: Dispatch<EditorAction>;
   panning: boolean;
@@ -600,7 +599,6 @@ export const MapCanvas: FC<Props> = ({
     const point = layout.cellAt(view, position.x, position.y);
     const similar = selectSimilar(map, state.layer, point, event.detail === 2);
     const mode = effectiveSelectionMode(state, eventModifiers(event));
-    // Double-click replaces the single-cell selection the first click made.
     dispatch({
       type: 'setSelection',
       selection: mode === 'replace' ? similar : combineSelection(selection, similar, mode),

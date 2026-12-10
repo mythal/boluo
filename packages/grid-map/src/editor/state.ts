@@ -100,13 +100,11 @@ export interface EditorState {
   readonly view: View;
 }
 
-/** Counts changes to the map, local or replaced from elsewhere. */
 export type MapRevision = number;
 
 export const isStale = (revision: MapRevision, state: EditorState): boolean =>
   revision !== state.mapRevision;
 
-/** Actions that change the map, which read-only editors refuse. */
 export type EditAction =
   | {
       readonly type: 'execute';
@@ -180,7 +178,6 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 
 export interface EditResult {
   readonly state: EditorState;
-  /** The change to the map, for others keeping a copy of it. */
   readonly command: Command | null;
 }
 

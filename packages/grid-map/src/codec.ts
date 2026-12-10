@@ -17,7 +17,6 @@ export const GRID_MAP_SCHEMA_VERSION = 1;
 
 // Plain JSON types, so that encoded maps type-check as JSON values.
 
-/** Fields equal to their defaults are omitted. */
 export type EncodedCell = {
   text?: string;
   badge?: string;
@@ -149,7 +148,6 @@ const decodeSize = (value: unknown): number =>
 const decodeGrid = (value: unknown): GridKind =>
   value === 'square' || value === 'hex' ? value : fail('Invalid grid kind');
 
-/** Reads only the size, for listing maps without decoding them. */
 export const decodeGridMapSize = (value: unknown): { width: number; height: number } | null => {
   if (!isRecord(value) || value.schemaVersion !== GRID_MAP_SCHEMA_VERSION) return null;
   try {
@@ -160,7 +158,7 @@ export const decodeGridMapSize = (value: unknown): { width: number; height: numb
   }
 };
 
-/** Validates and normalizes untrusted data. Throws `GridMapDecodeError`. */
+/** Throws `GridMapDecodeError`. */
 export const decodeGridMap = (value: unknown): GridMap => {
   if (!isRecord(value)) return fail('Map is not an object');
   if (value.schemaVersion !== GRID_MAP_SCHEMA_VERSION) {

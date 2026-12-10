@@ -6,14 +6,11 @@ import { canEditResource } from '../access/permissions';
 import { blockingError } from './queryError';
 import { findSharedScope, useSpaceScopes } from './scopes';
 
-/** `main` maps only managers and GMs can edit; `shared` maps all members can. */
 export type CreateTarget = 'main' | 'shared';
 
 export interface GridMapAccess {
   readonly mainScopeId: string;
-  /** `null` until a member creates the shared Scope. */
   readonly sharedScopeId: string | null;
-  /** Empty for those who are not members. */
   readonly createTargets: readonly CreateTarget[];
   readonly canEditScope: (scopeId: string) => boolean;
 }

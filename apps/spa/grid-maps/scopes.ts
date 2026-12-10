@@ -11,10 +11,7 @@ export const useSpaceScopes = (spaceId: string): SWRResponse<SpaceScopes, ApiErr
 export const findSharedScope = ({ purposes }: SpaceScopes): SpaceScope | null =>
   purposes.find(({ purpose }) => purpose === 'shared') ?? null;
 
-/**
- * Someone else may create the shared Scope; clients only learn of it from its Entries. Reads the
- * cache first: a mutation, even one that keeps the value, makes SWR discard a fetch in flight.
- */
+/** Reads the cache first: any mutation makes SWR discard a fetch in flight. */
 export const refreshUntilSharedScopeKnown = async (
   cache: Cache<unknown>,
   mutate: ScopedMutator,

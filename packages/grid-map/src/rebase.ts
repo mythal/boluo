@@ -4,16 +4,11 @@ import { type GridMap, cellEquals, findLayer, getCell, isInside } from './model'
 
 export interface Rebased {
   readonly map: GridMap;
-  /** The unsaved changes as they apply to the remote map. */
   readonly diff: CellDiff;
-  /** Cells where a local change replaced a different remote change. */
   readonly overwritten: number;
 }
 
-/**
- * Reapplies unsaved local changes on top of a newer remote map. Local changes win: a cell
- * changed remotely to something other than the change's `before` is overwritten.
- */
+/** Local changes win over remote ones to the same cell. */
 export const rebase = (remote: GridMap, unsaved: CellDiff): Rebased => {
   const changes: CellChange[] = [];
   const diff = new Map<string, CellChange>();

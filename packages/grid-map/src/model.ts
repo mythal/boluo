@@ -1,5 +1,3 @@
-// Not the storage format: the persisted payload is a separate encoding of this model.
-
 import { type GridKind } from './geometry';
 import { isSingleEmoji } from './text';
 
@@ -7,7 +5,6 @@ export const PRESET_LAYERS = ['terrain', 'object', 'effect', 'creature', 'overla
 
 export type PresetLayer = (typeof PRESET_LAYERS)[number];
 
-/** Preset layers use their preset name as id; added layers need a new unique id. */
 export type LayerId = string;
 
 export type LayerName =
@@ -22,7 +19,6 @@ export interface Cell {
   readonly badge: string;
   /** `null` means the default text color. Always `null` when `text` is empty or an emoji. */
   readonly fg: Color | null;
-  /** `null` means transparent. */
   readonly bg: Color | null;
 }
 

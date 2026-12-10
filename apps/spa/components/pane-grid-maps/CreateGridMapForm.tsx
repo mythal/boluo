@@ -28,8 +28,7 @@ export const CreateGridMapForm: FC<Props> = ({ spaceId, access, onCreated, onCan
   const [height, setHeight] = useState('20');
   const [grid, setGrid] = useState<GridKind>('square');
   const { createTargets } = access;
-  // Defaults to the target all members can edit.
-  const [target, setTarget] = useState<CreateTarget>(createTargets.at(-1) ?? 'shared');
+  const [target, setTarget] = useState<CreateTarget>('shared');
   const [phase, setPhase] = useState<'idle' | 'creating' | 'failed'>('idle');
   const isCreating = phase === 'creating';
 
@@ -38,7 +37,11 @@ export const CreateGridMapForm: FC<Props> = ({ spaceId, access, onCreated, onCan
   const parsedWidth = parseSize(width);
   const parsedHeight = parseSize(height);
   const cannotSubmit =
-    normalizedName === '' || nameTooLong || parsedWidth == null || parsedHeight == null || isCreating;
+    normalizedName === '' ||
+    nameTooLong ||
+    parsedWidth == null ||
+    parsedHeight == null ||
+    isCreating;
 
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();

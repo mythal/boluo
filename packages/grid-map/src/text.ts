@@ -1,4 +1,3 @@
-// Lengths of a cell's text and badge, in graphemes: an emoji can span several code points.
 export const MAX_TEXT_GRAPHEMES = 4;
 export const MAX_BADGE_GRAPHEMES = 4;
 

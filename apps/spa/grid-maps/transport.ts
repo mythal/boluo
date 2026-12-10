@@ -7,7 +7,6 @@ import { gridMapVersion, saveGridMap } from './api';
 import { GRID_MAP_COMPONENT_TYPE, readGridMap } from './payload';
 import { type GridMapRef } from './ref';
 
-/** `unknown` errors may come after the server saved the map; `rejected` ones mean it did not. */
 type SaveErrorHandling = 'conflict' | 'unknown' | 'rejected' | 'too-large';
 
 export const SAVE_ERROR_HANDLING = {
@@ -28,7 +27,6 @@ export const SAVE_ERROR_HANDLING = {
   PAYLOAD_TOO_LARGE: 'too-large',
 } as const satisfies Record<ApiErrorCode, SaveErrorHandling>;
 
-/** Saves through the API and keeps the cached Entry up to date. */
 export const gridMapSaver =
   (ref: GridMapRef, mutate: ScopedMutator): SaveMap =>
   async (request): Promise<SaveOutcome> => {
@@ -36,7 +34,6 @@ export const gridMapSaver =
     const result = await saveGridMap(ref, request);
     if (result.isOk) {
       const version = gridMapVersion(result.some);
-      // The response always has the component just set, unless the server misbehaves.
       if (version == null) return { kind: 'unknown' };
       void mutate(key, result.some, { revalidate: false });
       return { kind: 'saved', version };

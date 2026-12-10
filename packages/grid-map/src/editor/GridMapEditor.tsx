@@ -47,20 +47,13 @@ import {
 import { TwemojiCache } from './twemoji';
 
 export interface GridMapEditorProps {
-  /**
-   * The map to edit. Changing its contents replaces the working map and clears the undo history.
-   * Local changes are reported through `onCommand`.
-   */
+  /** Changing its contents replaces the working map and clears the undo history. */
   map: GridMap;
-  /** Allows only panning and zooming. */
   readOnly?: boolean;
-  /** Called with each change made to the map, including undo and redo. */
   onCommand?: (command: Command) => void;
-  /** Ends with `/`. Without it, the system emoji font is used. */
+  /** Must end with `/`. */
   twemojiBaseUrl?: string;
-  /** Shown above the toolbar, over the map. */
   banner?: ReactNode;
-  /** Applied to the controls over the map, e.g. to keep them clear of an overlapping header. */
   overlayClassName?: string;
   className?: string;
 }

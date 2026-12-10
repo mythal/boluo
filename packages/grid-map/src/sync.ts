@@ -20,33 +20,22 @@ type Phase =
   | { readonly kind: 'idle' }
   | {
       readonly kind: 'saving';
-      /** The changes the request adds to the saved version and unconfirmed batches. */
       readonly batch: CellDiff;
       readonly map: GridMap;
-      /** The newest remote map received during the save, merged once it ends. */
       readonly deferred: Saved | null;
     };
 
-/** A batch from a request that may or may not have been saved. */
 interface UnconfirmedBatch {
   readonly batch: CellDiff;
-  /** The map the request sent, which the server has if the request was saved. */
   readonly map: GridMap;
 }
 
-/**
- * Tracks the saved version and merges unsaved local changes with remote maps. Local changes are,
- * from oldest: batches whose requests may have been saved, the batch a request in flight carries,
- * and the `pending` changes made since. The caller sends the request from `startSave()` and
- * reports the result.
- */
 export class GridMapSync {
   private version: string;
   private local: GridMap;
   private shown: GridMap;
-  /** Changes made since the request in flight was sent, or all unsaved ones without one. */
   private pending: CellDiff = emptyDiff;
-  /** Oldest first. Each request also sends the batches before it. */
+  /** Oldest first. Each request also carries the batches before it. */
   private unconfirmed: readonly UnconfirmedBatch[] = [];
   private phase: Phase = { kind: 'idle' };
   private overwrittenCells = 0;
@@ -57,12 +46,11 @@ export class GridMapSync {
     this.shown = saved.map;
   }
 
-  /** The map with every local change, which changes identity only when remote edits merge in. */
+  /** Changes only when a remote map merges in; the editor already shows local changes. */
   get shownMap(): GridMap {
     return this.shown;
   }
 
-  /** Cells where a local change replaced a different remote edit, since the last reset. */
   get overwritten(): number {
     return this.overwrittenCells;
   }
@@ -102,7 +90,6 @@ export class GridMapSync {
     this.overwrittenCells = 0;
   }
 
-  /** Returns `null` while another save is in flight or nothing needs saving. */
   startSave(): SaveRequest | null {
     if (this.phase.kind === 'saving') return null;
     if (this.pending.size === 0 && this.unconfirmed.length === 0) return null;
@@ -119,10 +106,6 @@ export class GridMapSync {
     if (phase.deferred != null) this.receive(phase.deferred);
   }
 
-  /**
-   * Reports a request that may have been saved, such as one whose response was lost. Its batch is
-   * dropped if a remote map later matches what it sent.
-   */
   saveUnknown(): void {
     const phase = this.endSave();
     if (phase == null) return;
@@ -130,7 +113,6 @@ export class GridMapSync {
     if (phase.deferred != null) this.receive(phase.deferred);
   }
 
-  /** Reports a request that was not saved. `latest` is the current map, if known. */
   saveFailed(latest: Saved | null = null): void {
     const phase = this.endSave();
     if (phase == null) return;
@@ -143,10 +125,7 @@ export class GridMapSync {
     }
   }
 
-  /**
-   * The changes the remote map lacks. A remote map that matches what a request sent has every
-   * batch up to that one; otherwise none of the unconfirmed batches is known to be saved.
-   */
+  /** A remote map equal to what a request sent has that batch and every one before it. */
   private unsavedSince(remote: GridMap): CellDiff {
     let unsaved = this.pending;
     for (let index = this.unconfirmed.length - 1; index >= 0; index--) {

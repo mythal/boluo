@@ -13,7 +13,6 @@ import {
 import { distance, translate } from './geometry';
 import { type Selection, selectionBounds } from './selection';
 
-/** Fields to overwrite on a cell. Missing fields keep their current value. */
 export interface CellPatch {
   readonly text?: string;
   readonly badge?: string;

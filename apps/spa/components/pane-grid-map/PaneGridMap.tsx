@@ -27,7 +27,6 @@ const MAP_PANE_SIZE_LEVEL = 1;
 
 const TWEMOJI_BASE_URL = 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@v17.0.2/assets/svg/';
 
-// Per session, so the notice comes back in later visits.
 const noticeDismissedAtom = atomWithStorage(
   'boluo:grid-map-experimental-notice-dismissed',
   false,
@@ -108,7 +107,6 @@ interface GridMapViewProps {
   entry: Entry;
   saved: Saved;
   canEdit: boolean;
-  /** The last refresh failed, so changes from others may be missing until the next one. */
   refreshFailed: boolean;
 }
 

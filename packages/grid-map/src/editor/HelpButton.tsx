@@ -21,11 +21,9 @@ import { type FC, Fragment, useState } from 'react';
 import { type MessageDescriptor, useIntl } from 'react-intl';
 import { helpMessages, optionMessages, selectionActionMessages, uiMessages } from './messages';
 
-/** A key is shown as a keycap, and a pointer gesture as a word. */
 type Input = string | MessageDescriptor;
 
 interface Row {
-  /** Alternative combinations, each pressed or performed together. */
   readonly inputs: readonly (readonly Input[])[];
   readonly action: MessageDescriptor;
 }
@@ -95,7 +93,6 @@ const DESKTOP_EDITING: readonly Section[] = [
 const touchSection = (readOnly: boolean): Section => ({
   title: m.view,
   rows: [
-    // Read-only maps use the pan tool.
     { inputs: [[m.drag]], action: readOnly ? m.pan : m.useTool },
     { inputs: [[m.twoFingerDrag]], action: m.pan },
     { inputs: [[m.pinch]], action: m.zoom },
@@ -110,11 +107,9 @@ const sectionsFor = (isTouch: boolean, readOnly: boolean): readonly Section[] =>
 interface HelpButtonProps {
   isTouch: boolean;
   readOnly: boolean;
-  /** Called after the help closes, so keyboard shortcuts reach the editor again. */
   onClose: () => void;
 }
 
-/** Lists shortcuts on desktop and gestures on touch devices. */
 export const HelpButton: FC<HelpButtonProps> = ({ isTouch, readOnly, onClose }) => {
   const intl = useIntl();
   const [open, setOpen] = useState(false);

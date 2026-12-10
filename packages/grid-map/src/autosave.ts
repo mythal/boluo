@@ -4,11 +4,9 @@ import { GridMapSync, type SaveRequest, type Saved, isNewerVersion } from './syn
 
 export type SaveOutcome =
   | { readonly kind: 'saved'; readonly version: string }
-  /** `latest` is the current map on the server, or `null` if it could not be fetched. */
   | { readonly kind: 'conflict'; readonly latest: Saved | null }
-  /** The request may have been saved, such as when the response was lost. Retried later. */
+  /** The request may have been saved, such as when the response was lost. */
   | { readonly kind: 'unknown' }
-  /** The request was not saved, and sending it again will not help. */
   | { readonly kind: 'rejected' }
   | { readonly kind: 'too-large' };
 
@@ -23,7 +21,6 @@ export interface AutosaveSnapshot {
 }
 
 export interface AutosaveTiming {
-  /** How long edits must pause before they are saved. */
   readonly saveDelay: number;
   readonly retryDelay: number;
 }
@@ -32,10 +29,8 @@ const DEFAULT_TIMING: AutosaveTiming = { saveDelay: 1000, retryDelay: 5000 };
 
 type Next = 'continue' | 'retry' | 'stopped' | 'too-large';
 
-/** Why unsaved commands wait for something other than the save delay. */
 type Blocked = 'retrying' | 'stopped' | 'too-large' | null;
 
-/** Saves local commands once they pause, merges remote maps, and retries failures that may pass. */
 export class GridMapAutosave {
   private readonly sync: GridMapSync;
   private timer: ReturnType<typeof setTimeout> | null = null;

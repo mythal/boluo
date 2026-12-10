@@ -3,7 +3,6 @@ import { type FC } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 
 interface Props {
-  /** Shows a close button. */
   onDismiss?: () => void;
 }
 

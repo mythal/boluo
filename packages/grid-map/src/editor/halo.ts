@@ -5,8 +5,7 @@ export const MAP_BACKGROUND: Color = '#ffffff';
 
 export const DEFAULT_TEXT: Color = '#1f2937';
 
-/** The WCAG minimum for large text. */
-const MIN_TEXT_CONTRAST = 3;
+const WCAG_LARGE_TEXT_CONTRAST = 3;
 
 const DARK_BACKGROUND_LUMINANCE = 0.18;
 
@@ -19,7 +18,7 @@ export const readableOn = (color: Color): Color =>
 export const textHalo = (fg: Color | null, bg: Color | null): Color | null => {
   const text = fg ?? DEFAULT_TEXT;
   const contrast = contrastRatio(text, bg ?? MAP_BACKGROUND);
-  return contrast == null || contrast >= MIN_TEXT_CONTRAST ? null : readableOn(text);
+  return contrast == null || contrast >= WCAG_LARGE_TEXT_CONTRAST ? null : readableOn(text);
 };
 
 export const emojiHalo = (bg: Color | null): Color | null => {

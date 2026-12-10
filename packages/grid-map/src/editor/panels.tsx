@@ -181,7 +181,6 @@ interface ZoomControlsProps {
   cellSize: number;
   onZoom: (factor: number) => void;
   onFit: () => void;
-  /** Extra controls after the zoom buttons. */
   children?: ReactNode;
 }
 
@@ -431,7 +430,6 @@ const SELECTION_MODE_MESSAGES: Record<Exclude<SelectionMode, 'replace'>, Message
   xor: optionMessages.modeXor,
 };
 
-/** What a held modifier changes, since the toolbar shows only the chosen options. */
 const modifiedAction = (state: EditorState, modifiers: Modifiers): MessageDescriptor | null => {
   switch (state.tool) {
     case 'brush':

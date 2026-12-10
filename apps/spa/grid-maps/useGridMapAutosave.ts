@@ -4,7 +4,6 @@ import { useSWRConfig } from 'swr';
 import { type GridMapRef } from './ref';
 import { gridMapSaver } from './transport';
 
-/** Autosaves local edits and merges `saved`, the latest map fetched from the server. */
 export const useGridMapAutosave = (ref: GridMapRef, saved: Saved) => {
   const { mutate } = useSWRConfig();
   const [autosave] = useState(() => new GridMapAutosave(saved, gridMapSaver(ref, mutate)));

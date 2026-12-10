@@ -133,4 +133,7 @@ export const uiMessages = defineMessages({
   recentSymbols: { defaultMessage: 'Recent' },
   showPanel: { defaultMessage: 'Show panel' },
   hidePanel: { defaultMessage: 'Hide panel' },
+  moveCancelled: {
+    defaultMessage: 'Someone else changed what you were moving, so the move was cancelled.',
+  },
 });

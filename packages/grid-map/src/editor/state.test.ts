@@ -10,8 +10,28 @@ import {
   editorReducer,
   visibleLayers,
 } from './state';
+import { type Stroke, startTrace, traceStroke } from './stroke';
 
 const edit = (state: EditorState, action: EditAction) => applyEdit(state, action).state;
+
+const textStroke = (text: string, badge = ''): Stroke => ({
+  tool: 'text',
+  text,
+  badge,
+  fg: '#000',
+});
+
+const commitText = (
+  state: EditorState,
+  x: number,
+  y: number,
+  stroke: Stroke,
+  symbols: readonly string[] = [],
+): EditAction => ({
+  type: 'commitStroke',
+  trace: traceStroke(state.map, startTrace(stroke, state.layer), [{ x, y }]),
+  symbols,
+});
 
 describe('layer visibility state', () => {
   test('filters visible layers in map order with reordered and custom layers', () => {
@@ -58,22 +78,8 @@ describe('layer visibility state', () => {
     assert.equal(state.badge, '💀');
     assert.equal(state.tool, 'text');
     assert.deepEqual(state.recentSymbols, []);
-    const changes = new ChangeSet(state.map);
-    changes.set(state.layer, 0, 0, { text: state.text, badge: state.badge, fg: null, bg: null });
-    state = edit(state, {
-      type: 'commitStroke',
-      revision: state.mapRevision,
-      command: changes.toCommand('text')!,
-      symbols: ['💀', '👹'],
-    });
-    const next = new ChangeSet(state.map);
-    next.set(state.layer, 1, 0, { text: '', badge: state.badge, fg: null, bg: null });
-    state = edit(state, {
-      type: 'commitStroke',
-      revision: state.mapRevision,
-      command: next.toCommand('text')!,
-      symbols: ['💀'],
-    });
+    state = edit(state, commitText(state, 0, 0, textStroke(state.text, state.badge), ['💀', '👹']));
+    state = edit(state, commitText(state, 1, 0, textStroke('', state.badge), ['💀']));
     assert.deepEqual(state.recentSymbols, ['💀', '👹']);
   });
 
@@ -89,7 +95,7 @@ describe('layer visibility state', () => {
   });
 });
 
-test('a stroke on a previous map cannot change the current map, history, or recent symbols', () => {
+test('a change on a previous map cannot change the current map or history', () => {
   const initial = createEditorState(createGridMap(2, 2), false);
   const first = new ChangeSet(initial.map);
   first.set(initial.layer, 0, 0, { text: 'A', badge: '', fg: null, bg: null });
@@ -100,17 +106,14 @@ test('a stroke on a previous map cannot change the current map, history, or rece
   });
 
   const pending = new ChangeSet(painted.map);
-  pending.set(painted.layer, 0, 0, { text: '👹', badge: '', fg: null, bg: null });
+  pending.set(painted.layer, 1, 1, { text: '👹', badge: '', fg: null, bg: null });
   const undone = edit(painted, { type: 'undo' });
   const attempted = edit(undone, {
-    type: 'commitStroke',
+    type: 'execute',
     revision: painted.mapRevision,
-    command: pending.toCommand('text')!,
-    symbols: ['👹'],
+    command: pending.toCommand('text'),
   });
-  assert.equal(getCell(attempted.map, painted.layer, 0, 0), null);
-  assert.deepEqual(attempted.history, undone.history);
-  assert.deepEqual(attempted.recentSymbols, []);
+  assert.equal(attempted, undone);
 });
 
 describe('external sync', () => {
@@ -146,7 +149,7 @@ describe('external sync', () => {
     assert.equal(next.layer, 'effect');
   });
 
-  test('a remote update invalidates a pending stroke but keeps undo for untouched cells', () => {
+  test('a stroke lands on a remote update, which keeps undo for untouched cells', () => {
     const state = createEditorState(createGridMap(2, 1), false);
     const first = new ChangeSet(state.map);
     first.set('terrain', 0, 0, text('A'));
@@ -169,17 +172,15 @@ describe('external sync', () => {
     const remoteChanges = new ChangeSet(undone.map);
     remoteChanges.set('terrain', 0, 0, text('R'));
     const remote = applyCommand(undone.map, remoteChanges.toCommand('paint')!);
-    const stroke = new ChangeSet(undone.map);
-    stroke.set('terrain', 0, 0, text('L'));
+    const strokeOnOld = commitText(undone, 1, 0, textStroke('L'));
     const replaced = editorReducer(undone, { type: 'replaceMap', map: remote });
 
-    const attempted = applyEdit(replaced, {
-      type: 'commitStroke',
-      revision: undone.mapRevision,
-      command: stroke.toCommand('text')!,
-      symbols: [],
-    });
-    assert.equal(attempted.state, replaced);
+    const stroked = applyEdit(replaced, strokeOnOld);
+    assert.equal(getCell(stroked.state.map, 'terrain', 1, 0)?.text, 'L');
+    assert.equal(getCell(stroked.state.map, 'terrain', 0, 0)?.text, 'R');
+    const strokeUndone = applyEdit(stroked.state, { type: 'undo' });
+    assert.equal(getCell(strokeUndone.state.map, 'terrain', 1, 0), null);
+    assert.equal(getCell(strokeUndone.state.map, 'terrain', 0, 0)?.text, 'R');
 
     // Undoing A would wipe out R, so the entry is dropped.
     const undoA = applyEdit(replaced, { type: 'undo' });

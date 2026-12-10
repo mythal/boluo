@@ -4,6 +4,8 @@ import { useAtom, useAtomValue } from 'jotai';
 import { useEffect, useMemo, type FC, type ReactNode } from 'react';
 import { isSidebarExpandedAtom, sidebarContentStateAtom } from '../../state/ui.atoms';
 import { SidebarChannels } from './SidebarChannels';
+import { SidebarCharacters } from './SidebarCharacters';
+import { SidebarGridMaps } from './SidebarGridMaps';
 import { SidebarSpaceList } from './SidebarSpaceList';
 import { SpaceOptions } from './SidebarSpaceOptions';
 import { SidebarButton } from '@boluo/ui/chat/SidebarButton';
@@ -41,7 +43,13 @@ const SidebarContent: FC<{ spaceId: string; currentUser: User | undefined | null
   return (
     <>
       <SpaceOptions space={space} />
-      {contentState === 'CHANNELS' && <SidebarChannels spaceId={space.id} />}
+      {contentState === 'CHANNELS' && (
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          <SidebarChannels spaceId={space.id} />
+          <SidebarCharacters key={space.id} spaceId={space.id} currentUser={currentUser} />
+          <SidebarGridMaps spaceId={space.id} />
+        </div>
+      )}
       {contentState === 'SPACES' && (
         <SidebarSpaceList currentUser={currentUser} currentSpaceId={spaceId} />
       )}

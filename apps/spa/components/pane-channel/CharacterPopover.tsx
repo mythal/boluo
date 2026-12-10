@@ -13,10 +13,10 @@ interface Props {
 
 export const CharacterPopover: FC<Props> = ({ member, onBack }) => {
   const spaceId = member.space.spaceId;
-  const { characters, error, isLoading } = usePortrayableCharacters(spaceId);
+  const { characters, error, isLoading, resolve } = usePortrayableCharacters(spaceId);
 
   return (
-    <div className="w-52 space-y-3">
+    <div className="w-60 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div className="text-sm font-medium">
           <FormattedMessage defaultMessage="All characters" />
@@ -30,6 +30,7 @@ export const CharacterPopover: FC<Props> = ({ member, onBack }) => {
         <CharacterPicker
           member={member}
           characters={characters}
+          resolveCharacter={resolve}
           error={error}
           isLoading={isLoading}
           variant="all"

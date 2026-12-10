@@ -3,10 +3,12 @@ import {
   type Entity,
   type Channel,
   type ChannelMemberWithUser,
+  type Character,
   type Export,
   type Message,
   type EntryEffectHistory,
 } from '@boluo/api';
+import { indexCharactersById, resolveMemberCharacter } from '../../characters/memberCharacter';
 import { type ExportEntity, evaluate, makeRng, nodeToText } from '@boluo/interpreter';
 import { computeColors, parseGameColor } from '@boluo/color';
 import { getMediaUrl } from '../../media';
@@ -122,11 +124,13 @@ export const exportMessage = (
   intl: IntlShape,
   publicMediaUrl: string,
   members: ChannelMemberWithUser[],
+  characterById?: ReadonlyMap<string, Character>,
 ) => {
   const memberMap: Record<string, ExportMember | undefined> = {};
   for (const member of members) {
     const userId = member.user.id;
-    const { isMaster, characterName } = member.member;
+    const { isMaster } = member.member;
+    const characterName = resolveMemberCharacter(member.member, characterById).name;
     memberMap[userId] = {
       userId,
       nickname: member.user.nickname,
@@ -458,11 +462,26 @@ export const exportChannel = async (
   options: ExportOptions,
 ): Promise<ExportResult> => {
   const { includeArchived, includeOutGame } = options;
-  const membersResult = await get('/channels/all_members', {
-    id: channel.id,
-    spaceId: channel.spaceId,
-  });
+  const [membersResult, charactersResult] = await Promise.all([
+    get('/channels/all_members', {
+      id: channel.id,
+      spaceId: channel.spaceId,
+    }),
+    get('/characters/by_space', {
+      spaceId: channel.spaceId,
+      includeArchived: true,
+    }),
+  ]);
   const members = membersResult.unwrap();
+  let characterById: ReadonlyMap<string, Character> | undefined;
+  if (charactersResult.isOk) {
+    characterById = indexCharactersById(charactersResult.some);
+  } else {
+    console.warn(
+      'Failed to load space characters for export; falling back to snapshot names',
+      charactersResult.err,
+    );
+  }
   const exportQuery: Export = {
     channelId: channel.id,
     spaceId: channel.spaceId,
@@ -498,7 +517,7 @@ export const exportChannel = async (
       effectsByMessage.set(message.messageId, message.effects);
     }
   }
-  const convertMessage = exportMessage(intl, publicMediaUrl, members);
+  const convertMessage = exportMessage(intl, publicMediaUrl, members, characterById);
   const messages = sourceMessages.map((message) =>
     convertMessage(message, effectsByMessage.get(message.id) ?? []),
   );

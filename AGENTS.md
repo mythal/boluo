@@ -32,10 +32,15 @@ Tell the user when a problem encountered during the work reveals an opportunity 
 
 Prefer the project's existing components and interaction patterns. Use layout, hierarchy, and familiar conventions to make the interface clear.
 
-## Compatibility
-
-Preserve compatibility for deployed user-facing APIs and persisted user data. Provide migrations when needed. Internal development and maintenance tools can evolve alongside their callers.
-
 ## Review
 
 Evaluate feedback from users and tools in context. Check whether the concern applies, assess its practical impact, and explain any tradeoffs that affect the decision.
+
+## Security
+
+Boluo is played among acquaintances who trust each other, so the security model for in-app state is relatively permissive. When weighing tradeoffs, favor simplicity.
+
+## Considerations
+
+- Account for network conditions in mainland China.
+- The app is desktop-first, but it must still work on phones.

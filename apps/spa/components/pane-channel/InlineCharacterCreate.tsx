@@ -1,46 +1,48 @@
 import Plus from '@boluo/icons/Plus';
 import { Button } from '@boluo/ui/Button';
 import { TextInput } from '@boluo/ui/TextInput';
-import { type FC, useState } from 'react';
+import { type FC, type ReactNode, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
+import { useQuickCreateCharacter } from '../../hooks/useQuickCreateCharacter';
+
+type FormVisibility = 'collapsed' | 'expanded' | 'expanded-focused';
 
 interface Props {
   suggestedName: string;
-  disabled?: boolean;
+  defaultExpanded?: boolean;
+  hint?: ReactNode;
   onCreate: (name: string) => Promise<void>;
 }
 
-export const InlineCharacterCreate: FC<Props> = ({ suggestedName, disabled = false, onCreate }) => {
+export const InlineCharacterCreate: FC<Props> = ({
+  suggestedName,
+  defaultExpanded = false,
+  hint,
+  onCreate,
+}) => {
   const intl = useIntl();
-  const [expanded, setExpanded] = useState(false);
-  const [name, setName] = useState('');
-  const [isCreating, setIsCreating] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [visibility, setVisibility] = useState<FormVisibility>(() =>
+    defaultExpanded ? 'expanded' : 'collapsed',
+  );
+  const { name, setName, trimmedName, isCreating, errorMessage, submit } = useQuickCreateCharacter({
+    initialName: defaultExpanded ? suggestedName : '',
+    onSubmitName: onCreate,
+  });
 
-  const create = async () => {
-    const trimmedName = name.trim();
-    if (trimmedName === '') return;
-    setError(null);
-    setIsCreating(true);
-    try {
-      await onCreate(trimmedName);
-      setName('');
-      setExpanded(false);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Failed to create character');
-    } finally {
-      setIsCreating(false);
+  const handleCreate = async () => {
+    const created = await submit();
+    if (created) {
+      setVisibility('collapsed');
     }
   };
 
-  if (!expanded) {
+  if (visibility === 'collapsed') {
     return (
       <Button
         small
-        disabled={disabled}
         onClick={() => {
           setName((current) => (current.trim() === '' ? suggestedName : current));
-          setExpanded(true);
+          setVisibility('expanded-focused');
         }}
       >
         <Plus />
@@ -51,33 +53,43 @@ export const InlineCharacterCreate: FC<Props> = ({ suggestedName, disabled = fal
 
   return (
     <div className="space-y-2">
+      {hint && <div className="text-text-secondary text-xs">{hint}</div>}
       <TextInput
-        autoFocus
+        autoFocus={visibility === 'expanded-focused'}
         value={name}
+        disabled={isCreating}
         onChange={(event) => setName(event.target.value)}
         onKeyDown={(event) => {
+          if (event.key === 'Escape' && !defaultExpanded && !isCreating) {
+            event.preventDefault();
+            event.stopPropagation();
+            setVisibility('collapsed');
+            return;
+          }
           if (event.key !== 'Enter') return;
           event.preventDefault();
           event.stopPropagation();
-          void create();
+          void handleCreate();
         }}
         placeholder={intl.formatMessage({ defaultMessage: 'Character name' })}
         className="w-full"
       />
       <div className="flex justify-end gap-1">
-        <Button small disabled={isCreating} onClick={() => setExpanded(false)}>
-          <FormattedMessage defaultMessage="Cancel" />
-        </Button>
+        {!defaultExpanded && (
+          <Button small disabled={isCreating} onClick={() => setVisibility('collapsed')}>
+            <FormattedMessage defaultMessage="Cancel" />
+          </Button>
+        )}
         <Button
           small
           variant="primary"
-          disabled={name.trim() === '' || isCreating || disabled}
-          onClick={() => void create()}
+          disabled={trimmedName === '' || isCreating}
+          onClick={() => void handleCreate()}
         >
           <FormattedMessage defaultMessage="Create" />
         </Button>
       </div>
-      {error && <div className="text-state-danger-text text-xs">{error}</div>}
+      {errorMessage != null && <div className="text-state-danger-text text-xs">{errorMessage}</div>}
     </div>
   );
 };

@@ -13,14 +13,14 @@ interface Props {
   children: ReactNode;
   operators?: ReactNode;
   icon?: ReactNode;
-  extra?: ReactNode;
+  subheader?: ReactNode;
 }
 
 export const PaneHeaderBox: FC<Props> = ({
   children,
   operators,
   icon,
-  extra,
+  subheader,
   withoutDefaultOperators = false,
 }) => {
   const { focused: isFocused, canClose } = use(PaneContext);
@@ -34,8 +34,8 @@ export const PaneHeaderBox: FC<Props> = ({
   icon = icon ?? <Square />;
   const dragHandle = useMemo(() => <PaneDragHandle />, []);
   return (
-    <div className="PaneHeaderBox">
-      <div className="min-h-pane-header bg-pane-header-bg pl-pane relative flex items-center pr-1.5 text-sm">
+    <div className="PaneHeaderBox flex min-h-0 flex-col">
+      <div className="min-h-pane-header pl-pane relative flex items-center pr-1.5 text-sm">
         {dragHandle}
         <span
           className={clsx(
@@ -62,11 +62,8 @@ export const PaneHeaderBox: FC<Props> = ({
           </div>
         )}
       </div>
-
-      <div className="">
-        {paneBanner.content && <PaneBanner onDismiss={dismissBanner} banner={paneBanner} />}
-        {extra}
-      </div>
+      {paneBanner.content && <PaneBanner onDismiss={dismissBanner} banner={paneBanner} />}
+      {subheader != null && <div className="min-h-0 overflow-y-auto">{subheader}</div>}
     </div>
   );
 };

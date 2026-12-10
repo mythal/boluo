@@ -12,6 +12,7 @@ import { useQuerySpaceMembers } from '@boluo/hooks/useQuerySpaceMembers';
 import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
 import { PaneLoading } from '../PaneLoading';
+import { SpaceCharactersBadge } from './SpaceCharactersBadge';
 import { SpaceJoinButton } from './SpaceJoinButton';
 import { SpaceLeaveButton } from './SpaceLeaveButton';
 import { SpaceMemberBadge } from './SpaceMemberBadge';
@@ -92,6 +93,7 @@ export const PaneSpace: FC<Props> = ({ spaceId }) => {
           </Badge>
 
           <SpaceMemberBadge spaceId={spaceId} members={spaceMemberList} />
+          <SpaceCharactersBadge spaceId={spaceId} />
         </div>
 
         {description !== '' && (

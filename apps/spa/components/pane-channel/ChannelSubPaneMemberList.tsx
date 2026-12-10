@@ -11,6 +11,8 @@ import { useQueryUsersStatus } from '@boluo/hooks/useQueryUsersStatus';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
 import { MemberInvitation } from './MemberInvitation';
 import { MemberListItem } from './MemberListItem';
+import { resolveMemberCharacter } from '../../characters/memberCharacter';
+import { useSpaceCharacterMap } from '../../hooks/useChannelCharacter';
 import { Failed } from '@boluo/ui/Failed';
 import { atomWithStorage } from 'jotai/utils';
 import { useAtom } from 'jotai';
@@ -43,6 +45,7 @@ export const ChannelSubPaneMemberList: FC<Props> = ({ currentUser, channel, onCl
 
   const { data: userStatusMap } = useQueryUsersStatus(channel.spaceId);
   const { data: membersData, error } = useQueryChannelMembers(channel.id, channel.spaceId);
+  const characterById = useSpaceCharacterMap(channel.spaceId);
   const containerClassName = clsx(
     'border-border-subtle bg-pane-bg inset-y-0 right-0 z-40 flex h-full flex-col border-l',
     mini ? '' : 'absolute shadow-xl w-3xs @xl:static @xl:shadow-none',
@@ -168,6 +171,7 @@ export const ChannelSubPaneMemberList: FC<Props> = ({ currentUser, channel, onCl
                 setOpenedMemberCardUserId={setOpenedMemberCardUserId}
                 mini={mini}
                 member={member}
+                resolvedCharacter={resolveMemberCharacter(member.channel, characterById)}
                 canIKick={canIKick}
                 canIEditMaster={myMember?.space.isAdmin ?? false}
                 status={userStatusMap?.[member.user.id]}

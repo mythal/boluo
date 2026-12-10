@@ -1,4 +1,5 @@
 mod api;
+mod awareness;
 mod broadcast;
 pub mod context;
 mod handlers;

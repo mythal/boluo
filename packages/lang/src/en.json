@@ -14,6 +14,9 @@
   "+a+2ug": {
     "message": "Members"
   },
+  "+gtziB": {
+    "message": "Select all similar cells on the layer"
+  },
   "+tsDQE": {
     "message": "Search keyword"
   },
@@ -23,14 +26,26 @@
   "/DfISw": {
     "message": "Cancel edit"
   },
+  "/EtTXA": {
+    "message": "The map is too large to save."
+  },
+  "/GCoTA": {
+    "message": "Clear"
+  },
   "/I//hN": {
     "message": "Failed to load messages ({errorCode})"
   },
-  "/iUStU": {
-    "message": "e.g. Gandalf"
+  "/aDI29": {
+    "message": "Eyedropper"
+  },
+  "/eROgG": {
+    "message": "Maps are experimental. Map data will be cleared in a later version, so do not use them to keep anything important."
   },
   "/jxJyw": {
     "message": "The position you are trying to place the message is changed."
+  },
+  "/uQkH6": {
+    "message": "Fit to View"
   },
   "0+aJ0l": {
     "message": "Unsupported component"
@@ -65,17 +80,23 @@
   "0eanrB": {
     "message": "Include archived messages"
   },
+  "0g2Anc": {
+    "message": "Brush"
+  },
   "0pHoT3": {
     "message": "Loading portrait"
-  },
-  "0pT/2d": {
-    "message": "No Character Name"
   },
   "198Skw": {
     "message": "Customization"
   },
   "1QosTr": {
     "message": "Used by"
+  },
+  "1Wpign": {
+    "message": "View all {count} characters…"
+  },
+  "1bFy3d": {
+    "message": "Hex"
   },
   "1eF8/3": {
     "message": "Save metadata"
@@ -86,20 +107,27 @@
   "1lwscG": {
     "message": "Color out-of-game messages"
   },
+  "2/2yg+": {
+    "message": "Add"
+  },
   "2J8pRn": {
     "message": "Character name must be at most {maxLength} characters."
   },
+  "2Kided": {
+    "message": "Larger brush"
+  },
   "2S+c8D": {
     "message": "The primary identifier used by commands."
+  },
+  "2esRTb": {
+    "description": "Map edit, as in \"Undo Copy\"",
+    "message": "Copy"
   },
   "2mSiu0": {
     "message": "Draft History ({count})"
   },
   "2pzTGC": {
     "message": "Critical"
-  },
-  "2s3EZW": {
-    "message": "Need A Name"
   },
   "2tXtyi": {
     "message": "Please verify your email to continue."
@@ -113,11 +141,17 @@
   "3LmOu6": {
     "message": "The message was sent, but the counter update could not be confirmed. Check .st before trying again."
   },
+  "3OI9Og": {
+    "message": "Effects"
+  },
   "3VG8rb": {
     "message": "An unknown error occurred"
   },
   "3VI9mt": {
     "message": "Save Changes"
+  },
+  "3XyF4d": {
+    "message": "Redo"
   },
   "3c9Xiy": {
     "message": "An unknown error occurred."
@@ -137,6 +171,13 @@
   "3py9Sd": {
     "message": "Mini Member List"
   },
+  "3v7ncn": {
+    "message": "Nudge a copy of the selection"
+  },
+  "43MoVI": {
+    "description": "Short for the background color, on a button next to its swatch",
+    "message": "Back"
+  },
   "47FYwb": {
     "message": "Cancel"
   },
@@ -148,6 +189,9 @@
   },
   "4KGRux": {
     "message": "Turn on notification"
+  },
+  "4fHiNl": {
+    "message": "Duplicate"
   },
   "4l6vz1": {
     "message": "Copy"
@@ -164,8 +208,18 @@
   "5HUwAy": {
     "message": "Only letters, numbers, and underscores are allowed."
   },
+  "5IP7AP": {
+    "message": "Width"
+  },
+  "5KOxCm": {
+    "message": "Pan sideways"
+  },
   "5WZlnV": {
     "message": "Find By Name"
+  },
+  "5byRnq": {
+    "description": "The space bar key",
+    "message": "Space"
   },
   "5jeq8P": {
     "message": "Unknown"
@@ -209,8 +263,14 @@
   "6QtXvB": {
     "message": "Verification email sent! Please check your inbox."
   },
+  "6ROm6x": {
+    "message": "Choose symbol for the badge"
+  },
   "6SKklv": {
     "message": "Remove attachment"
+  },
+  "6SSpmN": {
+    "message": "Created by {name}"
   },
   "6WiliO": {
     "message": "The forum is available at {forumUrl} (Chinese only for now), you can feedback issues and discuss there."
@@ -233,6 +293,9 @@
   "77x9YH": {
     "message": "This message was edited elsewhere before your edit was submitted. Your edits have been saved as a draft."
   },
+  "7HkNHe": {
+    "message": "Map name"
+  },
   "7KDJn8": {
     "message": "Loading user information..."
   },
@@ -253,6 +316,12 @@
   },
   "7tSUe8": {
     "message": "Back to login"
+  },
+  "7thI9m": {
+    "message": "Deselect"
+  },
+  "7xtYbp": {
+    "message": "Two-finger drag"
   },
   "8+j66D": {
     "message": "Are you sure you want to delete this message?"
@@ -275,6 +344,9 @@
   "8pN86+": {
     "message": "{name} is composing…"
   },
+  "94Fg25": {
+    "message": "Select all"
+  },
   "973Dls": {
     "message": "Only invited people can join this space"
   },
@@ -296,20 +368,38 @@
   "9dRayY": {
     "message": "Your browser is not supported"
   },
+  "9fv+qV": {
+    "message": "Layer"
+  },
   "9to/Le": {
     "message": "Change Avatar"
+  },
+  "9vmDGX": {
+    "message": "Show all {group}"
   },
   "A3J8Sf": {
     "message": "Waiting {countdown}s"
   },
+  "AEMsy2": {
+    "message": "Selection mode"
+  },
+  "AG0gBv": {
+    "message": "Triple-click"
+  },
   "ANFxqj": {
     "message": "In-Game Only"
+  },
+  "ASpFsY": {
+    "message": "Previous or next layer"
   },
   "AVI/0j": {
     "message": "Split"
   },
   "AYIKp4": {
     "message": "Already have an account? Log in"
+  },
+  "AZkKD4": {
+    "message": "Terrain"
   },
   "AbXVP4": {
     "message": "Created at"
@@ -344,6 +434,10 @@
   "BfE7dl": {
     "message": "Character name"
   },
+  "BicOli": {
+    "description": "Map edit, as in \"Undo Move\"",
+    "message": "Move"
+  },
   "Bm9rWe": {
     "message": "Failed to delete the message"
   },
@@ -358,6 +452,9 @@
   },
   "C81/uG": {
     "message": "Logout"
+  },
+  "C8md4k": {
+    "message": "Paint the other color with the brush"
   },
   "CNLipo": {
     "message": "Verification failed. Please try again or contact support."
@@ -395,11 +492,20 @@
   "DBP+Od": {
     "message": "Echo"
   },
+  "DfVT/P": {
+    "message": "The map could not be created."
+  },
+  "EFWGgA": {
+    "message": "Maps"
+  },
   "EQjIkI": {
     "message": "Could not load access options. Retry the request or save without changing permissions."
   },
   "EWw/tK": {
     "message": "Apply"
+  },
+  "Eb2IEl": {
+    "message": "Creatures"
   },
   "EcW+hX": {
     "message": "Only visible to selected people."
@@ -409,6 +515,9 @@
   },
   "F3Wc9W": {
     "message": "Last {day} days"
+  },
+  "FFNIuQ": {
+    "message": "Dim other layers"
   },
   "FGo9HD": {
     "message": "My Spaces"
@@ -422,11 +531,17 @@
   "FazwRl": {
     "message": "Try again"
   },
+  "FgydNe": {
+    "message": "View"
+  },
   "FqI37D": {
     "message": "Oldest First"
   },
   "G/yZLu": {
     "message": "Remove"
+  },
+  "GDWtm4": {
+    "message": "e.g. Guard, Narrator"
   },
   "GEhexi": {
     "message": "In Dark Mode"
@@ -443,14 +558,29 @@
   "GbWVAh": {
     "message": "Yes, Kick"
   },
+  "Gc0Jxc": {
+    "message": "Copy with the move tool"
+  },
+  "GkRQDR": {
+    "message": "Delete this map?"
+  },
+  "GyGMin": {
+    "message": "Hide {layer}"
+  },
   "GzZ3jc": {
     "message": "Only game masters can view, edit, and portray it."
+  },
+  "H1pTIh": {
+    "message": "Custom color"
   },
   "H2WXs6": {
     "message": "Destroy Space"
   },
   "H5g3Pq": {
     "message": "Failed to load user information."
+  },
+  "HAbqG9": {
+    "message": "Temporary names cannot start with @."
   },
   "HAlOn1": {
     "message": "Name"
@@ -467,11 +597,17 @@
   "HlQPHQ": {
     "message": "Join Space"
   },
+  "Hlp6/3": {
+    "message": "All members can edit"
+  },
   "HpyhN3": {
     "message": "Boluo"
   },
   "Hvp+/6": {
     "message": "Replace"
+  },
+  "HzfrYu": {
+    "message": "Grid"
   },
   "I5NMJ8": {
     "message": "More"
@@ -524,6 +660,12 @@
   "JCIgkj": {
     "message": "Username"
   },
+  "JFOsky": {
+    "message": "Undo {command}"
+  },
+  "JMac37": {
+    "message": "Show all"
+  },
   "JQt0RP": {
     "message": "Pull to Load"
   },
@@ -535,6 +677,9 @@
   },
   "JesxLz": {
     "message": "Counter “{name}” is unsupported."
+  },
+  "JkS37H": {
+    "message": "Undo"
   },
   "Jq3FDz": {
     "message": "Content"
@@ -551,17 +696,29 @@
   "K3r6DQ": {
     "message": "Delete"
   },
+  "K6PYJo": {
+    "message": "New character"
+  },
   "K7AkdL": {
     "message": "Show"
   },
   "K8uxGU": {
     "message": "The password reset email has been sent."
   },
+  "KEtgqm": {
+    "message": "Choose symbol"
+  },
   "KFfRH2": {
     "message": "Entire space"
   },
+  "KLiK/x": {
+    "message": "Overlay"
+  },
   "KN7zKn": {
     "message": "Error"
+  },
+  "KQ9L9d": {
+    "message": "Zoom In"
   },
   "KQvWvD": {
     "message": "Deleted"
@@ -580,6 +737,9 @@
   },
   "KqJr7f": {
     "message": "Click to copy"
+  },
+  "KzJrQo": {
+    "message": "Redo {command}"
   },
   "KzpV1w": {
     "message": "Your email is not verified, please {verifyEmail}."
@@ -602,8 +762,14 @@
   "LXxsbk": {
     "message": "Anonymous"
   },
+  "LaoRGw": {
+    "message": "Toggle"
+  },
   "LnM0On": {
     "message": "{a} and {b} are composing…"
+  },
+  "Ls1is7": {
+    "message": "Smaller brush"
   },
   "LtEjKk": {
     "message": "Focus Next"
@@ -616,6 +782,9 @@
   },
   "M8AFCu": {
     "message": "Long press to vertical split"
+  },
+  "MOhMJg": {
+    "message": "The map could not be loaded."
   },
   "MgRaWS": {
     "message": "Channel name cannot be empty."
@@ -635,6 +804,9 @@
   "Mtd9LO": {
     "message": "Timeout"
   },
+  "N0vHIt": {
+    "message": "Choose later"
+  },
   "N97hnL": {
     "message": "No permission."
   },
@@ -643,6 +815,9 @@
   },
   "NDx+B0": {
     "message": "Personal"
+  },
+  "NM9P2n": {
+    "message": "Could not refresh."
   },
   "NNQzoi": {
     "message": "Searching..."
@@ -653,9 +828,6 @@
   "NXv+Ue": {
     "message": "Turn off notification"
   },
-  "NYTPf9": {
-    "message": "Sending an in-game message requires a character name."
-  },
   "NZyhSX": {
     "message": "News"
   },
@@ -664,6 +836,9 @@
   },
   "Nk36gs": {
     "message": "Select and reorder portrait {number}"
+  },
+  "Nnf7Nd": {
+    "message": "Show {layer}"
   },
   "No0obH": {
     "message": "Switch to serif font for In-Game messages."
@@ -685,6 +860,9 @@
   },
   "OZEgJY": {
     "message": "Copy entry key {key}"
+  },
+  "OafHLx": {
+    "message": "Show fewer {group}"
   },
   "OtUXSR": {
     "message": "Type a message"
@@ -767,6 +945,9 @@
   "QudmKz": {
     "message": "Switch Connection"
   },
+  "R+QHGF": {
+    "message": "Paint"
+  },
   "R59CS8": {
     "message": "Remove Avatar"
   },
@@ -787,6 +968,9 @@
   },
   "Ryulue": {
     "message": "Failed to query the space"
+  },
+  "S/29K3": {
+    "message": "Clear the selected cells"
   },
   "SBkvpf": {
     "message": "Nickname"
@@ -815,14 +999,26 @@
   "SpLs8U": {
     "message": "You must first join the {space} to join a channel."
   },
+  "SqR9Fu": {
+    "message": "Selection actions"
+  },
   "SqVNRz": {
     "message": "Create a Space"
   },
   "StUScz": {
     "message": "{count} members"
   },
+  "SvdI9p": {
+    "message": "Eraser"
+  },
   "Swo2Kd": {
     "message": "No portrait"
+  },
+  "SxCvYA": {
+    "message": "Scroll"
+  },
+  "T2ZVQY": {
+    "message": "Lines"
   },
   "TAyWna": {
     "message": "You have been invited to the space"
@@ -836,14 +1032,23 @@
   "TJo5E6": {
     "message": "Preview"
   },
+  "TTQQOr": {
+    "message": "Edit text"
+  },
   "TThIOM": {
     "message": "Not found"
   },
   "TZbufw": {
     "message": "Portrait gallery"
   },
+  "TasUSU": {
+    "message": "Auto-select layer"
+  },
   "TdbPNK": {
     "message": "Me"
+  },
+  "TjcsAk": {
+    "message": "Characters"
   },
   "Tuwpkq": {
     "message": "Add a dice roll"
@@ -851,8 +1056,17 @@
   "TwyMau": {
     "message": "Account"
   },
+  "U+dGE5": {
+    "message": "Colors"
+  },
+  "U1+ED7": {
+    "message": "Brush size"
+  },
   "U7Z0l+": {
     "message": "See the <link>source</link> for reference — PRs welcome!"
+  },
+  "U98vMd": {
+    "message": "Shortcuts and gestures"
   },
   "UGMxlG": {
     "message": "Only the owner can view, edit, and portray it."
@@ -860,11 +1074,17 @@
   "UKhyJG": {
     "message": "File size must be less than {sizeLimit}M."
   },
+  "UMbBzo": {
+    "message": "Move"
+  },
   "UdtpV7": {
     "message": "Topic"
   },
   "UhsO+i": {
     "message": "Message not found"
+  },
+  "UhybMd": {
+    "message": "Pick it for the other color"
   },
   "UizMy7": {
     "message": "Failed to resend verification email. Please try again later."
@@ -884,11 +1104,11 @@
   "VA/Z1S": {
     "message": "Hide"
   },
+  "VHE5Mk": {
+    "message": "Sending an in-game message requires a character or temporary name."
+  },
   "VKjzDV": {
     "message": "As character “{name}”"
-  },
-  "VeLEVu": {
-    "message": "Character Name:"
   },
   "Vl357u": {
     "message": "Time Range"
@@ -905,17 +1125,26 @@
   "W14DRL": {
     "message": "Use {key} to send messages"
   },
+  "W55alU": {
+    "message": "Your edits replaced {count, plural, one {# cell} other {# cells}} that someone else changed at the same time."
+  },
   "WASph7": {
     "message": "Kick this member"
   },
   "WJSlkx": {
     "message": "New message from {name}"
   },
+  "WUV28A": {
+    "message": "Saving…"
+  },
   "WZlcDP": {
     "message": "Character key"
   },
   "Wa3nyB": {
     "message": "Settings of \"{channelName}\" Channel"
+  },
+  "WbPFiM": {
+    "message": "Clear Selection"
   },
   "We16k/": {
     "message": "Are you sure to leave the \"{spaceName}\" space?"
@@ -935,6 +1164,9 @@
   "X0da4E": {
     "message": "A new version of Boluo is available."
   },
+  "X1wiTs": {
+    "message": "Fill Selection"
+  },
   "X2YA3V": {
     "message": "The data submitted did not pass validation."
   },
@@ -946,6 +1178,9 @@
   },
   "XPj4VR": {
     "message": "An unknown error occurred. Please refresh."
+  },
+  "XQZA8e": {
+    "message": "Background"
   },
   "XTqS60": {
     "message": "Please send {errorCode} to the system administrator."
@@ -962,6 +1197,9 @@
   "Y78Gyb": {
     "message": "{minutes} minutes ago"
   },
+  "Y9PMT/": {
+    "message": "No maps yet."
+  },
   "YETHtM": {
     "message": "Interface"
   },
@@ -976,6 +1214,9 @@
   },
   "Yh4Uqn": {
     "message": "Your email has been verified. You will be redirected shortly."
+  },
+  "Yj6tjx": {
+    "message": "Next badge"
   },
   "YjO/0+": {
     "message": "Myself"
@@ -995,11 +1236,17 @@
   "Z184O6": {
     "message": "Show {count} more"
   },
+  "Z45jwO": {
+    "message": "Width and height must be between 1 and {max}."
+  },
   "ZgsEsn": {
     "message": "No permission"
   },
   "Zs4hlI": {
     "message": "Edit portraits"
+  },
+  "ZsKE8Z": {
+    "message": "Create a character to use portraits, colors, and stats."
   },
   "ZsZAvL": {
     "message": "Drag to Move Child Pane"
@@ -1012,6 +1259,12 @@
   },
   "a5msuh": {
     "message": "Yes"
+  },
+  "aA8bDw": {
+    "message": "Text"
+  },
+  "aFiZEL": {
+    "message": "Pan"
   },
   "aLncO3": {
     "message": "Secret Channel"
@@ -1028,6 +1281,9 @@
   "b2XKbY": {
     "message": "e.g. A group of kobolds tried to attack us"
   },
+  "b8jGMU": {
+    "message": "Markers"
+  },
   "bF0HPN": {
     "message": "There is a resource conflict."
   },
@@ -1037,14 +1293,24 @@
   "bLakAH": {
     "message": "Loading counters…"
   },
+  "bLvY5j": {
+    "message": "No matching characters."
+  },
   "bT0FEQ": {
     "message": "Are you sure you want to delete the \"{channelName}\" channel?"
   },
+  "bcYdbQ": {
+    "message": "View archived ({count})…"
+  },
+  "bicImP": {
+    "description": "Short for the text color, on a button next to its swatch",
+    "message": "Text"
+  },
+  "bqv1I1": {
+    "message": "In Character"
+  },
   "bqyi2y": {
     "message": "Please {login} to verify your email."
-  },
-  "c1nBz9": {
-    "message": "As the character of …"
   },
   "c65UQI": {
     "message": "Channel name must be at least 2 characters."
@@ -1085,20 +1351,23 @@
   "dGsoHG": {
     "message": "Game masters"
   },
+  "dM/2ST": {
+    "message": "Nudge the selection"
+  },
   "dMEGZV": {
     "message": "Split pane"
   },
   "dOQCL8": {
     "message": "Display name"
   },
-  "dVoumD": {
-    "message": "My Character Name in the Channel (Optional)"
-  },
   "dZYazP": {
     "message": "Newest First"
   },
   "dlu6r1": {
     "message": "Spreadsheet"
+  },
+  "dnBvWH": {
+    "message": "Select connected similar cells"
   },
   "domxPs": {
     "message": "Whisper"
@@ -1114,6 +1383,9 @@
   },
   "e3Ttmb": {
     "message": "In Game"
+  },
+  "e6u8ZI": {
+    "message": "Erase"
   },
   "eHA8Ex": {
     "message": "Whisper to …"
@@ -1172,6 +1444,12 @@
   "fnihsY": {
     "message": "Leave"
   },
+  "fqJtkV": {
+    "message": "Others"
+  },
+  "fsB/4p": {
+    "message": "Saved"
+  },
   "ftDYZo": {
     "message": "Unarchive"
   },
@@ -1180,6 +1458,9 @@
   },
   "fxvXUy": {
     "message": "Reveal"
+  },
+  "fz/t+s": {
+    "message": "Fill"
   },
   "g4nsRX": {
     "message": "You cannot edit a character with this permission and access scope."
@@ -1208,8 +1489,14 @@
   "hFIEcy": {
     "message": "Malformed request."
   },
+  "hGHdUQ": {
+    "message": "Could not save. Retrying…"
+  },
   "hHl2J0": {
     "message": "Graphite"
+  },
+  "hRnADa": {
+    "message": "The map data is damaged."
   },
   "hSOOaa": {
     "message": "You have been invited to \"{spaceName}\""
@@ -1238,6 +1525,9 @@
   "hw9PdM": {
     "message": "Inherits your default color."
   },
+  "i5C2BG": {
+    "message": "Temporary name"
+  },
   "i6h/mR": {
     "message": "Channel: {channel}"
   },
@@ -1259,6 +1549,9 @@
   "iU6/rV": {
     "message": "Move Pane"
   },
+  "iXpep1": {
+    "message": "Recent"
+  },
   "ihr8Vi": {
     "message": "Select and reorder main portrait"
   },
@@ -1276,6 +1569,9 @@
   },
   "j8d+YP": {
     "message": "Score: {score}"
+  },
+  "jGi3Y4": {
+    "message": "Text color"
   },
   "jRANBd": {
     "message": "Edit message"
@@ -1322,17 +1618,31 @@
   "kP8cI1": {
     "message": "Create character"
   },
+  "kQAf2d": {
+    "message": "Select"
+  },
   "kTBy6r": {
     "message": "Counter “{name}” requires a safe integer value."
   },
   "kWRZBe": {
     "message": "Entry metadata"
   },
+  "kXmA4J": {
+    "description": "Short label for dimming other map layers",
+    "message": "Dim"
+  },
+  "kakC49": {
+    "description": "Drag with the middle mouse button",
+    "message": "Middle-drag"
+  },
   "kdRsn5": {
     "message": "The message you were editing was deleted. Your edits have been saved as a draft."
   },
   "kh4wt0": {
     "message": "Toggle Sidebar"
+  },
+  "kjyNEd": {
+    "message": "Grab from the uppermost layer under the pointer and switch to it."
   },
   "knwSYE": {
     "message": "Use 1–64 letters, numbers, emoji, or supported punctuation, without spaces."
@@ -1346,6 +1656,9 @@
   "l/m0AW": {
     "message": "Loading result…"
   },
+  "l54lJz": {
+    "message": "{count} characters"
+  },
   "lJePcp": {
     "message": "Failure"
   },
@@ -1355,17 +1668,38 @@
   "lOmCRF": {
     "message": "Restricted to a channel"
   },
+  "lj1St2": {
+    "message": "Default Character in the Channel (Optional)"
+  },
   "lo1ANX": {
     "message": "Failed to query character states"
+  },
+  "lpkCog": {
+    "message": "Text or symbol"
+  },
+  "lqrJdE": {
+    "message": "Maps could not be loaded."
   },
   "lx+ssX": {
     "message": "Leave Space"
   },
+  "lymGEA": {
+    "message": "Hide panel"
+  },
+  "mKBUXD": {
+    "message": "Choose Character"
+  },
   "mLZ+cF": {
     "message": "Your email has been verified."
   },
+  "mP2QZ7": {
+    "message": "Subtract"
+  },
   "mYgmal": {
     "message": "Out of Character"
+  },
+  "maXODv": {
+    "message": "Advance the badge by one (1 → 2, A → B)."
   },
   "muMPUp": {
     "message": "Fumble"
@@ -1375,6 +1709,9 @@
   },
   "n3GPkg": {
     "message": "If you are still unable to resolve the issue, please report it as a bug."
+  },
+  "n4IuTH": {
+    "message": "Use the current tool"
   },
   "n9f3pm": {
     "message": "Limit exceeded."
@@ -1390,9 +1727,6 @@
   },
   "nmSKJK": {
     "message": "Can't be empty."
-  },
-  "o0OcU0": {
-    "message": "As this name"
   },
   "oGBmRj": {
     "message": "Failed to query the channel members"
@@ -1418,9 +1752,6 @@
   "p556q3": {
     "message": "Copied"
   },
-  "p5LNtB": {
-    "message": "Not set"
-  },
   "pBBbOP": {
     "message": "A matching character is available:"
   },
@@ -1432,6 +1763,9 @@
   },
   "pJ78jg": {
     "message": "OOC"
+  },
+  "plSpjt": {
+    "message": "Pick a palette color"
   },
   "pm/HIR": {
     "message": "Channel name is required."
@@ -1499,6 +1833,9 @@
   "r5RhP0": {
     "message": "The edit could not be submitted. Your edits have been saved as a draft."
   },
+  "r5pj/5": {
+    "message": "Drag"
+  },
   "rELDbB": {
     "message": "Refresh"
   },
@@ -1516,6 +1853,9 @@
   },
   "rbrahO": {
     "message": "Close"
+  },
+  "rcHY+I": {
+    "message": "Maps (experimental)"
   },
   "rl4pg7": {
     "message": "Reorder channel"
@@ -1544,11 +1884,17 @@
   "sNa4oH": {
     "message": "Close Pane"
   },
+  "sWVioT": {
+    "message": "Objects"
+  },
   "sfFk7R": {
     "message": "Played by"
   },
   "sjzLbX": {
     "message": "Accept"
+  },
+  "snC7V6": {
+    "message": "Mine"
   },
   "snqrYf": {
     "message": "You are not logged in, {signUp} or {login}."
@@ -1574,8 +1920,11 @@
   "taJuye": {
     "message": "We recommend using the latest version of {chromeLink}, {firefoxLink}, or {edgeLink} to use this application."
   },
-  "tcCPK0": {
-    "message": "As character"
+  "tb1a3K": {
+    "message": "Could not save."
+  },
+  "teLZyZ": {
+    "message": "Height"
   },
   "tiLDlf": {
     "message": "Dusha Green"
@@ -1586,11 +1935,20 @@
   "ts5w+M": {
     "message": "Unconfirmed"
   },
+  "tsYjjp": {
+    "message": "Pan when nothing is selected"
+  },
   "u0Jaxy": {
     "message": "Only the owner and game masters can view, edit, and portray it."
   },
+  "u9XJJE": {
+    "message": "Search name or @key..."
+  },
   "uMhpKe": {
     "message": "Color"
+  },
+  "uMyr8d": {
+    "message": "Place Text"
   },
   "ufBuw4": {
     "message": "No states have been added yet."
@@ -1606,6 +1964,9 @@
   },
   "ulAzZl": {
     "message": "Failed to query the user"
+  },
+  "uln7eT": {
+    "message": "Zoom Out"
   },
   "ulwJ59": {
     "message": "Absent"
@@ -1652,14 +2013,23 @@
   "wb3MSp": {
     "message": "This username is already taken."
   },
+  "wlA9XT": {
+    "message": "{count, plural, one {# cell} other {# cells}} selected"
+  },
   "wrxYAn": {
     "message": "Unsupported component: {types}"
+  },
+  "x0gJoM": {
+    "message": "Double-click"
   },
   "x82IOl": {
     "message": "Mute"
   },
   "xHdSK9": {
     "message": "Aliases"
+  },
+  "xLigG0": {
+    "message": "Selection"
   },
   "xMnH8F": {
     "message": "Load More"
@@ -1691,6 +2061,15 @@
   "y63e7m": {
     "message": "EMail"
   },
+  "y6m2Mg": {
+    "message": "Show panel"
+  },
+  "yG6fKd": {
+    "message": "Badge"
+  },
+  "yMbKju": {
+    "message": "Zoom"
+  },
   "yRiTuw": {
     "message": "“{name}” is not a valid counter name."
   },
@@ -1703,6 +2082,12 @@
   "z/ipXX": {
     "message": "Oops"
   },
+  "z/mCLz": {
+    "message": "Painting"
+  },
+  "z0D6wH": {
+    "message": "New map"
+  },
   "z16Lmv": {
     "message": "Character usage could not be loaded."
   },
@@ -1711,6 +2096,9 @@
   },
   "zINlao": {
     "message": "Owner"
+  },
+  "zK6PIC": {
+    "message": "Pinch"
   },
   "zNnjeF": {
     "message": "Are you sure you want to delete {spaceName}?"
@@ -1724,11 +2112,17 @@
   "zQvVDJ": {
     "message": "All"
   },
+  "zX9mV/": {
+    "message": "Square"
+  },
   "zlIkXt": {
     "message": "Characters are still loading. Please try again."
   },
   "zqHxkG": {
     "message": "Failed to search messages"
+  },
+  "zuqMfZ": {
+    "message": "Map"
   },
   "zywf7W": {
     "message": "Fit to Screen"

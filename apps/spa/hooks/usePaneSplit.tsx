@@ -1,6 +1,7 @@
 import { useSetAtom } from 'jotai';
 import { useCallback, use } from 'react';
-import { findNextPaneKey, panesAtom } from '../state/view.atoms';
+import { panesAtom } from '../state/view.atoms';
+import { findNextPaneKey } from '../state/panes';
 import { PaneContext } from '../state/view.context';
 import { usePaneLimit } from './useMaxPane';
 

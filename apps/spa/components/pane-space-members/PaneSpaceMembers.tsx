@@ -43,7 +43,7 @@ export const PaneSpaceMembers: FC<Props> = ({ spaceId }) => {
       header={
         <PaneHeaderBox
           icon={<Users />}
-          extra={<HeaderTab value={tab} onChange={setTab} tabItems={MembersTabItems} />}
+          subheader={<HeaderTab value={tab} onChange={setTab} tabItems={MembersTabItems} />}
         >
           {title}
         </PaneHeaderBox>

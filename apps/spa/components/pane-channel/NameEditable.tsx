@@ -126,7 +126,7 @@ export const NameEditable: FC<Props> = ({
               <Icon icon={TriangleAlert} className="mr-1" />
             </Delay>
             <span>
-              <FormattedMessage defaultMessage="Need A Name" />
+              <FormattedMessage defaultMessage="Choose Character" />
             </span>
           </span>
         ) : (

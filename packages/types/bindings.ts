@@ -180,7 +180,9 @@ export type ChildText = {
 export type ClientEvent =
   | { type: 'PREVIEW'; preview: PreviewPost }
   | { type: 'DIFF'; preview: PreviewDiffPost }
-  | { type: 'STATUS'; kind: StatusKind; focus: string[] };
+  | { type: 'STATUS'; kind: StatusKind; focus: string[] }
+  /**  A null `state` clears it. */
+  | { type: 'AWARENESS'; target: string; key: string; state: Value | null };
 
 export type ClientWebSocketCloseReason =
   | 'API_ENDPOINT_CHANGED'
@@ -460,6 +462,13 @@ export type EditSpace = {
   removeGameMasters?: string[];
 };
 
+export type EditSpaceScope = {
+  spaceId: string;
+  scopeId: string;
+  expectedVersion: string;
+  accessPolicy: AccessPolicy;
+};
+
 export type EditUser = {
   nickname: string | null;
   bio: string | null;
@@ -473,6 +482,11 @@ export type EmailVerificationStatus = {
 
 /**  What to do when a component update leaves the Entry without Components. */
 export type EmptyEntryAction = 'Keep' | 'Delete';
+
+export type EnsureSpaceScope = {
+  spaceId: string;
+  purpose: SpaceScopePurpose;
+};
 
 export type Entities = Entity[];
 
@@ -1308,6 +1322,20 @@ export type SpaceRecord = {
   scopeId: string;
 };
 
+export type SpaceScope = {
+  purpose: SpaceScopePurpose;
+  scope: Scope;
+};
+
+export type SpaceScopePurpose = 'shared' | 'gm';
+
+export type SpaceScopes = {
+  /**  The Scope every Space is created with. */
+  main: Scope;
+  /**  The purpose Scopes the user can view. */
+  purposes: SpaceScope[];
+};
+
 export type SpaceWithMember = {
   space: Space;
   member: SpaceMember;
@@ -1364,6 +1392,15 @@ export type UpdateBody =
   | { type: 'MESSAGE_EDITED'; channelId: string; message: Message; oldPos: number }
   | { type: 'MESSAGE_PREVIEW'; channelId: string; preview: Preview }
   | { type: 'DIFF'; channelId: string; diff: PreviewDiff }
+  | {
+      type: 'AWARENESS';
+      sender: string;
+      connectionId: string;
+      target: string;
+      key: string;
+      state: Value | null;
+    }
+  | { type: 'AWARENESS_GONE'; connectionId: string }
   | { type: 'CHANNEL_DELETED'; channelId: string }
   | { type: 'CHANNEL_INVALIDATED'; channelId: string }
   | { type: 'CHANNEL_EDITED'; channelId: string; channel: Channel }

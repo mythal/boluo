@@ -14,6 +14,9 @@
   "+a+2ug": {
     "message": "成员"
   },
+  "+gtziB": {
+    "message": "选中本图层所有相同的格子"
+  },
   "+tsDQE": {
     "message": "搜索关键词"
   },
@@ -23,14 +26,26 @@
   "/DfISw": {
     "message": "取消编辑"
   },
+  "/EtTXA": {
+    "message": "地图过大，无法保存。"
+  },
+  "/GCoTA": {
+    "message": "清除"
+  },
   "/I//hN": {
     "message": "载入消息失败 ({errorCode})"
   },
-  "/iUStU": {
-    "message": "例如：耐门·休·柯曼"
+  "/aDI29": {
+    "message": "吸管"
+  },
+  "/eROgG": {
+    "message": "地图是实验功能。地图数据会在后续版本中清除，请勿用于保存重要内容。"
   },
   "/jxJyw": {
     "message": "试图放置消息的位置发生了变化。"
+  },
+  "/uQkH6": {
+    "message": "适应视图"
   },
   "03KVTC": {
     "message": "选择肖像图片"
@@ -59,17 +74,23 @@
   "0eanrB": {
     "message": "包括已存档的消息"
   },
+  "0g2Anc": {
+    "message": "画笔"
+  },
   "0pHoT3": {
     "message": "正在加载肖像"
-  },
-  "0pT/2d": {
-    "message": "无角色名"
   },
   "198Skw": {
     "message": "个性化"
   },
   "1QosTr": {
     "message": "使用者"
+  },
+  "1Wpign": {
+    "message": "查看全部 {count} 个角色…"
+  },
+  "1bFy3d": {
+    "message": "六边形"
   },
   "1eF8/3": {
     "message": "保存元数据"
@@ -80,20 +101,26 @@
   "1lwscG": {
     "message": "为游戏外消息上色"
   },
+  "2/2yg+": {
+    "message": "加选"
+  },
   "2J8pRn": {
     "message": "角色名称不能超过 {maxLength} 个字符。"
   },
+  "2Kided": {
+    "message": "放大画笔"
+  },
   "2S+c8D": {
     "message": "命令使用的主要标识符。"
+  },
+  "2esRTb": {
+    "message": "复制"
   },
   "2mSiu0": {
     "message": "草稿记录 ({count})"
   },
   "2pzTGC": {
     "message": "大成功"
-  },
-  "2s3EZW": {
-    "message": "需要名字"
   },
   "2tXtyi": {
     "message": "请验证您的电子邮件以继续。"
@@ -104,11 +131,17 @@
   "3ImDYr": {
     "message": "包括已归档"
   },
+  "3OI9Og": {
+    "message": "效果"
+  },
   "3VG8rb": {
     "message": "发生未知错误"
   },
   "3VI9mt": {
     "message": "保存更改"
+  },
+  "3XyF4d": {
+    "message": "重做"
   },
   "3c9Xiy": {
     "message": "发生了未知错误。"
@@ -128,6 +161,12 @@
   "3py9Sd": {
     "message": "迷你成员列表"
   },
+  "3v7ncn": {
+    "message": "复制并微调选区"
+  },
+  "43MoVI": {
+    "message": "背景"
+  },
   "47FYwb": {
     "message": "取消"
   },
@@ -139,6 +178,9 @@
   },
   "4KGRux": {
     "message": "启用通知"
+  },
+  "4fHiNl": {
+    "message": "复制一份"
   },
   "4l6vz1": {
     "message": "复制"
@@ -155,8 +197,17 @@
   "5HUwAy": {
     "message": "只允许字母，数字和下划线。"
   },
+  "5IP7AP": {
+    "message": "宽"
+  },
+  "5KOxCm": {
+    "message": "横向平移"
+  },
   "5WZlnV": {
     "message": "按名称查找"
+  },
+  "5byRnq": {
+    "message": "空格"
   },
   "5jeq8P": {
     "message": "未知"
@@ -200,8 +251,14 @@
   "6QtXvB": {
     "message": "验证邮件已发送！请检查收件箱。"
   },
+  "6ROm6x": {
+    "message": "为脚标选择符号"
+  },
   "6SKklv": {
     "message": "移除附件"
+  },
+  "6SSpmN": {
+    "message": "由 {name} 创建"
   },
   "6WiliO": {
     "message": "可以访问论坛 {forumUrl} 进行讨论和反馈。"
@@ -224,6 +281,9 @@
   "77x9YH": {
     "message": "在你提交编辑前，这条消息已在其他位置被编辑。你的修改已保存为草稿。"
   },
+  "7HkNHe": {
+    "message": "地图名称"
+  },
   "7KDJn8": {
     "message": "正在加载用户信息……"
   },
@@ -241,6 +301,12 @@
   },
   "7tSUe8": {
     "message": "返回登入"
+  },
+  "7thI9m": {
+    "message": "取消选择"
+  },
+  "7xtYbp": {
+    "message": "双指拖动"
   },
   "8+j66D": {
     "message": "确实要删除这条消息？"
@@ -263,6 +329,9 @@
   "8pN86+": {
     "message": "{name} 在撰写…"
   },
+  "94Fg25": {
+    "message": "全选"
+  },
   "973Dls": {
     "message": "只有接受邀请的人能够加入此位面"
   },
@@ -284,20 +353,38 @@
   "9dRayY": {
     "message": "您的浏览器不受支持"
   },
+  "9fv+qV": {
+    "message": "图层"
+  },
   "9to/Le": {
     "message": "更改头像"
+  },
+  "9vmDGX": {
+    "message": "展开全部{group}"
   },
   "A3J8Sf": {
     "message": "等{countdown}秒"
   },
+  "AEMsy2": {
+    "message": "选区模式"
+  },
+  "AG0gBv": {
+    "message": "三击"
+  },
   "ANFxqj": {
     "message": "只要游戏内"
+  },
+  "ASpFsY": {
+    "message": "上一个或下一个图层"
   },
   "AVI/0j": {
     "message": "拆分"
   },
   "AYIKp4": {
     "message": "已经有账户了？登入"
+  },
+  "AZkKD4": {
+    "message": "地形"
   },
   "AbXVP4": {
     "message": "创建于"
@@ -329,6 +416,9 @@
   "BfE7dl": {
     "message": "角色名称"
   },
+  "BicOli": {
+    "message": "移动"
+  },
   "Bm9rWe": {
     "message": "删除消息失败"
   },
@@ -340,6 +430,9 @@
   },
   "C81/uG": {
     "message": "登出"
+  },
+  "C8md4k": {
+    "message": "用画笔涂另一种颜色"
   },
   "CNLipo": {
     "message": "验证失败。请重试或联系开发者。"
@@ -380,17 +473,29 @@
   "DBP+Od": {
     "message": "回声"
   },
+  "DfVT/P": {
+    "message": "无法创建地图。"
+  },
+  "EFWGgA": {
+    "message": "地图"
+  },
   "EQjIkI": {
     "message": "无法加载访问选项。请重试请求，或者在不更改权限的情况下保存。"
   },
   "EWw/tK": {
     "message": "应用"
   },
+  "Eb2IEl": {
+    "message": "生物"
+  },
   "EcW+hX": {
     "message": "仅选中的人可见。"
   },
   "F3Wc9W": {
     "message": "过去{day}天"
+  },
+  "FFNIuQ": {
+    "message": "淡化其他图层"
   },
   "FGo9HD": {
     "message": "我的位面"
@@ -404,11 +509,17 @@
   "FazwRl": {
     "message": "再试一次"
   },
+  "FgydNe": {
+    "message": "视图"
+  },
   "FqI37D": {
     "message": "最古开始"
   },
   "G/yZLu": {
     "message": "移除"
+  },
+  "GDWtm4": {
+    "message": "例如：守卫、旁白"
   },
   "GEhexi": {
     "message": "在暗色模式"
@@ -425,14 +536,29 @@
   "GbWVAh": {
     "message": "是的，踢走"
   },
+  "Gc0Jxc": {
+    "message": "用移动工具复制"
+  },
+  "GkRQDR": {
+    "message": "删除这张地图？"
+  },
+  "GyGMin": {
+    "message": "隐藏{layer}"
+  },
   "GzZ3jc": {
     "message": "仅游戏主持人可以查看、编辑和扮演。"
+  },
+  "H1pTIh": {
+    "message": "自定义颜色"
   },
   "H2WXs6": {
     "message": "摧毁位面"
   },
   "H5g3Pq": {
     "message": "加载用户信息失败。"
+  },
+  "HAbqG9": {
+    "message": "临时名字不能以 @ 开头。"
   },
   "HAlOn1": {
     "message": "名字"
@@ -452,11 +578,17 @@
   "HlQPHQ": {
     "message": "加入位面"
   },
+  "Hlp6/3": {
+    "message": "所有成员可编辑"
+  },
   "HpyhN3": {
     "message": "菠萝"
   },
   "Hvp+/6": {
     "message": "替换"
+  },
+  "HzfrYu": {
+    "message": "网格"
   },
   "I5NMJ8": {
     "message": "更多"
@@ -503,6 +635,12 @@
   "JCIgkj": {
     "message": "用户名"
   },
+  "JFOsky": {
+    "message": "撤销 {command}"
+  },
+  "JMac37": {
+    "message": "全部显示"
+  },
   "JQt0RP": {
     "message": "下拉加载"
   },
@@ -511,6 +649,9 @@
   },
   "Jc0JUv": {
     "message": "输入框崩溃了。您最后的输入是："
+  },
+  "JkS37H": {
+    "message": "撤销"
   },
   "Jq3FDz": {
     "message": "内容"
@@ -527,17 +668,29 @@
   "K3r6DQ": {
     "message": "删除"
   },
+  "K6PYJo": {
+    "message": "新建角色"
+  },
   "K7AkdL": {
     "message": "显示"
   },
   "K8uxGU": {
     "message": "密码重置邮件已发送。"
   },
+  "KEtgqm": {
+    "message": "选择符号"
+  },
   "KFfRH2": {
     "message": "整个位面"
   },
+  "KLiK/x": {
+    "message": "覆盖"
+  },
   "KN7zKn": {
     "message": "错误"
+  },
+  "KQ9L9d": {
+    "message": "放大"
   },
   "KUUb8m": {
     "message": "不支持的媒体类型。"
@@ -553,6 +706,9 @@
   },
   "KqJr7f": {
     "message": "点击复制"
+  },
+  "KzJrQo": {
+    "message": "重做 {command}"
   },
   "KzpV1w": {
     "message": "你的邮箱还没验证，请{verifyEmail}。"
@@ -575,11 +731,17 @@
   "LXxsbk": {
     "message": "匿名"
   },
+  "LaoRGw": {
+    "message": "反转"
+  },
   "Ln00Sy": {
     "message": "无法发送信息。"
   },
   "LnM0On": {
     "message": "{a} 和 {b} 正撰写…"
+  },
+  "Ls1is7": {
+    "message": "缩小画笔"
   },
   "LtEjKk": {
     "message": "聚焦下一个"
@@ -592,6 +754,9 @@
   },
   "M8AFCu": {
     "message": "长按垂直拆分"
+  },
+  "MOhMJg": {
+    "message": "无法加载地图。"
   },
   "MgRaWS": {
     "message": "频道名不可为空"
@@ -611,6 +776,9 @@
   "Mtd9LO": {
     "message": "超时"
   },
+  "N0vHIt": {
+    "message": "稍后选择"
+  },
   "N97hnL": {
     "message": "没有权限"
   },
@@ -619,6 +787,9 @@
   },
   "NDx+B0": {
     "message": "个人"
+  },
+  "NM9P2n": {
+    "message": "无法刷新。"
   },
   "NNQzoi": {
     "message": "正在搜索…"
@@ -629,14 +800,14 @@
   "NXv+Ue": {
     "message": "关闭通知"
   },
-  "NYTPf9": {
-    "message": "设好角色名才能发送游戏内消息。"
-  },
   "NZyhSX": {
     "message": "新闻"
   },
   "Nk36gs": {
     "message": "选择并重新排序第 {number} 张肖像"
+  },
+  "Nnf7Nd": {
+    "message": "显示{layer}"
   },
   "No0obH": {
     "message": "对游戏内消息使用衬线字体。"
@@ -652,6 +823,9 @@
   },
   "OWhbRI": {
     "message": "按下按钮时将插入的命令。"
+  },
+  "OafHLx": {
+    "message": "收起{group}"
   },
   "OtUXSR": {
     "message": "请输入信息"
@@ -734,6 +908,9 @@
   "QudmKz": {
     "message": "切换连接"
   },
+  "R+QHGF": {
+    "message": "涂色"
+  },
   "R59CS8": {
     "message": "移除头像"
   },
@@ -754,6 +931,9 @@
   },
   "Ryulue": {
     "message": "查询位面失败"
+  },
+  "S/29K3": {
+    "message": "清除选中的格子"
   },
   "SBkvpf": {
     "message": "昵称"
@@ -782,14 +962,26 @@
   "SpLs8U": {
     "message": "您必须先加入 {space} 才能加入频道。"
   },
+  "SqR9Fu": {
+    "message": "选区操作"
+  },
   "SqVNRz": {
     "message": "创建位面"
   },
   "StUScz": {
     "message": "{count} 位成员"
   },
+  "SvdI9p": {
+    "message": "橡皮擦"
+  },
   "Swo2Kd": {
     "message": "暂无肖像"
+  },
+  "SxCvYA": {
+    "message": "滚轮"
+  },
+  "T2ZVQY": {
+    "message": "线条"
   },
   "TAyWna": {
     "message": "邀请你到此位面"
@@ -800,14 +992,23 @@
   "TDaF6J": {
     "message": "知道了"
   },
+  "TTQQOr": {
+    "message": "编辑文字"
+  },
   "TThIOM": {
     "message": "未找到"
   },
   "TZbufw": {
     "message": "肖像图库"
   },
+  "TasUSU": {
+    "message": "自动选择图层"
+  },
   "TdbPNK": {
     "message": "自己"
+  },
+  "TjcsAk": {
+    "message": "角色"
   },
   "Tuwpkq": {
     "message": "添加一次掷骰"
@@ -815,8 +1016,17 @@
   "TwyMau": {
     "message": "账号"
   },
+  "U+dGE5": {
+    "message": "颜色"
+  },
+  "U1+ED7": {
+    "message": "画笔大小"
+  },
   "U7Z0l+": {
     "message": "请参考<link>源代码</link>，并且欢迎贡献！"
+  },
+  "U98vMd": {
+    "message": "快捷键与手势"
   },
   "UGMxlG": {
     "message": "仅所有者可以查看、编辑和扮演。"
@@ -824,11 +1034,17 @@
   "UKhyJG": {
     "message": "文件大小不能超过 {sizeLimit}M。"
   },
+  "UMbBzo": {
+    "message": "移动"
+  },
   "UdtpV7": {
     "message": "主题"
   },
   "UhsO+i": {
     "message": "未找到消息"
+  },
+  "UhybMd": {
+    "message": "设为另一种颜色"
   },
   "UizMy7": {
     "message": "无法重新发送验证邮件。请稍后再试。"
@@ -848,11 +1064,11 @@
   "VA/Z1S": {
     "message": "隐藏"
   },
+  "VHE5Mk": {
+    "message": "发送游戏内消息需要选择角色或输入临时名字。"
+  },
   "VKjzDV": {
     "message": "以角色“{name}”身份"
-  },
-  "VeLEVu": {
-    "message": "角色名："
   },
   "Vl357u": {
     "message": "时间范围"
@@ -869,17 +1085,26 @@
   "W14DRL": {
     "message": "使用 {key} 键发送消息"
   },
+  "W55alU": {
+    "message": "你的修改覆盖了其他人同时修改的 {count} 个格子。"
+  },
   "WASph7": {
     "message": "踢走这个成员"
   },
   "WJSlkx": {
     "message": "来自「{name}」的新消息"
   },
+  "WUV28A": {
+    "message": "保存中…"
+  },
   "WZlcDP": {
     "message": "角色键"
   },
   "Wa3nyB": {
     "message": "「{channelName}」频道设置"
+  },
+  "WbPFiM": {
+    "message": "清除选区"
   },
   "We16k/": {
     "message": "确认要离开「{spaceName}」位面吗？"
@@ -896,6 +1121,9 @@
   "Wy+RsN": {
     "message": "信息不得为空。"
   },
+  "X1wiTs": {
+    "message": "填充选区"
+  },
   "X2YA3V": {
     "message": "提交的数据没有通过核查。"
   },
@@ -907,6 +1135,9 @@
   },
   "XPj4VR": {
     "message": "发生未知错误。请刷新。"
+  },
+  "XQZA8e": {
+    "message": "背景"
   },
   "XTqS60": {
     "message": "请将 {errorCode} 告诉系统管理员。"
@@ -923,6 +1154,9 @@
   "Y78Gyb": {
     "message": "{minutes} 分前"
   },
+  "Y9PMT/": {
+    "message": "还没有地图。"
+  },
   "YETHtM": {
     "message": "界面"
   },
@@ -937,6 +1171,9 @@
   },
   "Yh4Uqn": {
     "message": "电子邮件已被验证。您将很快被重定向。"
+  },
+  "Yj6tjx": {
+    "message": "下一个脚标"
   },
   "YjO/0+": {
     "message": "我自己"
@@ -956,11 +1193,17 @@
   "Z184O6": {
     "message": "显示其余 {count} 项"
   },
+  "Z45jwO": {
+    "message": "宽和高必须在 1 到 {max} 之间。"
+  },
   "ZgsEsn": {
     "message": "没有权限"
   },
   "Zs4hlI": {
     "message": "编辑肖像"
+  },
+  "ZsKE8Z": {
+    "message": "创建角色以使用肖像、颜色和数值。"
   },
   "ZsZAvL": {
     "message": "拖动移动子窗格"
@@ -974,6 +1217,12 @@
   "a5msuh": {
     "message": "是"
   },
+  "aA8bDw": {
+    "message": "文字"
+  },
+  "aFiZEL": {
+    "message": "平移"
+  },
   "aLncO3": {
     "message": "秘密频道"
   },
@@ -986,20 +1235,32 @@
   "b2XKbY": {
     "message": "例如：一群狗头人试图攻击我们"
   },
+  "b8jGMU": {
+    "message": "标记"
+  },
   "bF0HPN": {
     "message": "数据条目间存在冲突。"
   },
   "bGay8d": {
     "message": "位面设置"
   },
+  "bLvY5j": {
+    "message": "没有匹配的角色。"
+  },
   "bT0FEQ": {
     "message": "你确定要删除「{channelName}」频道吗？"
   },
+  "bcYdbQ": {
+    "message": "查看已归档 ({count})…"
+  },
+  "bicImP": {
+    "message": "文字"
+  },
+  "bqv1I1": {
+    "message": "角色身份"
+  },
   "bqyi2y": {
     "message": "请{login}以验证邮箱。"
-  },
-  "c1nBz9": {
-    "message": "以 … 角色"
   },
   "c65UQI": {
     "message": "频道名称需要至少 2 个字符。"
@@ -1037,20 +1298,23 @@
   "dGsoHG": {
     "message": "游戏主持人"
   },
+  "dM/2ST": {
+    "message": "微调选区"
+  },
   "dMEGZV": {
     "message": "拆分窗格"
   },
   "dOQCL8": {
     "message": "显示名称"
   },
-  "dVoumD": {
-    "message": "我在频道中的角色名（可选）"
-  },
   "dZYazP": {
     "message": "最新开始"
   },
   "dlu6r1": {
     "message": "电子表格"
+  },
+  "dnBvWH": {
+    "message": "选中相连的相同格子"
   },
   "domxPs": {
     "message": "悄悄话"
@@ -1066,6 +1330,9 @@
   },
   "e3Ttmb": {
     "message": "游戏内"
+  },
+  "e6u8ZI": {
+    "message": "擦除"
   },
   "eHA8Ex": {
     "message": "悄悄话给 …"
@@ -1121,6 +1388,12 @@
   "fnihsY": {
     "message": "离开"
   },
+  "fqJtkV": {
+    "message": "其他"
+  },
+  "fsB/4p": {
+    "message": "已保存"
+  },
   "ftDYZo": {
     "message": "取消归档"
   },
@@ -1129,6 +1402,9 @@
   },
   "fxvXUy": {
     "message": "揭开"
+  },
+  "fz/t+s": {
+    "message": "填充"
   },
   "g4nsRX": {
     "message": "您不能使用当前权限和访问范围编辑角色。"
@@ -1157,8 +1433,14 @@
   "hFIEcy": {
     "message": "请求格式不正确。"
   },
+  "hGHdUQ": {
+    "message": "保存失败，正在重试…"
+  },
   "hHl2J0": {
     "message": "石墨灰"
+  },
+  "hRnADa": {
+    "message": "地图数据已损坏。"
   },
   "hSOOaa": {
     "message": "你被邀请到「{spaceName}」"
@@ -1187,6 +1469,9 @@
   "hw9PdM": {
     "message": "继承你的默认颜色。"
   },
+  "i5C2BG": {
+    "message": "临时名字"
+  },
   "i6h/mR": {
     "message": "频道：{channel}"
   },
@@ -1208,6 +1493,9 @@
   "iU6/rV": {
     "message": "移动窗格"
   },
+  "iXpep1": {
+    "message": "最近使用"
+  },
   "ihr8Vi": {
     "message": "选择并重新排序主肖像"
   },
@@ -1222,6 +1510,9 @@
   },
   "j8d+YP": {
     "message": "分数：{score}"
+  },
+  "jGi3Y4": {
+    "message": "文字颜色"
   },
   "jRANBd": {
     "message": "编辑消息"
@@ -1265,14 +1556,27 @@
   "kP8cI1": {
     "message": "创建角色"
   },
+  "kQAf2d": {
+    "message": "选区"
+  },
   "kWRZBe": {
     "message": "条目元数据"
+  },
+  "kXmA4J": {
+    "description": "Short label for dimming other map layers",
+    "message": "淡化"
+  },
+  "kakC49": {
+    "message": "中键拖动"
   },
   "kdRsn5": {
     "message": "您正在编辑的消息已被删除，草稿已保存。"
   },
   "kh4wt0": {
     "message": "切换侧边栏"
+  },
+  "kjyNEd": {
+    "message": "从指针下最上层有内容的图层拿取，并切换到该图层。"
   },
   "knwSYE": {
     "message": "请使用 1–64 个字母、数字、表情符号或支持的标点符号，且不含空格。"
@@ -1283,6 +1587,9 @@
   "l+qC1C": {
     "message": "包括名字"
   },
+  "l54lJz": {
+    "message": "{count} 个角色"
+  },
   "lJePcp": {
     "message": "失败"
   },
@@ -1292,17 +1599,38 @@
   "lOmCRF": {
     "message": "仅限某个频道"
   },
+  "lj1St2": {
+    "message": "频道中的默认角色（可选）"
+  },
   "lo1ANX": {
     "message": "无法查询角色状态"
+  },
+  "lpkCog": {
+    "message": "文字或符号"
+  },
+  "lqrJdE": {
+    "message": "无法加载地图列表。"
   },
   "lx+ssX": {
     "message": "离开位面"
   },
+  "lymGEA": {
+    "message": "隐藏面板"
+  },
+  "mKBUXD": {
+    "message": "选择角色"
+  },
   "mLZ+cF": {
     "message": "您的电子邮件已验证。"
   },
+  "mP2QZ7": {
+    "message": "减选"
+  },
   "mYgmal": {
     "message": "角色外身份"
+  },
+  "maXODv": {
+    "message": "脚标加一（1 → 2，A → B）。"
   },
   "muMPUp": {
     "message": "大失败"
@@ -1312,6 +1640,9 @@
   },
   "n3GPkg": {
     "message": "如果还是有问题，请作为Bug报告。"
+  },
+  "n4IuTH": {
+    "message": "使用当前工具"
   },
   "n9f3pm": {
     "message": "超出限额"
@@ -1327,9 +1658,6 @@
   },
   "nmSKJK": {
     "message": "不能为空。"
-  },
-  "o0OcU0": {
-    "message": "使用此名称"
   },
   "oGBmRj": {
     "message": "查询频道成员失败"
@@ -1355,9 +1683,6 @@
   "p556q3": {
     "message": "已复制"
   },
-  "p5LNtB": {
-    "message": "未设置"
-  },
   "pBBbOP": {
     "message": "有一个匹配的角色可用："
   },
@@ -1369,6 +1694,9 @@
   },
   "pJ78jg": {
     "message": "游戏外"
+  },
+  "plSpjt": {
+    "message": "选取调色板颜色"
   },
   "pm/HIR": {
     "message": "必须填写频道名。"
@@ -1427,6 +1755,9 @@
   "r4YqDx": {
     "message": "例如 CSS 容器查询。"
   },
+  "r5pj/5": {
+    "message": "拖动"
+  },
   "rK7cTy": {
     "message": "初始频道名称"
   },
@@ -1441,6 +1772,9 @@
   },
   "rbrahO": {
     "message": "关闭"
+  },
+  "rcHY+I": {
+    "message": "地图（实验）"
   },
   "rl4pg7": {
     "message": "重排频道"
@@ -1469,11 +1803,17 @@
   "sNa4oH": {
     "message": "关闭窗格"
   },
+  "sWVioT": {
+    "message": "物件"
+  },
   "sfFk7R": {
     "message": "扮演者"
   },
   "sjzLbX": {
     "message": "接受"
+  },
+  "snC7V6": {
+    "message": "我的"
   },
   "snqrYf": {
     "message": "你没有登录，{signUp} 或者 {login}。"
@@ -1499,17 +1839,29 @@
   "taJuye": {
     "message": "为了使用本应用，推荐使用最新版本的 {chromeLink}，{firefoxLink} 或 {edgeLink}。"
   },
-  "tcCPK0": {
-    "message": "以角色身份"
+  "tb1a3K": {
+    "message": "保存失败"
+  },
+  "teLZyZ": {
+    "message": "高"
   },
   "tiLDlf": {
     "message": "豆沙绿"
   },
+  "tsYjjp": {
+    "message": "没有选区时平移"
+  },
   "u0Jaxy": {
     "message": "仅所有者和游戏主持人可以查看、编辑和扮演。"
   },
+  "u9XJJE": {
+    "message": "搜索名称或 @key…"
+  },
   "uMhpKe": {
     "message": "颜色"
+  },
+  "uMyr8d": {
+    "message": "放置文字"
   },
   "ufBuw4": {
     "message": "暂无状态。"
@@ -1525,6 +1877,9 @@
   },
   "ulAzZl": {
     "message": "查询用户失败"
+  },
+  "uln7eT": {
+    "message": "缩小"
   },
   "v3aFf1": {
     "message": "创建位面"
@@ -1568,14 +1923,23 @@
   "wb3MSp": {
     "message": "此用户名已被占用。"
   },
+  "wlA9XT": {
+    "message": "已选中 {count} 格"
+  },
   "wrxYAn": {
     "message": "不支持的组件：{types}"
+  },
+  "x0gJoM": {
+    "message": "双击"
   },
   "x82IOl": {
     "message": "不广播"
   },
   "xHdSK9": {
     "message": "别名"
+  },
+  "xLigG0": {
+    "message": "选区"
   },
   "xMnH8F": {
     "message": "加载更多"
@@ -1607,6 +1971,15 @@
   "y63e7m": {
     "message": "邮箱"
   },
+  "y6m2Mg": {
+    "message": "显示面板"
+  },
+  "yG6fKd": {
+    "message": "脚标"
+  },
+  "yMbKju": {
+    "message": "缩放"
+  },
   "yy3DLJ": {
     "message": "不带富文本信息"
   },
@@ -1616,6 +1989,12 @@
   "z/ipXX": {
     "message": "糟糕！"
   },
+  "z/mCLz": {
+    "message": "涂色"
+  },
+  "z0D6wH": {
+    "message": "新建地图"
+  },
   "z16Lmv": {
     "message": "无法加载角色使用情况。"
   },
@@ -1624,6 +2003,9 @@
   },
   "zINlao": {
     "message": "所有者"
+  },
+  "zK6PIC": {
+    "message": "双指捏合"
   },
   "zNnjeF": {
     "message": "确定要删除「{spaceName}」吗？"
@@ -1637,11 +2019,17 @@
   "zQvVDJ": {
     "message": "所有"
   },
+  "zX9mV/": {
+    "message": "方格"
+  },
   "zlIkXt": {
     "message": "角色仍在加载中。请重试。"
   },
   "zqHxkG": {
     "message": "搜索消息失败"
+  },
+  "zuqMfZ": {
+    "message": "地图"
   },
   "zywf7W": {
     "message": "适应屏幕"

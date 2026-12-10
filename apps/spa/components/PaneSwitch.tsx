@@ -39,6 +39,9 @@ const PaneSignUp = lazy(() => import('./PaneSignUp'));
 const PaneResetPassword = lazy(() => import('./PaneResetPassword'));
 const PaneHelp = lazy(() => import('./PaneHelp'));
 const PaneCharacter = lazy(() => import('./pane-character/PaneCharacter'));
+const PaneCharacters = lazy(() => import('./pane-characters/PaneCharacters'));
+const PaneGridMaps = lazy(() => import('./pane-grid-maps/PaneGridMaps'));
+const PaneGridMap = lazy(() => import('./pane-grid-map/PaneGridMap'));
 
 interface Props {
   pane: Pane;
@@ -63,6 +66,9 @@ const PANE_MAP = {
   CHANNEL_TOPIC: PaneChannelTopic,
   CHANNEL_EXPORT: PaneChannelExport,
   CHARACTER: PaneCharacter,
+  CHARACTERS: PaneCharacters,
+  GRID_MAPS: PaneGridMaps,
+  GRID_MAP: PaneGridMap,
   EMPTY: PaneEmpty,
 } satisfies Record<Pane['type'], unknown>;
 
@@ -95,6 +101,19 @@ const Switch: FC<Props> = ({ pane }) => {
           key={pane.characterId}
           spaceId={pane.spaceId}
           characterId={pane.characterId}
+        />
+      );
+    case 'CHARACTERS':
+      return <PaneCharacters key={pane.spaceId} spaceId={pane.spaceId} />;
+    case 'GRID_MAPS':
+      return <PaneGridMaps key={pane.spaceId} spaceId={pane.spaceId} />;
+    case 'GRID_MAP':
+      return (
+        <PaneGridMap
+          key={pane.entryId}
+          spaceId={pane.spaceId}
+          scopeId={pane.scopeId}
+          entryId={pane.entryId}
         />
       );
     case 'SPACE_SETTINGS':

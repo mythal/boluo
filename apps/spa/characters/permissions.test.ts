@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { AccessPolicy } from '@boluo/api';
-import { canEditCharacter, isCharacterAccessSelectionInvalid } from './permissions';
+import { canEditResource } from '../access/permissions';
+import { isCharacterAccessSelectionInvalid } from './permissions';
 
 const canEdit = (
   accessPolicy: AccessPolicy,
-  overrides: Partial<Parameters<typeof canEditCharacter>[0]> = {},
+  overrides: Partial<Parameters<typeof canEditResource>[0]> = {},
 ): boolean =>
-  canEditCharacter({
+  canEditResource({
     accessPolicy,
     ownerId: 'owner',
     userId: 'member',
@@ -39,11 +40,11 @@ test('target access policy may be stricter than current edit access', () => {
     canManageSpace: false,
   };
 
-  assert.equal(canEditCharacter({ ...access, accessPolicy: 'COLLABORATIVE' }), true);
-  assert.equal(canEditCharacter({ ...access, accessPolicy: 'PUBLIC' }), false);
-  assert.equal(canEditCharacter({ ...access, accessPolicy: 'PERSONAL' }), false);
-  assert.equal(canEditCharacter({ ...access, accessPolicy: 'SECRET' }), false);
-  assert.equal(canEditCharacter({ ...access, accessPolicy: 'GAME_MASTER' }), false);
+  assert.equal(canEditResource({ ...access, accessPolicy: 'COLLABORATIVE' }), true);
+  assert.equal(canEditResource({ ...access, accessPolicy: 'PUBLIC' }), false);
+  assert.equal(canEditResource({ ...access, accessPolicy: 'PERSONAL' }), false);
+  assert.equal(canEditResource({ ...access, accessPolicy: 'SECRET' }), false);
+  assert.equal(canEditResource({ ...access, accessPolicy: 'GAME_MASTER' }), false);
 });
 
 test('only rejects an access selection after authorization data loads successfully', () => {

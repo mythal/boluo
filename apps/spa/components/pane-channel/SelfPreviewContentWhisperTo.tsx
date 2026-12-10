@@ -1,4 +1,4 @@
-import { type MemberWithUser } from '@boluo/api';
+import { type Character, type MemberWithUser } from '@boluo/api';
 import Plus from '@boluo/icons/Plus';
 import X from '@boluo/icons/X';
 import { useSetAtom } from 'jotai';
@@ -21,7 +21,8 @@ import { ButtonInline } from '@boluo/ui/ButtonInline';
 import { FloatingBox } from '@boluo/ui/FloatingBox';
 import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
 import { useMember } from '../../hooks/useMember';
-import { useChannelCharacterName } from '../../hooks/useChannelCharacter';
+import { resolveMemberCharacter } from '../../characters/memberCharacter';
+import { useSpaceCharacterMap } from '../../hooks/useChannelCharacter';
 
 interface Props {
   inGame: boolean;
@@ -37,6 +38,7 @@ export const ContentWhisperTo: FC<Props> = ({ channelId, whisperToUsernames, inG
     channelId,
     member?.space.spaceId,
   );
+  const characterById = useSpaceCharacterMap(member?.space.spaceId);
   const { composeAtom } = useChannelAtoms();
   const dispatch = useSetAtom(composeAtom);
   const removeUsername = useCallback(
@@ -69,11 +71,19 @@ export const ContentWhisperTo: FC<Props> = ({ channelId, whisperToUsernames, inG
       <WhisperToItemAdd
         inGame={inGame}
         members={members}
+        characterById={characterById}
         add={addUsername}
         mediaUrl={appSettings?.mediaUrl}
       />
     );
-  }, [addUsername, channelMembers, inGame, whisperToUsernames, appSettings?.mediaUrl]);
+  }, [
+    addUsername,
+    channelMembers,
+    characterById,
+    inGame,
+    whisperToUsernames,
+    appSettings?.mediaUrl,
+  ]);
 
   const whisperToMembers: MemberWithUser[] = useMemo(() => {
     return whisperToUsernames.flatMap((username) => {
@@ -109,6 +119,7 @@ export const ContentWhisperTo: FC<Props> = ({ channelId, whisperToUsernames, inG
             inGame={inGame}
             key={member.user.id}
             member={member}
+            characterName={resolveMemberCharacter(member.channel, characterById).name}
             remove={removeUsername(member.user.username)}
             myself={member.user.id === myId}
           />
@@ -120,13 +131,13 @@ export const ContentWhisperTo: FC<Props> = ({ channelId, whisperToUsernames, inG
 
 export const WhisperToItem: FC<{
   member: MemberWithUser;
+  characterName: string;
   inGame: boolean;
   remove: () => void;
   myself: boolean;
-}> = ({ member, remove, inGame, myself }) => {
+}> = ({ member, characterName, remove, inGame, myself }) => {
   const intl = useIntl();
   const { nickname } = member.user;
-  const { characterName } = member.channel;
   let name;
   if (myself) {
     name = intl.formatMessage({ defaultMessage: 'Myself' });
@@ -146,9 +157,10 @@ export const WhisperToItem: FC<{
 export const WhisperToItemAdd: FC<{
   inGame: boolean;
   members: MemberWithUser[];
+  characterById: ReadonlyMap<string, Character>;
   add: (username: string) => void;
   mediaUrl?: string | null | undefined;
-}> = ({ inGame, members, add, mediaUrl }) => {
+}> = ({ inGame, members, characterById, add, mediaUrl }) => {
   const [open, setOpen] = useState(false);
   const { refs, floatingStyles, context } = useFloating({
     placement: 'top-start',
@@ -186,6 +198,7 @@ export const WhisperToItemAdd: FC<{
                 inGame={inGame}
                 key={member.user.id}
                 member={member}
+                resolvedCharacterName={resolveMemberCharacter(member.channel, characterById).name}
                 add={handleAdd}
                 mediaUrl={mediaUrl}
               />
@@ -199,11 +212,11 @@ export const WhisperToItemAdd: FC<{
 
 const MemberItem: FC<{
   member: MemberWithUser;
+  resolvedCharacterName: string;
   inGame: boolean;
   add: (username: string) => void;
   mediaUrl?: string | null | undefined;
-}> = ({ member, add, inGame, mediaUrl }) => {
-  const resolvedCharacterName = useChannelCharacterName(member);
+}> = ({ member, resolvedCharacterName, add, inGame, mediaUrl }) => {
   const characterName: ReactNode = resolvedCharacterName || (
     <span className="font-pixel text-text-muted text-[12.5px]">[empty]</span>
   );

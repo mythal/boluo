@@ -15,6 +15,7 @@ import { sleep, timeout } from '@boluo/utils/async';
 import { useLogout } from '@boluo/hooks/useLogout';
 import { type ClientConnectionError } from '../state/chat.actions';
 import { recordError, recordWarn } from '../error';
+import { awarenessStore } from '../awareness/store';
 
 /**
  * The last time the connection showed signs of life (any incoming message;
@@ -79,6 +80,10 @@ const parseAndDispatchUpdate = (
   }
   if (!isServerUpdate(update)) {
     recordWarn('Received invalid WebSocket update', { mailboxId });
+    return;
+  }
+  if (update.body.type === 'AWARENESS' || update.body.type === 'AWARENESS_GONE') {
+    awarenessStore.receive(update.body);
     return;
   }
   publishOwnPreviewAcknowledgement(update, userId, connection);
@@ -276,6 +281,7 @@ const connect = async (
     if (isDisposed()) return;
     console.info(`connection established for ${mailboxId}`);
     lastAliveAt = Date.now();
+    awarenessStore.clear();
     dispatch({ type: 'connected', payload: { connection: newConnection, mailboxId } });
   };
   newConnection.onclose = (event) => {
@@ -285,6 +291,7 @@ const connect = async (
       reason: event.reason,
       wasClean: event.wasClean,
     });
+    if (!isDisposed()) awarenessStore.clear();
     dispatch({ type: 'connectionClosed', payload: { mailboxId, random: Math.random() } });
   };
   let messageQueue = Promise.resolve();

@@ -329,6 +329,18 @@ pub enum UpdateBody {
         channel_id: ::uuid::Uuid,
         diff: shared_types::preview::PreviewDiff,
     },
+    Awareness {
+        sender: ::uuid::Uuid,
+        #[serde(rename = "connectionId")]
+        connection_id: ::uuid::Uuid,
+        target: ::uuid::Uuid,
+        key: ::std::string::String,
+        state: ::std::option::Option<::serde_json::Value>,
+    },
+    AwarenessGone {
+        #[serde(rename = "connectionId")]
+        connection_id: ::uuid::Uuid,
+    },
     ChannelDeleted {
         #[serde(rename = "channelId")]
         channel_id: ::uuid::Uuid,

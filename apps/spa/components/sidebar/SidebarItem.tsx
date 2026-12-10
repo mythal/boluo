@@ -61,7 +61,7 @@ export const SidebarItem: FC<Props> = ({
         )}
       >
         {iconNode}
-        <span className="text-left">{children}</span>
+        <span className="min-w-0 text-left">{children}</span>
 
         {extraNode}
       </button>

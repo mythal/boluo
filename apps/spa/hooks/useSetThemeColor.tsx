@@ -5,7 +5,7 @@ export const useSetThemeColor = (sidebarOpen: boolean) => {
   const theme = useResolvedTheme();
   useEffect(() => {
     const themeColor = getComputedStyle(document.documentElement).getPropertyValue(
-      sidebarOpen ? `--colors-bg` : `--colors-pane-header-bg`,
+      sidebarOpen ? '--color-sidebar-bg' : '--color-pane-bg',
     );
 
     const themeColorMeta = document.querySelector('meta[name=theme-color]');

@@ -1,0 +1,719 @@
+import Eraser from '@boluo/icons/Eraser';
+import Hand from '@boluo/icons/Hand';
+import Minus from '@boluo/icons/Minus';
+import Move from '@boluo/icons/Move';
+import Paintbrush from '@boluo/icons/Paintbrush';
+import Pipette from '@boluo/icons/Pipette';
+import Plus from '@boluo/icons/Plus';
+import Redo2 from '@boluo/icons/Redo2';
+import Scaling from '@boluo/icons/Scaling';
+import SquareDashed from '@boluo/icons/SquareDashed';
+import SquaresExclude from '@boluo/icons/SquaresExclude';
+import SquaresSubtract from '@boluo/icons/SquaresSubtract';
+import SquaresUnite from '@boluo/icons/SquaresUnite';
+import Type from '@boluo/icons/Type';
+import Undo2 from '@boluo/icons/Undo2';
+import ZoomIn from '@boluo/icons/ZoomIn';
+import ZoomOut from '@boluo/icons/ZoomOut';
+import PanelLeftClose from '@boluo/icons/PanelLeftClose';
+import PanelLeftOpen from '@boluo/icons/PanelLeftOpen';
+import { Button } from '@boluo/ui/Button';
+import Icon from '@boluo/ui/Icon';
+import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
+import { TextInput } from '@boluo/ui/TextInput';
+import clsx from 'clsx';
+import {
+  type ComponentType,
+  type Dispatch,
+  type FC,
+  type HTMLAttributes,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  type Ref,
+  type SVGProps,
+  useId,
+  useState,
+} from 'react';
+import { type MessageDescriptor, useIntl } from 'react-intl';
+import { type Color, type Layer, type Point, topmostLayerAt } from '../model';
+import { type SymbolTarget } from '../presets';
+import { nextBadge } from '../text';
+import { MAX_BRUSH_SIZE, MIN_BRUSH_SIZE } from '../operations';
+import { SELECTION_MODES, type SelectionMode } from '../selection';
+import {
+  commandMessages,
+  formatLayerName,
+  helpMessages,
+  optionMessages,
+  selectionActionMessages,
+  toolMessages,
+  uiMessages,
+} from './messages';
+import {
+  type EditorAction,
+  type EditorState,
+  type Modifiers,
+  type PaintTarget,
+  type Tool,
+  TOOLS,
+  DEFAULT_CELL_SIZE,
+  TOOL_SHORTCUTS,
+  effectivePaintTarget,
+  effectiveSelectionMode,
+} from './state';
+import { ColorPalette } from './ColorPalette';
+import { KEY, keyCombo } from './keys';
+import { SymbolGrid, SymbolToggle } from './SymbolPicker';
+import { LayerList, LayerPicker } from './LayerPicker';
+
+const TOOL_ICONS: Record<Tool, ComponentType<SVGProps<SVGSVGElement>>> = {
+  brush: Paintbrush,
+  text: Type,
+  eraser: Eraser,
+  select: SquareDashed,
+  move: Move,
+  picker: Pipette,
+  pan: Hand,
+};
+
+const Card: FC<HTMLAttributes<HTMLDivElement>> = ({ className, ...props }) => (
+  <div
+    {...props}
+    className={clsx(
+      'bg-surface-unit border-border-subtle pointer-events-auto rounded-md border shadow-md',
+      className,
+    )}
+  />
+);
+
+const Separator: FC = () => <span aria-hidden className="bg-border-subtle mx-0.5 h-5 w-px" />;
+
+interface IconButtonProps {
+  label: string;
+  onClick: () => void;
+  on?: boolean;
+  disabled?: boolean;
+  children: ReactNode;
+}
+
+const IconButton: FC<IconButtonProps> = ({ label, onClick, on = false, disabled, children }) => (
+  <PaneHeaderButton
+    aria-label={label}
+    title={label}
+    active={on}
+    disabled={disabled}
+    onClick={onClick}
+    className="disabled:pointer-events-none disabled:opacity-40"
+  >
+    {children}
+  </PaneHeaderButton>
+);
+
+interface ToolbarProps {
+  state: EditorState;
+  dispatch: Dispatch<EditorAction>;
+  panelOpen: boolean;
+  onTogglePanel: () => void;
+}
+
+export const Toolbar: FC<ToolbarProps> = ({ state, dispatch, panelOpen, onTogglePanel }) => {
+  const intl = useIntl();
+  const lastCommand = state.history.past.at(-1);
+  const nextCommand = state.history.future[0];
+  const undoLabel =
+    lastCommand == null
+      ? intl.formatMessage(uiMessages.undo)
+      : intl.formatMessage(
+          { defaultMessage: 'Undo {command}' },
+          { command: intl.formatMessage(commandMessages[lastCommand.kind]) },
+        );
+  const redoLabel =
+    nextCommand == null
+      ? intl.formatMessage(uiMessages.redo)
+      : intl.formatMessage(
+          { defaultMessage: 'Redo {command}' },
+          { command: intl.formatMessage(commandMessages[nextCommand.kind]) },
+        );
+  return (
+    <Card className="flex flex-wrap items-center gap-0.5 p-1">
+      <IconButton
+        label={intl.formatMessage(panelOpen ? uiMessages.hidePanel : uiMessages.showPanel)}
+        on={panelOpen}
+        onClick={onTogglePanel}
+      >
+        <Icon icon={panelOpen ? PanelLeftClose : PanelLeftOpen} />
+      </IconButton>
+      {!panelOpen && (
+        <>
+          <Separator />
+          <LayerPicker state={state} dispatch={dispatch} />
+        </>
+      )}
+      <Separator />
+      {TOOLS.map((tool) => (
+        <IconButton
+          key={tool}
+          label={`${intl.formatMessage(toolMessages[tool])} (${TOOL_SHORTCUTS[tool]})`}
+          on={state.tool === tool}
+          onClick={() => dispatch({ type: 'setTool', tool })}
+        >
+          <Icon icon={TOOL_ICONS[tool]} />
+        </IconButton>
+      ))}
+      <Separator />
+      <IconButton
+        label={undoLabel}
+        disabled={lastCommand == null}
+        onClick={() => dispatch({ type: 'edit', edit: { type: 'undo' } })}
+      >
+        <Icon icon={Undo2} />
+      </IconButton>
+      <IconButton
+        label={redoLabel}
+        disabled={nextCommand == null}
+        onClick={() => dispatch({ type: 'edit', edit: { type: 'redo' } })}
+      >
+        <Icon icon={Redo2} />
+      </IconButton>
+    </Card>
+  );
+};
+
+interface ZoomControlsProps {
+  cellSize: number;
+  onZoom: (factor: number) => void;
+  onFit: () => void;
+  children?: ReactNode;
+}
+
+export const ZoomControls: FC<ZoomControlsProps> = ({ cellSize, onZoom, onFit, children }) => {
+  const intl = useIntl();
+  return (
+    <Card className="flex items-center gap-0.5 p-1">
+      <IconButton label={intl.formatMessage(uiMessages.zoomOut)} onClick={() => onZoom(1 / 1.25)}>
+        <Icon icon={ZoomOut} />
+      </IconButton>
+      <span className="w-12 text-center text-xs tabular-nums">
+        {intl.formatNumber(cellSize / DEFAULT_CELL_SIZE, {
+          style: 'percent',
+          maximumFractionDigits: 0,
+        })}
+      </span>
+      <IconButton label={intl.formatMessage(uiMessages.zoomIn)} onClick={() => onZoom(1.25)}>
+        <Icon icon={ZoomIn} />
+      </IconButton>
+      <Separator />
+      <IconButton label={intl.formatMessage(uiMessages.fitView)} onClick={onFit}>
+        <Icon icon={Scaling} />
+      </IconButton>
+      {children != null && (
+        <>
+          <Separator />
+          {children}
+        </>
+      )}
+    </Card>
+  );
+};
+
+interface PropertiesPanelProps {
+  state: EditorState;
+  dispatch: Dispatch<EditorAction>;
+  twemojiBaseUrl: string | undefined;
+  textInputRef: Ref<HTMLInputElement>;
+  onColor: (color: Color, other: boolean) => void;
+  onDone: () => void;
+}
+
+export const PropertiesPanel: FC<PropertiesPanelProps> = ({
+  state,
+  dispatch,
+  twemojiBaseUrl,
+  textInputRef,
+  onColor,
+  onDone,
+}) => {
+  const intl = useIntl();
+  return (
+    <Card className="flex max-h-full w-56 flex-col gap-4 overflow-y-auto p-3 text-sm">
+      <LayerList state={state} dispatch={dispatch} />
+
+      <Section title={intl.formatMessage(uiMessages.palette)}>
+        <PaintTargetPicker state={state} dispatch={dispatch} fill />
+        <ColorPalette
+          current={state.colors[state.paintTarget]}
+          recent={state.recentColors}
+          onColor={onColor}
+          onCustomColor={(color) => dispatch({ type: 'rememberColor', color })}
+        />
+      </Section>
+
+      <Section title={intl.formatMessage(uiMessages.textInput)}>
+        <TextControls
+          state={state}
+          dispatch={dispatch}
+          twemojiBaseUrl={twemojiBaseUrl}
+          textInputRef={textInputRef}
+          onDone={onDone}
+        />
+      </Section>
+    </Card>
+  );
+};
+
+interface TextControlsProps {
+  state: EditorState;
+  dispatch: Dispatch<EditorAction>;
+  twemojiBaseUrl: string | undefined;
+  textInputRef: Ref<HTMLInputElement>;
+  onDone: () => void;
+  compact?: boolean;
+}
+
+const TextControls: FC<TextControlsProps> = ({
+  state,
+  dispatch,
+  twemojiBaseUrl,
+  textInputRef,
+  onDone,
+  compact = false,
+}) => {
+  const intl = useIntl();
+  const [symbolTarget, setSymbolTarget] = useState<SymbolTarget | null>(null);
+  const symbolGridId = useId();
+  const symbolToggle = (target: SymbolTarget, label: string) => (
+    <SymbolToggle
+      label={label}
+      value={state[target]}
+      open={symbolTarget === target}
+      controls={symbolGridId}
+      twemojiBaseUrl={twemojiBaseUrl}
+      onToggle={() => setSymbolTarget((current) => (current === target ? null : target))}
+    />
+  );
+  const handleInputKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === 'Enter' || event.key === 'Escape') {
+      event.preventDefault();
+      onDone();
+    }
+  };
+  const mainRow = (
+    <div className="flex items-center gap-1.5">
+      {symbolToggle('text', intl.formatMessage(uiMessages.chooseSymbol))}
+      <TextInput
+        ref={textInputRef}
+        value={state.text}
+        placeholder="G / BOSS"
+        aria-label={intl.formatMessage(uiMessages.textInput)}
+        className={compact ? 'w-24' : 'min-w-0 flex-1'}
+        onChange={(event) => dispatch({ type: 'setText', text: event.target.value })}
+        onFocus={() => dispatch({ type: 'setTool', tool: 'text' })}
+        onKeyDown={handleInputKeyDown}
+      />
+    </div>
+  );
+  const symbolGrid = symbolTarget != null && (
+    <SymbolGrid
+      id={symbolGridId}
+      grid={state.map.grid}
+      target={symbolTarget}
+      current={state[symbolTarget]}
+      recent={state.recentSymbols}
+      expanded={state.expandedSymbolGroups}
+      twemojiBaseUrl={twemojiBaseUrl}
+      onPick={(symbol) => dispatch({ type: 'pickSymbol', symbol, target: symbolTarget })}
+      onToggleGroup={(group) => dispatch({ type: 'toggleSymbolGroup', group })}
+      className={compact ? 'max-h-64 w-56 overflow-y-auto' : undefined}
+    />
+  );
+  const badgeLabel = intl.formatMessage(uiMessages.badge);
+  const badgeInput = (
+    <div className="flex items-center gap-1.5">
+      {symbolToggle('badge', intl.formatMessage(uiMessages.chooseBadgeSymbol))}
+      <TextInput
+        value={state.badge}
+        placeholder="1 / A"
+        aria-label={badgeLabel}
+        className={compact ? 'w-14' : 'min-w-0 flex-1'}
+        onChange={(event) => dispatch({ type: 'setBadge', badge: event.target.value })}
+        onFocus={() => dispatch({ type: 'setTool', tool: 'text' })}
+        onKeyDown={handleInputKeyDown}
+      />
+      <Button
+        small
+        aria-label={intl.formatMessage(uiMessages.incrementBadge)}
+        title={intl.formatMessage(uiMessages.incrementBadgeTip)}
+        disabled={nextBadge(state.badge) == null}
+        onClick={() => dispatch({ type: 'incrementBadge' })}
+        className="shrink-0 self-stretch px-2 font-mono text-xs"
+      >
+        +1
+      </Button>
+    </div>
+  );
+  if (compact) {
+    return (
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {mainRow}
+          <div className="flex items-center gap-1.5">
+            <span className="text-text-secondary shrink-0 text-xs">{badgeLabel}</span>
+            {badgeInput}
+          </div>
+        </div>
+        {symbolGrid}
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-1.5">
+      {mainRow}
+      <span className="text-text-secondary mt-1 text-xs font-semibold">{badgeLabel}</span>
+      {badgeInput}
+      {symbolGrid}
+    </div>
+  );
+};
+
+interface SectionProps {
+  title: string;
+  children: ReactNode;
+}
+
+const Section: FC<SectionProps> = ({ title, children }) => (
+  <section className="flex flex-col gap-1.5">
+    <h3 className="text-text-secondary text-xs font-semibold">{title}</h3>
+    {children}
+  </section>
+);
+
+interface StatusHintProps {
+  state: EditorState;
+  layers: readonly Layer[];
+  hover: Point | null;
+  modifiers: Modifiers;
+}
+
+export const StatusHint: FC<StatusHintProps> = ({ state, layers, hover, modifiers }) => {
+  const intl = useIntl();
+  const hoverLayer = hover == null ? null : topmostLayerAt(layers, hover.x, hover.y);
+  const modified = modifiedAction(state, modifiers);
+  if (hover == null && state.selection.size === 0 && modified == null) return <span />;
+  return (
+    <div className="text-text-secondary bg-surface-unit/80 pointer-events-auto flex min-w-0 items-center gap-3 rounded-md px-2 py-1 text-xs">
+      {hover != null && (
+        <span className="shrink-0 tabular-nums">
+          {hoverLayer == null
+            ? `${hover.x}, ${hover.y}`
+            : `${hover.x}, ${hover.y} · ${formatLayerName(intl, hoverLayer.name)}`}
+        </span>
+      )}
+      {state.selection.size > 0 && (
+        <span className="shrink-0">
+          {intl.formatMessage(
+            { defaultMessage: '{count, plural, one {# cell} other {# cells}} selected' },
+            { count: state.selection.size },
+          )}
+        </span>
+      )}
+      {modified != null && (
+        <span className="text-text-primary shrink-0 font-medium">
+          {intl.formatMessage(modified)}
+        </span>
+      )}
+    </div>
+  );
+};
+
+const SELECTION_MODE_MESSAGES: Record<Exclude<SelectionMode, 'replace'>, MessageDescriptor> = {
+  add: optionMessages.modeAdd,
+  subtract: optionMessages.modeSubtract,
+  xor: optionMessages.modeXor,
+};
+
+const modifiedAction = (state: EditorState, modifiers: Modifiers): MessageDescriptor | null => {
+  switch (state.tool) {
+    case 'brush':
+      if (!modifiers.shift) return null;
+      return effectivePaintTarget(state, modifiers) === 'bg'
+        ? optionMessages.targetBg
+        : optionMessages.targetFg;
+    case 'select': {
+      const mode = effectiveSelectionMode(state, modifiers);
+      return mode === 'replace' || mode === state.selectionMode
+        ? null
+        : SELECTION_MODE_MESSAGES[mode];
+    }
+    case 'move':
+      return modifiers.ctrl ? commandMessages.copy : null;
+    default:
+      return null;
+  }
+};
+
+interface SegmentedOption<T extends string> {
+  readonly value: T;
+  readonly label: string;
+  readonly shortLabel?: string;
+  readonly icon?: ReactNode;
+  readonly shortcut?: string;
+}
+
+interface SegmentedProps<T extends string> {
+  label: string;
+  value: T;
+  options: readonly SegmentedOption<T>[];
+  onChange: (value: T) => void;
+  fill?: boolean;
+  iconOnly?: boolean;
+}
+
+const Segmented = <T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  fill = false,
+  iconOnly = false,
+}: SegmentedProps<T>) => (
+  <div
+    role="radiogroup"
+    aria-label={label}
+    className={clsx('flex items-center gap-0.5', fill && '[&>*]:min-w-0 [&>*]:flex-1')}
+  >
+    {options.map((option) => (
+      <Button
+        key={option.value}
+        small
+        role="radio"
+        aria-checked={value === option.value}
+        on={value === option.value}
+        aria-label={option.label}
+        title={option.shortcut == null ? option.label : `${option.label} (${option.shortcut})`}
+        className="px-2 whitespace-nowrap"
+        onClick={() => onChange(option.value)}
+      >
+        {option.icon}
+        {!iconOnly && (option.shortLabel ?? option.label)}
+      </Button>
+    ))}
+  </div>
+);
+
+const ColorChip: FC<{ color: string }> = ({ color }) => (
+  <span
+    className="border-border-strong inline-block h-3.5 w-3.5 shrink-0 rounded-xs border"
+    style={{ backgroundColor: color }}
+  />
+);
+
+const PaintTargetPicker: FC<{
+  state: EditorState;
+  dispatch: Dispatch<EditorAction>;
+  fill?: boolean;
+}> = ({ state, dispatch, fill }) => {
+  const intl = useIntl();
+  return (
+    <Segmented<PaintTarget>
+      label={intl.formatMessage(optionMessages.paintTarget)}
+      value={state.paintTarget}
+      fill={fill}
+      onChange={(target) => dispatch({ type: 'setPaintTarget', target })}
+      options={(['bg', 'fg'] as const).map((target) => ({
+        value: target,
+        label: intl.formatMessage(
+          target === 'bg' ? optionMessages.targetBg : optionMessages.targetFg,
+        ),
+        shortLabel: intl.formatMessage(
+          target === 'bg' ? optionMessages.targetBgShort : optionMessages.targetFgShort,
+        ),
+        icon: <ColorChip color={state.colors[target]} />,
+      }))}
+    />
+  );
+};
+
+const BrushSize: FC<{ state: EditorState; dispatch: Dispatch<EditorAction> }> = ({
+  state,
+  dispatch,
+}) => {
+  const intl = useIntl();
+  return (
+    <div className="flex items-center gap-1.5">
+      <IconButton
+        label={`${intl.formatMessage(uiMessages.smallerBrush)} (-)`}
+        disabled={state.brushSize <= MIN_BRUSH_SIZE}
+        onClick={() => dispatch({ type: 'setBrushSize', size: state.brushSize - 1 })}
+      >
+        <Icon icon={Minus} />
+      </IconButton>
+      <input
+        type="range"
+        min={MIN_BRUSH_SIZE}
+        max={MAX_BRUSH_SIZE}
+        value={state.brushSize}
+        aria-label={intl.formatMessage(uiMessages.brushSize)}
+        title={intl.formatMessage(uiMessages.brushSize)}
+        onChange={(event) => dispatch({ type: 'setBrushSize', size: Number(event.target.value) })}
+        className="w-24"
+      />
+      <IconButton
+        label={`${intl.formatMessage(uiMessages.largerBrush)} (+)`}
+        disabled={state.brushSize >= MAX_BRUSH_SIZE}
+        onClick={() => dispatch({ type: 'setBrushSize', size: state.brushSize + 1 })}
+      >
+        <Icon icon={Plus} />
+      </IconButton>
+      <span className="w-3 text-right text-sm tabular-nums">{state.brushSize}</span>
+    </div>
+  );
+};
+
+interface SelectionModeInfo {
+  readonly icon: ComponentType<SVGProps<SVGSVGElement>>;
+  readonly message: MessageDescriptor;
+  readonly shortcut?: string;
+}
+
+const SELECTION_MODE_INFO: Readonly<Record<SelectionMode, SelectionModeInfo>> = {
+  replace: { icon: SquareDashed, message: optionMessages.modeReplace },
+  add: { icon: SquaresUnite, message: optionMessages.modeAdd, shortcut: KEY.shift },
+  subtract: { icon: SquaresSubtract, message: optionMessages.modeSubtract, shortcut: KEY.alt },
+  xor: {
+    icon: SquaresExclude,
+    message: optionMessages.modeXor,
+    shortcut: keyCombo(KEY.shift, KEY.alt),
+  },
+};
+
+interface ToolOptionsProps {
+  state: EditorState;
+  dispatch: Dispatch<EditorAction>;
+  panelOpen: boolean;
+  twemojiBaseUrl: string | undefined;
+  textInputRef: Ref<HTMLInputElement>;
+  onDone: () => void;
+}
+
+export const ToolOptions: FC<ToolOptionsProps> = ({
+  state,
+  dispatch,
+  panelOpen,
+  twemojiBaseUrl,
+  textInputRef,
+  onDone,
+}) => {
+  const intl = useIntl();
+  let options: ReactNode = null;
+  switch (state.tool) {
+    case 'brush':
+      options = (
+        <>
+          <PaintTargetPicker state={state} dispatch={dispatch} />
+          <BrushSize state={state} dispatch={dispatch} />
+        </>
+      );
+      break;
+    case 'text':
+      if (!panelOpen) {
+        options = (
+          <TextControls
+            state={state}
+            dispatch={dispatch}
+            twemojiBaseUrl={twemojiBaseUrl}
+            textInputRef={textInputRef}
+            onDone={onDone}
+            compact
+          />
+        );
+      }
+      break;
+    case 'eraser':
+      options = <BrushSize state={state} dispatch={dispatch} />;
+      break;
+    case 'select':
+      options = (
+        <div className="flex items-center gap-2">
+          <Segmented<SelectionMode>
+            label={intl.formatMessage(optionMessages.selectionMode)}
+            value={state.selectionMode}
+            onChange={(mode) => dispatch({ type: 'setSelectionMode', mode })}
+            iconOnly
+            options={SELECTION_MODES.map((mode) => {
+              const { icon, message, shortcut } = SELECTION_MODE_INFO[mode];
+              return {
+                value: mode,
+                label: intl.formatMessage(message),
+                icon: <Icon icon={icon} />,
+                shortcut,
+              };
+            })}
+          />
+          <span aria-hidden className="text-text-secondary">
+            {intl.formatMessage(SELECTION_MODE_INFO[state.selectionMode].message)}
+          </span>
+        </div>
+      );
+      break;
+    case 'move':
+      options = (
+        <Button
+          small
+          on={state.autoSelectLayer}
+          title={intl.formatMessage(optionMessages.autoSelectLayerTip)}
+          onClick={() => dispatch({ type: 'setAutoSelectLayer', enabled: !state.autoSelectLayer })}
+        >
+          {intl.formatMessage(optionMessages.autoSelectLayer)}
+        </Button>
+      );
+      break;
+  }
+  if (options == null) return null;
+  return (
+    <Card className="flex flex-wrap items-center gap-x-4 gap-y-1 px-2 py-1 text-sm">{options}</Card>
+  );
+};
+
+interface SelectionActionsProps {
+  fillColor: string;
+  onDuplicate: () => void;
+  onFill: () => void;
+  onClear: () => void;
+  onDeselect: () => void;
+}
+
+export const SelectionActions: FC<SelectionActionsProps> = ({
+  fillColor,
+  onDuplicate,
+  onFill,
+  onClear,
+  onDeselect,
+}) => {
+  const intl = useIntl();
+  return (
+    <Card
+      role="toolbar"
+      aria-label={intl.formatMessage(selectionActionMessages.group)}
+      className="flex flex-wrap items-center gap-1 p-1"
+    >
+      <Button
+        small
+        onClick={onDuplicate}
+        title={keyCombo(KEY.mod, intl.formatMessage(helpMessages.drag))}
+      >
+        {intl.formatMessage(selectionActionMessages.duplicate)}
+      </Button>
+      <Button small onClick={onFill}>
+        <ColorChip color={fillColor} />
+        {intl.formatMessage(selectionActionMessages.fill)}
+      </Button>
+      <Button small onClick={onClear} title="Delete">
+        {intl.formatMessage(selectionActionMessages.clear)}
+      </Button>
+      <Button small onClick={onDeselect} title="Esc">
+        {intl.formatMessage(selectionActionMessages.deselect)}
+      </Button>
+    </Card>
+  );
+};

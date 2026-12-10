@@ -11,6 +11,7 @@ import {
 } from '@floating-ui/react';
 import { type Channel, type MemberWithUser, type UserStatus } from '@boluo/api';
 import clsx from 'clsx';
+import HatGlasses from '@boluo/icons/HatGlasses';
 import Mask from '@boluo/icons/Mask';
 import React, { type FC } from 'react';
 import Icon from '@boluo/ui/Icon';
@@ -20,9 +21,11 @@ import { GameMasterBadge } from './GameMasterBadge';
 import { MemberCard } from './MemberCard';
 import { useQueryAppSettings } from '@boluo/hooks/useQueryAppSettings';
 import { LampOnline } from '@boluo/ui/LampOneline';
+import type { ResolvedMemberCharacter } from '../../characters/memberCharacter';
 
 interface Props {
   member: MemberWithUser;
+  resolvedCharacter: ResolvedMemberCharacter;
   channel: Channel;
   mini?: boolean;
   isMemberCardOpen: boolean;
@@ -34,6 +37,7 @@ interface Props {
 
 export const MemberListItem: FC<Props> = ({
   member,
+  resolvedCharacter,
   canIKick,
   status,
   channel,
@@ -68,7 +72,8 @@ export const MemberListItem: FC<Props> = ({
   const dismiss = useDismiss(context, {});
   const { getReferenceProps, getFloatingProps } = useInteractions([click, dismiss, hover]);
   const { user, channel: channelMember } = member;
-  const hasCharacterName = channelMember.characterName !== '';
+  const displayCharacterName = resolvedCharacter.name;
+  const hasCharacterName = displayCharacterName !== '';
   const offline = status == null || status.kind !== 'ONLINE';
 
   return (
@@ -99,7 +104,8 @@ export const MemberListItem: FC<Props> = ({
           <>
             {hasCharacterName && (
               <span className={clsx(offline ? 'text-text-muted' : '', 'text-left', 'truncate')}>
-                <Icon icon={Mask} /> {channelMember.characterName}
+                <Icon icon={resolvedCharacter.type === 'Character' ? HatGlasses : Mask} />{' '}
+                {displayCharacterName}
               </span>
             )}
             <span className={clsx(hasCharacterName ? '' : 'row-span-full', 'text-left')}>
@@ -126,7 +132,7 @@ export const MemberListItem: FC<Props> = ({
             ref={setFloating}
             channel={channel}
             user={member.user}
-            channelMember={member.channel}
+            membership={{ member: member.channel, resolvedCharacter }}
             spaceMember={member.space}
             canIEditMaster={canIEditMaster}
             status={status}

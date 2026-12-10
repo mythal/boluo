@@ -15,25 +15,32 @@ export interface Edited {
   readonly history: History;
 }
 
+interface HistoryEdit extends Edited {
+  readonly command: Command;
+}
+
 export const execute = (map: GridMap, history: History, command: Command): Edited => ({
   map: applyCommand(map, command),
   history: { past: [...history.past, command].slice(-HISTORY_LIMIT), future: [] },
 });
 
-export const undo = (map: GridMap, history: History): Edited | null => {
-  const command = history.past.at(-1);
-  if (command == null) return null;
+export const undo = (map: GridMap, history: History): HistoryEdit | null => {
+  const last = history.past.at(-1);
+  if (last == null) return null;
+  const command = invertCommand(last);
   return {
-    map: applyCommand(map, invertCommand(command)),
-    history: { past: history.past.slice(0, -1), future: [command, ...history.future] },
+    map: applyCommand(map, command),
+    history: { past: history.past.slice(0, -1), future: [last, ...history.future] },
+    command,
   };
 };
 
-export const redo = (map: GridMap, history: History): Edited | null => {
+export const redo = (map: GridMap, history: History): HistoryEdit | null => {
   const command = history.future[0];
   if (command == null) return null;
   return {
     map: applyCommand(map, command),
     history: { past: [...history.past, command], future: history.future.slice(1) },
+    command,
   };
 };

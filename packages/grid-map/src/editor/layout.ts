@@ -1,5 +1,5 @@
 import { axialToCell, neighbors } from '../geometry';
-import { type GridMap, type Point } from '../model';
+import { type CellRange, type GridMap, type Point, clipCellRange } from '../model';
 import { type View } from './state';
 
 export interface Pixel {
@@ -11,13 +11,6 @@ export interface CellBox {
   readonly left: number;
   readonly top: number;
   readonly size: number;
-}
-
-export interface CellRange {
-  readonly x0: number;
-  readonly y0: number;
-  readonly x1: number;
-  readonly y1: number;
 }
 
 /** `view.cellSize` is the distance between the centers of horizontally adjacent cells. */
@@ -36,13 +29,6 @@ export interface Layout {
   badgeAnchor(view: View, cell: Point): Pixel;
   maxBadgeWidth(cellSize: number): number;
 }
-
-const clipRange = (map: GridMap, range: CellRange): CellRange => ({
-  x0: Math.max(0, range.x0),
-  y0: Math.max(0, range.y0),
-  x1: Math.min(map.width - 1, range.x1),
-  y1: Math.min(map.height - 1, range.y1),
-});
 
 const squareLayout: Layout = {
   cellAt: (view, px, py) => ({
@@ -79,7 +65,7 @@ const squareLayout: Layout = {
   visibleRange: (map, view, width, height) => {
     const start = squareLayout.cellAt(view, 0, 0);
     const end = squareLayout.cellAt(view, width, height);
-    return clipRange(map, { x0: start.x, y0: start.y, x1: end.x, y1: end.y });
+    return clipCellRange(map, { x0: start.x, y0: start.y, x1: end.x, y1: end.y });
   },
   contentSize: (cellSize) => cellSize * 0.66,
   badgeAnchor: (view, { x, y }) => {
@@ -125,7 +111,7 @@ const hexLayout: Layout = {
   },
   visibleRange: (map, view, width, height) => {
     const rowHeight = (1.5 * view.cellSize) / SQRT3;
-    return clipRange(map, {
+    return clipCellRange(map, {
       x0: Math.floor((0 - view.x) / view.cellSize) - 1,
       y0: Math.floor((0 - view.y) / rowHeight) - 1,
       x1: Math.ceil((width - view.x) / view.cellSize) + 1,

@@ -49,7 +49,17 @@ export interface Point {
   readonly y: number;
 }
 
+export interface CellRange {
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+}
+
 export const MAX_MAP_SIZE = 100;
+
+export const isValidMapDimension = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= MAX_MAP_SIZE;
 
 export const cellKey = (x: number, y: number): CellKey => `${x},${y}`;
 
@@ -63,7 +73,7 @@ export const createGridMap = (
   height: number,
   grid: GridKind = 'square',
 ): GridMap => {
-  if (!isValidSize(width) || !isValidSize(height)) {
+  if (!isValidMapDimension(width) || !isValidMapDimension(height)) {
     throw new RangeError(`Invalid map size: ${width}x${height}`);
   }
   const layers = PRESET_LAYERS.map((preset): Layer => ({
@@ -74,11 +84,15 @@ export const createGridMap = (
   return { grid, width, height, layers };
 };
 
-const isValidSize = (size: number): boolean =>
-  Number.isInteger(size) && size >= 1 && size <= MAX_MAP_SIZE;
-
 export const isInside = (map: GridMap, x: number, y: number): boolean =>
   x >= 0 && y >= 0 && x < map.width && y < map.height;
+
+export const clipCellRange = (map: GridMap, range: CellRange): CellRange => ({
+  x0: Math.max(0, range.x0),
+  y0: Math.max(0, range.y0),
+  x1: Math.min(map.width - 1, range.x1),
+  y1: Math.min(map.height - 1, range.y1),
+});
 
 export const normalizeCell = (cell: Cell | null): Cell | null => {
   if (cell == null) return null;
@@ -93,6 +107,33 @@ export const cellEquals = (a: Cell | null, b: Cell | null): boolean =>
   a == null || b == null
     ? a === b
     : a.text === b.text && a.badge === b.badge && a.fg === b.fg && a.bg === b.bg;
+
+const layerNameEquals = (a: LayerName, b: LayerName): boolean =>
+  a.kind === 'preset'
+    ? b.kind === 'preset' && a.preset === b.preset
+    : b.kind === 'custom' && a.text === b.text;
+
+const layerEquals = (a: Layer, b: Layer): boolean => {
+  if (a === b) return true;
+  if (a.id !== b.id || !layerNameEquals(a.name, b.name)) return false;
+  if (a.cells === b.cells) return true;
+  const cells = Object.entries(a.cells);
+  return (
+    cells.length === Object.keys(b.cells).length &&
+    cells.every(([key, cell]) => cellEquals(cell, b.cells[key] ?? null))
+  );
+};
+
+export const gridMapEquals = (a: GridMap, b: GridMap): boolean =>
+  a === b ||
+  (a.grid === b.grid &&
+    a.width === b.width &&
+    a.height === b.height &&
+    a.layers.length === b.layers.length &&
+    a.layers.every((layer, index) => {
+      const other = b.layers[index];
+      return other != null && layerEquals(layer, other);
+    }));
 
 export const findLayer = (map: GridMap, id: LayerId): Layer | undefined =>
   map.layers.find((layer) => layer.id === id);

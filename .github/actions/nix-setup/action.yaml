@@ -8,12 +8,10 @@ inputs:
 runs:
   using: 'composite'
   steps:
-    # https://github.com/DeterminateSystems/nix-installer-action
     - name: Install Nix
-      uses: DeterminateSystems/nix-installer-action@v22
+      uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
       with:
-        diagnostic-endpoint:
-        extra-conf: |
+        extra_nix_config: |
           extra-sandbox-paths = /tmp/sccache?
 
     # https://github.com/nix-community/cache-nix-action
@@ -21,9 +19,10 @@ runs:
       if: inputs.cache == 'true'
       uses: nix-community/cache-nix-action@v7
       with:
-        primary-key: nix-${{ runner.os }}-${{ github.workflow }}-${{ github.job }}-${{ github.sha }}
+        # Keep upstream Nix store databases separate from existing Determinate Nix caches.
+        primary-key: nix-upstream-${{ runner.os }}-${{ github.workflow }}-${{ github.job }}-${{ github.sha }}
         restore-prefixes-first-match: |
-          nix-${{ runner.os }}-${{ github.workflow }}-${{ github.job }}-
+          nix-upstream-${{ runner.os }}-${{ github.workflow }}-${{ github.job }}-
         gc-max-store-size-linux: 1536M
 
     - name: Show Nix Config

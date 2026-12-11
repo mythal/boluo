@@ -669,6 +669,9 @@
   "JFOsky": {
     "message": "Undo {command}"
   },
+  "JLn2iU": {
+    "message": "Show coordinates"
+  },
   "JMac37": {
     "message": "Show all"
   },
@@ -983,6 +986,9 @@
   },
   "S/29K3": {
     "message": "Clear the selected cells"
+  },
+  "S7QNDj": {
+    "message": "Hide coordinates"
   },
   "SBkvpf": {
     "message": "Nickname"

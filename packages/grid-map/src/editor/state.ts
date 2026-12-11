@@ -17,7 +17,7 @@ import {
   selectionModeFromModifiers,
 } from '../selection';
 import { nextBadge } from '../text';
-import { layoutFor } from './layout';
+import { type Size, layoutFor } from './layout';
 import { type StrokeTrace, strokeCommand } from './stroke';
 
 export const TOOLS = ['brush', 'text', 'eraser', 'select', 'move', 'picker', 'pan'] as const;
@@ -68,6 +68,8 @@ export interface View {
 
 export type PaintTarget = 'bg' | 'fg';
 
+export type CoordinateDisplay = 'hover' | 'axes';
+
 export const otherTarget = (target: PaintTarget): PaintTarget => (target === 'bg' ? 'fg' : 'bg');
 
 export const RECENT_SYMBOL_LIMIT = 14;
@@ -100,6 +102,7 @@ export interface EditorState {
   readonly recentColors: readonly Color[];
   readonly brushSize: number;
   readonly autoSelectLayer: boolean;
+  readonly coordinates: CoordinateDisplay;
   readonly view: View;
 }
 
@@ -145,6 +148,7 @@ export type EditorAction =
   | { readonly type: 'rememberColor'; readonly color: Color }
   | { readonly type: 'setBrushSize'; readonly size: number }
   | { readonly type: 'setAutoSelectLayer'; readonly enabled: boolean }
+  | { readonly type: 'setCoordinates'; readonly mode: CoordinateDisplay }
   | { readonly type: 'setView'; readonly view: View };
 
 const bottomLayer = (map: GridMap): Layer => {
@@ -173,6 +177,7 @@ export const createEditorState = (map: GridMap, isTouch: boolean): EditorState =
   recentColors: [],
   brushSize: 1,
   autoSelectLayer: true,
+  coordinates: 'hover',
   view: { cellSize: DEFAULT_CELL_SIZE, x: 16, y: 16 },
 });
 
@@ -303,6 +308,8 @@ export const editorReducer = (
       };
     case 'setAutoSelectLayer':
       return { ...state, autoSelectLayer: action.enabled };
+    case 'setCoordinates':
+      return { ...state, coordinates: action.mode };
     case 'setBrushSize':
       return { ...state, brushSize: clamp(action.size, MIN_BRUSH_SIZE, MAX_BRUSH_SIZE) };
     case 'setView':
@@ -323,13 +330,25 @@ export interface Area {
   readonly height: number;
 }
 
-export const fitView = (map: GridMap, area: Area): View => {
+export interface SafeInsets {
+  readonly top: number;
+  readonly left: number;
+}
+
+export const NO_SAFE_INSETS: SafeInsets = { top: 0, left: 0 };
+
+export const fitView = (map: GridMap, area: Area, header?: Size): View => {
   const margin = 16;
+  const headerW = header?.width ?? 0;
+  const headerH = header?.height ?? 0;
   const layout = layoutFor(map);
   const unit = layout.mapSize(map, 1);
   const cellSize = clamp(
     Math.floor(
-      Math.min((area.width - margin * 2) / unit.width, (area.height - margin * 2) / unit.height),
+      Math.min(
+        (area.width - margin * 2 - headerW) / unit.width,
+        (area.height - margin * 2 - headerH) / unit.height,
+      ),
     ),
     MIN_CELL_SIZE,
     MAX_CELL_SIZE,
@@ -337,7 +356,7 @@ export const fitView = (map: GridMap, area: Area): View => {
   const size = layout.mapSize(map, cellSize);
   return {
     cellSize,
-    x: Math.round(area.x + (area.width - size.width) / 2),
-    y: Math.round(area.y + (area.height - size.height) / 2),
+    x: Math.round(area.x + (area.width - headerW - size.width) / 2 + headerW),
+    y: Math.round(area.y + (area.height - headerH - size.height) / 2 + headerH),
   };
 };

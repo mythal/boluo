@@ -115,6 +115,8 @@ export const uiMessages = defineMessages({
   zoomIn: { defaultMessage: 'Zoom In' },
   zoomOut: { defaultMessage: 'Zoom Out' },
   fitView: { defaultMessage: 'Fit to View' },
+  showCoordinates: { defaultMessage: 'Show coordinates' },
+  hideCoordinates: { defaultMessage: 'Hide coordinates' },
   layer: { defaultMessage: 'Layer' },
   showAllLayers: { defaultMessage: 'Show all' },
   dimOtherLayers: { defaultMessage: 'Dim other layers' },

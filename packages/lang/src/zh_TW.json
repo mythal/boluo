@@ -641,6 +641,9 @@
   "JFOsky": {
     "message": "復原 {command}"
   },
+  "JLn2iU": {
+    "message": "顯示座標"
+  },
   "JMac37": {
     "message": "全部顯示"
   },
@@ -940,6 +943,9 @@
   },
   "S/29K3": {
     "message": "清除選取的格子"
+  },
+  "S7QNDj": {
+    "message": "隱藏座標"
   },
   "SBkvpf": {
     "message": "暱稱"

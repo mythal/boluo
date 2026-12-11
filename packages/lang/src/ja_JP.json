@@ -728,6 +728,9 @@
   "S/29K3": {
     "message": "選択したセルを消去"
   },
+  "S7QNDj": {
+    "message": "座標を非表示"
+  },
   "SBkvpf": {
     "message": "ニックネーム"
   },
@@ -1919,6 +1922,9 @@
   },
   "JFOsky": {
     "message": "{command}を元に戻す"
+  },
+  "JLn2iU": {
+    "message": "座標を表示"
   },
   "JkS37H": {
     "message": "元に戻す"

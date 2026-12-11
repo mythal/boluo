@@ -35,6 +35,7 @@ import {
   useState,
 } from 'react';
 import { type MessageDescriptor, useIntl } from 'react-intl';
+import { formatCoordinate } from '../coordinates';
 import { type Color, type Layer, type Point, topmostLayerAt } from '../model';
 import { type SymbolTarget } from '../presets';
 import { nextBadge } from '../text';
@@ -393,27 +394,41 @@ interface StatusHintProps {
   layers: readonly Layer[];
   hover: Point | null;
   modifiers: Modifiers;
+  readOnly?: boolean;
 }
 
-export const StatusHint: FC<StatusHintProps> = ({ state, layers, hover, modifiers }) => {
+export const StatusHint: FC<StatusHintProps> = ({
+  state,
+  layers,
+  hover,
+  modifiers,
+  readOnly = false,
+}) => {
   const intl = useIntl();
   const hoverLayer = hover == null ? null : topmostLayerAt(layers, hover.x, hover.y);
-  const modified = modifiedAction(state, modifiers);
-  if (hover == null && state.selection.size === 0 && modified == null) return <span />;
+  const hoverCoord = hover == null ? null : formatCoordinate(state.map.grid, hover);
+  const selectionSize = readOnly ? 0 : state.selection.size;
+  const modified = readOnly ? null : modifiedAction(state, modifiers);
+  if (hoverCoord == null && selectionSize === 0 && modified == null) return <span />;
   return (
-    <div className="text-text-secondary bg-surface-unit/80 pointer-events-auto flex min-w-0 items-center gap-3 rounded-md px-2 py-1 text-xs">
-      {hover != null && (
+    <div
+      className={clsx(
+        'text-text-secondary bg-surface-unit/80 flex min-w-0 items-center gap-3 rounded-md px-2 py-1 text-xs',
+        readOnly ? 'pointer-events-none' : 'pointer-events-auto',
+      )}
+    >
+      {hoverCoord != null && (
         <span className="shrink-0 tabular-nums">
           {hoverLayer == null
-            ? `${hover.x}, ${hover.y}`
-            : `${hover.x}, ${hover.y} · ${formatLayerName(intl, hoverLayer.name)}`}
+            ? hoverCoord
+            : `${hoverCoord} · ${formatLayerName(intl, hoverLayer.name)}`}
         </span>
       )}
-      {state.selection.size > 0 && (
+      {selectionSize > 0 && (
         <span className="shrink-0">
           {intl.formatMessage(
             { defaultMessage: '{count, plural, one {# cell} other {# cells}} selected' },
-            { count: state.selection.size },
+            { count: selectionSize },
           )}
         </span>
       )}

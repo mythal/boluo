@@ -2,9 +2,16 @@ import { axialToCell, neighbors } from '../geometry';
 import { type CellRange, type GridMap, type Point, clipCellRange } from '../model';
 import { type View } from './state';
 
+export const MIN_GRID_LINE_CELL_SIZE = 12;
+
 export interface Pixel {
   readonly x: number;
   readonly y: number;
+}
+
+export interface Size {
+  readonly width: number;
+  readonly height: number;
 }
 
 export interface CellBox {
@@ -23,7 +30,7 @@ export interface Layout {
   lineBox(view: View, cell: Point): CellBox | null;
   /** In the same order as the edges. */
   edgeNeighbors(cell: Point): Point[];
-  mapSize(map: GridMap, cellSize: number): { width: number; height: number };
+  mapSize(map: GridMap, cellSize: number): Size;
   visibleRange(map: GridMap, view: View, width: number, height: number): CellRange;
   contentSize(cellSize: number): number;
   badgeAnchor(view: View, cell: Point): Pixel;

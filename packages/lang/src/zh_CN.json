@@ -644,6 +644,9 @@
   "JFOsky": {
     "message": "撤销 {command}"
   },
+  "JLn2iU": {
+    "message": "显示坐标"
+  },
   "JMac37": {
     "message": "全部显示"
   },
@@ -946,6 +949,9 @@
   },
   "S/29K3": {
     "message": "清除选中的格子"
+  },
+  "S7QNDj": {
+    "message": "隐藏坐标"
   },
   "SBkvpf": {
     "message": "昵称"

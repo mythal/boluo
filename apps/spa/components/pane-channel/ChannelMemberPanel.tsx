@@ -34,7 +34,7 @@ const MemberListLoading: FC<{ className?: string }> = ({ className }) => {
 
 const miniMemberListAtom = atomWithStorage<boolean>('boluo:mini-member-list', true);
 
-export const ChannelSubPaneMemberList: FC<Props> = ({ currentUser, channel, onClose }) => {
+export const ChannelMemberPanel: FC<Props> = ({ currentUser, channel, onClose }) => {
   const intl = useIntl();
   const [mini, setMini] = useAtom(miniMemberListAtom);
   const [openedMemberCardUserId, setOpenedMemberCardUserId] = useState<string | null>(null);
@@ -47,8 +47,8 @@ export const ChannelSubPaneMemberList: FC<Props> = ({ currentUser, channel, onCl
   const { data: membersData, error } = useQueryChannelMembers(channel.id, channel.spaceId);
   const characterById = useSpaceCharacterMap(channel.spaceId);
   const containerClassName = clsx(
-    'border-border-subtle bg-pane-bg inset-y-0 right-0 z-40 flex h-full flex-col border-l',
-    mini ? '' : 'absolute shadow-xl w-3xs @xl:static @xl:shadow-none',
+    'border-border-subtle bg-pane-bg z-pane-panel inset-y-0 right-0 flex h-full flex-col border-l',
+    mini ? '' : 'w-full @sm:w-3xs absolute shadow-xl @xl:static @xl:shadow-none',
   );
   const toggleInvite = () => {
     setUiState((x) => (x === 'MEMBER' ? 'INVITE' : 'MEMBER'));

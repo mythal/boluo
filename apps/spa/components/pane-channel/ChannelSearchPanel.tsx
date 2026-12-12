@@ -23,7 +23,7 @@ import { LoadingText } from '@boluo/ui/LoadingText';
 import Icon from '@boluo/ui/Icon';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { useSetAtom } from 'jotai';
-import { ChannelSubPaneSearchResultMessage } from './ChannelSubPaneSearchResultMessage';
+import { ChannelSearchResultMessage } from './ChannelSearchResultMessage';
 
 interface Props {
   channelId: string;
@@ -39,7 +39,7 @@ interface SearchMeta {
 
 const emptyPages: SearchMessagesResult[] = [];
 
-export const ChannelSubPaneSearch: FC<Props> = ({ channelId, spaceId, onClose }) => {
+export const ChannelSearchPanel: FC<Props> = ({ channelId, spaceId, onClose }) => {
   const intl = useIntl();
   const { scrollToMessageAtom } = useChannelAtoms();
   const setScrollToMessage = useSetAtom(scrollToMessageAtom);
@@ -178,7 +178,7 @@ export const ChannelSubPaneSearch: FC<Props> = ({ channelId, spaceId, onClose })
   return (
     <div
       className={clsx(
-        'border-border-subtle bg-pane-bg absolute inset-y-0 right-0 z-40 flex h-full w-xs flex-col border-l shadow-xl',
+        'border-border-subtle bg-pane-bg z-pane-panel absolute inset-y-0 right-0 flex h-full w-full flex-col border-l shadow-xl @sm:w-xs',
         '@xl:static @xl:shadow-none',
       )}
     >
@@ -292,7 +292,7 @@ export const ChannelSubPaneSearch: FC<Props> = ({ channelId, spaceId, onClose })
             </div>
           )}
           {results.map((message) => (
-            <ChannelSubPaneSearchResultMessage
+            <ChannelSearchResultMessage
               key={message.id}
               message={message}
               intl={intl}

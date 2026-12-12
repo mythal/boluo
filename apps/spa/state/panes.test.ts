@@ -8,7 +8,7 @@ import {
   createEmptyWorkspace,
   getColumnBottomNode,
   getColumnTopNode,
-  getEffectiveFocusSlot,
+  getFocusedSlot,
   getFloatingMaxHeight,
   getFloatingMaxWidth,
   getPaneNodeAtSlot,
@@ -18,11 +18,11 @@ import {
   getTiledColumnMaxWidth,
   getTiledColumnWidth,
   isPaneAtSlot,
-  listActiveSlotPanes,
-  listExpandedChannelIds,
+  listOpenPanes,
+  listVisibleChannelIds,
   reduceWorkspaceCommand,
   rehydrateWorkspaceFromUrl,
-  resolveMobileActiveTiledColumn,
+  getMobileActiveTiledColumn,
   serializeUrlLayout,
   subHistoryActiveIndex,
   subHistoryCount,
@@ -31,11 +31,11 @@ import {
 import { isDesktopSidebarExpandedAtom } from './ui.atoms';
 import {
   desktopVisibleChannelIdsAtom,
-  effectiveFocusSlotAtom,
+  focusedSlotAtom,
   isMobileSidebarOpenAtom,
   locationHashAtom,
   openChannelIdsAtom,
-  openWorkspacePanesAtom,
+  openPanesAtom,
   paneWorkspaceAtom,
   routeAtom,
   subPaneWidthAtom,
@@ -114,15 +114,15 @@ test('URL hash sync ignores geometry mutations, isolates spaces, and reclaims fl
   });
   assert.equal(store.get(locationHashAtom), hashWithMainAndSub);
 
-  const activePanesRef = store.get(openWorkspacePanesAtom);
+  const activePanesRef = store.get(openPanesAtom);
   const visibleChannelsRef = store.get(desktopVisibleChannelIdsAtom);
-  const focusSlotRef = store.get(effectiveFocusSlotAtom);
+  const focusSlotRef = store.get(focusedSlotAtom);
   const floatId = store.get(paneWorkspaceAtom).floats[0]!.id;
   store.set(paneWorkspaceAtom, { type: 'MOVE_FLOAT', floatId, x: 120, y: 90 });
   assert.equal(store.get(locationHashAtom), hashWithMainAndSub);
-  assert.equal(store.get(openWorkspacePanesAtom), activePanesRef);
+  assert.equal(store.get(openPanesAtom), activePanesRef);
   assert.equal(store.get(desktopVisibleChannelIdsAtom), visibleChannelsRef);
-  assert.equal(store.get(effectiveFocusSlotAtom), focusSlotRef);
+  assert.equal(store.get(focusedSlotAtom), focusSlotRef);
 
   store.set(paneWorkspaceAtom, {
     type: 'FLOAT_FROM_SLOT',
@@ -201,7 +201,7 @@ test('SubPaneHistory supports step bounds, jump, forward truncation, back dedupe
     { type: 'OPEN_PANE', pane: charBram, interaction: 'toggle', canvas: desktopCanvas },
   ]);
   assert.equal(expectMainSub(ws).sub, null);
-  assert.deepEqual(getEffectiveFocusSlot(ws), { kind: 'main' });
+  assert.deepEqual(getFocusedSlot(ws), { kind: 'main' });
 
   // Floating current sub also closes the secondary pane instead of resurrecting history.
   ws = runCommands(ws, [
@@ -302,21 +302,21 @@ test('Floating focus stack drops to next expanded float before docked layout foc
   const colBId = expectTiled(ws).columns[1]!.id;
   const elaraFloatId = ws.floats[0]!.id;
   const bramFloatId = ws.floats[1]!.id;
-  assert.deepEqual(getEffectiveFocusSlot(ws), { kind: 'floating', floatId: bramFloatId });
+  assert.deepEqual(getFocusedSlot(ws), { kind: 'floating', floatId: bramFloatId });
 
   ws = reduceWorkspaceCommand(ws, {
     type: 'SET_FLOAT_COLLAPSED',
     floatId: bramFloatId,
     collapsed: true,
   });
-  assert.deepEqual(getEffectiveFocusSlot(ws), { kind: 'floating', floatId: elaraFloatId });
+  assert.deepEqual(getFocusedSlot(ws), { kind: 'floating', floatId: elaraFloatId });
 
   ws = reduceWorkspaceCommand(ws, {
     type: 'SET_FLOAT_COLLAPSED',
     floatId: elaraFloatId,
     collapsed: true,
   });
-  assert.deepEqual(getEffectiveFocusSlot(ws), {
+  assert.deepEqual(getFocusedSlot(ws), {
     kind: 'column',
     columnId: colBId,
     position: 'top',
@@ -328,7 +328,7 @@ test('Floating focus stack drops to next expanded float before docked layout foc
     interaction: 'toggle',
     canvas: desktopCanvas,
   });
-  assert.deepEqual(getEffectiveFocusSlot(ws), { kind: 'floating', floatId: elaraFloatId });
+  assert.deepEqual(getFocusedSlot(ws), { kind: 'floating', floatId: elaraFloatId });
 
   ws = reduceWorkspaceCommand(ws, {
     type: 'OPEN_PANE',
@@ -337,7 +337,7 @@ test('Floating focus stack drops to next expanded float before docked layout foc
     canvas: desktopCanvas,
   });
   assert.equal(ws.floats.length, 1);
-  assert.deepEqual(getEffectiveFocusSlot(ws), {
+  assert.deepEqual(getFocusedSlot(ws), {
     kind: 'column',
     columnId: colBId,
     position: 'top',
@@ -402,7 +402,7 @@ test('Strict REPLACE_SLOT, expectedInstanceId CLOSE_SLOT, isPaneAtSlot, and CLOS
     type: 'CLOSE_MATCHING',
     predicate: (p) => p.type === 'CHANNEL' && p.channelId === 'ch-c',
   });
-  assert.deepEqual(getEffectiveFocusSlot(tiledWs), {
+  assert.deepEqual(getFocusedSlot(tiledWs), {
     kind: 'column',
     columnId: colSettingsId,
     position: 'top',
@@ -460,7 +460,7 @@ test('Desktop split-below promotes bottom child to new column, clamps column/flo
   assert.deepEqual(clampFloatingPosition(920, 640, 380, 460, 800, 600), { x: 412, y: 132 });
 });
 
-test('Mobile single-active-sheet invariant, atomic DOCK_TO_SPLIT_BELOW, and display-mode listExpandedChannelIds', () => {
+test('Mobile single-active-sheet invariant, atomic DOCK_TO_SPLIT_BELOW, and display-mode listVisibleChannelIds', () => {
   const ws = runCommands(createEmptyWorkspace(), [
     { type: 'OPEN_PANE', pane: channelA, canvas: desktopCanvas },
     { type: 'OPEN_PANE', pane: channelB, placement: 'new-column', canvas: desktopCanvas },
@@ -472,13 +472,10 @@ test('Mobile single-active-sheet invariant, atomic DOCK_TO_SPLIT_BELOW, and disp
     },
   ]);
 
-  assert.equal(listActiveSlotPanes(ws).length, 3);
-  assert.deepEqual(listExpandedChannelIds(ws, 'desktop'), ['ch-a', 'ch-b']);
-  assert.deepEqual(listExpandedChannelIds(ws, 'mobile'), ['ch-b']);
-  assert.deepEqual(
-    getColumnTopNode(resolveMobileActiveTiledColumn(expectTiled(ws))).data,
-    channelB,
-  );
+  assert.equal(listOpenPanes(ws).length, 3);
+  assert.deepEqual(listVisibleChannelIds(ws, 'desktop'), ['ch-a', 'ch-b']);
+  assert.deepEqual(listVisibleChannelIds(ws, 'mobile'), ['ch-b']);
+  assert.deepEqual(getColumnTopNode(getMobileActiveTiledColumn(expectTiled(ws))).data, channelB);
 
   let mobileWs = runCommands(createEmptyWorkspace(), [
     { type: 'OPEN_PANE', pane: channelA, canvas: mobileCanvas },

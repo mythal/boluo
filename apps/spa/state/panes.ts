@@ -184,7 +184,7 @@ export const findPaneLocation = (
 
 const getPaneRole = (pane: PaneData) => getPaneDescriptor(pane.type).role;
 
-export const getDefaultPaneAffinity = (pane: PaneData): 'main' | 'sub' =>
+export const getDockedArea = (pane: PaneData): 'main' | 'sub' =>
   getPaneRole(pane) === 'main' ? 'main' : 'sub';
 
 export const canDuplicatePane = (pane: PaneData): boolean =>
@@ -459,7 +459,7 @@ export const getTopExpandedFloat = (floats: FloatingPane[]): FloatingPane | null
 const resolveFocusedLayer = (floats: FloatingPane[], preferFloating: boolean): FocusedLayer =>
   preferFloating && getTopExpandedFloat(floats) != null ? 'floating' : 'layout';
 
-export const getEffectiveFocusSlot = (state: WorkspaceState): PaneSlot => {
+export const getFocusedSlot = (state: WorkspaceState): PaneSlot => {
   if (state.focusedLayer === 'floating') {
     const topFloat = getTopExpandedFloat(state.floats);
     if (topFloat) {
@@ -469,7 +469,7 @@ export const getEffectiveFocusSlot = (state: WorkspaceState): PaneSlot => {
   return state.layout.focusedSlot;
 };
 
-export const resolveMobileActiveTiledColumn = (layout: TiledLayout): TiledColumn => {
+export const getMobileActiveTiledColumn = (layout: TiledLayout): TiledColumn => {
   for (const col of layout.columns) {
     if (col.id === layout.focusedSlot.columnId) {
       return col;
@@ -479,7 +479,7 @@ export const resolveMobileActiveTiledColumn = (layout: TiledLayout): TiledColumn
 };
 
 export const getMobileActiveSplit = (layout: DockedLayout): VerticalPaneSplit | null =>
-  layout.mode === 'main-sub' ? layout.main : resolveMobileActiveTiledColumn(layout).body;
+  layout.mode === 'main-sub' ? layout.main : getMobileActiveTiledColumn(layout).body;
 
 export const getPaneNodeAtSlot = (
   state: WorkspaceState,
@@ -562,7 +562,7 @@ const listActiveDockedNodes = (layout: DockedLayout): PaneNode[] => {
   return nodes;
 };
 
-export const listActiveSlotPanes = (state: WorkspaceState): PaneData[] =>
+export const listOpenPanes = (state: WorkspaceState): PaneData[] =>
   [...listActiveDockedNodes(state.layout), ...state.floats.map((fp) => fp.node)].map(
     (node) => node.data,
   );
@@ -575,7 +575,7 @@ export const uniqueChannelIds = (panes: PaneData[]): string[] => {
   return [...ids];
 };
 
-export const listExpandedChannelIds = (
+export const listVisibleChannelIds = (
   state: WorkspaceState,
   displayMode: 'desktop' | 'mobile',
 ): string[] => {
@@ -847,21 +847,21 @@ const foldTiledToMainSub = (
 
   if (focusedIdx !== -1) {
     const focusedEntry = entries[focusedIdx]!;
-    if (getDefaultPaneAffinity(focusedEntry.node.data) === 'sub') {
+    if (getDockedArea(focusedEntry.node.data) === 'sub') {
       const mainCandidate = entries.findIndex(
-        (e, idx) => idx !== focusedIdx && getDefaultPaneAffinity(e.node.data) === 'main',
+        (e, idx) => idx !== focusedIdx && getDockedArea(e.node.data) === 'main',
       );
       mainIdx = mainCandidate !== -1 ? mainCandidate : focusedIdx === 0 ? 1 : 0;
       subIdx = focusedIdx;
     } else {
       mainIdx = focusedIdx;
       const subCandidate = entries.findIndex(
-        (e, idx) => idx !== mainIdx && getDefaultPaneAffinity(e.node.data) === 'sub',
+        (e, idx) => idx !== mainIdx && getDockedArea(e.node.data) === 'sub',
       );
       subIdx = subCandidate !== -1 ? subCandidate : mainIdx + 1 < entries.length ? mainIdx + 1 : 0;
     }
   } else {
-    const firstMain = entries.findIndex((e) => getDefaultPaneAffinity(e.node.data) === 'main');
+    const firstMain = entries.findIndex((e) => getDockedArea(e.node.data) === 'main');
     mainIdx = firstMain !== -1 ? firstMain : 0;
     subIdx = mainIdx === 0 ? 1 : 0;
   }
@@ -1603,7 +1603,7 @@ const openColumnInTiledLayout = (
   if (!isExplicitDuplicate) {
     const existingLoc = findDockedPaneSlot(state.layout, pane);
     if (existingLoc?.kind === 'column') {
-      const effectiveFocus = getEffectiveFocusSlot({
+      const focusedSlot = getFocusedSlot({
         ...state,
         floats: workingFloats,
         focusedLayer: hadFocusedFloat ? 'floating' : 'layout',
@@ -1613,7 +1613,7 @@ const openColumnInTiledLayout = (
       if (
         interaction === 'toggle' &&
         !hadFocusedFloat &&
-        (isSamePaneSlot(effectiveFocus, existingLoc) || triggeredFromAnotherPane)
+        (isSamePaneSlot(focusedSlot, existingLoc) || triggeredFromAnotherPane)
       ) {
         return {
           ...state,
@@ -1768,7 +1768,7 @@ const openVerticalSplit = (
   }
 
   const targetColId = isMobile
-    ? resolveMobileActiveTiledColumn(state.layout).id
+    ? getMobileActiveTiledColumn(state.layout).id
     : resolveTargetColumnId(state.layout.columns, sourceSlot, state.layout.focusedSlot);
   const colIdx = state.layout.columns.findIndex((c) => c.id === targetColId);
   if (colIdx === -1) return state;
@@ -1905,12 +1905,12 @@ const reduceOpenPane = (
   }
 
   const effectiveKind: 'main' | 'sub' | 'new-column' | 'split-below' =
-    placement.kind === 'auto' ? getDefaultPaneAffinity(pane) : placement.kind;
+    placement.kind === 'auto' ? getDockedArea(pane) : placement.kind;
 
   if (canvas.isMobile && state.layout.mode === 'tiled' && effectiveKind === 'sub') {
     const existingLoc = findDockedPaneSlot(state.layout, pane);
     if (existingLoc?.kind === 'column') {
-      const activeCol = resolveMobileActiveTiledColumn(state.layout);
+      const activeCol = getMobileActiveTiledColumn(state.layout);
       if (existingLoc.columnId === activeCol.id) {
         return {
           ...state,
@@ -2444,7 +2444,7 @@ const applyWorkspaceCommand = (
         };
       }
 
-      const activeCol = resolveMobileActiveTiledColumn(state.layout);
+      const activeCol = getMobileActiveTiledColumn(state.layout);
       const displacedBottom = getColumnBottomNode(activeCol);
       if (displacedBottom && displacedBottom.instanceId !== node.instanceId) {
         nextFloats = upsertFloatingPane(nextFloats, displacedBottom, {

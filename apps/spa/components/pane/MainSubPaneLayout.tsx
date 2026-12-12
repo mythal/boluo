@@ -24,11 +24,7 @@ import {
   subHistoryToItems,
 } from '../../state/panes';
 import { getPaneIdentityKey, type PaneData } from '../../state/pane-specs';
-import {
-  effectiveFocusSlotAtom,
-  paneWorkspaceAtom,
-  subPaneWidthAtom,
-} from '../../state/view.atoms';
+import { focusedSlotAtom, paneWorkspaceAtom, subPaneWidthAtom } from '../../state/view.atoms';
 import { PaneProvider } from '../../state/view.context';
 import type {
   MainSubLayout,
@@ -173,7 +169,7 @@ interface Props {
 }
 
 export const MainSubPaneLayout: FC<Props> = ({ layout, defaultPane, canvasWidth }) => {
-  const effectiveFocus = useAtomValue(effectiveFocusSlotAtom);
+  const focusedSlot = useAtomValue(focusedSlotAtom);
   const dispatch = useSetAtom(paneWorkspaceAtom);
   const getCanvasSize = useGetPaneCanvasSize();
   const [storedSubWidth, setStoredSubWidth] = useAtom(subPaneWidthAtom);
@@ -428,7 +424,7 @@ export const MainSubPaneLayout: FC<Props> = ({ layout, defaultPane, canvasWidth 
     ],
   );
 
-  const isMainFocused = effectiveFocus.kind === 'main' || effectiveFocus.kind === 'main-bottom';
+  const isMainFocused = focusedSlot.kind === 'main' || focusedSlot.kind === 'main-bottom';
 
   return (
     <div className="MainSubPaneLayout relative flex h-full w-full overflow-hidden">

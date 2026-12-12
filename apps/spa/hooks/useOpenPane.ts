@@ -3,14 +3,14 @@ import { useCallback, useMemo } from 'react';
 import { useIsMobileViewport } from '../breakpoint';
 import { getPaneIdentityKey, type PaneData } from '../state/pane-specs';
 import { canDuplicatePane, resolveFallbackCanvasSize } from '../state/panes';
-import { openWorkspacePanesAtom, paneCanvasSizeAtom, paneWorkspaceAtom } from '../state/view.atoms';
+import { openPanesAtom, paneCanvasSizeAtom, paneWorkspaceAtom } from '../state/view.atoms';
 import { usePaneSlotContext } from '../state/view.context';
 import type { CanvasSize, PanePlacement, PaneSlot } from '../state/view.types';
 
 export const useIsPaneOpen = (pane: PaneData): boolean => {
   const paneKey = getPaneIdentityKey(pane);
   const isOpenAtom = useMemo(
-    () => atom((get) => get(openWorkspacePanesAtom).some((p) => getPaneIdentityKey(p) === paneKey)),
+    () => atom((get) => get(openPanesAtom).some((p) => getPaneIdentityKey(p) === paneKey)),
     [paneKey],
   );
   return useAtomValue(isOpenAtom);

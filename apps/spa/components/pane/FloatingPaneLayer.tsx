@@ -22,7 +22,7 @@ import {
   MIN_FLOATING_WIDTH,
 } from '../../state/panes';
 import {
-  effectiveFocusSlotAtom,
+  focusedSlotAtom,
   floatingPanesAtom,
   isTiledModeAtom,
   paneWorkspaceAtom,
@@ -393,7 +393,7 @@ interface FloatingPaneLayerProps {
 
 export const FloatingPaneLayer: FC<FloatingPaneLayerProps> = ({ canvasWidth, canvasHeight }) => {
   const floats = useAtomValue(floatingPanesAtom);
-  const effectiveFocus = useAtomValue(effectiveFocusSlotAtom);
+  const focusedSlot = useAtomValue(focusedSlotAtom);
   const isTiled = useAtomValue(isTiledModeAtom);
   const [pillOrder, setPillOrder] = useState<FloatId[]>([]);
 
@@ -420,7 +420,7 @@ export const FloatingPaneLayer: FC<FloatingPaneLayerProps> = ({ canvasWidth, can
           pane={fp}
           canvasWidth={canvasWidth}
           canvasHeight={canvasHeight}
-          focused={effectiveFocus.kind === 'floating' && effectiveFocus.floatId === fp.id}
+          focused={focusedSlot.kind === 'floating' && focusedSlot.floatId === fp.id}
           isTiled={isTiled}
           pillZIndex={basePillZIndex + pillOrder.indexOf(fp.id) + 1}
           onRaisePill={handleRaisePill}

@@ -25,7 +25,7 @@ import {
   getSplitTop,
   getTopExpandedFloat,
   isSamePane,
-  resolveMobileActiveTiledColumn,
+  getMobileActiveTiledColumn,
 } from '../../state/panes';
 import { floatingPanesAtom, paneWorkspaceAtom } from '../../state/view.atoms';
 import { PaneProvider } from '../../state/view.context';
@@ -309,7 +309,7 @@ export const MobilePaneLayout: FC<Props> = ({ layout, defaultPane, canvasWidth, 
   const dispatch = useSetAtom(paneWorkspaceAtom);
   const getCanvasSize = useGetPaneCanvasSize();
 
-  const activeTiledCol = layout.mode === 'tiled' ? resolveMobileActiveTiledColumn(layout) : null;
+  const activeTiledCol = layout.mode === 'tiled' ? getMobileActiveTiledColumn(layout) : null;
   const activeSplit = getMobileActiveSplit(layout);
 
   const topNode = getSplitTop(activeSplit);

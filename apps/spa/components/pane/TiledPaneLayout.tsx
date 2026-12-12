@@ -31,7 +31,7 @@ import {
   getTiledColumnWidth,
 } from '../../state/panes';
 import type { PaneData } from '../../state/pane-specs';
-import { effectiveFocusSlotAtom, paneWorkspaceAtom } from '../../state/view.atoms';
+import { focusedSlotAtom, paneWorkspaceAtom } from '../../state/view.atoms';
 import type {
   ColumnId,
   PaneColumnPosition,
@@ -405,7 +405,7 @@ interface Props {
 
 export const TiledPaneLayout: FC<Props> = ({ layout, canvasWidth }) => {
   const store = useStore();
-  const effectiveFocus = useAtomValue(effectiveFocusSlotAtom);
+  const focusedSlot = useAtomValue(focusedSlotAtom);
   const dispatch = useSetAtom(paneWorkspaceAtom);
   const getCanvasSize = useGetPaneCanvasSize();
   const startPointerSession = useWindowPointerSession();
@@ -591,9 +591,9 @@ export const TiledPaneLayout: FC<Props> = ({ layout, canvasWidth }) => {
   );
 
   const focusedColumnId =
-    effectiveFocus.kind === 'column' ? effectiveFocus.columnId : layout.focusedSlot.columnId;
+    focusedSlot.kind === 'column' ? focusedSlot.columnId : layout.focusedSlot.columnId;
   useEffect(() => {
-    if (effectiveFocus.kind !== 'column' || activePointerGestureRef.current) {
+    if (focusedSlot.kind !== 'column' || activePointerGestureRef.current) {
       return;
     }
     const raf = requestAnimationFrame(() => {
@@ -603,7 +603,7 @@ export const TiledPaneLayout: FC<Props> = ({ layout, canvasWidth }) => {
         ?.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
     });
     return () => cancelAnimationFrame(raf);
-  }, [effectiveFocus.kind, focusedColumnId, scrollColumnIntoView]);
+  }, [focusedSlot.kind, focusedColumnId, scrollColumnIntoView]);
 
   const triggerCardFlash = useCallback((instanceId: string, settle: boolean) => {
     if (prefersReducedMotion()) return;
@@ -922,7 +922,7 @@ export const TiledPaneLayout: FC<Props> = ({ layout, canvasWidth }) => {
                 registerNode={registerTabNode}
                 column={col}
                 isVisible={visibleColumnIds.has(col.id)}
-                isFocused={effectiveFocus.kind === 'column' && effectiveFocus.columnId === col.id}
+                isFocused={focusedSlot.kind === 'column' && focusedSlot.columnId === col.id}
                 onJump={handleJumpToColumn}
               />
             ))}
@@ -952,13 +952,13 @@ export const TiledPaneLayout: FC<Props> = ({ layout, canvasWidth }) => {
             const bottomNode = getColumnBottomNode(col);
             const bottomRatio = col.body.kind === 'split' ? col.body.bottomRatio : 0;
             const isTopFocused =
-              effectiveFocus.kind === 'column' &&
-              effectiveFocus.columnId === col.id &&
-              effectiveFocus.position === 'top';
+              focusedSlot.kind === 'column' &&
+              focusedSlot.columnId === col.id &&
+              focusedSlot.position === 'top';
             const isBottomFocused =
-              effectiveFocus.kind === 'column' &&
-              effectiveFocus.columnId === col.id &&
-              effectiveFocus.position === 'bottom';
+              focusedSlot.kind === 'column' &&
+              focusedSlot.columnId === col.id &&
+              focusedSlot.position === 'bottom';
             const isResizing = resizingColumn?.columnId === col.id;
             const isAtBound = isResizing && resizingColumn.atBound;
             const isResizeHovered = !resizingColumn && hoveredResizeColId === col.id;

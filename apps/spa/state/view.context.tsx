@@ -1,7 +1,7 @@
 import { atom, useAtomValue } from 'jotai';
 import { createContext, type FC, type ReactNode, use, useMemo } from 'react';
 import { isSamePaneSlot } from './panes';
-import { effectiveFocusSlotAtom } from './view.atoms';
+import { focusedSlotAtom } from './view.atoms';
 import type { PaneInstanceId, PaneSlot } from './view.types';
 
 interface PaneSlotContextValue {
@@ -29,7 +29,7 @@ interface Props {
 
 export const PaneProvider: FC<Props> = ({ instanceId, isolated = false, slot, children }) => {
   const isFocusedAtom = useMemo(
-    () => atom((get) => isSamePaneSlot(get(effectiveFocusSlotAtom), slot)),
+    () => atom((get) => isSamePaneSlot(get(focusedSlotAtom), slot)),
     [slot],
   );
   const focused = useAtomValue(isFocusedAtom);

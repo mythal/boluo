@@ -8,11 +8,11 @@ import { releaseIsolatedComposeSessions } from './compose.atoms';
 import {
   collectReachableWorkspaceNodes,
   DEFAULT_SUB_PANE_WIDTH,
-  getEffectiveFocusSlot,
+  getFocusedSlot,
   isSamePane,
   isSamePaneSlot,
-  listActiveSlotPanes,
-  listExpandedChannelIds,
+  listOpenPanes,
+  listVisibleChannelIds,
   MIN_SUB_PANE_WIDTH,
   reduceWorkspaceCommand,
   rehydrateWorkspaceFromUrl,
@@ -279,11 +279,7 @@ export const dockedLayoutAtom = atom<DockedLayout>((get) => get(paneWorkspaceAto
 
 export const floatingPanesAtom = atom<FloatingPane[]>((get) => get(paneWorkspaceAtom).floats);
 
-export const effectiveFocusSlotAtom = selectAtom(
-  paneWorkspaceAtom,
-  getEffectiveFocusSlot,
-  isSamePaneSlot,
-);
+export const focusedSlotAtom = selectAtom(paneWorkspaceAtom, getFocusedSlot, isSamePaneSlot);
 
 export const layoutNoticeAtom = atom<LayoutTransitionNotice | null>(
   (get) => get(paneWorkspaceAtom).notice,
@@ -291,11 +287,7 @@ export const layoutNoticeAtom = atom<LayoutTransitionNotice | null>(
 
 export const isTiledModeAtom = atom<boolean>((get) => get(dockedLayoutAtom).mode === 'tiled');
 
-export const openWorkspacePanesAtom = selectAtom(
-  paneWorkspaceAtom,
-  listActiveSlotPanes,
-  arePaneListsEqual,
-);
+export const openPanesAtom = selectAtom(paneWorkspaceAtom, listOpenPanes, arePaneListsEqual);
 
 export interface FocusPane {
   key: number;
@@ -306,25 +298,21 @@ export const isSingleColumnAtom = atom(false);
 export const panesColumnCountAtom = atom(1);
 
 export const panesAtom = atom(
-  (get): Pane[] => get(openWorkspacePanesAtom).map((p, idx) => ({ ...p, key: idx })),
+  (get): Pane[] => get(openPanesAtom).map((p, idx) => ({ ...p, key: idx })),
   (_get, _set, _update: Pane[] | ((prev: Pane[]) => Pane[])) => {},
 );
 
-export const openChannelIdsAtom = selectAtom(
-  openWorkspacePanesAtom,
-  uniqueChannelIds,
-  shallowEqual,
-);
+export const openChannelIdsAtom = selectAtom(openPanesAtom, uniqueChannelIds, shallowEqual);
 
 export const desktopVisibleChannelIdsAtom = selectAtom(
   paneWorkspaceAtom,
-  (ws) => listExpandedChannelIds(ws, 'desktop'),
+  (ws) => listVisibleChannelIds(ws, 'desktop'),
   shallowEqual,
 );
 
 export const mobileVisibleChannelIdsAtom = selectAtom(
   paneWorkspaceAtom,
-  (ws) => listExpandedChannelIds(ws, 'mobile'),
+  (ws) => listVisibleChannelIds(ws, 'mobile'),
   shallowEqual,
 );
 

@@ -814,10 +814,10 @@ const foldTiledToMainSub = (
 
   const pickCanonicalNode = (fallback: PaneNode): PaneNode => {
     const key = getPaneIdentityKey(fallback.data);
-    const channelOwnerMatch = entries.find(
+    const canonicalMatch = entries.find(
       (e) => getPaneIdentityKey(e.node.data) === key && isCanonicalPaneNode(e.node),
     );
-    return channelOwnerMatch ? channelOwnerMatch.node : fallback;
+    return canonicalMatch ? canonicalMatch.node : fallback;
   };
 
   const collectExtraNodes = (keptInstanceIds: Set<string>, usedKeys: Set<string>): PaneNode[] => {
@@ -1492,7 +1492,7 @@ const openAsFloatingPane = (
   state: WorkspaceState,
   pane: PaneData,
   collapsed: boolean,
-  canvas: { isMobile: boolean; width: number; height: number },
+  canvas: WorkspaceCanvas,
 ): WorkspaceState => {
   const extracted = extractMatchingFromLayout(state.layout, pane);
   const node = extracted.extracted ?? allocateWorkspacePaneNode(state, pane);

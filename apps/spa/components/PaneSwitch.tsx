@@ -1,17 +1,14 @@
-import { type FC, useState } from 'react';
-import { lazy, memo, Suspense } from 'react';
+import { type FC, lazy, memo, Suspense, useState } from 'react';
 import { type Banner, emptyBanner, PaneBannerContext, ThrowBanner } from '../hooks/useBanner';
 import { ChannelIdContext } from '../hooks/useChannelId';
+import { useSpace } from '../hooks/useSpace';
+import { isChannelPaneNode, isSamePaneSlot } from '../state/panes';
 import { PaneProvider } from '../state/view.context';
-import { type Pane, type PaneData } from '../state/view.types';
+import type { PaneData, PaneNode, PaneSlot } from '../state/view.types';
 import { ChatPaneChannel } from './pane-channel/ChannelPane';
 import { PaneError } from './pane-error/PaneError';
 import { PaneSpace } from './pane-space/PaneSpace';
-import { PaneEmpty } from './PaneEmpty';
 import { PaneLoading } from './PaneLoading';
-import { PaneWelcome } from './PaneWelcome';
-import { PaneSpaceGreeting } from './PaneSpaceGreeting';
-import { useSpace } from '../hooks/useSpace';
 
 const PaneChannelSettings = lazy(() =>
   import('./pane-channel-settings/PaneChannelSettings').then((module) => ({
@@ -43,36 +40,7 @@ const PaneCharacters = lazy(() => import('./pane-characters/PaneCharacters'));
 const PaneGridMaps = lazy(() => import('./pane-grid-maps/PaneGridMaps'));
 const PaneGridMap = lazy(() => import('./pane-grid-map/PaneGridMap'));
 
-interface Props {
-  pane: Pane;
-}
-
-const PANE_MAP = {
-  WELCOME: PaneWelcome,
-  CHANNEL: ChatPaneChannel,
-  SPACE: PaneSpace,
-  SETTINGS: PaneSettings,
-  HELP: PaneHelp,
-  SPACE_SETTINGS: PaneSpaceSettings,
-  SPACE_GREETING: PaneSpaceGreeting,
-  CREATE_CHANNEL: PaneCreateChannel,
-  CREATE_SPACE: PaneCreateSpace,
-  LOGIN: PaneLogin,
-  SIGN_UP: PaneSignUp,
-  RESET_PASSWORD: PaneResetPassword,
-  PROFILE: PaneProfile,
-  SPACE_MEMBERS: PaneSpaceMembers,
-  CHANNEL_SETTINGS: PaneChannelSettings,
-  CHANNEL_TOPIC: PaneChannelTopic,
-  CHANNEL_EXPORT: PaneChannelExport,
-  CHARACTER: PaneCharacter,
-  CHARACTERS: PaneCharacters,
-  GRID_MAPS: PaneGridMaps,
-  GRID_MAP: PaneGridMap,
-  EMPTY: PaneEmpty,
-} satisfies Record<Pane['type'], unknown>;
-
-const Switch: FC<Props> = ({ pane }) => {
+const Switch: FC<{ pane: PaneData }> = ({ pane }) => {
   const spaceId = useSpace()?.id;
   switch (pane.type) {
     case 'SPACE':
@@ -124,42 +92,48 @@ const Switch: FC<Props> = ({ pane }) => {
       return <PaneProfile userId={pane.userId} />;
     case 'SPACE_MEMBERS':
       return <PaneSpaceMembers spaceId={pane.spaceId} />;
-    case 'SPACE_GREETING':
-      return <PaneSpaceGreeting spaceId={pane.spaceId} />;
     case 'CHANNEL_EXPORT':
       return <PaneChannelExport channelId={pane.channelId} spaceId={spaceId} />;
-    default: {
-      const Component = PANE_MAP[pane.type] ?? PaneEmpty;
-      return <Component />;
-    }
+    case 'SETTINGS':
+      return <PaneSettings />;
+    case 'HELP':
+      return <PaneHelp />;
+    case 'CREATE_SPACE':
+      return <PaneCreateSpace />;
+    case 'LOGIN':
+      return <PaneLogin />;
+    case 'SIGN_UP':
+      return <PaneSignUp />;
+    case 'RESET_PASSWORD':
+      return <PaneResetPassword />;
+    default:
+      return pane satisfies never;
   }
 };
 
-export const ChildPaneSwitch = memo(({ pane }: { pane: PaneData }) => {
-  return (
-    <Suspense fallback={<PaneLoading />}>
-      <PaneError>
-        <Switch pane={{ ...pane, key: 0 }} />
-      </PaneError>
-    </Suspense>
-  );
-});
-ChildPaneSwitch.displayName = 'ChildPaneSwitch';
+interface PaneViewProps {
+  node: PaneNode;
+  slot: PaneSlot;
+}
 
-export const ChatPaneSwitch = memo(({ pane }: Props) => {
-  const [banner, setBanner] = useState<Banner | null>(emptyBanner);
-  return (
-    <PaneProvider key={pane.key} paneKey={pane.key}>
-      <PaneBannerContext value={banner ?? emptyBanner}>
-        <ThrowBanner value={setBanner}>
-          <Suspense fallback={<PaneLoading />}>
-            <PaneError>
-              <Switch pane={pane} />
-            </PaneError>
-          </Suspense>
-        </ThrowBanner>
-      </PaneBannerContext>
-    </PaneProvider>
-  );
-});
-ChatPaneSwitch.displayName = 'ChatPaneSwitch';
+export const PaneView = memo(
+  ({ node, slot }: PaneViewProps) => {
+    const [banner, setBanner] = useState<Banner | null>(emptyBanner);
+    const draftScope = isChannelPaneNode(node) ? node.draftScope : undefined;
+    return (
+      <PaneProvider instanceId={node.instanceId} draftScope={draftScope} slot={slot}>
+        <PaneBannerContext value={banner ?? emptyBanner}>
+          <ThrowBanner value={setBanner}>
+            <Suspense fallback={<PaneLoading />}>
+              <PaneError>
+                <Switch pane={node.data} />
+              </PaneError>
+            </Suspense>
+          </ThrowBanner>
+        </PaneBannerContext>
+      </PaneProvider>
+    );
+  },
+  (prev, next) => prev.node === next.node && isSamePaneSlot(prev.slot, next.slot),
+);
+PaneView.displayName = 'PaneView';

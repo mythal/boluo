@@ -2,6 +2,7 @@ import { type ApiError, type ChannelWithMember, type Character, type Space } fro
 import { post } from '@boluo/api-browser';
 import { explainError } from '@boluo/locale/errors';
 import Plus from '@boluo/icons/Plus';
+import { useStore } from 'jotai';
 import { type FC, useMemo } from 'react';
 import { Controller, FormProvider, useForm, useFormContext, useWatch } from 'react-hook-form';
 import { FormattedMessage, type IntlShape, useIntl } from 'react-intl';
@@ -12,7 +13,10 @@ import { ErrorMessageBox } from '@boluo/ui/ErrorMessageBox';
 import { Select } from '@boluo/ui/Select';
 import { useCheckCurrentSpace } from '../../hooks/useCheckCurrentSpace';
 import { usePaneClose } from '../../hooks/usePaneClose';
-import { usePaneReplace } from '../../hooks/usePaneReplace';
+import { useOpenPane, useReplacePane } from '../../hooks/useOpenPane';
+import { isPaneAtSlot } from '../../state/panes';
+import { paneWorkspaceAtom } from '../../state/view.atoms';
+import { usePaneSlotContext } from '../../state/view.context';
 import { usePortrayableCharacters } from '../../hooks/usePortrayableCharacters';
 import { ChannelNameField } from '../pane-channel-settings/ChannelNameField';
 import { DefaultDiceField } from '../pane-channel-settings/DefaultDiceField';
@@ -108,11 +112,14 @@ const DefaultCharacterField: FC<{ activeCharacters: Character[] | undefined }> =
 
 export const CreateChannelForm: FC<{ space: Space }> = ({ space }) => {
   const intl = useIntl();
+  const store = useStore();
+  const { slot } = usePaneSlotContext();
   const close = usePaneClose();
   const spaceId = space.id;
   const checkCurrentSpace = useCheckCurrentSpace(spaceId);
   const { mutate } = useSWRConfig();
-  const replacePane = usePaneReplace();
+  const openPane = useOpenPane();
+  const replacePane = useReplacePane();
   const { activeCharacters } = usePortrayableCharacters(spaceId);
   const form = useForm<FormSchema>({
     defaultValues: {
@@ -142,7 +149,18 @@ export const CreateChannelForm: FC<{ space: Space }> = ({ space }) => {
     if (channelWithMember) {
       await mutate(['/channels/by_space', spaceId]);
       if (!checkCurrentSpace()) return;
-      replacePane({ type: 'CHANNEL', channelId: channelWithMember.channel.id });
+      const stillAtSlot = isPaneAtSlot(store.get(paneWorkspaceAtom), slot, {
+        type: 'CREATE_CHANNEL',
+        spaceId,
+      });
+      if (stillAtSlot && slot?.kind === 'column') {
+        replacePane({ type: 'CHANNEL', channelId: channelWithMember.channel.id });
+      } else {
+        if (stillAtSlot) {
+          close();
+        }
+        openPane({ type: 'CHANNEL', channelId: channelWithMember.channel.id }, 'main');
+      }
     }
   };
   return (

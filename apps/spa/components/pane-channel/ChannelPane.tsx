@@ -81,7 +81,7 @@ const ChatPaneChannelView: FC<{
     atoms.parsedAtom,
     defaultInGame,
   );
-  const [subPaneState, setSubPaneState] = useAtom(atoms.subPaneStateAtom);
+  const [sidePanelState, setSidePanelState] = useAtom(atoms.sidePanelStateAtom);
   const { isDraggingFile, handleDragEnter, handleDragLeave, handleDragOver, handleDrop } =
     useChannelFileDrop({ composeAtom: atoms.composeAtom });
   const header = useMemo(() => {
@@ -103,37 +103,41 @@ const ChatPaneChannelView: FC<{
       </PaneBox>
     );
   }
-  const closeSubPane = () => setSubPaneState('NONE');
-  const subPane = ((): ReactNode => {
-    switch (subPaneState) {
+  const closeSidePanel = () => setSidePanelState('NONE');
+  const sidePanel = ((): ReactNode => {
+    switch (sidePanelState) {
       case 'NONE':
         return null;
       case 'MEMBER_LIST':
         return (
-          <ChannelMemberPanel currentUser={member?.user} channel={channel} onClose={closeSubPane} />
+          <ChannelMemberPanel
+            currentUser={member?.user}
+            channel={channel}
+            onClose={closeSidePanel}
+          />
         );
       case 'SEARCH':
         return (
           <ChannelSearchPanel
             channelId={channel.id}
             spaceId={channel.spaceId}
-            onClose={closeSubPane}
+            onClose={closeSidePanel}
           />
         );
       default:
-        return subPaneState satisfies never;
+        return sidePanelState satisfies never;
     }
   })();
   return (
     <ChannelContext value={channel}>
       <ChannelAtomsContext value={atoms}>
-        <PaneBox header={header} initSizeLevel={1} scroll="children">
+        <PaneBox header={header} scroll="children">
           {errorNode}
           <div
             className={clsx(
               'ChatPaneChannelView',
               'relative grid h-full grid-rows-[var(--spacing-pane-header-fade)_minmax(0,1fr)_auto]',
-              subPane != null
+              sidePanel != null
                 ? "grid-cols-[1fr_auto] [grid-template-areas:'header_.'_'body_side'_'compose_compose']"
                 : "grid-cols-1 [grid-template-areas:'header'_'body'_'compose']",
             )}
@@ -149,7 +153,9 @@ const ChatPaneChannelView: FC<{
             <div className="col-[body] row-[header-start/body-end] grid min-h-0 grid-rows-[minmax(0,1fr)]">
               <ChatContent currentUserId={member?.user.id} />
             </div>
-            {subPane != null && <div className="relative min-h-0 [grid-area:side]">{subPane}</div>}
+            {sidePanel != null && (
+              <div className="relative min-h-0 [grid-area:side]">{sidePanel}</div>
+            )}
             <div className="min-w-0 [grid-area:compose]">
               {member ? (
                 <Compose channelAtoms={atoms} member={member} />
@@ -207,7 +213,7 @@ export const ChatPaneChannel = memo(({ channelId, spaceId }: Props) => {
       : null;
   }
   if (isChannelLoading || isMembersLoading || isCurrentUserLoading) {
-    return <PaneLoading initSizeLevel={1}>{errorNode}</PaneLoading>;
+    return <PaneLoading>{errorNode}</PaneLoading>;
   }
   if (channel == null) {
     return (

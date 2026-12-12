@@ -2,7 +2,7 @@ import { type SpaceMemberWithUser } from '@boluo/api';
 import { type FC, useCallback, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { Badge } from '@boluo/ui/Badge';
-import { usePaneAdd } from '../../hooks/usePaneAdd';
+import { useOpenPane } from '../../hooks/useOpenPane';
 import { Avatar } from '@boluo/ui/users/Avatar';
 import { ExileButton } from './ExileButton';
 import { InListButton } from './InListButton';
@@ -25,13 +25,13 @@ export const SpaceMemberListItem: FC<Props> = ({
   const isAdmin = spaceMembership.isAdmin || spaceOwnerId === user.id;
   const [isShowOperation, setShowOperation] = useState(false);
   const profileUrl = `/profile/${user.id}`;
-  const addPane = usePaneAdd();
+  const openPane = useOpenPane();
   const openProfile: React.MouseEventHandler<HTMLAnchorElement> = useCallback(
     (e) => {
       e.preventDefault();
-      addPane({ type: 'PROFILE', userId: user.id });
+      openPane({ type: 'PROFILE', userId: user.id }, 'auto');
     },
-    [addPane, user.id],
+    [openPane, user.id],
   );
   const thisIsMe = myId === user.id;
 

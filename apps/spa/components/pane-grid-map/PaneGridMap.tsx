@@ -21,8 +21,6 @@ import { PaneHeaderMoreButton } from '../PaneHeaderMoreButton';
 import { GridMapHeaderMore } from './GridMapHeaderMore';
 import { ExperimentalNotice } from '../pane-grid-maps/ExperimentalNotice';
 
-const MAP_PANE_SIZE_LEVEL = 1;
-
 const TWEMOJI_BASE_URL = 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@v17.0.2/assets/svg/';
 
 const noticeDismissedAtom = atomWithStorage(
@@ -83,7 +81,6 @@ const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, ref
   const peers = useGridMapPeers(spaceId, entry.id);
   return (
     <PaneBox
-      initSizeLevel={MAP_PANE_SIZE_LEVEL}
       scroll="children"
       header={
         <PaneHeaderBox
@@ -162,7 +159,6 @@ export const PaneGridMap: FC<Props> = ({ spaceId, scopeId, entryId }) => {
   if (loadError != null) {
     return (
       <PaneBox
-        initSizeLevel={MAP_PANE_SIZE_LEVEL}
         header={
           <PaneHeaderBox icon={<Mountain />}>
             <FormattedMessage defaultMessage="Map" />
@@ -181,7 +177,6 @@ export const PaneGridMap: FC<Props> = ({ spaceId, scopeId, entryId }) => {
   if (entry == null || accessState.status !== 'ready') {
     return (
       <PaneBox
-        initSizeLevel={MAP_PANE_SIZE_LEVEL}
         header={
           <PaneHeaderBox icon={<Mountain />}>
             <FormattedMessage defaultMessage="Map" />
@@ -194,10 +189,7 @@ export const PaneGridMap: FC<Props> = ({ spaceId, scopeId, entryId }) => {
   }
   if (read == null || !read.isOk) {
     return (
-      <PaneBox
-        initSizeLevel={MAP_PANE_SIZE_LEVEL}
-        header={<PaneHeaderBox icon={<Mountain />}>{entry.displayName}</PaneHeaderBox>}
-      >
+      <PaneBox header={<PaneHeaderBox icon={<Mountain />}>{entry.displayName}</PaneHeaderBox>}>
         <div className="p-pane">
           <Failed
             title={<FormattedMessage defaultMessage="The map data is damaged." />}

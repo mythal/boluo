@@ -1,25 +1,20 @@
 import Plus from '@boluo/icons/Plus';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 import Icon from '@boluo/ui/Icon';
-import { useAtomValue } from 'jotai';
-import { type FC, useMemo } from 'react';
+import { type FC } from 'react';
 import { useIntl } from 'react-intl';
-import { usePaneToggle } from '../../hooks/usePaneToggle';
-import { panesAtom } from '../../state/view.atoms';
-import { findPane } from '../../state/view.utils';
+import { useIsMobileViewport } from '../../breakpoint';
+import { useIsPaneOpen, useOpenPane } from '../../hooks/useOpenPane';
 
 export const SidebarChannelsHeaderNewChannel: FC<{ spaceId: string }> = ({ spaceId }) => {
-  const panes = useAtomValue(panesAtom);
-  const togglePane = usePaneToggle();
+  const isMobile = useIsMobileViewport();
+  const openPane = useOpenPane();
   const intl = useIntl();
   const newChannelLabel = intl.formatMessage({ defaultMessage: 'New Channel' });
-  const isCreateChannelPaneOpened = useMemo(
-    () => findPane(panes, (pane) => pane.type === 'CREATE_CHANNEL') !== null,
-    [panes],
-  );
+  const isCreateChannelPaneOpened = useIsPaneOpen({ type: 'CREATE_CHANNEL', spaceId });
 
   const handleToggleCreateChannelPane = () => {
-    togglePane({ type: 'CREATE_CHANNEL', spaceId });
+    openPane({ type: 'CREATE_CHANNEL', spaceId }, 'auto', { toggle: !isMobile });
   };
 
   return (

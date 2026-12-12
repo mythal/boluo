@@ -1,11 +1,8 @@
 import Settings from '@boluo/icons/Settings';
-import { type FC, type MouseEventHandler, useCallback, useMemo } from 'react';
+import { type FC, type MouseEventHandler, useCallback } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
-import { usePaneKey } from '../../hooks/usePaneKey';
-import { atom, useAtomValue } from 'jotai';
-import { panesAtom } from '../../state/view.atoms';
-import { usePaneToggle } from '../../hooks/usePaneToggle';
+import { useIsPaneOpen, useOpenPane } from '../../hooks/useOpenPane';
 import Icon from '@boluo/ui/Icon';
 
 interface Props {
@@ -13,25 +10,14 @@ interface Props {
 }
 
 export const ChannelSettingsButton: FC<Props> = ({ channelId }) => {
-  const toggleChild = usePaneToggle({ child: '2/3' });
-  const paneKey = usePaneKey();
-  const opened = useAtomValue(
-    useMemo(
-      () =>
-        atom((read) => {
-          const panes = read(panesAtom);
-          const currentPane = panes.find((pane) => pane.key === paneKey);
-          return currentPane?.child?.pane.type === 'CHANNEL_SETTINGS';
-        }),
-      [paneKey],
-    ),
-  );
+  const openPane = useOpenPane();
+  const opened = useIsPaneOpen({ type: 'CHANNEL_SETTINGS', channelId });
   const handleClick: MouseEventHandler<HTMLButtonElement> = useCallback(
     (e) => {
       e.stopPropagation();
-      toggleChild({ type: 'CHANNEL_SETTINGS', channelId });
+      openPane({ type: 'CHANNEL_SETTINGS', channelId }, 'auto', { toggle: true });
     },
-    [toggleChild, channelId],
+    [openPane, channelId],
   );
   return (
     <PaneHeaderButton onClick={handleClick} active={opened}>

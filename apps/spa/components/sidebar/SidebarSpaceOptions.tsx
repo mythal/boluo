@@ -5,7 +5,7 @@ import { type FC } from 'react';
 import { sidebarContentStateAtom } from '../../state/ui.atoms';
 import Icon from '@boluo/ui/Icon';
 import { FormattedMessage } from 'react-intl';
-import { usePaneReplace } from '../../hooks/usePaneReplace';
+import { useOpenPane } from '../../hooks/useOpenPane';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 
 interface Props {
@@ -13,10 +13,10 @@ interface Props {
 }
 
 export const SpaceOptions: FC<Props> = ({ space }) => {
-  const openPane = usePaneReplace();
+  const openPane = useOpenPane();
   const [sidebarState, setSidebarState] = useAtom(sidebarContentStateAtom);
   const handleClickSpaceName = () => {
-    openPane({ type: 'SPACE', spaceId: space.id });
+    openPane({ type: 'SPACE', spaceId: space.id }, 'main');
   };
 
   const handleClickSwitchSpace = () => {

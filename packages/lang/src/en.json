@@ -248,9 +248,6 @@
   "5sg7KC": {
     "message": "Password"
   },
-  "5zHF5n": {
-    "message": "Open New Pane"
-  },
   "62nsdy": {
     "message": "Retry"
   },
@@ -636,6 +633,9 @@
   "HOuWsl": {
     "message": "Developer Options"
   },
+  "HQk9l6": {
+    "message": "Open in Secondary Pane"
+  },
   "HSaR2M": {
     "message": "Is secret channel?"
   },
@@ -827,9 +827,6 @@
   },
   "Ls1is7": {
     "message": "Smaller brush"
-  },
-  "LtEjKk": {
-    "message": "Focus Next"
   },
   "LtJqeU": {
     "message": "Use a valid color value."
@@ -1998,9 +1995,6 @@
   "sAAAI/": {
     "message": "Copy alias {alias}"
   },
-  "sNa4oH": {
-    "message": "Close Pane"
-  },
   "sWVioT": {
     "message": "Objects"
   },
@@ -2207,6 +2201,9 @@
   },
   "ym8eQe": {
     "message": "Secondary Pane Menu"
+  },
+  "ypY7vw": {
+    "message": "Close Secondary Pane"
   },
   "yy3DLJ": {
     "message": "Without rich-text information"

@@ -19,17 +19,16 @@ import { Loading } from '@boluo/ui/Loading';
 import { TextInput } from '@boluo/ui/TextInput';
 import { getNameColorPresentation, nameContrastPlateClassName } from '@boluo/ui/chat/NameBox';
 import clsx from 'clsx';
-import { useStore } from 'jotai';
+import { useAtomValue, useStore } from 'jotai';
 import { type FC, type ReactNode, useMemo, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { resolveCharacterDisplayColor } from '../../characters/color';
 import { useCheckCurrentSpace } from '../../hooks/useCheckCurrentSpace';
-import { useIsChildPane } from '../../hooks/useIsChildPane';
-import { usePaneKey } from '../../hooks/usePaneKey';
+import { useOpenPane } from '../../hooks/useOpenPane';
 import { useResolvedTheme } from '../../hooks/useResolvedTheme';
-import { useToggleCharacterPane } from '../../hooks/useToggleCharacterPane';
 import { isPaneAtSlot } from '../../state/panes';
-import { panesAtom } from '../../state/view.atoms';
+import { openPanesAtom, paneWorkspaceAtom } from '../../state/view.atoms';
+import { usePaneSlotContext } from '../../state/view.context';
 import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
 import { CharacterAccessSummary } from '../pane-character/CharacterAccessFields';
@@ -144,8 +143,9 @@ const CharacterDirectoryItem: FC<{
 export const PaneCharacters: FC<Props> = ({ spaceId }) => {
   const intl = useIntl();
   const store = useStore();
-  const paneKey = usePaneKey();
-  const isChildPane = useIsChildPane();
+  const { slot } = usePaneSlotContext();
+  const openPane = useOpenPane();
+  const openPanes = useAtomValue(openPanesAtom);
   const checkCurrentSpace = useCheckCurrentSpace(spaceId);
   const { data: currentUser } = useQueryCurrentUser();
   const { data: mySpaceMember, error: mySpaceMemberError } = useMySpaceMember(spaceId);
@@ -185,7 +185,14 @@ export const PaneCharacters: FC<Props> = ({ spaceId }) => {
 
   const resolvedTheme = useResolvedTheme();
   const lightOrDark = classifyLightOrDark(resolvedTheme);
-  const { isCharacterPaneOpen, toggleCharacterDetails } = useToggleCharacterPane(spaceId, '2/3');
+  const isCharacterPaneOpen = (characterId: string): boolean =>
+    openPanes.some(
+      (pane) =>
+        pane.type === 'CHARACTER' && pane.spaceId === spaceId && pane.characterId === characterId,
+    );
+  const toggleCharacterDetails = (characterId: string) => {
+    openPane({ type: 'CHARACTER', spaceId, characterId }, 'auto', { toggle: true });
+  };
 
   const isSearching = query.trim() !== '';
   const groups = useMemo(
@@ -239,7 +246,10 @@ export const PaneCharacters: FC<Props> = ({ spaceId }) => {
     updateQuery('');
     if (!checkCurrentSpace()) return;
     if (
-      !isPaneAtSlot(store.get(panesAtom), { paneKey, isChildPane }, { type: 'CHARACTERS', spaceId })
+      !isPaneAtSlot(store.get(paneWorkspaceAtom), slot, {
+        type: 'CHARACTERS',
+        spaceId,
+      })
     ) {
       return;
     }

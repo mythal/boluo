@@ -1470,20 +1470,20 @@ test('modal-role panes open in modal slot, support toggle/replace/downgrade/CLOS
 
   ws = reduceWorkspaceCommand(ws, {
     type: 'OPEN_PANE',
-    pane: { type: 'LOGIN' },
+    pane: { type: 'DELETE_CHANNEL', channelId: channelA.channelId },
     canvas: desktopCanvas,
   });
-  assert.equal(ws.modal?.data.type, 'LOGIN');
+  assert.equal(ws.modal?.data.type, 'DELETE_CHANNEL');
   ws = reduceWorkspaceCommand(ws, {
     type: 'CLOSE_MATCHING',
-    predicate: (p) => p.type === 'LOGIN' || ('channelId' in p && p.channelId === channelA.channelId),
+    predicate: (p) => 'channelId' in p && p.channelId === channelA.channelId,
   });
   assert.equal(ws.modal, null);
   assert.equal(expectMainSub(ws).main, null);
   assert.equal(expectMainSub(ws).sub?.current.data.type, 'CREATE_CHANNEL');
 });
 
-test('dialog-role panes fall back to sub on mobile, stay out of URL hash, and clear on URL navigation', () => {
+test('dialog-role panes fall back to sub on mobile while alert-role panes stay modal, stay out of URL hash, and clear on URL rehydrate', () => {
   const mobileDialogWs = reduceWorkspaceCommand(createEmptyWorkspace(), {
     type: 'OPEN_PANE',
     pane: { type: 'LOGIN' },
@@ -1504,15 +1504,14 @@ test('dialog-role panes fall back to sub on mobile, stay out of URL hash, and cl
   });
   store.set(paneWorkspaceAtom, {
     type: 'OPEN_PANE',
-    pane: { type: 'LOGIN' },
-    placement: 'modal',
+    pane: { type: 'DELETE_SPACE', spaceId: SPACE_A },
     canvas: mobileCanvas,
   });
   unsub();
 
   assert.equal(hashWrites, 0);
   assert.equal(store.get(locationHashAtom), initialHash);
-  assert.equal(store.get(paneWorkspaceAtom).modal?.data.type, 'LOGIN');
+  assert.equal(store.get(paneWorkspaceAtom).modal?.data.type, 'DELETE_SPACE');
   assert.equal(store.get(isMobileSidebarOpenAtom), false);
 
   const rehydrated = rehydrateWorkspaceFromUrl(

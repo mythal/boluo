@@ -410,6 +410,9 @@
   "B1kyhD": {
     "message": "其余 {count} 个窗格已收为胶囊"
   },
+  "B5jcJ3": {
+    "message": "删除：{name}"
+  },
   "BAE6ka": {
     "message": "肖像"
   },
@@ -488,6 +491,12 @@
   "DfVT/P": {
     "message": "无法创建地图。"
   },
+  "DgLeYa": {
+    "message": "删除空间"
+  },
+  "EEMu89": {
+    "message": "请输入“{spaceName}”以确认："
+  },
   "EFWGgA": {
     "message": "地图"
   },
@@ -559,9 +568,6 @@
   },
   "H1pTIh": {
     "message": "自定义颜色"
-  },
-  "H2WXs6": {
-    "message": "摧毁位面"
   },
   "H5g3Pq": {
     "message": "加载用户信息失败。"
@@ -1078,6 +1084,9 @@
   },
   "UjxD+u": {
     "message": "默认角色"
+  },
+  "Ul0kVB": {
+    "message": "永久删除此空间及其所有频道。"
   },
   "V/JHlm": {
     "message": "忘记密码？"
@@ -1710,6 +1719,9 @@
   "nmSKJK": {
     "message": "不能为空。"
   },
+  "nuJGxg": {
+    "message": "永久删除此频道及其所有消息。"
+  },
   "oGBmRj": {
     "message": "查询频道成员失败"
   },
@@ -1841,9 +1853,6 @@
   },
   "rxjl9U": {
     "message": "归档此频道"
-  },
-  "s+ixvA": {
-    "message": "确定，摧毁「{spaceName}」"
   },
   "s6Rg3u": {
     "message": "哎呀！出了错，但不是你这边的问题"

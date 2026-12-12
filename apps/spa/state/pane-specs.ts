@@ -92,6 +92,16 @@ export interface ProfilePane {
   userId: string;
 }
 
+export interface DeleteChannelPane {
+  type: 'DELETE_CHANNEL';
+  channelId: string;
+}
+
+export interface DeleteSpacePane {
+  type: 'DELETE_SPACE';
+  spaceId: string;
+}
+
 export type PaneData =
   | SpacePane
   | ChannelPane
@@ -106,6 +116,8 @@ export type PaneData =
   | ChannelTopicPane
   | CreateChannelPane
   | CreateSpacePane
+  | DeleteChannelPane
+  | DeleteSpacePane
   | LoginPane
   | SignUpPane
   | ResetPasswordPane
@@ -176,6 +188,13 @@ const DIALOG_SIZE_SPEC: PaneSizeSpec = {
   preferredWidth: 460,
   maxWidth: 480,
   preferredHeightRatio: 0.6,
+};
+
+const ALERT_SIZE_SPEC: PaneSizeSpec = {
+  minWidth: 320,
+  preferredWidth: 420,
+  maxWidth: 440,
+  preferredHeightRatio: 0.5,
 };
 
 const hasSpaceId = (raw: Record<string, unknown>): boolean => typeof raw.spaceId === 'string';
@@ -257,6 +276,18 @@ const PANE_DESCRIPTORS: { [K in PaneType]: PaneDescriptor<K> } = {
     size: PANEL_SIZE_SPEC,
     getIdentityKey: (p) => `CHANNEL_EXPORT:${p.channelId}`,
     isValidPayload: hasChannelId,
+  },
+  DELETE_CHANNEL: {
+    role: 'alert',
+    size: ALERT_SIZE_SPEC,
+    getIdentityKey: (p) => `DELETE_CHANNEL:${p.channelId}`,
+    isValidPayload: hasChannelId,
+  },
+  DELETE_SPACE: {
+    role: 'alert',
+    size: ALERT_SIZE_SPEC,
+    getIdentityKey: (p) => `DELETE_SPACE:${p.spaceId}`,
+    isValidPayload: hasSpaceId,
   },
   PROFILE: {
     role: 'panel',

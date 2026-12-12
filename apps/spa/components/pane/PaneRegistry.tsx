@@ -16,6 +16,7 @@ import Mountain from '@boluo/icons/Mountain';
 import Plus from '@boluo/icons/Plus';
 import ScrollText from '@boluo/icons/ScrollText';
 import Settings from '@boluo/icons/Settings';
+import Trash from '@boluo/icons/Trash';
 import UserIcon from '@boluo/icons/User';
 import UserPlus from '@boluo/icons/UserPlus';
 import Users from '@boluo/icons/Users';
@@ -31,6 +32,7 @@ import type {
   ChannelSettingsPane,
   ChannelTopicPane,
   CharacterPane,
+  DeleteChannelPane,
   GridMapPane,
   PaneData,
   PaneOfType,
@@ -77,6 +79,8 @@ const PaneCharacter = lazy(() => import('../pane-character/PaneCharacter'));
 const PaneCharacters = lazy(() => import('../pane-characters/PaneCharacters'));
 const PaneGridMaps = lazy(() => import('../pane-grid-maps/PaneGridMaps'));
 const PaneGridMap = lazy(() => import('../pane-grid-map/PaneGridMap'));
+const PaneDeleteChannel = lazy(() => import('../pane-delete-channel/PaneDeleteChannel'));
+const PaneDeleteSpace = lazy(() => import('../pane-delete-space/PaneDeleteSpace'));
 
 interface PaneTitleMetaInfo {
   title: string;
@@ -85,7 +89,8 @@ interface PaneTitleMetaInfo {
 
 type TitleMetaRenderFn = (meta: PaneTitleMetaInfo) => ReactNode;
 
-type ChannelFamilyPane = ChannelPane | ChannelSettingsPane | ChannelTopicPane | ChannelExportPane;
+type ChannelFamilyPane =
+  ChannelPane | ChannelSettingsPane | ChannelTopicPane | ChannelExportPane | DeleteChannelPane;
 
 const ChannelFamilyTitleMeta: FC<{ pane: ChannelFamilyPane; children: TitleMetaRenderFn }> = ({
   pane,
@@ -138,6 +143,13 @@ const ChannelFamilyTitleMeta: FC<{ pane: ChannelFamilyPane; children: TitleMetaR
           ? intl.formatMessage({ defaultMessage: 'Export: {name}' }, { name: channel.name })
           : intl.formatMessage({ defaultMessage: 'Export' }),
         icon: <ScrollText />,
+      });
+    case 'DELETE_CHANNEL':
+      return children({
+        title: channel
+          ? intl.formatMessage({ defaultMessage: 'Delete: {name}' }, { name: channel.name })
+          : intl.formatMessage({ defaultMessage: 'Delete Channel' }),
+        icon: <Trash />,
       });
     default:
       return pane satisfies never;
@@ -255,6 +267,10 @@ const PANE_UI_REGISTRY: { [K in PaneType]: PaneUiEntry<K> } = {
     render: (pane, spaceId) => <PaneChannelExport channelId={pane.channelId} spaceId={spaceId} />,
     TitleMeta: ChannelFamilyTitleMeta,
   },
+  DELETE_CHANNEL: {
+    render: (pane, spaceId) => <PaneDeleteChannel channelId={pane.channelId} spaceId={spaceId} />,
+    TitleMeta: ChannelFamilyTitleMeta,
+  },
   CHARACTER: {
     render: (pane) => (
       <PaneCharacter key={pane.characterId} spaceId={pane.spaceId} characterId={pane.characterId} />
@@ -313,6 +329,13 @@ const PANE_UI_REGISTRY: { [K in PaneType]: PaneUiEntry<K> } = {
     TitleMeta: makeStaticTitleMeta(
       (intl) => intl.formatMessage({ defaultMessage: 'New Space' }),
       <Plus />,
+    ),
+  },
+  DELETE_SPACE: {
+    render: (pane) => <PaneDeleteSpace spaceId={pane.spaceId} />,
+    TitleMeta: makeStaticTitleMeta(
+      (intl) => intl.formatMessage({ defaultMessage: 'Delete Space' }),
+      <Trash />,
     ),
   },
   PROFILE: {

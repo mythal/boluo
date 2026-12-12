@@ -15,16 +15,16 @@ import { Loading } from '@boluo/ui/Loading';
 import { Spinner } from '@boluo/ui/Spinner';
 import { TextArea, TextInput } from '@boluo/ui/TextInput';
 import { type ChildrenProps } from '@boluo/types';
+import { useOpenPane } from '../../hooks/useOpenPane';
 import { usePaneClose } from '../../hooks/usePaneClose';
 import { useQuerySpace } from '@boluo/hooks/useQuerySpace';
-import { DangerZone } from '@boluo/ui/DangerZone';
 import { DiceSelect } from '@boluo/ui/DiceSelect';
 import { ErrorDisplay } from '../ErrorDisplay';
 import { InviteSpaceMember } from '../InviteSpaceMember';
 import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
-import { FieldDestroySpace } from './FieldDestroySpace';
 import { Failed } from '@boluo/ui/Failed';
+import { DangerZoneRow } from '../DangerZoneRow';
 import { PaneFooterBox } from '../PaneFooterBox';
 
 interface Props {
@@ -199,6 +199,7 @@ const spaceToForm = (space: Space): FormSchema => ({
 });
 
 const PaneSpaceSettingsForm: FC<{ space: Space }> = ({ space }) => {
+  const openPane = useOpenPane();
   const key = ['/spaces/query', space.id] as const;
   const updater: MutationFetcher<Space, typeof key, EditSpace> = useCallback(
     async ([_, _spaceId], { arg }) => {
@@ -262,15 +263,13 @@ const PaneSpaceSettingsForm: FC<{ space: Space }> = ({ space }) => {
             <SectionTitle>
               <FormattedMessage defaultMessage="Danger Zone" />
             </SectionTitle>
-            <DangerZone
-              prompt={
-                <span className="text-lg">
-                  <FormattedMessage defaultMessage="Destroy Space" />
-                </span>
+            <DangerZoneRow
+              title={<FormattedMessage defaultMessage="Delete Space" />}
+              description={
+                <FormattedMessage defaultMessage="Permanently delete this space and all of its channels." />
               }
-            >
-              <FieldDestroySpace spaceId={space.id} spaceName={space.name} />
-            </DangerZone>
+              onAction={() => openPane({ type: 'DELETE_SPACE', spaceId: space.id })}
+            />
           </div>
         </div>
         <PaneFooterBox>

@@ -4,7 +4,7 @@ import { type FC, type ReactNode, useLayoutEffect, useRef } from 'react';
 import { useIsMobileViewport } from '../../breakpoint';
 import { useSendStatus } from '../../hooks/useSendStatus';
 import { resolveFallbackCanvasSize } from '../../state/panes';
-import { dockedLayoutAtom, paneCanvasSizeAtom } from '../../state/view.atoms';
+import { dockedLayoutAtom, paneCanvasSizeAtom, paneWorkspaceAtom } from '../../state/view.atoms';
 import { FloatingPaneLayer } from './FloatingPaneLayer';
 import { MainSubPaneLayout } from './MainSubPaneLayout';
 import { MobilePaneLayout } from './MobilePaneLayout';
@@ -18,6 +18,7 @@ interface Props {
 export const PaneLayout: FC<Props> = ({ defaultPane }) => {
   useSendStatus();
   const layout = useAtomValue(dockedLayoutAtom);
+  const dispatch = useSetAtom(paneWorkspaceAtom);
   const setCanvasSize = useSetAtom(paneCanvasSizeAtom);
   const isMobile = useIsMobileViewport();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -38,18 +39,26 @@ export const PaneLayout: FC<Props> = ({ defaultPane }) => {
       ? measuredSize
       : resolveFallbackCanvasSize(isMobile);
 
+  useLayoutEffect(() => {
+    if (isMobile && layout.mode === 'tiled') {
+      dispatch({ type: 'EXIT_TILED', canvasSize: canvas, isMobile: true });
+    }
+  }, [canvas, dispatch, isMobile, layout.mode]);
+
   return (
     <div
       ref={containerRef}
       className="PaneLayout relative flex h-full min-h-0 w-full flex-1 overflow-hidden"
     >
       {isMobile ? (
-        <MobilePaneLayout
-          layout={layout}
-          defaultPane={defaultPane}
-          canvasWidth={canvas.width}
-          canvasHeight={canvas.height}
-        />
+        layout.mode === 'main-sub' ? (
+          <MobilePaneLayout
+            layout={layout}
+            defaultPane={defaultPane}
+            canvasWidth={canvas.width}
+            canvasHeight={canvas.height}
+          />
+        ) : null
       ) : layout.mode === 'tiled' ? (
         <TiledPaneLayout layout={layout} canvasWidth={canvas.width} />
       ) : (

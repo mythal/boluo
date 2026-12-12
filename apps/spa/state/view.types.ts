@@ -193,6 +193,7 @@ export type WorkspaceCommand =
   | {
       type: 'EXIT_TILED';
       canvasSize: CanvasSize;
+      isMobile?: boolean;
     }
   | {
       type: 'FLOAT_FROM_SLOT';

@@ -228,10 +228,13 @@ export const paneWorkspaceAtom = atom<WorkspaceState, [WorkspaceCommand], void>(
       }
     }
 
-    const nextHash =
-      geometryOnly || (prevMemorySynced && nextState.layout === prevState.layout)
-        ? prevHash
-        : serializeUrlLayout(nextState.layout);
+    // Automatic mobile folding adapts a tiled URL to the narrow viewport
+    // without rewriting history or dropping folded panes from the URL.
+    const preserveUrlHash =
+      geometryOnly ||
+      (prevMemorySynced && nextState.layout === prevState.layout) ||
+      (command.type === 'EXIT_TILED' && command.isMobile === true);
+    const nextHash = preserveUrlHash ? prevHash : serializeUrlLayout(nextState.layout);
     set(memoryWorkspaceAtom, { routeKey, syncedHash: nextHash, state: nextState });
     if (nextHash !== prevHash) {
       set(locationHashAtom, (params) => {

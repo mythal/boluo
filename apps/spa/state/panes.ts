@@ -460,18 +460,6 @@ export const getFocusedSlot = (state: WorkspaceState): PaneSlot => {
   return state.layout.focusedSlot;
 };
 
-export const getMobileActiveTiledColumn = (layout: TiledLayout): TiledColumn => {
-  for (const col of layout.columns) {
-    if (col.id === layout.focusedSlot.columnId) {
-      return col;
-    }
-  }
-  return layout.columns[0];
-};
-
-export const getMobileActiveSplit = (layout: DockedLayout): VerticalPaneSplit | null =>
-  layout.mode === 'main-sub' ? layout.main : getMobileActiveTiledColumn(layout).body;
-
 export const getPaneNodeAtSlot = (
   state: WorkspaceState,
   slot: PaneSlot | null,
@@ -572,9 +560,9 @@ export const listVisibleChannelIds = (
   const expanded: PaneData[] = [];
 
   if (displayMode === 'mobile') {
-    const activeSplit = getMobileActiveSplit(state.layout);
-    const top = getSplitTop(activeSplit);
-    const bottom = getSplitBottom(activeSplit);
+    const main = state.layout.mode === 'main-sub' ? state.layout.main : null;
+    const top = getSplitTop(main);
+    const bottom = getSplitBottom(main);
     if (top) expanded.push(top.data);
     if (bottom) expanded.push(bottom.data);
 
@@ -824,6 +812,96 @@ const foldTiledToMainSub = (
     }
   }
 
+  const pickCanonicalNode = (fallback: PaneNode): PaneNode => {
+    const key = getPaneIdentityKey(fallback.data);
+    const channelOwnerMatch = entries.find(
+      (e) => getPaneIdentityKey(e.node.data) === key && isCanonicalPaneNode(e.node),
+    );
+    return channelOwnerMatch ? channelOwnerMatch.node : fallback;
+  };
+
+  const collectExtraNodes = (keptInstanceIds: Set<string>, usedKeys: Set<string>): PaneNode[] => {
+    const extraNodes: PaneNode[] = [];
+    for (const entry of entries) {
+      const node = entry.node;
+      if (keptInstanceIds.has(node.instanceId)) {
+        continue;
+      }
+      const key = getPaneIdentityKey(node.data);
+      if (isIsolatedPaneNode(node)) {
+        extraNodes.push(node);
+      } else if (!usedKeys.has(key)) {
+        usedKeys.add(key);
+        extraNodes.push(pickCanonicalNode(node));
+      }
+    }
+    return extraNodes;
+  };
+
+  const focusedCol =
+    tiled.columns.find((col) => col.id === tiled.focusedSlot.columnId) ?? tiled.columns[0];
+  if (focusedCol.body.kind === 'split') {
+    const topNode = isIsolatedPaneNode(focusedCol.body.top)
+      ? focusedCol.body.top
+      : pickCanonicalNode(focusedCol.body.top);
+    const bottomNode = isIsolatedPaneNode(focusedCol.body.bottom)
+      ? focusedCol.body.bottom
+      : pickCanonicalNode(focusedCol.body.bottom);
+    const main: VerticalPaneSplit =
+      topNode.instanceId === bottomNode.instanceId
+        ? { kind: 'single', pane: topNode }
+        : {
+            kind: 'split',
+            top: topNode,
+            bottom: bottomNode,
+            bottomRatio: focusedCol.body.bottomRatio,
+          };
+    const keptInstanceIds = new Set<string>([topNode.instanceId, bottomNode.instanceId]);
+    const usedKeys = new Set<string>();
+    if (!isIsolatedPaneNode(topNode)) {
+      usedKeys.add(getPaneIdentityKey(topNode.data));
+    }
+    if (!isIsolatedPaneNode(bottomNode)) {
+      usedKeys.add(getPaneIdentityKey(bottomNode.data));
+    }
+
+    const otherEntries = entries.filter(
+      (e) =>
+        !keptInstanceIds.has(e.node.instanceId) &&
+        !isSamePane(e.node.data, topNode.data) &&
+        !isSamePane(e.node.data, bottomNode.data),
+    );
+    const subCandidateEntry =
+      otherEntries.find((e) => getDockedArea(e.node.data) === 'sub') ?? otherEntries[0] ?? null;
+    const subNode = subCandidateEntry
+      ? isIsolatedPaneNode(subCandidateEntry.node)
+        ? subCandidateEntry.node
+        : pickCanonicalNode(subCandidateEntry.node)
+      : null;
+    if (subNode) {
+      keptInstanceIds.add(subNode.instanceId);
+      if (!isIsolatedPaneNode(subNode)) {
+        usedKeys.add(getPaneIdentityKey(subNode.data));
+      }
+    }
+
+    const focusedSlot: MainSubSlot =
+      main.kind === 'split' &&
+      tiled.focusedSlot.columnId === focusedCol.id &&
+      tiled.focusedSlot.position === 'bottom'
+        ? { kind: 'main-bottom' }
+        : { kind: 'main' };
+
+    return {
+      layout: makeMainSubLayout(
+        main,
+        subNode ? makeSingletonSubHistory(subNode) : null,
+        focusedSlot,
+      ),
+      extraNodes: collectExtraNodes(keptInstanceIds, usedKeys),
+    };
+  }
+
   if (entries.length === 1) {
     return {
       layout: makeMainSubLayout({ kind: 'single', pane: entries[0]!.node }, null, { kind: 'main' }),
@@ -856,42 +934,21 @@ const foldTiledToMainSub = (
     subIdx = mainIdx === 0 ? 1 : 0;
   }
 
-  const pickCanonicalNode = (fallback: PaneNode): PaneNode => {
-    const key = getPaneIdentityKey(fallback.data);
-    const channelOwnerMatch = entries.find(
-      (e) => getPaneIdentityKey(e.node.data) === key && isCanonicalPaneNode(e.node),
-    );
-    return channelOwnerMatch ? channelOwnerMatch.node : fallback;
-  };
-
   const mainNode = pickCanonicalNode(entries[mainIdx]!.node);
   const candidateSub = pickCanonicalNode(entries[subIdx]!.node);
   const subNode = isSamePane(mainNode.data, candidateSub.data) ? null : candidateSub;
-  const usedKeys = new Set([getPaneIdentityKey(mainNode.data)]);
+  const keptInstanceIds = new Set<string>([mainNode.instanceId]);
+  const usedKeys = new Set<string>([getPaneIdentityKey(mainNode.data)]);
   if (subNode) {
+    keptInstanceIds.add(subNode.instanceId);
     usedKeys.add(getPaneIdentityKey(subNode.data));
-  }
-  const extraNodes: PaneNode[] = [];
-
-  for (let i = 0; i < entries.length; i++) {
-    const node = entries[i]!.node;
-    if (node.instanceId === mainNode.instanceId || node.instanceId === subNode?.instanceId) {
-      continue;
-    }
-    const key = getPaneIdentityKey(node.data);
-    if (isIsolatedPaneNode(node)) {
-      extraNodes.push(node);
-    } else if (!usedKeys.has(key)) {
-      usedKeys.add(key);
-      extraNodes.push(pickCanonicalNode(node));
-    }
   }
 
   const subHistory = subNode ? makeSingletonSubHistory(subNode) : null;
 
   return {
     layout: makeMainSubLayout({ kind: 'single', pane: mainNode }, subHistory, { kind: 'main' }),
-    extraNodes,
+    extraNodes: collectExtraNodes(keptInstanceIds, usedKeys),
   };
 };
 
@@ -1537,7 +1594,6 @@ const openColumnInTiledLayout = (
   isExplicitDuplicate: boolean,
   interaction: 'focus' | 'toggle',
   sourceSlot: PaneSlot | null,
-  isMobile: boolean,
   workingFloats: FloatingPane[],
   hadFocusedFloat: boolean,
   transferredNode: PaneNode | null,
@@ -1566,9 +1622,7 @@ const openColumnInTiledLayout = (
             columnId: existingCol.id,
             position,
           }),
-          notice: isMobile
-            ? state.notice
-            : { id: nextNoticeId(), kind: 'entered-tiled', previousLayout },
+          notice: { id: nextNoticeId(), kind: 'entered-tiled', previousLayout },
         };
       }
     }
@@ -1583,9 +1637,7 @@ const openColumnInTiledLayout = (
       floats: workingFloats,
       focusedLayer: 'layout',
       layout: makeTiledLayout(nextCols, { kind: 'column', columnId: colId, position: 'top' }),
-      notice: isMobile
-        ? state.notice
-        : { id: nextNoticeId(), kind: 'entered-tiled', previousLayout },
+      notice: { id: nextNoticeId(), kind: 'entered-tiled', previousLayout },
     };
   }
 
@@ -1781,9 +1833,11 @@ const openVerticalSplit = (
     };
   }
 
-  const targetColId = isMobile
-    ? getMobileActiveTiledColumn(state.layout).id
-    : resolveTargetColumnId(state.layout.columns, sourceSlot, state.layout.focusedSlot);
+  const targetColId = resolveTargetColumnId(
+    state.layout.columns,
+    sourceSlot,
+    state.layout.focusedSlot,
+  );
   const colIdx = state.layout.columns.findIndex((c) => c.id === targetColId);
   if (colIdx === -1) return state;
   const col = state.layout.columns[colIdx]!;
@@ -1812,7 +1866,6 @@ const openVerticalSplit = (
   const node = transferredNode ?? allocateWorkspacePaneNode(state, pane);
 
   if (
-    !isMobile &&
     sourceSlot?.kind === 'column' &&
     sourceSlot.position === 'bottom' &&
     col.body.kind === 'split'
@@ -1843,18 +1896,10 @@ const openVerticalSplit = (
     };
   }
 
-  const nextFloats = isMobile
-    ? preserveDisplacedMobileBottom(workingFloats, col.body, node, canvas)
-    : workingFloats;
-  const nextCols = isMobile
-    ? replaceAtNonEmpty(state.layout.columns, colIdx, {
-        ...col,
-        body: attachSplitBottom(col.body, node, ratio),
-      })
-    : splitColumnPreservingBottom(state.layout.columns, colIdx, node, ratio);
+  const nextCols = splitColumnPreservingBottom(state.layout.columns, colIdx, node, ratio);
   return {
     ...state,
-    floats: nextFloats,
+    floats: workingFloats,
     focusedLayer: 'layout',
     layout: makeTiledLayout(nextCols, {
       kind: 'column',
@@ -1922,44 +1967,9 @@ const reduceOpenPane = (
   }
 
   const effectiveKind: 'main' | 'sub' | 'new-column' | 'split-below' =
-    placement.kind === 'auto' ? getDockedArea(pane) : placement.kind;
-
-  if (canvas.isMobile && state.layout.mode === 'tiled' && effectiveKind === 'sub') {
-    const existingLoc = findDockedPaneSlot(state.layout, pane);
-    if (existingLoc?.kind === 'column') {
-      const activeCol = getMobileActiveTiledColumn(state.layout);
-      if (existingLoc.columnId === activeCol.id) {
-        return {
-          ...state,
-          floats: workingFloats,
-          focusedLayer: 'layout',
-          layout: makeTiledLayout(state.layout.columns, existingLoc),
-        };
-      }
-      const extracted = extractMatchingFromLayout(state.layout, pane);
-      const node = transferredNode ?? extracted.extracted ?? allocateWorkspacePaneNode(state, pane);
-      const upserted = upsertFloatingPane(workingFloats, node, {
-        collapsed: false,
-        canvasSize: canvas,
-      });
-      return {
-        ...state,
-        layout: extracted.layout,
-        floats: upserted.floats,
-        focusedLayer: resolveFocusedLayer(upserted.floats, true),
-      };
-    }
-    const node = transferredNode ?? allocateWorkspacePaneNode(state, pane);
-    const upserted = upsertFloatingPane(workingFloats, node, {
-      collapsed: false,
-      canvasSize: canvas,
-    });
-    return {
-      ...state,
-      floats: upserted.floats,
-      focusedLayer: resolveFocusedLayer(upserted.floats, true),
-    };
-  }
+    placement.kind === 'auto' || (canvas.isMobile && placement.kind === 'new-column')
+      ? getDockedArea(pane)
+      : placement.kind;
 
   if (state.layout.mode === 'main-sub' && (effectiveKind === 'main' || effectiveKind === 'sub')) {
     return openInMainSubLayout(
@@ -1996,7 +2006,6 @@ const reduceOpenPane = (
     isExplicitDuplicate,
     interaction,
     sourceSlot,
-    canvas.isMobile,
     workingFloats,
     hadFocusedFloat,
     transferredNode,
@@ -2320,8 +2329,8 @@ const applyWorkspaceCommand = (
       const previousLayout = state.layout;
       const previousFloats = state.floats;
       const folded = foldTiledToMainSub(previousLayout);
-      const { canvasSize } = command;
-      let nextFloats = state.floats;
+      const { canvasSize, isMobile = false } = command;
+      let nextFloats = isMobile ? collapseAllFloats(state.floats) : state.floats;
       for (const extraNode of folded.extraNodes) {
         nextFloats = upsertFloatingPane(nextFloats, extraNode, {
           collapsed: true,
@@ -2334,7 +2343,7 @@ const applyWorkspaceCommand = (
         floats: nextFloats,
         focusedLayer: 'layout',
         notice:
-          folded.extraNodes.length > 0
+          !isMobile && folded.extraNodes.length > 0
             ? {
                 id: nextNoticeId(),
                 kind: 'folded-to-pills',
@@ -2426,7 +2435,8 @@ const applyWorkspaceCommand = (
     }
 
     case 'DOCK_TO_SPLIT_BELOW': {
-      let node: PaneNode | null = null;
+      if (state.layout.mode !== 'main-sub') return state;
+      let node: PaneNode;
       let nextFloats = collapseAllFloats(state.floats);
 
       if (command.source.kind === 'floating') {
@@ -2436,49 +2446,25 @@ const applyWorkspaceCommand = (
         node = target.node;
         nextFloats = nextFloats.filter((f) => f.id !== floatId);
       } else {
-        if (state.layout.mode !== 'main-sub' || state.layout.sub == null) return state;
+        if (state.layout.sub == null) return state;
         node = state.layout.sub.current;
       }
 
-      if (state.layout.mode === 'main-sub') {
-        const displacedBottom = getSplitBottom(state.layout.main);
-        if (displacedBottom && displacedBottom.instanceId !== node.instanceId) {
-          nextFloats = upsertFloatingPane(nextFloats, displacedBottom, {
-            collapsed: true,
-            canvasSize: FALLBACK_MOBILE_CANVAS,
-          }).floats;
-        }
-        const nextMain = attachSplitBottom(state.layout.main, node);
-        return {
-          ...state,
-          layout: makeMainSubLayout(
-            nextMain,
-            command.source.kind === 'sub' ? null : state.layout.sub,
-            nextMain.kind === 'split' ? { kind: 'main-bottom' } : { kind: 'main' },
-          ),
-          floats: nextFloats,
-          focusedLayer: 'layout',
-        };
-      }
-
-      const activeCol = getMobileActiveTiledColumn(state.layout);
-      const displacedBottom = getColumnBottomNode(activeCol);
+      const displacedBottom = getSplitBottom(state.layout.main);
       if (displacedBottom && displacedBottom.instanceId !== node.instanceId) {
         nextFloats = upsertFloatingPane(nextFloats, displacedBottom, {
           collapsed: true,
           canvasSize: FALLBACK_MOBILE_CANVAS,
         }).floats;
       }
-      const nextCols = mapNonEmpty(state.layout.columns, (col) =>
-        col.id === activeCol.id ? { ...col, body: attachSplitBottom(col.body, node) } : col,
-      );
+      const nextMain = attachSplitBottom(state.layout.main, node);
       return {
         ...state,
-        layout: makeTiledLayout(nextCols, {
-          kind: 'column',
-          columnId: activeCol.id,
-          position: 'bottom',
-        }),
+        layout: makeMainSubLayout(
+          nextMain,
+          command.source.kind === 'sub' ? null : state.layout.sub,
+          nextMain.kind === 'split' ? { kind: 'main-bottom' } : { kind: 'main' },
+        ),
         floats: nextFloats,
         focusedLayer: 'layout',
       };

@@ -22,7 +22,6 @@ import {
   listVisibleChannelIds,
   reduceWorkspaceCommand,
   rehydrateWorkspaceFromUrl,
-  getMobileActiveTiledColumn,
   serializeUrlLayout,
   subHistoryActiveIndex,
   subHistoryCount,
@@ -474,8 +473,15 @@ test('Mobile single-active-sheet invariant, atomic DOCK_TO_SPLIT_BELOW, and disp
 
   assert.equal(listOpenPanes(ws).length, 3);
   assert.deepEqual(listVisibleChannelIds(ws, 'desktop'), ['ch-a', 'ch-b']);
-  assert.deepEqual(listVisibleChannelIds(ws, 'mobile'), ['ch-b']);
-  assert.deepEqual(getColumnTopNode(getMobileActiveTiledColumn(expectTiled(ws))).data, channelB);
+
+  const mobileExited = reduceWorkspaceCommand(ws, {
+    type: 'EXIT_TILED',
+    canvasSize: mobileCanvas,
+    isMobile: true,
+  });
+  assert.equal(expectMainSub(mobileExited).main?.kind, 'single');
+  assert.equal(mobileExited.notice, null);
+  assert.deepEqual(listVisibleChannelIds(mobileExited, 'mobile'), ['ch-b', 'ch-a']);
 
   let mobileWs = runCommands(createEmptyWorkspace(), [
     { type: 'OPEN_PANE', pane: channelA, canvas: mobileCanvas },
@@ -774,31 +780,22 @@ test('Edge cases: CLOSE_MATCHING sub cursor, sub split without main, non-destruc
   assert.equal(getColumnBottomNode(afterPreservedSplit.columns[0])?.data.type, 'CHARACTER');
   assert.equal(getColumnTopNode(afterPreservedSplit.columns[1]!).data.type, 'CHANNEL');
 
-  let mobileTiledWs = createEmptyWorkspace();
-  mobileTiledWs = reduceWorkspaceCommand(mobileTiledWs, {
-    type: 'OPEN_PANE',
-    pane: channelA,
-    canvas: desktopCanvas,
+  let mobileExitWs = runCommands(createEmptyWorkspace(), [
+    { type: 'OPEN_PANE', pane: channelA, canvas: desktopCanvas },
+    { type: 'OPEN_PANE', pane: channelB, placement: 'new-column', canvas: desktopCanvas },
+    { type: 'OPEN_PANE', pane: charElara, placement: 'floating', canvas: desktopCanvas },
+  ]);
+  mobileExitWs = reduceWorkspaceCommand(mobileExitWs, {
+    type: 'EXIT_TILED',
+    canvasSize: mobileCanvas,
+    isMobile: true,
   });
-  mobileTiledWs = reduceWorkspaceCommand(mobileTiledWs, {
-    type: 'OPEN_PANE',
-    pane: charElara,
-    placement: 'new-column',
-    canvas: desktopCanvas,
-  });
-  const col0Id = expectTiled(mobileTiledWs).columns[0].id;
-  mobileTiledWs = reduceWorkspaceCommand(mobileTiledWs, {
-    type: 'FOCUS_SLOT',
-    slot: { kind: 'column', columnId: col0Id, position: 'top' },
-  });
-  mobileTiledWs = reduceWorkspaceCommand(mobileTiledWs, {
-    type: 'OPEN_PANE',
-    pane: charElara,
-    canvas: mobileCanvas,
-  });
-  assert.equal(expectTiled(mobileTiledWs).columns.length, 1);
-  assert.equal(mobileTiledWs.floats.length, 1);
-  assert.equal(mobileTiledWs.floats[0]!.node.data.type, 'CHARACTER');
+  assert.equal(expectMainSub(mobileExitWs).main?.kind, 'single');
+  assert.equal(mobileExitWs.notice, null);
+  assert.equal(
+    mobileExitWs.floats.every((fp) => fp.presentation.kind === 'collapsed'),
+    true,
+  );
 
   let geomWs = createEmptyWorkspace();
   geomWs = reduceWorkspaceCommand(geomWs, {
@@ -1283,27 +1280,131 @@ test('EXIT_TILED preserves both isolated copies when canonical copy is closed, a
 
   // 2. Mobile vertical split preserves an occupied different lower pane as a collapsed pill.
   let mobileWs = runCommands(createEmptyWorkspace(), [
-    { type: 'OPEN_PANE', pane: channelB, canvas: desktopCanvas },
-    { type: 'OPEN_PANE', pane: channelA, placement: 'new-column', canvas: desktopCanvas },
+    { type: 'OPEN_PANE', pane: channelA, canvas: mobileCanvas },
     {
       type: 'OPEN_PANE',
       pane: channelB,
-      placement: { kind: 'split-below', duplicate: true },
-      canvas: desktopCanvas,
+      placement: 'split-below',
+      sourceSlot: { kind: 'main' },
+      canvas: mobileCanvas,
     },
   ]);
-  const splitCol = expectTiled(mobileWs).columns[1]!;
-  const displacedBottomId = getColumnBottomNode(splitCol)!.instanceId;
+  const displacedBottomId = getSplitBottom(expectMainSub(mobileWs).main)!.instanceId;
 
   mobileWs = reduceWorkspaceCommand(mobileWs, {
     type: 'OPEN_PANE',
     pane: channelA,
     placement: { kind: 'split-below', duplicate: true },
     interaction: 'toggle',
-    sourceSlot: { kind: 'column', columnId: splitCol.id, position: 'top' },
+    sourceSlot: { kind: 'main' },
     canvas: mobileCanvas,
   });
   assert.equal(mobileWs.floats.length, 1);
   assert.equal(mobileWs.floats[0]!.presentation.kind, 'collapsed');
   assert.equal(mobileWs.floats[0]!.node.instanceId, displacedBottomId);
+});
+
+test('Mobile auto EXIT_TILED keeps the tiled URL hash untouched so history and reloads stay intact', () => {
+  const store = createStore();
+  store.set(routeAtom, { type: 'SPACE', spaceId: SPACE_A });
+  store.set(paneWorkspaceAtom, { type: 'OPEN_PANE', pane: channelA, canvas: desktopCanvas });
+  store.set(paneWorkspaceAtom, {
+    type: 'OPEN_PANE',
+    pane: channelB,
+    placement: 'new-column',
+    canvas: desktopCanvas,
+  });
+  store.set(paneWorkspaceAtom, {
+    type: 'OPEN_PANE',
+    pane: settingsPane,
+    placement: 'new-column',
+    canvas: desktopCanvas,
+  });
+
+  const tiledHash = store.get(locationHashAtom);
+  assert.equal(expectTiled(store.get(paneWorkspaceAtom)).columns.length, 3);
+
+  // Simulate loading the tiled URL directly on a phone (fresh store, no prior memory).
+  const mobileStore = createStore();
+  mobileStore.set(locationHashAtom, tiledHash);
+  assert.equal(expectTiled(mobileStore.get(paneWorkspaceAtom)).columns.length, 3);
+
+  let hashWriteCount = 0;
+  const unsub = mobileStore.sub(locationHashAtom, () => {
+    hashWriteCount += 1;
+  });
+  mobileStore.set(paneWorkspaceAtom, {
+    type: 'EXIT_TILED',
+    canvasSize: mobileCanvas,
+    isMobile: true,
+  });
+  unsub();
+
+  assert.equal(hashWriteCount, 0);
+  assert.equal(mobileStore.get(locationHashAtom), tiledHash);
+  const folded = mobileStore.get(paneWorkspaceAtom);
+  assert.equal(folded.layout.mode, 'main-sub');
+  assert.equal(folded.floats.length, 1);
+  assert.equal(folded.floats[0]!.presentation.kind, 'collapsed');
+  assert.equal(folded.notice, null);
+
+  // Reloading from the preserved hash still rehydrates all 3 tiled panes.
+  const reloadedStore = createStore();
+  reloadedStore.set(locationHashAtom, mobileStore.get(locationHashAtom));
+  assert.equal(expectTiled(reloadedStore.get(paneWorkspaceAtom)).columns.length, 3);
+
+  // Subsequent user layout edits on mobile do sync the new main-sub layout to the URL.
+  mobileStore.set(paneWorkspaceAtom, { type: 'CLOSE_SLOT', slot: { kind: 'sub' } });
+  assert.notEqual(mobileStore.get(locationHashAtom), tiledHash);
+  assert.equal(expectMainSub(mobileStore.get(paneWorkspaceAtom)).sub, null);
+});
+
+test('EXIT_TILED preserves the focused column vertical split and focus position', () => {
+  let ws = runCommands(createEmptyWorkspace(), [
+    { type: 'OPEN_PANE', pane: channelA, canvas: desktopCanvas },
+    {
+      type: 'OPEN_PANE',
+      pane: charElara,
+      placement: 'split-below',
+      sourceSlot: { kind: 'main' },
+      canvas: desktopCanvas,
+    },
+    {
+      type: 'OPEN_PANE',
+      pane: settingsPane,
+      placement: 'new-column',
+      canvas: desktopCanvas,
+    },
+    {
+      type: 'OPEN_PANE',
+      pane: channelB,
+      placement: 'new-column',
+      canvas: desktopCanvas,
+    },
+  ]);
+
+  const tiled = expectTiled(ws);
+  const splitCol = tiled.columns[0];
+  assert.equal(splitCol.body.kind, 'split');
+
+  // Focus the bottom pane of the split column, then fold (e.g. mobile EXIT_TILED).
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'FOCUS_SLOT',
+    slot: { kind: 'column', columnId: splitCol.id, position: 'bottom' },
+  });
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'EXIT_TILED',
+    canvasSize: mobileCanvas,
+    isMobile: true,
+  });
+
+  const mainSub = expectMainSub(ws);
+  assert.equal(mainSub.main?.kind, 'split');
+  assert.equal(getSplitTop(mainSub.main)?.data.type, 'CHANNEL');
+  assert.equal(getSplitBottom(mainSub.main)?.data.type, 'CHARACTER');
+  assert.deepEqual(mainSub.focusedSlot, { kind: 'main-bottom' });
+  assert.equal(mainSub.sub?.current.data.type, 'SETTINGS');
+  assert.equal(ws.floats.length, 1);
+  assert.equal(ws.floats[0]!.node.data.type, 'CHANNEL');
+  assert.equal(ws.floats[0]!.presentation.kind, 'collapsed');
 });

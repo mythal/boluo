@@ -69,7 +69,6 @@ export interface ChannelAtoms {
   filterAtom: PrimitiveAtom<ChannelFilter>;
   showArchivedAtom: PrimitiveAtom<boolean>;
   sidePanelStateAtom: PrimitiveAtom<ChannelSidePanelState>;
-  subPaneStateAtom: PrimitiveAtom<ChannelSidePanelState>;
   scrollToMessageAtom: PrimitiveAtom<ScrollToMessageRequest | null>;
   /** Incremented when the user sends a new message, asking the chat list to return to the bottom. */
   followBottomRequestAtom: PrimitiveAtom<number>;
@@ -101,12 +100,7 @@ export const useMakeChannelAtoms = (
   );
   const atoms: Omit<
     ChannelAtoms,
-    | 'composeAtom'
-    | 'checkComposeAtom'
-    | 'inGameAtom'
-    | 'defaultDiceFaceRef'
-    | 'composeIssuesAtom'
-    | 'subPaneStateAtom'
+    'composeAtom' | 'checkComposeAtom' | 'inGameAtom' | 'defaultDiceFaceRef' | 'composeIssuesAtom'
   > = useMemo(() => {
     const sourceAtom = atom((get) => get(composeAtom).source);
     const editingAtom = atom((get) => get(composeAtom).edit != null);
@@ -299,7 +293,6 @@ export const useMakeChannelAtoms = (
   );
   return {
     ...atoms,
-    subPaneStateAtom: atoms.sidePanelStateAtom,
     checkComposeAtom,
     composeAtom,
     inGameAtom,

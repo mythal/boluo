@@ -117,8 +117,6 @@ export type PaneData =
   | ChannelExportPane
   | SpaceMembersPane;
 
-export type Pane = PaneData & { key: number; child?: { pane: PaneData; ratio: number } };
-
 export type DraftScope = 'channel' | 'pane';
 
 export interface ChannelPaneNode {

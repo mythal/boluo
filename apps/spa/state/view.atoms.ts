@@ -25,7 +25,6 @@ import type {
   DockedLayout,
   FloatingPane,
   LayoutTransitionNotice,
-  Pane,
   PaneData,
   PaneNode,
   PaneSlot,
@@ -294,19 +293,6 @@ export const openWorkspacePanesAtom = selectAtom(
   paneWorkspaceAtom,
   listActiveSlotPanes,
   arePaneListsEqual,
-);
-
-export interface FocusPane {
-  key: number;
-  isChild: boolean;
-}
-export const focusPaneAtom = atom<FocusPane | null>(null);
-export const isSingleColumnAtom = atom(false);
-export const panesColumnCountAtom = atom(1);
-
-export const panesAtom = atom(
-  (get): Pane[] => get(openWorkspacePanesAtom).map((p, idx) => ({ ...p, key: idx })),
-  (_get, _set, _update: Pane[] | ((prev: Pane[]) => Pane[])) => {},
 );
 
 export const openChannelIdsAtom = selectAtom(

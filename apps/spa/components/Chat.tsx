@@ -81,10 +81,11 @@ const AppShell: FC<{ bannerRef: React.RefObject<HTMLDivElement | null> }> = ({ b
     if (!isMobile || !mobileSidebarOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.key !== 'Escape') return;
+      event.preventDefault();
       setMobileSidebarOpen(false);
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [isMobile, mobileSidebarOpen, setMobileSidebarOpen]);
 
   const spaceId = route.type === 'SPACE' ? route.spaceId : undefined;

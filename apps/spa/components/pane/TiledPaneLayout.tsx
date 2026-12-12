@@ -848,12 +848,18 @@ export const TiledPaneLayout: FC<Props> = ({ layout, canvasWidth }) => {
           moveEvent.preventDefault();
           updatePreview(moveEvent.clientX, moveEvent.clientY, rects);
         },
-        onEnd: (_endEvent, { dragged }) => {
-          if (!dragged || latestDropTarget.kind === 'none') return;
+        onEnd: (endEvent, { dragged }) => {
+          if (!dragged) return;
+          const finalDropTarget = computeCurrentDrop(
+            endEvent.clientX,
+            endEvent.clientY,
+            measureColumnRects(),
+          );
+          if (finalDropTarget.kind === 'none') return;
           dispatch({
             type: 'REORDER_TILED',
             source: { columnId: colId, position },
-            dropTarget: latestDropTarget,
+            dropTarget: finalDropTarget,
           });
           if (draggedNode) {
             triggerCardFlash(draggedNode.instanceId, true);

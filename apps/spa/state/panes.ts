@@ -31,6 +31,7 @@ import type {
   ColumnSlot,
   VerticalPaneSplit,
   VerticalSplitTarget,
+  WorkspaceCanvas,
   WorkspaceCommand,
   WorkspaceState,
 } from './view.types';
@@ -875,16 +876,17 @@ const foldTiledToMainSub = (
   };
 
   const mainNode = pickCanonicalNode(entries[mainIdx]!.node);
-  const activeSubNode = pickCanonicalNode(entries[subIdx]!.node);
-  const usedKeys = new Set([
-    getPaneIdentityKey(mainNode.data),
-    getPaneIdentityKey(activeSubNode.data),
-  ]);
+  const candidateSub = pickCanonicalNode(entries[subIdx]!.node);
+  const subNode = isSamePane(mainNode.data, candidateSub.data) ? null : candidateSub;
+  const usedKeys = new Set([getPaneIdentityKey(mainNode.data)]);
+  if (subNode) {
+    usedKeys.add(getPaneIdentityKey(subNode.data));
+  }
   const extraNodes: PaneNode[] = [];
 
   for (let i = 0; i < entries.length; i++) {
     const node = entries[i]!.node;
-    if (node.instanceId === mainNode.instanceId || node.instanceId === activeSubNode.instanceId) {
+    if (node.instanceId === mainNode.instanceId || node.instanceId === subNode?.instanceId) {
       continue;
     }
     const key = getPaneIdentityKey(node.data);
@@ -896,9 +898,7 @@ const foldTiledToMainSub = (
     }
   }
 
-  const subHistory = isSamePane(mainNode.data, activeSubNode.data)
-    ? null
-    : makeSingletonSubHistory(activeSubNode);
+  const subHistory = subNode ? makeSingletonSubHistory(subNode) : null;
 
   return {
     layout: makeMainSubLayout({ kind: 'single', pane: mainNode }, subHistory, { kind: 'main' }),
@@ -1672,6 +1672,24 @@ const splitColumnPreservingBottom = (
   });
 };
 
+const preserveDisplacedMobileBottom = (
+  floats: FloatingPane[],
+  existingSplit: VerticalPaneSplit | null,
+  incomingNode: PaneNode,
+  canvasSize: CanvasSize,
+): FloatingPane[] => {
+  if (
+    existingSplit?.kind !== 'split' ||
+    existingSplit.bottom.instanceId === incomingNode.instanceId
+  ) {
+    return floats;
+  }
+  return upsertFloatingPane(floats, existingSplit.bottom, {
+    collapsed: true,
+    canvasSize,
+  }).floats;
+};
+
 const openVerticalSplit = (
   state: WorkspaceState,
   pane: PaneData,
@@ -1679,10 +1697,11 @@ const openVerticalSplit = (
   isExplicitDuplicate: boolean,
   interaction: 'focus' | 'toggle',
   sourceSlot: PaneSlot | null,
-  isMobile: boolean,
+  canvas: WorkspaceCanvas,
   workingFloats: FloatingPane[],
   transferredNode: PaneNode | null,
 ): WorkspaceState => {
+  const { isMobile } = canvas;
   if (state.layout.mode === 'main-sub') {
     if (isMobile) {
       if (
@@ -1702,10 +1721,16 @@ const openVerticalSplit = (
         };
       }
       const node = transferredNode ?? allocateWorkspacePaneNode(state, pane);
+      const nextFloats = preserveDisplacedMobileBottom(
+        workingFloats,
+        state.layout.main,
+        node,
+        canvas,
+      );
       const nextMain = attachSplitBottom(state.layout.main, node, ratio);
       return {
         ...state,
-        floats: workingFloats,
+        floats: nextFloats,
         focusedLayer: 'layout',
         layout: makeMainSubLayout(
           nextMain,
@@ -1829,6 +1854,9 @@ const openVerticalSplit = (
     };
   }
 
+  const nextFloats = isMobile
+    ? preserveDisplacedMobileBottom(workingFloats, col.body, node, canvas)
+    : workingFloats;
   const nextCols = isMobile
     ? replaceAtNonEmpty(state.layout.columns, colIdx, {
         ...col,
@@ -1837,7 +1865,7 @@ const openVerticalSplit = (
     : splitColumnPreservingBottom(state.layout.columns, colIdx, node, ratio);
   return {
     ...state,
-    floats: workingFloats,
+    floats: nextFloats,
     focusedLayer: 'layout',
     layout: makeTiledLayout(nextCols, {
       kind: 'column',
@@ -1967,7 +1995,7 @@ const reduceOpenPane = (
       isExplicitDuplicate,
       interaction,
       sourceSlot,
-      canvas.isMobile,
+      canvas,
       workingFloats,
       transferredNode,
     );
@@ -2436,7 +2464,7 @@ const applyWorkspaceCommand = (
           ...state,
           layout: makeMainSubLayout(
             nextMain,
-            null,
+            command.source.kind === 'sub' ? null : state.layout.sub,
             nextMain.kind === 'split' ? { kind: 'main-bottom' } : { kind: 'main' },
           ),
           floats: nextFloats,

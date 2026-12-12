@@ -325,10 +325,12 @@ export const MainSubPaneLayout: FC<Props> = ({ layout, defaultPane, canvasWidth 
           latestWidth = Math.round(clamp(startWidth - dx, MIN_SUB_PANE_WIDTH, maxAllowed));
           setDraggingSubWidth(latestWidth);
         },
-        onCleanup: () => {
+        onEnd: () => {
           if (latestWidth !== startWidth) {
             setStoredSubWidth(latestWidth);
           }
+        },
+        onCleanup: () => {
           setDraggingSubWidth(null);
         },
       });

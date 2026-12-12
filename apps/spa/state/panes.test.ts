@@ -1246,3 +1246,64 @@ test('canvas-role panes float in wide main-sub, fall back to sub when narrow or 
   );
   assert.equal(tiledWs.layout.sub?.current.data.type, 'GRID_MAP');
 });
+
+test('EXIT_TILED preserves both isolated copies when canonical copy is closed, and mobile split-below preserves displaced bottom pane as a pill', () => {
+  // 1. Open channelA, duplicate twice, close canonical copy, then EXIT_TILED.
+  let ws = runCommands(createEmptyWorkspace(), [
+    { type: 'OPEN_PANE', pane: channelA, canvas: desktopCanvas },
+    {
+      type: 'OPEN_PANE',
+      pane: channelA,
+      placement: { kind: 'new-column', duplicate: true },
+      canvas: desktopCanvas,
+    },
+    {
+      type: 'OPEN_PANE',
+      pane: channelA,
+      placement: { kind: 'new-column', duplicate: true },
+      canvas: desktopCanvas,
+    },
+  ]);
+  const canonicalCol = expectTiled(ws).columns[0];
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'CLOSE_SLOT',
+    slot: { kind: 'column', columnId: canonicalCol.id, position: 'top' },
+  });
+  const remainingIds = expectTiled(ws).columns.map((c) => getColumnTopNode(c).instanceId);
+  assert.equal(remainingIds.length, 2);
+
+  ws = reduceWorkspaceCommand(ws, { type: 'EXIT_TILED', canvasSize: desktopCanvas });
+  const mainId = getSplitTop(expectMainSub(ws).main)!.instanceId;
+  assert.equal(expectMainSub(ws).sub, null);
+  assert.equal(ws.floats.length, 1);
+  assert.equal(ws.floats[0]!.presentation.kind, 'collapsed');
+  assert.notEqual(ws.floats[0]!.node.instanceId, mainId);
+  assert.deepEqual(new Set([mainId, ws.floats[0]!.node.instanceId]), new Set(remainingIds));
+  assert.equal(ws.notice?.kind, 'folded-to-pills');
+
+  // 2. Mobile vertical split preserves an occupied different lower pane as a collapsed pill.
+  let mobileWs = runCommands(createEmptyWorkspace(), [
+    { type: 'OPEN_PANE', pane: channelB, canvas: desktopCanvas },
+    { type: 'OPEN_PANE', pane: channelA, placement: 'new-column', canvas: desktopCanvas },
+    {
+      type: 'OPEN_PANE',
+      pane: channelB,
+      placement: { kind: 'split-below', duplicate: true },
+      canvas: desktopCanvas,
+    },
+  ]);
+  const splitCol = expectTiled(mobileWs).columns[1]!;
+  const displacedBottomId = getColumnBottomNode(splitCol)!.instanceId;
+
+  mobileWs = reduceWorkspaceCommand(mobileWs, {
+    type: 'OPEN_PANE',
+    pane: channelA,
+    placement: { kind: 'split-below', duplicate: true },
+    interaction: 'toggle',
+    sourceSlot: { kind: 'column', columnId: splitCol.id, position: 'top' },
+    canvas: mobileCanvas,
+  });
+  assert.equal(mobileWs.floats.length, 1);
+  assert.equal(mobileWs.floats[0]!.presentation.kind, 'collapsed');
+  assert.equal(mobileWs.floats[0]!.node.instanceId, displacedBottomId);
+});

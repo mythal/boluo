@@ -12,8 +12,10 @@ export const PaneToast: FC = () => {
   const intl = useIntl();
   const notice = useAtomValue(layoutNoticeAtom);
   const dispatch = useSetAtom(paneWorkspaceAtom);
-  const [pausedNoticeId, setPausedNoticeId] = useState<string | null>(null);
-  const isPaused = notice != null && pausedNoticeId === notice.id;
+  const [hoveredNoticeId, setHoveredNoticeId] = useState<string | null>(null);
+  const [focusedNoticeId, setFocusedNoticeId] = useState<string | null>(null);
+  const isPaused =
+    notice != null && (hoveredNoticeId === notice.id || focusedNoticeId === notice.id);
 
   useEffect(() => {
     if (!notice || isPaused) return;
@@ -30,12 +32,12 @@ export const PaneToast: FC = () => {
     <div
       role="status"
       aria-live="polite"
-      onMouseEnter={() => setPausedNoticeId(notice.id)}
-      onMouseLeave={() => setPausedNoticeId(null)}
-      onFocus={() => setPausedNoticeId(notice.id)}
+      onMouseEnter={() => setHoveredNoticeId(notice.id)}
+      onMouseLeave={() => setHoveredNoticeId(null)}
+      onFocus={() => setFocusedNoticeId(notice.id)}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) {
-          setPausedNoticeId(null);
+          setFocusedNoticeId(null);
         }
       }}
       className="dark bg-tooltip-bg text-tooltip-text border-border-default/20 animate-pane-pop-in z-overlay pointer-events-auto absolute bottom-16 left-1/2 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-sm border px-2.5 py-1.5 text-xs shadow-lg"

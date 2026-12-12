@@ -118,6 +118,7 @@ const FloatingPaneFrame: FC<FloatingPaneFrameProps> = ({
 
   const handleDragPointerDown = useCallback(
     (e: PointerEvent<HTMLDivElement>) => {
+      if (!e.currentTarget.contains(e.target as Node)) return;
       if ((e.target as HTMLElement).closest('button, a, input, select, textarea')) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (isCollapsed) {
@@ -252,6 +253,7 @@ const FloatingPaneFrame: FC<FloatingPaneFrameProps> = ({
 
   const handleHeaderDoubleClick = useCallback(
     (e: MouseEvent<HTMLDivElement>) => {
+      if (!e.currentTarget.contains(e.target as Node)) return;
       if ((e.target as HTMLElement).closest('button, a, input, select, textarea')) return;
       handleCollapse();
     },

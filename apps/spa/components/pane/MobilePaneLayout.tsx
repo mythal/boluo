@@ -282,6 +282,9 @@ const BottomSheetFrame: FC<BottomSheetFrameProps> = ({
         <button
           type="button"
           onPointerDown={handleBarPointerDown}
+          onClick={(e) => {
+            if (e.detail === 0) setTall(toggle);
+          }}
           className="flex w-full shrink-0 cursor-row-resize touch-none justify-center pt-2 pb-1"
           aria-label={intl.formatMessage({ defaultMessage: 'Resize Bottom Sheet' })}
         >

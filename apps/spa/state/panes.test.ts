@@ -1,232 +1,1309 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
-import { findPaneLocation, isPaneAtSlot, toggleCharacterDetailsPane } from './panes';
-import type { Pane } from './view.types';
+import { test } from 'node:test';
+import { createStore } from 'jotai';
+import { composeAtomFamily, toComposeSessionKey } from './compose.atoms';
+import {
+  canDuplicatePane,
+  clampFloatingPosition,
+  createEmptyWorkspace,
+  getColumnBottomNode,
+  getColumnTopNode,
+  getFocusedSlot,
+  getFloatingMaxHeight,
+  getFloatingMaxWidth,
+  getPaneNodeAtSlot,
+  getSplitBottom,
+  getSplitTop,
+  getSubPaneMaxWidth,
+  getTiledColumnMaxWidth,
+  getTiledColumnWidth,
+  isPaneAtSlot,
+  listOpenPanes,
+  listVisibleChannelIds,
+  reduceWorkspaceCommand,
+  rehydrateWorkspaceFromUrl,
+  getMobileActiveTiledColumn,
+  serializeUrlLayout,
+  subHistoryActiveIndex,
+  subHistoryCount,
+  subHistoryToItems,
+} from './panes';
+import { isDesktopSidebarExpandedAtom } from './ui.atoms';
+import {
+  desktopVisibleChannelIdsAtom,
+  focusedSlotAtom,
+  isMobileSidebarOpenAtom,
+  locationHashAtom,
+  openChannelIdsAtom,
+  openPanesAtom,
+  paneWorkspaceAtom,
+  routeAtom,
+  subPaneWidthAtom,
+} from './view.atoms';
+import type {
+  ChannelPane,
+  CharacterPane,
+  PaneData,
+  SettingsPane,
+  SpaceSettingsPane,
+} from './pane-specs';
+import type {
+  MainSubLayout,
+  TiledLayout,
+  WorkspaceCanvas,
+  WorkspaceCommand,
+  WorkspaceState,
+} from './view.types';
 
-const spaceId = 'space-1';
-const channelId = 'channel-1';
-const characterA = { type: 'CHARACTER' as const, spaceId, characterId: 'char-a' };
-const characterB = { type: 'CHARACTER' as const, spaceId, characterId: 'char-b' };
+const desktopCanvas: WorkspaceCanvas = { isMobile: false, width: 1024, height: 760 };
+const mobileCanvas: WorkspaceCanvas = { isMobile: true, width: 390, height: 760 };
 
-test('opening details from a child pane on mobile keeps both panes in the visible column', () => {
-  const panes: Pane[] = [
-    {
-      type: 'SPACE',
-      spaceId,
-      key: 0,
-      child: {
-        ratio: '2/3',
-        pane: { type: 'CHANNEL', channelId },
-      },
-    },
-  ];
+const SPACE_A = '11111111-1111-4111-8111-111111111111';
+const SPACE_B = '22222222-2222-4222-8222-222222222222';
 
-  const next = toggleCharacterDetailsPane(panes, characterA, {
-    paneLimit: 1,
-    paneKey: 0,
-    isChildPane: true,
-    ratio: '2/3',
+const channelA: ChannelPane = { type: 'CHANNEL', channelId: 'ch-a' };
+const channelB: ChannelPane = { type: 'CHANNEL', channelId: 'ch-b' };
+const channelC: ChannelPane = { type: 'CHANNEL', channelId: 'ch-c' };
+const charElara: CharacterPane = { type: 'CHARACTER', spaceId: SPACE_A, characterId: 'elara' };
+const charBram: CharacterPane = { type: 'CHARACTER', spaceId: SPACE_A, characterId: 'bram' };
+const spaceSettings: SpaceSettingsPane = { type: 'SPACE_SETTINGS', spaceId: SPACE_A };
+const settingsPane: SettingsPane = { type: 'SETTINGS' };
+
+const runCommands = (initial: WorkspaceState, commands: WorkspaceCommand[]): WorkspaceState =>
+  commands.reduce(reduceWorkspaceCommand, initial);
+
+const expectMainSub = (ws: WorkspaceState): MainSubLayout => {
+  assert.equal(ws.layout.mode, 'main-sub');
+  return ws.layout;
+};
+
+const expectTiled = (ws: WorkspaceState): TiledLayout => {
+  assert.equal(ws.layout.mode, 'tiled');
+  return ws.layout;
+};
+
+test('URL hash sync ignores geometry mutations, isolates spaces, and reclaims floated panes on Back', () => {
+  const store = createStore();
+  store.set(routeAtom, { type: 'SPACE', spaceId: SPACE_A });
+
+  store.set(isDesktopSidebarExpandedAtom, false);
+  assert.equal(store.get(isMobileSidebarOpenAtom), true);
+
+  store.set(paneWorkspaceAtom, {
+    type: 'OPEN_PANE',
+    pane: channelA,
+    canvas: mobileCanvas,
   });
+  assert.equal(store.get(isMobileSidebarOpenAtom), false);
 
-  assert.deepStrictEqual(next, [
+  store.set(paneWorkspaceAtom, {
+    type: 'OPEN_PANE',
+    pane: charElara,
+    canvas: desktopCanvas,
+  });
+  const hashWithMainAndSub = store.get(locationHashAtom);
+  const beforeFloatWs = store.get(paneWorkspaceAtom);
+  const mainId = getSplitTop(expectMainSub(beforeFloatWs).main)!.instanceId;
+  const elaraId = expectMainSub(beforeFloatWs).sub!.current.instanceId;
+
+  store.set(paneWorkspaceAtom, {
+    type: 'OPEN_PANE',
+    pane: settingsPane,
+    placement: 'floating',
+    canvas: desktopCanvas,
+  });
+  assert.equal(store.get(locationHashAtom), hashWithMainAndSub);
+
+  const activePanesRef = store.get(openPanesAtom);
+  const visibleChannelsRef = store.get(desktopVisibleChannelIdsAtom);
+  const focusSlotRef = store.get(focusedSlotAtom);
+  const floatId = store.get(paneWorkspaceAtom).floats[0]!.id;
+  store.set(paneWorkspaceAtom, { type: 'MOVE_FLOAT', floatId, x: 120, y: 90 });
+  assert.equal(store.get(locationHashAtom), hashWithMainAndSub);
+  assert.equal(store.get(openPanesAtom), activePanesRef);
+  assert.equal(store.get(desktopVisibleChannelIdsAtom), visibleChannelsRef);
+  assert.equal(store.get(focusedSlotAtom), focusSlotRef);
+
+  store.set(paneWorkspaceAtom, {
+    type: 'FLOAT_FROM_SLOT',
+    slot: { kind: 'sub' },
+    canvasSize: desktopCanvas,
+  });
+  const hashAfterFloatOut = store.get(locationHashAtom);
+  assert.notEqual(hashAfterFloatOut, hashWithMainAndSub);
+  assert.equal(store.get(paneWorkspaceAtom).floats.length, 2);
+
+  store.set(locationHashAtom, hashWithMainAndSub);
+  const backWs = store.get(paneWorkspaceAtom);
+  const backLayout = expectMainSub(backWs);
+  assert.equal(getSplitTop(backLayout.main)?.instanceId, mainId);
+  assert.equal(backLayout.sub?.current.instanceId, elaraId);
+  assert.equal(backWs.floats.length, 1);
+  assert.deepEqual(backWs.floats[0]!.node.data, settingsPane);
+
+  store.set(routeAtom, { type: 'SPACE', spaceId: SPACE_B });
+  assert.equal(store.get(locationHashAtom), `route=${SPACE_B}`);
+  const spaceBWs = store.get(paneWorkspaceAtom);
+  assert.equal(spaceBWs.floats.length, 0);
+  assert.equal(expectMainSub(spaceBWs).main, null);
+  assert.equal(store.get(isMobileSidebarOpenAtom), true);
+
+  const coldTiledLayout = JSON.stringify({
+    m: 't',
+    cols: [{ t: channelA }, { t: channelA }],
+  });
+  store.set(locationHashAtom, `route=${SPACE_B}&layout=${encodeURIComponent(coldTiledLayout)}`);
+  const coldLayout = expectTiled(store.get(paneWorkspaceAtom));
+  const col0Node = getColumnTopNode(coldLayout.columns[0]);
+  const col1Node = getColumnTopNode(coldLayout.columns[1]!);
+  assert.notEqual(col0Node.instanceId, col1Node.instanceId);
+  assert.equal(Boolean(col0Node.isolated), false);
+  assert.equal(col1Node.isolated, true);
+});
+
+test('SubPaneHistory supports step bounds, jump, forward truncation, back dedupe, clearHistory, and CLOSE_SUB', () => {
+  let ws = runCommands(createEmptyWorkspace(), [
+    { type: 'OPEN_PANE', pane: channelA, canvas: desktopCanvas },
+    { type: 'OPEN_PANE', pane: charElara, canvas: desktopCanvas },
+    { type: 'OPEN_PANE', pane: spaceSettings, canvas: desktopCanvas },
+    { type: 'OPEN_PANE', pane: settingsPane, canvas: desktopCanvas },
+  ]);
+
+  assert.equal(subHistoryCount(expectMainSub(ws).sub!), 3);
+  assert.equal(subHistoryActiveIndex(expectMainSub(ws).sub!), 2);
+
+  ws = reduceWorkspaceCommand(ws, { type: 'SUB_STEP', delta: 1 });
+  assert.equal(subHistoryActiveIndex(expectMainSub(ws).sub!), 2);
+
+  ws = reduceWorkspaceCommand(ws, { type: 'SUB_JUMP', index: 0 });
+  assert.equal(subHistoryActiveIndex(expectMainSub(ws).sub!), 0);
+  assert.deepEqual(expectMainSub(ws).sub?.current.data, charElara);
+  ws = reduceWorkspaceCommand(ws, { type: 'SUB_STEP', delta: -1 });
+  assert.equal(subHistoryActiveIndex(expectMainSub(ws).sub!), 0);
+
+  // Opening a new pane while in the middle of history truncates forward stack.
+  ws = reduceWorkspaceCommand(ws, { type: 'OPEN_PANE', pane: charBram, canvas: desktopCanvas });
+  assert.deepEqual(subHistoryToItems(expectMainSub(ws).sub!), [charElara, charBram]);
+  assert.equal(expectMainSub(ws).sub?.forward.length, 0);
+
+  // Re-opening a pane already in back deduplicates it and moves it to current.
+  ws = reduceWorkspaceCommand(ws, { type: 'OPEN_PANE', pane: settingsPane, canvas: desktopCanvas });
+  ws = reduceWorkspaceCommand(ws, { type: 'OPEN_PANE', pane: charElara, canvas: desktopCanvas });
+  assert.deepEqual(subHistoryToItems(expectMainSub(ws).sub!), [charBram, settingsPane, charElara]);
+
+  ws = reduceWorkspaceCommand(ws, { type: 'SUB_CLEAR_HISTORY' });
+  assert.equal(subHistoryCount(expectMainSub(ws).sub!), 1);
+  assert.deepEqual(expectMainSub(ws).sub?.current.data, charElara);
+
+  // Toggle closing current sub closes the secondary pane instead of resurrecting history.
+  ws = runCommands(ws, [
+    { type: 'OPEN_PANE', pane: charBram, canvas: desktopCanvas },
+    { type: 'OPEN_PANE', pane: charBram, interaction: 'toggle', canvas: desktopCanvas },
+  ]);
+  assert.equal(expectMainSub(ws).sub, null);
+  assert.deepEqual(getFocusedSlot(ws), { kind: 'main' });
+
+  // Floating current sub also closes the secondary pane instead of resurrecting history.
+  ws = runCommands(ws, [
+    { type: 'OPEN_PANE', pane: charElara, canvas: desktopCanvas },
+    { type: 'OPEN_PANE', pane: charBram, canvas: desktopCanvas },
+    { type: 'FLOAT_FROM_SLOT', slot: { kind: 'sub' }, canvasSize: desktopCanvas },
+  ]);
+  assert.equal(expectMainSub(ws).sub, null);
+
+  ws = runCommands(ws, [
+    { type: 'OPEN_PANE', pane: charElara, canvas: desktopCanvas },
+    { type: 'OPEN_PANE', pane: settingsPane, canvas: desktopCanvas },
+    { type: 'CLOSE_SUB' },
+  ]);
+  assert.equal(expectMainSub(ws).sub, null);
+});
+
+test('Tiled mode unfolds only active panes, collapses extra columns to pills on EXIT_TILED, supports UNDO_NOTICE, and exits cleanly when last column closes', () => {
+  let ws = runCommands(createEmptyWorkspace(), [
+    { type: 'OPEN_PANE', pane: channelA, canvas: desktopCanvas },
+    { type: 'OPEN_PANE', pane: charElara, canvas: desktopCanvas },
+    { type: 'OPEN_PANE', pane: settingsPane, canvas: desktopCanvas },
+    { type: 'OPEN_PANE', pane: charBram, canvas: desktopCanvas },
+    { type: 'SUB_STEP', delta: -1 },
+  ]);
+  const mainId = getSplitTop(expectMainSub(ws).main)!.instanceId;
+  const activeSubId = expectMainSub(ws).sub!.current.instanceId;
+
+  // Entering tiled unfolds only main + sub.current (not sub history).
+  ws = reduceWorkspaceCommand(ws, { type: 'ENTER_TILED' });
+  assert.equal(expectTiled(ws).columns.length, 2);
+  assert.equal(getColumnTopNode(expectTiled(ws).columns[0]).instanceId, mainId);
+  assert.equal(getColumnTopNode(expectTiled(ws).columns[1]!).instanceId, activeSubId);
+
+  ws = runCommands(ws, [
+    { type: 'OPEN_PANE', pane: channelB, canvas: desktopCanvas },
+    { type: 'OPEN_PANE', pane: charElara, canvas: desktopCanvas },
+  ]);
+  const fourColLayout = expectTiled(ws);
+  assert.equal(fourColLayout.columns.length, 4);
+
+  ws = reduceWorkspaceCommand(ws, { type: 'EXIT_TILED', canvasSize: desktopCanvas });
+  const folded = expectMainSub(ws);
+  assert.deepEqual(getSplitTop(folded.main)?.data, channelA);
+  assert.ok(folded.sub != null);
+  assert.deepEqual(folded.sub.current.data, charElara);
+  assert.equal(subHistoryCount(folded.sub), 1);
+  assert.equal(ws.notice?.kind, 'folded-to-pills');
+  assert.equal(ws.floats.length, 2);
+  assert.ok(ws.floats.every((fp) => fp.presentation.kind === 'collapsed'));
+  const restoredIds = new Set([
+    getSplitTop(folded.main)!.instanceId,
+    folded.sub.current.instanceId,
+    ...ws.floats.map((fp) => fp.node.instanceId),
+  ]);
+  assert.ok(restoredIds.has(mainId));
+  assert.ok(restoredIds.has(activeSubId));
+
+  ws = reduceWorkspaceCommand(ws, { type: 'UNDO_NOTICE' });
+  assert.equal(expectTiled(ws).columns.length, 4);
+  assert.equal(ws.floats.length, 0);
+  assert.equal(ws.notice, null);
+
+  while (ws.layout.mode === 'tiled') {
+    const colId = ws.layout.columns[0].id;
+    ws = reduceWorkspaceCommand(ws, {
+      type: 'CLOSE_SLOT',
+      slot: { kind: 'column', columnId: colId, position: 'top' },
+    });
+  }
+  assert.equal(expectMainSub(ws).main, null);
+  assert.equal(expectMainSub(ws).sub, null);
+});
+
+test('Floating focus stack drops to next expanded float before docked layout focus, and focus-first toggle expands pills first', () => {
+  let ws = runCommands(createEmptyWorkspace(), [
+    { type: 'OPEN_PANE', pane: channelA, canvas: desktopCanvas },
     {
-      type: 'CHANNEL',
-      channelId,
-      key: 0,
-      child: {
-        ratio: '2/3',
-        pane: characterA,
-      },
+      type: 'OPEN_PANE',
+      pane: channelB,
+      placement: 'new-column',
+      canvas: desktopCanvas,
+    },
+    {
+      type: 'OPEN_PANE',
+      pane: charElara,
+      placement: 'floating',
+      canvas: desktopCanvas,
+    },
+    {
+      type: 'OPEN_PANE',
+      pane: charBram,
+      placement: 'floating',
+      canvas: desktopCanvas,
     },
   ]);
-});
 
-test('opening details from a child pane on desktop promotes the child pane to a new column', () => {
-  const panes: Pane[] = [
-    {
-      type: 'SPACE',
-      spaceId,
-      key: 0,
-      child: {
-        ratio: '2/3',
-        pane: { type: 'CHANNEL', channelId },
-      },
-    },
-  ];
+  const colBId = expectTiled(ws).columns[1]!.id;
+  const elaraFloatId = ws.floats[0]!.id;
+  const bramFloatId = ws.floats[1]!.id;
+  assert.deepEqual(getFocusedSlot(ws), { kind: 'floating', floatId: bramFloatId });
 
-  const next = toggleCharacterDetailsPane(panes, characterA, {
-    paneLimit: 10,
-    paneKey: 0,
-    isChildPane: true,
-    ratio: '2/3',
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'SET_FLOAT_COLLAPSED',
+    floatId: bramFloatId,
+    collapsed: true,
+  });
+  assert.deepEqual(getFocusedSlot(ws), { kind: 'floating', floatId: elaraFloatId });
+
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'SET_FLOAT_COLLAPSED',
+    floatId: elaraFloatId,
+    collapsed: true,
+  });
+  assert.deepEqual(getFocusedSlot(ws), {
+    kind: 'column',
+    columnId: colBId,
+    position: 'top',
   });
 
-  assert.deepStrictEqual(next, [
-    { type: 'SPACE', spaceId, key: 0, child: undefined },
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: charElara,
+    interaction: 'toggle',
+    canvas: desktopCanvas,
+  });
+  assert.deepEqual(getFocusedSlot(ws), { kind: 'floating', floatId: elaraFloatId });
+
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: charElara,
+    interaction: 'toggle',
+    canvas: desktopCanvas,
+  });
+  assert.equal(ws.floats.length, 1);
+  assert.deepEqual(getFocusedSlot(ws), {
+    kind: 'column',
+    columnId: colBId,
+    position: 'top',
+  });
+});
+
+test('Strict REPLACE_SLOT, expectedInstanceId CLOSE_SLOT, isPaneAtSlot, and CLOSE_MATCHING protect unrelated panes', () => {
+  let ws = runCommands(createEmptyWorkspace(), [
+    { type: 'OPEN_PANE', pane: channelA, canvas: desktopCanvas },
+    { type: 'OPEN_PANE', pane: spaceSettings, canvas: desktopCanvas },
+  ]);
+  const staleSubInstanceId = getPaneNodeAtSlot(ws, { kind: 'sub' })!.instanceId;
+  assert.equal(isPaneAtSlot(ws, { kind: 'sub' }, spaceSettings), true);
+
+  ws = runCommands(ws, [
     {
-      type: 'CHANNEL',
-      channelId,
-      key: 1,
-      child: {
-        ratio: '2/3',
-        pane: characterA,
-      },
+      type: 'FLOAT_FROM_SLOT',
+      slot: { kind: 'sub' },
+      canvasSize: desktopCanvas,
+    },
+    { type: 'OPEN_PANE', pane: charElara, canvas: desktopCanvas },
+  ]);
+  assert.equal(isPaneAtSlot(ws, { kind: 'sub' }, spaceSettings), false);
+
+  const afterStaleClose = reduceWorkspaceCommand(ws, {
+    type: 'CLOSE_SLOT',
+    slot: { kind: 'sub' },
+    expectedInstanceId: staleSubInstanceId,
+  });
+  assert.deepEqual(expectMainSub(afterStaleClose).sub?.current.data, charElara);
+
+  const afterStaleReplace = reduceWorkspaceCommand(ws, {
+    type: 'REPLACE_SLOT',
+    slot: { kind: 'sub' },
+    pane: channelB,
+    expectedInstanceId: staleSubInstanceId,
+  });
+  assert.deepEqual(expectMainSub(afterStaleReplace).sub?.current.data, charElara);
+  assert.deepEqual(getSplitTop(expectMainSub(afterStaleReplace).main)?.data, channelA);
+
+  ws = reduceWorkspaceCommand(ws, { type: 'CLOSE_SUB' });
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'REPLACE_SLOT',
+    slot: { kind: 'sub' },
+    pane: channelB,
+  });
+  assert.deepEqual(getSplitTop(expectMainSub(ws).main)?.data, channelA);
+
+  let tiledWs = runCommands(createEmptyWorkspace(), [
+    { type: 'OPEN_PANE', pane: channelA, canvas: desktopCanvas },
+    { type: 'OPEN_PANE', pane: channelB, placement: 'new-column', canvas: desktopCanvas },
+    { type: 'OPEN_PANE', pane: channelC, placement: 'new-column', canvas: desktopCanvas },
+    { type: 'OPEN_PANE', pane: settingsPane, placement: 'new-column', canvas: desktopCanvas },
+  ]);
+  const colCId = expectTiled(tiledWs).columns[2]!.id;
+  const colSettingsId = expectTiled(tiledWs).columns[3]!.id;
+  tiledWs = reduceWorkspaceCommand(tiledWs, {
+    type: 'FOCUS_SLOT',
+    slot: { kind: 'column', columnId: colCId, position: 'top' },
+  });
+  tiledWs = reduceWorkspaceCommand(tiledWs, {
+    type: 'CLOSE_MATCHING',
+    predicate: (p) => p.type === 'CHANNEL' && p.channelId === 'ch-c',
+  });
+  assert.deepEqual(getFocusedSlot(tiledWs), {
+    kind: 'column',
+    columnId: colSettingsId,
+    position: 'top',
+  });
+});
+
+test('Desktop split-below promotes bottom child to new column, clamps column/float geometry, and reorders splits', () => {
+  let ws = runCommands(createEmptyWorkspace(), [
+    { type: 'OPEN_PANE', pane: channelA, canvas: desktopCanvas },
+    {
+      type: 'OPEN_PANE',
+      pane: charElara,
+      placement: 'split-below',
+      sourceSlot: { kind: 'main' },
+      canvas: desktopCanvas,
     },
   ]);
+  const col0Id = expectTiled(ws).columns[0].id;
+  assert.equal(expectTiled(ws).columns[0].body.kind, 'split');
+
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: charBram,
+    placement: 'split-below',
+    sourceSlot: { kind: 'column', columnId: col0Id, position: 'bottom' },
+    canvas: desktopCanvas,
+  });
+  const promoted = expectTiled(ws);
+  assert.equal(promoted.columns.length, 2);
+  assert.deepEqual(getColumnTopNode(promoted.columns[0]).data, channelA);
+  assert.equal(promoted.columns[0].body.kind, 'single');
+  assert.deepEqual(getColumnTopNode(promoted.columns[1]!).data, charElara);
+  assert.deepEqual(getColumnBottomNode(promoted.columns[1]!)?.data, charBram);
+
+  const col1Id = promoted.columns[1]!.id;
+  ws = runCommands(ws, [
+    { type: 'SET_COLUMN_WIDTH', columnId: col0Id, customWidth: 820 },
+    { type: 'SET_COLUMN_WIDTH', columnId: col1Id, customWidth: 900 },
+  ]);
+  assert.equal(getTiledColumnWidth(expectTiled(ws).columns[0], 1400), 820);
+  assert.equal(getTiledColumnWidth(expectTiled(ws).columns[1]!, 1400), 640);
+  assert.equal(getTiledColumnWidth(expectTiled(ws).columns[0], 500), 484);
+
+  ws = reduceWorkspaceCommand(ws, { type: 'DETACH_COLUMN_BOTTOM', columnId: col1Id });
+  assert.equal(expectTiled(ws).columns.length, 3);
+  const col2Id = expectTiled(ws).columns[2]!.id;
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'REORDER_TILED',
+    source: { columnId: col2Id, position: 'top' },
+    dropTarget: { kind: 'split-below', targetColumnId: col0Id },
+  });
+  assert.equal(expectTiled(ws).columns.length, 2);
+  assert.deepEqual(getColumnBottomNode(expectTiled(ws).columns[0])?.data, charBram);
+
+  assert.deepEqual(clampFloatingPosition(920, 640, 380, 460, 800, 600), { x: 412, y: 132 });
 });
 
-test('tapping the active character twice on mobile closes the child in place without replacing the parent pane', () => {
-  const initial: Pane[] = [{ type: 'CHANNEL', channelId, key: 0 }];
-
-  const opened = toggleCharacterDetailsPane(initial, characterA, {
-    paneLimit: 1,
-    paneKey: 0,
-    isChildPane: false,
-    ratio: '2/3',
-  });
-  assert.deepStrictEqual(opened, [
+test('Mobile single-active-sheet invariant, atomic DOCK_TO_SPLIT_BELOW, and display-mode listVisibleChannelIds', () => {
+  const ws = runCommands(createEmptyWorkspace(), [
+    { type: 'OPEN_PANE', pane: channelA, canvas: desktopCanvas },
+    { type: 'OPEN_PANE', pane: channelB, placement: 'new-column', canvas: desktopCanvas },
     {
-      type: 'CHANNEL',
-      channelId,
-      key: 0,
-      child: { ratio: '2/3', pane: characterA },
+      type: 'OPEN_PANE',
+      pane: channelC,
+      placement: { kind: 'floating', collapsed: true },
+      canvas: desktopCanvas,
     },
   ]);
 
-  const closed = toggleCharacterDetailsPane(opened, characterA, {
-    paneLimit: 1,
-    paneKey: 0,
-    isChildPane: false,
-    ratio: '2/3',
-  });
-  assert.deepStrictEqual(closed, [
+  assert.equal(listOpenPanes(ws).length, 3);
+  assert.deepEqual(listVisibleChannelIds(ws, 'desktop'), ['ch-a', 'ch-b']);
+  assert.deepEqual(listVisibleChannelIds(ws, 'mobile'), ['ch-b']);
+  assert.deepEqual(getColumnTopNode(getMobileActiveTiledColumn(expectTiled(ws))).data, channelB);
+
+  let mobileWs = runCommands(createEmptyWorkspace(), [
+    { type: 'OPEN_PANE', pane: channelA, canvas: mobileCanvas },
     {
-      type: 'CHANNEL',
-      channelId,
-      key: 0,
-      child: undefined,
+      type: 'OPEN_PANE',
+      pane: charElara,
+      placement: { kind: 'floating', collapsed: true },
+      canvas: mobileCanvas,
     },
   ]);
-});
-
-test('tapping a different character on mobile switches the child pane in place', () => {
-  const panes: Pane[] = [
-    {
-      type: 'CHANNEL',
-      channelId,
-      key: 0,
-      child: { ratio: '2/3', pane: characterA },
-    },
-  ];
-
-  const switched = toggleCharacterDetailsPane(panes, characterB, {
-    paneLimit: 1,
-    paneKey: 0,
-    isChildPane: false,
-    ratio: '2/3',
-  });
-  assert.deepStrictEqual(switched, [
-    {
-      type: 'CHANNEL',
-      channelId,
-      key: 0,
-      child: { ratio: '2/3', pane: characterB },
-    },
+  const pillId = mobileWs.floats[0]!.id;
+  mobileWs = runCommands(mobileWs, [
+    { type: 'SNAP_MOBILE_PILL', floatId: pillId, snap: { side: 'left', y: 240 } },
+    { type: 'SET_FLOAT_COLLAPSED', floatId: pillId, collapsed: false, isMobile: true },
+    { type: 'OPEN_PANE', pane: charBram, canvas: mobileCanvas },
   ]);
+  assert.deepEqual(mobileWs.floats[0]!.presentation, { kind: 'collapsed' });
+  assert.deepEqual(mobileWs.floats[0]!.mobileSnap, { side: 'left', y: 240 });
+
+  const bramId = expectMainSub(mobileWs).sub!.current.instanceId;
+  mobileWs = reduceWorkspaceCommand(mobileWs, {
+    type: 'DOCK_TO_SPLIT_BELOW',
+    source: { kind: 'sub' },
+  });
+  assert.equal(expectMainSub(mobileWs).sub, null);
+  assert.equal(getSplitBottom(expectMainSub(mobileWs).main)?.instanceId, bramId);
 });
 
-test('toggling a character open in another column on desktop closes that column', () => {
-  const panes: Pane[] = [
-    { ...characterA, key: 0 },
-    { type: 'CHANNEL', channelId, key: 1 },
-  ];
+test('Channel-scoped vs pane-scoped compose drafts survive container migration and GC collapsed isolated pills', () => {
+  const store = createStore();
+  store.set(routeAtom, { type: 'SPACE', spaceId: SPACE_A });
 
-  const closed = toggleCharacterDetailsPane(panes, characterA, {
-    paneLimit: 10,
-    paneKey: 1,
-    isChildPane: false,
-    ratio: '2/3',
+  store.set(subPaneWidthAtom, 720);
+  assert.equal(store.get(subPaneWidthAtom), 720);
+  store.set(subPaneWidthAtom, 9999);
+  assert.equal(store.get(subPaneWidthAtom), 4096);
+  store.set(subPaneWidthAtom, 120);
+  assert.equal(store.get(subPaneWidthAtom), 300);
+
+  store.set(paneWorkspaceAtom, {
+    type: 'OPEN_PANE',
+    pane: channelA,
+    canvas: desktopCanvas,
   });
-  assert.deepStrictEqual(closed, [{ type: 'CHANNEL', channelId, key: 1 }]);
+  assert.deepEqual(store.get(openChannelIdsAtom), ['ch-a']);
+  const openChannelIdsRef = store.get(openChannelIdsAtom);
+
+  store.set(paneWorkspaceAtom, {
+    type: 'OPEN_PANE',
+    pane: charElara,
+    canvas: desktopCanvas,
+  });
+  store.set(paneWorkspaceAtom, {
+    type: 'OPEN_PANE',
+    pane: settingsPane,
+    canvas: desktopCanvas,
+  });
+  assert.equal(store.get(openChannelIdsAtom), openChannelIdsRef);
+
+  const channelOwnerNode = getSplitTop(expectMainSub(store.get(paneWorkspaceAtom)).main)!;
+  assert.equal(channelOwnerNode.data.type, 'CHANNEL');
+  assert.equal(Boolean(channelOwnerNode.isolated), false);
+  const sharedKey = toComposeSessionKey(
+    'ch-a',
+    channelOwnerNode.instanceId,
+    channelOwnerNode.isolated,
+  );
+  store.set(composeAtomFamily(sharedKey), {
+    type: 'setSource',
+    payload: { channelId: 'ch-a', source: 'shared channel draft' },
+  });
+
+  store.set(paneWorkspaceAtom, {
+    type: 'OPEN_PANE',
+    pane: channelA,
+    placement: { kind: 'new-column', duplicate: true },
+    canvas: desktopCanvas,
+  });
+  const tiled = expectTiled(store.get(paneWorkspaceAtom));
+  const col0Id = tiled.columns[0].id;
+  const isolatedCol = tiled.columns.find(
+    (c) =>
+      getColumnTopNode(c).instanceId !== channelOwnerNode.instanceId &&
+      getColumnTopNode(c).data.type === 'CHANNEL',
+  )!;
+  const isolatedNode = getColumnTopNode(isolatedCol);
+  assert.equal(isolatedNode.data.type, 'CHANNEL');
+  assert.equal(isolatedNode.isolated, true);
+  const isolatedKey = toComposeSessionKey('ch-a', isolatedNode.instanceId, isolatedNode.isolated);
+  store.set(composeAtomFamily(isolatedKey), {
+    type: 'setSource',
+    payload: { channelId: 'ch-a', source: 'isolated pane draft' },
+  });
+  assert.equal(store.get(composeAtomFamily(sharedKey)).source, 'shared channel draft');
+  assert.equal(store.get(composeAtomFamily(isolatedKey)).source, 'isolated pane draft');
+
+  store.set(paneWorkspaceAtom, { type: 'EXIT_TILED', canvasSize: desktopCanvas });
+  const collapsedMain = getSplitTop(expectMainSub(store.get(paneWorkspaceAtom)).main)!;
+  assert.equal(collapsedMain.instanceId, channelOwnerNode.instanceId);
+  assert.equal(Boolean(collapsedMain.isolated), false);
+  store.set(paneWorkspaceAtom, { type: 'UNDO_NOTICE' });
+  assert.equal(store.get(composeAtomFamily(isolatedKey)).source, 'isolated pane draft');
+
+  store.set(paneWorkspaceAtom, {
+    type: 'CLOSE_SLOT',
+    slot: { kind: 'column', columnId: col0Id, position: 'top' },
+  });
+  store.set(paneWorkspaceAtom, {
+    type: 'FLOAT_FROM_SLOT',
+    slot: { kind: 'column', columnId: isolatedCol.id, position: 'top' },
+    canvasSize: desktopCanvas,
+  });
+  const floatedIsolated = store.get(paneWorkspaceAtom).floats[0]!;
+  assert.equal(floatedIsolated.node.instanceId, isolatedNode.instanceId);
+  assert.equal(floatedIsolated.node.data.type, 'CHANNEL');
+  assert.equal(floatedIsolated.node.isolated, true);
+  const remountedKey = toComposeSessionKey(
+    'ch-a',
+    floatedIsolated.node.instanceId,
+    floatedIsolated.node.isolated,
+  );
+  assert.equal(store.get(composeAtomFamily(remountedKey)).source, 'isolated pane draft');
+
+  store.set(paneWorkspaceAtom, {
+    type: 'SET_FLOAT_COLLAPSED',
+    floatId: floatedIsolated.id,
+    collapsed: true,
+  });
+  store.set(paneWorkspaceAtom, {
+    type: 'CLOSE_SLOT',
+    slot: { kind: 'floating', floatId: floatedIsolated.id },
+  });
+  assert.equal(store.get(composeAtomFamily(isolatedKey)).source, '');
+  assert.equal(store.get(composeAtomFamily(sharedKey)).source, 'shared channel draft');
+
+  store.set(paneWorkspaceAtom, {
+    type: 'OPEN_PANE',
+    pane: channelA,
+    canvas: desktopCanvas,
+  });
+  const beforeDupHash = store.get(locationHashAtom);
+  store.set(paneWorkspaceAtom, {
+    type: 'OPEN_PANE',
+    pane: channelA,
+    placement: { kind: 'new-column', duplicate: true },
+    canvas: desktopCanvas,
+  });
+  const dupTiled = expectTiled(store.get(paneWorkspaceAtom));
+  const dupNode = dupTiled.columns
+    .map(getColumnTopNode)
+    .find((n) => n.data.type === 'CHANNEL' && n.isolated)!;
+  assert.equal(dupNode.data.type, 'CHANNEL');
+  assert.equal(dupNode.isolated, true);
+  const dupKey = toComposeSessionKey('ch-a', dupNode.instanceId, true);
+  store.set(composeAtomFamily(dupKey), {
+    type: 'setSource',
+    payload: { channelId: 'ch-a', source: 'back-gc draft' },
+  });
+  store.set(locationHashAtom, beforeDupHash);
+  store.set(paneWorkspaceAtom, {
+    type: 'OPEN_PANE',
+    pane: charBram,
+    canvas: desktopCanvas,
+  });
+  assert.equal(store.get(composeAtomFamily(dupKey)).source, '');
 });
 
-test('shrinking from multi-column desktop to mobile opens an off-screen character as child instead of replacing the visible pane', () => {
-  const panes: Pane[] = [
-    { type: 'CHANNEL', channelId, key: 0 },
-    { ...characterA, key: 1 },
-  ];
+test('Layout notice clears on subsequent structural layout changes and main-sub split survives URL round-trip', () => {
+  let ws = createEmptyWorkspace();
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: channelA,
+    canvas: desktopCanvas,
+  });
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: channelB,
+    placement: 'new-column',
+    canvas: desktopCanvas,
+  });
+  assert.equal(ws.notice?.kind, 'entered-tiled');
 
-  const opened = toggleCharacterDetailsPane(panes, characterA, {
-    paneLimit: 1,
-    paneKey: 0,
-    isChildPane: false,
-    ratio: '2/3',
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'SET_COLUMN_WIDTH',
+    columnId: expectTiled(ws).columns[0].id,
+    customWidth: 480,
   });
-  assert.deepStrictEqual(opened[0], {
-    type: 'CHANNEL',
-    channelId,
-    key: 0,
-    child: { ratio: '2/3', pane: characterA },
+  assert.equal(ws.notice?.kind, 'entered-tiled');
+
+  ws = reduceWorkspaceCommand(ws, { type: 'EXIT_TILED', canvasSize: desktopCanvas });
+  assert.equal(ws.layout.mode, 'main-sub');
+  assert.equal(ws.notice, null);
+
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: charElara,
+    canvas: desktopCanvas,
   });
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: settingsPane,
+    placement: 'new-column',
+    canvas: desktopCanvas,
+  });
+  ws = reduceWorkspaceCommand(ws, { type: 'EXIT_TILED', canvasSize: desktopCanvas });
+  assert.equal(ws.notice?.kind, 'folded-to-pills');
+
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'FLOAT_FROM_SLOT',
+    slot: { kind: 'sub' },
+    canvasSize: desktopCanvas,
+  });
+  assert.equal(ws.notice, null);
+
+  let mobileSplitWs = createEmptyWorkspace();
+  mobileSplitWs = reduceWorkspaceCommand(mobileSplitWs, {
+    type: 'OPEN_PANE',
+    pane: channelA,
+    canvas: mobileCanvas,
+  });
+  mobileSplitWs = reduceWorkspaceCommand(mobileSplitWs, {
+    type: 'OPEN_PANE',
+    pane: charElara,
+    placement: 'split-below',
+    canvas: mobileCanvas,
+  });
+  const encoded = serializeUrlLayout(mobileSplitWs.layout);
+  const restored = rehydrateWorkspaceFromUrl(encoded, null);
+  assert.equal(getSplitTop(expectMainSub(restored).main)?.data.type, 'CHANNEL');
+  assert.equal(getSplitBottom(expectMainSub(restored).main)?.data.type, 'CHARACTER');
 });
 
-test('findPaneLocation locates top-level and child panes by key', () => {
-  const panes: Pane[] = [
-    {
-      type: 'SPACE',
-      spaceId,
-      key: 2,
-      child: { ratio: '2/3', pane: { type: 'SPACE_MEMBERS', spaceId } },
-    },
-    { type: 'CHANNEL', channelId, key: 5 },
-  ];
+test('Edge cases: CLOSE_MATCHING sub cursor, sub split without main, non-destructive vertical split, mobile tiled dedupe, and Back geometry preservation', () => {
+  let ws = createEmptyWorkspace();
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: channelA,
+    placement: 'sub',
+    canvas: desktopCanvas,
+  });
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: charElara,
+    placement: 'sub',
+    canvas: desktopCanvas,
+  });
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: settingsPane,
+    placement: 'sub',
+    canvas: desktopCanvas,
+  });
+  ws = reduceWorkspaceCommand(ws, { type: 'SUB_STEP', delta: -1 });
+  assert.equal(expectMainSub(ws).sub?.current.data.type, 'CHARACTER');
 
-  assert.deepStrictEqual(findPaneLocation(panes, { type: 'SPACE_MEMBERS', spaceId }), {
-    key: 2,
-    isChild: true,
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'CLOSE_MATCHING',
+    predicate: (pane) => pane.type === 'CHANNEL' && pane.channelId === 'ch-a',
   });
-  assert.deepStrictEqual(findPaneLocation(panes, { type: 'CHANNEL', channelId }), {
-    key: 5,
-    isChild: false,
+  assert.equal(expectMainSub(ws).sub?.current.data.type, 'CHARACTER');
+
+  let noMainSplitWs = createEmptyWorkspace();
+  noMainSplitWs = reduceWorkspaceCommand(noMainSplitWs, {
+    type: 'OPEN_PANE',
+    pane: charElara,
+    placement: 'sub',
+    canvas: desktopCanvas,
   });
-  assert.equal(findPaneLocation(panes, characterA), null);
+  noMainSplitWs = reduceWorkspaceCommand(noMainSplitWs, {
+    type: 'OPEN_PANE',
+    pane: channelA,
+    placement: 'sub',
+    canvas: desktopCanvas,
+  });
+  noMainSplitWs = reduceWorkspaceCommand(noMainSplitWs, {
+    type: 'OPEN_PANE',
+    pane: channelA,
+    placement: { kind: 'split-below', duplicate: true },
+    sourceSlot: { kind: 'sub' },
+    canvas: desktopCanvas,
+  });
+  const noMainTiled = expectTiled(noMainSplitWs);
+  assert.equal(noMainTiled.columns.length, 1);
+  assert.equal(getColumnTopNode(noMainTiled.columns[0]).data.type, 'CHANNEL');
+  assert.equal(getColumnBottomNode(noMainTiled.columns[0])?.data.type, 'CHANNEL');
+
+  noMainSplitWs = reduceWorkspaceCommand(noMainSplitWs, {
+    type: 'OPEN_PANE',
+    pane: charBram,
+    placement: { kind: 'split-below' },
+    sourceSlot: { kind: 'column', columnId: noMainTiled.columns[0].id, position: 'top' },
+    canvas: desktopCanvas,
+  });
+  const afterPreservedSplit = expectTiled(noMainSplitWs);
+  assert.equal(afterPreservedSplit.columns.length, 2);
+  assert.equal(getColumnBottomNode(afterPreservedSplit.columns[0])?.data.type, 'CHARACTER');
+  assert.equal(getColumnTopNode(afterPreservedSplit.columns[1]!).data.type, 'CHANNEL');
+
+  let mobileTiledWs = createEmptyWorkspace();
+  mobileTiledWs = reduceWorkspaceCommand(mobileTiledWs, {
+    type: 'OPEN_PANE',
+    pane: channelA,
+    canvas: desktopCanvas,
+  });
+  mobileTiledWs = reduceWorkspaceCommand(mobileTiledWs, {
+    type: 'OPEN_PANE',
+    pane: charElara,
+    placement: 'new-column',
+    canvas: desktopCanvas,
+  });
+  const col0Id = expectTiled(mobileTiledWs).columns[0].id;
+  mobileTiledWs = reduceWorkspaceCommand(mobileTiledWs, {
+    type: 'FOCUS_SLOT',
+    slot: { kind: 'column', columnId: col0Id, position: 'top' },
+  });
+  mobileTiledWs = reduceWorkspaceCommand(mobileTiledWs, {
+    type: 'OPEN_PANE',
+    pane: charElara,
+    canvas: mobileCanvas,
+  });
+  assert.equal(expectTiled(mobileTiledWs).columns.length, 1);
+  assert.equal(mobileTiledWs.floats.length, 1);
+  assert.equal(mobileTiledWs.floats[0]!.node.data.type, 'CHARACTER');
+
+  let geomWs = createEmptyWorkspace();
+  geomWs = reduceWorkspaceCommand(geomWs, {
+    type: 'OPEN_PANE',
+    pane: channelA,
+    canvas: desktopCanvas,
+  });
+  geomWs = reduceWorkspaceCommand(geomWs, {
+    type: 'OPEN_PANE',
+    pane: channelB,
+    placement: 'new-column',
+    canvas: desktopCanvas,
+  });
+  const firstColId = expectTiled(geomWs).columns[0].id;
+  geomWs = reduceWorkspaceCommand(geomWs, {
+    type: 'OPEN_PANE',
+    pane: charElara,
+    placement: { kind: 'split-below', ratio: 0.6 },
+    sourceSlot: { kind: 'column', columnId: firstColId, position: 'top' },
+    canvas: desktopCanvas,
+  });
+  geomWs = reduceWorkspaceCommand(geomWs, {
+    type: 'SET_COLUMN_WIDTH',
+    columnId: firstColId,
+    customWidth: 610,
+  });
+  const geomUrl = serializeUrlLayout(geomWs.layout);
+  const rehydrated = rehydrateWorkspaceFromUrl(geomUrl, geomWs);
+  const rehydratedCol0 = expectTiled(rehydrated).columns[0];
+  assert.equal(rehydratedCol0.id, firstColId);
+  assert.equal(rehydratedCol0.customWidth, 610);
+  assert.equal(rehydratedCol0.body.kind === 'split' ? rehydratedCol0.body.bottomRatio : null, 0.6);
+  assert.equal(rehydrated.notice, null);
+
+  const store = createStore();
+  store.set(routeAtom, { type: 'SPACE', spaceId: SPACE_A });
+  store.set(paneWorkspaceAtom, { type: 'OPEN_PANE', pane: channelA, canvas: desktopCanvas });
+  store.set(paneWorkspaceAtom, {
+    type: 'OPEN_PANE',
+    pane: channelA,
+    placement: { kind: 'new-column', duplicate: true },
+    canvas: desktopCanvas,
+  });
+  const dupCol = expectTiled(store.get(paneWorkspaceAtom)).columns[1]!;
+  const dupNode = getColumnTopNode(dupCol);
+  assert.ok(dupNode.data.type === 'CHANNEL' && dupNode.isolated);
+  const dupKey = toComposeSessionKey('ch-a', dupNode.instanceId, true);
+  store.set(composeAtomFamily(dupKey), {
+    type: 'setSource',
+    payload: { channelId: 'ch-a', source: 'floated duplicate draft' },
+  });
+  store.set(paneWorkspaceAtom, {
+    type: 'FLOAT_FROM_SLOT',
+    slot: { kind: 'column', columnId: dupCol.id, position: 'top' },
+    canvasSize: desktopCanvas,
+  });
+  const dupFloatId = store.get(paneWorkspaceAtom).floats[0]!.id;
+  store.set(paneWorkspaceAtom, { type: 'DOCK_FLOAT', floatId: dupFloatId });
+  assert.equal(expectTiled(store.get(paneWorkspaceAtom)).columns.length, 2);
+  assert.equal(store.get(composeAtomFamily(dupKey)).source, 'floated duplicate draft');
+
+  let displacedMobileWs = createEmptyWorkspace();
+  displacedMobileWs = reduceWorkspaceCommand(displacedMobileWs, {
+    type: 'OPEN_PANE',
+    pane: channelA,
+    canvas: mobileCanvas,
+  });
+  displacedMobileWs = reduceWorkspaceCommand(displacedMobileWs, {
+    type: 'OPEN_PANE',
+    pane: channelA,
+    placement: { kind: 'split-below', duplicate: true },
+    canvas: mobileCanvas,
+  });
+  const originalBottomId = getSplitBottom(expectMainSub(displacedMobileWs).main)!.instanceId;
+  displacedMobileWs = reduceWorkspaceCommand(displacedMobileWs, {
+    type: 'OPEN_PANE',
+    pane: charElara,
+    canvas: mobileCanvas,
+  });
+  displacedMobileWs = reduceWorkspaceCommand(displacedMobileWs, {
+    type: 'DOCK_TO_SPLIT_BELOW',
+    source: { kind: 'sub' },
+  });
+  assert.equal(getSplitBottom(expectMainSub(displacedMobileWs).main)?.data.type, 'CHARACTER');
+  assert.equal(displacedMobileWs.floats.length, 1);
+  assert.equal(displacedMobileWs.floats[0]!.node.instanceId, originalBottomId);
+  assert.equal(displacedMobileWs.floats[0]!.presentation.kind, 'collapsed');
 });
 
-test('isPaneAtSlot rejects slots after promotion, replacement, or close', () => {
-  const childTarget = { type: 'CHANNEL' as const, channelId };
-  const childOpen: Pane[] = [
-    {
-      type: 'SPACE',
-      spaceId,
-      key: 0,
-      child: { ratio: '2/3', pane: childTarget },
-    },
-  ];
-  assert.equal(isPaneAtSlot(childOpen, { paneKey: 0, isChildPane: true }, childTarget), true);
+test('MOVE_SUB_TO_MAIN promotes active sub pane without pushing old main back to sub', () => {
+  let ws = createEmptyWorkspace();
+  ws = reduceWorkspaceCommand(ws, { type: 'OPEN_PANE', pane: channelA, canvas: desktopCanvas });
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: channelB,
+    placement: 'split-below',
+    canvas: mobileCanvas,
+  });
+  ws = reduceWorkspaceCommand(ws, { type: 'OPEN_PANE', pane: charElara, canvas: desktopCanvas });
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: channelC,
+    placement: 'sub',
+    canvas: desktopCanvas,
+  });
 
-  const promoted: Pane[] = [
-    {
-      type: 'CHANNEL',
-      channelId,
-      key: 0,
-      child: { ratio: '2/3', pane: characterA },
-    },
-  ];
-  assert.equal(isPaneAtSlot(promoted, { paneKey: 0, isChildPane: true }, childTarget), false);
+  ws = reduceWorkspaceCommand(ws, { type: 'MOVE_SUB_TO_MAIN' });
+  const afterFirst = expectMainSub(ws);
+  assert.deepEqual(getSplitTop(afterFirst.main)?.data, channelC);
+  assert.deepEqual(getSplitBottom(afterFirst.main)?.data, channelB);
+  assert.equal(afterFirst.sub, null);
+  assert.deepEqual(afterFirst.focusedSlot, { kind: 'main' });
 
-  const replacedByMembers: Pane[] = [
+  let emptyMainWs = createEmptyWorkspace();
+  emptyMainWs = reduceWorkspaceCommand(emptyMainWs, {
+    type: 'OPEN_PANE',
+    pane: charElara,
+    canvas: desktopCanvas,
+  });
+  emptyMainWs = reduceWorkspaceCommand(emptyMainWs, { type: 'MOVE_SUB_TO_MAIN' });
+  const promoted = expectMainSub(emptyMainWs);
+  assert.deepEqual(getSplitTop(promoted.main)?.data, charElara);
+  assert.equal(promoted.sub, null);
+  assert.deepEqual(promoted.focusedSlot, { kind: 'main' });
+});
+
+test('floating window size scales with viewport and pane size spec', () => {
+  const tallCanvas: WorkspaceCanvas = { isMobile: false, width: 1600, height: 1200 };
+  assert.ok(getFloatingMaxWidth(tallCanvas.width) > 560);
+  assert.ok(getFloatingMaxHeight(tallCanvas.height) > 680);
+
+  let ws = createEmptyWorkspace();
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: channelA,
+    placement: 'floating',
+    canvas: tallCanvas,
+  });
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: charElara,
+    placement: 'floating',
+    canvas: tallCanvas,
+  });
+
+  const channelFloat = ws.floats[0]!;
+  const charFloat = ws.floats[1]!;
+  assert.ok(channelFloat.rect.height > charFloat.rect.height);
+  assert.ok(channelFloat.rect.height > 680);
+
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'RESIZE_FLOAT',
+    floatId: channelFloat.id,
+    width: 960,
+    height: 1050,
+    canvasSize: tallCanvas,
+  });
+  assert.equal(ws.floats[0]!.rect.width, 960);
+  assert.equal(ws.floats[0]!.rect.height, 1050);
+
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'RESIZE_FLOAT',
+    floatId: channelFloat.id,
+    width: 5000,
+    height: 5000,
+    canvasSize: tallCanvas,
+  });
+  assert.equal(ws.floats[0]!.rect.width, getFloatingMaxWidth(tallCanvas.width));
+  assert.equal(ws.floats[0]!.rect.height, getFloatingMaxHeight(tallCanvas.height));
+});
+
+test('viewport-relative sub-pane and unbounded tiled column widths scale beyond legacy caps', () => {
+  assert.ok(getSubPaneMaxWidth(1400, false) > 560);
+  assert.equal(getSubPaneMaxWidth(1400, false), Math.round(1400 * 0.65));
+  assert.equal(getSubPaneMaxWidth(700, false), 700 - 320);
+  assert.equal(getSubPaneMaxWidth(500, true), 500 - 48);
+
+  const wideCanvas = 1600;
+  let ws = createEmptyWorkspace();
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: channelA,
+    canvas: { isMobile: false, width: wideCanvas, height: 900 },
+  });
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: charElara,
+    placement: 'new-column',
+    canvas: { isMobile: false, width: wideCanvas, height: 900 },
+  });
+  const tiled = expectTiled(ws);
+  const channelCol = { ...tiled.columns[0], customWidth: 1200 };
+  const charCol = { ...tiled.columns[1]!, customWidth: 1200 };
+
+  assert.equal(getTiledColumnMaxWidth(channelCol, wideCanvas), wideCanvas - 16);
+  assert.equal(getTiledColumnWidth(channelCol, wideCanvas), 1200);
+  assert.equal(getTiledColumnMaxWidth(charCol, wideCanvas), 640);
+  assert.equal(getTiledColumnWidth(charCol, wideCanvas), 640);
+
+  assert.equal(canDuplicatePane(channelA), true);
+  assert.equal(canDuplicatePane(charElara), false);
+});
+
+test('MOVE_MAIN_TO_SUB demotes main top into sub history and promotes main-bottom when split', () => {
+  let ws = createEmptyWorkspace();
+  ws = reduceWorkspaceCommand(ws, { type: 'OPEN_PANE', pane: channelA, canvas: desktopCanvas });
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: channelB,
+    placement: 'split-below',
+    canvas: mobileCanvas,
+  });
+
+  ws = reduceWorkspaceCommand(ws, { type: 'MOVE_MAIN_TO_SUB' });
+  const afterFirst = expectMainSub(ws);
+  assert.deepEqual(getSplitTop(afterFirst.main)?.data, channelB);
+  assert.equal(getSplitBottom(afterFirst.main), null);
+  assert.deepEqual(afterFirst.sub?.current.data, channelA);
+  assert.deepEqual(afterFirst.focusedSlot, { kind: 'sub' });
+
+  ws = reduceWorkspaceCommand(ws, { type: 'MOVE_MAIN_TO_SUB' });
+  const afterSecond = expectMainSub(ws);
+  assert.equal(afterSecond.main, null);
+  assert.deepEqual(afterSecond.sub?.current.data, channelB);
+  assert.equal(subHistoryCount(afterSecond.sub), 2);
+  assert.deepEqual(afterSecond.focusedSlot, { kind: 'sub' });
+});
+
+test('in-pane toggle button closes target column in tiled mode even after mousedown focuses source pane', () => {
+  let ws = createEmptyWorkspace();
+  ws = reduceWorkspaceCommand(ws, { type: 'OPEN_PANE', pane: channelA, canvas: desktopCanvas });
+  ws = reduceWorkspaceCommand(ws, { type: 'ENTER_TILED' });
+  const channelSlot = {
+    kind: 'column' as const,
+    columnId: expectTiled(ws).columns[0].id,
+    position: 'top' as const,
+  };
+  const channelSettings = { type: 'CHANNEL_SETTINGS' as const, channelId: 'ch-a' };
+
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: channelSettings,
+    interaction: 'toggle',
+    sourceSlot: channelSlot,
+    canvas: desktopCanvas,
+  });
+  assert.equal(expectTiled(ws).columns.length, 2);
+
+  // Simulate PaneBox onMouseDown focusing the source channel pane before button onClick fires.
+  ws = reduceWorkspaceCommand(ws, { type: 'FOCUS_SLOT', slot: channelSlot });
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: channelSettings,
+    interaction: 'toggle',
+    sourceSlot: channelSlot,
+    canvas: desktopCanvas,
+  });
+  assert.equal(expectTiled(ws).columns.length, 1);
+  assert.deepEqual(getColumnTopNode(expectTiled(ws).columns[0]).data, channelA);
+});
+
+test('DOCK_FLOAT_TO_MAIN and TILED_KEEP_ONLY_COLUMN update workspace cleanly', () => {
+  let ws = createEmptyWorkspace();
+  ws = reduceWorkspaceCommand(ws, { type: 'OPEN_PANE', pane: channelA, canvas: desktopCanvas });
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: charElara,
+    placement: 'floating',
+    canvas: desktopCanvas,
+  });
+  const floatId = ws.floats[0]!.id;
+
+  ws = reduceWorkspaceCommand(ws, { type: 'DOCK_FLOAT_TO_MAIN', floatId });
+  assert.equal(ws.floats.length, 0);
+  const ms = expectMainSub(ws);
+  assert.deepEqual(getSplitTop(ms.main)?.data, charElara);
+  assert.deepEqual(ms.focusedSlot, { kind: 'main' });
+
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: channelA,
+    placement: 'new-column',
+    canvas: desktopCanvas,
+  });
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: channelB,
+    placement: 'new-column',
+    canvas: desktopCanvas,
+  });
+  const keepColId = expectTiled(ws).columns[1]!.id;
+  ws = reduceWorkspaceCommand(ws, { type: 'TILED_KEEP_ONLY_COLUMN', columnId: keepColId });
+  const remaining = expectTiled(ws);
+  assert.equal(remaining.columns.length, 1);
+  assert.equal(remaining.columns[0].id, keepColId);
+  assert.deepEqual(getColumnTopNode(remaining.columns[0]).data, channelA);
+});
+
+test('EXIT_TILED keeps separate pills for duplicate channel copies, clears Undo on float changes, and single-axis RESIZE_FLOAT preserves the other dimension', () => {
+  let ws = runCommands(createEmptyWorkspace(), [
+    { type: 'OPEN_PANE', pane: channelA, canvas: desktopCanvas },
+    { type: 'OPEN_PANE', pane: charElara, placement: 'floating', canvas: desktopCanvas },
     {
-      type: 'SPACE',
-      spaceId,
-      key: 0,
-      child: { ratio: '2/3', pane: { type: 'SPACE_MEMBERS', spaceId } },
+      type: 'OPEN_PANE',
+      pane: channelA,
+      placement: { kind: 'new-column', duplicate: true },
+      canvas: desktopCanvas,
     },
-  ];
+    {
+      type: 'OPEN_PANE',
+      pane: channelA,
+      placement: { kind: 'new-column', duplicate: true },
+      canvas: desktopCanvas,
+    },
+    { type: 'OPEN_PANE', pane: settingsPane, placement: 'new-column', canvas: desktopCanvas },
+  ]);
+  const existingFloatId = ws.floats[0]!.id;
+
+  // 4 tiled columns (canonical channelA + 2 duplicate channelA + settingsPane):
+  // EXIT_TILED keeps channelA in main and settingsPane in sub, folding both duplicates into separate pills.
+  ws = reduceWorkspaceCommand(ws, { type: 'EXIT_TILED', canvasSize: desktopCanvas });
+  assert.equal(ws.notice?.kind, 'folded-to-pills');
+  if (ws.notice?.kind === 'folded-to-pills') {
+    assert.equal(ws.notice.foldedCount, 2);
+  }
+  const channelPills = ws.floats.filter(
+    (fp) => fp.presentation.kind === 'collapsed' && fp.node.data.type === 'CHANNEL',
+  );
+  assert.equal(channelPills.length, 2);
+  assert.notEqual(channelPills[0]!.node.instanceId, channelPills[1]!.node.instanceId);
+
+  // Closing an unrelated existing float clears the folded-to-pills notice so Undo cannot resurrect it.
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'CLOSE_SLOT',
+    slot: { kind: 'floating', floatId: existingFloatId },
+  });
+  assert.equal(ws.notice, null);
+
+  // Single-axis RESIZE_FLOAT updates only the dragged axis, preserving the saved other dimension.
+  const targetFloatId = channelPills[0]!.id;
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'RESIZE_FLOAT',
+    floatId: targetFloatId,
+    width: 600,
+    height: 700,
+    canvasSize: { width: 1400, height: 1000 },
+  });
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'RESIZE_FLOAT',
+    floatId: targetFloatId,
+    width: 480,
+    canvasSize: { width: 1400, height: 500 },
+  });
+  const resized = ws.floats.find((fp) => fp.id === targetFloatId)!;
+  assert.equal(resized.rect.width, 480);
+  assert.equal(resized.rect.height, 700);
+});
+
+test('canvas-role panes float in wide main-sub, fall back to sub when narrow or mobile, stay docked if already docked, and open as columns in tiled mode', () => {
+  const gridMapsPane: PaneData = { type: 'GRID_MAPS', spaceId: 'sp-1' };
+  const gridMapPane: PaneData = {
+    type: 'GRID_MAP',
+    spaceId: 'sp-1',
+    scopeId: 'sc-1',
+    entryId: 'map-1',
+  };
+  const narrowDesktopCanvas = { isMobile: false, width: 800, height: 800 };
+
+  // Wide desktop main-sub: opens as a floating window, keeping GRID_MAPS in sub.
+  let ws = runCommands(createEmptyWorkspace(), [
+    { type: 'OPEN_PANE', pane: channelA, canvas: desktopCanvas },
+    { type: 'OPEN_PANE', pane: gridMapsPane, canvas: desktopCanvas },
+    { type: 'OPEN_PANE', pane: gridMapPane, placement: 'auto', canvas: desktopCanvas },
+  ]);
+  assert.equal(ws.layout.mode, 'main-sub');
+  assert.equal(ws.layout.sub?.current.data.type, 'GRID_MAPS');
+  assert.equal(ws.floats.length, 1);
+  assert.equal(ws.floats[0]!.node.data.type, 'GRID_MAP');
+  assert.equal(ws.focusedLayer, 'floating');
+
+  // Toggling from the sub pane closes the front floating map.
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: gridMapPane,
+    placement: 'auto',
+    interaction: 'toggle',
+    sourceSlot: { kind: 'sub' },
+    canvas: desktopCanvas,
+  });
+  assert.equal(ws.floats.length, 0);
+
+  // Narrow desktop main-sub: falls back to sub instead of floating.
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: gridMapPane,
+    placement: 'auto',
+    canvas: narrowDesktopCanvas,
+  });
+  assert.equal(ws.layout.mode, 'main-sub');
+  assert.equal(ws.layout.sub?.current.data.type, 'GRID_MAP');
+  assert.equal(ws.floats.length, 0);
+
+  // If already docked in sub when viewport widens, auto keeps it docked instead of extracting to float.
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: gridMapPane,
+    placement: 'auto',
+    canvas: desktopCanvas,
+  });
+  assert.equal(ws.layout.mode, 'main-sub');
+  assert.equal(ws.layout.sub?.current.data.type, 'GRID_MAP');
+  assert.equal(ws.floats.length, 0);
+
+  // Mobile main-sub: falls back to sub.
+  const mobileWs = runCommands(createEmptyWorkspace(), [
+    { type: 'OPEN_PANE', pane: channelA, canvas: mobileCanvas },
+    { type: 'OPEN_PANE', pane: gridMapPane, placement: 'auto', canvas: mobileCanvas },
+  ]);
+  assert.equal(mobileWs.layout.mode, 'main-sub');
+  assert.equal(mobileWs.layout.sub?.current.data.type, 'GRID_MAP');
+  assert.equal(mobileWs.floats.length, 0);
+
+  // Tiled mode on wide desktop: opens as a tiled column, not a floating window.
+  let tiledWs = runCommands(createEmptyWorkspace(), [
+    { type: 'OPEN_PANE', pane: channelA, canvas: desktopCanvas },
+    { type: 'ENTER_TILED' },
+    { type: 'OPEN_PANE', pane: gridMapPane, placement: 'auto', canvas: desktopCanvas },
+  ]);
+  assert.equal(tiledWs.layout.mode, 'tiled');
+  assert.equal(tiledWs.floats.length, 0);
+  assert.equal(tiledWs.layout.columns.length, 2);
   assert.equal(
-    isPaneAtSlot(replacedByMembers, { paneKey: 0, isChildPane: true }, childTarget),
-    false,
+    tiledWs.layout.columns.some(
+      (c) => c.body.kind === 'single' && c.body.pane.data.type === 'GRID_MAP',
+    ),
+    true,
   );
 
-  const closed: Pane[] = [{ type: 'SPACE', spaceId, key: 0 }];
-  assert.equal(isPaneAtSlot(closed, { paneKey: 0, isChildPane: true }, childTarget), false);
+  // Exiting tiled mode still treats canvas role as sub-affinity when picking main vs sub.
+  tiledWs = reduceWorkspaceCommand(tiledWs, { type: 'EXIT_TILED', canvasSize: desktopCanvas });
+  assert.equal(tiledWs.layout.mode, 'main-sub');
+  assert.equal(
+    tiledWs.layout.main?.kind === 'single' && tiledWs.layout.main.pane.data.type,
+    'CHANNEL',
+  );
+  assert.equal(tiledWs.layout.sub?.current.data.type, 'GRID_MAP');
+});
+
+test('EXIT_TILED preserves both isolated copies when canonical copy is closed, and mobile split-below preserves displaced bottom pane as a pill', () => {
+  // 1. Open channelA, duplicate twice, close canonical copy, then EXIT_TILED.
+  let ws = runCommands(createEmptyWorkspace(), [
+    { type: 'OPEN_PANE', pane: channelA, canvas: desktopCanvas },
+    {
+      type: 'OPEN_PANE',
+      pane: channelA,
+      placement: { kind: 'new-column', duplicate: true },
+      canvas: desktopCanvas,
+    },
+    {
+      type: 'OPEN_PANE',
+      pane: channelA,
+      placement: { kind: 'new-column', duplicate: true },
+      canvas: desktopCanvas,
+    },
+  ]);
+  const canonicalCol = expectTiled(ws).columns[0];
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'CLOSE_SLOT',
+    slot: { kind: 'column', columnId: canonicalCol.id, position: 'top' },
+  });
+  const remainingIds = expectTiled(ws).columns.map((c) => getColumnTopNode(c).instanceId);
+  assert.equal(remainingIds.length, 2);
+
+  ws = reduceWorkspaceCommand(ws, { type: 'EXIT_TILED', canvasSize: desktopCanvas });
+  const mainId = getSplitTop(expectMainSub(ws).main)!.instanceId;
+  assert.equal(expectMainSub(ws).sub, null);
+  assert.equal(ws.floats.length, 1);
+  assert.equal(ws.floats[0]!.presentation.kind, 'collapsed');
+  assert.notEqual(ws.floats[0]!.node.instanceId, mainId);
+  assert.deepEqual(new Set([mainId, ws.floats[0]!.node.instanceId]), new Set(remainingIds));
+  assert.equal(ws.notice?.kind, 'folded-to-pills');
+
+  // 2. Mobile vertical split preserves an occupied different lower pane as a collapsed pill.
+  let mobileWs = runCommands(createEmptyWorkspace(), [
+    { type: 'OPEN_PANE', pane: channelB, canvas: desktopCanvas },
+    { type: 'OPEN_PANE', pane: channelA, placement: 'new-column', canvas: desktopCanvas },
+    {
+      type: 'OPEN_PANE',
+      pane: channelB,
+      placement: { kind: 'split-below', duplicate: true },
+      canvas: desktopCanvas,
+    },
+  ]);
+  const splitCol = expectTiled(mobileWs).columns[1]!;
+  const displacedBottomId = getColumnBottomNode(splitCol)!.instanceId;
+
+  mobileWs = reduceWorkspaceCommand(mobileWs, {
+    type: 'OPEN_PANE',
+    pane: channelA,
+    placement: { kind: 'split-below', duplicate: true },
+    interaction: 'toggle',
+    sourceSlot: { kind: 'column', columnId: splitCol.id, position: 'top' },
+    canvas: mobileCanvas,
+  });
+  assert.equal(mobileWs.floats.length, 1);
+  assert.equal(mobileWs.floats[0]!.presentation.kind, 'collapsed');
+  assert.equal(mobileWs.floats[0]!.node.instanceId, displacedBottomId);
 });

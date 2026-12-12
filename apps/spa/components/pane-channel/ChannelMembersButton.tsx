@@ -12,8 +12,8 @@ interface Props {
 }
 
 export const ChannelMembersButton: FC<Props> = ({ channelId, spaceId }) => {
-  const { subPaneStateAtom } = useChannelAtoms();
-  const [subPaneState, setSubPaneState] = useAtom(subPaneStateAtom);
+  const { sidePanelStateAtom } = useChannelAtoms();
+  const [sidePanelState, setSidePanelState] = useAtom(sidePanelStateAtom);
   const { data: membersInfo, isLoading } = useQueryChannelMembers(channelId, spaceId);
   const { data: userStatus } = useQueryUsersStatus(spaceId);
   const onlineCount = useMemo(() => {
@@ -28,10 +28,10 @@ export const ChannelMembersButton: FC<Props> = ({ channelId, spaceId }) => {
   }, [membersInfo, userStatus]);
   return (
     <PaneHeaderButton
-      active={subPaneState === 'MEMBER_LIST'}
+      active={sidePanelState === 'MEMBER_LIST'}
       isLoading={isLoading}
       onClick={() =>
-        setSubPaneState((prevState) => (prevState === 'MEMBER_LIST' ? 'NONE' : 'MEMBER_LIST'))
+        setSidePanelState((prevState) => (prevState === 'MEMBER_LIST' ? 'NONE' : 'MEMBER_LIST'))
       }
     >
       <Users />

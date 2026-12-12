@@ -173,7 +173,6 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
 
   return (
     <PaneBox
-      initSizeLevel={1}
       header={
         <PaneHeaderBox
           operators={operators}

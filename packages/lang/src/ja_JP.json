@@ -323,6 +323,9 @@
   "B+xqKy": {
     "message": "アプリのリソースの読み込みに失敗しました"
   },
+  "B1kyhD": {
+    "message": "残り {count} 個のペインをピルに折りたたみました"
+  },
   "BEbOqj": {
     "message": "おっとっと！"
   },
@@ -508,6 +511,9 @@
   },
   "Jc0JUv": {
     "message": "入力欄でエラーが発生しました。最後に入力した内容："
+  },
+  "JpTxMj": {
+    "message": "履歴を消去"
   },
   "Jq3FDz": {
     "message": "コンテンツ"
@@ -727,6 +733,9 @@
   },
   "S/29K3": {
     "message": "選択したセルを消去"
+  },
+  "S7QNDj": {
+    "message": "座標を非表示"
   },
   "SBkvpf": {
     "message": "ニックネーム"
@@ -1015,6 +1024,9 @@
   },
   "dZYazP": {
     "message": "新しい順"
+  },
+  "djJp6c": {
+    "message": "履歴"
   },
   "dlu6r1": {
     "message": "スプレッドシート"
@@ -1500,6 +1512,9 @@
   "y6m2Mg": {
     "message": "パネルを表示"
   },
+  "ypY7vw": {
+    "message": "サブペインを閉じる"
+  },
   "yy3DLJ": {
     "message": "リッチテキスト情報なし"
   },
@@ -1920,6 +1935,9 @@
   "JFOsky": {
     "message": "{command}を元に戻す"
   },
+  "JLn2iU": {
+    "message": "座標を表示"
+  },
   "JkS37H": {
     "message": "元に戻す"
   },
@@ -2045,5 +2063,110 @@
   },
   "yMbKju": {
     "message": "ズーム"
+  },
+  "2xVy4j": {
+    "message": "タイル表示に戻す"
+  },
+  "58Za+E": {
+    "message": "トピック：{name}"
+  },
+  "8kL9A3": {
+    "message": "左右に分割"
+  },
+  "9RSyVF": {
+    "message": "メインペインと入れ替える"
+  },
+  "9UIoz5": {
+    "message": "タイル表示に切り替えました"
+  },
+  "DBJ7fx": {
+    "message": "タイル表示を終了"
+  },
+  "DDt0b6": {
+    "message": "前のサブペイン"
+  },
+  "FB4kCY": {
+    "message": "ボトムシートで開く"
+  },
+  "Fabdmy": {
+    "message": "サイドバーを閉じる"
+  },
+  "FdCCT2": {
+    "message": "エクスポート：{name}"
+  },
+  "HQk9l6": {
+    "message": "サブペインで開く"
+  },
+  "KeO51o": {
+    "message": "チャンネル"
+  },
+  "ORwsvd": {
+    "message": "サイドバーを開く"
+  },
+  "OzDi+j": {
+    "message": "上下に分割"
+  },
+  "RPtjwV": {
+    "message": "サブペインに戻す"
+  },
+  "SV/vC8": {
+    "message": "新しい列に分離"
+  },
+  "V7uvRn": {
+    "message": "設定：{name}"
+  },
+  "YUUBpT": {
+    "message": "上下のペインを入れ替える"
+  },
+  "d5DHzi": {
+    "message": "タイル表示に切り替える"
+  },
+  "eEJKmg": {
+    "message": "ボトムシートを開く"
+  },
+  "iSGX7+": {
+    "message": "ボトムシートの高さを変更"
+  },
+  "nuRfba": {
+    "message": "フローティングウィンドウを展開"
+  },
+  "vLL4L3": {
+    "message": "ボトムシート"
+  },
+  "wpyJqJ": {
+    "message": "次のサブペイン"
+  },
+  "xUGsCV": {
+    "message": "ピルに折りたたむ"
+  },
+  "yHeCAc": {
+    "message": "フローティングウィンドウにする"
+  },
+  "ym8eQe": {
+    "message": "サブペインメニュー"
+  },
+  "zByy9l": {
+    "message": "チャンネルトピック"
+  },
+  "+zd6eR": {
+    "message": "接続エラー"
+  },
+  "1Hyx+j": {
+    "message": "メインペインへ移動"
+  },
+  "G6hiSy": {
+    "message": "ペインレイアウト"
+  },
+  "IRTk25": {
+    "message": "サブペインと入れ替える"
+  },
+  "p7SSd4": {
+    "message": "サブペインへ移動"
+  },
+  "auoUaU": {
+    "message": "他の列を閉じる"
+  },
+  "RQ4EKT": {
+    "message": "レイアウト"
   }
 }

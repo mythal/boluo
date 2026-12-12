@@ -2,12 +2,9 @@ import { type StatusKind } from '@boluo/api';
 import { normalizeStatusFocus, STATUS_REFRESH_INTERVAL_MS } from '@boluo/api/status';
 import { useAtomValue, useStore } from 'jotai';
 import { useEffect } from 'react';
+import { useIsMobileViewport } from '../breakpoint';
 import { connectionStateAtom } from '../state/chat.atoms';
-import { panesAtom } from '../state/view.atoms';
-import { type ChannelPane } from '../state/view.types';
-
-const getFocusedChannels = (panes: ChannelPane[]): string[] =>
-  normalizeStatusFocus(panes.map((pane) => pane.channelId));
+import { desktopVisibleChannelIdsAtom, mobileVisibleChannelIdsAtom } from '../state/view.atoms';
 
 function sendStatus(connection: WebSocket, status: StatusKind, focus: string[]) {
   if (connection.readyState !== WebSocket.OPEN) {
@@ -24,24 +21,29 @@ function sendStatus(connection: WebSocket, status: StatusKind, focus: string[]) 
 
 export function useSendStatus() {
   const store = useStore();
+  const isMobile = useIsMobileViewport();
   const connectionState = useAtomValue(connectionStateAtom);
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (connectionState.type !== 'CONNECTED') {
       return;
     }
     const connection = connectionState.connection;
+    const visibleChannelsAtom = isMobile
+      ? mobileVisibleChannelIdsAtom
+      : desktopVisibleChannelIdsAtom;
+
     const sendCurrentStatus = () => {
-      const panes = store.get(panesAtom);
-      const channelPanes: ChannelPane[] = panes.filter((pane) => pane.type === 'CHANNEL');
+      const channelIds = store.get(visibleChannelsAtom);
       sendStatus(
         connection,
         document.visibilityState === 'visible' ? 'ONLINE' : 'AWAY',
-        getFocusedChannels(channelPanes),
+        normalizeStatusFocus(channelIds),
       );
     };
     sendCurrentStatus();
-    const unsubscribePanes = store.sub(panesAtom, sendCurrentStatus);
+    const unsubscribePanes = store.sub(visibleChannelsAtom, sendCurrentStatus);
     const pulse = window.setInterval(() => {
       if (document.visibilityState === 'visible') sendCurrentStatus();
     }, STATUS_REFRESH_INTERVAL_MS);
@@ -51,5 +53,5 @@ export function useSendStatus() {
       unsubscribePanes();
       document.removeEventListener('visibilitychange', sendCurrentStatus);
     };
-  }, [connectionState, store]);
+  }, [connectionState, isMobile, store]);
 }

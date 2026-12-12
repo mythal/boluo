@@ -1,6 +1,6 @@
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { type FC, lazy, type ReactNode, useMemo } from 'react';
-import { PaneList } from './PaneList';
+import { PaneLayout } from './pane/PaneLayout';
 import { PaneWelcome } from './PaneWelcome';
 
 const PaneLogin = lazy(() => import('./PaneLogin'));
@@ -17,5 +17,5 @@ export const ChatInvite: FC<{ spaceId: string; token: string }> = () => {
       return <PaneWelcome />;
     }
   }, [currentUser, isLoading]);
-  return <PaneList defaultPane={defaultPane} />;
+  return <PaneLayout defaultPane={defaultPane} />;
 };

@@ -7,10 +7,9 @@ import { LoadingText } from '@boluo/ui/LoadingText';
 
 interface Props {
   children?: React.ReactNode;
-  initSizeLevel?: number;
 }
 
-export const PaneLoading: FC<Props> = ({ children, initSizeLevel }) => {
+export const PaneLoading: FC<Props> = ({ children }) => {
   const header = useMemo(
     () => (
       <PaneHeaderBox withoutDefaultOperators icon={<Spinner />}>
@@ -20,7 +19,7 @@ export const PaneLoading: FC<Props> = ({ children, initSizeLevel }) => {
     [],
   );
   return (
-    <PaneBox initSizeLevel={initSizeLevel} header={header}>
+    <PaneBox header={header}>
       <Loading />
       {children}
     </PaneBox>

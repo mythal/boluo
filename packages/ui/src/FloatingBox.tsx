@@ -1,5 +1,6 @@
 import clsx from 'clsx';
-import React, { type HTMLAttributes, type ReactNode } from 'react';
+import type React from 'react';
+import type { HTMLAttributes, ReactNode } from 'react';
 
 interface Props extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
@@ -12,7 +13,7 @@ export const FloatingBox = function FloatingBox({ children, ref, className, ...p
       {...props}
       className={clsx(
         'FloatingBox',
-        'bg-surface-unit border-border-black rounded-sm border text-sm shadow',
+        'bg-surface-unit border-border-strong rounded-sm border text-sm shadow',
         className,
       )}
       ref={ref}

@@ -1,12 +1,22 @@
-import { type PaneData } from './state/view.types';
+import {
+  createPaneNode,
+  getDockedArea,
+  makeMainSubLayout,
+  makeSingletonSubHistory,
+  serializeUrlLayout,
+} from './state/panes';
+import type { PaneData } from './state/pane-specs';
 
-const panesParam = (panes: PaneData | PaneData[]) => {
-  const list = Array.isArray(panes) ? panes : [panes];
-  const panesWithKeys = list.map((pane, index) => ({ ...pane, key: index }));
-  return `panes=${encodeURIComponent(JSON.stringify(panesWithKeys))}`;
+const layoutParam = (pane: PaneData): string => {
+  const node = createPaneNode(pane, 'href');
+  const layout =
+    getDockedArea(pane) === 'main'
+      ? makeMainSubLayout({ kind: 'single', pane: node }, null)
+      : makeMainSubLayout(null, makeSingletonSubHistory(node));
+  return `layout=${encodeURIComponent(serializeUrlLayout(layout))}`;
 };
 
-export const paneHref = (panes: PaneData | PaneData[]) => `#${panesParam(panes)}`;
+export const paneHref = (pane: PaneData) => `#${layoutParam(pane)}`;
 
-export const paneHrefWithRoute = (route: string, panes: PaneData | PaneData[]) =>
-  `#route=${route}&${panesParam(panes)}`;
+export const paneHrefWithRoute = (route: string, pane: PaneData) =>
+  `#route=${route}&${layoutParam(pane)}`;

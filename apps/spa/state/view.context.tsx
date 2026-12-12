@@ -1,49 +1,43 @@
 import { atom, useAtomValue } from 'jotai';
-import { createContext, type FC, type ReactNode, useMemo } from 'react';
-import { focusPaneAtom } from './view.atoms';
+import { createContext, type FC, type ReactNode, use, useMemo } from 'react';
+import { isSamePaneSlot } from './panes';
+import { effectiveFocusSlotAtom } from './view.atoms';
+import type { PaneInstanceId, PaneSlot } from './view.types';
 
-interface PaneContext {
-  key: number | null;
+interface PaneSlotContextValue {
+  instanceId: PaneInstanceId | null;
+  isolated: boolean;
+  slot: PaneSlot | null;
   focused: boolean;
-  canClose?: boolean;
-  isChild: boolean;
 }
 
-export const PaneContext = createContext<PaneContext>({
-  key: null,
+const PaneSlotContext = createContext<PaneSlotContextValue>({
+  instanceId: null,
+  isolated: false,
+  slot: null,
   focused: true,
-  canClose: false,
-  isChild: false,
 });
+
+export const usePaneSlotContext = (): PaneSlotContextValue => use(PaneSlotContext);
 
 interface Props {
   children: ReactNode;
-  paneKey: number;
-  canClose?: boolean;
-  isChild?: boolean;
+  instanceId: PaneInstanceId;
+  isolated?: boolean;
+  slot: PaneSlot;
 }
 
-export const PaneProvider: FC<Props> = ({
-  paneKey: key,
-  children,
-  canClose = true,
-  isChild = false,
-}) => {
+export const PaneProvider: FC<Props> = ({ instanceId, isolated = false, slot, children }) => {
   const isFocusedAtom = useMemo(
-    () =>
-      atom((get) => {
-        const focusPane = get(focusPaneAtom);
-        if (focusPane == null) {
-          return false;
-        }
-        return focusPane.key === key && focusPane.isChild === isChild;
-      }),
-    [isChild, key],
+    () => atom((get) => isSamePaneSlot(get(effectiveFocusSlotAtom), slot)),
+    [slot],
   );
   const focused = useAtomValue(isFocusedAtom);
-  const value: PaneContext = useMemo(
-    () => ({ key, focused, canClose, isChild }),
-    [canClose, focused, isChild, key],
+
+  const value = useMemo<PaneSlotContextValue>(
+    () => ({ instanceId, isolated, slot, focused }),
+    [focused, instanceId, isolated, slot],
   );
-  return <PaneContext value={value}>{children}</PaneContext>;
+
+  return <PaneSlotContext value={value}>{children}</PaneSlotContext>;
 };

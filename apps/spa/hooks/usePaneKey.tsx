@@ -1,6 +1,2 @@
-import { use } from 'react';
-import { PaneContext } from '../state/view.context';
-
-export const usePaneKey = (): number | null => {
-  return use(PaneContext).key;
-};
+/* eslint-disable @eslint-react/no-unnecessary-use-prefix */
+export const usePaneKey = (): number => 0;

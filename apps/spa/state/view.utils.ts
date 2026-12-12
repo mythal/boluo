@@ -1,14 +1,5 @@
-import { type Pane, type PaneData } from './view.types';
+import type { PaneData } from './pane-specs';
+import type { Pane } from './view.types';
 
-export const findPane = (panes: Pane[], predicate: (pane: PaneData) => boolean) => {
-  for (const pane of panes) {
-    if (predicate(pane)) {
-      return pane;
-    }
-    const childPane = pane.child?.pane;
-    if (childPane && predicate(childPane)) {
-      return childPane;
-    }
-  }
-  return null;
-};
+export const findPane = (panes: Pane[], predicate: (pane: PaneData) => boolean): Pane | null =>
+  panes.find(predicate) ?? null;

@@ -1,67 +1,31 @@
-import React, { type FC, type ReactNode, use } from 'react';
-import { useEffect, useState } from 'react';
 import screens from '@boluo/ui/screens.json';
+import { createContext, type FC, type ReactNode, use, useSyncExternalStore } from 'react';
 
-type Screens = typeof screens;
+const DESKTOP_MIN_WIDTH_QUERY = `(min-width: ${screens.md}px)`;
 
-export type Breakpoint = keyof Screens | 'xs';
+const readIsMobileViewport = (): boolean =>
+  typeof window !== 'undefined' && !window.matchMedia(DESKTOP_MIN_WIDTH_QUERY).matches;
 
-export const compareBreakpoint = (a: Breakpoint, b: Breakpoint): number => {
-  const screensEntries = Object.entries(screens);
-  screensEntries.sort(([, a], [, b]) => b - a);
-
-  const aIndex = screensEntries.findIndex(([key]) => key === a);
-  const bIndex = screensEntries.findIndex(([key]) => key === b);
-
-  return aIndex - bIndex;
+const subscribeMobileViewport = (onStoreChange: () => void): (() => void) => {
+  const mediaQuery = window.matchMedia(DESKTOP_MIN_WIDTH_QUERY);
+  mediaQuery.addEventListener('change', onStoreChange);
+  return () => mediaQuery.removeEventListener('change', onStoreChange);
 };
 
-const windowBreakpoint = (): Breakpoint => {
-  if (typeof window === 'undefined') {
-    return 'xs';
-  }
-  const { innerWidth } = window;
+const getServerIsMobile = (): boolean => false;
 
-  const screensEntries = Object.entries(screens);
-  screensEntries.sort(([, a], [, b]) => b - a);
-
-  for (const [key, value] of screensEntries) {
-    if (innerWidth >= value) {
-      return key as Breakpoint;
-    }
-  }
-  return 'xs';
-};
-
-const useListenBreakpoint = (): Breakpoint => {
-  const [breakpoint, setBreakpoint] = useState<Breakpoint>(windowBreakpoint());
-
-  useEffect(() => {
-    const handleResize = () => {
-      setBreakpoint(windowBreakpoint);
-    };
-
-    window.addEventListener('resize', handleResize);
-
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  return breakpoint;
-};
-
-const BreakpointContext = React.createContext<Breakpoint | null>(null);
+const MobileViewportContext = createContext<boolean | null>(null);
 
 export const BreakpointProvider: FC<{ children: ReactNode }> = ({ children }) => {
-  const breakpoint = useListenBreakpoint();
-
-  return <BreakpointContext value={breakpoint}>{children}</BreakpointContext>;
+  const isMobile = useSyncExternalStore(
+    subscribeMobileViewport,
+    readIsMobileViewport,
+    getServerIsMobile,
+  );
+  return <MobileViewportContext value={isMobile}>{children}</MobileViewportContext>;
 };
 
-export const useBreakpoint = (): Breakpoint => {
-  const breakpoint = use(BreakpointContext);
-  if (breakpoint == null) {
-    return windowBreakpoint();
-  } else {
-    return breakpoint;
-  }
+export const useIsMobileViewport = (): boolean => {
+  const isMobile = use(MobileViewportContext);
+  return isMobile ?? readIsMobileViewport();
 };

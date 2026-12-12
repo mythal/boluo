@@ -55,17 +55,65 @@ jobs:
 
       - name: Nix Setup
         uses: ./.github/actions/nix-setup
+        with:
+          cache: false
+
+      - name: Resolve cargo check derivations
+        id: cargo-drv
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+
+          eval_drv_hash() {
+            local flake_ref="$1"
+            nix eval --no-update-lock-file --json \
+              --apply 'c: [c.server.drvPath c.bridge.drvPath]' \
+              "${flake_ref}#checks.x86_64-linux" | sha256sum | cut -d' ' -f1
+          }
+
+          head_hash="$(eval_drv_hash ".")"
+          echo "hash=${head_hash}" >> "$GITHUB_OUTPUT"
+          echo "Head cargo drv hash: ${head_hash}"
+
+          skip=false
+          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$BASE_SHA" ]; then
+            base_dir="$(mktemp -d)"
+            cleanup() {
+              git worktree remove --force "$base_dir" 2>/dev/null || rm -rf "$base_dir"
+            }
+            trap cleanup EXIT
+
+            git fetch --no-tags --depth=1 origin "$BASE_SHA"
+            git worktree add --detach "$base_dir" FETCH_HEAD
+            base_hash="$(eval_drv_hash "$base_dir")"
+            echo "Base cargo drv hash: ${base_hash}"
+
+            if [ "$head_hash" = "$base_hash" ]; then
+              skip=true
+              echo "Cargo check derivations unchanged from base; skipping Cargo Checks."
+            fi
+          fi
+          echo "skip=${skip}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Nix store
+        if: steps.cargo-drv.outputs.skip != 'true'
+        uses: ./.github/actions/nix-store-cache
+        with:
+          key-suffix: ${{ steps.cargo-drv.outputs.hash }}
 
       - name: Cache sccache
-        if: github.ref != 'refs/heads/production'
+        if: steps.cargo-drv.outputs.skip != 'true' && github.ref != 'refs/heads/production'
         uses: actions/cache@v6
         with:
           path: /tmp/sccache
-          key: ${{ runner.os }}-sccache-v2-${{ github.run_id }}
+          key: ${{ runner.os }}-sccache-v2-${{ steps.cargo-drv.outputs.hash }}
           restore-keys: |
             ${{ runner.os }}-sccache-v2-
 
       - name: Prepare restored sccache
+        if: steps.cargo-drv.outputs.skip != 'true'
         run: |
           mkdir -p /tmp/sccache
           sudo chown -R "$(id -u):$(id -g)" /tmp/sccache
@@ -74,19 +122,21 @@ jobs:
       # The point is the out-link: a garbage collector root that carries these
       # artifacts through the Nix store cache trim into the next run.
       - name: Pin the check build cache
+        if: steps.cargo-drv.outputs.skip != 'true'
         run: |
           mkdir -p .tmp
           nix build --quiet --no-update-lock-file --print-build-logs \
             --out-link .tmp/check-build-cache ".#check-build-cache"
 
       - name: Check server and bridge
+        if: steps.cargo-drv.outputs.skip != 'true'
         run: >-
           nix build --quiet --no-update-lock-file --print-build-logs
           ".#checks.x86_64-linux.server"
           ".#checks.x86_64-linux.bridge"
 
       - name: Prepare sccache for caching
-        if: ${{ always() && github.ref != 'refs/heads/production' }}
+        if: ${{ always() && steps.cargo-drv.outputs.skip != 'true' && github.ref != 'refs/heads/production' }}
         run: |
           if [ -d /tmp/sccache ]; then
             sudo chown -R "$(id -u):$(id -g)" /tmp/sccache

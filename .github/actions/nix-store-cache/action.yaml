@@ -1,0 +1,19 @@
+name: Nix Store Cache
+description: Restore and save the Nix store with GitHub Actions cache
+inputs:
+  key-suffix:
+    description: Suffix for the Nix store cache primary key (defaults to github.sha)
+    required: false
+    default: ''
+runs:
+  using: 'composite'
+  steps:
+    # https://github.com/nix-community/cache-nix-action
+    - name: Cache Nix store
+      uses: nix-community/cache-nix-action@v7
+      with:
+        # Keep upstream Nix store databases separate from existing Determinate Nix caches.
+        primary-key: nix-upstream-${{ runner.os }}-${{ github.workflow }}-${{ github.job }}-${{ inputs.key-suffix || github.sha }}
+        restore-prefixes-first-match: |
+          nix-upstream-${{ runner.os }}-${{ github.workflow }}-${{ github.job }}-
+        gc-max-store-size-linux: 1536M

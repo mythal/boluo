@@ -14,16 +14,18 @@ runs:
         extra_nix_config: |
           extra-sandbox-paths = /tmp/sccache?
 
-    # https://github.com/nix-community/cache-nix-action
+    - name: Cache Nix eval inputs
+      if: github.ref != 'refs/heads/production'
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/nix
+        key: ${{ runner.os }}-nix-eval-cache-${{ hashFiles('flake.lock') }}
+        restore-keys: |
+          ${{ runner.os }}-nix-eval-cache-
+
     - name: Cache Nix store
       if: inputs.cache == 'true'
-      uses: nix-community/cache-nix-action@v7
-      with:
-        # Keep upstream Nix store databases separate from existing Determinate Nix caches.
-        primary-key: nix-upstream-${{ runner.os }}-${{ github.workflow }}-${{ github.job }}-${{ github.sha }}
-        restore-prefixes-first-match: |
-          nix-upstream-${{ runner.os }}-${{ github.workflow }}-${{ github.job }}-
-        gc-max-store-size-linux: 1536M
+      uses: ./.github/actions/nix-store-cache
 
     - name: Show Nix Config
       shell: bash

@@ -3,6 +3,7 @@
   "ui": "tui",
   "noUpdateNotifier": true,
   "globalEnv": ["NODE_ENV", "DEV_ALLOWED_ORIGINS"],
+  "globalPassThroughEnv": ["SBCONFIG_HOSTNAME"],
   "tasks": {
     "codegen": { "dependsOn": ["^codegen"], "inputs": ["$TURBO_DEFAULT$"] },
     "generate": { "dependsOn": ["^generate"], "inputs": ["$TURBO_DEFAULT$"] },

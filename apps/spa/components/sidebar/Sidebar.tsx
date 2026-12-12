@@ -1,27 +1,25 @@
-import clsx from 'clsx';
+import { type User } from '@boluo/api';
+import { useIsClient } from '@boluo/hooks/useIsClient';
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
-import { useAtom, useAtomValue } from 'jotai';
-import { useEffect, useMemo, type FC, type ReactNode } from 'react';
-import { isSidebarExpandedAtom, sidebarContentStateAtom } from '../../state/ui.atoms';
+import { useQuerySpace } from '@boluo/hooks/useQuerySpace';
+import clsx from 'clsx';
+import { useAtomValue } from 'jotai';
+import { type FC, type ReactNode } from 'react';
+import { useIsMobileViewport } from '../../breakpoint';
+import { useSetThemeColor } from '../../hooks/useSetThemeColor';
+import { isDesktopSidebarExpandedAtom, sidebarContentStateAtom } from '../../state/ui.atoms';
+import { isMobileSidebarOpenAtom } from '../../state/view.atoms';
+import { AppOperations } from './AppOperations';
+import { ConnectionIndicatior } from './ConnectionIndicator';
 import { SidebarChannels } from './SidebarChannels';
 import { SidebarCharacters } from './SidebarCharacters';
+import { SidebarConnectionSelector } from './SidebarConnectionSelector';
+import { SidebarContentLoading } from './SidebarContentLoading';
 import { SidebarGridMaps } from './SidebarGridMaps';
+import { SidebarGuestContent } from './SidebarGuestContent';
 import { SidebarSpaceList } from './SidebarSpaceList';
 import { SpaceOptions } from './SidebarSpaceOptions';
-import { SidebarButton } from '@boluo/ui/chat/SidebarButton';
 import { SidebarUserOperations } from './SidebarUserOperations';
-import { ConnectionIndicatior } from './ConnectionIndicator';
-import { useQuerySpace } from '@boluo/hooks/useQuerySpace';
-import { type User } from '@boluo/api';
-import { AppOperations } from './AppOperations';
-import { useIsClient } from '@boluo/hooks/useIsClient';
-import { isApple } from '@boluo/utils/browser';
-import { useSetThemeColor } from '../../hooks/useSetThemeColor';
-import { SidebarGuestContent } from './SidebarGuestContent';
-import { SidebarContentLoading } from './SidebarContentLoading';
-import { SidebarConnectionSelector } from './SidebarConnectionSelector';
-import { connectionStateAtom } from '../../state/chat.atoms';
-import { SidebarButtonController } from './SidebarButtonController';
 
 interface Props {
   spaceId?: string;
@@ -36,9 +34,8 @@ const SidebarContent: FC<{ spaceId: string; currentUser: User | undefined | null
   if (space == null) {
     if (isLoading) {
       return <div>{/* placeholder */}</div>;
-    } else {
-      return <SidebarSpaceList currentUser={currentUser} currentSpaceId={spaceId} />;
     }
+    return <SidebarSpaceList currentUser={currentUser} currentSpaceId={spaceId} />;
   }
   return (
     <>
@@ -56,33 +53,22 @@ const SidebarContent: FC<{ spaceId: string; currentUser: User | undefined | null
     </>
   );
 };
+
 export const Sidebar: FC<Props> = ({ spaceId }) => {
   const { data: currentUser, isLoading: isQueryingUser } = useQueryCurrentUser();
   const isClient = useIsClient();
+  const isMobile = useIsMobileViewport();
   const contentState = useAtomValue(sidebarContentStateAtom);
-  const [isExpanded, setExpanded] = useAtom(isSidebarExpandedAtom);
+  const desktopExpanded = useAtomValue(isDesktopSidebarExpandedAtom);
+  const mobileOpen = useAtomValue(isMobileSidebarOpenAtom);
+
+  const isExpanded = isMobile ? mobileOpen : desktopExpanded;
   useSetThemeColor(isExpanded);
-  useEffect(() => {
-    const listener = (e: KeyboardEvent) => {
-      if (e.key === '/') {
-        if (isApple() && e.metaKey) {
-          setExpanded((x) => !x);
-        } else if (e.ctrlKey) {
-          setExpanded((x) => !x);
-        }
-      }
-    };
-    window.addEventListener('keydown', listener);
-    return () => {
-      window.removeEventListener('keydown', listener);
-    };
-  }, [setExpanded]);
-  const sidebarButton = useMemo(() => {
-    return <SidebarButtonController />;
-  }, []);
+
   if (!isExpanded) {
-    return sidebarButton;
+    return null;
   }
+
   const content: ReactNode = (() => {
     if (!isClient) return <SidebarContentLoading />;
     if (contentState === 'CONNECTIONS') return <SidebarConnectionSelector />;
@@ -95,21 +81,20 @@ export const Sidebar: FC<Props> = ({ spaceId }) => {
   return (
     <div
       className={clsx(
-        'Sidebar bg-sidebar-bg standalone-bottom-padding border-sidebar-border relative flex h-full min-h-0 flex-none flex-col border-r',
+        'Sidebar bg-sidebar-bg standalone-bottom-padding border-sidebar-border flex h-full min-h-0 flex-none flex-col border-r',
+        isMobile
+          ? 'animate-pane-pop-in z-drawer absolute inset-y-0 left-0 max-w-[82vw] shadow-2xl'
+          : 'relative',
       )}
     >
-      <div
-        className={clsx('w-sidebar relative flex grow flex-col justify-between overflow-hidden')}
-      >
+      <div className="w-sidebar relative flex max-w-full grow flex-col justify-between overflow-hidden">
         {content}
 
-        <div className="">
+        <div>
           <AppOperations currentUser={currentUser} />
           {!isQueryingUser && <SidebarUserOperations currentUser={currentUser} />}
-
           {isClient && <ConnectionIndicatior spaceId={spaceId} />}
         </div>
-        {sidebarButton}
       </div>
     </div>
   );

@@ -5,6 +5,14 @@ inputs:
     description: Suffix for the Nix store cache primary key (defaults to github.sha)
     required: false
     default: ''
+  save:
+    description: Whether to save the Nix store cache after the job finishes
+    required: false
+    default: 'true'
+  gc-max-store-size-linux:
+    description: Maximum Nix store size on Linux before garbage collection
+    required: false
+    default: '1536M'
 runs:
   using: 'composite'
   steps:
@@ -16,4 +24,5 @@ runs:
         primary-key: nix-upstream-${{ runner.os }}-${{ github.workflow }}-${{ github.job }}-${{ inputs.key-suffix || github.sha }}
         restore-prefixes-first-match: |
           nix-upstream-${{ runner.os }}-${{ github.workflow }}-${{ github.job }}-
-        gc-max-store-size-linux: 1536M
+        save: ${{ inputs.save }}
+        gc-max-store-size-linux: ${{ inputs.gc-max-store-size-linux }}

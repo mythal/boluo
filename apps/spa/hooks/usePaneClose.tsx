@@ -1,31 +1,18 @@
 import { useSetAtom } from 'jotai';
-import { useCallback, use } from 'react';
-import { panesAtom } from '../state/view.atoms';
-import { PaneContext } from '../state/view.context';
-import { useIsChildPane } from './useIsChildPane';
+import { useCallback } from 'react';
+import { paneWorkspaceAtom } from '../state/view.atoms';
+import { usePaneSlotContext } from '../state/view.context';
 
 export const usePaneClose = () => {
-  const { key } = use(PaneContext);
-  const setPanes = useSetAtom(panesAtom);
-  const isChild = useIsChildPane();
-  return useCallback(
-    () =>
-      setPanes((panes) => {
-        const index = panes.findIndex((pane) => pane.key === key);
-        if (index === -1) {
-          return panes;
-        }
-        const pane = panes[index]!;
-        const nextPanes = [...panes];
-        if (isChild) {
-          nextPanes[index] = { ...pane, child: undefined };
-        } else if (pane.child) {
-          nextPanes[index] = { ...pane.child.pane, key: pane.key };
-        } else {
-          nextPanes.splice(index, 1);
-        }
-        return nextPanes;
-      }),
-    [isChild, key, setPanes],
-  );
+  const { slot, instanceId } = usePaneSlotContext();
+  const dispatch = useSetAtom(paneWorkspaceAtom);
+
+  return useCallback(() => {
+    if (slot == null) return;
+    dispatch({
+      type: 'CLOSE_SLOT',
+      slot,
+      ...(instanceId != null ? { expectedInstanceId: instanceId } : {}),
+    });
+  }, [dispatch, instanceId, slot]);
 };

@@ -1,7 +1,2 @@
-import { createContext, use } from 'react';
-
-export const IsChildPaneContext = createContext(false);
-
-export const useIsChildPane = () => {
-  return use(IsChildPaneContext);
-};
+/* eslint-disable @eslint-react/no-unnecessary-use-prefix */
+export const useIsChildPane = (): boolean => false;

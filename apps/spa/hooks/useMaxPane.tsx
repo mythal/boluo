@@ -1,10 +1,3 @@
-import { useBreakpoint } from '../breakpoint';
-
-export const usePaneLimit = () => {
-  const breakpoint = useBreakpoint();
-  if (breakpoint === 'xs' || breakpoint === 'sm') {
-    return 1;
-  } else {
-    return 10;
-  }
-};
+/* eslint-disable @eslint-react/no-unnecessary-use-prefix */
+export const useMaxPane = (): number => 2;
+export const usePaneLimit = (): number => 2;

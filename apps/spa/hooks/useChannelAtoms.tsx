@@ -14,8 +14,8 @@ import {
 } from '@boluo/interpreter';
 import type { ComposeActionUnion } from '../state/compose.actions';
 import { checkCompose, type ComposeError, type ComposeState } from '../state/compose.reducer';
-import { usePaneKey } from './usePaneKey';
-import { composeAtomFamily } from '../state/compose.atoms';
+import { useChannelComposeAtom } from '../state/compose.atoms';
+import { usePaneSlotContext } from '../state/view.context';
 import { resolveSpeakerMode } from '../characters/resolveSpeaker';
 
 import { useComposeCountersAtom } from '../counters/useComposeCountersAtom';
@@ -26,7 +26,7 @@ import { counterIssue } from '../counters/feedback';
 
 export type ChannelFilter = 'ALL' | 'IN_GAME' | 'OOC';
 
-export type SubPaneState = 'NONE' | 'MEMBER_LIST' | 'SEARCH';
+export type ChannelSidePanelState = 'NONE' | 'MEMBER_LIST' | 'SEARCH';
 
 export interface ScrollToMessageRequest {
   messageId: string;
@@ -68,7 +68,8 @@ export interface ChannelAtoms {
   isEditingAtom: Atom<boolean>;
   filterAtom: PrimitiveAtom<ChannelFilter>;
   showArchivedAtom: PrimitiveAtom<boolean>;
-  subPaneStateAtom: PrimitiveAtom<SubPaneState>;
+  sidePanelStateAtom: PrimitiveAtom<ChannelSidePanelState>;
+  subPaneStateAtom: PrimitiveAtom<ChannelSidePanelState>;
   scrollToMessageAtom: PrimitiveAtom<ScrollToMessageRequest | null>;
   /** Incremented when the user sends a new message, asking the chat list to return to the bottom. */
   followBottomRequestAtom: PrimitiveAtom<number>;
@@ -84,15 +85,15 @@ export const useMakeChannelAtoms = (
   defaultInGame: boolean,
   defaultDiceFace: number,
 ): ChannelAtoms => {
-  const paneKey = usePaneKey();
-  if (paneKey == null) {
-    throw new Error('Access channel atoms outside pane');
+  const { instanceId, isolated } = usePaneSlotContext();
+  if (instanceId == null) {
+    throw new Error('ChatPaneChannel must be rendered inside a PaneProvider');
   }
   const defaultDiceFaceRef = useRef(defaultDiceFace);
   useLayoutEffect(() => {
     defaultDiceFaceRef.current = defaultDiceFace;
   }, [defaultDiceFace]);
-  const composeAtom = composeAtomFamily({ channelId, paneKey });
+  const composeAtom = useChannelComposeAtom(channelId, instanceId, isolated);
   const countersStateAtom = useComposeCountersAtom(composeAtom, defaultInGame);
   const checkComposeAtom: Atom<ComposeError | null> = useMemo(
     () => selectAtom(composeAtom, checkCompose(characterName, defaultInGame)),
@@ -100,7 +101,12 @@ export const useMakeChannelAtoms = (
   );
   const atoms: Omit<
     ChannelAtoms,
-    'composeAtom' | 'checkComposeAtom' | 'inGameAtom' | 'defaultDiceFaceRef' | 'composeIssuesAtom'
+    | 'composeAtom'
+    | 'checkComposeAtom'
+    | 'inGameAtom'
+    | 'defaultDiceFaceRef'
+    | 'composeIssuesAtom'
+    | 'subPaneStateAtom'
   > = useMemo(() => {
     const sourceAtom = atom((get) => get(composeAtom).source);
     const editingAtom = atom((get) => get(composeAtom).edit != null);
@@ -229,7 +235,7 @@ export const useMakeChannelAtoms = (
       ),
       filterAtom: atomWithStorage<ChannelFilter>(`${channelId}:filter`, 'ALL'),
       showArchivedAtom: atomWithStorage(`${channelId}:show-archived`, false),
-      subPaneStateAtom: atom<SubPaneState>('NONE'),
+      sidePanelStateAtom: atom<ChannelSidePanelState>('NONE'),
       scrollToMessageAtom: atom<ScrollToMessageRequest | null>(null),
       followBottomRequestAtom: atom(0),
       highlightMessageAtom: atom<string | null>(null),
@@ -293,6 +299,7 @@ export const useMakeChannelAtoms = (
   );
   return {
     ...atoms,
+    subPaneStateAtom: atoms.sidePanelStateAtom,
     checkComposeAtom,
     composeAtom,
     inGameAtom,

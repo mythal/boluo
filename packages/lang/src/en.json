@@ -20,6 +20,9 @@
   "+tsDQE": {
     "message": "Search keyword"
   },
+  "+zd6eR": {
+    "message": "Connection error"
+  },
   "/+v5jy": {
     "message": "{seconds} seconds ago"
   },
@@ -89,6 +92,9 @@
   "198Skw": {
     "message": "Customization"
   },
+  "1Hyx+j": {
+    "message": "Move to Main Pane"
+  },
   "1QosTr": {
     "message": "Used by"
   },
@@ -131,6 +137,9 @@
   },
   "2tXtyi": {
     "message": "Please verify your email to continue."
+  },
+  "2xVy4j": {
+    "message": "Move to Tiled View"
   },
   "39AHJm": {
     "message": "Sign Up"
@@ -205,6 +214,9 @@
   "58VJY/": {
     "message": "A character can have up to {maxCount} portraits."
   },
+  "58Za+E": {
+    "message": "Topic: {name}"
+  },
   "5HUwAy": {
     "message": "Only letters, numbers, and underscores are allowed."
   },
@@ -235,9 +247,6 @@
   },
   "5sg7KC": {
     "message": "Password"
-  },
-  "5zHF5n": {
-    "message": "Open New Pane"
   },
   "62nsdy": {
     "message": "Retry"
@@ -341,6 +350,9 @@
   "8be59M": {
     "message": "Email verified successfully!"
   },
+  "8kL9A3": {
+    "message": "Split Horizontally"
+  },
   "8mVcs0": {
     "message": "Verify Email"
   },
@@ -364,6 +376,12 @@
   },
   "9Obw6C": {
     "message": "Filter"
+  },
+  "9RSyVF": {
+    "message": "Swap with Main Pane"
+  },
+  "9UIoz5": {
+    "message": "Switched to Tiled View"
   },
   "9WRlF4": {
     "message": "Send"
@@ -398,9 +416,6 @@
   "ASpFsY": {
     "message": "Previous or next layer"
   },
-  "AVI/0j": {
-    "message": "Split"
-  },
   "AYIKp4": {
     "message": "Already have an account? Log in"
   },
@@ -424,6 +439,9 @@
   },
   "B+xqKy": {
     "message": "Failed to load app resources"
+  },
+  "B1kyhD": {
+    "message": "{count, plural, one {# extra pane collapsed to a pill.} other {# extra panes collapsed to pills.}}"
   },
   "BAE6ka": {
     "message": "Portraits"
@@ -495,8 +513,14 @@
   "D3x69s": {
     "message": "Whisper to the Master only"
   },
+  "DBJ7fx": {
+    "message": "Exit Tiled View"
+  },
   "DBP+Od": {
     "message": "Echo"
+  },
+  "DDt0b6": {
+    "message": "Previous Secondary Pane"
   },
   "DEk1ZD": {
     "message": "This file is too large."
@@ -525,6 +549,9 @@
   "F3Wc9W": {
     "message": "Last {day} days"
   },
+  "FB4kCY": {
+    "message": "Open in Bottom Sheet"
+  },
   "FFNIuQ": {
     "message": "Dim other layers"
   },
@@ -534,11 +561,17 @@
   "FN6jdd": {
     "message": "Hi, {username}!"
   },
+  "Fabdmy": {
+    "message": "Collapse Sidebar"
+  },
   "Far9+n": {
     "message": "Portraits could not be loaded."
   },
   "FazwRl": {
     "message": "Try again"
+  },
+  "FdCCT2": {
+    "message": "Export: {name}"
   },
   "FgydNe": {
     "message": "View"
@@ -548,6 +581,9 @@
   },
   "G/yZLu": {
     "message": "Remove"
+  },
+  "G6hiSy": {
+    "message": "Pane Layout"
   },
   "GDWtm4": {
     "message": "e.g. Guard, Narrator"
@@ -597,6 +633,9 @@
   "HOuWsl": {
     "message": "Developer Options"
   },
+  "HQk9l6": {
+    "message": "Open in Secondary Pane"
+  },
   "HSaR2M": {
     "message": "Is secret channel?"
   },
@@ -632,6 +671,9 @@
   },
   "IQwWyF": {
     "message": "You must be logged in to join a channel."
+  },
+  "IRTk25": {
+    "message": "Swap with Secondary Pane"
   },
   "IVGDSG": {
     "message": "Archived Channels"
@@ -690,6 +732,9 @@
   "JkS37H": {
     "message": "Undo"
   },
+  "JpTxMj": {
+    "message": "Clear History"
+  },
   "Jq3FDz": {
     "message": "Content"
   },
@@ -734,6 +779,9 @@
   },
   "KUUb8m": {
     "message": "Unsupported media type."
+  },
+  "KeO51o": {
+    "message": "Channel"
   },
   "KhLK4z": {
     "message": "You do not have permission to view this space."
@@ -780,17 +828,11 @@
   "Ls1is7": {
     "message": "Smaller brush"
   },
-  "LtEjKk": {
-    "message": "Focus Next"
-  },
   "LtJqeU": {
     "message": "Use a valid color value."
   },
   "Lzb4s2": {
     "message": "Move failed"
-  },
-  "M8AFCu": {
-    "message": "Long press to vertical split"
   },
   "MOhMJg": {
     "message": "The map could not be loaded."
@@ -867,6 +909,9 @@
   "ORGv1Q": {
     "message": "Created"
   },
+  "ORwsvd": {
+    "message": "Expand Sidebar"
+  },
   "OWhbRI": {
     "message": "The command that will be inserted when the button is pressed."
   },
@@ -884,6 +929,9 @@
   },
   "Oz6WUI": {
     "message": "The map could not be deleted."
+  },
+  "OzDi+j": {
+    "message": "Split Vertically"
   },
   "P57vjw": {
     "message": "Channel name must be at most 32 characters."
@@ -969,14 +1017,17 @@
   "RIkCNT": {
     "message": "Select a character to use .st commands."
   },
+  "RPtjwV": {
+    "message": "Move to Secondary Pane"
+  },
+  "RQ4EKT": {
+    "message": "Layout"
+  },
   "RZme30": {
     "message": "Entry key"
   },
   "RraqCg": {
     "message": "Username and password do not match"
-  },
-  "Rtr4mH": {
-    "message": "Drag to Move Column"
   },
   "RvUa7+": {
     "message": "No Name"
@@ -1001,6 +1052,9 @@
   },
   "SHMAcP": {
     "message": "Please check your network connection and try again."
+  },
+  "SV/vC8": {
+    "message": "Detach to new column"
   },
   "SVwJTM": {
     "message": "Export"
@@ -1119,6 +1173,9 @@
   "V512b5": {
     "message": "This character was updated elsewhere. Close and reopen the editor to load the latest version."
   },
+  "V7uvRn": {
+    "message": "Settings: {name}"
+  },
   "VA/Z1S": {
     "message": "Hide"
   },
@@ -1233,6 +1290,9 @@
   "YQwJw3": {
     "message": "Default Roll Command"
   },
+  "YUUBpT": {
+    "message": "Swap upper and lower panes"
+  },
   "Yf3xiD": {
     "message": "{days} days ago"
   },
@@ -1278,9 +1338,6 @@
   "ZsKE8Z": {
     "message": "Create a character to use portraits, colors, and stats."
   },
-  "ZsZAvL": {
-    "message": "Drag to Move Child Pane"
-  },
   "ZvI2/H": {
     "message": "Release to Load"
   },
@@ -1307,6 +1364,9 @@
   },
   "aqv8ri": {
     "message": "This file is not a Boluo map."
+  },
+  "auoUaU": {
+    "message": "Close Other Columns"
   },
   "aw8eqe": {
     "message": "Use {key} to make a line break."
@@ -1381,20 +1441,23 @@
   "cyeEx0": {
     "message": "Midnight"
   },
+  "d5DHzi": {
+    "message": "Switch to Tiled View"
+  },
   "dGsoHG": {
     "message": "Game masters"
   },
   "dM/2ST": {
     "message": "Nudge the selection"
   },
-  "dMEGZV": {
-    "message": "Split pane"
-  },
   "dOQCL8": {
     "message": "Display name"
   },
   "dZYazP": {
     "message": "Newest First"
+  },
+  "djJp6c": {
+    "message": "History"
   },
   "dlu6r1": {
     "message": "Spreadsheet"
@@ -1419,6 +1482,9 @@
   },
   "e6u8ZI": {
     "message": "Erase"
+  },
+  "eEJKmg": {
+    "message": "Open Bottom Sheet"
   },
   "eHA8Ex": {
     "message": "Whisper to …"
@@ -1579,6 +1645,9 @@
   "iLUQIP": {
     "message": "Invite Link"
   },
+  "iSGX7+": {
+    "message": "Resize Bottom Sheet"
+  },
   "iU6/rV": {
     "message": "Move Pane"
   },
@@ -1636,9 +1705,6 @@
   "kGQJcD": {
     "message": "Reorder"
   },
-  "kHHCWR": {
-    "message": "Adjust Size"
-  },
   "kIUNDX": {
     "message": "Default Dice"
   },
@@ -1673,9 +1739,6 @@
   },
   "kdvHW7": {
     "message": "The map data in this file is damaged."
-  },
-  "kh4wt0": {
-    "message": "Toggle Sidebar"
   },
   "kjyNEd": {
     "message": "Grab from the uppermost layer under the pointer and switch to it."
@@ -1770,6 +1833,9 @@
   "nmSKJK": {
     "message": "Can't be empty."
   },
+  "nuRfba": {
+    "message": "Expand Floating Window"
+  },
   "oGBmRj": {
     "message": "Failed to query the channel members"
   },
@@ -1793,6 +1859,9 @@
   },
   "p556q3": {
     "message": "Copied"
+  },
+  "p7SSd4": {
+    "message": "Place in Secondary Pane"
   },
   "pBBbOP": {
     "message": "A matching character is available:"
@@ -1923,9 +1992,6 @@
   "sAAAI/": {
     "message": "Copy alias {alias}"
   },
-  "sNa4oH": {
-    "message": "Close Pane"
-  },
   "sWVioT": {
     "message": "Objects"
   },
@@ -2019,6 +2085,9 @@
   "v3aFf1": {
     "message": "Create Space"
   },
+  "vLL4L3": {
+    "message": "Bottom Sheet"
+  },
   "vMrnt6": {
     "message": "An error occurred while parsing the data."
   },
@@ -2061,6 +2130,9 @@
   "wlA9XT": {
     "message": "{count, plural, one {# cell} other {# cells}} selected"
   },
+  "wpyJqJ": {
+    "message": "Next Secondary Pane"
+  },
   "wrxYAn": {
     "message": "Unsupported component: {types}"
   },
@@ -2078,6 +2150,9 @@
   },
   "xMnH8F": {
     "message": "Load More"
+  },
+  "xUGsCV": {
+    "message": "Collapse to pill"
   },
   "xWN20+": {
     "message": "You can't see"
@@ -2112,11 +2187,20 @@
   "yG6fKd": {
     "message": "Badge"
   },
+  "yHeCAc": {
+    "message": "Move to Floating Window"
+  },
   "yMbKju": {
     "message": "Zoom"
   },
   "yRiTuw": {
     "message": "“{name}” is not a valid counter name."
+  },
+  "ym8eQe": {
+    "message": "Secondary Pane Menu"
+  },
+  "ypY7vw": {
+    "message": "Close Secondary Pane"
   },
   "yy3DLJ": {
     "message": "Without rich-text information"
@@ -2138,6 +2222,9 @@
   },
   "z9LRLa": {
     "message": "Edited at"
+  },
+  "zByy9l": {
+    "message": "Channel Topic"
   },
   "zINlao": {
     "message": "Owner"

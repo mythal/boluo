@@ -1,0 +1,46 @@
+import { useQueryCharacter } from '@boluo/hooks/useQueryCharacter';
+import { useQueryEntriesByComponent } from '@boluo/hooks/useQueryEntriesByComponent';
+import { type FC, useMemo } from 'react';
+import type { CharacterPane } from '../../state/view.types';
+import { PASSIVE_QUERY_CONFIG } from '../pane/PaneTitleMeta';
+import {
+  COUNTER_COMPONENT_TYPE,
+  formatCounterValue,
+  parseCounterComponent,
+} from './entry-components';
+
+export const CharacterPaneBadge: FC<{ pane: CharacterPane }> = ({ pane }) => {
+  const { data: character } = useQueryCharacter(
+    pane.spaceId,
+    pane.characterId,
+    PASSIVE_QUERY_CONFIG,
+  );
+
+  const { data: counterEntries } = useQueryEntriesByComponent(
+    pane.spaceId,
+    character?.scopeId,
+    COUNTER_COMPONENT_TYPE,
+    PASSIVE_QUERY_CONFIG,
+  );
+
+  const primaryCounter = useMemo(() => {
+    if (!counterEntries || counterEntries.length === 0) return null;
+    const sorted = [...counterEntries].sort((a, b) => a.pos - b.pos);
+    for (const match of sorted) {
+      const parsed = parseCounterComponent(match.component);
+      if (parsed) {
+        const label = match.displayName || match.key;
+        return { label, valueText: formatCounterValue(parsed) };
+      }
+    }
+    return null;
+  }, [counterEntries]);
+
+  if (!primaryCounter) return null;
+  return (
+    <span className="bg-surface-muted text-text-secondary text-2xs inline-flex max-w-28 min-w-0 shrink items-center gap-1 rounded px-1.5 py-0.5 font-mono font-medium">
+      <span className="min-w-0 truncate">{primaryCounter.label}</span>
+      <span className="shrink-0">{primaryCounter.valueText}</span>
+    </span>
+  );
+};

@@ -7,8 +7,8 @@ import { Avatar } from '@boluo/ui/users/Avatar';
 import { useAtomValue } from 'jotai';
 import { useMemo, type FC } from 'react';
 import { FormattedMessage } from 'react-intl';
-import { usePaneToggle } from '../../hooks/usePaneToggle';
-import { panesAtom } from '../../state/view.atoms';
+import { useOpenPane } from '../../hooks/useOpenPane';
+import { openWorkspacePanesAtom } from '../../state/view.atoms';
 
 interface Props {
   spaceId: string;
@@ -23,8 +23,8 @@ interface UsagesByUser {
 export const CharacterUsageList: FC<Props> = ({ spaceId, characterId }) => {
   const { data: usages, error, isLoading } = useQueryCharacterUsages(spaceId, characterId);
   const { data: appSettings } = useQueryAppSettings();
-  const togglePane = usePaneToggle();
-  const panes = useAtomValue(panesAtom);
+  const openPane = useOpenPane();
+  const openPanes = useAtomValue(openWorkspacePanesAtom);
   const usagesByUser = useMemo(() => {
     const groups = new Map<string, UsagesByUser>();
     for (const { channel, user } of usages ?? []) {
@@ -39,11 +39,7 @@ export const CharacterUsageList: FC<Props> = ({ spaceId, characterId }) => {
   }, [usages]);
 
   const isChannelOpen = (channelId: string): boolean =>
-    panes.some(
-      (pane) =>
-        (pane.type === 'CHANNEL' && pane.channelId === channelId) ||
-        (pane.child?.pane.type === 'CHANNEL' && pane.child.pane.channelId === channelId),
-    );
+    openPanes.some((pane) => pane.type === 'CHANNEL' && pane.channelId === channelId);
 
   if (!isLoading && !error && usages?.length === 0) {
     return <div className="border-border-subtle border-t" />;
@@ -84,7 +80,7 @@ export const CharacterUsageList: FC<Props> = ({ spaceId, characterId }) => {
                   <ButtonInline
                     key={channel.id}
                     aria-pressed={isChannelOpen(channel.id)}
-                    onClick={() => togglePane({ type: 'CHANNEL', channelId: channel.id })}
+                    onClick={() => openPane({ type: 'CHANNEL', channelId: channel.id }, 'auto')}
                   >
                     <Hash />
                     <span className="max-w-32 truncate">{channel.name}</span>

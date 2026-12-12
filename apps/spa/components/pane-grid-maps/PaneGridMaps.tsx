@@ -16,9 +16,10 @@ import { useGridMapAccess } from '../../grid-maps/access';
 import { GRID_MAP_COMPONENT_TYPE, readGridMapSize } from '../../grid-maps/payload';
 import { unusedName } from '../../grid-maps/names';
 import { spaceScopesKey } from '../../grid-maps/scopes';
-import { usePaneToggle } from '../../hooks/usePaneToggle';
-import { hasOpenPane } from '../../state/panes';
-import { panesAtom } from '../../state/view.atoms';
+import { useIsMobileViewport } from '../../breakpoint';
+import { useOpenPane } from '../../hooks/useOpenPane';
+import { isSamePane } from '../../state/panes';
+import { openWorkspacePanesAtom } from '../../state/view.atoms';
 import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
 import { CreateGridMapForm } from './CreateGridMapForm';
@@ -80,8 +81,9 @@ export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
   const [creating, setCreating] = useState<
     { readonly kind: 'new' } | { readonly kind: 'import'; readonly file: GridMapFile } | null
   >(null);
-  const panes = useAtomValue(panesAtom);
-  const togglePane = usePaneToggle();
+  const openPanes = useAtomValue(openWorkspacePanesAtom);
+  const openPane = useOpenPane();
+  const canToggle = !useIsMobileViewport();
   const { mutate } = useSWRConfig();
 
   const maps = useMemo((): ListedMap[] => {
@@ -101,19 +103,20 @@ export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
     mainMaps.isLoading ||
     (sharedScopeId != null && sharedMaps.isLoading);
 
-  const openMap = (entry: { id: string; scopeId: string }) =>
-    togglePane({ type: 'GRID_MAP', spaceId, scopeId: entry.scopeId, entryId: entry.id });
+  const openMap = (entry: { id: string; scopeId: string }, allowToggle = true) =>
+    openPane({ type: 'GRID_MAP', spaceId, scopeId: entry.scopeId, entryId: entry.id }, 'auto', {
+      toggle: allowToggle && canToggle,
+    });
 
   const handleCreated = (entry: Entry) => {
     setCreating(null);
     void mutate(spaceScopesKey(spaceId));
     void mutate(matchesEntryComponentQueries(spaceId, entry.scopeId));
-    openMap(entry);
+    openMap(entry, false);
   };
 
   return (
     <PaneBox
-      initSizeLevel={-1}
       header={
         <PaneHeaderBox icon={<Mountain />}>
           <FormattedMessage defaultMessage="Maps" />
@@ -169,12 +172,14 @@ export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
               <GridMapItem
                 key={map.entry.id}
                 map={map}
-                active={hasOpenPane(panes, {
-                  type: 'GRID_MAP',
-                  spaceId,
-                  scopeId: map.entry.scopeId,
-                  entryId: map.entry.id,
-                })}
+                active={openPanes.some((pane) =>
+                  isSamePane(pane, {
+                    type: 'GRID_MAP',
+                    spaceId,
+                    scopeId: map.entry.scopeId,
+                    entryId: map.entry.id,
+                  }),
+                )}
                 onSelect={() => openMap(map.entry)}
               />
             ))}

@@ -1,161 +1,336 @@
-import { atom, type WritableAtom } from 'jotai';
-import { atomWithHash } from 'jotai-location';
-import { selectAtom } from 'jotai/utils';
 import { isUuid } from '@boluo/utils/id';
-import { type Pane, type Route } from './view.types';
+import { shallowEqual } from '@boluo/utils/equal';
+import { clamp } from '@boluo/utils/number';
+import { atom } from 'jotai';
+import { atomWithStorage, selectAtom } from 'jotai/utils';
 import { recordError } from '../error';
+import { releaseIsolatedComposeSessions } from './compose.atoms';
+import {
+  collectReachableWorkspaceNodes,
+  DEFAULT_SUB_PANE_WIDTH,
+  getEffectiveFocusSlot,
+  isSamePane,
+  isSamePaneSlot,
+  listActiveSlotPanes,
+  listExpandedChannelIds,
+  MIN_SUB_PANE_WIDTH,
+  reduceWorkspaceCommand,
+  rehydrateWorkspaceFromUrl,
+  serializeUrlLayout,
+  uniqueChannelIds,
+} from './panes';
+import { mobileSidebarStateAtom } from './ui.atoms';
+import type {
+  CanvasSize,
+  DockedLayout,
+  FloatingPane,
+  LayoutTransitionNotice,
+  PaneData,
+  PaneNode,
+  PaneSlot,
+  Route,
+  WorkspaceCommand,
+  WorkspaceState,
+} from './view.types';
 
-export const setHash = (searchParams: string) => {
-  const parsed = new URLSearchParams(searchParams);
-  for (const key of parsed.keys()) {
-    if (parsed.get(key) === '') {
-      parsed.delete(key);
+const normalizeHashParams = (params: URLSearchParams): string => {
+  for (const key of [...params.keys()]) {
+    if (params.get(key) === '') {
+      params.delete(key);
     }
   }
-  const hash = parsed.toString();
+  return params.toString();
+};
+
+const writeWindowHash = (hash: string) => {
+  if (typeof window === 'undefined') return;
   try {
-    window.location.hash = hash;
+    if (window.location.hash.slice(1) !== hash) {
+      window.location.hash = hash;
+    }
   } catch (e) {
-    // Sometimes setting the hash can fail,
-    // This is not a critical error
     recordError('Failed to set hash', { hash, error: e });
   }
 };
 
-const routeDeserialize = (raw: string): string => {
-  if (raw === '' || raw === '/') {
+const rawLocationHashAtom = atom<string>(
+  typeof window !== 'undefined' ? window.location.hash.slice(1) : '',
+);
+
+rawLocationHashAtom.onMount = (setAtom) => {
+  if (typeof window === 'undefined') return undefined;
+  const syncFromWindow = () => {
+    setAtom(window.location.hash.slice(1));
+  };
+  window.addEventListener('hashchange', syncFromWindow);
+  syncFromWindow();
+  return () => window.removeEventListener('hashchange', syncFromWindow);
+};
+
+export const locationHashAtom = atom<string, [string | ((params: URLSearchParams) => void)], void>(
+  (get) => get(rawLocationHashAtom),
+  (get, set, update) => {
+    const base = get(rawLocationHashAtom);
+    let next: string;
+    if (typeof update === 'function') {
+      const params = new URLSearchParams(base);
+      update(params);
+      next = normalizeHashParams(params);
+    } else {
+      next = normalizeHashParams(new URLSearchParams(update));
+    }
+    if (next === base) return;
+    set(rawLocationHashAtom, next);
+    writeWindowHash(next);
+  },
+);
+
+const deserializeRouteParam = (raw: string | null): string => {
+  if (raw == null || raw === '' || raw === '/') {
     return '';
   }
-  if (raw.startsWith('"') && raw.endsWith('"')) {
-    raw = raw.slice(1, -1);
-  }
-  if (isUuid(raw)) {
-    return raw;
-  } else {
-    return '404';
+  const unquoted = raw.startsWith('"') && raw.endsWith('"') ? raw.slice(1, -1) : raw;
+  return isUuid(unquoted) ? unquoted : '404';
+};
+
+const getRouteKey = (route: Route): string => {
+  switch (route.type) {
+    case 'SPACE':
+      return `SPACE:${route.spaceId}`;
+    case 'INVITE':
+      return `INVITE:${route.spaceId}:${route.token}`;
+    case 'ROOT':
+    case 'NOT_FOUND':
+      return route.type;
+    default:
+      return route satisfies never;
   }
 };
 
-const routeSerialize = (route: string): string => route;
+const diffRemovedNodes = (prevNodes: PaneNode[], nextNodes: PaneNode[]): PaneNode[] => {
+  if (prevNodes.length === 0) return [];
+  const nextIds = new Set(nextNodes.map((n) => n.instanceId));
+  return prevNodes.filter((n) => !nextIds.has(n.instanceId));
+};
 
-const routeHashAtom = atomWithHash<string>('route', '', {
-  deserialize: routeDeserialize,
-  serialize: routeSerialize,
-  setHash,
-});
+const isWorkspaceEmpty = (state: WorkspaceState): boolean =>
+  state.layout.mode === 'main-sub' &&
+  state.layout.main == null &&
+  state.layout.sub == null &&
+  state.floats.length === 0;
+
+const arePaneListsEqual = (a: PaneData[], b: PaneData[]): boolean =>
+  a.length === b.length && a.every((item, idx) => isSamePane(item, b[idx]!));
+
+interface SyncedWorkspaceMemory {
+  routeKey: string;
+  syncedHash: string;
+  state: WorkspaceState;
+}
+
+const memoryWorkspaceAtom = atom<SyncedWorkspaceMemory | null>(null);
+
+const hashParamAtom = (key: string) =>
+  atom<string>((get) => new URLSearchParams(get(locationHashAtom)).get(key) ?? '');
+
+// String atoms keep dependents stable when an unrelated hash param changes.
+const routeParamAtom = hashParamAtom('route');
+const layoutParamAtom = hashParamAtom('layout');
 
 export const routeAtom = atom<Route, [Route], void>(
   (get): Route => {
-    const raw = get(routeHashAtom);
-    if (raw === '/' || raw === '') {
+    const raw = deserializeRouteParam(get(routeParamAtom));
+    if (raw === '') {
       return { type: 'ROOT' };
-    } else if (isUuid(raw)) {
+    }
+    if (isUuid(raw)) {
       return { type: 'SPACE', spaceId: raw };
     }
     return { type: 'NOT_FOUND' };
   },
-  (get, set, route: Route) => {
-    if (route.type === 'NOT_FOUND') {
-      set(routeHashAtom, '404');
-    } else if (route.type === 'ROOT') {
-      set(routeHashAtom, '');
-    } else if (route.type === 'SPACE') {
-      set(routeHashAtom, route.spaceId);
+  (get, set, nextRoute: Route) => {
+    const prevKey = getRouteKey(get(routeAtom));
+    const nextKey = getRouteKey(nextRoute);
+    const routeChanged = prevKey !== nextKey;
+
+    if (routeChanged) {
+      const prevMemory = get(memoryWorkspaceAtom);
+      if (prevMemory) {
+        releaseIsolatedComposeSessions(collectReachableWorkspaceNodes(prevMemory.state));
+        set(memoryWorkspaceAtom, null);
+      }
+      set(mobileSidebarStateAtom, null);
     }
+
+    set(locationHashAtom, (params) => {
+      if (nextRoute.type === 'NOT_FOUND') {
+        params.set('route', '404');
+      } else if (nextRoute.type === 'ROOT') {
+        params.delete('route');
+      } else if (nextRoute.type === 'SPACE') {
+        params.set('route', nextRoute.spaceId);
+      }
+      if (routeChanged) {
+        params.delete('layout');
+      }
+    });
   },
 );
 
-export interface FocusPane {
-  key: number;
-  isChild: boolean;
-}
+const GEOMETRY_ONLY_COMMANDS = new Set<WorkspaceCommand['type']>([
+  'MOVE_FLOAT',
+  'RESIZE_FLOAT',
+  'SNAP_MOBILE_PILL',
+  'SET_COLUMN_WIDTH',
+  'SET_BOTTOM_RATIO',
+]);
 
-interface FocusRecord extends FocusPane {
-  timestamp: number;
-}
-
-const focusRecordAtom = atom<FocusRecord | null>(null);
-
-export const focusPaneAtom = atom<FocusPane | null, [FocusPane], void>(
-  (get): FocusPane | null => {
-    const creationMap = get(panesCreationTimeMapAtom);
-    const focusRecord = get(focusRecordAtom);
-    const entries = [...creationMap.entries()].sort((a, b) => b[1] - a[1]);
-    const first = entries[0];
-    if (!first) {
-      return null;
+export const paneWorkspaceAtom = atom<WorkspaceState, [WorkspaceCommand], void>(
+  (get): WorkspaceState => {
+    const routeKey = getRouteKey(get(routeAtom));
+    const rawLayout = get(layoutParamAtom);
+    const memory = get(memoryWorkspaceAtom);
+    if (memory != null && memory.routeKey === routeKey) {
+      if (memory.syncedHash === rawLayout) {
+        return memory.state;
+      }
+      return rehydrateWorkspaceFromUrl(rawLayout, memory.state);
     }
-    const [firstKey, firstTime] = first;
-    if (focusRecord != null) {
-      const { timestamp, key } = focusRecord;
-      if (creationMap.has(key) && timestamp > firstTime) {
-        return focusRecord;
+    return rehydrateWorkspaceFromUrl(rawLayout, null);
+  },
+  (get, set, command: WorkspaceCommand) => {
+    const route = get(routeAtom);
+    const routeKey = getRouteKey(route);
+    const prevMemory = get(memoryWorkspaceAtom);
+    if (prevMemory != null && prevMemory.routeKey !== routeKey) {
+      releaseIsolatedComposeSessions(collectReachableWorkspaceNodes(prevMemory.state));
+    }
+
+    const prevState = get(paneWorkspaceAtom);
+    const nextState = reduceWorkspaceCommand(prevState, command);
+    if (nextState === prevState) return;
+
+    const prevHash = get(layoutParamAtom);
+    const prevMemorySynced =
+      prevMemory != null && prevMemory.routeKey === routeKey && prevMemory.syncedHash === prevHash;
+    // Geometry-only commands run on every drag frame. They neither remove
+    // panes nor change the URL, which does not encode geometry.
+    const geometryOnly = prevMemorySynced && GEOMETRY_ONLY_COMMANDS.has(command.type);
+    if (!geometryOnly) {
+      const prevReachable = collectReachableWorkspaceNodes(prevState);
+      if (prevMemory != null && prevMemory.routeKey === routeKey && !prevMemorySynced) {
+        prevReachable.push(...collectReachableWorkspaceNodes(prevMemory.state));
+      }
+      const removed = diffRemovedNodes(prevReachable, collectReachableWorkspaceNodes(nextState));
+      if (removed.length > 0) {
+        releaseIsolatedComposeSessions(removed);
       }
     }
-    return { key: firstKey, isChild: false };
-  },
-  (get, set, focus: FocusPane) => {
-    const creationMap = get(panesCreationTimeMapAtom);
-    if (creationMap.has(focus.key)) {
-      const time = new Date().getTime();
-      set(focusRecordAtom, { ...focus, timestamp: time });
-    }
-  },
-);
 
-const paneDeserialize = (raw: string): Pane[] => {
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as Pane[]) : [];
-  } catch (e) {
-    return [];
-  }
-};
-
-const paneSerialize = (panes: Pane[]): string => {
-  if (panes.length === 0) {
-    return '';
-  }
-  return JSON.stringify(panes);
-};
-
-type PaneAtomSet = ((prev: Pane[]) => Pane[]) | Pane[];
-export type PaneAtom = WritableAtom<Pane[], [PaneAtomSet], void>;
-
-export const panesAtom: PaneAtom = atomWithHash<Pane[]>('panes', [], {
-  deserialize: paneDeserialize,
-  serialize: paneSerialize,
-  setHash,
-});
-
-export const panesColumnCountAtom = selectAtom(panesAtom, (panes) => panes.length);
-
-export const isSingleColumnAtom = selectAtom(panesColumnCountAtom, (count) => count === 1);
-
-export const isNoPaneAtom = selectAtom(panesColumnCountAtom, (count) => count === 0);
-
-export const panesCountAtom = selectAtom(panesAtom, (panes) =>
-  panes.reduce((sum, pane) => sum + 1 + (pane.child ? 1 : 0), 0),
-);
-
-export const panesCreationTimeMapAtom = selectAtom(
-  panesAtom,
-  (panes, prevMap: Map<number, number> | undefined): Map<number, number> => {
-    const map = new Map<number, number>();
-    const now = new Date().getTime();
-    if (!prevMap) {
-      for (const pane of panes) {
-        map.set(pane.key, now);
-      }
-    } else {
-      for (const pane of panes) {
-        if (prevMap.has(pane.key)) {
-          map.set(pane.key, prevMap.get(pane.key)!);
+    const nextHash =
+      geometryOnly || (prevMemorySynced && nextState.layout === prevState.layout)
+        ? prevHash
+        : serializeUrlLayout(nextState.layout);
+    set(memoryWorkspaceAtom, { routeKey, syncedHash: nextHash, state: nextState });
+    if (nextHash !== prevHash) {
+      set(locationHashAtom, (params) => {
+        if (nextHash) {
+          params.set('layout', nextHash);
         } else {
-          map.set(pane.key, now);
+          params.delete('layout');
         }
-      }
+      });
     }
-    return map;
+
+    if (command.type === 'OPEN_PANE' && command.canvas.isMobile && !isWorkspaceEmpty(nextState)) {
+      set(mobileSidebarStateAtom, { routeKey, open: false });
+    }
+  },
+);
+
+const rawSubPaneWidthAtom = atomWithStorage<unknown>(
+  'boluo-sub-pane-width:v1',
+  DEFAULT_SUB_PANE_WIDTH,
+);
+
+const MAX_STORED_SUB_PANE_WIDTH = 4096;
+
+export const subPaneWidthAtom = atom<number, [number], void>(
+  (get) => {
+    const raw = get(rawSubPaneWidthAtom);
+    return typeof raw === 'number' && Number.isFinite(raw)
+      ? clamp(Math.round(raw), MIN_SUB_PANE_WIDTH, MAX_STORED_SUB_PANE_WIDTH)
+      : DEFAULT_SUB_PANE_WIDTH;
+  },
+  (_get, set, nextWidth) => {
+    if (!Number.isFinite(nextWidth)) return;
+    set(
+      rawSubPaneWidthAtom,
+      clamp(Math.round(nextWidth), MIN_SUB_PANE_WIDTH, MAX_STORED_SUB_PANE_WIDTH),
+    );
+  },
+);
+
+export const paneCanvasSizeAtom = atom<CanvasSize | null>(null);
+
+export const dockedLayoutAtom = atom<DockedLayout>((get) => get(paneWorkspaceAtom).layout);
+
+export const floatingPanesAtom = atom<FloatingPane[]>((get) => get(paneWorkspaceAtom).floats);
+
+export const effectiveFocusSlotAtom = selectAtom(
+  paneWorkspaceAtom,
+  getEffectiveFocusSlot,
+  isSamePaneSlot,
+);
+
+export const layoutNoticeAtom = atom<LayoutTransitionNotice | null>(
+  (get) => get(paneWorkspaceAtom).notice,
+);
+
+export const isTiledModeAtom = atom<boolean>((get) => get(dockedLayoutAtom).mode === 'tiled');
+
+export const openWorkspacePanesAtom = selectAtom(
+  paneWorkspaceAtom,
+  listActiveSlotPanes,
+  arePaneListsEqual,
+);
+
+export const openChannelIdsAtom = selectAtom(
+  openWorkspacePanesAtom,
+  uniqueChannelIds,
+  shallowEqual,
+);
+
+export const desktopVisibleChannelIdsAtom = selectAtom(
+  paneWorkspaceAtom,
+  (ws) => listExpandedChannelIds(ws, 'desktop'),
+  shallowEqual,
+);
+
+export const mobileVisibleChannelIdsAtom = selectAtom(
+  paneWorkspaceAtom,
+  (ws) => listExpandedChannelIds(ws, 'mobile'),
+  shallowEqual,
+);
+
+export const isMobileSidebarOpenAtom = atom<
+  boolean,
+  [boolean | ((prev: boolean) => boolean)],
+  void
+>(
+  (get) => {
+    const route = get(routeAtom);
+    const routeKey = getRouteKey(route);
+    const scoped = get(mobileSidebarStateAtom);
+    if (scoped != null && scoped.routeKey === routeKey) {
+      return scoped.open;
+    }
+    return route.type === 'SPACE' && isWorkspaceEmpty(get(paneWorkspaceAtom));
+  },
+  (get, set, update) => {
+    const routeKey = getRouteKey(get(routeAtom));
+    const prev = get(isMobileSidebarOpenAtom);
+    const next = typeof update === 'function' ? update(prev) : update;
+    set(mobileSidebarStateAtom, { routeKey, open: next });
   },
 );

@@ -1,12 +1,12 @@
-import clsx from 'clsx';
-import { type FC, type ReactNode, useCallback, use, useMemo } from 'react';
-import { stopPropagation } from '@boluo/utils/browser';
-import { usePaneBanner, useSetBanner } from '../hooks/useBanner';
-import { PaneContext } from '../state/view.context';
-import { ClosePaneButton } from './ClosePaneButton';
-import { PaneBanner } from '@boluo/ui/PaneBanner';
 import Square from '@boluo/icons/Square';
-import { PaneDragHandle } from './PaneDragHandle';
+import { PaneBanner } from '@boluo/ui/PaneBanner';
+import { stopPropagation } from '@boluo/utils/browser';
+import clsx from 'clsx';
+import { type FC, type ReactNode, useCallback, useMemo } from 'react';
+import { usePaneBanner, useSetBanner } from '../hooks/useBanner';
+import { usePaneSlotContext } from '../state/view.context';
+import { ClosePaneButton } from './ClosePaneButton';
+import { usePaneFrame } from './pane/PaneFrameContext';
 
 interface Props {
   withoutDefaultOperators?: boolean;
@@ -23,42 +23,61 @@ export const PaneHeaderBox: FC<Props> = ({
   subheader,
   withoutDefaultOperators = false,
 }) => {
-  const { focused: isFocused, canClose } = use(PaneContext);
+  const { focused: isFocused } = usePaneSlotContext();
+  const frame = usePaneFrame();
   const paneBanner = usePaneBanner();
   const setBanner = useSetBanner();
   const dismissBanner = useCallback(() => setBanner(null), [setBanner]);
-  const defaultOperators: ReactNode = useMemo(() => {
-    if (withoutDefaultOperators || canClose === false) return null;
-    return <ClosePaneButton />;
-  }, [withoutDefaultOperators, canClose]);
-  icon = icon ?? <Square />;
-  const dragHandle = useMemo(() => <PaneDragHandle />, []);
+
+  const showClose = !withoutDefaultOperators && frame.onClose != null;
+  const defaultClose = useMemo(() => (showClose ? <ClosePaneButton /> : null), [showClose]);
+
+  const resolvedIcon = icon ?? <Square />;
+  const headerActive = isFocused || Boolean(frame.headerAlwaysActive);
+  const isDraggableHeader = frame.onHeaderPointerDown != null;
+
   return (
     <div className="PaneHeaderBox flex min-h-0 flex-col">
-      <div className="min-h-pane-header pl-pane relative flex items-center pr-1.5 text-sm">
-        {dragHandle}
+      <div
+        onPointerDown={frame.onHeaderPointerDown}
+        onDoubleClick={frame.onHeaderDoubleClick}
+        className={clsx(
+          'min-h-pane-header relative flex items-center gap-1.5 pr-2 text-sm',
+          frame.headerLeading ? 'pl-2' : 'pl-pane',
+          isDraggableHeader && 'cursor-grab touch-none select-none active:cursor-grabbing',
+        )}
+      >
+        {frame.headerLeading && (
+          <div className="inline-flex shrink-0 items-center" onClick={stopPropagation}>
+            {frame.headerLeading}
+          </div>
+        )}
         <span
           className={clsx(
-            'inline-flex shrink-0 items-center justify-center pr-1',
-            isFocused ? 'text-text-muted' : 'text-text-muted/50',
+            'inline-flex shrink-0 items-center justify-center',
+            headerActive ? 'text-text-muted' : 'text-text-muted/50',
           )}
         >
-          {icon}
+          {resolvedIcon}
         </span>
         <div className="inline-flex min-w-0 grow flex-nowrap items-center">
           <div
             className={clsx(
               'shrink overflow-hidden text-ellipsis whitespace-nowrap',
-              isFocused ? 'text-text-primary' : 'text-text-subtle',
+              headerActive ? 'text-text-primary' : 'text-text-subtle',
             )}
           >
             {children}
           </div>
         </div>
-        {(operators != null || defaultOperators != null) && (
-          <div className="ml-2 inline-flex flex-none gap-1" onClick={stopPropagation}>
+        {(operators != null || frame.headerTrailing != null || defaultClose != null) && (
+          <div
+            className="ml-1 inline-flex flex-none items-center gap-0.5"
+            onClick={stopPropagation}
+          >
             {operators}
-            {defaultOperators}
+            {frame.headerTrailing}
+            {defaultClose}
           </div>
         )}
       </div>

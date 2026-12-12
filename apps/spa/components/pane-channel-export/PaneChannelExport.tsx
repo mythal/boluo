@@ -16,6 +16,7 @@ import { captureException } from '../../error';
 import { PaneFooterBox } from '../PaneFooterBox';
 import { type ExportOptions, exportChannel } from './export';
 import { useQueryAppSettings } from '@boluo/hooks/useQueryAppSettings';
+import { usePaneClose } from '../../hooks/usePaneClose';
 
 export interface ExportSchema {
   format: string;
@@ -69,6 +70,7 @@ const ExportForm: FC<{ channel: Channel }> = ({ channel }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitSuccessful, setIsSubmitSuccessful] = useState(false);
   const [formData, setFormData] = useState<ExportSchema>(defaultValues);
+  const closePane = usePaneClose();
 
   const handleInputChange = (field: keyof ExportSchema, value: string | boolean) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -219,7 +221,7 @@ const ExportForm: FC<{ channel: Channel }> = ({ channel }) => {
         </label>
       </div>
       <PaneFooterBox>
-        <Button type="button">
+        <Button type="button" onClick={closePane}>
           <FormattedMessage defaultMessage="Cancel" />
         </Button>
         <Button type="submit" variant="primary">

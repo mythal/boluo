@@ -16,6 +16,7 @@ import { captureException } from '../../error';
 import { PaneFooterBox } from '../PaneFooterBox';
 import { type ExportOptions, exportChannel } from './export';
 import { useQueryAppSettings } from '@boluo/hooks/useQueryAppSettings';
+import { usePaneClose } from '../../hooks/usePaneClose';
 
 export interface ExportSchema {
   format: string;
@@ -69,6 +70,7 @@ const ExportForm: FC<{ channel: Channel }> = ({ channel }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitSuccessful, setIsSubmitSuccessful] = useState(false);
   const [formData, setFormData] = useState<ExportSchema>(defaultValues);
+  const closePane = usePaneClose();
 
   const handleInputChange = (field: keyof ExportSchema, value: string | boolean) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -87,19 +89,16 @@ const ExportForm: FC<{ channel: Channel }> = ({ channel }) => {
     const exportOptions = parseExportOptions(formData);
     try {
       const { blob, filename } = await exportChannel(intl, mediaUrl, channel, exportOptions);
-      const url = URL.createObjectURL(blob);
       const link = linkRef.current;
-      if (!link) {
-        // This should never happen, but it happened.
-        alert('Failed to create download link, please try again.');
-        return;
-      }
+      if (!link) return;
+      const url = URL.createObjectURL(blob);
       link.href = url;
       link.download = filename;
       link.click();
       URL.revokeObjectURL(url);
       setIsSubmitSuccessful(true);
     } catch (error) {
+      if (!linkRef.current) return;
       setError(error);
       captureException(error);
     } finally {
@@ -219,7 +218,7 @@ const ExportForm: FC<{ channel: Channel }> = ({ channel }) => {
         </label>
       </div>
       <PaneFooterBox>
-        <Button type="button">
+        <Button type="button" onClick={closePane}>
           <FormattedMessage defaultMessage="Cancel" />
         </Button>
         <Button type="submit" variant="primary">

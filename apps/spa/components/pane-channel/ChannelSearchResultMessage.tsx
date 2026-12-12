@@ -37,7 +37,7 @@ const highlightKeyword = (text: string, keyword: string): ReactNode => {
   });
 };
 
-export const ChannelSubPaneSearchResultMessage: FC<Props> = ({
+export const ChannelSearchResultMessage: FC<Props> = ({
   message,
   intl,
   handleResultClick,

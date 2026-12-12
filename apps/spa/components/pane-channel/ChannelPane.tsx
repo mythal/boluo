@@ -18,8 +18,8 @@ import { PaneLoading } from '../PaneLoading';
 import { ChannelHeader } from './ChannelHeader';
 import { ChatContent } from './ChatContent';
 import { ChatDisplaySettings } from './ChatDisplaySettings';
-import { ChannelSubPaneMemberList } from './ChannelSubPaneMemberList';
-import { ChannelSubPaneSearch } from './ChannelSubPaneSearch';
+import { ChannelMemberPanel } from './ChannelMemberPanel';
+import { ChannelSearchPanel } from './ChannelSearchPanel';
 import { FailedBanner } from '@boluo/ui/chat/FailedBanner';
 import { PaneFailed } from '../pane-failed/PaneFailed';
 import { ChannelContext } from '../../hooks/useChannel';
@@ -110,15 +110,11 @@ const ChatPaneChannelView: FC<{
         return null;
       case 'MEMBER_LIST':
         return (
-          <ChannelSubPaneMemberList
-            currentUser={member?.user}
-            channel={channel}
-            onClose={closeSubPane}
-          />
+          <ChannelMemberPanel currentUser={member?.user} channel={channel} onClose={closeSubPane} />
         );
       case 'SEARCH':
         return (
-          <ChannelSubPaneSearch
+          <ChannelSearchPanel
             channelId={channel.id}
             spaceId={channel.spaceId}
             onClose={closeSubPane}

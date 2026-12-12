@@ -1,18 +1,12 @@
 import Square from '@boluo/icons/Square';
 import { PaneBanner } from '@boluo/ui/PaneBanner';
-import { stopPropagation } from '@boluo/utils/browser';
+import { isBackgroundEvent, stopPropagation } from '@boluo/utils/browser';
 import clsx from 'clsx';
-import type { FC, ReactNode, SyntheticEvent } from 'react';
+import type { FC, ReactNode } from 'react';
 import { usePaneBanner, useSetBanner } from '../hooks/useBanner';
 import { usePaneSlotContext } from '../state/view.context';
 import { ClosePaneButton } from './ClosePaneButton';
 import { usePaneFrame } from './pane/PaneFrameContext';
-
-const INTERACTIVE_TARGET_SELECTOR = 'button, a, input, select, textarea';
-
-const isHeaderBackgroundEvent = (e: SyntheticEvent<HTMLDivElement>): boolean =>
-  e.currentTarget.contains(e.target as Node) &&
-  !(e.target as HTMLElement).closest(INTERACTIVE_TARGET_SELECTOR);
 
 interface Props {
   withoutDefaultOperators?: boolean;
@@ -43,20 +37,12 @@ export const PaneHeaderBox: FC<Props> = ({
   return (
     <div className="PaneHeaderBox flex min-h-0 flex-col">
       <div
-        onPointerDown={
-          frame.onHeaderPointerDown
-            ? (e) => {
-                if (isHeaderBackgroundEvent(e)) frame.onHeaderPointerDown!(e);
-              }
-            : undefined
-        }
-        onDoubleClick={
-          frame.onHeaderDoubleClick
-            ? (e) => {
-                if (isHeaderBackgroundEvent(e)) frame.onHeaderDoubleClick!(e);
-              }
-            : undefined
-        }
+        onPointerDown={(e) => {
+          if (isBackgroundEvent(e)) frame.onHeaderPointerDown?.(e);
+        }}
+        onDoubleClick={(e) => {
+          if (isBackgroundEvent(e)) frame.onHeaderDoubleClick?.(e);
+        }}
         className={clsx(
           'min-h-pane-header relative flex items-center gap-1.5 pr-2 text-sm',
           frame.headerLeading ? 'pl-2' : 'pl-pane',

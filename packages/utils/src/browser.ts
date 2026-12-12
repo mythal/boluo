@@ -1,3 +1,20 @@
+const INTERACTIVE_TARGET_SELECTOR = 'button, a, input, select, textarea';
+
+/**
+ * Whether a pointer event landed on the element itself (not in a portal rendered
+ * from it) and not on an interactive control inside it, e.g. for drag handles.
+ */
+export const isBackgroundEvent = (e: {
+  target: EventTarget | null;
+  currentTarget: EventTarget & Element;
+}): boolean => {
+  if (!(e.target instanceof Node) || !e.currentTarget.contains(e.target)) {
+    return false;
+  }
+  const el = e.target instanceof Element ? e.target : e.target.parentElement;
+  return !el?.closest(INTERACTIVE_TARGET_SELECTOR);
+};
+
 export const stopPropagation = <T extends { stopPropagation: () => void }>(e: T) => {
   e.stopPropagation();
 };

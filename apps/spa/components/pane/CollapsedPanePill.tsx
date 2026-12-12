@@ -2,12 +2,12 @@ import GripVertical from '@boluo/icons/GripVertical';
 import Maximize2 from '@boluo/icons/Maximize2';
 import X from '@boluo/icons/X';
 import Icon from '@boluo/ui/Icon';
+import { isBackgroundEvent } from '@boluo/utils/browser';
 import clsx from 'clsx';
 import {
   type ComponentType,
   type CSSProperties,
   type FC,
-  type MouseEvent,
   type PointerEvent,
   type Ref,
   type SVGProps,
@@ -58,24 +58,15 @@ export const CollapsedPanePill: FC<Props> = ({
   const intl = useIntl();
   const closeLabel = intl.formatMessage({ defaultMessage: 'Close the pane' });
 
-  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (!onPointerDown) return;
-    if (!event.currentTarget.contains(event.target as Node)) return;
-    if ((event.target as HTMLElement).closest('button')) return;
-    onPointerDown(event);
-  };
-
-  const handleDoubleClick = (event: MouseEvent<HTMLDivElement>) => {
-    if (!event.currentTarget.contains(event.target as Node)) return;
-    if ((event.target as HTMLElement).closest('button')) return;
-    onExpand();
-  };
-
   return (
     <div
       ref={ref}
-      onPointerDown={onPointerDown ? handlePointerDown : undefined}
-      onDoubleClick={handleDoubleClick}
+      onPointerDown={(event) => {
+        if (isBackgroundEvent(event)) onPointerDown?.(event);
+      }}
+      onDoubleClick={(event) => {
+        if (isBackgroundEvent(event)) onExpand();
+      }}
       style={style}
       className={clsx(
         'CollapsedPanePill bg-pane-bg border-border-strong flex cursor-grab touch-none items-center gap-1.5 rounded-full border py-1 pr-1 pl-2 text-xs shadow-lg select-none active:cursor-grabbing',

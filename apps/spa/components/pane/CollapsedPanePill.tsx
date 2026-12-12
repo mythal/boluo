@@ -58,7 +58,15 @@ export const CollapsedPanePill: FC<Props> = ({
   const intl = useIntl();
   const closeLabel = intl.formatMessage({ defaultMessage: 'Close the pane' });
 
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (!onPointerDown) return;
+    if (!event.currentTarget.contains(event.target as Node)) return;
+    if ((event.target as HTMLElement).closest('button')) return;
+    onPointerDown(event);
+  };
+
   const handleDoubleClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.contains(event.target as Node)) return;
     if ((event.target as HTMLElement).closest('button')) return;
     onExpand();
   };
@@ -66,7 +74,7 @@ export const CollapsedPanePill: FC<Props> = ({
   return (
     <div
       ref={ref}
-      onPointerDown={onPointerDown}
+      onPointerDown={onPointerDown ? handlePointerDown : undefined}
       onDoubleClick={handleDoubleClick}
       style={style}
       className={clsx(

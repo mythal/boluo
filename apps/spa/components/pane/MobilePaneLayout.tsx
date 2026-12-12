@@ -1,4 +1,5 @@
 import { useElementSize } from '@boluo/hooks/useElementSize';
+import { ESCAPE_LAYER_PRIORITY, useEscapeLayer } from '@boluo/hooks/useEscapeLayer';
 import { useWindowPointerSession } from '@boluo/hooks/useWindowPointerSession';
 import PanelBottomOpen from '@boluo/icons/PanelBottomOpen';
 import Pill from '@boluo/icons/Pill';
@@ -12,7 +13,6 @@ import {
   type PointerEvent,
   type ReactNode,
   useCallback,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -170,15 +170,7 @@ const BottomSheetFrame: FC<BottomSheetFrameProps> = ({
 
   const targetRatio = tall ? TALL_SHEET_RATIO : HALF_SHEET_RATIO;
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.key !== 'Escape') return;
-      if (event.target instanceof Element && event.target.closest('[role="menu"]')) return;
-      onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  useEscapeLayer(ESCAPE_LAYER_PRIORITY.SUB_SHEET, onClose);
 
   const handleBarPointerDown = useCallback(
     (e: PointerEvent<HTMLButtonElement>) => {

@@ -39,7 +39,7 @@ export const AsCharacterPopover: FC<Props> = ({ spaceId, anchorRef }) => {
       <div
         ref={setFloating}
         style={floatingStyles}
-        className="border-border-default bg-surface-unit text-text-muted z-30 flex max-w-[min(28rem,calc(100vw-1rem))] flex-wrap items-center gap-x-2 gap-y-1 rounded border px-3 py-2 text-xs shadow-lg"
+        className="border-border-default bg-surface-unit text-text-muted z-overlay flex max-w-[min(28rem,calc(100vw-1rem))] flex-wrap items-center gap-x-2 gap-y-1 rounded border px-3 py-2 text-xs shadow-lg"
         onPointerDown={(event) => event.stopPropagation()}
       >
         <FormattedMessage defaultMessage="A matching character is available:" />

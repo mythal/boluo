@@ -111,7 +111,12 @@ const DeleteButton: FC<{ entry: Entry; spaceId: string }> = ({ entry, spaceId })
       </PaneHeaderButton>
       {confirmOpen && (
         <FloatingPortal>
-          <div style={floatingStyles} ref={setFloating} {...getFloatingProps()} className="w-54">
+          <div
+            style={floatingStyles}
+            ref={setFloating}
+            {...getFloatingProps()}
+            className="z-overlay w-54"
+          >
             <FloatingBox className="p-3">
               <FormattedMessage
                 defaultMessage='Delete the map "{mapName}"?'

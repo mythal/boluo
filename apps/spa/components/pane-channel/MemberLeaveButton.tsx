@@ -72,7 +72,8 @@ export const MemberLeaveButton: FC<Props> = ({ channelId, spaceId, onSuccess }) 
         <FloatingPortal>
           <div
             ref={setFloating}
-            style={{ position: strategy, top: y ?? 0, left: x ?? 0, zIndex: 30 }}
+            style={{ position: strategy, top: y ?? 0, left: x ?? 0 }}
+            className="z-overlay"
             {...getFloatingProps()}
           >
             <FloatingBox className="p-3">

@@ -109,7 +109,12 @@ export const CharacterArchiveButton: FC<Props> = ({
       </PaneHeaderButton>
       {isConfirming && (
         <FloatingPortal>
-          <div ref={setFloating} style={{ ...floatingStyles, zIndex: 30 }} {...getFloatingProps()}>
+          <div
+            ref={setFloating}
+            style={floatingStyles}
+            className="z-overlay"
+            {...getFloatingProps()}
+          >
             <FloatingBox className="w-72 p-3">
               {mutationFailure != null ? (
                 <div className="text-state-danger-text">{mutationFailure.message}</div>

@@ -16,10 +16,6 @@ interface Props extends ChildrenProps {
   scroll?: 'pane' | 'children';
 }
 
-const Placeholder = () => {
-  return <div className="h-full" />;
-};
-
 export const PaneBox: FC<Props> = ({ header, children, scroll = 'pane' }) => {
   const { focused } = usePaneSlotContext();
   const frame = usePaneFrame();
@@ -27,12 +23,17 @@ export const PaneBox: FC<Props> = ({ header, children, scroll = 'pane' }) => {
   const focusSlot = usePaneFocus();
 
   const hasHeader = header != null;
+  const isContentSized = frame.sizing === 'content';
+  const fallbackSizeClass = isContentSized ? 'min-h-28' : 'h-full';
 
   return (
     <BannerContext value={bannerRef}>
       <div
         onMouseDown={focusSlot}
-        className="PaneBox bg-pane-bg @container relative isolate flex h-full min-h-0 w-full flex-col overflow-hidden"
+        className={clsx(
+          'PaneBox bg-pane-bg @container relative isolate flex min-h-0 w-full flex-col overflow-hidden',
+          !isContentSized && 'h-full',
+        )}
       >
         {hasHeader ? (
           <div className="z-pane-header relative flex max-h-1/2 shrink-0 flex-col">
@@ -74,20 +75,20 @@ export const PaneBox: FC<Props> = ({ header, children, scroll = 'pane' }) => {
         <div
           onFocus={focusSlot}
           className={clsx(
-            'bg-pane-bg relative grow overflow-x-hidden overflow-y-auto',
+            'bg-pane-bg relative min-h-0 grow overflow-x-hidden overflow-y-auto',
             hasHeader && '-mt-pane-header-fade-under',
             scroll === 'pane' && hasHeader && 'scroll-pt-pane-header-fade pt-pane-header-fade',
           )}
         >
           <Suspense
             fallback={
-              <div className="flex h-full items-center justify-center">
+              <div className={clsx('flex items-center justify-center', fallbackSizeClass)}>
                 <Loading />
               </div>
             }
           >
             <PaneBodyError>
-              <Delay fallback={<Placeholder />}>{children}</Delay>
+              <Delay fallback={<div className={fallbackSizeClass} />}>{children}</Delay>
             </PaneBodyError>
           </Suspense>
         </div>

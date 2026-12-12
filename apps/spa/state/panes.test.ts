@@ -1408,3 +1408,143 @@ test('EXIT_TILED preserves the focused column vertical split and focus position'
   assert.equal(ws.floats[0]!.node.data.type, 'CHANNEL');
   assert.equal(ws.floats[0]!.presentation.kind, 'collapsed');
 });
+
+test('modal-role panes open in modal slot, support toggle/replace/downgrade/CLOSE_MATCHING, and preserve underlying focus', () => {
+  let ws = runCommands(createEmptyWorkspace(), [
+    { type: 'OPEN_PANE', pane: channelA, canvas: desktopCanvas },
+    { type: 'OPEN_PANE', pane: charElara, placement: 'floating', canvas: desktopCanvas },
+  ]);
+  const floatId = ws.floats[0]!.id;
+  assert.deepEqual(getFocusedSlot(ws), { kind: 'floating', floatId });
+
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: { type: 'LOGIN' },
+    canvas: desktopCanvas,
+  });
+  assert.equal(ws.modal?.data.type, 'LOGIN');
+  assert.deepEqual(getFocusedSlot(ws), { kind: 'modal' });
+  assert.equal(
+    listOpenPanes(ws).some((p) => p.type === 'LOGIN'),
+    true,
+  );
+
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'REPLACE_SLOT',
+    slot: { kind: 'modal' },
+    pane: { type: 'SIGN_UP' },
+    expectedInstanceId: ws.modal.instanceId,
+  });
+  assert.equal(ws.modal?.data.type, 'SIGN_UP');
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'REPLACE_SLOT',
+    slot: { kind: 'modal' },
+    pane: { type: 'RESET_PASSWORD' },
+  });
+  assert.equal(ws.modal?.data.type, 'RESET_PASSWORD');
+
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: { type: 'RESET_PASSWORD' },
+    interaction: 'toggle',
+    canvas: desktopCanvas,
+  });
+  assert.equal(ws.modal, null);
+  assert.deepEqual(getFocusedSlot(ws), { kind: 'floating', floatId });
+
+  const createChannelPane: PaneData = { type: 'CREATE_CHANNEL', spaceId: SPACE_A };
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: createChannelPane,
+    canvas: desktopCanvas,
+  });
+  const modalCreateId = ws.modal!.instanceId;
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: createChannelPane,
+    placement: 'sub',
+    canvas: desktopCanvas,
+  });
+  assert.equal(ws.modal, null);
+  assert.equal(expectMainSub(ws).sub?.current.instanceId, modalCreateId);
+
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'OPEN_PANE',
+    pane: { type: 'LOGIN' },
+    canvas: desktopCanvas,
+  });
+  assert.equal(ws.modal?.data.type, 'LOGIN');
+  ws = reduceWorkspaceCommand(ws, {
+    type: 'CLOSE_MATCHING',
+    predicate: (p) => p.type === 'LOGIN' || ('channelId' in p && p.channelId === channelA.channelId),
+  });
+  assert.equal(ws.modal, null);
+  assert.equal(expectMainSub(ws).main, null);
+  assert.equal(expectMainSub(ws).sub?.current.data.type, 'CREATE_CHANNEL');
+});
+
+test('dialog-role panes fall back to sub on mobile, stay out of URL hash, and clear on URL navigation', () => {
+  const mobileDialogWs = reduceWorkspaceCommand(createEmptyWorkspace(), {
+    type: 'OPEN_PANE',
+    pane: { type: 'LOGIN' },
+    canvas: mobileCanvas,
+  });
+  assert.equal(mobileDialogWs.modal, null);
+  assert.equal(expectMainSub(mobileDialogWs).sub?.current.data.type, 'LOGIN');
+
+  const store = createStore();
+  store.set(routeAtom, { type: 'SPACE', spaceId: SPACE_A });
+
+  assert.equal(store.get(isMobileSidebarOpenAtom), true);
+  const initialHash = store.get(locationHashAtom);
+
+  let hashWrites = 0;
+  const unsub = store.sub(locationHashAtom, () => {
+    hashWrites += 1;
+  });
+  store.set(paneWorkspaceAtom, {
+    type: 'OPEN_PANE',
+    pane: { type: 'LOGIN' },
+    placement: 'modal',
+    canvas: mobileCanvas,
+  });
+  unsub();
+
+  assert.equal(hashWrites, 0);
+  assert.equal(store.get(locationHashAtom), initialHash);
+  assert.equal(store.get(paneWorkspaceAtom).modal?.data.type, 'LOGIN');
+  assert.equal(store.get(isMobileSidebarOpenAtom), false);
+
+  const rehydrated = rehydrateWorkspaceFromUrl(
+    serializeUrlLayout(createEmptyWorkspace().layout),
+    store.get(paneWorkspaceAtom),
+  );
+  assert.equal(rehydrated.modal, null);
+
+  const desktopStore = createStore();
+  desktopStore.set(routeAtom, { type: 'SPACE', spaceId: SPACE_A });
+  const beforeSettingsHash = desktopStore.get(locationHashAtom);
+  desktopStore.set(paneWorkspaceAtom, {
+    type: 'OPEN_PANE',
+    pane: settingsPane,
+    canvas: desktopCanvas,
+  });
+  const withSettingsHash = desktopStore.get(locationHashAtom);
+  assert.notEqual(withSettingsHash, beforeSettingsHash);
+
+  desktopStore.set(paneWorkspaceAtom, {
+    type: 'OPEN_PANE',
+    pane: { type: 'LOGIN' },
+    canvas: desktopCanvas,
+  });
+  assert.equal(desktopStore.get(paneWorkspaceAtom).modal?.data.type, 'LOGIN');
+
+  desktopStore.set(locationHashAtom, beforeSettingsHash);
+  assert.equal(desktopStore.get(paneWorkspaceAtom).modal, null);
+  desktopStore.set(locationHashAtom, withSettingsHash);
+  assert.equal(desktopStore.get(paneWorkspaceAtom).modal, null);
+  assert.equal(
+    expectMainSub(desktopStore.get(paneWorkspaceAtom)).sub?.current.data.type,
+    'SETTINGS',
+  );
+});

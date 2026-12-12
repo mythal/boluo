@@ -123,7 +123,15 @@ export interface PaneSizeSpec {
 export type PaneType = PaneData['type'];
 export type PaneOfType<K extends PaneType> = Extract<PaneData, { type: K }>;
 
-export type PaneRole = 'main' | 'panel' | 'canvas';
+/**
+ * Semantic role describing how a pane opens by default (`placement: 'auto'`):
+ * - `main`: Primary workspace view (e.g. channel, space overview); docks in main.
+ * - `panel`: Persistent reference or settings panel; docks in sub (bottom sheet on mobile).
+ * - `canvas`: Spacious parallel view (e.g. grid map); floats in wide main-sub, docks in tiled/narrow/mobile.
+ * - `dialog`: Focused short-lived task (e.g. auth, create forms); modal on desktop, sub on mobile.
+ * - `alert`: Interruptive confirmation or warning (e.g. delete space/channel); modal on all viewports.
+ */
+export type PaneRole = 'main' | 'panel' | 'canvas' | 'dialog' | 'alert';
 
 interface PaneDescriptor<K extends PaneType> {
   role: PaneRole;
@@ -160,6 +168,13 @@ const PANEL_SIZE_SPEC: PaneSizeSpec = {
   minWidth: 320,
   preferredWidth: 390,
   maxWidth: 640,
+  preferredHeightRatio: 0.6,
+};
+
+const DIALOG_SIZE_SPEC: PaneSizeSpec = {
+  minWidth: 320,
+  preferredWidth: 460,
+  maxWidth: 480,
   preferredHeightRatio: 0.6,
 };
 
@@ -220,8 +235,8 @@ const PANE_DESCRIPTORS: { [K in PaneType]: PaneDescriptor<K> } = {
     isValidPayload: hasSpaceId,
   },
   CREATE_CHANNEL: {
-    role: 'panel',
-    size: PANEL_SIZE_SPEC,
+    role: 'dialog',
+    size: DIALOG_SIZE_SPEC,
     getIdentityKey: (p) => `CREATE_CHANNEL:${p.spaceId}`,
     isValidPayload: hasSpaceId,
   },
@@ -258,20 +273,20 @@ const PANE_DESCRIPTORS: { [K in PaneType]: PaneDescriptor<K> } = {
     size: PANEL_SIZE_SPEC,
   },
   CREATE_SPACE: {
-    role: 'panel',
-    size: PANEL_SIZE_SPEC,
+    role: 'dialog',
+    size: DIALOG_SIZE_SPEC,
   },
   LOGIN: {
-    role: 'panel',
-    size: PANEL_SIZE_SPEC,
+    role: 'dialog',
+    size: DIALOG_SIZE_SPEC,
   },
   SIGN_UP: {
-    role: 'panel',
-    size: PANEL_SIZE_SPEC,
+    role: 'dialog',
+    size: DIALOG_SIZE_SPEC,
   },
   RESET_PASSWORD: {
-    role: 'panel',
-    size: PANEL_SIZE_SPEC,
+    role: 'dialog',
+    size: DIALOG_SIZE_SPEC,
   },
 };
 

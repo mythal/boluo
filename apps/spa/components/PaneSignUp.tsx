@@ -168,9 +168,6 @@ const FormContent: FC<{ error: ApiError | null }> = ({ error }) => {
   const { isSubmitting, isValid } = useFormState<Schema>();
   return (
     <div className="flex flex-col gap-2">
-      <div className="text-2xl">
-        <FormattedMessage defaultMessage="Sign Up" />
-      </div>
       <UsernameField />
       <EmailField />
       <NicknameField />

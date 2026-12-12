@@ -25,6 +25,7 @@ export type PanePlacement =
   | 'new-column'
   | 'split-below'
   | 'floating'
+  | 'modal'
   | { kind: 'new-column'; duplicate?: boolean }
   | { kind: 'split-below'; ratio?: number; duplicate?: boolean }
   | { kind: 'floating'; collapsed?: boolean };
@@ -59,9 +60,13 @@ export interface FloatingSlot {
   floatId: FloatId;
 }
 
+export interface ModalSlot {
+  kind: 'modal';
+}
+
 export type DockedSlot = MainSubSlot | ColumnSlot;
 
-export type PaneSlot = DockedSlot | FloatingSlot;
+export type PaneSlot = DockedSlot | FloatingSlot | ModalSlot;
 
 export interface MainSubLayout {
   mode: 'main-sub';
@@ -115,6 +120,7 @@ export type FocusedLayer = 'layout' | 'floating';
 export interface WorkspaceState {
   layout: DockedLayout;
   floats: FloatingPane[];
+  modal: PaneNode | null;
   focusedLayer: FocusedLayer;
   notice: LayoutTransitionNotice | null;
 }

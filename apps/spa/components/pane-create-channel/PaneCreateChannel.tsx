@@ -174,7 +174,7 @@ export const CreateChannelForm: FC<{ space: Space }> = ({ space }) => {
       <div className="relative">
         <FormProvider {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
-            <div className="p-pane flex h-full max-w-md flex-col gap-4">
+            <div className="p-pane flex w-full max-w-md flex-col gap-4">
               <ChannelNameField spaceId={spaceId} />
               <ChannelTypeField />
               <DefaultCharacterField activeCharacters={activeCharacters} />

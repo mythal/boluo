@@ -8,6 +8,7 @@ import { dockedLayoutAtom, paneCanvasSizeAtom, paneWorkspaceAtom } from '../../s
 import { FloatingPaneLayer } from './FloatingPaneLayer';
 import { MainSubPaneLayout } from './MainSubPaneLayout';
 import { MobilePaneLayout } from './MobilePaneLayout';
+import { ModalPaneLayer } from './ModalPaneLayer';
 import { PaneToast } from './PaneToast';
 import { TiledPaneLayout } from './TiledPaneLayout';
 
@@ -66,6 +67,7 @@ export const PaneLayout: FC<Props> = ({ defaultPane }) => {
       )}
 
       {!isMobile && <FloatingPaneLayer canvasWidth={canvas.width} canvasHeight={canvas.height} />}
+      <ModalPaneLayer />
       <PaneToast />
     </div>
   );

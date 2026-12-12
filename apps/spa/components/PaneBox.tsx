@@ -14,7 +14,6 @@ interface Props extends ChildrenProps {
   header?: ReactNode;
   /** `children`: the children own the main scroll container and keep fixed content below the header's fade. */
   scroll?: 'pane' | 'children';
-  initSizeLevel?: number;
 }
 
 const Placeholder = () => {

@@ -173,16 +173,6 @@ const replaceAtNonEmpty = <T>(
 export const isSamePane = (a: PaneData, b: PaneData): boolean =>
   getPaneIdentityKey(a) === getPaneIdentityKey(b);
 
-export const hasOpenPane = (panes: PaneData[], target: PaneData): boolean =>
-  panes.some((p) => isSamePane(p, target));
-
-export const listOpenPaneData = (panes: PaneData[]): PaneData[] => panes;
-
-export const findPaneLocation = (
-  _panes: PaneData[],
-  _target: PaneData,
-): { key: number; isChild: boolean } | null => null;
-
 const getPaneRole = (pane: PaneData) => getPaneDescriptor(pane.type).role;
 
 export const getDockedArea = (pane: PaneData): 'main' | 'sub' =>
@@ -505,11 +495,10 @@ export const getPaneNodeAtSlot = (
 };
 
 export const isPaneAtSlot = (
-  state: WorkspaceState | PaneData[],
-  slot: PaneSlot | { paneKey: number; isChildPane: boolean } | null,
+  state: WorkspaceState,
+  slot: PaneSlot | null,
   expected: PaneData,
 ): boolean => {
-  if (Array.isArray(state) || (slot != null && 'paneKey' in slot)) return false;
   const node = getPaneNodeAtSlot(state, slot);
   return node != null && isSamePane(node.data, expected);
 };

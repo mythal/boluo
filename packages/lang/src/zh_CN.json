@@ -407,6 +407,9 @@
   "B+xqKy": {
     "message": "加载应用资源失败"
   },
+  "B1kyhD": {
+    "message": "其余 {count} 个窗格已收为胶囊"
+  },
   "BAE6ka": {
     "message": "肖像"
   },
@@ -661,6 +664,9 @@
   },
   "JkS37H": {
     "message": "撤销"
+  },
+  "JpTxMj": {
+    "message": "清除历史"
   },
   "Jq3FDz": {
     "message": "内容"
@@ -1342,6 +1348,9 @@
   },
   "dZYazP": {
     "message": "最新开始"
+  },
+  "djJp6c": {
+    "message": "历史"
   },
   "dlu6r1": {
     "message": "电子表格"
@@ -2025,6 +2034,9 @@
   "yMbKju": {
     "message": "缩放"
   },
+  "ypY7vw": {
+    "message": "关闭副栏"
+  },
   "yy3DLJ": {
     "message": "不带富文本信息"
   },
@@ -2078,5 +2090,110 @@
   },
   "zywf7W": {
     "message": "适应屏幕"
+  },
+  "2xVy4j": {
+    "message": "收回平铺视图"
+  },
+  "58Za+E": {
+    "message": "话题：{name}"
+  },
+  "8kL9A3": {
+    "message": "左右分栏"
+  },
+  "9RSyVF": {
+    "message": "与主栏互换"
+  },
+  "9UIoz5": {
+    "message": "已切换为平铺视图"
+  },
+  "DBJ7fx": {
+    "message": "退出平铺"
+  },
+  "DDt0b6": {
+    "message": "上一个副栏窗格"
+  },
+  "FB4kCY": {
+    "message": "在底部抽屉打开"
+  },
+  "Fabdmy": {
+    "message": "收起边栏"
+  },
+  "FdCCT2": {
+    "message": "导出：{name}"
+  },
+  "HQk9l6": {
+    "message": "在副栏打开"
+  },
+  "KeO51o": {
+    "message": "频道"
+  },
+  "ORwsvd": {
+    "message": "展开边栏"
+  },
+  "OzDi+j": {
+    "message": "上下分屏"
+  },
+  "RPtjwV": {
+    "message": "收回副栏"
+  },
+  "SV/vC8": {
+    "message": "拆分为独立列"
+  },
+  "V7uvRn": {
+    "message": "设置：{name}"
+  },
+  "YUUBpT": {
+    "message": "交换上下窗格"
+  },
+  "d5DHzi": {
+    "message": "切换为平铺视图"
+  },
+  "eEJKmg": {
+    "message": "打开底部抽屉"
+  },
+  "iSGX7+": {
+    "message": "调整底部抽屉高度"
+  },
+  "nuRfba": {
+    "message": "展开浮动小窗"
+  },
+  "vLL4L3": {
+    "message": "底部抽屉"
+  },
+  "wpyJqJ": {
+    "message": "下一个副栏窗格"
+  },
+  "xUGsCV": {
+    "message": "收为胶囊"
+  },
+  "yHeCAc": {
+    "message": "转为浮动小窗"
+  },
+  "ym8eQe": {
+    "message": "副栏菜单"
+  },
+  "zByy9l": {
+    "message": "频道话题"
+  },
+  "+zd6eR": {
+    "message": "连接错误"
+  },
+  "1Hyx+j": {
+    "message": "移到主栏"
+  },
+  "G6hiSy": {
+    "message": "窗格布局"
+  },
+  "IRTk25": {
+    "message": "与副栏互换"
+  },
+  "p7SSd4": {
+    "message": "移到副栏"
+  },
+  "auoUaU": {
+    "message": "关闭其他列"
+  },
+  "RQ4EKT": {
+    "message": "布局"
   }
 }

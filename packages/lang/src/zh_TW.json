@@ -410,6 +410,9 @@
   "B+xqKy": {
     "message": "載入應用程式資源失敗"
   },
+  "B1kyhD": {
+    "message": "其餘 {count} 個窗格已收為膠囊"
+  },
   "BAE6ka": {
     "message": "肖像"
   },
@@ -658,6 +661,9 @@
   },
   "JkS37H": {
     "message": "復原"
+  },
+  "JpTxMj": {
+    "message": "清除歷史"
   },
   "Jq3FDz": {
     "message": "內容"
@@ -1327,6 +1333,9 @@
   },
   "dZYazP": {
     "message": "由新至舊"
+  },
+  "djJp6c": {
+    "message": "歷史"
   },
   "dlu6r1": {
     "message": "電子表格"
@@ -1998,6 +2007,9 @@
   "yMbKju": {
     "message": "縮放"
   },
+  "ypY7vw": {
+    "message": "關閉副欄"
+  },
   "yy3DLJ": {
     "message": "不帶豐富文字訊息"
   },
@@ -2051,5 +2063,110 @@
   },
   "zywf7W": {
     "message": "符合螢幕大小"
+  },
+  "2xVy4j": {
+    "message": "收回平鋪檢視"
+  },
+  "58Za+E": {
+    "message": "話題：{name}"
+  },
+  "8kL9A3": {
+    "message": "左右分欄"
+  },
+  "9RSyVF": {
+    "message": "與主欄互換"
+  },
+  "9UIoz5": {
+    "message": "已切換為平鋪檢視"
+  },
+  "DBJ7fx": {
+    "message": "退出平鋪"
+  },
+  "DDt0b6": {
+    "message": "上一個副欄窗格"
+  },
+  "FB4kCY": {
+    "message": "在底部抽屜開啟"
+  },
+  "Fabdmy": {
+    "message": "收起邊欄"
+  },
+  "FdCCT2": {
+    "message": "匯出：{name}"
+  },
+  "HQk9l6": {
+    "message": "在副欄開啟"
+  },
+  "KeO51o": {
+    "message": "頻道"
+  },
+  "ORwsvd": {
+    "message": "展開邊欄"
+  },
+  "OzDi+j": {
+    "message": "上下分割"
+  },
+  "RPtjwV": {
+    "message": "收回副欄"
+  },
+  "SV/vC8": {
+    "message": "拆分為獨立欄"
+  },
+  "V7uvRn": {
+    "message": "設定：{name}"
+  },
+  "YUUBpT": {
+    "message": "交換上下窗格"
+  },
+  "d5DHzi": {
+    "message": "切換為平鋪檢視"
+  },
+  "eEJKmg": {
+    "message": "開啟底部抽屜"
+  },
+  "iSGX7+": {
+    "message": "調整底部抽屜高度"
+  },
+  "nuRfba": {
+    "message": "展開浮動小窗"
+  },
+  "vLL4L3": {
+    "message": "底部抽屜"
+  },
+  "wpyJqJ": {
+    "message": "下一個副欄窗格"
+  },
+  "xUGsCV": {
+    "message": "收為膠囊"
+  },
+  "yHeCAc": {
+    "message": "轉為浮動小窗"
+  },
+  "ym8eQe": {
+    "message": "副欄選單"
+  },
+  "zByy9l": {
+    "message": "頻道話題"
+  },
+  "+zd6eR": {
+    "message": "連線錯誤"
+  },
+  "1Hyx+j": {
+    "message": "移至主欄"
+  },
+  "G6hiSy": {
+    "message": "窗格佈局"
+  },
+  "IRTk25": {
+    "message": "與副欄互換"
+  },
+  "p7SSd4": {
+    "message": "移至副欄"
+  },
+  "auoUaU": {
+    "message": "關閉其他欄"
+  },
+  "RQ4EKT": {
+    "message": "佈局"
   }
 }

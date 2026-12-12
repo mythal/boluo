@@ -26,7 +26,6 @@ import type {
   DockedLayout,
   FloatingPane,
   LayoutTransitionNotice,
-  Pane,
   PaneNode,
   PaneSlot,
   Route,
@@ -288,19 +287,6 @@ export const layoutNoticeAtom = atom<LayoutTransitionNotice | null>(
 export const isTiledModeAtom = atom<boolean>((get) => get(dockedLayoutAtom).mode === 'tiled');
 
 export const openPanesAtom = selectAtom(paneWorkspaceAtom, listOpenPanes, arePaneListsEqual);
-
-export interface FocusPane {
-  key: number;
-  isChild: boolean;
-}
-export const focusPaneAtom = atom<FocusPane | null>(null);
-export const isSingleColumnAtom = atom(false);
-export const panesColumnCountAtom = atom(1);
-
-export const panesAtom = atom(
-  (get): Pane[] => get(openPanesAtom).map((p, idx) => ({ ...p, key: idx })),
-  (_get, _set, _update: Pane[] | ((prev: Pane[]) => Pane[])) => {},
-);
 
 export const openChannelIdsAtom = selectAtom(openPanesAtom, uniqueChannelIds, shallowEqual);
 

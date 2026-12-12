@@ -6,8 +6,6 @@ export type PaneInstanceId = string;
 export type ColumnId = string;
 export type FloatId = string;
 
-export type Pane = PaneData & { key: number; child?: { pane: PaneData; ratio: number } };
-
 export interface PaneNode {
   instanceId: PaneInstanceId;
   data: PaneData;

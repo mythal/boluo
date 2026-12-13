@@ -1547,3 +1547,79 @@ test('dialog-role panes fall back to sub on mobile while alert-role panes stay m
     'SETTINGS',
   );
 });
+
+test('fromAutoFold pills update the saved URL when closed and are dropped on browser Back while keeping user floats', () => {
+  const desktopStore = createStore();
+  desktopStore.set(routeAtom, { type: 'SPACE', spaceId: SPACE_A });
+  desktopStore.set(paneWorkspaceAtom, { type: 'OPEN_PANE', pane: channelA, canvas: desktopCanvas });
+  desktopStore.set(paneWorkspaceAtom, {
+    type: 'OPEN_PANE',
+    pane: settingsPane,
+    placement: 'new-column',
+    canvas: desktopCanvas,
+  });
+  const twoColHash = desktopStore.get(locationHashAtom);
+
+  desktopStore.set(paneWorkspaceAtom, {
+    type: 'OPEN_PANE',
+    pane: channelB,
+    placement: 'new-column',
+    canvas: desktopCanvas,
+  });
+  desktopStore.set(paneWorkspaceAtom, {
+    type: 'OPEN_PANE',
+    pane: charElara,
+    placement: 'new-column',
+    canvas: desktopCanvas,
+  });
+  const fourColHash = desktopStore.get(locationHashAtom);
+
+  const mobileStore = createStore();
+  mobileStore.set(locationHashAtom, fourColHash);
+  mobileStore.set(paneWorkspaceAtom, {
+    type: 'EXIT_TILED',
+    canvasSize: mobileCanvas,
+    isMobile: true,
+  });
+  const folded = mobileStore.get(paneWorkspaceAtom);
+  assert.equal(folded.floats.length, 2);
+  assert.equal(
+    folded.floats.every((fp) => fp.fromAutoFold === true),
+    true,
+  );
+
+  const closedPill = folded.floats[0]!;
+  const keptPill = folded.floats[1]!;
+  mobileStore.set(paneWorkspaceAtom, {
+    type: 'CLOSE_SLOT',
+    slot: { kind: 'floating', floatId: closedPill.id },
+  });
+  const updatedHash = mobileStore.get(locationHashAtom);
+  assert.notEqual(updatedHash, fourColHash);
+
+  const reloadedStore = createStore();
+  reloadedStore.set(locationHashAtom, updatedHash);
+  const reloadedPanes = listOpenPanes(reloadedStore.get(paneWorkspaceAtom));
+  assert.equal(
+    reloadedPanes.some((p) => JSON.stringify(p) === JSON.stringify(closedPill.node.data)),
+    false,
+  );
+  assert.equal(
+    reloadedPanes.some((p) => JSON.stringify(p) === JSON.stringify(keptPill.node.data)),
+    true,
+  );
+
+  mobileStore.set(paneWorkspaceAtom, {
+    type: 'OPEN_PANE',
+    pane: { type: 'HELP' },
+    placement: 'floating',
+    canvas: mobileCanvas,
+  });
+  assert.equal(mobileStore.get(paneWorkspaceAtom).floats.length, 2);
+
+  mobileStore.set(locationHashAtom, twoColHash);
+  const afterBack = mobileStore.get(paneWorkspaceAtom);
+  assert.equal(afterBack.floats.length, 1);
+  assert.equal(afterBack.floats[0]!.node.data.type, 'HELP');
+  assert.equal(afterBack.floats[0]!.fromAutoFold, undefined);
+});

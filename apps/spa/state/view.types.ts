@@ -103,6 +103,7 @@ export interface FloatingPane {
   rect: FloatingRect;
   presentation: FloatingPresentation;
   mobileSnap?: MobilePillSnap;
+  fromAutoFold?: boolean;
 }
 
 export type LayoutTransitionNotice =

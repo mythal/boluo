@@ -529,6 +529,30 @@ const findDockedPaneSlot = (layout: DockedLayout, target: PaneData): DockedSlot 
   return null;
 };
 
+const findLastDockedPaneSlot = (layout: DockedLayout, target: PaneData): DockedSlot | null => {
+  if (layout.mode === 'main-sub') {
+    if (layout.sub && isSamePane(layout.sub.current.data, target)) {
+      return { kind: 'sub' };
+    }
+    const bottom = getSplitBottom(layout.main);
+    if (bottom && isSamePane(bottom.data, target)) return { kind: 'main-bottom' };
+    const top = getSplitTop(layout.main);
+    if (top && isSamePane(top.data, target)) return { kind: 'main' };
+    return null;
+  }
+  for (let i = layout.columns.length - 1; i >= 0; i--) {
+    const col = layout.columns[i]!;
+    const bottom = getColumnBottomNode(col);
+    if (bottom && isSamePane(bottom.data, target)) {
+      return { kind: 'column', columnId: col.id, position: 'bottom' };
+    }
+    if (isSamePane(getColumnTopNode(col).data, target)) {
+      return { kind: 'column', columnId: col.id, position: 'top' };
+    }
+  }
+  return null;
+};
+
 const listActiveDockedNodes = (layout: DockedLayout): PaneNode[] => {
   const nodes: PaneNode[] = [];
   if (layout.mode === 'main-sub') {
@@ -769,7 +793,7 @@ export const rehydrateWorkspaceFromUrl = (
   }
   const layoutInstanceIds = new Set(listActiveDockedNodes(layout).map((n) => n.instanceId));
   const survivingFloats = previousState.floats.filter(
-    (fp) => !layoutInstanceIds.has(fp.node.instanceId),
+    (fp) => !fp.fromAutoFold && !layoutInstanceIds.has(fp.node.instanceId),
   );
   return {
     layout,
@@ -778,6 +802,18 @@ export const rehydrateWorkspaceFromUrl = (
     focusedLayer: resolveFocusedLayer(survivingFloats, previousState.focusedLayer === 'floating'),
     notice: null,
   };
+};
+
+export const removePanesFromUrlLayout = (raw: string, removedPanes: PaneData[]): string => {
+  if (removedPanes.length === 0) return raw;
+  let layout = parseLayoutFromUrl(raw, null);
+  for (const target of removedPanes) {
+    const slot = findLastDockedPaneSlot(layout, target);
+    if (slot) {
+      layout = closeDockedSlot(layout, slot);
+    }
+  }
+  return serializeUrlLayout(layout);
 };
 
 const unfoldMainSubColumns = (layout: MainSubLayout): TiledColumn[] => {
@@ -984,7 +1020,7 @@ export const clampFloatingPosition = (
 const upsertFloatingPane = (
   floats: FloatingPane[],
   node: PaneNode,
-  options: { collapsed?: boolean; canvasSize: CanvasSize },
+  options: { collapsed?: boolean; canvasSize: CanvasSize; fromAutoFold?: boolean },
 ): { floats: FloatingPane[]; floatId: FloatId; isExpanded: boolean } => {
   const wantCollapsed = options.collapsed ?? false;
   const nextZ = getNextFloatZIndex(floats);
@@ -998,8 +1034,17 @@ const upsertFloatingPane = (
         ? existing.presentation
         : { kind: 'collapsed' }
       : { kind: 'expanded', zIndex: nextZ };
+    const fromAutoFold = options.fromAutoFold ? existing.fromAutoFold : undefined;
     return {
-      floats: floats.map((f) => (f.id === existing.id ? { ...f, presentation } : f)),
+      floats: floats.map((f) =>
+        f.id === existing.id
+          ? {
+              ...f,
+              presentation,
+              ...(fromAutoFold ? { fromAutoFold: true } : { fromAutoFold: undefined }),
+            }
+          : f,
+      ),
       floatId: existing.id,
       isExpanded: !wantCollapsed,
     };
@@ -1031,6 +1076,7 @@ const upsertFloatingPane = (
     node,
     rect: { x, y, width, height },
     presentation: wantCollapsed ? { kind: 'collapsed' } : { kind: 'expanded', zIndex: nextZ },
+    ...(options.fromAutoFold ? { fromAutoFold: true } : {}),
   };
   return {
     floats: [...floats, created],
@@ -2394,6 +2440,7 @@ const applyWorkspaceCommand = (
         nextFloats = upsertFloatingPane(nextFloats, extraNode, {
           collapsed: true,
           canvasSize,
+          fromAutoFold: isMobile,
         }).floats;
       }
       return {

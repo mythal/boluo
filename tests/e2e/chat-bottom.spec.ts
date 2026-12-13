@@ -161,7 +161,7 @@ async function openChat(
   const page = await context.newPage();
   const fragment = new URLSearchParams({
     route: room.spaceId,
-    panes: JSON.stringify([{ type: 'CHANNEL', channelId: room.channelId, key: 1 }]),
+    layout: JSON.stringify({ m: 'ms', main: { type: 'CHANNEL', channelId: room.channelId } }),
   });
   const connected = page.waitForEvent('websocket', (socket) =>
     socket.url().includes('/api/updates/connect?'),

@@ -1,21 +1,21 @@
-import Close from '@boluo/icons/Close';
-import type { FC } from 'react';
-import { useIntl } from 'react-intl';
-import { usePaneClose } from '../hooks/usePaneClose';
+import X from '@boluo/icons/X';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
+import { useIntl } from 'react-intl';
+import { usePaneFrame } from './pane/PaneFrameContext';
+import { PaneTooltip } from './pane/PaneTooltip';
 
-export const ClosePaneButton: FC = () => {
+export const ClosePaneButton = () => {
   const intl = useIntl();
-  const close = usePaneClose();
+  const { onClose } = usePaneFrame();
+  if (!onClose) return null;
+
+  const label = intl.formatMessage({ defaultMessage: 'Close the pane' });
+
   return (
-    <PaneHeaderButton
-      onClick={(e) => {
-        e.stopPropagation();
-        close();
-      }}
-      aria-label={intl.formatMessage({ defaultMessage: 'Close the pane' })}
-    >
-      <Close />
-    </PaneHeaderButton>
+    <PaneTooltip label={label}>
+      <PaneHeaderButton aria-label={label} onClick={onClose}>
+        <X />
+      </PaneHeaderButton>
+    </PaneTooltip>
   );
 };

@@ -5,11 +5,10 @@ import Hash from '@boluo/icons/Hash';
 import Lock from '@boluo/icons/Lock';
 import MoveVertical from '@boluo/icons/MoveVertical';
 import { type Atom, atom, useAtomValue } from 'jotai';
-import { selectAtom } from 'jotai/utils';
 import { type FC, useCallback, useMemo } from 'react';
 import { useIntl } from 'react-intl';
 import Icon from '@boluo/ui/Icon';
-import { usePaneReplace } from '../../hooks/usePaneReplace';
+import { useOpenPane } from '../../hooks/useOpenPane';
 import { paneHrefWithRoute } from '../../href';
 import { chatAtom, chatSessionGenerationAtom, isChatInitializedAtom } from '../../state/chat.atoms';
 import { channelReadFamily } from '../../state/unread.atoms';
@@ -20,7 +19,6 @@ import { SidebarChannelItemPreview } from './SidebarChannelItemPreview';
 import { SidebarChannelItemOrderableBox } from '../SidebarChannelItemOrderableBox';
 import { SidebarChannelItemButtons } from './SidebarChannelItemButtons';
 import { isChannelHistoryFull, isChannelHistoryInitialized } from '../../state/channel.reducer';
-import { panesAtom } from '../../state/view.atoms';
 import { useSidebarChannelMessages } from '../../hooks/useSidebarChannelMessages';
 
 interface Props {
@@ -47,7 +45,7 @@ export const SidebarChannelItem: FC<Props> = ({
   myId,
   disableOrderingContainer = false,
 }) => {
-  const replacePane = usePaneReplace();
+  const openPane = useOpenPane();
   const intl = useIntl();
   const isReordering = useIsReordering();
   const isOrderingEnabled = isReordering && !disableOrderingContainer;
@@ -60,23 +58,11 @@ export const SidebarChannelItem: FC<Props> = ({
     () => atom((read) => read(channelStateAtom)?.historyState),
     [channelStateAtom],
   );
-  const isChannelOpenAtom = useMemo(
-    () =>
-      selectAtom(panesAtom, (panes) =>
-        panes.some(
-          (pane) =>
-            (pane.type === 'CHANNEL' && pane.channelId === channel.id) ||
-            (pane.child?.pane.type === 'CHANNEL' && pane.child.pane.channelId === channel.id),
-        ),
-      ),
-    [channel.id],
-  );
   const historyState = useAtomValue(historyStateAtom);
   const chatInitialized = useAtomValue(isChatInitializedAtom);
   const sessionGeneration = useAtomValue(chatSessionGenerationAtom);
-  const isChannelOpen = useAtomValue(isChannelOpenAtom);
   const shouldPreload =
-    chatInitialized && !isChannelOpen && (historyState == null || historyState === 'UNINITIALIZED');
+    chatInitialized && !active && (historyState == null || historyState === 'UNINITIALIZED');
   const { data: preloaded } = useSidebarChannelMessages(
     channel.spaceId,
     sessionGeneration,
@@ -138,9 +124,9 @@ export const SidebarChannelItem: FC<Props> = ({
       if (isOrderingEnabled) {
         return;
       }
-      replacePane({ type: 'CHANNEL', channelId: channel.id });
+      openPane({ type: 'CHANNEL', channelId: channel.id }, 'auto');
     },
-    [channel.id, isOrderingEnabled, replacePane],
+    [channel.id, isOrderingEnabled, openPane],
   );
   const channelHref = paneHrefWithRoute(channel.spaceId, {
     type: 'CHANNEL',
@@ -179,14 +165,7 @@ export const SidebarChannelItem: FC<Props> = ({
     ),
     [channel.id, hasUnread, latestMessageAtom, myId, preloadedMessages],
   );
-  const buttons = useMemo(
-    () => (
-      <div className="absolute right-0 opacity-0 group-hover:opacity-100">
-        <SidebarChannelItemButtons active={active} channelId={channel.id} />
-      </div>
-    ),
-    [active, channel.id],
-  );
+  const buttons = useMemo(() => <SidebarChannelItemButtons channelId={channel.id} />, [channel.id]);
   if (isOrderingEnabled) {
     return (
       <SidebarChannelItemOrderableBox

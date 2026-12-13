@@ -10,7 +10,14 @@ import {
   line,
   type Point,
 } from '@boluo/grid-map';
-import { GridMapEditor, type PeerCursor } from '@boluo/grid-map/editor';
+import {
+  GridMapEditor,
+  type LaserStroke,
+  type PeerCursor,
+  type PeerLaser,
+  decodeLaser,
+  encodeLaser,
+} from '@boluo/grid-map/editor';
 import { IsTouchContext } from '@boluo/ui/hooks/useIsTouch';
 import { useState } from 'react';
 
@@ -172,10 +179,23 @@ export const HexPeers: Story = {
 const peerAt = (cell: Point | null, id: string, color: string, label: string) =>
   cell == null ? [] : [{ id, x: cell.x, y: cell.y, color, label }];
 
+const peerLaserFrom = (
+  stroke: LaserStroke | null,
+  id: string,
+  color: string,
+  label: string,
+): readonly PeerLaser[] => {
+  if (stroke == null) return [];
+  const roundTripped = decodeLaser(encodeLaser(stroke));
+  return roundTripped == null ? [] : [{ id, color, label, stroke: roundTripped }];
+};
+
 const SyncedEditors = () => {
   const [shared, setShared] = useState(sampleDungeon);
   const [editorHover, setEditorHover] = useState<Point | null>(null);
   const [viewerHover, setViewerHover] = useState<Point | null>(null);
+  const [editorLaser, setEditorLaser] = useState<LaserStroke | null>(null);
+  const [viewerLaser, setViewerLaser] = useState<LaserStroke | null>(null);
   // Round-trips through the storage encoding, like a save followed by a refetch.
   const save = (command: Parameters<typeof applyCommand>[1]) =>
     setShared((map) => decodeGridMap(encodeGridMap(applyCommand(map, command))));
@@ -186,6 +206,9 @@ const SyncedEditors = () => {
         onCommand={save}
         onHoverChange={setEditorHover}
         peers={peerAt(viewerHover, 'viewer', '#1d4ed8', 'Viewer')}
+        laserColor="#b91c1c"
+        onLaserChange={setEditorLaser}
+        peerLasers={peerLaserFrom(viewerLaser, 'viewer', '#1d4ed8', 'Viewer')}
         twemojiBaseUrl={TWEMOJI_BASE_URL}
       />
       <GridMapEditor
@@ -193,6 +216,9 @@ const SyncedEditors = () => {
         readOnly
         onHoverChange={setViewerHover}
         peers={peerAt(editorHover, 'editor', '#b91c1c', 'Editor')}
+        laserColor="#1d4ed8"
+        onLaserChange={setViewerLaser}
+        peerLasers={peerLaserFrom(editorLaser, 'editor', '#b91c1c', 'Editor')}
         twemojiBaseUrl={TWEMOJI_BASE_URL}
       />
     </div>

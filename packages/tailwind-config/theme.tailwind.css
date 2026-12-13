@@ -32,6 +32,7 @@
   --color-surface-unit: #fffef9;
   --color-surface-inverted: var(--dusha-900);
   --color-surface-floating: color-mix(in srgb, var(--dusha-100) 85%, transparent 15%);
+  --color-surface-backdrop: rgba(26, 26, 23, 0.34);
   --color-surface-interactive-hover: color-mix(in srgb, var(--dusha-200) 40%, transparent 60%);
   --color-surface-interactive-active: var(--dusha-200);
   --color-surface-selectable-default: var(--dusha-50);
@@ -127,6 +128,7 @@
   --color-message-preview-dot: var(--dusha-300);
 
   --color-pane-bg: #fcfdf9;
+  --color-pane-canvas: color-mix(in srgb, var(--color-pane-bg) 78%, var(--dusha-900));
 
   --color-lamp-on-border: var(--dusha-600);
   --color-lamp-on-bg: var(--dusha-400);
@@ -154,6 +156,7 @@
   --color-surface-unit: var(--color-black);
   --color-surface-inverted: var(--color-white);
   --color-surface-floating: oklch(from var(--color-stone-600) l c h / 0.5);
+  --color-surface-backdrop: rgba(0, 0, 0, 0.52);
   --color-surface-interactive-hover: var(--color-stone-600);
   --color-surface-interactive-active: var(--color-stone-700);
   --color-surface-selectable-default: var(--color-stone-900);
@@ -266,6 +269,7 @@
 
   /* Pane */
   --color-pane-bg: color-mix(in srgb, var(--color-zinc-800) 75%, var(--color-zinc-700) 25%);
+  --color-pane-canvas: color-mix(in srgb, var(--color-pane-bg) 42%, black);
 
   /* Lamp */
   --color-lamp-on-border: var(--color-yellow-500);
@@ -295,6 +299,7 @@
   --color-surface-unit: var(--color-black);
   --color-surface-inverted: var(--color-white);
   --color-surface-floating: color-mix(in srgb, var(--color-surface-raised) 70%, transparent);
+  --color-surface-backdrop: rgba(0, 0, 0, 0.55);
   --color-surface-interactive-hover: color-mix(
     in srgb,
     var(--color-night-800) 46%,
@@ -443,6 +448,7 @@
 
   /* Pane */
   --color-pane-bg: var(--color-night-900);
+  --color-pane-canvas: color-mix(in srgb, var(--color-pane-bg) 40%, black);
 
   /* Lamp */
   --color-lamp-on-border: var(--color-orange-400);
@@ -512,6 +518,7 @@
   --color-surface-unit: var(--color-white);
   --color-surface-inverted: var(--color-black);
   --color-surface-floating: color-mix(in srgb, var(--color-neutral-100) 75%, transparent 25%);
+  --color-surface-backdrop: rgba(0, 0, 0, 0.32);
   --color-surface-interactive-hover: color-mix(
     in srgb,
     var(--color-neutral-200) 25%,
@@ -626,6 +633,7 @@
 
   /* Pane */
   --color-pane-bg: var(--color-white);
+  --color-pane-canvas: color-mix(in srgb, var(--color-stone-300) 78%, var(--color-amber-200) 22%);
 
   /* Lamp */
   --color-lamp-on-border: var(--color-green-600);

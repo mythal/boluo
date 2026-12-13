@@ -7,16 +7,16 @@ import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 
 export const ChannelSearchButton: FC = () => {
   const intl = useIntl();
-  const { subPaneStateAtom } = useChannelAtoms();
-  const [subPaneState, setSubPaneState] = useAtom(subPaneStateAtom);
+  const { sidePanelStateAtom } = useChannelAtoms();
+  const [sidePanelState, setSidePanelState] = useAtom(sidePanelStateAtom);
 
   const toggle = useCallback(() => {
-    setSubPaneState((prev) => (prev === 'SEARCH' ? 'NONE' : 'SEARCH'));
-  }, [setSubPaneState]);
+    setSidePanelState((prev) => (prev === 'SEARCH' ? 'NONE' : 'SEARCH'));
+  }, [setSidePanelState]);
 
   return (
     <PaneHeaderButton
-      active={subPaneState === 'SEARCH'}
+      active={sidePanelState === 'SEARCH'}
       onClick={toggle}
       title={intl.formatMessage({ defaultMessage: 'Search messages' })}
     >

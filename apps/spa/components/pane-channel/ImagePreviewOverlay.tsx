@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import { ESCAPE_LAYER_PRIORITY, useEscapeLayer } from '@boluo/hooks/useEscapeLayer';
 import ExternalLink from '@boluo/icons/ExternalLink';
 import Scaling from '@boluo/icons/Scaling';
 import X from '@boluo/icons/X';
@@ -50,14 +51,26 @@ const ImagePreviewOverlay: FC<{ src: string; onClose: () => void }> = ({ src, on
     baseY: number;
   } | null>(null);
   const wheelTargetRef = useRef<HTMLDivElement | null>(null);
+  const overlayRef = useRef<HTMLDivElement | null>(null);
+
+  useEscapeLayer(ESCAPE_LAYER_PRIORITY.LIGHTBOX, onClose);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+    const previousActive =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const overlay = overlayRef.current;
+    overlay?.focus({ preventScroll: true });
+    return () => {
+      if (
+        previousActive?.isConnected &&
+        (document.activeElement == null ||
+          document.activeElement === document.body ||
+          overlay?.contains(document.activeElement))
+      ) {
+        previousActive.focus({ preventScroll: true });
+      }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, []);
 
   useEffect(() => {
     const originalOverflow = document.body.style.overflow;
@@ -185,7 +198,11 @@ const ImagePreviewOverlay: FC<{ src: string; onClose: () => void }> = ({ src, on
   );
 
   const container = (
-    <div className="z-overlay fixed inset-0 cursor-pointer">
+    <div
+      ref={overlayRef}
+      tabIndex={-1}
+      className="z-lightbox fixed inset-0 cursor-pointer focus:outline-none"
+    >
       <div
         className="bg-surface-default/30 absolute inset-0 backdrop-blur-sm"
         onClick={onClose}

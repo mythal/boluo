@@ -1,5 +1,6 @@
 'use client';
 import { FloatingPortal } from '@floating-ui/react';
+import clsx from 'clsx';
 import { type FC, type ReactNode } from 'react';
 
 interface Props extends React.HTMLAttributes<HTMLDivElement> {
@@ -24,8 +25,8 @@ export const TooltipBox: FC<Props> = ({
         ref={ref}
         className={
           defaultStyle
-            ? 'TooltipBox dark bg-tooltip-bg text-tooltip-text z-50 rounded-sm px-2 py-1 text-sm shadow-lg'
-            : className
+            ? 'TooltipBox dark bg-tooltip-bg text-tooltip-text z-overlay rounded-sm px-2 py-1 text-sm shadow-lg'
+            : clsx('z-overlay', className)
         }
         {...props}
       >

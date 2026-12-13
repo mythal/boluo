@@ -10,7 +10,7 @@ import { TextInput } from '@boluo/ui/TextInput';
 import * as classes from '@boluo/ui/classes';
 import { PaneBox } from './PaneBox';
 import { PaneHeaderBox } from './PaneHeaderBox';
-import { usePaneReplace } from '../hooks/usePaneReplace';
+import { useReplacePane } from '../hooks/useOpenPane';
 import { paneHref } from '../href';
 import { recordError } from '../error';
 
@@ -31,7 +31,7 @@ const FieldErrorMessage: FC<{ error?: FieldError }> = ({ error }) => {
 export const PaneResetPassword: FC = () => {
   const intl = useIntl();
   const [pageState, setPageState] = useState<PageState>('FORM');
-  const replacePane = usePaneReplace();
+  const replacePane = useReplacePane();
   const loginPaneHref = paneHref({ type: 'LOGIN' });
   const {
     handleSubmit,
@@ -60,7 +60,7 @@ export const PaneResetPassword: FC = () => {
   const handleOpenLogin: MouseEventHandler<HTMLAnchorElement> = useCallback(
     (event) => {
       event.preventDefault();
-      replacePane({ type: 'LOGIN' }, (pane) => pane.type === 'RESET_PASSWORD');
+      replacePane({ type: 'LOGIN' });
     },
     [replacePane],
   );

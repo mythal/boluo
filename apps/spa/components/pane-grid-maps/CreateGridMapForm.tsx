@@ -103,7 +103,10 @@ export const CreateGridMapForm: FC<Props> = ({
           variant={nameTooLong ? 'error' : 'normal'}
           onChange={(event) => setName(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Escape' && !isCreating) onCancel();
+            if (event.key === 'Escape' && !isCreating) {
+              event.preventDefault();
+              onCancel();
+            }
           }}
           className="w-full py-1.5 text-sm"
         />

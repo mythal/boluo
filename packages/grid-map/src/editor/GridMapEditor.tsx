@@ -20,9 +20,11 @@ import { clearSelection, duplicateSelection, fillSelection, moveSelection } from
 import { PALETTE, PALETTE_DIGITS } from '../presets';
 import { emptySelection, selectAll } from '../selection';
 import { HelpButton } from './HelpButton';
+import { type LaserStroke, type PeerLaser } from './laser';
 import { MapCanvas } from './MapCanvas';
 import { uiMessages } from './messages';
 import { type PeerCursor } from './render';
+import { rulerHeaderSize } from './rulers';
 import {
   PropertiesPanel,
   SelectionActions,
@@ -38,17 +40,18 @@ import {
   type Modifiers,
   TOOLS,
   TOOL_SHORTCUTS,
-  type Area,
   createEditorState,
   editorReducer,
   fitView,
   applyEdit,
+  isViewTool,
   noModifiers,
   otherTarget,
   visibleLayers,
   zoomView,
 } from './state';
 import { TwemojiCache } from './twemoji';
+import { useViewportInsets } from './useViewportInsets';
 
 export interface GridMapEditorProps {
   /** Changing its contents replaces the working map. Undo then skips cells changed since. */
@@ -60,11 +63,15 @@ export interface GridMapEditorProps {
   banner?: ReactNode;
   onHoverChange?: (cell: Point | null) => void;
   peers?: readonly PeerCursor[];
+  laserColor?: Color;
+  onLaserChange?: (stroke: LaserStroke | null, immediate?: boolean) => void;
+  peerLasers?: readonly PeerLaser[];
   overlayClassName?: string;
   className?: string;
 }
 
 const NO_PEERS: readonly PeerCursor[] = [];
+const NO_PEER_LASERS: readonly PeerLaser[] = [];
 const NOTICE_MS = 4000;
 
 const TOOL_BY_KEY = new Map(TOOLS.map((tool) => [TOOL_SHORTCUTS[tool].toLowerCase(), tool]));
@@ -103,6 +110,9 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   banner,
   onHoverChange,
   peers = NO_PEERS,
+  laserColor,
+  onLaserChange,
+  peerLasers = NO_PEER_LASERS,
   overlayClassName,
   className,
 }) => {
@@ -135,10 +145,8 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   const [modifiers, setModifiers] = useState<Modifiers>(noModifiers);
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [panelOpen, setPanelOpen] = useState(!isTouch);
-  const viewportRef = useRef<HTMLDivElement>(null);
-  const topBarRef = useRef<HTMLDivElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const bottomBarRef = useRef<HTMLDivElement>(null);
+  const { rulerInsets, visibleArea, setViewport, setOverlay, setTopBar, setPanel, setBottomBar } =
+    useViewportInsets(overlayClassName);
   const textInputRef = useRef<HTMLInputElement | null>(null);
   const focusTextOnMountRef = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -190,21 +198,6 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     };
   }, []);
 
-  const visibleArea = (): Area | null => {
-    const viewport = viewportRef.current?.getBoundingClientRect();
-    if (viewport == null) return null;
-    const top = (topBarRef.current?.getBoundingClientRect().bottom ?? viewport.top) - viewport.top;
-    const left = (panelRef.current?.getBoundingClientRect().right ?? viewport.left) - viewport.left;
-    const bottom =
-      viewport.bottom - (bottomBarRef.current?.getBoundingClientRect().top ?? viewport.bottom);
-    return {
-      x: left,
-      y: top,
-      width: viewport.width - left,
-      height: viewport.height - top - bottom,
-    };
-  };
-
   const zoomAtCenter = (factor: number) => {
     const area = visibleArea();
     if (area == null) return;
@@ -216,7 +209,10 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   const fit = () => {
     const area = visibleArea();
     if (area == null) return;
-    dispatch({ type: 'setView', view: fitView(map, area) });
+    dispatch({
+      type: 'setView',
+      view: fitView(map, area, rulerHeaderSize(map)),
+    });
   };
 
   const edit = (action: EditAction) => dispatch({ type: 'edit', edit: action });
@@ -264,8 +260,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     const key = event.key;
     const handled = (): void => event.preventDefault();
 
-    if (readOnly && !key.startsWith('Arrow') && key !== ' ') return;
-    if (ctrl) {
+    if (ctrl && !readOnly) {
       const lower = key.toLowerCase();
       if (lower === 'z') {
         edit({ type: event.shiftKey ? 'redo' : 'undo' });
@@ -285,18 +280,6 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
       setSpaceHeld(true);
       return handled();
     }
-    if (key === 'Escape') {
-      dispatch({ type: 'setSelection', selection: emptySelection });
-      return handled();
-    }
-    if (key === 'Enter') {
-      focusTextInput();
-      return handled();
-    }
-    if (key === 'Delete' || key === 'Backspace') {
-      clearCurrentSelection();
-      return handled();
-    }
     if (key.startsWith('Arrow')) {
       const dx = key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : 0;
       const dy = key === 'ArrowUp' ? -1 : key === 'ArrowDown' ? 1 : 0;
@@ -314,6 +297,26 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
           view: { ...view, x: view.x - dx * view.cellSize, y: view.y - dy * view.cellSize },
         });
       }
+      return handled();
+    }
+    if (readOnly) {
+      const tool = ctrl || event.altKey ? undefined : TOOL_BY_KEY.get(key.toLowerCase());
+      if (tool != null && isViewTool(tool)) {
+        dispatch({ type: 'setTool', tool });
+        return handled();
+      }
+      return;
+    }
+    if (key === 'Escape') {
+      dispatch({ type: 'setSelection', selection: emptySelection });
+      return handled();
+    }
+    if (key === 'Enter') {
+      focusTextInput();
+      return handled();
+    }
+    if (key === 'Delete' || key === 'Backspace') {
+      clearCurrentSelection();
       return handled();
     }
     if (ctrl || event.altKey) return;
@@ -365,17 +368,21 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
         className,
       )}
     >
-      <div ref={viewportRef} className="absolute inset-0">
+      <div ref={setViewport} className="absolute inset-0">
         <MapCanvas
           state={state}
           readOnly={readOnly}
           dispatch={dispatch}
-          panning={spaceHeld}
+          laserHeld={spaceHeld}
           layers={layers}
           emoji={emoji}
           hover={hover}
           onHover={changeHover}
           peers={peers}
+          laserColor={laserColor}
+          onLaserChange={onLaserChange}
+          peerLasers={peerLasers}
+          rulerInsets={rulerInsets}
           onMoveCancelled={() => setMoveCancelledAt(Date.now())}
           onMeasured={fit}
           onFocusEditor={focusEditor}
@@ -384,40 +391,40 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
         />
       </div>
       <div
+        ref={setOverlay}
         className={clsx(
           'pointer-events-none absolute inset-0 flex flex-col gap-2 p-2',
           overlayClassName,
         )}
       >
-        {(banner != null || !readOnly) && (
-          <div ref={topBarRef} className="flex flex-col gap-2">
-            {banner != null && <div className="pointer-events-auto">{banner}</div>}
+        <div ref={setTopBar} className="flex flex-col gap-2">
+          {banner != null && <div className="pointer-events-auto">{banner}</div>}
+          <div className="flex flex-wrap items-stretch gap-2">
+            <Toolbar
+              state={state}
+              dispatch={dispatch}
+              panelOpen={panelOpen}
+              readOnly={readOnly}
+              onTogglePanel={() => {
+                dispatch({ type: 'setHoveredLayer', layer: null });
+                setPanelOpen((open) => !open);
+              }}
+            />
             {!readOnly && (
-              <div className="flex flex-wrap items-stretch gap-2">
-                <Toolbar
-                  state={state}
-                  dispatch={dispatch}
-                  panelOpen={panelOpen}
-                  onTogglePanel={() => {
-                    dispatch({ type: 'setHoveredLayer', layer: null });
-                    setPanelOpen((open) => !open);
-                  }}
-                />
-                <ToolOptions
-                  state={state}
-                  dispatch={dispatch}
-                  panelOpen={panelOpen}
-                  twemojiBaseUrl={twemojiBaseUrl}
-                  textInputRef={setTextInput}
-                  onDone={focusEditor}
-                />
-              </div>
+              <ToolOptions
+                state={state}
+                dispatch={dispatch}
+                panelOpen={panelOpen}
+                twemojiBaseUrl={twemojiBaseUrl}
+                textInputRef={setTextInput}
+                onDone={focusEditor}
+              />
             )}
           </div>
-        )}
+        </div>
         <div className="flex min-h-0 flex-1 items-start">
           {panelOpen && !readOnly && (
-            <div ref={panelRef} className="flex max-h-full min-h-0">
+            <div ref={setPanel} className="flex max-h-full min-h-0">
               <PropertiesPanel
                 state={state}
                 dispatch={dispatch}
@@ -429,7 +436,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
             </div>
           )}
         </div>
-        <div ref={bottomBarRef} className="flex items-end justify-between gap-2">
+        <div ref={setBottomBar} className="flex items-end justify-between gap-2">
           {moveCancelledAt != null ? (
             <span
               role="status"
@@ -437,10 +444,16 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
             >
               {intl.formatMessage(uiMessages.moveCancelled)}
             </span>
-          ) : isTouch || readOnly ? (
+          ) : isTouch ? (
             <span />
           ) : (
-            <StatusHint state={state} layers={layers} hover={hover} modifiers={modifiers} />
+            <StatusHint
+              state={state}
+              layers={layers}
+              hover={hover}
+              modifiers={modifiers}
+              readOnly={readOnly}
+            />
           )}
           <ZoomControls cellSize={state.view.cellSize} onZoom={zoomAtCenter} onFit={fit}>
             <HelpButton isTouch={isTouch} readOnly={readOnly} onClose={focusEditor} />

@@ -1,5 +1,6 @@
 import Eraser from '@boluo/icons/Eraser';
 import Hand from '@boluo/icons/Hand';
+import LineSquiggle from '@boluo/icons/LineSquiggle';
 import Minus from '@boluo/icons/Minus';
 import Move from '@boluo/icons/Move';
 import Paintbrush from '@boluo/icons/Paintbrush';
@@ -35,6 +36,7 @@ import {
   useState,
 } from 'react';
 import { type MessageDescriptor, useIntl } from 'react-intl';
+import { formatCoordinate } from '../coordinates';
 import { type Color, type Layer, type Point, topmostLayerAt } from '../model';
 import { type SymbolTarget } from '../presets';
 import { nextBadge } from '../text';
@@ -56,10 +58,12 @@ import {
   type PaintTarget,
   type Tool,
   TOOLS,
+  VIEW_TOOLS,
   DEFAULT_CELL_SIZE,
   TOOL_SHORTCUTS,
   effectivePaintTarget,
   effectiveSelectionMode,
+  effectiveTool,
 } from './state';
 import { ColorPalette } from './ColorPalette';
 import { KEY, keyCombo } from './keys';
@@ -74,6 +78,7 @@ const TOOL_ICONS: Record<Tool, ComponentType<SVGProps<SVGSVGElement>>> = {
   move: Move,
   picker: Pipette,
   pan: Hand,
+  laser: LineSquiggle,
 };
 
 const Card: FC<HTMLAttributes<HTMLDivElement>> = ({ className, ...props }) => (
@@ -114,10 +119,34 @@ interface ToolbarProps {
   dispatch: Dispatch<EditorAction>;
   panelOpen: boolean;
   onTogglePanel: () => void;
+  readOnly?: boolean;
 }
 
-export const Toolbar: FC<ToolbarProps> = ({ state, dispatch, panelOpen, onTogglePanel }) => {
+export const Toolbar: FC<ToolbarProps> = ({
+  state,
+  dispatch,
+  panelOpen,
+  onTogglePanel,
+  readOnly = false,
+}) => {
   const intl = useIntl();
+  const activeTool = effectiveTool(state, readOnly);
+  const toolButtons = (tools: readonly Tool[]) =>
+    tools.map((tool) => (
+      <IconButton
+        key={tool}
+        label={`${intl.formatMessage(toolMessages[tool])} (${TOOL_SHORTCUTS[tool]})`}
+        on={activeTool === tool}
+        onClick={() => dispatch({ type: 'setTool', tool })}
+      >
+        <Icon icon={TOOL_ICONS[tool]} />
+      </IconButton>
+    ));
+  if (readOnly) {
+    return (
+      <Card className="flex flex-wrap items-center gap-0.5 p-1">{toolButtons(VIEW_TOOLS)}</Card>
+    );
+  }
   const lastCommand = state.history.past.at(-1);
   const nextCommand = state.history.future[0];
   const undoLabel =
@@ -150,16 +179,7 @@ export const Toolbar: FC<ToolbarProps> = ({ state, dispatch, panelOpen, onToggle
         </>
       )}
       <Separator />
-      {TOOLS.map((tool) => (
-        <IconButton
-          key={tool}
-          label={`${intl.formatMessage(toolMessages[tool])} (${TOOL_SHORTCUTS[tool]})`}
-          on={state.tool === tool}
-          onClick={() => dispatch({ type: 'setTool', tool })}
-        >
-          <Icon icon={TOOL_ICONS[tool]} />
-        </IconButton>
-      ))}
+      {toolButtons(TOOLS)}
       <Separator />
       <IconButton
         label={undoLabel}
@@ -393,27 +413,41 @@ interface StatusHintProps {
   layers: readonly Layer[];
   hover: Point | null;
   modifiers: Modifiers;
+  readOnly?: boolean;
 }
 
-export const StatusHint: FC<StatusHintProps> = ({ state, layers, hover, modifiers }) => {
+export const StatusHint: FC<StatusHintProps> = ({
+  state,
+  layers,
+  hover,
+  modifiers,
+  readOnly = false,
+}) => {
   const intl = useIntl();
   const hoverLayer = hover == null ? null : topmostLayerAt(layers, hover.x, hover.y);
-  const modified = modifiedAction(state, modifiers);
-  if (hover == null && state.selection.size === 0 && modified == null) return <span />;
+  const hoverCoord = hover == null ? null : formatCoordinate(state.map.grid, hover);
+  const selectionSize = readOnly ? 0 : state.selection.size;
+  const modified = readOnly ? null : modifiedAction(state, modifiers);
+  if (hoverCoord == null && selectionSize === 0 && modified == null) return <span />;
   return (
-    <div className="text-text-secondary bg-surface-unit/80 pointer-events-auto flex min-w-0 items-center gap-3 rounded-md px-2 py-1 text-xs">
-      {hover != null && (
+    <div
+      className={clsx(
+        'text-text-secondary bg-surface-unit/80 flex min-w-0 items-center gap-3 rounded-md px-2 py-1 text-xs',
+        readOnly ? 'pointer-events-none' : 'pointer-events-auto',
+      )}
+    >
+      {hoverCoord != null && (
         <span className="shrink-0 tabular-nums">
           {hoverLayer == null
-            ? `${hover.x}, ${hover.y}`
-            : `${hover.x}, ${hover.y} · ${formatLayerName(intl, hoverLayer.name)}`}
+            ? hoverCoord
+            : `${hoverCoord} · ${formatLayerName(intl, hoverLayer.name)}`}
         </span>
       )}
-      {state.selection.size > 0 && (
+      {selectionSize > 0 && (
         <span className="shrink-0">
           {intl.formatMessage(
             { defaultMessage: '{count, plural, one {# cell} other {# cells}} selected' },
-            { count: state.selection.size },
+            { count: selectionSize },
           )}
         </span>
       )}

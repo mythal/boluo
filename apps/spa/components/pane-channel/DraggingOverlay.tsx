@@ -17,7 +17,10 @@ export const DraggingOverlay = memo<Props>(({ active }: Props) => {
   }
   const { message } = active;
   return (
-    <DragOverlay modifiers={[restrictToFirstScrollableAncestor]} zIndex={15}>
+    <DragOverlay
+      modifiers={[restrictToFirstScrollableAncestor]}
+      style={{ zIndex: 'var(--z-index-overlay)' }}
+    >
       <DisableDelay.Provider value={true}>
         {active && (
           <div className={`@container ${classNames}`}>

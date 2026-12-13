@@ -8,13 +8,13 @@ import { atomWithStorage } from 'jotai/utils';
 import { type FC, useCallback, useMemo } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { toggle } from '@boluo/utils/function';
-import { usePaneToggle } from '../../hooks/usePaneToggle';
-import { panesAtom } from '../../state/view.atoms';
+import { useIsMobileViewport } from '../../breakpoint';
+import { useOpenPane } from '../../hooks/useOpenPane';
+import { openPanesAtom } from '../../state/view.atoms';
 import { Avatar } from '@boluo/ui/users/Avatar';
 import { SidebarGroupHeader } from './SidebarGroupHeader';
 import { SidebarItem } from './SidebarItem';
 import { type User } from '@boluo/api';
-import { usePaneLimit } from '../../hooks/useMaxPane';
 import { useQueryAppSettings } from '@boluo/hooks/useQueryAppSettings';
 
 interface Props {
@@ -23,31 +23,23 @@ interface Props {
 
 export const isUserOperationsFoldedAtom = atomWithStorage('isUserOperationsFolded:v0', false);
 
-export const isSettingsOpenAtom = atom((get) => {
-  const panes = get(panesAtom);
-  return (
-    panes.findIndex((pane) => pane.type === 'SETTINGS' || pane.child?.pane.type === 'SETTINGS') !==
-    -1
-  );
-});
+export const isSettingsOpenAtom = atom((get) =>
+  get(openPanesAtom).some((pane) => pane.type === 'SETTINGS'),
+);
 
-export const isHelpOpenAtom = atom((get) => {
-  const panes = get(panesAtom);
-  return panes.findIndex((pane) => pane.type === 'HELP' || pane.child?.pane.type === 'HELP') !== -1;
-});
+export const isHelpOpenAtom = atom((get) =>
+  get(openPanesAtom).some((pane) => pane.type === 'HELP'),
+);
 
-export const isLoginOpenAtom = atom((get) => {
-  const panes = get(panesAtom);
-  return (
-    panes.findIndex((pane) => pane.type === 'LOGIN' || pane.child?.pane.type === 'LOGIN') !== -1
-  );
-});
+export const isLoginOpenAtom = atom((get) =>
+  get(openPanesAtom).some((pane) => pane.type === 'LOGIN'),
+);
 
 export const isProfileOpenAtom = atom<(id: string) => boolean>((get) => {
-  const panes = get(panesAtom);
-  return (id: string) =>
-    panes.findIndex((pane) => pane.type === 'PROFILE' && pane.userId === id) !== -1;
+  const panes = get(openPanesAtom);
+  return (id: string) => panes.some((pane) => pane.type === 'PROFILE' && pane.userId === id);
 });
+
 export const SidebarUserOperations: FC<Props> = ({ currentUser }) => {
   const { data: appSettings } = useQueryAppSettings();
   const isLoginOpen = useAtomValue(isLoginOpenAtom);
@@ -56,24 +48,29 @@ export const SidebarUserOperations: FC<Props> = ({ currentUser }) => {
   const isProfileOpen = useAtomValue(isProfileOpenAtom);
   const [folded, setFolded] = useAtom(isUserOperationsFoldedAtom);
   const toggleFolded = useCallback(() => setFolded(toggle), [setFolded]);
-  const togglePane = usePaneToggle();
-  const maxPane = usePaneLimit();
-  const canToggle = maxPane > 1;
+  const openPane = useOpenPane();
+  const isMobile = useIsMobileViewport();
+  const canToggle = !isMobile;
+
   const handleToggleLogin = useCallback(() => {
-    if (currentUser != null) {
-      return;
-    }
-    togglePane({ type: 'LOGIN' });
-  }, [currentUser, togglePane]);
+    if (currentUser != null) return;
+    openPane({ type: 'LOGIN' }, 'auto', { toggle: canToggle });
+  }, [canToggle, currentUser, openPane]);
+
   const handleToggleSettings = useCallback(() => {
-    togglePane({ type: 'SETTINGS' });
-  }, [togglePane]);
+    openPane({ type: 'SETTINGS' }, 'auto', { toggle: canToggle });
+  }, [canToggle, openPane]);
+
   const handleToggleProfile = useCallback(() => {
-    if (!currentUser) {
-      return;
-    }
-    togglePane({ type: 'PROFILE', userId: currentUser.id });
-  }, [currentUser, togglePane]);
+    if (!currentUser) return;
+    openPane({ type: 'PROFILE', userId: currentUser.id }, 'auto', { toggle: canToggle });
+  }, [canToggle, currentUser, openPane]);
+
+  const toggleHelp = useCallback(
+    () => openPane({ type: 'HELP' }, 'auto', { toggle: canToggle }),
+    [canToggle, openPane],
+  );
+
   const loginItem = !currentUser && (
     <SidebarItem
       icon={<LogIn />}
@@ -94,7 +91,6 @@ export const SidebarUserOperations: FC<Props> = ({ currentUser }) => {
       <FormattedMessage defaultMessage="Settings" />
     </SidebarItem>
   );
-  const toggleHelp = useCallback(() => togglePane({ type: 'HELP' }), [togglePane]);
   const helpItem = useMemo(
     () => (
       <SidebarItem

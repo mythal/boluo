@@ -225,7 +225,7 @@ export const LayerPicker: FC<PickerProps> = ({ state, dispatch }) => {
             <FloatingBox
               ref={setFloating}
               style={floatingStyles}
-              className="z-10 flex w-56 flex-col gap-1.5 p-2 text-sm"
+              className="flex w-56 flex-col gap-1.5 p-2 text-sm"
               {...getFloatingProps()}
             >
               <LayerList state={state} dispatch={dispatch} onSelect={() => changeOpen(false)} />

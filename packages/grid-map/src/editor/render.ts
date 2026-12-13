@@ -1,4 +1,4 @@
-import { contrastRatio, mixHexColors } from '@boluo/color';
+import { mixHexColors } from '@boluo/color';
 import { type BoxGlyph, boxGlyph, boxShapes } from '../boxDrawing';
 import {
   type GridMap,
@@ -12,8 +12,24 @@ import {
 } from '../model';
 import { type Selection } from '../selection';
 import { isSingleEmoji } from '../text';
-import { DEFAULT_TEXT, MAP_BACKGROUND, emojiHalo, textHalo } from './halo';
-import { type CellBox, type Layout, type Pixel } from './layout';
+import { DEFAULT_TEXT, MAP_BACKGROUND, emojiHalo, labelTextOn, textHalo } from './halo';
+import {
+  type CellBox,
+  FONT_FAMILY,
+  type Layout,
+  MIN_GRID_LINE_CELL_SIZE,
+  type Pixel,
+} from './layout';
+import {
+  type HoverMarker,
+  type HoverMarkers,
+  type RulerAnchor,
+  type RulerLayout,
+  drawHoverMarkers,
+  drawRulers,
+  rulerBottom,
+  rulerRight,
+} from './rulers';
 import { type View } from './state';
 import { type TwemojiCache } from './twemoji';
 
@@ -26,15 +42,12 @@ const BADGE_BORDER = 'rgba(255, 255, 255, 0.9)';
 const BADGE_TEXT = '#ffffff';
 const MIN_BADGE_CELL_SIZE = 16;
 const DIMMED_OPACITY = 0.25;
-const FONT_FAMILY = 'system-ui, sans-serif';
 const PEER_FONT_SIZE = 11;
 const PEER_LABEL_PADDING = 3;
 const PEER_LABEL_RADIUS = 3;
 const PEER_TAIL_SIZE = 4;
 const PEER_LABEL_GAP = 2;
 const PEER_OUTLINE_GAP = 3;
-const PEER_LABEL_LIGHT_TEXT = '#ffffff';
-const PEER_LABEL_DARK_TEXT = '#111827';
 
 const tracePolygon = (ctx: CanvasRenderingContext2D, corners: readonly Pixel[]) => {
   const [first, ...rest] = corners;
@@ -84,7 +97,7 @@ export const drawContent = (
   }
   // Backgrounds and grid lines first: a neighbor's grid line drawn later would cut through lines
   // that reach the cell edges.
-  const showGrid = view.cellSize >= 12;
+  const showGrid = view.cellSize >= MIN_GRID_LINE_CELL_SIZE;
   ctx.lineWidth = 1;
   for (const { corners, parts } of frames) {
     ctx.beginPath();
@@ -339,11 +352,16 @@ export interface PeerCursor {
   readonly label: string;
 }
 
+export type OverlayRulers =
+  | { readonly kind: 'axes'; readonly layout: RulerLayout; readonly hover: Point | null }
+  | { readonly kind: 'hover'; readonly anchor: RulerAnchor; readonly hover: Point };
+
 export interface Overlay {
   readonly selection: Selection;
   readonly hover: readonly Point[];
   readonly rect: Selection | null;
   readonly peers: readonly PeerCursor[];
+  readonly rulers: OverlayRulers | null;
 }
 
 export const drawOverlay = (
@@ -386,14 +404,37 @@ export const drawOverlay = (
     ctx.stroke();
   }
 
-  drawPeers(ctx, layout, view, width, height, overlay.peers);
-};
+  const peerGroups = visiblePeerGroups(layout, view, width, height, overlay.peers);
+  drawPeerOutlines(ctx, peerGroups);
 
-const labelTextOn = (background: string) =>
-  (contrastRatio(background, PEER_LABEL_LIGHT_TEXT) ?? 0) >=
-  (contrastRatio(background, PEER_LABEL_DARK_TEXT) ?? 0)
-    ? PEER_LABEL_LIGHT_TEXT
-    : PEER_LABEL_DARK_TEXT;
+  let hoverMarkers: HoverMarkers | null = null;
+  if (overlay.rulers != null) {
+    if (overlay.rulers.kind === 'axes') {
+      drawRulers(ctx, view, width, height, overlay.rulers.layout, {
+        hover: overlay.rulers.hover,
+        selection: overlay.selection,
+      });
+    } else {
+      hoverMarkers = drawHoverMarkers(
+        ctx,
+        view,
+        width,
+        height,
+        overlay.rulers.anchor,
+        overlay.rulers.hover,
+      );
+    }
+  }
+
+  const labelBounds: PeerLabelBounds =
+    overlay.rulers?.kind === 'axes'
+      ? {
+          left: rulerRight(overlay.rulers.layout),
+          top: rulerBottom(overlay.rulers.layout),
+        }
+      : { left: 0, top: 0 };
+  drawPeerCallouts(ctx, width, height, labelBounds, hoverMarkers?.col ?? null, peerGroups);
+};
 
 const edgeMidpoint = (corners: readonly Pixel[], edge: 'top' | 'bottom'): Pixel => {
   const ys = corners.map(({ y }) => y);
@@ -404,43 +445,94 @@ const edgeMidpoint = (corners: readonly Pixel[], edge: 'top' | 'bottom'): Pixel 
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
-const drawPeers = (
-  ctx: CanvasRenderingContext2D,
+interface PeerGroup {
+  readonly corners: readonly Pixel[];
+  readonly center: Pixel;
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minY: number;
+  readonly maxY: number;
+  readonly peers: readonly PeerCursor[];
+}
+
+interface PeerLabelBounds {
+  readonly left: number;
+  readonly top: number;
+}
+
+const visiblePeerGroups = (
   layout: Layout,
   view: View,
   width: number,
   height: number,
   peers: readonly PeerCursor[],
-) => {
+): PeerGroup[] => {
   const byCell = new Map<string, PeerCursor[]>();
   for (const peer of peers) {
     const key = cellKey(peer.x, peer.y);
     byCell.set(key, [...(byCell.get(key) ?? []), peer]);
   }
+  const groups: PeerGroup[] = [];
   for (const group of byCell.values()) {
     const cell = group[0]!;
     const corners = layout.corners(view, cell);
     const xs = corners.map(({ x }) => x);
     const ys = corners.map(({ y }) => y);
-    if (Math.max(...xs) < 0 || Math.min(...xs) > width) continue;
-    if (Math.max(...ys) < 0 || Math.min(...ys) > height) continue;
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    const minY = Math.min(...ys);
+    const maxY = Math.max(...ys);
+    if (maxX < 0 || minX > width || maxY < 0 || minY > height) continue;
+    groups.push({
+      corners,
+      center: layout.center(view, cell),
+      minX,
+      maxX,
+      minY,
+      maxY,
+      peers: group,
+    });
+  }
+  return groups;
+};
 
-    const center = layout.center(view, cell);
-    ctx.lineWidth = 2;
-    group.forEach((peer, index) => {
+const drawPeerOutlines = (ctx: CanvasRenderingContext2D, groups: readonly PeerGroup[]) => {
+  ctx.lineWidth = 2;
+  for (const { corners, center, peers } of groups) {
+    peers.forEach((peer, index) => {
       ctx.strokeStyle = peer.color;
       ctx.beginPath();
       tracePolygon(ctx, inset(corners, center, 1 + index * PEER_OUTLINE_GAP));
       ctx.stroke();
     });
+  }
+};
+
+const drawPeerCallouts = (
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  bounds: PeerLabelBounds,
+  hoverCol: HoverMarker | null,
+  groups: readonly PeerGroup[],
+) => {
+  for (const group of groups) {
+    if (group.maxX <= bounds.left || group.maxY <= bounds.top) continue;
     drawPeerLabels(
       ctx,
-      corners,
+      group.corners,
       width,
       height,
-      group.filter(({ label }) => label !== ''),
+      bounds,
+      hoverCol,
+      group.peers.filter(({ label }) => label !== ''),
     );
   }
+};
+
+const peerCalloutX = (tipX: number, labelWidth: number, boundsLeft: number, width: number) => {
+  const maxX = Math.max(0, width - labelWidth);
+  return clamp(tipX - labelWidth / 2, Math.min(boundsLeft, maxX), maxX);
 };
 
 const drawPeerLabels = (
@@ -448,6 +540,8 @@ const drawPeerLabels = (
   corners: readonly Pixel[],
   width: number,
   height: number,
+  bounds: PeerLabelBounds,
+  hoverCol: HoverMarker | null,
   peers: readonly PeerCursor[],
 ) => {
   if (peers.length === 0) return;
@@ -457,13 +551,24 @@ const drawPeerLabels = (
   const labelHeight = PEER_FONT_SIZE + PEER_LABEL_PADDING * 2;
   const step = labelHeight + PEER_LABEL_GAP;
   const stackHeight = PEER_TAIL_SIZE + peers.length * step - PEER_LABEL_GAP;
+  const labelWidths = peers.map(
+    (peer) => ctx.measureText(peer.label).width + PEER_LABEL_PADDING * 2,
+  );
   const top = edgeMidpoint(corners, 'top');
-  const above = top.y - stackHeight >= 0;
+  const overlapsHoverCol =
+    hoverCol != null &&
+    top.y - stackHeight < hoverCol.y + hoverCol.height &&
+    top.y > hoverCol.y &&
+    labelWidths.some((labelWidth) => {
+      const x = peerCalloutX(top.x, labelWidth, bounds.left, width);
+      return x < hoverCol.x + hoverCol.width && x + labelWidth > hoverCol.x;
+    });
+  const above = top.y - stackHeight >= bounds.top && !overlapsHoverCol;
   const tip = above ? top : edgeMidpoint(corners, 'bottom');
 
   peers.forEach((peer, index) => {
-    const labelWidth = ctx.measureText(peer.label).width + PEER_LABEL_PADDING * 2;
-    const x = clamp(tip.x - labelWidth / 2, 0, width - labelWidth);
+    const labelWidth = labelWidths[index]!;
+    const x = peerCalloutX(tip.x, labelWidth, bounds.left, width);
     const y = above
       ? tip.y - PEER_TAIL_SIZE - labelHeight - index * step
       : Math.min(tip.y + PEER_TAIL_SIZE + index * step, height - labelHeight);

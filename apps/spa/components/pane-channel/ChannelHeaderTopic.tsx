@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type FC, type MouseEventHandler } from 'react';
+import { useCallback, type FC, type MouseEventHandler } from 'react';
 import { useQueryChannel } from '@boluo/hooks/useQueryChannel';
 import { SomethingWentWrong } from '@boluo/ui/SomethingWentWrong';
 import { useIntl } from 'react-intl';
@@ -9,10 +9,7 @@ import Edit from '@boluo/icons/Edit';
 import Icon from '@boluo/ui/Icon';
 import { useQueryChannelMembers } from '@boluo/hooks/useQueryChannelMembers';
 import { MemberWithUser } from '@boluo/api';
-import { usePaneToggle } from '../../hooks/usePaneToggle';
-import { usePaneKey } from '../../hooks/usePaneKey';
-import { atom, useAtomValue } from 'jotai';
-import { panesAtom } from '../../state/view.atoms';
+import { useIsPaneOpen, useOpenPane } from '../../hooks/useOpenPane';
 import { useMember } from '../../hooks/useMember';
 
 interface Props {
@@ -28,29 +25,15 @@ const classes = {
 export const ChannelHeaderTopic: FC<Props> = ({ channelId, spaceId, dismiss }) => {
   const { data: channel, isLoading } = useQueryChannel(channelId, spaceId);
   const member = useMember();
-  const toggleChildPane = usePaneToggle({ child: '1/3' });
-  const paneKey = usePaneKey();
-  const topicPaneOpened = useAtomValue(
-    useMemo(
-      () =>
-        atom((read) => {
-          const panes = read(panesAtom);
-          const currentPane = panes.find((pane) => pane.key === paneKey);
-          return (
-            currentPane?.child?.pane.type === 'CHANNEL_TOPIC' &&
-            currentPane.child.pane.channelId === channelId
-          );
-        }),
-      [channelId, paneKey],
-    ),
-  );
+  const openPane = useOpenPane();
+  const topicPaneOpened = useIsPaneOpen({ type: 'CHANNEL_TOPIC', channelId });
   const intl = useIntl();
   const handleEditClick: MouseEventHandler<HTMLButtonElement> = useCallback(
     (e) => {
       e.stopPropagation();
-      toggleChildPane({ type: 'CHANNEL_TOPIC', channelId });
+      openPane({ type: 'CHANNEL_TOPIC', channelId }, 'auto', { toggle: true });
     },
-    [channelId, toggleChildPane],
+    [channelId, openPane],
   );
   if (isLoading) {
     return <div className={classes.box}>...</div>;

@@ -81,6 +81,7 @@ export const ExileButton: FC<Props> = ({ spaceId, userId }) => {
           <div
             ref={setFloating}
             style={{ position: strategy, top: y ?? 0, left: x ?? 0 }}
+            className="z-overlay"
             {...getFloatingProps()}
           >
             <ExileConfirm spaceId={spaceId} userId={userId} />

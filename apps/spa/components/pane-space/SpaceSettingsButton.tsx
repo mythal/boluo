@@ -1,30 +1,15 @@
-import { type FC, useCallback, useMemo } from 'react';
+import { type FC, useCallback } from 'react';
 import Settings from '@boluo/icons/Settings';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
 import { FormattedMessage } from 'react-intl';
-import { usePaneKey } from '../../hooks/usePaneKey';
-import { useAtomValue } from 'jotai';
-import { selectAtom } from 'jotai/utils';
-import { panesAtom } from '../../state/view.atoms';
-import { usePaneToggle } from '../../hooks/usePaneToggle';
+import { useIsPaneOpen, useOpenPane } from '../../hooks/useOpenPane';
 
 export const SpaceSettingsButton: FC<{ spaceId: string }> = ({ spaceId }) => {
-  const toggleChild = usePaneToggle({ child: '2/3' });
-  const paneKey = usePaneKey();
-  const opened = useAtomValue(
-    useMemo(
-      () =>
-        selectAtom(panesAtom, (panes) => {
-          return panes.some(
-            (pane) => pane.key === paneKey && pane.child?.pane.type === 'SPACE_SETTINGS',
-          );
-        }),
-      [paneKey],
-    ),
-  );
+  const openPane = useOpenPane();
+  const opened = useIsPaneOpen({ type: 'SPACE_SETTINGS', spaceId });
   const handleClick = useCallback(() => {
-    toggleChild({ type: 'SPACE_SETTINGS', spaceId });
-  }, [spaceId, toggleChild]);
+    openPane({ type: 'SPACE_SETTINGS', spaceId }, 'auto', { toggle: true });
+  }, [openPane, spaceId]);
 
   return (
     <PaneHeaderButton icon={<Settings />} onClick={handleClick} active={opened}>

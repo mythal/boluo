@@ -1,13 +1,11 @@
 import { type Space, type User } from '@boluo/api';
 import { useQueryMySpaces } from '@boluo/hooks/useQueryMySpaces';
 import Plus from '@boluo/icons/Plus';
-import { useAtomValue } from 'jotai';
-import { type FC, useMemo } from 'react';
+import { type FC } from 'react';
 import { FormattedMessage } from 'react-intl';
-import { usePaneToggle } from '../../hooks/usePaneToggle';
+import { useIsMobileViewport } from '../../breakpoint';
+import { useIsPaneOpen, useOpenPane } from '../../hooks/useOpenPane';
 import { useSwitchSpace } from '../../hooks/useSwitchSpace';
-import { panesAtom } from '../../state/view.atoms';
-import { findPane } from '../../state/view.utils';
 import { SidebarItem } from './SidebarItem';
 import { SidebarSkeletonItem } from './SidebarSkeletonItem';
 import { SidebarSpacesHeaderNewSpace } from './SidebarSpacesHeaderNewSpace';
@@ -54,14 +52,11 @@ const SidebarSpaceItem: FC<{ space: Space; currentSpaceId: string | null }> = ({
 
 export const SidebarSpaceList: FC<Props> = ({ currentUser, currentSpaceId }) => {
   const { data: spacesWithMemberData, isLoading } = useQueryMySpaces();
-  const panes = useAtomValue(panesAtom);
-
-  const togglePane = usePaneToggle();
-  const isCreateSpacePaneOpened = useMemo(
-    () => findPane(panes, (pane) => pane.type === 'CREATE_SPACE') !== null,
-    [panes],
-  );
-  const handleToggleCreateSpacePane = () => togglePane({ type: 'CREATE_SPACE' });
+  const openPane = useOpenPane();
+  const canToggle = !useIsMobileViewport();
+  const isCreateSpacePaneOpened = useIsPaneOpen({ type: 'CREATE_SPACE' });
+  const handleToggleCreateSpacePane = () =>
+    openPane({ type: 'CREATE_SPACE' }, 'auto', { toggle: canToggle });
   return (
     <div className="SidebarSpaceList flex-1 overflow-y-auto">
       <div className="text-text-secondary h-pane-header flex items-center justify-between px-4 py-2 text-sm">
@@ -88,7 +83,7 @@ export const SidebarSpaceList: FC<Props> = ({ currentUser, currentSpaceId }) => 
       {currentUser != null && (
         <SidebarItem
           icon={<Plus />}
-          toggle
+          toggle={canToggle}
           active={isCreateSpacePaneOpened}
           onClick={handleToggleCreateSpacePane}
         >

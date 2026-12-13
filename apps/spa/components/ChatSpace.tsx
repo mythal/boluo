@@ -8,7 +8,7 @@ import { SpaceContext } from '../hooks/useSpace';
 import { PaneLoading } from './PaneLoading';
 import { FailedBanner } from '@boluo/ui/chat/FailedBanner';
 import { PaneFailed } from './pane-failed/PaneFailed';
-import { PaneList } from './PaneList';
+import { PaneLayout } from './pane/PaneLayout';
 import { useTitle } from '../hooks/useTitle';
 import { PaneSpaceGreeting } from './PaneSpaceGreeting';
 import { useNotify } from '../hooks/useNotify';
@@ -71,7 +71,7 @@ export const ChatSpace: FC<Props> = ({ spaceId }) => {
   return (
     <SpaceContext value={space}>
       {errorNode}
-      <PaneList defaultPane={defaultPane} />
+      <PaneLayout defaultPane={defaultPane} />
     </SpaceContext>
   );
 };

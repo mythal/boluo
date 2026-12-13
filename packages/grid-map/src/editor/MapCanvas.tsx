@@ -1,4 +1,6 @@
 import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/react';
+import Rulers from '@boluo/icons/Rulers';
+import Icon from '@boluo/ui/Icon';
 import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
 import clsx from 'clsx';
 import {
@@ -15,9 +17,11 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import { useIntl } from 'react-intl';
 import { applyCommand } from '../command';
 import { line } from '../geometry';
 import {
+  type Color,
   type GridMap,
   type Layer,
   type LayerId,
@@ -42,16 +46,42 @@ import {
 } from '../selection';
 import { isSymbol } from '../presets';
 import { isSingleEmoji, normalizeBadge, normalizeText } from '../text';
-import { type Layout, layoutFor } from './layout';
-import { type PeerCursor, drawContent, drawOverlay } from './render';
+import { type Layout, type Size, layoutFor } from './layout';
+import {
+  DEFAULT_LASER_COLOR,
+  type LaserStroke,
+  LaserTracker,
+  MAX_LASER_POINTS,
+  type PeerCursorAnchor,
+  type PeerLaser,
+  appendLaserPoint,
+  drawLasers,
+  isLaserNearBudget,
+  laserStepFor,
+  screenToMapPoint,
+  simplifyLaserPoints,
+} from './laser';
+import { uiMessages } from './messages';
+import { type OverlayRulers, type PeerCursor, drawContent, drawOverlay } from './render';
+import {
+  RULER_WIDTH,
+  type RulerAnchor,
+  computeRulerAnchor,
+  computeRulerLayout,
+  isInsideRulers,
+  rulerBottom,
+  rulerRight,
+} from './rulers';
 import { type StrokeTrace, type Stroke, startTrace, strokeCommand, traceStroke } from './stroke';
 import {
   type EditorAction,
   type EditorState,
   type Modifiers,
+  type SafeInsets,
   type View,
   effectivePaintTarget,
   effectiveSelectionMode,
+  effectiveTool,
   visibleLayers,
   zoomView,
 } from './state';
@@ -101,21 +131,20 @@ const stillGrabbed = (map: GridMap, { layer, grabbed }: MoveGesture): boolean =>
     return cellEquals(getCell(map, layer, x, y), cell);
   });
 
-interface Size {
-  readonly width: number;
-  readonly height: number;
-}
-
 interface Props {
   state: EditorState;
   readOnly: boolean;
   dispatch: Dispatch<EditorAction>;
-  panning: boolean;
+  laserHeld: boolean;
   layers: readonly Layer[];
   emoji: TwemojiCache;
   hover: Point | null;
   onHover: (cell: Point | null) => void;
   peers: readonly PeerCursor[];
+  laserColor: Color | undefined;
+  onLaserChange: ((stroke: LaserStroke | null, immediate?: boolean) => void) | undefined;
+  peerLasers: readonly PeerLaser[];
+  rulerInsets: SafeInsets;
   onMoveCancelled: () => void;
   onMeasured: () => void;
   onFocusEditor: () => void;
@@ -123,24 +152,34 @@ interface Props {
   selectionActions: ReactNode;
 }
 
+const LASER_CLEAR_DELAY_MS = 200;
+/** Slightly longer than AwarenessPublisher's 100ms throttle so the prior segment flushes before splitting. */
+const LASER_SPLIT_FLUSH_MS = 110;
+
 export const MapCanvas: FC<Props> = ({
   state,
   readOnly,
   dispatch,
-  panning,
+  laserHeld,
   layers,
   emoji,
   hover,
   onHover,
   peers,
+  laserColor = DEFAULT_LASER_COLOR,
+  onLaserChange,
+  peerLasers,
+  rulerInsets,
   onMoveCancelled,
   onMeasured,
   onFocusEditor,
   onFocusText,
   selectionActions,
 }) => {
+  const intl = useIntl();
   const { map, view, selection } = state;
-  const tool = readOnly ? 'pan' : state.tool;
+  const tool = effectiveTool(state, readOnly);
+  const activeTool = laserHeld ? 'laser' : tool;
   const { hiddenLayers } = state;
   const hoveredLayer = layers.find(({ id }) => id === state.hoveredLayer);
   const dimExcept = hoveredLayer?.id ?? (state.dimOtherLayers ? state.layer : null);
@@ -148,9 +187,23 @@ export const MapCanvas: FC<Props> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
+  const laserRef = useRef<HTMLCanvasElement>(null);
   const gestureRef = useRef<Gesture | null>(null);
   const pointersRef = useRef(new Map<number, Point>());
+  const [laserTracker] = useState(() => new LaserTracker());
+  const draftLaserRef = useRef<{
+    id: number;
+    readonly pointerId: number;
+    points: readonly Point[];
+    splitReadyAt: number | null;
+  } | null>(null);
+  const nextLaserIdRef = useRef(0);
+  const laserRafRef = useRef<number | null>(null);
+  const clearLaserTimerRef = useRef<number | null>(null);
   const [size, setSize] = useState<Size | null>(null);
+  const viewRef = useRef(view);
+  const sizeRef = useRef(size);
+  const peerCursorsRef = useRef<readonly PeerCursorAnchor[]>([]);
   const [gestureSnapshot, setGestureSnapshot] = useState<Gesture | null>(null);
   const gesture =
     gestureSnapshot?.kind === 'move' && !stillGrabbed(map, gestureSnapshot)
@@ -227,26 +280,59 @@ export const MapCanvas: FC<Props> = ({
         : state.layer;
     return layer == null ? null : { source: 'cell', layer, selection: new Set([key]) };
   };
-  const hoverGrabbable = tool === 'move' && hover != null && !panning && grabAt(hover) != null;
+  const hoverGrabbable = activeTool === 'move' && hover != null && grabAt(hover) != null;
   const hoverInSelection = hover != null && selection.has(cellKey(hover.x, hover.y));
   const gestureActive = gesture != null;
 
   const hoverCells = useMemo((): Point[] => {
-    if (hover == null || panning || gestureActive) return [];
-    switch (tool) {
+    if (hover == null || gestureActive) return [];
+    switch (activeTool) {
       case 'brush':
       case 'eraser':
         return brushFootprint(map, hover, state.brushSize);
       case 'pan':
+      case 'laser':
         return [];
       case 'move':
         return hoverGrabbable && !hoverInSelection ? [hover] : [];
       default:
         return [hover];
     }
-  }, [hover, panning, gestureActive, map, tool, state.brushSize, hoverGrabbable, hoverInSelection]);
+  }, [hover, gestureActive, map, activeTool, state.brushSize, hoverGrabbable, hoverInSelection]);
 
-  const visiblePeers = useMemo(() => peers.filter(({ x, y }) => isInside(map, x, y)), [peers, map]);
+  const activeLaserPeers = useMemo(
+    () => new Set(peerLasers.filter(({ stroke }) => !stroke.done).map(({ id }) => id)),
+    [peerLasers],
+  );
+  const visiblePeers = useMemo(
+    () => peers.filter((peer) => isInside(map, peer.x, peer.y) && !activeLaserPeers.has(peer.id)),
+    [peers, map, activeLaserPeers],
+  );
+  const axesLayout = useMemo(
+    () =>
+      state.coordinates === 'axes' && size != null
+        ? computeRulerLayout(map, view, size.width, size.height, rulerInsets)
+        : null,
+    [state.coordinates, map, view, size, rulerInsets],
+  );
+  const hoverAnchor = useMemo(
+    () =>
+      state.coordinates === 'hover' && size != null
+        ? computeRulerAnchor(map, view, size.width, size.height, rulerInsets)
+        : null,
+    [state.coordinates, map, view, size, rulerInsets],
+  );
+  const cornerAnchor = axesLayout ?? hoverAnchor;
+  const overlayRulers = useMemo((): OverlayRulers | null => {
+    switch (state.coordinates) {
+      case 'axes':
+        return axesLayout == null ? null : { kind: 'axes', layout: axesLayout, hover };
+      case 'hover':
+        return hover == null || hoverAnchor == null
+          ? null
+          : { kind: 'hover', anchor: hoverAnchor, hover };
+    }
+  }, [state.coordinates, axesLayout, hoverAnchor, hover]);
   const displayedSelection = move?.selection ?? selection;
   const selectionOutline = gesture?.kind === 'rect' ? gesture.rect : null;
   useEffect(() => {
@@ -257,15 +343,93 @@ export const MapCanvas: FC<Props> = ({
       hover: hoverCells,
       rect: selectionOutline,
       peers: visiblePeers,
+      rulers: overlayRulers,
     });
-  }, [layout, view, size, displayedSelection, hoverCells, selectionOutline, visiblePeers]);
+  }, [
+    layout,
+    view,
+    size,
+    displayedSelection,
+    hoverCells,
+    selectionOutline,
+    visiblePeers,
+    overlayRulers,
+  ]);
+
+  const drawLaserFrame = (now: number): boolean => {
+    const currentSize = sizeRef.current;
+    const ctx = prepareCanvas(laserRef.current, currentSize);
+    if (ctx == null || currentSize == null) return false;
+    const frame = laserTracker.snapshot(now);
+    drawLasers(
+      ctx,
+      viewRef.current,
+      currentSize.width,
+      currentSize.height,
+      frame,
+      peerCursorsRef.current,
+    );
+    return frame.lines.length > 0 || frame.pings.length > 0;
+  };
+
+  const tickLaser = () => {
+    laserRafRef.current = drawLaserFrame(Date.now())
+      ? window.requestAnimationFrame(tickLaser)
+      : null;
+  };
+  const startLaserLoop = () => {
+    if (laserRafRef.current == null) tickLaser();
+  };
+
+  const syncPeerLasers = useEffectEvent((incoming: readonly PeerLaser[]) => {
+    laserTracker.reconcilePeers(incoming, Date.now());
+    startLaserLoop();
+  });
+  useEffect(() => {
+    syncPeerLasers(peerLasers);
+  }, [peerLasers]);
+
+  const peerCursorAnchors = useMemo((): readonly PeerCursorAnchor[] => {
+    const left = axesLayout == null ? 0 : rulerRight(axesLayout);
+    const top = axesLayout == null ? 0 : rulerBottom(axesLayout);
+    return visiblePeers.flatMap((peer) => {
+      if (peer.label === '') return [];
+      const corners = layout.corners(view, peer);
+      const maxX = Math.max(...corners.map(({ x }) => x));
+      const maxY = Math.max(...corners.map(({ y }) => y));
+      if (maxX <= left || maxY <= top) return [];
+      return [{ id: peer.id, center: layout.center(view, peer) }];
+    });
+  }, [visiblePeers, layout, view, axesLayout]);
+  const redrawLasersOnView = useEffectEvent(
+    (nextView: View, nextSize: Size | null, nextPeerCursors: readonly PeerCursorAnchor[]) => {
+      viewRef.current = nextView;
+      sizeRef.current = nextSize;
+      peerCursorsRef.current = nextPeerCursors;
+      // Draw synchronously so lasers stay in step with the content canvas while panning.
+      if (drawLaserFrame(Date.now()) && laserRafRef.current == null) {
+        laserRafRef.current = window.requestAnimationFrame(tickLaser);
+      }
+    },
+  );
+  useLayoutEffect(() => {
+    redrawLasersOnView(view, size, peerCursorAnchors);
+  }, [view, size, peerCursorAnchors]);
+
+  useEffect(
+    () => () => {
+      if (laserRafRef.current != null) window.cancelAnimationFrame(laserRafRef.current);
+      if (clearLaserTimerRef.current != null) window.clearTimeout(clearLaserTimerRef.current);
+    },
+    [],
+  );
 
   const actionsAnchor = useMemo(
     () =>
-      !gestureActive && (tool === 'select' || tool === 'move')
+      !gestureActive && (activeTool === 'select' || activeTool === 'move')
         ? selectionRect(layout, view, selection)
         : null,
-    [gestureActive, tool, layout, view, selection],
+    [gestureActive, activeTool, layout, view, selection],
   );
   const { refs, floatingStyles } = useFloating({
     placement: 'top',
@@ -308,15 +472,21 @@ export const MapCanvas: FC<Props> = ({
     return () => container.removeEventListener('wheel', listener);
   }, []);
 
+  const [overRuler, setOverRuler] = useState(false);
   const pointerPositionRef = useRef<Point | null>(null);
+  const cellAtPointer = (position: Point): Point | null =>
+    isInsideRulers(axesLayout, position.x, position.y)
+      ? null
+      : layout.cellAt(view, position.x, position.y);
   const hoverAt = (position: Point | null) => {
     pointerPositionRef.current = position;
-    const point = position == null ? null : layout.cellAt(view, position.x, position.y);
+    const point = position == null ? null : cellAtPointer(position);
+    setOverRuler(position != null && point == null);
     const cell = point != null && isInside(map, point.x, point.y) ? point : null;
     if (hover?.x !== cell?.x || hover?.y !== cell?.y) onHover(cell);
   };
   const rehover = useEffectEvent(() => hoverAt(pointerPositionRef.current));
-  useEffect(() => rehover(), [view]);
+  useEffect(() => rehover(), [view, axesLayout]);
 
   const extendStroke = (gesture: StrokeGesture, points: readonly Point[], last: Point) => {
     const { trace, selection } = gesture;
@@ -382,6 +552,29 @@ export const MapCanvas: FC<Props> = ({
     });
   };
 
+  const finishDraftLaser = (position: Point | null) => {
+    const draft = draftLaserRef.current;
+    if (draft == null) return;
+    draftLaserRef.current = null;
+    const points =
+      position == null
+        ? draft.points
+        : appendLaserPoint(
+            draft.points,
+            screenToMapPoint(view, position),
+            laserStepFor(view.cellSize),
+          );
+    const stroke: LaserStroke = { id: draft.id, points, done: true };
+    laserTracker.upsert('self', stroke, laserColor, Date.now());
+    startLaserLoop();
+    onLaserChange?.(stroke, true);
+    if (clearLaserTimerRef.current != null) window.clearTimeout(clearLaserTimerRef.current);
+    clearLaserTimerRef.current = window.setTimeout(() => {
+      clearLaserTimerRef.current = null;
+      onLaserChange?.(null);
+    }, LASER_CLEAR_DELAY_MS);
+  };
+
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     onFocusEditor();
     const position = localPosition(event, containerRef.current);
@@ -389,16 +582,34 @@ export const MapCanvas: FC<Props> = ({
     event.currentTarget.setPointerCapture(event.pointerId);
     hoverAt(position);
     if (pointersRef.current.size === 2) {
+      finishDraftLaser(null);
       startPinch();
       return;
     }
     if (pointersRef.current.size > 2) return;
-    if (panning || tool === 'pan' || event.button === 1) {
+    if (event.button === 1 || event.button === 2 || (event.button === 0 && activeTool === 'pan')) {
       updateGesture({ kind: 'pan', start: position, view });
       return;
     }
     if (event.button !== 0) return;
-    const point = layout.cellAt(view, position.x, position.y);
+    if (activeTool === 'laser') {
+      if (isInsideRulers(axesLayout, position.x, position.y)) return;
+      if (clearLaserTimerRef.current != null) {
+        window.clearTimeout(clearLaserTimerRef.current);
+        clearLaserTimerRef.current = null;
+      }
+      const id = ++nextLaserIdRef.current;
+      const points: readonly Point[] = [screenToMapPoint(view, position)];
+      const now = Date.now();
+      draftLaserRef.current = { id, pointerId: event.pointerId, points, splitReadyAt: null };
+      const stroke: LaserStroke = { id, points, done: false };
+      laserTracker.upsert('self', stroke, laserColor, now);
+      startLaserLoop();
+      onLaserChange?.(stroke);
+      return;
+    }
+    const point = cellAtPointer(position);
+    if (point == null) return;
     const mods = eventModifiers(event);
     const stroke = startStroke(mods);
     if (stroke != null) {
@@ -463,7 +674,77 @@ export const MapCanvas: FC<Props> = ({
       pointersRef.current.set(event.pointerId, position);
     }
     hoverAt(position);
-    const point = layout.cellAt(view, position.x, position.y);
+    const draftLaser = draftLaserRef.current;
+    if (draftLaser?.pointerId === event.pointerId) {
+      const coalesced = event.nativeEvent.getCoalescedEvents?.();
+      const samples = coalesced != null && coalesced.length > 0 ? coalesced : [event.nativeEvent];
+      const step = laserStepFor(view.cellSize);
+      const epsilon = Math.max(0.04, 2 / Math.max(1, view.cellSize));
+      const now = Date.now();
+      let changed = false;
+
+      const splitAt = (nextPoint: Point) => {
+        const anchor = draftLaser.points.at(-1)!;
+        if (Math.hypot(nextPoint.x - anchor.x, nextPoint.y - anchor.y) < step) return false;
+        const prevStroke: LaserStroke = {
+          id: draftLaser.id,
+          points: draftLaser.points,
+          done: false,
+        };
+        laserTracker.upsert('self', prevStroke, laserColor, now);
+        onLaserChange?.(prevStroke, true);
+        draftLaser.id = ++nextLaserIdRef.current;
+        draftLaser.points = [anchor, nextPoint];
+        draftLaser.splitReadyAt = null;
+        return true;
+      };
+
+      for (const sample of samples) {
+        const samplePos = localPosition(sample, containerRef.current);
+        const mapPoint = screenToMapPoint(view, samplePos);
+        if (draftLaser.splitReadyAt != null && now >= draftLaser.splitReadyAt) {
+          if (splitAt(mapPoint)) changed = true;
+          continue;
+        }
+        let nextPoints = appendLaserPoint(draftLaser.points, mapPoint, step);
+        if (nextPoints === draftLaser.points && draftLaser.points.length >= MAX_LASER_POINTS) {
+          const simplified = simplifyLaserPoints(draftLaser.points, epsilon);
+          if (simplified.length < MAX_LASER_POINTS - 5) {
+            draftLaser.points = simplified;
+            nextPoints = appendLaserPoint(simplified, mapPoint, step);
+          } else {
+            if (splitAt(mapPoint)) changed = true;
+            continue;
+          }
+        }
+        if (nextPoints !== draftLaser.points) {
+          draftLaser.points = nextPoints;
+          changed = true;
+        }
+      }
+
+      if (changed) {
+        const currentStroke: LaserStroke = {
+          id: draftLaser.id,
+          points: draftLaser.points,
+          done: false,
+        };
+        if (draftLaser.splitReadyAt == null && isLaserNearBudget(currentStroke)) {
+          const simplified = simplifyLaserPoints(draftLaser.points, epsilon);
+          const compacted: LaserStroke = { id: draftLaser.id, points: simplified, done: false };
+          if (!isLaserNearBudget(compacted)) {
+            draftLaser.points = simplified;
+          } else {
+            draftLaser.splitReadyAt = now + LASER_SPLIT_FLUSH_MS;
+          }
+        }
+        const stroke: LaserStroke = { id: draftLaser.id, points: draftLaser.points, done: false };
+        laserTracker.upsert('self', stroke, laserColor, now);
+        startLaserLoop();
+        onLaserChange?.(stroke);
+      }
+      return;
+    }
     const gesture = gestureRef.current;
     switch (gesture?.kind) {
       case 'pinch': {
@@ -493,7 +774,8 @@ export const MapCanvas: FC<Props> = ({
         });
         return;
       case 'stroke': {
-        if (sameCell(point, gesture.last)) return;
+        const point = cellAtPointer(position);
+        if (point == null || sameCell(point, gesture.last)) return;
         // The text brush places only where the pointer goes; other brushes fill the gaps.
         const points =
           gesture.trace.stroke.tool === 'text'
@@ -502,17 +784,26 @@ export const MapCanvas: FC<Props> = ({
         extendStroke(gesture, points, point);
         return;
       }
-      case 'rect':
+      case 'rect': {
+        const point = cellAtPointer(position);
+        if (point == null) return;
         updateGesture({ ...gesture, rect: rectSelection(map, gesture.from, point) });
         return;
-      case 'move':
-        if (!sameCell(point, gesture.to)) updateGesture({ ...gesture, to: point });
+      }
+      case 'move': {
+        const point = cellAtPointer(position);
+        if (point != null && !sameCell(point, gesture.to)) updateGesture({ ...gesture, to: point });
         return;
+      }
     }
   };
 
   const finishGesture = (event: ReactPointerEvent<HTMLDivElement>, cancelled: boolean) => {
     if (!pointersRef.current.delete(event.pointerId)) return;
+    if (draftLaserRef.current?.pointerId === event.pointerId) {
+      finishDraftLaser(cancelled ? null : localPosition(event, containerRef.current));
+      return;
+    }
     const gesture = gestureRef.current;
     if (gesture == null) return;
     if (gesture.kind === 'pinch') {
@@ -522,7 +813,7 @@ export const MapCanvas: FC<Props> = ({
     updateGesture(null);
     if (cancelled) return;
     const position = localPosition(event, containerRef.current);
-    const point = layout.cellAt(view, position.x, position.y);
+    const point = cellAtPointer(position);
     switch (gesture.kind) {
       case 'stroke': {
         const { trace } = gesture;
@@ -538,7 +829,7 @@ export const MapCanvas: FC<Props> = ({
         return;
       }
       case 'rect': {
-        const next = rectSelection(map, gesture.from, point);
+        const next = point == null ? gesture.rect : rectSelection(map, gesture.from, point);
         dispatch({
           type: 'setSelection',
           selection: combineSelection(selection, next, gesture.mode),
@@ -550,9 +841,10 @@ export const MapCanvas: FC<Props> = ({
           onMoveCancelled();
           return;
         }
-        const result = moveResult(map, { ...gesture, to: point });
+        const destination = point ?? gesture.to;
+        const result = moveResult(map, { ...gesture, to: destination });
         const selection =
-          gesture.source === 'selection' || sameCell(point, gesture.from)
+          gesture.source === 'selection' || sameCell(destination, gesture.from)
             ? result.selection
             : undefined;
         dispatch({
@@ -570,9 +862,9 @@ export const MapCanvas: FC<Props> = ({
   };
 
   const handleClick = (event: ReactMouseEvent<HTMLDivElement>) => {
-    if (tool !== 'select' || event.detail < 2) return;
-    const position = localPosition(event, containerRef.current);
-    const point = layout.cellAt(view, position.x, position.y);
+    if (activeTool !== 'select' || event.detail < 2) return;
+    const point = cellAtPointer(localPosition(event, containerRef.current));
+    if (point == null) return;
     const similar = selectSimilar(map, state.layer, point, event.detail === 2);
     const mode = effectiveSelectionMode(state, eventModifiers(event));
     dispatch({
@@ -583,11 +875,17 @@ export const MapCanvas: FC<Props> = ({
 
   const cursor = (() => {
     if (gesture?.kind === 'pan' || gesture?.kind === 'move') return 'cursor-grabbing';
-    if (panning || tool === 'pan') return 'cursor-grab';
-    if (tool === 'move') return hoverGrabbable ? 'cursor-grab' : 'cursor-default';
-    if (tool === 'select' && hoverInSelection) return 'cursor-grab';
+    if (activeTool === 'pan') return 'cursor-grab';
+    if (overRuler) return 'cursor-default';
+    if (activeTool === 'move') return hoverGrabbable ? 'cursor-grab' : 'cursor-default';
+    if (activeTool === 'select' && hoverInSelection) return 'cursor-grab';
     return 'cursor-crosshair';
   })();
+
+  const axesShown = state.coordinates === 'axes';
+  const coordinatesLabel = intl.formatMessage(
+    axesShown ? uiMessages.hideCoordinates : uiMessages.showCoordinates,
+  );
 
   return (
     <div
@@ -608,6 +906,18 @@ export const MapCanvas: FC<Props> = ({
     >
       <canvas ref={contentRef} className="pointer-events-none absolute inset-0" />
       <canvas ref={overlayRef} className="pointer-events-none absolute inset-0" />
+      <canvas ref={laserRef} className="pointer-events-none absolute inset-0" />
+      {cornerAnchor != null && (
+        <RulerCornerButton
+          anchor={cornerAnchor}
+          axesShown={axesShown}
+          label={coordinatesLabel}
+          interactive={!laserHeld && !gestureActive}
+          onHoverClear={() => hoverAt(null)}
+          onToggle={() => dispatch({ type: 'setCoordinates', mode: axesShown ? 'hover' : 'axes' })}
+          onFocusEditor={onFocusEditor}
+        />
+      )}
       {actionsAnchor != null && (
         <div
           ref={setFloating}
@@ -620,6 +930,67 @@ export const MapCanvas: FC<Props> = ({
           {selectionActions}
         </div>
       )}
+    </div>
+  );
+};
+
+interface RulerCornerButtonProps {
+  readonly anchor: RulerAnchor;
+  readonly axesShown: boolean;
+  readonly label: string;
+  readonly interactive: boolean;
+  readonly onHoverClear: () => void;
+  readonly onToggle: () => void;
+  readonly onFocusEditor: () => void;
+}
+
+const RulerCornerButton: FC<RulerCornerButtonProps> = ({
+  anchor,
+  axesShown,
+  label,
+  interactive,
+  onHoverClear,
+  onToggle,
+  onFocusEditor,
+}) => {
+  const inset = axesShown ? 1 : 0;
+  return (
+    <div
+      className="pointer-events-none absolute overflow-hidden"
+      style={{ left: anchor.clipLeft, top: anchor.clipTop, right: 0, bottom: 0 }}
+    >
+      <button
+        type="button"
+        aria-label={label}
+        title={label}
+        aria-pressed={axesShown}
+        className={clsx(
+          'absolute flex cursor-pointer items-center justify-center transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] focus-visible:ring-inset',
+          interactive ? 'pointer-events-auto' : 'pointer-events-none',
+          axesShown
+            ? 'bg-transparent text-[#1d4ed8] hover:bg-[#dbeafe]/75 active:bg-[#bfdbfe]/85'
+            : 'rounded-[4px] border border-[#d1d5db] bg-[#f3f4f6]/90 text-[#6b7280] shadow-xs hover:border-[#93c5fd] hover:bg-[#eff6ff] hover:text-[#1d4ed8] active:bg-[#dbeafe]',
+        )}
+        style={{
+          left: Math.round(anchor.rowX) - anchor.clipLeft + inset,
+          top: Math.round(anchor.colY) - anchor.clipTop + inset,
+          width: RULER_WIDTH - inset * 2,
+          height: anchor.headerHeight - inset * 2,
+        }}
+        onPointerEnter={onHoverClear}
+        onPointerDown={(event) => {
+          if (event.button === 0 || event.button === 2) event.stopPropagation();
+        }}
+        onPointerMove={(event) => event.stopPropagation()}
+        onPointerUp={(event) => event.stopPropagation()}
+        onClick={(event) => {
+          event.stopPropagation();
+          onToggle();
+          if (event.detail > 0) onFocusEditor();
+        }}
+      >
+        <Icon icon={Rulers} noStrut className="h-4 w-4" />
+      </button>
     </div>
   );
 };

@@ -1,14 +1,14 @@
+import { useQueryChannel } from '@boluo/hooks/useQueryChannel';
+import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { type FC } from 'react';
-import { ChannelSettingsButton } from './ChannelSettingsButton';
-import { MemberLeaveButton } from './MemberLeaveButton';
+import { useMember } from '../../hooks/useMember';
+import { ChannelExportButton } from './ChannelExportButton';
 import { type ChannelHeaderState } from './ChannelHeader';
 import { ChannelHeaderFilter } from './ChannelHeaderFilter';
 import { ChannelHeaderFilterShowArchive } from './ChannelHeaderFilterShowArchive';
+import { ChannelSettingsButton } from './ChannelSettingsButton';
 import { MemberJoinButton } from './MemberJoinButton';
-import { useQueryChannel } from '@boluo/hooks/useQueryChannel';
-import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
-import { ChannelExportButton } from './ChannelExportButton';
-import { useMember } from '../../hooks/useMember';
+import { MemberLeaveButton } from './MemberLeaveButton';
 
 interface Props {
   channelId: string;
@@ -37,7 +37,7 @@ export const ChannelHeaderMore: FC<Props> = ({ channelId, spaceId, setHeaderStat
   }
 
   return (
-    <div className="pl-pane flex items-baseline gap-x-1 gap-y-1 py-2 pr-2">
+    <div className="flex flex-wrap items-center gap-x-1 gap-y-1.5 px-2 py-2">
       <ChannelHeaderFilter />
       <ChannelHeaderFilterShowArchive />
       <div className="grow" />

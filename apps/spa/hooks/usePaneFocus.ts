@@ -1,44 +1,18 @@
 import { useStore } from 'jotai';
-import { type RefObject, useCallback, use } from 'react';
-import { focusPaneAtom } from '../state/view.atoms';
-import { PaneContext } from '../state/view.context';
-import { useIsChildPane } from './useIsChildPane';
+import { useCallback } from 'react';
+import { isSamePaneSlot } from '../state/panes';
+import { focusedSlotAtom, paneWorkspaceAtom } from '../state/view.atoms';
+import { usePaneSlotContext } from '../state/view.context';
 
-const isPaneVisible = (paneBox: HTMLElement, container: Element | null) => {
-  const { left, right, top, bottom } = paneBox.getBoundingClientRect();
-  if (container) {
-    const containerRect = container.getBoundingClientRect();
-    return (
-      left >= containerRect.left &&
-      right <= containerRect.right &&
-      top >= containerRect.top &&
-      bottom <= containerRect.bottom
-    );
-  }
-  return left >= 0 && right <= window.innerWidth && top >= 0 && bottom <= window.innerHeight;
-};
-
-export const scrollPaneIntoView = (paneBox: HTMLElement | null) => {
-  if (paneBox == null) return;
-  const container = paneBox.closest('.ChatContentBox');
-  if (isPaneVisible(paneBox, container)) {
-    return;
-  }
-  paneBox.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
-};
-
-export const usePaneFocus = (ref: RefObject<HTMLDivElement | null>) => {
+export const usePaneFocus = () => {
   const store = useStore();
-  const { key } = use(PaneContext);
-  const isChild = useIsChildPane();
+  const { slot } = usePaneSlotContext();
+
   return useCallback(() => {
-    if (key == null) {
-      return;
+    if (slot == null) return;
+    const currentFocus = store.get(focusedSlotAtom);
+    if (!isSamePaneSlot(currentFocus, slot)) {
+      store.set(paneWorkspaceAtom, { type: 'FOCUS_SLOT', slot });
     }
-    const focus = store.get(focusPaneAtom);
-    if (focus?.key !== key || focus?.isChild !== isChild) {
-      store.set(focusPaneAtom, { key, isChild });
-    }
-    scrollPaneIntoView(ref.current);
-  }, [isChild, key, ref, store]);
+  }, [slot, store]);
 };

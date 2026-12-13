@@ -4,18 +4,19 @@ import Plus from '@boluo/icons/Plus';
 import { classifyLightOrDark } from '@boluo/theme';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 import Icon from '@boluo/ui/Icon';
-import { useAtom, useAtomValue, useSetAtom } from 'jotai';
+import { toggle } from '@boluo/utils/function';
+import { useAtom, useAtomValue } from 'jotai';
 import { atomWithStorage } from 'jotai/utils';
 import { type FC, type ReactNode, useMemo, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { resolveCharacterDisplayColor } from '../../characters/color';
 import { useCheckCurrentSpace } from '../../hooks/useCheckCurrentSpace';
-import { usePaneLimit } from '../../hooks/useMaxPane';
-import { usePaneToggle } from '../../hooks/usePaneToggle';
+import { useIsMobileViewport } from '../../breakpoint';
+import { useOpenPane } from '../../hooks/useOpenPane';
 import { usePortrayableCharacters } from '../../hooks/usePortrayableCharacters';
 import { useResolvedTheme } from '../../hooks/useResolvedTheme';
-import { focusPaneAtom, panesAtom } from '../../state/view.atoms';
-import { findPaneLocation, hasOpenPane, listOpenPaneData } from '../../state/panes';
+import { isSamePane } from '../../state/panes';
+import { openPanesAtom } from '../../state/view.atoms';
 import { selectSidebarCharacters } from '../pane-characters/characterList';
 import { QuickCreateCharacterForm } from '../pane-characters/QuickCreateCharacterForm';
 import { SidebarItem } from './SidebarItem';
@@ -35,12 +36,11 @@ export const SidebarCharacters: FC<Props> = ({ spaceId, currentUser }) => {
   const { characters } = usePortrayableCharacters(canQuery ? spaceId : undefined);
   const [folded, setFolded] = useAtom(isSidebarCharactersFoldedAtom);
   const [creating, setCreating] = useState(false);
-  const panes = useAtomValue(panesAtom);
-  const setFocusPane = useSetAtom(focusPaneAtom);
+  const openPanes = useAtomValue(openPanesAtom);
   const checkCurrentSpace = useCheckCurrentSpace(spaceId);
-  const togglePane = usePaneToggle();
-  const maxPane = usePaneLimit();
-  const canToggle = maxPane > 1;
+  const openPane = useOpenPane();
+  const isMobile = useIsMobileViewport();
+  const canToggle = !isMobile;
   const lightOrDark = classifyLightOrDark(useResolvedTheme());
 
   const selection = useMemo(
@@ -50,17 +50,17 @@ export const SidebarCharacters: FC<Props> = ({ spaceId, currentUser }) => {
 
   const openCharacterIds = useMemo(() => {
     const ids = new Set<string>();
-    for (const pane of listOpenPaneData(panes)) {
+    for (const pane of openPanes) {
       if (pane.type === 'CHARACTER' && pane.spaceId === spaceId) {
         ids.add(pane.characterId);
       }
     }
     return ids;
-  }, [panes, spaceId]);
+  }, [openPanes, spaceId]);
 
   const isDirectoryOpen = useMemo(
-    () => hasOpenPane(panes, { type: 'CHARACTERS', spaceId }),
-    [panes, spaceId],
+    () => openPanes.some((pane) => isSamePane(pane, { type: 'CHARACTERS', spaceId })),
+    [openPanes, spaceId],
   );
 
   if (
@@ -74,17 +74,11 @@ export const SidebarCharacters: FC<Props> = ({ spaceId, currentUser }) => {
   const handleCreated = (character: Character) => {
     setCreating(false);
     if (!checkCurrentSpace()) return;
-    togglePane({ type: 'CHARACTER', spaceId, characterId: character.id });
+    openPane({ type: 'CHARACTER', spaceId, characterId: character.id }, 'auto');
   };
 
   const openDirectory = () => {
-    const target = { type: 'CHARACTERS' as const, spaceId };
-    const existing = findPaneLocation(panes.slice(0, maxPane), target);
-    if (existing != null) {
-      setFocusPane(existing);
-      return;
-    }
-    togglePane(target);
+    openPane({ type: 'CHARACTERS', spaceId }, 'auto');
   };
 
   let footerLabel: ReactNode = null;
@@ -125,7 +119,7 @@ export const SidebarCharacters: FC<Props> = ({ spaceId, currentUser }) => {
                   setFolded(false);
                   setCreating(true);
                 } else {
-                  setCreating((prev) => !prev);
+                  setCreating(toggle);
                 }
               }}
             >
@@ -135,7 +129,9 @@ export const SidebarCharacters: FC<Props> = ({ spaceId, currentUser }) => {
             <ButtonInline
               aria-pressed={isDirectoryOpen}
               title={intl.formatMessage({ defaultMessage: 'All characters' })}
-              onClick={() => togglePane({ type: 'CHARACTERS', spaceId })}
+              onClick={() =>
+                openPane({ type: 'CHARACTERS', spaceId }, 'auto', { toggle: canToggle })
+              }
             >
               <span className="text-xs">
                 <FormattedMessage defaultMessage="All" />
@@ -179,7 +175,9 @@ export const SidebarCharacters: FC<Props> = ({ spaceId, currentUser }) => {
                 toggle={canToggle}
                 active={openCharacterIds.has(character.id)}
                 onClick={() =>
-                  togglePane({ type: 'CHARACTER', spaceId, characterId: character.id })
+                  openPane({ type: 'CHARACTER', spaceId, characterId: character.id }, 'auto', {
+                    toggle: canToggle,
+                  })
                 }
               >
                 <span className="block truncate" title={character.name}>

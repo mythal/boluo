@@ -8,6 +8,8 @@ import {
   applyEdit,
   createEditorState,
   editorReducer,
+  effectiveTool,
+  fitView,
   visibleLayers,
 } from './state';
 import { type Stroke, startTrace, traceStroke } from './stroke';
@@ -207,5 +209,41 @@ describe('external sync', () => {
     const undone = applyEdit(echoed, { type: 'undo' });
     assert.ok(undone.command);
     assert.equal(getCell(undone.state.map, 'terrain', 0, 0), null);
+  });
+});
+
+describe('coordinates state and fitView', () => {
+  test('switches coordinate display modes starting from hover by default', () => {
+    let state = createEditorState(createGridMap(4, 4), false);
+    assert.equal(state.coordinates, 'hover');
+    state = editorReducer(state, { type: 'setCoordinates', mode: 'axes' });
+    assert.equal(state.coordinates, 'axes');
+    state = editorReducer(state, { type: 'setCoordinates', mode: 'hover' });
+    assert.equal(state.coordinates, 'hover');
+  });
+
+  test('fitView reserves header space so rulers stay inside the area', () => {
+    const map = createGridMap(10, 10);
+    const area = { x: 20, y: 40, width: 400, height: 300 };
+    const header = { width: 30, height: 22 };
+    const view = fitView(map, area, header);
+    assert.ok(view.x - header.width >= area.x);
+    assert.ok(view.y - header.height >= area.y);
+    assert.ok(view.x + map.width * view.cellSize <= area.x + area.width);
+    assert.ok(view.y + map.height * view.cellSize <= area.y + area.height);
+  });
+});
+
+describe('read-only effective tool', () => {
+  test('allows switching between pan and laser in read-only mode, falling back to pan for edit tools', () => {
+    let state = createEditorState(createGridMap(4, 4), false);
+    assert.equal(effectiveTool(state, false), 'brush');
+    assert.equal(effectiveTool(state, true), 'pan');
+
+    state = editorReducer(state, { type: 'setTool', tool: 'laser' });
+    assert.equal(effectiveTool(state, true), 'laser');
+
+    state = editorReducer(state, { type: 'setTool', tool: 'pan' });
+    assert.equal(effectiveTool(state, true), 'pan');
   });
 });

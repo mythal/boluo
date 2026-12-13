@@ -8,7 +8,7 @@ import { FormattedMessage } from 'react-intl';
 import { type Channel, type ChannelWithMaybeMember } from '@boluo/api';
 import { useQueryChannelList } from '@boluo/hooks/useQueryChannelList';
 import { useMySpaceMember } from '@boluo/hooks/useQueryMySpaceMember';
-import { panesAtom } from '../../state/view.atoms';
+import { openChannelIdsAtom } from '../../state/view.atoms';
 import { SidebarItem } from './SidebarItem';
 import Icon from '@boluo/ui/Icon';
 import { SidebarChannelListSkeleton } from './SidebarChannelListSkeleton';
@@ -27,7 +27,7 @@ interface Props {
 }
 
 export const SidebarChannels: FC<Props> = ({ spaceId }) => {
-  const panes = useAtomValue(panesAtom);
+  const activeChannelIds = useAtomValue(openChannelIdsAtom);
   const [folded, setFolded] = useAtom(isSidebarChannelsFoldedAtom);
   const [isReordering, setIsReordering] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
@@ -35,15 +35,6 @@ export const SidebarChannels: FC<Props> = ({ spaceId }) => {
   const { data: channelWithMemberList } = useQueryChannelList(spaceId);
   const { data: currentUser } = useQueryCurrentUser();
   const myId = currentUser?.id;
-  const activeChannelIds = useMemo(
-    () =>
-      panes.flatMap((pane) =>
-        (pane.type === 'CHANNEL' ? [pane.channelId] : []).concat(
-          pane.child?.pane.type === 'CHANNEL' ? [pane.child.pane.channelId] : [],
-        ),
-      ),
-    [panes],
-  );
   const { activeChannels, archivedChannels } = useMemo((): {
     activeChannels: ChannelWithMaybeMember[] | undefined;
     archivedChannels: ChannelWithMaybeMember[] | undefined;

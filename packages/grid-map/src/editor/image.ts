@@ -1,6 +1,8 @@
 import { type GridMap } from '../model';
+import { emptySelection } from '../selection';
 import { layoutFor } from './layout';
 import { drawContent } from './render';
+import { computeRulerLayout, drawRulers, rulerHeaderSize } from './rulers';
 import { TwemojiCache } from './twemoji';
 
 const PREFERRED_CELL_SIZE = 48;
@@ -19,21 +21,37 @@ export const renderGridMapImage = async (
 ): Promise<Blob> => {
   const layout = layoutFor(map);
   const unit = layout.mapSize(map, 1);
-  const cellSize = Math.min(
+  const { width: rulerW, height: rulerH } = rulerHeaderSize(map);
+  let cellSize = Math.min(
     PREFERRED_CELL_SIZE,
     Math.floor(Math.sqrt(MAX_PIXELS / (unit.width * unit.height))),
   );
+  while (
+    cellSize > 1 &&
+    Math.ceil(rulerW + unit.width * cellSize) * Math.ceil(rulerH + unit.height * cellSize) >
+      MAX_PIXELS
+  ) {
+    cellSize -= 1;
+  }
   const { width, height } = layout.mapSize(map, cellSize);
   const canvas = document.createElement('canvas');
-  canvas.width = Math.ceil(width);
-  canvas.height = Math.ceil(height);
+  canvas.width = Math.ceil(rulerW + width);
+  canvas.height = Math.ceil(rulerH + height);
   const ctx = canvas.getContext('2d');
   if (ctx == null) throw new Error('Canvas is not available');
 
   const emoji = new TwemojiCache(twemojiBaseUrl);
-  const view = { cellSize, x: 0, y: 0 };
-  const draw = () =>
+  const view = { cellSize, x: rulerW, y: rulerH };
+  const rulers = computeRulerLayout(map, view, canvas.width, canvas.height);
+  const draw = () => {
     drawContent(ctx, layout, map, view, canvas.width, canvas.height, emoji, map.layers, null);
+    if (rulers != null) {
+      drawRulers(ctx, view, canvas.width, canvas.height, rulers, {
+        hover: null,
+        selection: emptySelection,
+      });
+    }
+  };
   // The first pass requests the emoji the map uses.
   draw();
   await emoji.settled(EMOJI_TIMEOUT_MS);

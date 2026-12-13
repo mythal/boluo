@@ -4,7 +4,7 @@ import { Badge } from '@boluo/ui/Badge';
 import Icon from '@boluo/ui/Icon';
 import type { FC } from 'react';
 import { FormattedMessage } from 'react-intl';
-import { usePaneToggle } from '../../hooks/usePaneToggle';
+import { useOpenPane } from '../../hooks/useOpenPane';
 
 interface Props {
   spaceId: string;
@@ -16,7 +16,7 @@ export const SpaceCharactersBadge: FC<Props> = ({ spaceId }) => {
     includeArchived: true,
     portrayableOnly: false,
   });
-  const toggleChild = usePaneToggle({ child: '2/3' });
+  const openPane = useOpenPane();
 
   if (error != null && characters == null) {
     return null;
@@ -29,7 +29,7 @@ export const SpaceCharactersBadge: FC<Props> = ({ spaceId }) => {
   return (
     <Badge
       icon={<Icon icon={HatGlasses} />}
-      onClick={() => toggleChild({ type: 'CHARACTERS', spaceId })}
+      onClick={() => openPane({ type: 'CHARACTERS', spaceId }, 'auto', { toggle: true })}
     >
       <FormattedMessage defaultMessage="{count} characters" values={{ count }} />
     </Badge>

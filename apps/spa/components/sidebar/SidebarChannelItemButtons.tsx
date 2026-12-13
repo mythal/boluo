@@ -1,166 +1,95 @@
-import CornerDownRight from '@boluo/icons/CornerDownRight';
-import Plus from '@boluo/icons/Plus';
-import X from '@boluo/icons/X';
+import ArrowLeft from '@boluo/icons/ArrowLeft';
+import ArrowRight from '@boluo/icons/ArrowRight';
+import PanelRight from '@boluo/icons/PanelRight';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
-import { usePaneLimit } from '../../hooks/useMaxPane';
-import { useAtomValue, useSetAtom, useStore } from 'jotai';
-import {
-  focusPaneAtom,
-  isSingleColumnAtom,
-  panesAtom,
-  panesColumnCountAtom,
-  type FocusPane,
-} from '../../state/view.atoms';
-import { usePaneAdd } from '../../hooks/usePaneAdd';
-import { useIntl } from 'react-intl';
+import Icon from '@boluo/ui/Icon';
+import { stopPropagation } from '@boluo/utils/browser';
+import clsx from 'clsx';
+import { atom, useAtomValue, useSetAtom } from 'jotai';
 import { useMemo } from 'react';
-import { selectAtom } from 'jotai/utils';
+import { useIntl } from 'react-intl';
+import { useIsMobileViewport } from '../../breakpoint';
+import { useOpenPane } from '../../hooks/useOpenPane';
+import { isSamePane } from '../../state/panes';
+import { dockedLayoutAtom, isTiledModeAtom, paneWorkspaceAtom } from '../../state/view.atoms';
+import { PaneTooltip } from '../pane/PaneTooltip';
 
 interface Props {
-  active: boolean;
   channelId: string;
 }
 
-export const SidebarChannelItemButtons = ({ active, channelId }: Props) => {
-  const paneLimit = usePaneLimit();
-  const setPane = useSetAtom(panesAtom);
-  const addPane = usePaneAdd();
-  const setFocusPane = useSetAtom(focusPaneAtom);
-  const store = useStore();
+export const SidebarChannelItemButtons = ({ channelId }: Props) => {
+  const isMobile = useIsMobileViewport();
+  const isTiled = useAtomValue(isTiledModeAtom);
+  const openPane = useOpenPane();
+  const dispatch = useSetAtom(paneWorkspaceAtom);
   const intl = useIntl();
-  const labelClose = intl.formatMessage({ defaultMessage: 'Close Pane' });
-  const labelFocus = intl.formatMessage({ defaultMessage: 'Focus Next' });
-  const labelOpenNew = intl.formatMessage({ defaultMessage: 'Open New Pane' });
-  const threeOrMoreColumns = useAtomValue(
-    useMemo(() => selectAtom(panesColumnCountAtom, (count) => count >= 3), []),
+
+  const isOpenInSub = useAtomValue(
+    useMemo(
+      () =>
+        atom((get) => {
+          const layout = get(dockedLayoutAtom);
+          return (
+            layout.mode === 'main-sub' &&
+            layout.sub != null &&
+            isSamePane(layout.sub.current.data, { type: 'CHANNEL', channelId })
+          );
+        }),
+      [channelId],
+    ),
   );
 
-  const handleClose = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    e.preventDefault();
-    const focusPane = store.get(focusPaneAtom);
-    if (active) {
-      setPane((panes) => {
-        const candidates = panes.flatMap((pane, index) => {
-          const matches: Array<{ index: number; key: number; isChild: boolean }> = [];
-          if (pane.type === 'CHANNEL' && pane.channelId === channelId) {
-            matches.push({ index, key: pane.key, isChild: false });
-          }
-          const childPane = pane.child?.pane;
-          if (childPane?.type === 'CHANNEL' && childPane.channelId === channelId) {
-            matches.push({ index, key: pane.key, isChild: true });
-          }
-          return matches;
-        });
-        if (candidates.length === 0) return panes;
+  if (isMobile || isTiled) {
+    return null;
+  }
 
-        const target =
-          (focusPane &&
-            candidates.find(
-              ({ key, isChild }) => key === focusPane.key && isChild === focusPane.isChild,
-            )) ||
-          candidates[0];
-        if (!target) return panes;
+  const label = isOpenInSub
+    ? intl.formatMessage({ defaultMessage: 'Close Secondary Pane' })
+    : intl.formatMessage({ defaultMessage: 'Open in Secondary Pane' });
 
-        const pane = panes[target.index];
-        if (!pane) return panes;
-        const nextPanes = [...panes];
-
-        if (target.isChild) {
-          if (pane.child?.pane.type !== 'CHANNEL' || pane.child.pane.channelId !== channelId) {
-            return panes;
-          }
-          nextPanes[target.index] = { ...pane, child: undefined };
-          return nextPanes;
-        }
-
-        if (pane.type !== 'CHANNEL' || pane.channelId !== channelId) {
-          return panes;
-        }
-        if (pane.child) {
-          nextPanes[target.index] = { ...pane.child.pane, key: pane.key };
-          return nextPanes;
-        }
-        nextPanes.splice(target.index, 1);
-        return nextPanes;
-      });
-    }
-  };
-  const handleNew = (e: React.MouseEvent) => {
+  const handleClick = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    addPane({ type: 'CHANNEL', channelId });
+    if (isOpenInSub) {
+      dispatch({ type: 'CLOSE_SUB' });
+    } else {
+      openPane({ type: 'CHANNEL', channelId }, 'sub');
+    }
   };
-  const handleFocus = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    e.preventDefault();
 
-    const panes = store.get(panesAtom);
-    const candidates: FocusPane[] = panes.flatMap((pane) => {
-      const matches: FocusPane[] = [];
-      if (pane.type === 'CHANNEL' && pane.channelId === channelId) {
-        matches.push({ key: pane.key, isChild: false });
-      }
-      const childPane = pane.child?.pane;
-      if (childPane?.type === 'CHANNEL' && childPane.channelId === channelId) {
-        matches.push({ key: pane.key, isChild: true });
-      }
-      return matches;
-    });
-    if (candidates.length === 0) {
-      return;
-    }
-    const focusPane = store.get(focusPaneAtom);
-    const currentIndex =
-      focusPane == null
-        ? -1
-        : candidates.findIndex(
-            ({ key, isChild }) => key === focusPane.key && isChild === focusPane.isChild,
-          );
-
-    if (currentIndex !== -1 && candidates.length === 1) {
-      return;
-    }
-    const nextFocus =
-      currentIndex === -1 ? candidates[0] : candidates[(currentIndex + 1) % candidates.length];
-    if (!nextFocus) return;
-    if (focusPane?.key === nextFocus.key && focusPane?.isChild === nextFocus.isChild) {
-      return;
-    }
-    setFocusPane(nextFocus);
-  };
   return (
     <div
-      onClick={(e) => e.stopPropagation()}
-      className="SidebarChannelItemButtons flex gap-1 px-1 py-1"
+      onClick={stopPropagation}
+      className="SidebarChannelItemButtons absolute top-1 right-1 flex items-center"
     >
-      {active && threeOrMoreColumns && (
-        <ButtonInline
-          className="h-5 w-5"
-          onClick={handleFocus}
-          aria-label={labelFocus}
-          title={labelFocus}
+      {isOpenInSub && (
+        <span
+          aria-hidden
+          className="text-text-muted inline-flex h-6 items-center px-1.5 group-focus-within:hidden group-hover:hidden"
         >
-          <CornerDownRight />
-        </ButtonInline>
+          <Icon icon={PanelRight} className="h-3.5 w-3.5" />
+        </span>
       )}
-
-      {active && (
-        <ButtonInline
-          className="h-5 w-5"
-          onClick={handleClose}
-          aria-label={labelClose}
-          title={labelClose}
-        >
-          <X />
-        </ButtonInline>
-      )}
-
-      {paneLimit > 1 && (
-        <ButtonInline className="h-5 w-5" onClick={handleNew} aria-label={labelOpenNew}>
-          <Plus />
-        </ButtonInline>
-      )}
+      <div
+        className={clsx(
+          isOpenInSub
+            ? 'hidden group-focus-within:flex group-hover:flex'
+            : 'opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100',
+        )}
+      >
+        <PaneTooltip label={label} placement="right">
+          <ButtonInline
+            className="h-6 gap-0.5"
+            aria-pressed={isOpenInSub}
+            onClick={handleClick}
+            aria-label={label}
+          >
+            <Icon icon={isOpenInSub ? ArrowLeft : ArrowRight} className="h-3 w-3 shrink-0" />
+            <Icon icon={PanelRight} className="h-3.5 w-3.5 shrink-0" />
+          </ButtonInline>
+        </PaneTooltip>
+      </div>
     </div>
   );
 };

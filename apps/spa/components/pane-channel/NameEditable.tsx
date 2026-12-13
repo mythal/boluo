@@ -138,7 +138,7 @@ export const NameEditable: FC<Props> = ({
         <FloatingPortal>
           <div
             ref={setFloating}
-            className="bg-surface-unit z-20 rounded-sm border px-4 py-3 shadow"
+            className="bg-surface-unit z-overlay rounded-sm border px-4 py-3 shadow"
             style={floatingStyles}
             {...getFloatingProps()}
           >

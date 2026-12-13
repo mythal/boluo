@@ -1,11 +1,26 @@
+import AlertCircle from '@boluo/icons/AlertCircle';
 import { useMemo } from 'react';
-import { PaneList } from './PaneList';
+import { FormattedMessage } from 'react-intl';
+import { PaneLayout } from './pane/PaneLayout';
+import { PaneBox } from './PaneBox';
+import { PaneHeaderBox } from './PaneHeaderBox';
 
 export const ChatNotFound = () => {
-  const defaultPane = useMemo(() => {
-    return (
-      <div className="ChatNotFound flex h-full w-full items-center justify-center">Not found</div>
-    );
-  }, []);
-  return <PaneList defaultPane={defaultPane} />;
+  const defaultPane = useMemo(
+    () => (
+      <PaneBox
+        header={
+          <PaneHeaderBox icon={<AlertCircle />}>
+            <FormattedMessage defaultMessage="Not Found" />
+          </PaneHeaderBox>
+        }
+      >
+        <div className="ChatNotFound flex h-full w-full items-center justify-center">
+          <FormattedMessage defaultMessage="Not Found" />
+        </div>
+      </PaneBox>
+    ),
+    [],
+  );
+  return <PaneLayout defaultPane={defaultPane} />;
 };

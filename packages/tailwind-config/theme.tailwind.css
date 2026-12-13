@@ -90,6 +90,7 @@
   --color-action-toggle-icon: var(--dusha-600);
 
   --color-tooltip-bg: var(--dusha-800);
+  --color-tooltip-border: color-mix(in srgb, var(--dusha-300) 40%, transparent);
   --color-tooltip-text: #fffef9;
   --color-tooltip-text-secondary: var(--dusha-300);
 
@@ -214,6 +215,12 @@
   --color-action-toggle-indicator-on: var(--color-green-400);
   --color-action-toggle-indicator-off: var(--color-gray-500);
   --color-action-toggle-icon: var(--color-gray-400);
+
+  /* Tooltips */
+  --color-tooltip-bg: color-mix(in srgb, var(--color-stone-900) 65%, black);
+  --color-tooltip-border: var(--color-gray-600);
+  --color-tooltip-text: var(--color-white);
+  --color-tooltip-text-secondary: var(--color-neutral-300);
 
   /* State */
   --color-state-success-text: var(--color-green-200);
@@ -397,6 +404,12 @@
     var(--color-night-600)
   );
   --color-action-toggle-icon: var(--color-night-500);
+
+  /* Tooltips */
+  --color-tooltip-bg: color-mix(in srgb, var(--color-night-900) 55%, black);
+  --color-tooltip-border: var(--color-night-600);
+  --color-tooltip-text: var(--color-night-100);
+  --color-tooltip-text-secondary: var(--color-night-400);
 
   /* State */
   --color-state-success-text: var(--color-green-200);
@@ -583,6 +596,7 @@
 
   /* Tooltips */
   --color-tooltip-bg: var(--color-neutral-900);
+  --color-tooltip-border: rgba(255, 255, 255, 0.14);
   --color-tooltip-text: var(--color-white);
   --color-tooltip-text-secondary: var(--color-neutral-300);
 

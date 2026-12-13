@@ -16,6 +16,7 @@ import { chatAtom } from '../../state/chat.atoms';
 import { ChatListDndContext } from './ChatContentDndContext';
 import { ChatContentVirtualList } from './ChatContentVirtualList';
 import { GoBottomButton } from './GoBottomButton';
+import { ChatContentPingBar } from './ChatContentPingBar';
 import { channelReadFamily } from '../../state/unread.atoms';
 import { ReadObserverContext } from '../../hooks/useReadObserve';
 import { useMember } from '../../hooks/useMember';
@@ -290,6 +291,12 @@ export const ChatContentView: FC<Props> = ({ setIsScrolling, currentUserId }) =>
                 chatList={chatList}
                 dragPreviews={active?.previews}
                 currentUserId={currentUserId}
+              />
+              <ChatContentPingBar
+                channelId={channelId}
+                scroller={scroller}
+                chatList={chatList}
+                hasBottomButton={showButton}
               />
               {showButton && (
                 <GoBottomButton channelId={channelId} chatList={chatList} onClick={goBottom} />

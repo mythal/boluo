@@ -27,3 +27,10 @@ export const WithIcon: Story = {
     onClick: dummyOnClick,
   },
 };
+
+export const WithCountdown: Story = {
+  args: {
+    children: 'Temporary',
+    countdown: { durationMs: 15_000 },
+  },
+};

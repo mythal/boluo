@@ -1,9 +1,10 @@
 import clsx from 'clsx';
 import Lock from '@boluo/icons/Lock';
 import LockedHash from '@boluo/icons/LockedHash';
-import { useAtom } from 'jotai';
+import { useAtom, useSetAtom } from 'jotai';
 import { memo, type ReactNode, useMemo, type FC } from 'react';
 import { FormattedMessage } from 'react-intl';
+import { useConsumePendingChannelJump } from '../../channel-ping/hooks';
 import {
   type ChannelAtoms,
   ChannelAtomsContext,
@@ -82,6 +83,8 @@ const ChatPaneChannelView: FC<{
     defaultInGame,
   );
   const [sidePanelState, setSidePanelState] = useAtom(atoms.sidePanelStateAtom);
+  const setScrollToMessage = useSetAtom(atoms.scrollToMessageAtom);
+  useConsumePendingChannelJump(channel.id, setScrollToMessage);
   const { isDraggingFile, handleDragEnter, handleDragLeave, handleDragOver, handleDrop } =
     useChannelFileDrop({ composeAtom: atoms.composeAtom });
   const header = useMemo(() => {

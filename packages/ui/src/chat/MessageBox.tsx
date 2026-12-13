@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 
 interface Props {
+  messageId?: string;
   inGame?: boolean;
   pos?: number;
   continued?: boolean;
@@ -24,6 +25,7 @@ interface Props {
 }
 
 export function MessageBox({
+  messageId,
   inGame = false,
   pos,
   continued = false,
@@ -48,6 +50,7 @@ export function MessageBox({
   const outOfGameMessageInInGameChannel = !inGame && isInGameChannel;
   return (
     <div
+      data-message-id={messageId}
       data-lifting={lifting}
       data-in-game={inGame}
       data-pos={pos}

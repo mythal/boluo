@@ -1,10 +1,10 @@
 import type { ClientEvent, JsonValue } from '@boluo/api';
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { useAtomValue } from 'jotai';
-import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { connectionStateAtom } from '../state/chat.atoms';
 import { AwarenessPublisher, type AwarenessState } from './publisher';
-import { awarenessStore } from './store';
+import { awarenessTargetAtomFamily } from './store';
 
 export interface Peer<T> {
   readonly connectionId: string;
@@ -23,11 +23,7 @@ export const useAwareness = <T extends AwarenessState>(
 ): readonly Peer<T>[] => {
   const { data: currentUser } = useQueryCurrentUser();
   const selfId = currentUser?.id ?? null;
-  const states = useSyncExternalStore(
-    (listener) => awarenessStore.subscribe(target, listener),
-    () => awarenessStore.snapshot(target),
-    () => awarenessStore.snapshot(target),
-  );
+  const states = useAtomValue(awarenessTargetAtomFamily(target));
   return useMemo(
     () =>
       states.flatMap(({ connectionId, sender, key: name, state }) => {

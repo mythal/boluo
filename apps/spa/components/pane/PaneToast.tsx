@@ -1,15 +1,13 @@
-import X from '@boluo/icons/X';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
-import Icon from '@boluo/ui/Icon';
+import { Toast } from '@boluo/ui/Toast';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { type FC, useEffect, useState } from 'react';
-import { FormattedMessage, useIntl } from 'react-intl';
+import { FormattedMessage } from 'react-intl';
 import { layoutNoticeAtom, paneWorkspaceAtom } from '../../state/view.atoms';
 
 const AUTO_DISMISS_MS = 6000;
 
 export const PaneToast: FC = () => {
-  const intl = useIntl();
   const notice = useAtomValue(layoutNoticeAtom);
   const dispatch = useSetAtom(paneWorkspaceAtom);
   const [hoveredNoticeId, setHoveredNoticeId] = useState<string | null>(null);
@@ -29,7 +27,7 @@ export const PaneToast: FC = () => {
   if (!notice) return null;
 
   return (
-    <div
+    <Toast
       role="status"
       aria-live="polite"
       onMouseEnter={() => setHoveredNoticeId(notice.id)}
@@ -40,9 +38,19 @@ export const PaneToast: FC = () => {
           setFocusedNoticeId(null);
         }
       }}
-      className="dark bg-tooltip-bg text-tooltip-text border-border-default/20 animate-pane-pop-in z-overlay pointer-events-auto absolute bottom-16 left-1/2 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-sm border px-2.5 py-1.5 text-xs shadow-lg"
+      className="z-overlay pointer-events-auto absolute bottom-16 left-1/2 max-w-[calc(100%-1.5rem)] -translate-x-1/2"
+      action={
+        <ButtonInline
+          variant="primary"
+          onClick={() => dispatch({ type: 'UNDO_NOTICE' })}
+          className="shrink-0"
+        >
+          <FormattedMessage defaultMessage="Undo" />
+        </ButtonInline>
+      }
+      onDismiss={() => dispatch({ type: 'DISMISS_NOTICE', noticeId: notice.id })}
     >
-      <span className="min-w-0 leading-snug">
+      <span className="min-w-0">
         {notice.kind === 'entered-tiled' ? (
           <FormattedMessage defaultMessage="Switched to Tiled View" />
         ) : (
@@ -52,21 +60,6 @@ export const PaneToast: FC = () => {
           />
         )}
       </span>
-      <ButtonInline
-        variant="primary"
-        onClick={() => dispatch({ type: 'UNDO_NOTICE' })}
-        className="shrink-0"
-      >
-        <FormattedMessage defaultMessage="Undo" />
-      </ButtonInline>
-      <button
-        type="button"
-        onClick={() => dispatch({ type: 'DISMISS_NOTICE', noticeId: notice.id })}
-        aria-label={intl.formatMessage({ defaultMessage: 'Dismiss' })}
-        className="text-tooltip-text-secondary hover:text-tooltip-text inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xs p-0.5"
-      >
-        <Icon icon={X} className="h-3.5 w-3.5" />
-      </button>
-    </div>
+    </Toast>
   );
 };

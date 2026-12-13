@@ -529,30 +529,6 @@ const findDockedPaneSlot = (layout: DockedLayout, target: PaneData): DockedSlot 
   return null;
 };
 
-const findLastDockedPaneSlot = (layout: DockedLayout, target: PaneData): DockedSlot | null => {
-  if (layout.mode === 'main-sub') {
-    if (layout.sub && isSamePane(layout.sub.current.data, target)) {
-      return { kind: 'sub' };
-    }
-    const bottom = getSplitBottom(layout.main);
-    if (bottom && isSamePane(bottom.data, target)) return { kind: 'main-bottom' };
-    const top = getSplitTop(layout.main);
-    if (top && isSamePane(top.data, target)) return { kind: 'main' };
-    return null;
-  }
-  for (let i = layout.columns.length - 1; i >= 0; i--) {
-    const col = layout.columns[i]!;
-    const bottom = getColumnBottomNode(col);
-    if (bottom && isSamePane(bottom.data, target)) {
-      return { kind: 'column', columnId: col.id, position: 'bottom' };
-    }
-    if (isSamePane(getColumnTopNode(col).data, target)) {
-      return { kind: 'column', columnId: col.id, position: 'top' };
-    }
-  }
-  return null;
-};
-
 const listActiveDockedNodes = (layout: DockedLayout): PaneNode[] => {
   const nodes: PaneNode[] = [];
   if (layout.mode === 'main-sub') {
@@ -804,16 +780,24 @@ export const rehydrateWorkspaceFromUrl = (
   };
 };
 
-export const removePanesFromUrlLayout = (raw: string, removedPanes: PaneData[]): string => {
-  if (removedPanes.length === 0) return raw;
-  let layout = parseLayoutFromUrl(raw, null);
-  for (const target of removedPanes) {
-    const slot = findLastDockedPaneSlot(layout, target);
-    if (slot) {
-      layout = closeDockedSlot(layout, slot);
-    }
+export const serializeAutoFoldedLayout = (state: WorkspaceState): string => {
+  const autoFolded = state.floats.filter((fp) => fp.fromAutoFold);
+  if (autoFolded.length === 0 || state.layout.mode !== 'main-sub') {
+    return serializeUrlLayout(state.layout);
   }
-  return serializeUrlLayout(layout);
+  const columns = unfoldMainSubColumns(state.layout);
+  for (const fp of autoFolded) {
+    columns.push({
+      id: `af${columns.length}`,
+      body: { kind: 'single', pane: fp.node },
+    });
+  }
+  if (!isNonEmpty(columns)) {
+    return serializeUrlLayout(state.layout);
+  }
+  return serializeUrlLayout(
+    makeTiledLayout(columns, { kind: 'column', columnId: columns[0].id, position: 'top' }),
+  );
 };
 
 const unfoldMainSubColumns = (layout: MainSubLayout): TiledColumn[] => {

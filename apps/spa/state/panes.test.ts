@@ -1622,4 +1622,41 @@ test('fromAutoFold pills update the saved URL when closed and are dropped on bro
   assert.equal(afterBack.floats.length, 1);
   assert.equal(afterBack.floats[0]!.node.data.type, 'HELP');
   assert.equal(afterBack.floats[0]!.fromAutoFold, undefined);
+
+  // Replacing a fromAutoFold pill updates the saved URL with the replacement and removes it on close.
+  const replaceStore = createStore();
+  replaceStore.set(locationHashAtom, fourColHash);
+  replaceStore.set(paneWorkspaceAtom, {
+    type: 'EXIT_TILED',
+    canvasSize: mobileCanvas,
+    isMobile: true,
+  });
+  const targetPill = replaceStore.get(paneWorkspaceAtom).floats[0]!;
+  replaceStore.set(paneWorkspaceAtom, {
+    type: 'REPLACE_SLOT',
+    slot: { kind: 'floating', floatId: targetPill.id },
+    pane: { type: 'HELP' },
+  });
+  const replacedReload = createStore();
+  replacedReload.set(locationHashAtom, replaceStore.get(locationHashAtom));
+  const replacedPanes = listOpenPanes(replacedReload.get(paneWorkspaceAtom));
+  assert.equal(
+    replacedPanes.some((p) => p.type === 'HELP'),
+    true,
+  );
+  assert.equal(
+    replacedPanes.some((p) => JSON.stringify(p) === JSON.stringify(targetPill.node.data)),
+    false,
+  );
+
+  replaceStore.set(paneWorkspaceAtom, {
+    type: 'CLOSE_SLOT',
+    slot: { kind: 'floating', floatId: targetPill.id },
+  });
+  const closedAfterReplace = createStore();
+  closedAfterReplace.set(locationHashAtom, replaceStore.get(locationHashAtom));
+  assert.equal(
+    listOpenPanes(closedAfterReplace.get(paneWorkspaceAtom)).some((p) => p.type === 'HELP'),
+    false,
+  );
 });

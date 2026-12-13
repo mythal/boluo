@@ -16,7 +16,7 @@ import {
   MIN_SUB_PANE_WIDTH,
   reduceWorkspaceCommand,
   rehydrateWorkspaceFromUrl,
-  removePanesFromUrlLayout,
+  serializeAutoFoldedLayout,
   serializeUrlLayout,
   uniqueChannelIds,
 } from './panes';
@@ -261,27 +261,28 @@ export const paneWorkspaceAtom = atom<WorkspaceState, [WorkspaceCommand], void>(
       }
     }
 
-    const closedAutoFoldedPanes =
-      !geometryOnly && prevMemorySynced && nextState.layout === prevState.layout
-        ? prevState.floats
-            .filter(
-              (fp) => fp.fromAutoFold && !nextState.floats.some((nextFp) => nextFp.id === fp.id),
-            )
-            .map((fp) => fp.node.data)
-        : [];
+    const autoFoldedChanged =
+      !geometryOnly &&
+      prevMemorySynced &&
+      nextState.layout === prevState.layout &&
+      prevState.floats.some(
+        (fp) =>
+          fp.fromAutoFold &&
+          !nextState.floats.some(
+            (nextFp) => nextFp.id === fp.id && nextFp.node.instanceId === fp.node.instanceId,
+          ),
+      );
 
     // Automatic mobile folding adapts a tiled URL to the narrow viewport
     // without rewriting history or dropping folded panes from the URL.
     const preserveUrlHash =
       geometryOnly ||
-      (prevMemorySynced &&
-        nextState.layout === prevState.layout &&
-        closedAutoFoldedPanes.length === 0) ||
+      (prevMemorySynced && nextState.layout === prevState.layout && !autoFoldedChanged) ||
       (command.type === 'EXIT_TILED' && command.isMobile === true);
     const nextHash = preserveUrlHash
       ? prevHash
-      : closedAutoFoldedPanes.length > 0
-        ? removePanesFromUrlLayout(prevHash, closedAutoFoldedPanes)
+      : autoFoldedChanged
+        ? serializeAutoFoldedLayout(nextState)
         : serializeUrlLayout(nextState.layout);
     set(memoryWorkspaceAtom, { routeKey, syncedHash: nextHash, state: nextState });
     if (nextHash !== prevHash) {

@@ -644,16 +644,239 @@ mod tests {
         migrator = "super::MIGRATOR",
         fixtures(
             path = "../fixtures",
-            scripts("0-users", "1-spaces-and-channels", "2-member")
+            scripts(
+                "0-users",
+                "1-spaces-and-channels",
+                "2-members",
+                "3-characters",
+                "4-notes",
+                "5-entries",
+                "6-messages"
+            )
         )
     )]
     async fn db_test_all_fixtures(pool: sqlx::PgPool) {
+        use crate::channels::Channel;
+        use crate::characters::Character;
+        use crate::entries::models::{Entry, EntryComponentHistory, EntryEffect};
+        use crate::messages::Message;
+        use crate::notes::{Note, NoteContentRevision, NoteMetadata};
+        use crate::spaces::Space;
+        use crate::users::User;
+        use std::collections::HashSet;
+
+        let users = User::all(&pool)
+            .await
+            .expect("failed to load fixture users");
+        assert_eq!(users.len(), 14);
+
+        let explorable_spaces = Space::all(&pool)
+            .await
+            .expect("failed to load explorable fixture spaces");
+        assert_eq!(explorable_spaces.len(), 2);
+
+        let recent_spaces = Space::recent(&pool)
+            .await
+            .expect("failed to load recent fixture spaces");
+        assert_eq!(recent_spaces.len(), 3);
+
+        let spaces_map = Space::get_by_id_list(&pool, recent_spaces.iter().copied())
+            .await
+            .expect("failed to load all fixture spaces");
+        assert_eq!(spaces_map.len(), 3);
+        let spaces: Vec<Space> = spaces_map.into_values().collect();
+        let languages: HashSet<&str> = spaces.iter().map(|s| s.language.as_str()).collect();
+        assert_eq!(languages, HashSet::from(["zh-CN", "ja-JP", "en"]));
+
         let space_scope_count: i64 =
             sqlx::query_scalar("SELECT COUNT(*) FROM scopes WHERE kind = 'Space'")
                 .fetch_one(&pool)
                 .await
                 .expect("failed to count fixture space scopes");
-
         assert_eq!(space_scope_count, 3);
+
+        let restrained_count: i64 =
+            sqlx::query_scalar("SELECT COUNT(*) FROM restrained_members WHERE muted = TRUE")
+                .fetch_one(&pool)
+                .await
+                .expect("failed to count restrained members");
+        assert_eq!(restrained_count, 1);
+
+        let deleted_msg_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM deleted_messages")
+            .fetch_one(&pool)
+            .await
+            .expect("failed to count deleted messages");
+        assert!(deleted_msg_count >= 1);
+
+        let mut seen_policies = HashSet::new();
+        let mut archived_characters = 0usize;
+        let mut total_messages = 0usize;
+        let mut paginated_channels = 0usize;
+        let mut max_channel_messages = 0usize;
+        let mut effect_messages = 0usize;
+        let mut history_with_before = 0usize;
+        let mut seen_whispers = 0usize;
+        let mut seen_actions = 0usize;
+        let mut seen_pinned = 0usize;
+        let mut seen_folded = 0usize;
+        let mut seen_edited = 0usize;
+        let mut seen_notes = 0usize;
+
+        for space in &spaces {
+            let space_counters = Entry::list_by_component(&pool, space.scope_id, "core/counter")
+                .await
+                .expect("failed to load space counters");
+            assert!(!space_counters.is_empty());
+
+            let characters = Character::list_by_space(&pool, &space.id)
+                .await
+                .expect("failed to load fixture characters");
+            assert!(!characters.is_empty());
+            for character in &characters {
+                seen_policies.insert(character.access_policy.as_str());
+                if character.archived_at.is_some() {
+                    archived_characters += 1;
+                }
+                let counters = Entry::list_by_component(&pool, character.scope_id, "core/counter")
+                    .await
+                    .expect("failed to load character counters");
+                assert!(!counters.is_empty());
+            }
+
+            let notes = NoteMetadata::list_by_space(&pool, space.id, true)
+                .await
+                .expect("failed to load fixture notes");
+            seen_notes += notes.len();
+            for meta in &notes {
+                let note = Note::get_by_id(&pool, space.id, meta.id)
+                    .await
+                    .expect("failed to load fixture note body")
+                    .expect("fixture note should exist");
+                assert!(!note.text.is_empty());
+                let revisions = NoteContentRevision::list_by_note(&pool, &meta.id)
+                    .await
+                    .expect("failed to load note revisions");
+                assert_eq!(revisions.len() as i64, meta.revision);
+            }
+
+            let channels = Channel::get_by_space(&pool, &space.id)
+                .await
+                .expect("failed to load fixture channels");
+            assert!(!channels.is_empty());
+
+            let mut space_effect_message_ids = Vec::new();
+            for channel in &channels {
+                const SPA_PAGE_LIMIT: i64 = 51;
+                let mut channel_messages = Vec::new();
+                let mut before: Option<f64> = None;
+                let mut pages = 0usize;
+                loop {
+                    let page = Message::get_by_channel(
+                        &pool,
+                        &channel.id,
+                        before,
+                        SPA_PAGE_LIMIT,
+                        Some(&space.owner_id),
+                    )
+                    .await
+                    .expect("failed to deserialize fixture messages");
+                    if page.is_empty() {
+                        break;
+                    }
+                    pages += 1;
+                    let oldest_pos = page
+                        .iter()
+                        .map(|m| m.pos)
+                        .reduce(f64::min)
+                        .expect("non-empty page should have a min pos");
+                    let page_len = page.len() as i64;
+                    channel_messages.extend(page);
+                    if page_len < SPA_PAGE_LIMIT {
+                        break;
+                    }
+                    before = Some(oldest_pos);
+                }
+                assert!(
+                    !channel_messages.is_empty(),
+                    "channel {} has no messages",
+                    channel.name
+                );
+                if pages > 1 {
+                    paginated_channels += 1;
+                }
+                max_channel_messages = max_channel_messages.max(channel_messages.len());
+                total_messages += channel_messages.len();
+                for msg in &channel_messages {
+                    assert!(
+                        !msg.entities.0.is_empty(),
+                        "message {} has empty entities",
+                        msg.id
+                    );
+                    if msg.whisper_to_users.is_some() {
+                        seen_whispers += 1;
+                    }
+                    if msg.is_action {
+                        seen_actions += 1;
+                    }
+                    if msg.pinned {
+                        seen_pinned += 1;
+                    }
+                    if msg.folded {
+                        seen_folded += 1;
+                    }
+                    if msg.rev > 0 {
+                        seen_edited += 1;
+                    }
+                    if msg.has_entry_effects {
+                        effect_messages += 1;
+                        space_effect_message_ids.push(msg.id);
+                    }
+                }
+            }
+
+            if !space_effect_message_ids.is_empty() {
+                let effects =
+                    EntryEffect::list_by_message_ids(&pool, space.id, &space_effect_message_ids)
+                        .await
+                        .expect("failed to load message entry effects");
+                assert_eq!(effects.len(), space_effect_message_ids.len());
+                let effect_ids: Vec<_> = effects.iter().map(|e| e.id).collect();
+                let history = EntryComponentHistory::list_by_effects(&pool, &effect_ids)
+                    .await
+                    .expect("failed to load entry component history");
+                assert!(!history.is_empty());
+                for row in &history {
+                    assert!(
+                        row.before_payload.is_some(),
+                        "in-session .st history for {} should resolve before_payload",
+                        row.key
+                    );
+                    history_with_before += 1;
+                }
+            }
+        }
+
+        assert_eq!(
+            seen_policies,
+            HashSet::from([
+                "Public",
+                "Collaborative",
+                "Personal",
+                "Secret",
+                "GameMaster"
+            ])
+        );
+        assert!(archived_characters >= 1);
+        assert!(seen_notes >= 10);
+        assert!(total_messages >= 250);
+        assert_eq!(paginated_channels, 3);
+        assert!(max_channel_messages > 128);
+        assert!(effect_messages >= 18);
+        assert!(history_with_before >= 18);
+        assert!(seen_whispers >= 4);
+        assert!(seen_actions >= 6);
+        assert!(seen_pinned >= 3);
+        assert!(seen_folded >= 2);
+        assert!(seen_edited >= 1);
     }
 }

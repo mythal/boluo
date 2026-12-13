@@ -42,6 +42,7 @@
     "dev:spa": "turbo run dev --filter=spa",
     "dev:spa:public": "turbo run dev --filter=spa -- --hostname 0.0.0.0",
     "fix:versions": "syncpack fix",
+    "fixtures:generate": "node --import tsx scripts/generate-fixtures.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "format:versions": "syncpack format",

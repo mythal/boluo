@@ -9,5 +9,6 @@
     "target": "ESNext",
     "types": ["node"]
   },
-  "include": ["*.ts"]
+  "include": ["*.ts"],
+  "exclude": ["generate-fixtures.ts", "fixtures"]
 }

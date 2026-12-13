@@ -607,17 +607,21 @@ async fn init_database(args: InitArgs) {
 
     if args.fixtures {
         let pool = db::connect_for_migration(&args.database_url).await;
-        let mut paths: Vec<std::fs::DirEntry> = std::fs::read_dir("./crates/server/fixtures")
+        let mut paths: Vec<std::path::PathBuf> = std::fs::read_dir("./crates/server/fixtures")
             .expect("Cannot read fixtures directory")
-            .map(|res| res.expect("Cannot read fixture file"))
+            .map(|res| res.expect("Cannot read fixture file").path())
+            .filter(|path| path.extension().is_some_and(|ext| ext == "sql"))
             .collect();
-        paths.sort_by_key(|entry| entry.file_name());
+        paths.sort();
         for path in paths {
-            let sql = std::fs::read_to_string(path.path()).expect("Cannot read fixture file");
+            let sql = std::fs::read_to_string(&path)
+                .unwrap_or_else(|err| panic!("Cannot read fixture file {}: {err}", path.display()));
             sqlx::raw_sql(sqlx::AssertSqlSafe(sql))
                 .execute(&pool)
                 .await
-                .expect("Failed to execute fixture SQL");
+                .unwrap_or_else(|err| {
+                    panic!("Failed to execute fixture SQL {}: {err}", path.display())
+                });
         }
     }
 }

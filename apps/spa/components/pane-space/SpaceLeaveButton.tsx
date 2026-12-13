@@ -72,7 +72,12 @@ export const SpaceLeaveButton: FC<Props> = ({ space, mySpaceMember }) => {
       </PaneHeaderButton>
       {isConfirmOpen && (
         <FloatingPortal>
-          <div style={floatingStyles} ref={setFloating} {...getFloatingProps()} className="w-54">
+          <div
+            style={floatingStyles}
+            ref={setFloating}
+            {...getFloatingProps()}
+            className="z-overlay w-54"
+          >
             <FloatingBox className="p-3">
               <FormattedMessage
                 defaultMessage='Are you sure to leave the "{spaceName}" space?'

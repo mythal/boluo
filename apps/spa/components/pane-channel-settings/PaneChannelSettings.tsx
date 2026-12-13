@@ -7,16 +7,16 @@ import useSWRMutation from 'swr/mutation';
 import { type MutationFetcher } from 'swr/mutation';
 import { Button } from '@boluo/ui/Button';
 import { Loading } from '@boluo/ui/Loading';
+import { useOpenPane } from '../../hooks/useOpenPane';
 import { usePaneClose } from '../../hooks/usePaneClose';
 import { useQueryChannel } from '@boluo/hooks/useQueryChannel';
-import { DangerZone } from '@boluo/ui/DangerZone';
 import { ErrorDisplay } from '../ErrorDisplay';
 import { PaneBox } from '../PaneBox';
+import { DangerZoneRow } from '../DangerZoneRow';
 import { PaneFooterBox } from '../PaneFooterBox';
 import { ChannelNameField } from './ChannelNameField';
 import { DefaultDiceField } from './DefaultDiceField';
 import { DefaultRollCommandField } from './DefaultRollCommandField';
-import { DeleteChannel } from './DeleteChannelButton';
 import { type ChannelSettingsForm } from './form';
 import { IsSecretField } from './IsPrivateField';
 import { PaneChannelSettingsHeader } from './PaneChannelSettingsHeader';
@@ -42,6 +42,7 @@ const PaneChannelSettingsForm: FC<{ channel: Channel }> = ({ channel }) => {
   });
 
   const closePane = usePaneClose();
+  const openPane = useOpenPane();
 
   const key = ['/channels/query', channel.id] as const;
   const editChannel: MutationFetcher<Channel, typeof key, ChannelSettingsForm> = async (
@@ -101,17 +102,13 @@ const PaneChannelSettingsForm: FC<{ channel: Channel }> = ({ channel }) => {
           <div className="font-bold">
             <FormattedMessage defaultMessage="Danger Zone" />
           </div>
-          <DangerZone
-            prompt={
-              <span className="text-lg">
-                <FormattedMessage defaultMessage="Delete Channel" />
-              </span>
+          <DangerZoneRow
+            title={<FormattedMessage defaultMessage="Delete Channel" />}
+            description={
+              <FormattedMessage defaultMessage="Permanently delete this channel and all of its messages." />
             }
-          >
-            <div className="py-2">
-              <DeleteChannel channelId={channel.id} channelName={channel.name} />
-            </div>
-          </DangerZone>
+            onAction={() => openPane({ type: 'DELETE_CHANNEL', channelId: channel.id })}
+          />
         </div>
         <PaneFooterBox>
           <Button type="button" onClick={closePane}>

@@ -1,6 +1,6 @@
 import Square from '@boluo/icons/Square';
 import { PaneBanner } from '@boluo/ui/PaneBanner';
-import { stopPropagation } from '@boluo/utils/browser';
+import { isBackgroundEvent, stopPropagation } from '@boluo/utils/browser';
 import clsx from 'clsx';
 import type { FC, ReactNode } from 'react';
 import { usePaneBanner, useSetBanner } from '../hooks/useBanner';
@@ -37,8 +37,12 @@ export const PaneHeaderBox: FC<Props> = ({
   return (
     <div className="PaneHeaderBox flex min-h-0 flex-col">
       <div
-        onPointerDown={frame.onHeaderPointerDown}
-        onDoubleClick={frame.onHeaderDoubleClick}
+        onPointerDown={(e) => {
+          if (isBackgroundEvent(e)) frame.onHeaderPointerDown?.(e);
+        }}
+        onDoubleClick={(e) => {
+          if (isBackgroundEvent(e)) frame.onHeaderDoubleClick?.(e);
+        }}
         className={clsx(
           'min-h-pane-header relative flex items-center gap-1.5 pr-2 text-sm',
           frame.headerLeading ? 'pl-2' : 'pl-pane',

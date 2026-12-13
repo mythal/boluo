@@ -13,7 +13,7 @@ export const FloatingBox = function FloatingBox({ children, ref, className, ...p
       {...props}
       className={clsx(
         'FloatingBox',
-        'bg-surface-unit border-border-strong rounded-sm border text-sm shadow',
+        'bg-surface-unit border-border-strong z-overlay rounded-sm border text-sm shadow',
         className,
       )}
       ref={ref}

@@ -1,16 +1,9 @@
+import { ESCAPE_LAYER_PRIORITY, useEscapeLayer } from '@boluo/hooks/useEscapeLayer';
 import { useWindowPointerSession } from '@boluo/hooks/useWindowPointerSession';
 import { clamp } from '@boluo/utils/number';
 import clsx from 'clsx';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
-import {
-  type FC,
-  type PointerEvent,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+import { type FC, type PointerEvent, type ReactNode, useCallback, useMemo, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useGetPaneCanvasSize, usePaneSplitActions } from '../../hooks/useOpenPane';
 import {
@@ -294,21 +287,11 @@ export const MainSubPaneLayout: FC<Props> = ({ layout, defaultPane, canvasWidth 
 
   const resolvedSubWidth = Math.min(subWidth, getSubPaneMaxWidth(canvasWidth, isOverlaySub));
 
-  useEffect(() => {
-    if (!isOverlaySub || activeSubNode == null) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.key !== 'Escape') return;
-      if (
-        event.target instanceof Element &&
-        event.target.closest('[role="menu"], [role="dialog"]')
-      ) {
-        return;
-      }
-      handleCloseSub();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeSubNode, handleCloseSub, isOverlaySub]);
+  useEscapeLayer(
+    ESCAPE_LAYER_PRIORITY.SUB_SHEET,
+    handleCloseSub,
+    isOverlaySub && activeSubNode != null,
+  );
 
   const handleStartSubResize = useCallback(
     (e: PointerEvent<HTMLDivElement>) => {

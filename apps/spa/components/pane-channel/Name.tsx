@@ -104,7 +104,9 @@ export const Name: FC<Props> = ({
             {...getFloatingProps({
               onPointerDown: (event) => event.stopPropagation(),
             })}
-            className={middlewareData.hide?.referenceHidden === true ? 'hidden' : ''}
+            className={
+              middlewareData.hide?.referenceHidden === true ? 'z-overlay hidden' : 'z-overlay'
+            }
           >
             {characterId != null && member != null ? (
               <NameCharacterPanel

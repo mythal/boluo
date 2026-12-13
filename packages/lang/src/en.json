@@ -443,6 +443,9 @@
   "B1kyhD": {
     "message": "{count, plural, one {# extra pane collapsed to a pill.} other {# extra panes collapsed to pills.}}"
   },
+  "B5jcJ3": {
+    "message": "Delete: {name}"
+  },
   "BAE6ka": {
     "message": "Portraits"
   },
@@ -527,6 +530,12 @@
   },
   "DfVT/P": {
     "message": "The map could not be created."
+  },
+  "DgLeYa": {
+    "message": "Delete Space"
+  },
+  "EEMu89": {
+    "message": "Please type \"{spaceName}\" to confirm:"
   },
   "EFWGgA": {
     "message": "Maps"
@@ -614,9 +623,6 @@
   },
   "H1pTIh": {
     "message": "Custom color"
-  },
-  "H2WXs6": {
-    "message": "Destroy Space"
   },
   "H5g3Pq": {
     "message": "Failed to load user information."
@@ -1166,6 +1172,9 @@
   },
   "UjxD+u": {
     "message": "Default character"
+  },
+  "Ul0kVB": {
+    "message": "Permanently delete this space and all of its channels."
   },
   "V/JHlm": {
     "message": "Forgot password?"
@@ -1833,6 +1842,9 @@
   "nmSKJK": {
     "message": "Can't be empty."
   },
+  "nuJGxg": {
+    "message": "Permanently delete this channel and all of its messages."
+  },
   "nuRfba": {
     "message": "Expand Floating Window"
   },
@@ -1982,9 +1994,6 @@
   },
   "rxjl9U": {
     "message": "Archive this channel"
-  },
-  "s+ixvA": {
-    "message": "Sure, Destroy {spaceName}"
   },
   "s6Rg3u": {
     "message": "Oops! Something went wrong, but it wasn't your fault"

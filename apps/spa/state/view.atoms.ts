@@ -16,6 +16,7 @@ import {
   MIN_SUB_PANE_WIDTH,
   reduceWorkspaceCommand,
   rehydrateWorkspaceFromUrl,
+  serializeAutoFoldedLayout,
   serializeUrlLayout,
   uniqueChannelIds,
 } from './panes';
@@ -53,11 +54,38 @@ const writeWindowHash = (hash: string) => {
   }
 };
 
+const resolveNextHash = (
+  base: string,
+  update: string | ((params: URLSearchParams) => void),
+): string => {
+  if (typeof update === 'function') {
+    const params = new URLSearchParams(base);
+    update(params);
+    return normalizeHashParams(params);
+  }
+  return normalizeHashParams(new URLSearchParams(update));
+};
+
 const rawLocationHashAtom = atom<string>(
   typeof window !== 'undefined' ? window.location.hash.slice(1) : '',
 );
 
-rawLocationHashAtom.onMount = (setAtom) => {
+const syncedLocationHashAtom = atom<string, [string], void>(
+  (get) => get(rawLocationHashAtom),
+  (get, set, next) => {
+    if (get(rawLocationHashAtom) === next) return;
+    set(rawLocationHashAtom, next);
+    const prevMemory = get(memoryWorkspaceAtom);
+    if (prevMemory?.state.modal != null) {
+      set(memoryWorkspaceAtom, {
+        ...prevMemory,
+        state: { ...prevMemory.state, modal: null },
+      });
+    }
+  },
+);
+
+syncedLocationHashAtom.onMount = (setAtom) => {
   if (typeof window === 'undefined') return undefined;
   const syncFromWindow = () => {
     setAtom(window.location.hash.slice(1));
@@ -67,20 +95,24 @@ rawLocationHashAtom.onMount = (setAtom) => {
   return () => window.removeEventListener('hashchange', syncFromWindow);
 };
 
-export const locationHashAtom = atom<string, [string | ((params: URLSearchParams) => void)], void>(
-  (get) => get(rawLocationHashAtom),
+const internalLocationHashAtom = atom<string, [string | ((params: URLSearchParams) => void)], void>(
+  (get) => get(syncedLocationHashAtom),
   (get, set, update) => {
     const base = get(rawLocationHashAtom);
-    let next: string;
-    if (typeof update === 'function') {
-      const params = new URLSearchParams(base);
-      update(params);
-      next = normalizeHashParams(params);
-    } else {
-      next = normalizeHashParams(new URLSearchParams(update));
-    }
+    const next = resolveNextHash(base, update);
     if (next === base) return;
     set(rawLocationHashAtom, next);
+    writeWindowHash(next);
+  },
+);
+
+export const locationHashAtom = atom<string, [string | ((params: URLSearchParams) => void)], void>(
+  (get) => get(syncedLocationHashAtom),
+  (get, set, update) => {
+    const base = get(rawLocationHashAtom);
+    const next = resolveNextHash(base, update);
+    if (next === base) return;
+    set(syncedLocationHashAtom, next);
     writeWindowHash(next);
   },
 );
@@ -117,7 +149,8 @@ const isWorkspaceEmpty = (state: WorkspaceState): boolean =>
   state.layout.mode === 'main-sub' &&
   state.layout.main == null &&
   state.layout.sub == null &&
-  state.floats.length === 0;
+  state.floats.length === 0 &&
+  state.modal == null;
 
 const arePaneListsEqual = (a: PaneData[], b: PaneData[]): boolean =>
   a.length === b.length && a.every((item, idx) => isSamePane(item, b[idx]!));
@@ -228,13 +261,32 @@ export const paneWorkspaceAtom = atom<WorkspaceState, [WorkspaceCommand], void>(
       }
     }
 
-    const nextHash =
-      geometryOnly || (prevMemorySynced && nextState.layout === prevState.layout)
-        ? prevHash
+    const autoFoldedChanged =
+      !geometryOnly &&
+      prevMemorySynced &&
+      nextState.layout === prevState.layout &&
+      prevState.floats.some(
+        (fp) =>
+          fp.fromAutoFold &&
+          !nextState.floats.some(
+            (nextFp) => nextFp.id === fp.id && nextFp.node.instanceId === fp.node.instanceId,
+          ),
+      );
+
+    // Automatic mobile folding adapts a tiled URL to the narrow viewport
+    // without rewriting history or dropping folded panes from the URL.
+    const preserveUrlHash =
+      geometryOnly ||
+      (prevMemorySynced && nextState.layout === prevState.layout && !autoFoldedChanged) ||
+      (command.type === 'EXIT_TILED' && command.isMobile === true);
+    const nextHash = preserveUrlHash
+      ? prevHash
+      : autoFoldedChanged
+        ? serializeAutoFoldedLayout(nextState)
         : serializeUrlLayout(nextState.layout);
     set(memoryWorkspaceAtom, { routeKey, syncedHash: nextHash, state: nextState });
     if (nextHash !== prevHash) {
-      set(locationHashAtom, (params) => {
+      set(internalLocationHashAtom, (params) => {
         if (nextHash) {
           params.set('layout', nextHash);
         } else {
@@ -277,6 +329,8 @@ export const paneCanvasSizeAtom = atom<CanvasSize | null>(null);
 export const dockedLayoutAtom = atom<DockedLayout>((get) => get(paneWorkspaceAtom).layout);
 
 export const floatingPanesAtom = atom<FloatingPane[]>((get) => get(paneWorkspaceAtom).floats);
+
+export const modalPaneAtom = atom<PaneNode | null>((get) => get(paneWorkspaceAtom).modal);
 
 export const focusedSlotAtom = selectAtom(paneWorkspaceAtom, getFocusedSlot, isSamePaneSlot);
 

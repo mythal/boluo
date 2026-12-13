@@ -413,6 +413,9 @@
   "B1kyhD": {
     "message": "其餘 {count} 個窗格已收為膠囊"
   },
+  "B5jcJ3": {
+    "message": "刪除：{name}"
+  },
   "BAE6ka": {
     "message": "肖像"
   },
@@ -491,6 +494,12 @@
   "DfVT/P": {
     "message": "無法建立地圖。"
   },
+  "DgLeYa": {
+    "message": "刪除空間"
+  },
+  "EEMu89": {
+    "message": "請輸入「{spaceName}」以確認："
+  },
   "EFWGgA": {
     "message": "地圖"
   },
@@ -559,9 +568,6 @@
   },
   "H1pTIh": {
     "message": "自訂顏色"
-  },
-  "H2WXs6": {
-    "message": "摧毀位面"
   },
   "H5g3Pq": {
     "message": "載入使用者資訊失敗。"
@@ -1069,6 +1075,9 @@
   },
   "UjxD+u": {
     "message": "預設角色"
+  },
+  "Ul0kVB": {
+    "message": "永久刪除此空間及其所有頻道。"
   },
   "V/JHlm": {
     "message": "忘記密碼?"
@@ -1683,6 +1692,9 @@
   "o0OcU0": {
     "message": "使用此名稱"
   },
+  "nuJGxg": {
+    "message": "永久刪除此頻道及其所有訊息。"
+  },
   "oGBmRj": {
     "message": "查詢頻道成員失敗"
   },
@@ -1817,9 +1829,6 @@
   },
   "rxjl9U": {
     "message": "封存此頻道"
-  },
-  "s+ixvA": {
-    "message": "確定，摧毀「{spaceName}」"
   },
   "s6Rg3u": {
     "message": "哎呀！出了錯，但不是你這邊的問題"

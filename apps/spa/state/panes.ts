@@ -431,6 +431,7 @@ const createEmptyLayout = (): MainSubLayout => ({
 export const createEmptyWorkspace = (): WorkspaceState => ({
   layout: createEmptyLayout(),
   floats: [],
+  modal: null,
   focusedLayer: 'layout',
   notice: null,
 });
@@ -451,6 +452,9 @@ const resolveFocusedLayer = (floats: FloatingPane[], preferFloating: boolean): F
   preferFloating && getTopExpandedFloat(floats) != null ? 'floating' : 'layout';
 
 export const getFocusedSlot = (state: WorkspaceState): PaneSlot => {
+  if (state.modal != null) {
+    return { kind: 'modal' };
+  }
   if (state.focusedLayer === 'floating') {
     const topFloat = getTopExpandedFloat(state.floats);
     if (topFloat) {
@@ -460,23 +464,14 @@ export const getFocusedSlot = (state: WorkspaceState): PaneSlot => {
   return state.layout.focusedSlot;
 };
 
-export const getMobileActiveTiledColumn = (layout: TiledLayout): TiledColumn => {
-  for (const col of layout.columns) {
-    if (col.id === layout.focusedSlot.columnId) {
-      return col;
-    }
-  }
-  return layout.columns[0];
-};
-
-export const getMobileActiveSplit = (layout: DockedLayout): VerticalPaneSplit | null =>
-  layout.mode === 'main-sub' ? layout.main : getMobileActiveTiledColumn(layout).body;
-
 export const getPaneNodeAtSlot = (
   state: WorkspaceState,
   slot: PaneSlot | null,
 ): PaneNode | null => {
   if (!slot) return null;
+  if (slot.kind === 'modal') {
+    return state.modal;
+  }
   if (slot.kind === 'floating') {
     return state.floats.find((f) => f.id === slot.floatId)?.node ?? null;
   }
@@ -553,9 +548,11 @@ const listActiveDockedNodes = (layout: DockedLayout): PaneNode[] => {
 };
 
 export const listOpenPanes = (state: WorkspaceState): PaneData[] =>
-  [...listActiveDockedNodes(state.layout), ...state.floats.map((fp) => fp.node)].map(
-    (node) => node.data,
-  );
+  [
+    ...listActiveDockedNodes(state.layout),
+    ...state.floats.map((fp) => fp.node),
+    ...(state.modal ? [state.modal] : []),
+  ].map((node) => node.data);
 
 export const uniqueChannelIds = (panes: PaneData[]): string[] => {
   const ids = new Set<string>();
@@ -572,9 +569,9 @@ export const listVisibleChannelIds = (
   const expanded: PaneData[] = [];
 
   if (displayMode === 'mobile') {
-    const activeSplit = getMobileActiveSplit(state.layout);
-    const top = getSplitTop(activeSplit);
-    const bottom = getSplitBottom(activeSplit);
+    const main = state.layout.mode === 'main-sub' ? state.layout.main : null;
+    const top = getSplitTop(main);
+    const bottom = getSplitBottom(main);
     if (top) expanded.push(top.data);
     if (bottom) expanded.push(bottom.data);
 
@@ -602,6 +599,9 @@ const collectWorkspaceNodes = (state: WorkspaceState): PaneNode[] => {
   const nodes = listActiveDockedNodes(state.layout);
   for (const fp of state.floats) {
     nodes.push(fp.node);
+  }
+  if (state.modal) {
+    nodes.push(state.modal);
   }
   return nodes;
 };
@@ -765,18 +765,39 @@ export const rehydrateWorkspaceFromUrl = (
 ): WorkspaceState => {
   const layout = parseLayoutFromUrl(raw, previousState);
   if (!previousState) {
-    return { layout, floats: [], focusedLayer: 'layout', notice: null };
+    return { layout, floats: [], modal: null, focusedLayer: 'layout', notice: null };
   }
   const layoutInstanceIds = new Set(listActiveDockedNodes(layout).map((n) => n.instanceId));
   const survivingFloats = previousState.floats.filter(
-    (fp) => !layoutInstanceIds.has(fp.node.instanceId),
+    (fp) => !fp.fromAutoFold && !layoutInstanceIds.has(fp.node.instanceId),
   );
   return {
     layout,
     floats: survivingFloats,
+    modal: null,
     focusedLayer: resolveFocusedLayer(survivingFloats, previousState.focusedLayer === 'floating'),
     notice: null,
   };
+};
+
+export const serializeAutoFoldedLayout = (state: WorkspaceState): string => {
+  const autoFolded = state.floats.filter((fp) => fp.fromAutoFold);
+  if (autoFolded.length === 0 || state.layout.mode !== 'main-sub') {
+    return serializeUrlLayout(state.layout);
+  }
+  const columns = unfoldMainSubColumns(state.layout);
+  for (const fp of autoFolded) {
+    columns.push({
+      id: `af${columns.length}`,
+      body: { kind: 'single', pane: fp.node },
+    });
+  }
+  if (!isNonEmpty(columns)) {
+    return serializeUrlLayout(state.layout);
+  }
+  return serializeUrlLayout(
+    makeTiledLayout(columns, { kind: 'column', columnId: columns[0].id, position: 'top' }),
+  );
 };
 
 const unfoldMainSubColumns = (layout: MainSubLayout): TiledColumn[] => {
@@ -824,6 +845,82 @@ const foldTiledToMainSub = (
     }
   }
 
+  const pickCanonicalNode = (fallback: PaneNode): PaneNode => {
+    const key = getPaneIdentityKey(fallback.data);
+    const canonicalMatch = entries.find(
+      (e) => getPaneIdentityKey(e.node.data) === key && isCanonicalPaneNode(e.node),
+    );
+    return canonicalMatch ? canonicalMatch.node : fallback;
+  };
+
+  const collectExtraNodes = (keptInstanceIds: Set<string>, usedKeys: Set<string>): PaneNode[] => {
+    const extraNodes: PaneNode[] = [];
+    for (const entry of entries) {
+      const node = entry.node;
+      if (keptInstanceIds.has(node.instanceId)) {
+        continue;
+      }
+      const key = getPaneIdentityKey(node.data);
+      if (isIsolatedPaneNode(node)) {
+        extraNodes.push(node);
+      } else if (!usedKeys.has(key)) {
+        usedKeys.add(key);
+        extraNodes.push(pickCanonicalNode(node));
+      }
+    }
+    return extraNodes;
+  };
+
+  const focusedCol =
+    tiled.columns.find((col) => col.id === tiled.focusedSlot.columnId) ?? tiled.columns[0];
+  if (focusedCol.body.kind === 'split') {
+    const resolveKept = (node: PaneNode): PaneNode =>
+      isIsolatedPaneNode(node) ? node : pickCanonicalNode(node);
+    const topNode = resolveKept(focusedCol.body.top);
+    const bottomNode = resolveKept(focusedCol.body.bottom);
+    const main: VerticalPaneSplit =
+      topNode.instanceId === bottomNode.instanceId
+        ? { kind: 'single', pane: topNode }
+        : {
+            kind: 'split',
+            top: topNode,
+            bottom: bottomNode,
+            bottomRatio: focusedCol.body.bottomRatio,
+          };
+    const keptInstanceIds = new Set<string>([topNode.instanceId, bottomNode.instanceId]);
+    const usedKeys = new Set<string>();
+
+    const otherEntries = entries.filter(
+      (e) =>
+        !keptInstanceIds.has(e.node.instanceId) &&
+        !isSamePane(e.node.data, topNode.data) &&
+        !isSamePane(e.node.data, bottomNode.data),
+    );
+    const subCandidateEntry =
+      otherEntries.find((e) => getDockedArea(e.node.data) === 'sub') ?? otherEntries[0] ?? null;
+    const subNode = subCandidateEntry ? resolveKept(subCandidateEntry.node) : null;
+    if (subNode) keptInstanceIds.add(subNode.instanceId);
+    for (const node of [topNode, bottomNode, subNode]) {
+      if (node && !isIsolatedPaneNode(node)) usedKeys.add(getPaneIdentityKey(node.data));
+    }
+
+    const focusedSlot: MainSubSlot =
+      main.kind === 'split' &&
+      tiled.focusedSlot.columnId === focusedCol.id &&
+      tiled.focusedSlot.position === 'bottom'
+        ? { kind: 'main-bottom' }
+        : { kind: 'main' };
+
+    return {
+      layout: makeMainSubLayout(
+        main,
+        subNode ? makeSingletonSubHistory(subNode) : null,
+        focusedSlot,
+      ),
+      extraNodes: collectExtraNodes(keptInstanceIds, usedKeys),
+    };
+  }
+
   if (entries.length === 1) {
     return {
       layout: makeMainSubLayout({ kind: 'single', pane: entries[0]!.node }, null, { kind: 'main' }),
@@ -856,42 +953,21 @@ const foldTiledToMainSub = (
     subIdx = mainIdx === 0 ? 1 : 0;
   }
 
-  const pickCanonicalNode = (fallback: PaneNode): PaneNode => {
-    const key = getPaneIdentityKey(fallback.data);
-    const channelOwnerMatch = entries.find(
-      (e) => getPaneIdentityKey(e.node.data) === key && isCanonicalPaneNode(e.node),
-    );
-    return channelOwnerMatch ? channelOwnerMatch.node : fallback;
-  };
-
   const mainNode = pickCanonicalNode(entries[mainIdx]!.node);
   const candidateSub = pickCanonicalNode(entries[subIdx]!.node);
   const subNode = isSamePane(mainNode.data, candidateSub.data) ? null : candidateSub;
-  const usedKeys = new Set([getPaneIdentityKey(mainNode.data)]);
+  const keptInstanceIds = new Set<string>([mainNode.instanceId]);
+  const usedKeys = new Set<string>([getPaneIdentityKey(mainNode.data)]);
   if (subNode) {
+    keptInstanceIds.add(subNode.instanceId);
     usedKeys.add(getPaneIdentityKey(subNode.data));
-  }
-  const extraNodes: PaneNode[] = [];
-
-  for (let i = 0; i < entries.length; i++) {
-    const node = entries[i]!.node;
-    if (node.instanceId === mainNode.instanceId || node.instanceId === subNode?.instanceId) {
-      continue;
-    }
-    const key = getPaneIdentityKey(node.data);
-    if (isIsolatedPaneNode(node)) {
-      extraNodes.push(node);
-    } else if (!usedKeys.has(key)) {
-      usedKeys.add(key);
-      extraNodes.push(pickCanonicalNode(node));
-    }
   }
 
   const subHistory = subNode ? makeSingletonSubHistory(subNode) : null;
 
   return {
     layout: makeMainSubLayout({ kind: 'single', pane: mainNode }, subHistory, { kind: 'main' }),
-    extraNodes,
+    extraNodes: collectExtraNodes(keptInstanceIds, usedKeys),
   };
 };
 
@@ -928,7 +1004,7 @@ export const clampFloatingPosition = (
 const upsertFloatingPane = (
   floats: FloatingPane[],
   node: PaneNode,
-  options: { collapsed?: boolean; canvasSize: CanvasSize },
+  options: { collapsed?: boolean; canvasSize: CanvasSize; fromAutoFold?: boolean },
 ): { floats: FloatingPane[]; floatId: FloatId; isExpanded: boolean } => {
   const wantCollapsed = options.collapsed ?? false;
   const nextZ = getNextFloatZIndex(floats);
@@ -942,8 +1018,17 @@ const upsertFloatingPane = (
         ? existing.presentation
         : { kind: 'collapsed' }
       : { kind: 'expanded', zIndex: nextZ };
+    const fromAutoFold = options.fromAutoFold ? existing.fromAutoFold : undefined;
     return {
-      floats: floats.map((f) => (f.id === existing.id ? { ...f, presentation } : f)),
+      floats: floats.map((f) =>
+        f.id === existing.id
+          ? {
+              ...f,
+              presentation,
+              ...(fromAutoFold ? { fromAutoFold: true } : { fromAutoFold: undefined }),
+            }
+          : f,
+      ),
       floatId: existing.id,
       isExpanded: !wantCollapsed,
     };
@@ -975,6 +1060,7 @@ const upsertFloatingPane = (
     node,
     rect: { x, y, width, height },
     presentation: wantCollapsed ? { kind: 'collapsed' } : { kind: 'expanded', zIndex: nextZ },
+    ...(options.fromAutoFold ? { fromAutoFold: true } : {}),
   };
   return {
     floats: [...floats, created],
@@ -1360,6 +1446,7 @@ type NormalizedPlacement =
   | { kind: 'auto' }
   | { kind: 'main' }
   | { kind: 'sub' }
+  | { kind: 'modal' }
   | { kind: 'new-column'; duplicate: boolean }
   | { kind: 'split-below'; ratio: number; duplicate: boolean }
   | { kind: 'floating'; collapsed: boolean };
@@ -1370,6 +1457,7 @@ const normalizePlacement = (placement: PanePlacement = 'auto'): NormalizedPlacem
       case 'auto':
       case 'main':
       case 'sub':
+      case 'modal':
         return { kind: placement };
       case 'new-column':
         return { kind: 'new-column', duplicate: false };
@@ -1435,10 +1523,11 @@ const openAsFloatingPane = (
   state: WorkspaceState,
   pane: PaneData,
   collapsed: boolean,
-  canvas: { isMobile: boolean; width: number; height: number },
+  canvas: WorkspaceCanvas,
 ): WorkspaceState => {
+  const modalMatch = state.modal && isSamePane(state.modal.data, pane) ? state.modal : null;
   const extracted = extractMatchingFromLayout(state.layout, pane);
-  const node = extracted.extracted ?? allocateWorkspacePaneNode(state, pane);
+  const node = modalMatch ?? extracted.extracted ?? allocateWorkspacePaneNode(state, pane);
   const baseFloats = canvas.isMobile && !collapsed ? collapseAllFloats(state.floats) : state.floats;
   const upserted = upsertFloatingPane(baseFloats, node, {
     collapsed,
@@ -1448,10 +1537,34 @@ const openAsFloatingPane = (
     ...state,
     layout: extracted.layout,
     floats: upserted.floats,
+    modal: modalMatch ? null : state.modal,
     focusedLayer: resolveFocusedLayer(
       upserted.floats,
       upserted.isExpanded || state.focusedLayer === 'floating',
     ),
+  };
+};
+
+const openAsModalPane = (
+  state: WorkspaceState,
+  pane: PaneData,
+  excludeInstanceId?: PaneInstanceId,
+): WorkspaceState => {
+  const existingFloat = state.floats.find((f) => isSamePane(f.node.data, pane));
+  const nextFloats = existingFloat
+    ? state.floats.filter((f) => f.id !== existingFloat.id)
+    : state.floats;
+  const extracted = extractMatchingFromLayout(state.layout, pane);
+  const node =
+    existingFloat?.node ??
+    extracted.extracted ??
+    allocateWorkspacePaneNode(state, pane, excludeInstanceId);
+  return {
+    ...state,
+    layout: extracted.layout,
+    floats: nextFloats,
+    modal: node,
+    focusedLayer: resolveFocusedLayer(nextFloats, state.focusedLayer === 'floating'),
   };
 };
 
@@ -1537,7 +1650,6 @@ const openColumnInTiledLayout = (
   isExplicitDuplicate: boolean,
   interaction: 'focus' | 'toggle',
   sourceSlot: PaneSlot | null,
-  isMobile: boolean,
   workingFloats: FloatingPane[],
   hadFocusedFloat: boolean,
   transferredNode: PaneNode | null,
@@ -1566,9 +1678,7 @@ const openColumnInTiledLayout = (
             columnId: existingCol.id,
             position,
           }),
-          notice: isMobile
-            ? state.notice
-            : { id: nextNoticeId(), kind: 'entered-tiled', previousLayout },
+          notice: { id: nextNoticeId(), kind: 'entered-tiled', previousLayout },
         };
       }
     }
@@ -1583,9 +1693,7 @@ const openColumnInTiledLayout = (
       floats: workingFloats,
       focusedLayer: 'layout',
       layout: makeTiledLayout(nextCols, { kind: 'column', columnId: colId, position: 'top' }),
-      notice: isMobile
-        ? state.notice
-        : { id: nextNoticeId(), kind: 'entered-tiled', previousLayout },
+      notice: { id: nextNoticeId(), kind: 'entered-tiled', previousLayout },
     };
   }
 
@@ -1781,9 +1889,11 @@ const openVerticalSplit = (
     };
   }
 
-  const targetColId = isMobile
-    ? getMobileActiveTiledColumn(state.layout).id
-    : resolveTargetColumnId(state.layout.columns, sourceSlot, state.layout.focusedSlot);
+  const targetColId = resolveTargetColumnId(
+    state.layout.columns,
+    sourceSlot,
+    state.layout.focusedSlot,
+  );
   const colIdx = state.layout.columns.findIndex((c) => c.id === targetColId);
   if (colIdx === -1) return state;
   const col = state.layout.columns[colIdx]!;
@@ -1812,7 +1922,6 @@ const openVerticalSplit = (
   const node = transferredNode ?? allocateWorkspacePaneNode(state, pane);
 
   if (
-    !isMobile &&
     sourceSlot?.kind === 'column' &&
     sourceSlot.position === 'bottom' &&
     col.body.kind === 'split'
@@ -1843,18 +1952,10 @@ const openVerticalSplit = (
     };
   }
 
-  const nextFloats = isMobile
-    ? preserveDisplacedMobileBottom(workingFloats, col.body, node, canvas)
-    : workingFloats;
-  const nextCols = isMobile
-    ? replaceAtNonEmpty(state.layout.columns, colIdx, {
-        ...col,
-        body: attachSplitBottom(col.body, node, ratio),
-      })
-    : splitColumnPreservingBottom(state.layout.columns, colIdx, node, ratio);
+  const nextCols = splitColumnPreservingBottom(state.layout.columns, colIdx, node, ratio);
   return {
     ...state,
-    floats: nextFloats,
+    floats: workingFloats,
     focusedLayer: 'layout',
     layout: makeTiledLayout(nextCols, {
       kind: 'column',
@@ -1878,6 +1979,23 @@ const reduceOpenPane = (
   const existingFloat = !isExplicitDuplicate
     ? state.floats.find((f) => isSamePane(f.node.data, pane))
     : undefined;
+  const matchingModal =
+    !isExplicitDuplicate && state.modal && isSamePane(state.modal.data, pane) ? state.modal : null;
+
+  const role = getPaneRole(pane);
+  const prefersModal = role === 'alert' || (role === 'dialog' && !canvas.isMobile);
+  const shouldOpenAsModal =
+    placement.kind === 'modal' ||
+    (placement.kind === 'auto' &&
+      (matchingModal != null ||
+        (prefersModal && !existingFloat && findDockedPaneSlot(state.layout, pane) == null)));
+
+  if (shouldOpenAsModal) {
+    if (matchingModal) {
+      return interaction === 'toggle' ? { ...state, modal: null } : state;
+    }
+    return openAsModalPane(state, pane);
+  }
 
   if (existingFloat && (placement.kind === 'auto' || placement.kind === 'floating')) {
     return focusOrToggleExistingFloat(
@@ -1893,13 +2011,14 @@ const reduceOpenPane = (
     return openAsFloatingPane(state, pane, placement.collapsed, canvas);
   }
 
-  let workingFloats = state.floats;
+  const workingState = matchingModal ? { ...state, modal: null } : state;
+  let workingFloats = workingState.floats;
   let hadFocusedFloat =
-    state.focusedLayer === 'floating' && getTopExpandedFloat(state.floats) != null;
-  let transferredNode: PaneNode | null = null;
+    workingState.focusedLayer === 'floating' && getTopExpandedFloat(workingState.floats) != null;
+  let transferredNode: PaneNode | null = matchingModal;
   if (existingFloat) {
     transferredNode = existingFloat.node;
-    workingFloats = state.floats.filter((f) => f.id !== existingFloat.id);
+    workingFloats = workingState.floats.filter((f) => f.id !== existingFloat.id);
     if (getTopExpandedFloat(workingFloats) == null) {
       hadFocusedFloat = false;
     }
@@ -1912,59 +2031,27 @@ const reduceOpenPane = (
 
   if (
     placement.kind === 'auto' &&
-    state.layout.mode === 'main-sub' &&
+    workingState.layout.mode === 'main-sub' &&
     !canvas.isMobile &&
     canvas.width >= INLINE_SUB_PANE_MIN_WIDTH &&
-    getPaneRole(pane) === 'canvas' &&
-    findDockedPaneSlot(state.layout, pane) == null
+    role === 'canvas' &&
+    findDockedPaneSlot(workingState.layout, pane) == null
   ) {
-    return openAsFloatingPane(state, pane, false, canvas);
+    return openAsFloatingPane(workingState, pane, false, canvas);
   }
 
   const effectiveKind: 'main' | 'sub' | 'new-column' | 'split-below' =
-    placement.kind === 'auto' ? getDockedArea(pane) : placement.kind;
+    placement.kind === 'auto' || (canvas.isMobile && placement.kind === 'new-column')
+      ? getDockedArea(pane)
+      : placement.kind;
 
-  if (canvas.isMobile && state.layout.mode === 'tiled' && effectiveKind === 'sub') {
-    const existingLoc = findDockedPaneSlot(state.layout, pane);
-    if (existingLoc?.kind === 'column') {
-      const activeCol = getMobileActiveTiledColumn(state.layout);
-      if (existingLoc.columnId === activeCol.id) {
-        return {
-          ...state,
-          floats: workingFloats,
-          focusedLayer: 'layout',
-          layout: makeTiledLayout(state.layout.columns, existingLoc),
-        };
-      }
-      const extracted = extractMatchingFromLayout(state.layout, pane);
-      const node = transferredNode ?? extracted.extracted ?? allocateWorkspacePaneNode(state, pane);
-      const upserted = upsertFloatingPane(workingFloats, node, {
-        collapsed: false,
-        canvasSize: canvas,
-      });
-      return {
-        ...state,
-        layout: extracted.layout,
-        floats: upserted.floats,
-        focusedLayer: resolveFocusedLayer(upserted.floats, true),
-      };
-    }
-    const node = transferredNode ?? allocateWorkspacePaneNode(state, pane);
-    const upserted = upsertFloatingPane(workingFloats, node, {
-      collapsed: false,
-      canvasSize: canvas,
-    });
-    return {
-      ...state,
-      floats: upserted.floats,
-      focusedLayer: resolveFocusedLayer(upserted.floats, true),
-    };
-  }
-
-  if (state.layout.mode === 'main-sub' && (effectiveKind === 'main' || effectiveKind === 'sub')) {
+  if (
+    workingState.layout.mode === 'main-sub' &&
+    (effectiveKind === 'main' || effectiveKind === 'sub')
+  ) {
     return openInMainSubLayout(
-      state,
-      state.layout,
+      workingState,
+      workingState.layout,
       pane,
       effectiveKind,
       placement.kind === 'auto',
@@ -1978,7 +2065,7 @@ const reduceOpenPane = (
   if (effectiveKind === 'split-below') {
     const ratio = placement.kind === 'split-below' ? placement.ratio : DEFAULT_BOTTOM_RATIO;
     return openVerticalSplit(
-      state,
+      workingState,
       pane,
       ratio,
       isExplicitDuplicate,
@@ -1991,12 +2078,11 @@ const reduceOpenPane = (
   }
 
   return openColumnInTiledLayout(
-    state,
+    workingState,
     pane,
     isExplicitDuplicate,
     interaction,
     sourceSlot,
-    canvas.isMobile,
     workingFloats,
     hadFocusedFloat,
     transferredNode,
@@ -2059,6 +2145,9 @@ const applyWorkspaceCommand = (
 
     case 'FOCUS_SLOT': {
       const { slot } = command;
+      if (slot.kind === 'modal') {
+        return state;
+      }
       if (slot.kind === 'floating') {
         const target = state.floats.find((f) => f.id === slot.floatId);
         if (!target) return state;
@@ -2102,6 +2191,9 @@ const applyWorkspaceCommand = (
           }
         }
       }
+      if (command.slot.kind === 'modal') {
+        return state.modal == null ? state : { ...state, modal: null };
+      }
       if (command.slot.kind === 'floating') {
         const { floatId } = command.slot;
         const nextFloats = state.floats.filter((f) => f.id !== floatId);
@@ -2129,10 +2221,12 @@ const applyWorkspaceCommand = (
 
     case 'CLOSE_MATCHING': {
       const nextFloats = state.floats.filter((f) => !command.predicate(f.node.data));
+      const nextModal = state.modal && command.predicate(state.modal.data) ? null : state.modal;
       return {
         ...state,
         layout: closeMatchingInLayout(state.layout, command.predicate),
         floats: nextFloats,
+        modal: nextModal,
         focusedLayer: resolveFocusedLayer(nextFloats, state.focusedLayer === 'floating'),
       };
     }
@@ -2161,6 +2255,10 @@ const applyWorkspaceCommand = (
 
       const allocateReplacement = () =>
         allocateWorkspacePaneNode(state, command.pane, currentNode?.instanceId);
+
+      if (targetSlot.kind === 'modal') {
+        return openAsModalPane(state, command.pane, currentNode?.instanceId);
+      }
 
       if (targetSlot.kind === 'floating') {
         const nextNode = allocateReplacement();
@@ -2320,12 +2418,13 @@ const applyWorkspaceCommand = (
       const previousLayout = state.layout;
       const previousFloats = state.floats;
       const folded = foldTiledToMainSub(previousLayout);
-      const { canvasSize } = command;
-      let nextFloats = state.floats;
+      const { canvasSize, isMobile = false } = command;
+      let nextFloats = isMobile ? collapseAllFloats(state.floats) : state.floats;
       for (const extraNode of folded.extraNodes) {
         nextFloats = upsertFloatingPane(nextFloats, extraNode, {
           collapsed: true,
           canvasSize,
+          fromAutoFold: isMobile,
         }).floats;
       }
       return {
@@ -2334,7 +2433,7 @@ const applyWorkspaceCommand = (
         floats: nextFloats,
         focusedLayer: 'layout',
         notice:
-          folded.extraNodes.length > 0
+          !isMobile && folded.extraNodes.length > 0
             ? {
                 id: nextNoticeId(),
                 kind: 'folded-to-pills',
@@ -2426,7 +2525,8 @@ const applyWorkspaceCommand = (
     }
 
     case 'DOCK_TO_SPLIT_BELOW': {
-      let node: PaneNode | null = null;
+      if (state.layout.mode !== 'main-sub') return state;
+      let node: PaneNode;
       let nextFloats = collapseAllFloats(state.floats);
 
       if (command.source.kind === 'floating') {
@@ -2436,49 +2536,25 @@ const applyWorkspaceCommand = (
         node = target.node;
         nextFloats = nextFloats.filter((f) => f.id !== floatId);
       } else {
-        if (state.layout.mode !== 'main-sub' || state.layout.sub == null) return state;
+        if (state.layout.sub == null) return state;
         node = state.layout.sub.current;
       }
 
-      if (state.layout.mode === 'main-sub') {
-        const displacedBottom = getSplitBottom(state.layout.main);
-        if (displacedBottom && displacedBottom.instanceId !== node.instanceId) {
-          nextFloats = upsertFloatingPane(nextFloats, displacedBottom, {
-            collapsed: true,
-            canvasSize: FALLBACK_MOBILE_CANVAS,
-          }).floats;
-        }
-        const nextMain = attachSplitBottom(state.layout.main, node);
-        return {
-          ...state,
-          layout: makeMainSubLayout(
-            nextMain,
-            command.source.kind === 'sub' ? null : state.layout.sub,
-            nextMain.kind === 'split' ? { kind: 'main-bottom' } : { kind: 'main' },
-          ),
-          floats: nextFloats,
-          focusedLayer: 'layout',
-        };
-      }
-
-      const activeCol = getMobileActiveTiledColumn(state.layout);
-      const displacedBottom = getColumnBottomNode(activeCol);
+      const displacedBottom = getSplitBottom(state.layout.main);
       if (displacedBottom && displacedBottom.instanceId !== node.instanceId) {
         nextFloats = upsertFloatingPane(nextFloats, displacedBottom, {
           collapsed: true,
           canvasSize: FALLBACK_MOBILE_CANVAS,
         }).floats;
       }
-      const nextCols = mapNonEmpty(state.layout.columns, (col) =>
-        col.id === activeCol.id ? { ...col, body: attachSplitBottom(col.body, node) } : col,
-      );
+      const nextMain = attachSplitBottom(state.layout.main, node);
       return {
         ...state,
-        layout: makeTiledLayout(nextCols, {
-          kind: 'column',
-          columnId: activeCol.id,
-          position: 'bottom',
-        }),
+        layout: makeMainSubLayout(
+          nextMain,
+          command.source.kind === 'sub' ? null : state.layout.sub,
+          nextMain.kind === 'split' ? { kind: 'main-bottom' } : { kind: 'main' },
+        ),
         floats: nextFloats,
         focusedLayer: 'layout',
       };

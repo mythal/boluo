@@ -82,7 +82,7 @@ const FeedbackPopover = ({
             ref={setFloating}
             style={floatingStyles}
             {...getFloatingProps()}
-            className="font-ui z-50 max-h-[min(20rem,calc(100dvh-1rem))] max-w-[min(28rem,calc(100vw-1rem))] overflow-y-auto px-3 py-2 text-sm break-words whitespace-pre-line"
+            className="font-ui max-h-[min(20rem,calc(100dvh-1rem))] max-w-[min(28rem,calc(100vw-1rem))] overflow-y-auto px-3 py-2 text-sm break-words whitespace-pre-line"
           >
             {items.length > 1 ? (
               <ul className="list-disc space-y-1 pl-4">

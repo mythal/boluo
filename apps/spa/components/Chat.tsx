@@ -1,4 +1,5 @@
 'use client';
+import { ESCAPE_LAYER_PRIORITY, useEscapeLayer } from '@boluo/hooks/useEscapeLayer';
 import { useIsClient } from '@boluo/hooks/useIsClient';
 import { useQuerySettings } from '@boluo/hooks/useQuerySettings';
 import type { Settings } from '@boluo/settings';
@@ -77,16 +78,11 @@ const AppShell: FC<{ bannerRef: React.RefObject<HTMLDivElement | null> }> = ({ b
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isMobile, setDesktopSidebarExpanded, setMobileSidebarOpen]);
 
-  useEffect(() => {
-    if (!isMobile || !mobileSidebarOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.key !== 'Escape') return;
-      event.preventDefault();
-      setMobileSidebarOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [isMobile, mobileSidebarOpen, setMobileSidebarOpen]);
+  useEscapeLayer(
+    ESCAPE_LAYER_PRIORITY.MOBILE_DRAWER,
+    () => setMobileSidebarOpen(false),
+    isMobile && mobileSidebarOpen,
+  );
 
   const spaceId = route.type === 'SPACE' ? route.spaceId : undefined;
 

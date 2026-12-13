@@ -148,7 +148,7 @@ export const HelpButton: FC<HelpButtonProps> = ({ isTouch, readOnly, onClose }) 
               ref={setFloating}
               style={floatingStyles}
               aria-label={label}
-              className="z-10 flex max-h-[70vh] w-80 max-w-[calc(100vw-16px)] flex-col gap-3 overflow-y-auto p-3 text-sm"
+              className="flex max-h-[70vh] w-80 max-w-[calc(100vw-16px)] flex-col gap-3 overflow-y-auto p-3 text-sm"
               {...getFloatingProps()}
             >
               {sectionsFor(isTouch, readOnly).map((section) => (

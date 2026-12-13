@@ -4,7 +4,7 @@ import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { useQuerySpace } from '@boluo/hooks/useQuerySpace';
 import clsx from 'clsx';
 import { useAtomValue } from 'jotai';
-import { type FC, type ReactNode } from 'react';
+import { type FC, type ReactNode, useEffect, useRef } from 'react';
 import { useIsMobileViewport } from '../../breakpoint';
 import { useSetThemeColor } from '../../hooks/useSetThemeColor';
 import { isDesktopSidebarExpandedAtom, sidebarContentStateAtom } from '../../state/ui.atoms';
@@ -61,9 +61,31 @@ export const Sidebar: FC<Props> = ({ spaceId }) => {
   const contentState = useAtomValue(sidebarContentStateAtom);
   const desktopExpanded = useAtomValue(isDesktopSidebarExpandedAtom);
   const mobileOpen = useAtomValue(isMobileSidebarOpenAtom);
+  const sidebarRef = useRef<HTMLDivElement | null>(null);
 
   const isExpanded = isMobile ? mobileOpen : desktopExpanded;
   useSetThemeColor(isExpanded);
+
+  useEffect(() => {
+    if (!isMobile || !mobileOpen) return undefined;
+    const sidebar = sidebarRef.current;
+    if (!sidebar) return undefined;
+    const previousActive =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (!sidebar.contains(document.activeElement)) {
+      sidebar.focus({ preventScroll: true });
+    }
+    return () => {
+      if (
+        previousActive?.isConnected &&
+        (document.activeElement == null ||
+          document.activeElement === document.body ||
+          sidebar.contains(document.activeElement))
+      ) {
+        previousActive.focus({ preventScroll: true });
+      }
+    };
+  }, [isMobile, mobileOpen]);
 
   if (!isExpanded) {
     return null;
@@ -80,8 +102,10 @@ export const Sidebar: FC<Props> = ({ spaceId }) => {
 
   return (
     <div
+      ref={sidebarRef}
+      tabIndex={isMobile ? -1 : undefined}
       className={clsx(
-        'Sidebar bg-sidebar-bg standalone-bottom-padding border-sidebar-border flex h-full min-h-0 flex-none flex-col border-r',
+        'Sidebar bg-sidebar-bg standalone-bottom-padding border-sidebar-border flex h-full min-h-0 flex-none flex-col border-r focus:outline-none',
         isMobile
           ? 'animate-pane-pop-in z-drawer absolute inset-y-0 left-0 max-w-[82vw] shadow-2xl'
           : 'relative',

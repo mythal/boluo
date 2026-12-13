@@ -4,15 +4,7 @@ import { throttleToFrame } from '@boluo/utils/frame';
 import { clamp } from '@boluo/utils/number';
 import clsx from 'clsx';
 import { useAtomValue, useSetAtom } from 'jotai';
-import {
-  type FC,
-  type MouseEvent,
-  type PointerEvent,
-  useCallback,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type FC, type PointerEvent, useCallback, useMemo, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import {
   clampFloatingPosition,
@@ -118,8 +110,6 @@ const FloatingPaneFrame: FC<FloatingPaneFrameProps> = ({
 
   const handleDragPointerDown = useCallback(
     (e: PointerEvent<HTMLDivElement>) => {
-      if (!e.currentTarget.contains(e.target as Node)) return;
-      if ((e.target as HTMLElement).closest('button, a, input, select, textarea')) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (isCollapsed) {
         onRaisePill(pane.id);
@@ -251,21 +241,12 @@ const FloatingPaneFrame: FC<FloatingPaneFrameProps> = ({
     ],
   );
 
-  const handleHeaderDoubleClick = useCallback(
-    (e: MouseEvent<HTMLDivElement>) => {
-      if (!e.currentTarget.contains(e.target as Node)) return;
-      if ((e.target as HTMLElement).closest('button, a, input, select, textarea')) return;
-      handleCollapse();
-    },
-    [handleCollapse],
-  );
-
   const frameContext = useMemo<PaneFrameContextValue>(
     () => ({
       onClose: handleClose,
       focusIndicator: 'top-line',
       onHeaderPointerDown: handleDragPointerDown,
-      onHeaderDoubleClick: handleHeaderDoubleClick,
+      onHeaderDoubleClick: handleCollapse,
       headerTrailing: (
         <PaneLayoutMenu
           onCollapseToPill={handleCollapse}
@@ -281,7 +262,6 @@ const FloatingPaneFrame: FC<FloatingPaneFrameProps> = ({
       handleDockToLayout,
       handleDockToMain,
       handleDragPointerDown,
-      handleHeaderDoubleClick,
       isTiled,
     ],
   );

@@ -170,7 +170,7 @@ export const CreateSpaceForm: FC<Props> = ({ onSuccess, close }) => {
           void handleFormSubmit(event);
         }}
       >
-        <div className="p-pane flex h-full max-w-md flex-col gap-2">
+        <div className="p-pane flex w-full max-w-md flex-col gap-2">
           <NameField />
           <FirstChannelNameField />
           <DescriptionField />

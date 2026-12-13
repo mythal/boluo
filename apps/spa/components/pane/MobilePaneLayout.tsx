@@ -1,4 +1,5 @@
 import { useElementSize } from '@boluo/hooks/useElementSize';
+import { ESCAPE_LAYER_PRIORITY, useEscapeLayer } from '@boluo/hooks/useEscapeLayer';
 import { useWindowPointerSession } from '@boluo/hooks/useWindowPointerSession';
 import PanelBottomOpen from '@boluo/icons/PanelBottomOpen';
 import Pill from '@boluo/icons/Pill';
@@ -12,27 +13,19 @@ import {
   type PointerEvent,
   type ReactNode,
   useCallback,
-  useEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useGetPaneCanvasSize, usePaneSplitActions } from '../../hooks/useOpenPane';
-import {
-  getMobileActiveSplit,
-  getSplitBottom,
-  getSplitTop,
-  getTopExpandedFloat,
-  isSamePane,
-  getMobileActiveTiledColumn,
-} from '../../state/panes';
+import { getSplitBottom, getSplitTop, getTopExpandedFloat, isSamePane } from '../../state/panes';
 import { floatingPanesAtom, paneWorkspaceAtom } from '../../state/view.atoms';
 import { PaneProvider } from '../../state/view.context';
 import type {
-  DockedLayout,
   DockedSlot,
   FloatingPane,
+  MainSubLayout,
   MobilePillSnap,
   PaneNode,
   PaneSlot,
@@ -56,6 +49,8 @@ const HALF_SHEET_RATIO = 0.6;
 const TALL_SHEET_RATIO = 0.88;
 const INITIAL_MOBILE_PILL_SIZE = { width: 196, height: 36 } as const;
 const MAIN_SLOT: DockedSlot = { kind: 'main' };
+const MAIN_BOTTOM_SLOT: DockedSlot = { kind: 'main-bottom' };
+const MAIN_SPLIT_TARGET: VerticalSplitTarget = { kind: 'main' };
 
 interface MobileFloatingPillProps {
   pane: FloatingPane;
@@ -175,15 +170,7 @@ const BottomSheetFrame: FC<BottomSheetFrameProps> = ({
 
   const targetRatio = tall ? TALL_SHEET_RATIO : HALF_SHEET_RATIO;
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.key !== 'Escape') return;
-      if (event.target instanceof Element && event.target.closest('[role="menu"]')) return;
-      onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  useEscapeLayer(ESCAPE_LAYER_PRIORITY.SUB_SHEET, onClose);
 
   const handleBarPointerDown = useCallback(
     (e: PointerEvent<HTMLButtonElement>) => {
@@ -301,7 +288,7 @@ const BottomSheetFrame: FC<BottomSheetFrameProps> = ({
 };
 
 interface Props {
-  layout: DockedLayout;
+  layout: MainSubLayout;
   defaultPane?: ReactNode;
   canvasWidth: number;
   canvasHeight: number;
@@ -312,58 +299,30 @@ export const MobilePaneLayout: FC<Props> = ({ layout, defaultPane, canvasWidth, 
   const dispatch = useSetAtom(paneWorkspaceAtom);
   const getCanvasSize = useGetPaneCanvasSize();
 
-  const activeTiledCol = layout.mode === 'tiled' ? getMobileActiveTiledColumn(layout) : null;
-  const activeSplit = getMobileActiveSplit(layout);
-
-  const topNode = getSplitTop(activeSplit);
-  const bottomNode = getSplitBottom(activeSplit);
-  const bottomRatio = activeSplit?.kind === 'split' ? activeSplit.bottomRatio : 0;
-
-  const activeColumnId = activeTiledCol?.id;
-
-  const topSlot = useMemo<DockedSlot>(
-    () =>
-      activeColumnId == null
-        ? MAIN_SLOT
-        : { kind: 'column', columnId: activeColumnId, position: 'top' },
-    [activeColumnId],
-  );
-
-  const bottomSlot = useMemo<DockedSlot>(
-    () =>
-      activeColumnId == null
-        ? { kind: 'main-bottom' }
-        : { kind: 'column', columnId: activeColumnId, position: 'bottom' },
-    [activeColumnId],
-  );
-
-  const splitTarget: VerticalSplitTarget = useMemo(
-    () =>
-      activeColumnId == null ? { kind: 'main' } : { kind: 'column', columnId: activeColumnId },
-    [activeColumnId],
-  );
-
-  const subHistory = layout.mode === 'main-sub' ? layout.sub : null;
+  const { main, sub: subHistory } = layout;
+  const topNode = getSplitTop(main);
+  const bottomNode = getSplitBottom(main);
+  const bottomRatio = main?.kind === 'split' ? main.bottomRatio : 0;
 
   const activeExpandedFloat = getTopExpandedFloat(floats);
   const collapsedFloats = floats.filter((f) => f.presentation.kind === 'collapsed');
 
   const handleSwapTopBottom = useCallback(() => {
-    dispatch({ type: 'SWAP_VERTICAL_SLOTS', target: splitTarget });
-  }, [dispatch, splitTarget]);
+    dispatch({ type: 'SWAP_VERTICAL_SLOTS', target: MAIN_SPLIT_TARGET });
+  }, [dispatch]);
 
   const handleFloatBottom = useCallback(() => {
     dispatch({
       type: 'FLOAT_FROM_SLOT',
-      slot: bottomSlot,
+      slot: MAIN_BOTTOM_SLOT,
       collapsed: false,
       canvasSize: getCanvasSize(),
     });
-  }, [bottomSlot, dispatch, getCanvasSize]);
+  }, [dispatch, getCanvasSize]);
 
   const handleCloseBottomSlot = useCallback(() => {
-    dispatch({ type: 'CLOSE_SLOT', slot: bottomSlot });
-  }, [bottomSlot, dispatch]);
+    dispatch({ type: 'CLOSE_SLOT', slot: MAIN_BOTTOM_SLOT });
+  }, [dispatch]);
 
   const handleCloseSubSheet = useCallback(() => {
     dispatch({ type: 'CLOSE_SUB' });
@@ -417,7 +376,7 @@ export const MobilePaneLayout: FC<Props> = ({ layout, defaultPane, canvasWidth, 
 
   const { onSplitVertically: handleToggleTopVerticalSplit } = usePaneSplitActions(
     topData,
-    topSlot,
+    MAIN_SLOT,
     { toggle: true },
   );
 
@@ -425,11 +384,11 @@ export const MobilePaneLayout: FC<Props> = ({ layout, defaultPane, canvasWidth, 
   const handleCollapseTopToPill = useCallback(() => {
     dispatch({
       type: 'FLOAT_FROM_SLOT',
-      slot: topSlot,
+      slot: MAIN_SLOT,
       collapsed: true,
       canvasSize: getCanvasSize(),
     });
-  }, [dispatch, getCanvasSize, topSlot]);
+  }, [dispatch, getCanvasSize]);
 
   const topFrameContext = useMemo<PaneFrameContextValue>(
     () => ({
@@ -465,13 +424,13 @@ export const MobilePaneLayout: FC<Props> = ({ layout, defaultPane, canvasWidth, 
   return (
     <div className="MobilePaneLayout bg-pane-bg pane-padding-compact relative flex h-full w-full flex-col overflow-hidden">
       <VerticalSplitView
-        target={splitTarget}
+        target={MAIN_SPLIT_TARGET}
         bottomRatio={bottomRatio}
         variant="mobile"
         top={
           <PaneFrameContext value={topFrameContext}>
             {topNode ? (
-              <PaneView key={topNode.instanceId} node={topNode} slot={topSlot} />
+              <PaneView key={topNode.instanceId} node={topNode} slot={MAIN_SLOT} />
             ) : (
               <PaneProvider instanceId="default-main" slot={MAIN_SLOT}>
                 {defaultPane ?? <PaneEmpty />}
@@ -482,7 +441,7 @@ export const MobilePaneLayout: FC<Props> = ({ layout, defaultPane, canvasWidth, 
         bottom={
           bottomNode && (
             <PaneFrameContext value={bottomFrameContext}>
-              <PaneView key={bottomNode.instanceId} node={bottomNode} slot={bottomSlot} />
+              <PaneView key={bottomNode.instanceId} node={bottomNode} slot={MAIN_BOTTOM_SLOT} />
             </PaneFrameContext>
           )
         }

@@ -67,7 +67,9 @@
   --z-index-floating: 40;
   --z-index-sheet: 50;
   --z-index-drawer: 55;
+  --z-index-modal: 60;
   --z-index-overlay: 70;
+  --z-index-lightbox: 80;
 
   /* Fonts */
   --text-2xs: 0.6875rem;
@@ -239,7 +241,7 @@
   }
 
   .animate-pane-pop-in {
-    animation: pane-pop-in 120ms cubic-bezier(0.2, 0.8, 0.35, 1) both;
+    animation: pane-pop-in 120ms cubic-bezier(0.2, 0.8, 0.35, 1) backwards;
     will-change: transform, opacity;
   }
 

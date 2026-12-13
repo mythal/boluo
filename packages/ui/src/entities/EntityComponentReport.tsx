@@ -718,7 +718,7 @@ const ComponentReportOverlay = ({
           style={floatingStyles}
           aria-label={dialogLabel}
           className={clsx(
-            'EntityComponentReport font-ui bg-surface-raised border-border-strong text-text-primary @container z-40 flex max-h-[min(32rem,calc(100dvh-1.5rem))] flex-col overflow-hidden rounded-sm border text-sm whitespace-normal not-italic shadow-xl',
+            'EntityComponentReport font-ui bg-surface-raised border-border-strong text-text-primary z-overlay @container flex max-h-[min(32rem,calc(100dvh-1.5rem))] flex-col overflow-hidden rounded-sm border text-sm whitespace-normal not-italic shadow-xl',
             !isPositioned && 'opacity-0',
           )}
           {...getFloatingProps({

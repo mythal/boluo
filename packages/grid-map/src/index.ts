@@ -26,3 +26,10 @@ export {
   readGridMapFile,
   writeGridMapFile,
 } from './file';
+export {
+  type LaserState,
+  type LaserStroke,
+  type PeerLaser,
+  decodeLaser,
+  encodeLaser,
+} from './editor/laser';

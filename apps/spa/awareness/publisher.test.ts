@@ -78,3 +78,33 @@ test('resends the held state after reconnecting', () => {
   publisher.reconnected();
   assert.deepEqual(sent, [{ x: 1 }, { x: 1 }]);
 });
+
+test('immediate updates bypass the throttle so completed frames are not overwritten', () => {
+  const { publisher, sent } = setup();
+  publisher.set({ id: 1, pt: [0, 0] });
+  publisher.set({ id: 1, pt: [0, 0], done: true }, true);
+  publisher.set({ id: 2, pt: [10, 10] });
+  publisher.set({ id: 2, pt: [10, 10], done: true }, true);
+  assert.deepEqual(sent, [
+    { id: 1, pt: [0, 0] },
+    { id: 1, pt: [0, 0], done: true },
+    { id: 2, pt: [10, 10], done: true },
+  ]);
+});
+
+test('immediate flushes a pending throttled state even when its value did not change', () => {
+  const { publisher, sent } = setup();
+  publisher.set({ id: 1, pt: [0, 0] });
+  publisher.set({ id: 1, pt: [0, 0, 5, 5] });
+  assert.deepEqual(sent, [{ id: 1, pt: [0, 0] }]);
+
+  publisher.set({ id: 1, pt: [0, 0, 5, 5] }, true);
+  assert.deepEqual(sent, [
+    { id: 1, pt: [0, 0] },
+    { id: 1, pt: [0, 0, 5, 5] },
+  ]);
+
+  // Already sent: calling immediate again does not duplicate.
+  publisher.set({ id: 1, pt: [0, 0, 5, 5] }, true);
+  assert.equal(sent.length, 2);
+});

@@ -20,6 +20,7 @@ import { clearSelection, duplicateSelection, fillSelection, moveSelection } from
 import { PALETTE, PALETTE_DIGITS } from '../presets';
 import { emptySelection, selectAll } from '../selection';
 import { HelpButton } from './HelpButton';
+import { type LaserStroke, type PeerLaser } from './laser';
 import { MapCanvas } from './MapCanvas';
 import { uiMessages } from './messages';
 import { type PeerCursor } from './render';
@@ -43,6 +44,7 @@ import {
   editorReducer,
   fitView,
   applyEdit,
+  isViewTool,
   noModifiers,
   otherTarget,
   visibleLayers,
@@ -61,11 +63,15 @@ export interface GridMapEditorProps {
   banner?: ReactNode;
   onHoverChange?: (cell: Point | null) => void;
   peers?: readonly PeerCursor[];
+  laserColor?: Color;
+  onLaserChange?: (stroke: LaserStroke | null, immediate?: boolean) => void;
+  peerLasers?: readonly PeerLaser[];
   overlayClassName?: string;
   className?: string;
 }
 
 const NO_PEERS: readonly PeerCursor[] = [];
+const NO_PEER_LASERS: readonly PeerLaser[] = [];
 const NOTICE_MS = 4000;
 
 const TOOL_BY_KEY = new Map(TOOLS.map((tool) => [TOOL_SHORTCUTS[tool].toLowerCase(), tool]));
@@ -104,6 +110,9 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   banner,
   onHoverChange,
   peers = NO_PEERS,
+  laserColor,
+  onLaserChange,
+  peerLasers = NO_PEER_LASERS,
   overlayClassName,
   className,
 }) => {
@@ -251,8 +260,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     const key = event.key;
     const handled = (): void => event.preventDefault();
 
-    if (readOnly && !key.startsWith('Arrow') && key !== ' ') return;
-    if (ctrl) {
+    if (ctrl && !readOnly) {
       const lower = key.toLowerCase();
       if (lower === 'z') {
         edit({ type: event.shiftKey ? 'redo' : 'undo' });
@@ -272,18 +280,6 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
       setSpaceHeld(true);
       return handled();
     }
-    if (key === 'Escape') {
-      dispatch({ type: 'setSelection', selection: emptySelection });
-      return handled();
-    }
-    if (key === 'Enter') {
-      focusTextInput();
-      return handled();
-    }
-    if (key === 'Delete' || key === 'Backspace') {
-      clearCurrentSelection();
-      return handled();
-    }
     if (key.startsWith('Arrow')) {
       const dx = key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : 0;
       const dy = key === 'ArrowUp' ? -1 : key === 'ArrowDown' ? 1 : 0;
@@ -301,6 +297,26 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
           view: { ...view, x: view.x - dx * view.cellSize, y: view.y - dy * view.cellSize },
         });
       }
+      return handled();
+    }
+    if (readOnly) {
+      const tool = ctrl || event.altKey ? undefined : TOOL_BY_KEY.get(key.toLowerCase());
+      if (tool != null && isViewTool(tool)) {
+        dispatch({ type: 'setTool', tool });
+        return handled();
+      }
+      return;
+    }
+    if (key === 'Escape') {
+      dispatch({ type: 'setSelection', selection: emptySelection });
+      return handled();
+    }
+    if (key === 'Enter') {
+      focusTextInput();
+      return handled();
+    }
+    if (key === 'Delete' || key === 'Backspace') {
+      clearCurrentSelection();
       return handled();
     }
     if (ctrl || event.altKey) return;
@@ -357,12 +373,15 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
           state={state}
           readOnly={readOnly}
           dispatch={dispatch}
-          panning={spaceHeld}
+          laserHeld={spaceHeld}
           layers={layers}
           emoji={emoji}
           hover={hover}
           onHover={changeHover}
           peers={peers}
+          laserColor={laserColor}
+          onLaserChange={onLaserChange}
+          peerLasers={peerLasers}
           rulerInsets={rulerInsets}
           onMoveCancelled={() => setMoveCancelledAt(Date.now())}
           onMeasured={fit}
@@ -378,32 +397,31 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
           overlayClassName,
         )}
       >
-        {(banner != null || !readOnly) && (
-          <div ref={setTopBar} className="flex flex-col gap-2">
-            {banner != null && <div className="pointer-events-auto">{banner}</div>}
+        <div ref={setTopBar} className="flex flex-col gap-2">
+          {banner != null && <div className="pointer-events-auto">{banner}</div>}
+          <div className="flex flex-wrap items-stretch gap-2">
+            <Toolbar
+              state={state}
+              dispatch={dispatch}
+              panelOpen={panelOpen}
+              readOnly={readOnly}
+              onTogglePanel={() => {
+                dispatch({ type: 'setHoveredLayer', layer: null });
+                setPanelOpen((open) => !open);
+              }}
+            />
             {!readOnly && (
-              <div className="flex flex-wrap items-stretch gap-2">
-                <Toolbar
-                  state={state}
-                  dispatch={dispatch}
-                  panelOpen={panelOpen}
-                  onTogglePanel={() => {
-                    dispatch({ type: 'setHoveredLayer', layer: null });
-                    setPanelOpen((open) => !open);
-                  }}
-                />
-                <ToolOptions
-                  state={state}
-                  dispatch={dispatch}
-                  panelOpen={panelOpen}
-                  twemojiBaseUrl={twemojiBaseUrl}
-                  textInputRef={setTextInput}
-                  onDone={focusEditor}
-                />
-              </div>
+              <ToolOptions
+                state={state}
+                dispatch={dispatch}
+                panelOpen={panelOpen}
+                twemojiBaseUrl={twemojiBaseUrl}
+                textInputRef={setTextInput}
+                onDone={focusEditor}
+              />
             )}
           </div>
-        )}
+        </div>
         <div className="flex min-h-0 flex-1 items-start">
           {panelOpen && !readOnly && (
             <div ref={setPanel} className="flex max-h-full min-h-0">

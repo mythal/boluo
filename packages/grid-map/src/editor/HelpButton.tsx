@@ -40,11 +40,12 @@ const ARROWS = '↑↓←→';
 const DESKTOP_VIEW: Section = {
   title: m.view,
   rows: [
-    { inputs: [[m.space, m.drag], [m.middleDrag]], action: m.pan },
+    { inputs: [[m.rightDrag], [m.middleDrag]], action: m.pan },
     { inputs: [[m.scroll]], action: m.pan },
     { inputs: [[KEY.shift, m.scroll]], action: m.panSideways },
     { inputs: [[KEY.mod, m.scroll], [m.pinch]], action: m.zoom },
     { inputs: [[ARROWS]], action: m.panUnselected },
+    { inputs: [[m.space, m.drag]], action: m.drawLaser },
   ],
 };
 
@@ -85,17 +86,17 @@ const DESKTOP_EDITING: readonly Section[] = [
   },
 ];
 
-const touchSection = (readOnly: boolean): Section => ({
+const TOUCH_VIEW: Section = {
   title: m.view,
   rows: [
-    { inputs: [[m.drag]], action: readOnly ? m.pan : m.useTool },
+    { inputs: [[m.drag]], action: m.useTool },
     { inputs: [[m.twoFingerDrag]], action: m.pan },
     { inputs: [[m.pinch]], action: m.zoom },
   ],
-});
+};
 
 const sectionsFor = (isTouch: boolean, readOnly: boolean): readonly Section[] => {
-  if (isTouch) return [touchSection(readOnly)];
+  if (isTouch) return [TOUCH_VIEW];
   return readOnly ? [DESKTOP_VIEW] : [DESKTOP_VIEW, ...DESKTOP_EDITING];
 };
 

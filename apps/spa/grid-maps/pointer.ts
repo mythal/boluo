@@ -18,8 +18,11 @@ export const gridMapPointer: AwarenessKey<PointerState> = {
 
 const UNKNOWN_SENDER_COLOR = '#4b5563';
 
-const colorOnLightMap = (user: User) =>
+export const colorOnLightMap = (user: User) =>
   computeColors(user.id, parseGameColor(user.defaultColor)).light;
+
+export const senderColor = (user: User | undefined) =>
+  user == null ? UNKNOWN_SENDER_COLOR : colorOnLightMap(user);
 
 export const useGridMapPeers = (spaceId: string, entryId: string): readonly PeerCursor[] => {
   const peers = useAwareness(entryId, gridMapPointer);
@@ -32,7 +35,7 @@ export const useGridMapPeers = (spaceId: string, entryId: string): readonly Peer
           id: connectionId,
           x: state.x,
           y: state.y,
-          color: user == null ? UNKNOWN_SENDER_COLOR : colorOnLightMap(user),
+          color: senderColor(user),
           label: user?.nickname ?? '',
         };
       }),

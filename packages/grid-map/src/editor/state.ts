@@ -20,9 +20,28 @@ import { nextBadge } from '../text';
 import { type Size, layoutFor } from './layout';
 import { type StrokeTrace, strokeCommand } from './stroke';
 
-export const TOOLS = ['brush', 'text', 'eraser', 'select', 'move', 'picker', 'pan'] as const;
+export const TOOLS = [
+  'brush',
+  'text',
+  'eraser',
+  'select',
+  'move',
+  'picker',
+  'pan',
+  'laser',
+] as const;
 
 export type Tool = (typeof TOOLS)[number];
+
+export const VIEW_TOOLS = ['pan', 'laser'] as const;
+
+export type ViewTool = (typeof VIEW_TOOLS)[number];
+
+export const isViewTool = (tool: Tool): tool is ViewTool =>
+  (VIEW_TOOLS as readonly Tool[]).includes(tool);
+
+export const effectiveTool = (state: Pick<EditorState, 'tool'>, readOnly: boolean): Tool =>
+  readOnly ? (isViewTool(state.tool) ? state.tool : 'pan') : state.tool;
 
 export const TOOL_SHORTCUTS: Readonly<Record<Tool, string>> = {
   brush: 'B',
@@ -32,6 +51,7 @@ export const TOOL_SHORTCUTS: Readonly<Record<Tool, string>> = {
   move: 'M',
   picker: 'O',
   pan: 'H',
+  laser: 'L',
 };
 
 export interface Modifiers {

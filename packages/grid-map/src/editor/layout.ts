@@ -2,6 +2,7 @@ import { axialToCell, neighbors } from '../geometry';
 import { type CellRange, type GridMap, type Point, clipCellRange } from '../model';
 import { type View } from './state';
 
+export const FONT_FAMILY = 'system-ui, sans-serif';
 export const MIN_GRID_LINE_CELL_SIZE = 12;
 
 export interface Pixel {

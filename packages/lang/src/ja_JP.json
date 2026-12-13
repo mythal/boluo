@@ -1260,6 +1260,9 @@
   "mjd7mQ": {
     "message": "マップ「{mapName}」を削除しますか？"
   },
+  "mqpKKj": {
+    "message": "レーザー"
+  },
   "muMPUp": {
     "message": "大失敗"
   },
@@ -1521,6 +1524,9 @@
   "y6m2Mg": {
     "message": "パネルを表示"
   },
+  "yEUkjg": {
+    "message": "右ボタンでドラッグ"
+  },
   "ypY7vw": {
     "message": "サブペインを閉じる"
   },
@@ -1601,6 +1607,9 @@
   },
   "9DYjeh": {
     "message": "現在のキャラクター"
+  },
+  "9HsZFp": {
+    "message": "一時的な線を描く・ピン留め"
   },
   "AxUJOS": {
     "message": "アクセス範囲"

@@ -9,6 +9,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for maintenance and development guidance 
 - Use the ignored `.tmp/` directory for temporary development files.
 - Do not add `Co-Authored-By` trailers or other AI attribution to commit messages or pull request descriptions.
 - Do not push, without the user's explicit permission.
+- Keep commit messages simple. Only include the scopes of the main changes. For example, if you add icons as needed while working on UI, omit `icons` from the commit message.
 
 ## Planning
 

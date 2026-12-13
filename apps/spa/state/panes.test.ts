@@ -39,12 +39,15 @@ import {
   routeAtom,
   subPaneWidthAtom,
 } from './view.atoms';
-import type {
-  ChannelPane,
-  CharacterPane,
-  PaneData,
-  SettingsPane,
-  SpaceSettingsPane,
+import { paneHref, paneHrefWithRoute } from '../href';
+import {
+  decodePaneToken,
+  encodePaneToken,
+  type ChannelPane,
+  type CharacterPane,
+  type PaneData,
+  type SettingsPane,
+  type SpaceSettingsPane,
 } from './pane-specs';
 import type {
   MainSubLayout,
@@ -147,11 +150,10 @@ test('URL hash sync ignores geometry mutations, isolates spaces, and reclaims fl
   assert.equal(expectMainSub(spaceBWs).main, null);
   assert.equal(store.get(isMobileSidebarOpenAtom), true);
 
-  const coldTiledLayout = JSON.stringify({
-    m: 't',
-    cols: [{ t: channelA }, { t: channelA }],
-  });
-  store.set(locationHashAtom, `route=${SPACE_B}&layout=${encodeURIComponent(coldTiledLayout)}`);
+  store.set(
+    locationHashAtom,
+    `route=${SPACE_B}&t=c.${channelA.channelId}&t=c.${channelA.channelId}`,
+  );
   const coldLayout = expectTiled(store.get(paneWorkspaceAtom));
   const col0Node = getColumnTopNode(coldLayout.columns[0]);
   const col1Node = getColumnTopNode(coldLayout.columns[1]!);
@@ -1659,4 +1661,113 @@ test('fromAutoFold pills update the saved URL when closed and are dropped on bro
     listOpenPanes(closedAfterReplace.get(paneWorkspaceAtom)).some((p) => p.type === 'HELP'),
     false,
   );
+});
+
+test('compact URL codec round-trips every pane type, omits route spaceId, avoids percent-encoding, and supports legacy #panes= links', () => {
+  const allPanes: PaneData[] = [
+    { type: 'SPACE', spaceId: SPACE_A },
+    { type: 'CHANNEL', channelId: 'ch-1' },
+    { type: 'CHARACTER', spaceId: SPACE_A, characterId: 'char-1' },
+    { type: 'CHARACTERS', spaceId: SPACE_A },
+    { type: 'GRID_MAPS', spaceId: SPACE_A },
+    { type: 'GRID_MAP', spaceId: SPACE_A, scopeId: 'scope-1', entryId: 'entry-1' },
+    { type: 'SPACE_MEMBERS', spaceId: SPACE_A },
+    { type: 'SPACE_SETTINGS', spaceId: SPACE_A },
+    { type: 'CREATE_CHANNEL', spaceId: SPACE_A },
+    { type: 'CHANNEL_SETTINGS', channelId: 'ch-1' },
+    { type: 'CHANNEL_TOPIC', channelId: 'ch-1' },
+    { type: 'CHANNEL_EXPORT', channelId: 'ch-1' },
+    { type: 'DELETE_CHANNEL', channelId: 'ch-1' },
+    { type: 'DELETE_SPACE', spaceId: SPACE_A },
+    { type: 'PROFILE', userId: 'user-1' },
+    { type: 'SETTINGS' },
+    { type: 'HELP' },
+    { type: 'CREATE_SPACE' },
+    { type: 'LOGIN' },
+    { type: 'SIGN_UP' },
+    { type: 'RESET_PASSWORD' },
+  ];
+
+  const seenCodes = new Set<string>();
+  for (const pane of allPanes) {
+    const tokenSameSpace = encodePaneToken(pane, SPACE_A);
+    seenCodes.add(tokenSameSpace.split('.')[0]!);
+    assert.deepEqual(decodePaneToken(tokenSameSpace, SPACE_A), pane);
+    if ('spaceId' in pane) {
+      assert.equal(tokenSameSpace.includes(SPACE_A), false);
+      const tokenCrossSpace = encodePaneToken(pane, SPACE_B);
+      assert.equal(tokenCrossSpace.includes(SPACE_A), true);
+      assert.deepEqual(decodePaneToken(tokenCrossSpace, SPACE_B), pane);
+    }
+  }
+  assert.equal(seenCodes.size, allPanes.length);
+
+  assert.equal(paneHref({ type: 'SIGN_UP' }), '#s=signup');
+  assert.equal(
+    paneHrefWithRoute(SPACE_A, { type: 'CHARACTER', spaceId: SPACE_A, characterId: 'char-1' }),
+    `#route=${SPACE_A}&s=ch.char-1`,
+  );
+
+  const store = createStore();
+  store.set(routeAtom, { type: 'SPACE', spaceId: SPACE_A });
+  store.set(paneWorkspaceAtom, { type: 'OPEN_PANE', pane: channelA, canvas: desktopCanvas });
+  store.set(paneWorkspaceAtom, { type: 'OPEN_PANE', pane: charElara, canvas: desktopCanvas });
+  const compactHash = store.get(locationHashAtom);
+  assert.equal(
+    compactHash,
+    `route=${SPACE_A}&m=c.${channelA.channelId}&s=ch.${charElara.characterId}`,
+  );
+  assert.equal(compactHash.includes('%'), false);
+
+  const legacySingle = createStore();
+  const legacySpaceParam = encodeURIComponent(
+    JSON.stringify([{ type: 'SPACE', spaceId: SPACE_A, key: 0 }]),
+  );
+  const legacySpaceHash = `route=${SPACE_A}&panes=${legacySpaceParam}`;
+  legacySingle.set(locationHashAtom, legacySpaceHash);
+  const singleMainSub = expectMainSub(legacySingle.get(paneWorkspaceAtom));
+  assert.deepEqual(getSplitTop(singleMainSub.main)?.data, { type: 'SPACE', spaceId: SPACE_A });
+  assert.equal(singleMainSub.sub, null);
+
+  legacySingle.set(paneWorkspaceAtom, {
+    type: 'OPEN_PANE',
+    pane: { type: 'LOGIN' },
+    canvas: desktopCanvas,
+  });
+  assert.equal(legacySingle.get(locationHashAtom), legacySpaceHash);
+
+  legacySingle.set(paneWorkspaceAtom, {
+    type: 'OPEN_PANE',
+    pane: settingsPane,
+    canvas: desktopCanvas,
+  });
+  assert.equal(legacySingle.get(locationHashAtom), `route=${SPACE_A}&m=sp&s=set`);
+
+  const legacyPair = createStore();
+  const legacyPairParam = encodeURIComponent(
+    JSON.stringify([
+      { ...settingsPane, key: 0 },
+      { ...channelA, key: 1 },
+      { type: 'UNKNOWN_OLD_PANE', key: 2 },
+    ]),
+  );
+  legacyPair.set(locationHashAtom, `route=${SPACE_A}&panes=${legacyPairParam}`);
+  const pairMainSub = expectMainSub(legacyPair.get(paneWorkspaceAtom));
+  assert.deepEqual(getSplitTop(pairMainSub.main)?.data, channelA);
+  assert.deepEqual(pairMainSub.sub?.current.data, settingsPane);
+
+  const legacyThree = createStore();
+  const legacyThreeParam = encodeURIComponent(
+    JSON.stringify([
+      { ...channelA, key: 0 },
+      { ...channelB, key: 1 },
+      { ...settingsPane, key: 2 },
+    ]),
+  );
+  legacyThree.set(locationHashAtom, `route=${SPACE_A}&panes=${legacyThreeParam}`);
+  const threeTiled = expectTiled(legacyThree.get(paneWorkspaceAtom));
+  assert.equal(threeTiled.columns.length, 3);
+  assert.deepEqual(getColumnTopNode(threeTiled.columns[0]).data, channelA);
+  assert.deepEqual(getColumnTopNode(threeTiled.columns[1]!).data, channelB);
+  assert.deepEqual(getColumnTopNode(threeTiled.columns[2]!).data, settingsPane);
 });

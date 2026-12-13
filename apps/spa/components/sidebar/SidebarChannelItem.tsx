@@ -4,7 +4,7 @@ import Drama from '@boluo/icons/Drama';
 import Hash from '@boluo/icons/Hash';
 import Lock from '@boluo/icons/Lock';
 import MoveVertical from '@boluo/icons/MoveVertical';
-import { type Atom, atom, useAtomValue } from 'jotai';
+import { type Atom, atom, useAtomValue, useSetAtom } from 'jotai';
 import { type FC, useCallback, useMemo } from 'react';
 import { useIntl } from 'react-intl';
 import Icon from '@boluo/ui/Icon';
@@ -18,6 +18,12 @@ import { type MessageItem } from '../../state/channel.types';
 import { SidebarChannelItemPreview } from './SidebarChannelItemPreview';
 import { SidebarChannelItemOrderableBox } from '../SidebarChannelItemOrderableBox';
 import { SidebarChannelItemButtons } from './SidebarChannelItemButtons';
+import {
+  pingScrollRequest,
+  useActiveRemotePings,
+  useRequestChannelJump,
+} from '../../channel-ping/hooks';
+import { dismissChannelMessagePingsAtom } from '../../channel-ping/store';
 import { isChannelHistoryFull, isChannelHistoryInitialized } from '../../state/channel.reducer';
 import { useSidebarChannelMessages } from '../../hooks/useSidebarChannelMessages';
 
@@ -118,15 +124,32 @@ export const SidebarChannelItem: FC<Props> = ({
     }, [channel.id, latestMessageAtom]),
   );
   const labelReorder = intl.formatMessage({ defaultMessage: 'Reorder channel' });
+  const requestChannelJump = useRequestChannelJump();
+  const dismissMessagePings = useSetAtom(dismissChannelMessagePingsAtom);
+  const primaryRemotePing = useActiveRemotePings(channel.id, myId ?? null)[0] ?? null;
   const handleClick: React.MouseEventHandler<HTMLAnchorElement> = useCallback(
     (e) => {
       e.preventDefault();
       if (isOrderingEnabled) {
         return;
       }
+      if (primaryRemotePing != null) {
+        requestChannelJump(channel.id, pingScrollRequest(primaryRemotePing.state));
+        dismissMessagePings({
+          channelId: channel.id,
+          messageId: primaryRemotePing.state.messageId,
+        });
+      }
       openPane({ type: 'CHANNEL', channelId: channel.id }, 'auto');
     },
-    [channel.id, isOrderingEnabled, openPane],
+    [
+      channel.id,
+      dismissMessagePings,
+      isOrderingEnabled,
+      openPane,
+      primaryRemotePing,
+      requestChannelJump,
+    ],
   );
   const channelHref = paneHrefWithRoute(channel.spaceId, {
     type: 'CHANNEL',
@@ -158,12 +181,22 @@ export const SidebarChannelItem: FC<Props> = ({
       <SidebarChannelItemPreview
         myId={myId}
         latestMessageAtom={latestMessageAtom}
+        spaceId={channel.spaceId}
         channelId={channel.id}
         hasUnread={hasUnread}
         preloadedMessages={preloadedMessages}
+        primaryPing={primaryRemotePing}
       />
     ),
-    [channel.id, hasUnread, latestMessageAtom, myId, preloadedMessages],
+    [
+      channel.id,
+      channel.spaceId,
+      hasUnread,
+      latestMessageAtom,
+      myId,
+      preloadedMessages,
+      primaryRemotePing,
+    ],
   );
   const buttons = useMemo(() => <SidebarChannelItemButtons channelId={channel.id} />, [channel.id]);
   if (isOrderingEnabled) {

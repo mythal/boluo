@@ -15,6 +15,7 @@ import Archive from '@boluo/icons/Archive';
 import ClipboardCopy from '@boluo/icons/ClipboardCopy';
 import Edit from '@boluo/icons/Edit';
 import EllipsisVertical from '@boluo/icons/EllipsisVertical';
+import Pointer from '@boluo/icons/Pointer';
 import Trash from '@boluo/icons/Trash';
 import TriangleAlert from '@boluo/icons/TriangleAlert';
 import X from '@boluo/icons/X';
@@ -28,37 +29,48 @@ import { generateDetailDate } from '../../date';
 import { FormattedMessage, useIntl } from 'react-intl';
 import {
   flip,
+  offset,
   safePolygon,
+  shift,
   useDismiss,
   useFloating,
   useHover,
   useInteractions,
 } from '@floating-ui/react';
 import Icon from '@boluo/ui/Icon';
+import { PingIcon } from '@boluo/ui/chat/PingIcon';
 import { MessageToolbarBox } from '@boluo/ui/chat/MessageToolbarBox';
 import { MessageToolbarButton } from '@boluo/ui/chat/MessageToolbarButton';
 import { CircleIndicator } from '@boluo/ui/CircleIndicator';
 import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
 import { useCopyText } from '@boluo/ui/hooks/useCopyText';
-import { messageToParsed, toSimpleText } from '@boluo/interpreter';
+import { messageToParsed, parseModifiers, toSimpleText } from '@boluo/interpreter';
 import { useMutateMessageDelete } from '@boluo/hooks/useMutateMessageDelete';
 import { empty, identity, neverMind } from '@boluo/utils/function';
 import { ErrorBoundary } from '../ErrorBoundary';
+import { resolveSpeaker } from '../../characters/resolveSpeaker';
+import { useChannelCharacter } from '../../hooks/useChannelCharacter';
+import { useDefaultInGame } from '../../hooks/useDefaultInGame';
 import { useIsOptimistic } from '../../hooks/useIsOptimistic';
 import { useIsDragging } from '../../hooks/useIsDragging';
 import { useLongPressProgress } from '../../hooks/useLongPressProgress';
+import { usePortrayableCharacters } from '../../hooks/usePortrayableCharacters';
 import { useChannel } from '../../hooks/useChannel';
+import { DEFAULT_PING_EMOJI, PING_EMOJIS, type PingEmoji } from '../../channel-ping/codec';
+import { useSelfPingEmojiForMessage, useToggleChannelPing } from '../../channel-ping/hooks';
 import { reportSwrError } from '../../swr-error';
 
 type ToolbarDisplay =
   | { type: 'HIDDEN' }
   | { type: 'SHOW' }
+  | { type: 'PING' }
   | { type: 'MORE' }
   | { type: 'CONFIRM_DELETE' }
   | { type: 'ERROR'; message: ReactNode };
 
 const HIDDEN = { type: 'HIDDEN' } as const;
 const SHOW = { type: 'SHOW' } as const;
+const PING = { type: 'PING' } as const;
 const MORE = { type: 'MORE' } as const;
 const CONFIRM_DELETE = { type: 'CONFIRM_DELETE' } as const;
 
@@ -138,6 +150,22 @@ export const MessageToolbar: FC<{
       setDisplay(HIDDEN);
     }
   }, [isDragging, setDisplay]);
+  const member = useMember();
+  const permsPing = member != null && !optimistic && message.whisperToUsers == null;
+  const pingButton = useMemo(() => {
+    if (!permsPing) return null;
+    return (
+      <Delay
+        fallback={
+          <MessageToolbarButton optimistic={optimistic}>
+            <Pointer />
+          </MessageToolbarButton>
+        }
+      >
+        <MessagePing message={message} variant="toolbar" messageBoxRef={messageBoxRef} />
+      </Delay>
+    );
+  }, [message, messageBoxRef, optimistic, permsPing]);
   const editButton = useMemo(() => {
     if (!permsEdit) return null;
     return (
@@ -173,6 +201,7 @@ export const MessageToolbar: FC<{
   return (
     <MessageToolbarBox ref={toolbarRef} timestamp={timestamp}>
       {editButton}
+      {pingButton}
       {moreButton}
     </MessageToolbarBox>
   );
@@ -224,6 +253,254 @@ const MessageArchive: FC<{ messageId: string; archived: boolean; variant: 'toolb
       />
     );
   }
+};
+
+const TOOLBAR_PICKER_EMOJIS = PING_EMOJIS.filter((emoji) => emoji !== DEFAULT_PING_EMOJI);
+
+const getPingEmojiLabel = (intl: ReturnType<typeof useIntl>, emoji: PingEmoji): string => {
+  switch (emoji) {
+    case '👆':
+      return intl.formatMessage({ defaultMessage: 'Point here' });
+    case '👀':
+      return intl.formatMessage({ defaultMessage: 'Looking' });
+    case '👍':
+      return intl.formatMessage({ defaultMessage: 'OK' });
+    case '✋':
+      return intl.formatMessage({ defaultMessage: 'Wait' });
+    case '⏳':
+      return intl.formatMessage({ defaultMessage: 'One moment' });
+    case '🎲':
+      return intl.formatMessage({ defaultMessage: 'Roll dice' });
+    case '✨':
+      return intl.formatMessage({ defaultMessage: 'Nice' });
+  }
+};
+
+const MessagePing: FC<{
+  message: Message;
+  variant: 'toolbar' | 'more';
+  messageBoxRef?: RefObject<HTMLDivElement | null>;
+}> = ({ message, variant, messageBoxRef }) => {
+  const optimistic = useIsOptimistic();
+  const member = useMember();
+  if (!member || optimistic || message.whisperToUsers != null) {
+    return null;
+  }
+  if (variant === 'toolbar') {
+    return <MessagePingToolbar message={message} messageBoxRef={messageBoxRef} />;
+  }
+  return <MessagePingMoreRow message={message} />;
+};
+
+const useResolveComposePingIdentity = (): (() => {
+  senderName?: string;
+  senderColor?: string;
+  senderColorSeed?: string;
+}) => {
+  const store = useStore();
+  const composeAtom = useComposeAtom();
+  const defaultInGame = useDefaultInGame();
+  const member = useMember();
+  const channelCharacter = useChannelCharacter(member);
+  const { resolve: resolveCharacter } = usePortrayableCharacters(member?.space.spaceId);
+
+  return () => {
+    if (member == null) return {};
+    const compose = store.get(composeAtom);
+    let parsedInGame: boolean | null = null;
+    let asTarget = null;
+    try {
+      const modifiers = parseModifiers(compose.source);
+      parsedInGame = modifiers.inGame ? modifiers.inGame.inGame : null;
+      asTarget = modifiers.asTarget;
+    } catch {
+      // Fall back to default channel mode if modifier parsing fails.
+    }
+    const { speaker } = resolveSpeaker({
+      nickname: member.user.nickname,
+      defaultInGame,
+      parsedInGame,
+      asTarget,
+      originalMessageAttribution: compose.originalMessageAttribution,
+      channelCharacterId: member.channel.characterId ?? null,
+      channelCharacterName: channelCharacter.name,
+      channelCharacter:
+        channelCharacter.type === 'Character' ? channelCharacter.character : undefined,
+      resolveCharacter,
+    });
+    const senderName = speaker.name.trim() || member.user.nickname.trim() || undefined;
+    const senderColor = speaker.inGame && speaker.color ? speaker.color : undefined;
+    const senderColorSeed = senderColor != null ? (speaker.characterId ?? undefined) : undefined;
+    return { senderName, senderColor, senderColorSeed };
+  };
+};
+
+/** Toggles a ping on `message`, tagged with the speaker the compose box would currently send as. */
+const usePingMessage = (message: Message): ((emoji?: PingEmoji) => void) => {
+  const togglePing = useToggleChannelPing(message.channelId);
+  const resolveComposePingIdentity = useResolveComposePingIdentity();
+  return (emoji) => {
+    togglePing({
+      messageId: message.id,
+      pos: message.pos,
+      inGame: message.inGame ?? false,
+      archived: message.folded ?? false,
+      ...(emoji != null ? { emoji } : {}),
+      ...resolveComposePingIdentity(),
+    });
+  };
+};
+
+const PingEmojiButton: FC<{ emoji: PingEmoji; active: boolean; onPick: () => void }> = ({
+  emoji,
+  active,
+  onPick,
+}) => {
+  const intl = useIntl();
+  const label = getPingEmojiLabel(intl, emoji);
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      aria-label={label}
+      aria-pressed={active}
+      title={label}
+      className={clsx(
+        'group/ping flex h-7 w-7 cursor-pointer items-center justify-center rounded-sm transition-colors',
+        active
+          ? 'bg-surface-selectable-selected ring-brand-strong/60 ring-1'
+          : 'hover:bg-surface-interactive-hover active:bg-surface-interactive-active',
+      )}
+    >
+      <PingIcon emoji={emoji} animate="hover" className="h-[18px] w-[18px]" />
+    </button>
+  );
+};
+
+const MessagePingToolbar: FC<{
+  message: Message;
+  messageBoxRef?: RefObject<HTMLDivElement | null>;
+}> = ({ message, messageBoxRef }) => {
+  const optimistic = useIsOptimistic();
+  const intl = useIntl();
+  const [display, setDisplay] = useAtom(use(DisplayContext));
+  const pingMessage = usePingMessage(message);
+  const selfPingEmoji = useSelfPingEmojiForMessage(message.channelId, message.id);
+  const isSelfPinging = selfPingEmoji != null;
+  const open = display.type === 'PING';
+
+  const { refs, floatingStyles, context, update } = useFloating<HTMLButtonElement>({
+    open,
+    onOpenChange: (isOpen, _event, reason) => {
+      switch (reason) {
+        case 'outside-press':
+        case 'escape-key':
+        case 'ancestor-scroll':
+          setDisplay(HIDDEN);
+          break;
+        default:
+          setDisplay((prev) => {
+            if (isOpen) return PING;
+            if (prev.type !== 'PING') return prev;
+            return messageBoxRef?.current?.matches(':hover') ? SHOW : HIDDEN;
+          });
+      }
+    },
+    placement: 'top-end',
+    middleware: [offset(4), flip(), shift({ padding: 8 })],
+  });
+  const { setReference, setFloating } = useFloatingSetters(refs);
+  useEffect(() => {
+    if (open) {
+      update();
+    }
+  }, [open, update, message]);
+
+  const hover = useHover(context, {
+    delay: { open: 180, close: 100 },
+    handleClose: safePolygon({ buffer: 6, blockPointerEvents: true }),
+  });
+  const dismiss = useDismiss(context);
+  const { getFloatingProps, getReferenceProps } = useInteractions([hover, dismiss]);
+
+  const label = isSelfPinging
+    ? intl.formatMessage({ defaultMessage: 'Cancel ping' })
+    : intl.formatMessage({ defaultMessage: 'Ping message' });
+
+  const closePicker = () => {
+    setDisplay(messageBoxRef?.current?.matches(':hover') ? SHOW : HIDDEN);
+  };
+
+  const handlePing = (emoji?: PingEmoji) => {
+    pingMessage(emoji);
+    closePicker();
+  };
+
+  return (
+    <>
+      <MessageToolbarButton
+        ref={setReference}
+        {...getReferenceProps()}
+        onClick={() => handlePing()}
+        pressed={isSelfPinging}
+        optimistic={optimistic}
+        aria-label={label}
+        title={label}
+      >
+        {selfPingEmoji != null ? (
+          <PingIcon emoji={selfPingEmoji} className="h-[18px] w-[18px]" />
+        ) : (
+          <Pointer />
+        )}
+      </MessageToolbarButton>
+      <Activity mode={open ? 'visible' : 'hidden'}>
+        <div
+          style={floatingStyles}
+          ref={setFloating}
+          {...getFloatingProps()}
+          role="group"
+          aria-label={intl.formatMessage({ defaultMessage: 'Ping message' })}
+          className="bg-surface-raised border-border-default z-20 flex items-center gap-0.5 rounded border p-1 shadow-md"
+        >
+          {TOOLBAR_PICKER_EMOJIS.map((emoji) => (
+            <PingEmojiButton
+              key={emoji}
+              emoji={emoji}
+              active={selfPingEmoji === emoji}
+              onPick={() => handlePing(emoji)}
+            />
+          ))}
+        </div>
+      </Activity>
+    </>
+  );
+};
+
+const MessagePingMoreRow: FC<{ message: Message }> = ({ message }) => {
+  const intl = useIntl();
+  const setDisplay = useSetAtom(use(DisplayContext));
+  const pingMessage = usePingMessage(message);
+  const selfPingEmoji = useSelfPingEmojiForMessage(message.channelId, message.id);
+
+  return (
+    <div
+      role="group"
+      aria-label={intl.formatMessage({ defaultMessage: 'Ping message' })}
+      className="flex items-center justify-between gap-0.5 px-0.5 py-0.5"
+    >
+      {PING_EMOJIS.map((emoji) => (
+        <PingEmojiButton
+          key={emoji}
+          emoji={emoji}
+          active={selfPingEmoji === emoji}
+          onPick={() => {
+            pingMessage(emoji);
+            setDisplay(HIDDEN);
+          }}
+        />
+      ))}
+    </div>
+  );
 };
 
 const MessageEdit: FC<{ message: Message; variant: 'toolbar' | 'more' }> = ({
@@ -286,7 +563,7 @@ const MessageToolbarMoreButton: FC<{
           setDisplay(HIDDEN);
           break;
         default:
-          setDisplay(isOpen ? MORE : SHOW);
+          setDisplay((prev) => (isOpen ? MORE : shoudShowMore(prev.type) ? SHOW : prev));
       }
     },
     placement: 'top-end',
@@ -363,6 +640,7 @@ const MessageToolbarMore: FC<{ message: Message }> = ({ message }) => {
         <MessageDeleteConfirm message={message} />
       ) : (
         <>
+          <MessagePing message={message} variant="more" />
           <CopyMessageSource source={message.text} />
           <MessageEdit message={message} variant="more" />
           <MessageArchiveOrDelete message={message} />

@@ -11,6 +11,7 @@ import {
 import { type ParseResult, messageToParsed } from '@boluo/interpreter';
 import { type MessageItem } from '../../state/channel.types';
 import { MessageBox } from '@boluo/ui/chat/MessageBox';
+import { MessagePingOverlay } from '@boluo/ui/chat/MessagePingOverlay';
 import { MessageContentBox } from '@boluo/ui/chat/MessageContentBox';
 import { MessageNamePlate } from '@boluo/ui/chat/MessageNamePlate';
 import { ChatItemMessageWhisperIndicator } from './ChatItemMessageWhisperIndicator';
@@ -31,7 +32,15 @@ import { useAtomValue, useStore } from 'jotai';
 import { useMember } from '../../hooks/useMember';
 import { useIsInGameChannel } from '../../hooks/useIsInGameChannel';
 import { useIsDragging } from '../../hooks/useIsDragging';
+import { useChannel } from '../../hooks/useChannel';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
+import { CHANNEL_PING_TOTAL_MS } from '../../channel-ping/constants';
+import {
+  useMessagePing,
+  useResolvePingNickname,
+  useResolvePingSenderColor,
+} from '../../channel-ping/hooks';
+import type { MessagePing } from '../../channel-ping/store';
 import { selectAtom } from 'jotai/utils';
 
 const LONG_PRESS_DURATION = 300;
@@ -157,8 +166,11 @@ const ChatItemMessageComponent: FC<Props> = ({
     [highlightMessageAtom, message.id],
   );
   const isHighlighted = useAtomValue(isHighlightedAtom);
-
   const member = useMember();
+  const { displayed: displayedPing, exiting: isPingExiting } = useExitingPing(
+    useMessagePing(message.channelId, message.id, member?.user.id ?? null, overlay),
+  );
+
   const sendBySelf = member?.user.id === message.senderId;
   const iAmMaster = member?.channel.isMaster || false;
   const { isMaster, isAction, failTo } = message;
@@ -291,6 +303,7 @@ const ChatItemMessageComponent: FC<Props> = ({
   return (
     <ToolbarDisplayContext value={toolbarDisplayAtom}>
       <MessageBox
+        messageId={overlay ? undefined : message.id}
         inGame={message.inGame ?? false}
         pos={message.pos}
         continued={shouldConcealNameOnLeft}
@@ -309,6 +322,9 @@ const ChatItemMessageComponent: FC<Props> = ({
         timestamp={timestamp}
         toolbar={toolbar}
       >
+        {displayedPing != null && (
+          <ChatItemMessagePing messagePing={displayedPing} exiting={isPingExiting} />
+        )}
         {handle}
         {namePlate}
         <MessageContentBox ref={contentRef} pos={message.pos} isLast={isLast}>
@@ -317,6 +333,81 @@ const ChatItemMessageComponent: FC<Props> = ({
         </MessageContentBox>
       </MessageBox>
     </ToolbarDisplayContext>
+  );
+};
+
+const PING_EXIT_MS = 300;
+
+const useExitingPing = (
+  ping: MessagePing | undefined,
+): { displayed: MessagePing | null; exiting: boolean } => {
+  const [prevPing, setPrevPing] = useState(ping);
+  const [exitingPing, setExitingPing] = useState<MessagePing | null>(null);
+
+  if (prevPing !== ping) {
+    setPrevPing(ping);
+    if (ping != null) {
+      setExitingPing(null);
+    } else if (prevPing != null) {
+      setExitingPing(prevPing);
+    }
+  }
+
+  useEffect(() => {
+    if (exitingPing == null) return;
+    const timer = window.setTimeout(() => {
+      setExitingPing(null);
+    }, PING_EXIT_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [exitingPing]);
+
+  return {
+    displayed: ping ?? exitingPing,
+    exiting: ping == null && exitingPing != null,
+  };
+};
+
+const ChatItemMessagePing: FC<{ messagePing: MessagePing; exiting: boolean }> = ({
+  messagePing,
+  exiting,
+}) => {
+  const spaceId = useChannel()?.spaceId;
+  if (spaceId == null) return null;
+  return (
+    <ChatItemMessagePingResolved spaceId={spaceId} messagePing={messagePing} exiting={exiting} />
+  );
+};
+
+const ChatItemMessagePingResolved: FC<{
+  spaceId: string;
+  messagePing: MessagePing;
+  exiting: boolean;
+}> = ({ spaceId, messagePing, exiting }) => {
+  const resolveNickname = useResolvePingNickname(spaceId);
+  const resolveSenderColor = useResolvePingSenderColor(spaceId);
+  const senders = useMemo(
+    () =>
+      messagePing.senders.map((sender) => ({
+        id: sender.senderId,
+        name: sender.senderName ?? resolveNickname(sender.senderId, sender.isSelf),
+        emoji: sender.emoji,
+      })),
+    [messagePing.senders, resolveNickname],
+  );
+  const primarySender = messagePing.senders[0];
+  const accentColor = primarySender != null ? resolveSenderColor(primarySender) : undefined;
+
+  return (
+    <MessagePingOverlay
+      phase={messagePing.phase}
+      senders={senders}
+      accentColor={accentColor}
+      expiresAt={messagePing.expiresAt}
+      durationMs={CHANNEL_PING_TOTAL_MS}
+      exiting={exiting}
+    />
   );
 };
 

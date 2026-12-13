@@ -47,6 +47,9 @@
   "/jxJyw": {
     "message": "The position you are trying to place the message is changed."
   },
+  "/sazk5": {
+    "message": "One moment"
+  },
   "/uQkH6": {
     "message": "Fit to View"
   },
@@ -204,6 +207,9 @@
   },
   "4l6vz1": {
     "message": "Copy"
+  },
+  "4pv4Vw": {
+    "message": "Point here"
   },
   "4udfbj": {
     "message": "Export Channel"
@@ -531,6 +537,9 @@
   "DEk1ZD": {
     "message": "This file is too large."
   },
+  "DM1Mdv": {
+    "message": "Looking"
+  },
   "DfVT/P": {
     "message": "The map could not be created."
   },
@@ -852,6 +861,9 @@
   "MjKIej": {
     "message": "Send failed"
   },
+  "Mmft+L": {
+    "message": "Wait"
+  },
   "MoRJdV": {
     "message": "Which key to use to send a message?"
   },
@@ -1073,6 +1085,9 @@
   },
   "SaSNIH": {
     "message": "Messages Display Settings"
+  },
+  "ShHZkh": {
+    "message": "Ping message"
   },
   "Sni3KR": {
     "message": "Checking identifier availability…"
@@ -1370,6 +1385,9 @@
   },
   "aSUtuL": {
     "message": "Counter “{name}” does not exist."
+  },
+  "aUgZJi": {
+    "message": "Cancel ping"
   },
   "aifEPM": {
     "message": "This is a secret channel. You must be invited to join this channel."
@@ -1705,6 +1723,9 @@
   "k1s9UW": {
     "message": "Not Found"
   },
+  "kAEQyV": {
+    "message": "OK"
+  },
   "kAqPxQ": {
     "message": "No components."
   },
@@ -2013,6 +2034,9 @@
   "sfFk7R": {
     "message": "Played by"
   },
+  "sijZe+": {
+    "message": "Nice"
+  },
   "sjzLbX": {
     "message": "Accept"
   },
@@ -2040,6 +2064,9 @@
   "tLEjBS": {
     "message": "PNG, JPEG, GIF, or WebP. Up to {sizeLimit} MB."
   },
+  "tVy4/L": {
+    "message": "Roll dice"
+  },
   "taJuye": {
     "message": "We recommend using the latest version of {chromeLink}, {firefoxLink}, or {edgeLink} to use this application."
   },
@@ -2063,6 +2090,9 @@
   },
   "u0Jaxy": {
     "message": "Only the owner and game masters can view, edit, and portray it."
+  },
+  "u8BH56": {
+    "message": "{name} marked a message"
   },
   "u9XJJE": {
     "message": "Search name or @key..."

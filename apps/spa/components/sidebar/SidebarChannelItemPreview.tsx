@@ -6,25 +6,32 @@ import { messageToParsed, toSimpleText } from '@boluo/interpreter';
 import { binarySearchPosList } from '@boluo/sort';
 import { type LatestMessageAtom } from './SidebarChannelItem';
 import { type MessageItem, type PreviewItem } from '../../state/channel.types';
+import { useResolvePingNickname } from '../../channel-ping/hooks';
+import type { ChannelPingEntry } from '../../channel-ping/store';
+import { PingIcon } from '@boluo/ui/chat/PingIcon';
 import clsx from 'clsx';
 import type { List } from 'list';
 
 interface Props {
   hasUnread: boolean;
   latestMessageAtom: LatestMessageAtom;
+  spaceId: string;
   channelId: string;
   myId: string | null | undefined;
   preloadedMessages: List<MessageItem> | undefined;
+  primaryPing?: ChannelPingEntry | null;
 }
 
 const TYPING_TIMEOUT = 2000;
 
 export const SidebarChannelItemPreview: FC<Props> = ({
   hasUnread,
+  spaceId,
   channelId,
   latestMessageAtom,
   myId,
   preloadedMessages,
+  primaryPing = null,
 }) => {
   const intl = useIntl();
   const store = useStore();
@@ -127,6 +134,9 @@ export const SidebarChannelItemPreview: FC<Props> = ({
     return toSimpleText(parsed.text, parsed.entities);
   }, [intl, latestMessage]);
   const someoneIsTyping = typingNames.length > 0;
+  if (primaryPing != null) {
+    return <SidebarChannelPingPreview spaceId={spaceId} ping={primaryPing} />;
+  }
   const containerClass: string = clsx(
     'col-start-2 h-5 w-full overflow-hidden',
     someoneIsTyping ? 'animate-pulse text-text-secondary' : '',
@@ -180,6 +190,28 @@ export const SidebarChannelItemPreview: FC<Props> = ({
         <div className="bg-text-subtle/20 h-4 w-full rounded-md"></div>
       )}
       {latestMessage === 'EMPTY' && <div className="text-text-muted">-</div>}
+    </div>
+  );
+};
+
+const SidebarChannelPingPreview: FC<{ spaceId: string; ping: ChannelPingEntry }> = ({
+  spaceId,
+  ping,
+}) => {
+  const resolveNickname = useResolvePingNickname(spaceId);
+  const nickname = ping.state.senderName ?? resolveNickname(ping.senderId, ping.isSelf);
+  const isStrong = ping.phase === 'strong';
+  return (
+    <div
+      className={clsx(
+        'col-start-2 flex h-5 w-full items-center gap-1 overflow-hidden text-sm',
+        isStrong ? 'text-text-primary' : 'text-text-secondary',
+      )}
+    >
+      <PingIcon emoji={ping.state.emoji} className="h-3.5 w-3.5 shrink-0" />
+      <span className={clsx('truncate', isStrong && 'font-medium')}>
+        <FormattedMessage defaultMessage="{name} marked a message" values={{ name: nickname }} />
+      </span>
     </div>
   );
 };

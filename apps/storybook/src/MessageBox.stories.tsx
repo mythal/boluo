@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MessageBox } from '@boluo/ui/chat/MessageBox';
+import { MessagePingOverlay } from '@boluo/ui/chat/MessagePingOverlay';
 import { MessageHandleBox } from '@boluo/ui/chat/MessageHandleBox';
 import { MessageTimeDisplay } from '@boluo/ui/chat/MessageTimeDisplay';
 import { MessageContentBox } from '@boluo/ui/chat/MessageContentBox';
@@ -229,4 +230,50 @@ export const WideIrcLayout: Story = {
       760,
       'Continued message in wide IRC keeps toolbar compact within the 5rem gutter.',
     ),
+};
+
+export const PingShowcase: Story = {
+  render: () => (
+    <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4">
+      <div className="border-border-subtle flex flex-col divide-y rounded border">
+        <MessageBox inGame isInGameChannel pos={1} timestamp={defaultTimestamp}>
+          <MessagePingOverlay
+            phase="strong"
+            accentColor="#2563eb"
+            durationMs={45_000}
+            senders={[{ id: 'alice', name: 'Alice', emoji: '🎲' }]}
+          />
+          {getChildren({
+            name: 'Elara',
+            color: '#2563eb',
+            body: (
+              <span>
+                Strong ping (~3s): gentle colored wash, inset ring, and sender badge at bottom-left.
+              </span>
+            ),
+          })}
+        </MessageBox>
+        <MessageBox inGame isInGameChannel pos={2} timestamp={defaultTimestamp}>
+          <MessagePingOverlay
+            phase="linger"
+            accentColor="#d97706"
+            durationMs={45_000}
+            senders={[
+              { id: 'bob', name: 'Bob', emoji: '👀' },
+              { id: 'carol', name: 'Carol', emoji: '⏳' },
+            ]}
+          />
+          {getChildren({
+            name: 'Garrick',
+            color: '#d97706',
+            body: (
+              <span>
+                Linger ping (~42s): badge bottom progress line drains down before fading out.
+              </span>
+            ),
+          })}
+        </MessageBox>
+      </div>
+    </div>
+  ),
 };

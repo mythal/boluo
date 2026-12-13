@@ -29,9 +29,9 @@ export class AwarenessPublisher {
 
   constructor(private readonly send: (state: AwarenessState | null) => void) {}
 
-  set(state: AwarenessState | null): void {
+  set(state: AwarenessState | null, immediate = false): void {
     if (state != null) {
-      this.update(state);
+      this.update(state, immediate);
     } else if (this.current != null && this.current.linger == null) {
       const linger = setTimeout(() => this.update(null), AWARENESS_LINGER_MS);
       this.current = { ...this.current, linger };
@@ -50,11 +50,17 @@ export class AwarenessPublisher {
     if (this.current != null) this.sendNow();
   }
 
-  private update(state: AwarenessState | null): void {
+  private update(state: AwarenessState | null, immediate = false): void {
     const next = state == null ? null : { state, serialized: JSON.stringify(state), linger: null };
     const changed = next?.serialized !== this.current?.serialized;
     this.replaceCurrent(next);
-    if (changed) this.flush();
+    if (immediate) {
+      if (this.flushTimer != null) clearTimeout(this.flushTimer);
+      this.flushTimer = null;
+      if (this.current?.serialized !== this.sent?.serialized) this.sendNow();
+    } else if (changed) {
+      this.flush();
+    }
   }
 
   private replaceCurrent(next: Current | null): void {

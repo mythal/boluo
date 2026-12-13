@@ -2,7 +2,7 @@ import { columnIndexFor, columnLabel, rowLabel } from '../coordinates';
 import { type GridKind } from '../geometry';
 import { type GridMap, type Point, parseCellKey } from '../model';
 import { type Selection } from '../selection';
-import { MIN_GRID_LINE_CELL_SIZE, type Size, layoutFor } from './layout';
+import { FONT_FAMILY, MIN_GRID_LINE_CELL_SIZE, type Size, layoutFor } from './layout';
 import { NO_SAFE_INSETS, type SafeInsets, type View } from './state';
 
 const SQRT3 = Math.sqrt(3);
@@ -29,7 +29,6 @@ const HOVER_CHIP_PADDING_X = 5;
 const HOVER_CHIP_MIN_HEIGHT = 20;
 const HOVER_CHIP_OVERLAP_ALPHA = 0.72;
 const RULER_STUCK_SHADOW = 'rgba(17, 24, 39, 0.12)';
-const FONT_FAMILY = 'system-ui, sans-serif';
 const SQUARE_SCALE_STEP = 5;
 const HEX_COL_SCALE_STEP = 10;
 const SCALE_TICK_LENGTH = 4;

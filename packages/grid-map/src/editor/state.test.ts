@@ -8,6 +8,7 @@ import {
   applyEdit,
   createEditorState,
   editorReducer,
+  effectiveTool,
   fitView,
   visibleLayers,
 } from './state';
@@ -230,5 +231,19 @@ describe('coordinates state and fitView', () => {
     assert.ok(view.y - header.height >= area.y);
     assert.ok(view.x + map.width * view.cellSize <= area.x + area.width);
     assert.ok(view.y + map.height * view.cellSize <= area.y + area.height);
+  });
+});
+
+describe('read-only effective tool', () => {
+  test('allows switching between pan and laser in read-only mode, falling back to pan for edit tools', () => {
+    let state = createEditorState(createGridMap(4, 4), false);
+    assert.equal(effectiveTool(state, false), 'brush');
+    assert.equal(effectiveTool(state, true), 'pan');
+
+    state = editorReducer(state, { type: 'setTool', tool: 'laser' });
+    assert.equal(effectiveTool(state, true), 'laser');
+
+    state = editorReducer(state, { type: 'setTool', tool: 'pan' });
+    assert.equal(effectiveTool(state, true), 'pan');
   });
 });

@@ -347,6 +347,9 @@
   "9DYjeh": {
     "message": "目前角色"
   },
+  "9HsZFp": {
+    "message": "繪製臨時線條或標記位置"
+  },
   "9NDg1Z": {
     "message": "(悄悄話)"
   },
@@ -1662,6 +1665,9 @@
   "mjd7mQ": {
     "message": "刪除地圖「{mapName}」？"
   },
+  "mqpKKj": {
+    "message": "雷射筆"
+  },
   "muMPUp": {
     "message": "大失敗"
   },
@@ -2009,6 +2015,9 @@
   },
   "y6m2Mg": {
     "message": "顯示面板"
+  },
+  "yEUkjg": {
+    "message": "右鍵拖曳"
   },
   "yG6fKd": {
     "message": "腳標"

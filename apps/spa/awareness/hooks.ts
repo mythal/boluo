@@ -1,7 +1,7 @@
 import type { ClientEvent, JsonValue } from '@boluo/api';
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { useAtomValue } from 'jotai';
-import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { connectionStateAtom } from '../state/chat.atoms';
 import { AwarenessPublisher, type AwarenessState } from './publisher';
 import { awarenessStore } from './store';
@@ -39,11 +39,10 @@ export const useAwareness = <T extends AwarenessState>(
   );
 };
 
-export const usePublishAwareness = <T extends AwarenessState>(
+export const useAwarenessPublisher = <T extends AwarenessState>(
   target: string,
   { name }: AwarenessKey<T>,
-  state: T | null,
-) => {
+): ((state: T | null, immediate?: boolean) => void) => {
   const connectionState = useAtomValue(connectionStateAtom);
   const connection = connectionState.type === 'CONNECTED' ? connectionState.connection : null;
   const connectionRef = useRef<WebSocket | null>(null);
@@ -73,7 +72,18 @@ export const usePublishAwareness = <T extends AwarenessState>(
     if (connection != null) publisherRef.current?.reconnected();
   }, [connection, target, name]);
 
+  return useCallback((state: T | null, immediate = false) => {
+    publisherRef.current?.set(state, immediate);
+  }, []);
+};
+
+export const usePublishAwareness = <T extends AwarenessState>(
+  target: string,
+  key: AwarenessKey<T>,
+  state: T | null,
+) => {
+  const publish = useAwarenessPublisher(target, key);
   useEffect(() => {
-    publisherRef.current?.set(state);
-  }, [state, target, name]);
+    publish(state);
+  }, [publish, state, target, key.name]);
 };

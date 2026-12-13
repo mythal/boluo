@@ -1,5 +1,6 @@
 import Eraser from '@boluo/icons/Eraser';
 import Hand from '@boluo/icons/Hand';
+import LineSquiggle from '@boluo/icons/LineSquiggle';
 import Minus from '@boluo/icons/Minus';
 import Move from '@boluo/icons/Move';
 import Paintbrush from '@boluo/icons/Paintbrush';
@@ -57,10 +58,12 @@ import {
   type PaintTarget,
   type Tool,
   TOOLS,
+  VIEW_TOOLS,
   DEFAULT_CELL_SIZE,
   TOOL_SHORTCUTS,
   effectivePaintTarget,
   effectiveSelectionMode,
+  effectiveTool,
 } from './state';
 import { ColorPalette } from './ColorPalette';
 import { KEY, keyCombo } from './keys';
@@ -75,6 +78,7 @@ const TOOL_ICONS: Record<Tool, ComponentType<SVGProps<SVGSVGElement>>> = {
   move: Move,
   picker: Pipette,
   pan: Hand,
+  laser: LineSquiggle,
 };
 
 const Card: FC<HTMLAttributes<HTMLDivElement>> = ({ className, ...props }) => (
@@ -115,10 +119,34 @@ interface ToolbarProps {
   dispatch: Dispatch<EditorAction>;
   panelOpen: boolean;
   onTogglePanel: () => void;
+  readOnly?: boolean;
 }
 
-export const Toolbar: FC<ToolbarProps> = ({ state, dispatch, panelOpen, onTogglePanel }) => {
+export const Toolbar: FC<ToolbarProps> = ({
+  state,
+  dispatch,
+  panelOpen,
+  onTogglePanel,
+  readOnly = false,
+}) => {
   const intl = useIntl();
+  const activeTool = effectiveTool(state, readOnly);
+  const toolButtons = (tools: readonly Tool[]) =>
+    tools.map((tool) => (
+      <IconButton
+        key={tool}
+        label={`${intl.formatMessage(toolMessages[tool])} (${TOOL_SHORTCUTS[tool]})`}
+        on={activeTool === tool}
+        onClick={() => dispatch({ type: 'setTool', tool })}
+      >
+        <Icon icon={TOOL_ICONS[tool]} />
+      </IconButton>
+    ));
+  if (readOnly) {
+    return (
+      <Card className="flex flex-wrap items-center gap-0.5 p-1">{toolButtons(VIEW_TOOLS)}</Card>
+    );
+  }
   const lastCommand = state.history.past.at(-1);
   const nextCommand = state.history.future[0];
   const undoLabel =
@@ -151,16 +179,7 @@ export const Toolbar: FC<ToolbarProps> = ({ state, dispatch, panelOpen, onToggle
         </>
       )}
       <Separator />
-      {TOOLS.map((tool) => (
-        <IconButton
-          key={tool}
-          label={`${intl.formatMessage(toolMessages[tool])} (${TOOL_SHORTCUTS[tool]})`}
-          on={state.tool === tool}
-          onClick={() => dispatch({ type: 'setTool', tool })}
-        >
-          <Icon icon={TOOL_ICONS[tool]} />
-        </IconButton>
-      ))}
+      {toolButtons(TOOLS)}
       <Separator />
       <IconButton
         label={undoLabel}

@@ -371,6 +371,9 @@
   "9DYjeh": {
     "message": "Current character"
   },
+  "9HsZFp": {
+    "message": "Draw a temporary line or ping"
+  },
   "9NDg1Z": {
     "message": "(Whisper)"
   },
@@ -1815,6 +1818,9 @@
   "mjd7mQ": {
     "message": "Delete the map \"{mapName}\"?"
   },
+  "mqpKKj": {
+    "message": "Laser"
+  },
   "muMPUp": {
     "message": "Fumble"
   },
@@ -2192,6 +2198,10 @@
   },
   "y6m2Mg": {
     "message": "Show panel"
+  },
+  "yEUkjg": {
+    "description": "Drag with the right mouse button",
+    "message": "Right-drag"
   },
   "yG6fKd": {
     "message": "Badge"

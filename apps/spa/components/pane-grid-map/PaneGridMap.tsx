@@ -1,20 +1,21 @@
 import type { Entry } from '@boluo/api';
 import { type AutosaveStatus, type Saved } from '@boluo/grid-map';
-import { GridMapEditor } from '@boluo/grid-map/editor';
+import { GridMapEditor, type LaserStroke, encodeLaser } from '@boluo/grid-map/editor';
 import { useQueryEntry } from '@boluo/hooks/useQueryEntry';
 import Mountain from '@boluo/icons/Mountain';
 import { Failed } from '@boluo/ui/Failed';
 import { Loading } from '@boluo/ui/Loading';
 import { useAtom } from 'jotai';
 import { atomWithStorage, createJSONStorage } from 'jotai/utils';
-import { type FC, useMemo, useState } from 'react';
+import { type FC, useCallback, useMemo, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { useGridMapAccess } from '../../grid-maps/access';
 import { GRID_MAP_COMPONENT_TYPE, readGridMap } from '../../grid-maps/payload';
+import { gridMapLaser, useCurrentUserMapColor, useGridMapPeerLasers } from '../../grid-maps/laser';
 import { type PointerState, gridMapPointer, useGridMapPeers } from '../../grid-maps/pointer';
 import { blockingError } from '../../grid-maps/queryError';
 import { useGridMapAutosave } from '../../grid-maps/useGridMapAutosave';
-import { usePublishAwareness } from '../../awareness/hooks';
+import { useAwarenessPublisher, usePublishAwareness } from '../../awareness/hooks';
 import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
 import { PaneHeaderMoreButton } from '../PaneHeaderMoreButton';
@@ -79,6 +80,14 @@ const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, ref
   const [pointer, setPointer] = useState<PointerState | null>(null);
   usePublishAwareness(entry.id, gridMapPointer, pointer);
   const peers = useGridMapPeers(spaceId, entry.id);
+  const publishLaser = useAwarenessPublisher(entry.id, gridMapLaser);
+  const handleLaserChange = useCallback(
+    (stroke: LaserStroke | null, immediate = false) =>
+      publishLaser(stroke == null ? null : encodeLaser(stroke), immediate || stroke?.done === true),
+    [publishLaser],
+  );
+  const peerLasers = useGridMapPeerLasers(spaceId, entry.id);
+  const laserColor = useCurrentUserMapColor();
   return (
     <PaneBox
       scroll="children"
@@ -119,6 +128,9 @@ const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, ref
         onCommand={onCommand}
         onHoverChange={setPointer}
         peers={peers}
+        laserColor={laserColor}
+        onLaserChange={handleLaserChange}
+        peerLasers={peerLasers}
         twemojiBaseUrl={TWEMOJI_BASE_URL}
         overlayClassName="pt-pane-header-fade"
         banner={

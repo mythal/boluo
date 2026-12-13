@@ -344,6 +344,9 @@
   "9DYjeh": {
     "message": "当前角色"
   },
+  "9HsZFp": {
+    "message": "画临时线条或标记位置"
+  },
   "9NDg1Z": {
     "message": "(悄悄话)"
   },
@@ -1692,6 +1695,9 @@
   "mjd7mQ": {
     "message": "删除地图“{mapName}”？"
   },
+  "mqpKKj": {
+    "message": "激光笔"
+  },
   "muMPUp": {
     "message": "大失败"
   },
@@ -2036,6 +2042,9 @@
   },
   "y6m2Mg": {
     "message": "显示面板"
+  },
+  "yEUkjg": {
+    "message": "右键拖动"
   },
   "yG6fKd": {
     "message": "脚标"

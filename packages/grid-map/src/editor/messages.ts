@@ -12,6 +12,7 @@ export const toolMessages = defineMessages({
   move: { defaultMessage: 'Move' },
   picker: { defaultMessage: 'Eyedropper' },
   pan: { defaultMessage: 'Pan' },
+  laser: { defaultMessage: 'Laser' },
 }) satisfies Record<Tool, MessageDescriptor>;
 
 export const layerMessages = defineMessages({
@@ -52,6 +53,7 @@ export const helpMessages = defineMessages({
   painting: { defaultMessage: 'Painting' },
   space: { defaultMessage: 'Space', description: 'The space bar key' },
   drag: { defaultMessage: 'Drag' },
+  rightDrag: { defaultMessage: 'Right-drag', description: 'Drag with the right mouse button' },
   middleDrag: { defaultMessage: 'Middle-drag', description: 'Drag with the middle mouse button' },
   scroll: { defaultMessage: 'Scroll' },
   doubleClick: { defaultMessage: 'Double-click' },
@@ -59,6 +61,7 @@ export const helpMessages = defineMessages({
   twoFingerDrag: { defaultMessage: 'Two-finger drag' },
   pinch: { defaultMessage: 'Pinch' },
   pan: { defaultMessage: 'Pan' },
+  drawLaser: { defaultMessage: 'Draw a temporary line or ping' },
   panSideways: { defaultMessage: 'Pan sideways' },
   panUnselected: { defaultMessage: 'Pan when nothing is selected' },
   zoom: { defaultMessage: 'Zoom' },

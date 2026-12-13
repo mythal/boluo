@@ -1,4 +1,4 @@
-import { contrastRatio, mixHexColors } from '@boluo/color';
+import { mixHexColors } from '@boluo/color';
 import { type BoxGlyph, boxGlyph, boxShapes } from '../boxDrawing';
 import {
   type GridMap,
@@ -12,8 +12,14 @@ import {
 } from '../model';
 import { type Selection } from '../selection';
 import { isSingleEmoji } from '../text';
-import { DEFAULT_TEXT, MAP_BACKGROUND, emojiHalo, textHalo } from './halo';
-import { type CellBox, type Layout, MIN_GRID_LINE_CELL_SIZE, type Pixel } from './layout';
+import { DEFAULT_TEXT, MAP_BACKGROUND, emojiHalo, labelTextOn, textHalo } from './halo';
+import {
+  type CellBox,
+  FONT_FAMILY,
+  type Layout,
+  MIN_GRID_LINE_CELL_SIZE,
+  type Pixel,
+} from './layout';
 import {
   type HoverMarker,
   type HoverMarkers,
@@ -36,15 +42,12 @@ const BADGE_BORDER = 'rgba(255, 255, 255, 0.9)';
 const BADGE_TEXT = '#ffffff';
 const MIN_BADGE_CELL_SIZE = 16;
 const DIMMED_OPACITY = 0.25;
-const FONT_FAMILY = 'system-ui, sans-serif';
 const PEER_FONT_SIZE = 11;
 const PEER_LABEL_PADDING = 3;
 const PEER_LABEL_RADIUS = 3;
 const PEER_TAIL_SIZE = 4;
 const PEER_LABEL_GAP = 2;
 const PEER_OUTLINE_GAP = 3;
-const PEER_LABEL_LIGHT_TEXT = '#ffffff';
-const PEER_LABEL_DARK_TEXT = '#111827';
 
 const tracePolygon = (ctx: CanvasRenderingContext2D, corners: readonly Pixel[]) => {
   const [first, ...rest] = corners;
@@ -432,12 +435,6 @@ export const drawOverlay = (
       : { left: 0, top: 0 };
   drawPeerCallouts(ctx, width, height, labelBounds, hoverMarkers?.col ?? null, peerGroups);
 };
-
-const labelTextOn = (background: string) =>
-  (contrastRatio(background, PEER_LABEL_LIGHT_TEXT) ?? 0) >=
-  (contrastRatio(background, PEER_LABEL_DARK_TEXT) ?? 0)
-    ? PEER_LABEL_LIGHT_TEXT
-    : PEER_LABEL_DARK_TEXT;
 
 const edgeMidpoint = (corners: readonly Pixel[], edge: 'top' | 'bottom'): Pixel => {
   const ys = corners.map(({ y }) => y);

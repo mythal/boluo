@@ -11,9 +11,15 @@ const DARK_BACKGROUND_LUMINANCE = 0.18;
 
 const BLACK = '#000000';
 const WHITE = '#ffffff';
+const LABEL_DARK_TEXT = '#111827';
 
 export const readableOn = (color: Color): Color =>
   (contrastRatio(color, BLACK) ?? 0) > (contrastRatio(color, WHITE) ?? 0) ? BLACK : WHITE;
+
+export const labelTextOn = (background: Color): Color =>
+  (contrastRatio(background, WHITE) ?? 0) >= (contrastRatio(background, LABEL_DARK_TEXT) ?? 0)
+    ? WHITE
+    : LABEL_DARK_TEXT;
 
 export const textHalo = (fg: Color | null, bg: Color | null): Color | null => {
   const text = fg ?? DEFAULT_TEXT;

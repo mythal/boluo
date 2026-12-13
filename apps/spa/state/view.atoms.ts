@@ -6,8 +6,10 @@ import { atomWithStorage, selectAtom } from 'jotai/utils';
 import { recordError } from '../error';
 import { releaseIsolatedComposeSessions } from './compose.atoms';
 import {
+  clearLayoutUrlParams,
   collectReachableWorkspaceNodes,
   DEFAULT_SUB_PANE_WIDTH,
+  extractLayoutUrlParams,
   getFocusedSlot,
   isSamePane,
   isSamePaneSlot,
@@ -166,9 +168,12 @@ const memoryWorkspaceAtom = atom<SyncedWorkspaceMemory | null>(null);
 const hashParamAtom = (key: string) =>
   atom<string>((get) => new URLSearchParams(get(locationHashAtom)).get(key) ?? '');
 
+const getRouteSpaceId = (route: Route): string | undefined =>
+  route.type === 'SPACE' ? route.spaceId : undefined;
+
 // String atoms keep dependents stable when an unrelated hash param changes.
 const routeParamAtom = hashParamAtom('route');
-const layoutParamAtom = hashParamAtom('layout');
+const layoutParamAtom = atom<string>((get) => extractLayoutUrlParams(get(locationHashAtom)));
 
 export const routeAtom = atom<Route, [Route], void>(
   (get): Route => {
@@ -204,7 +209,7 @@ export const routeAtom = atom<Route, [Route], void>(
         params.set('route', nextRoute.spaceId);
       }
       if (routeChanged) {
-        params.delete('layout');
+        clearLayoutUrlParams(params);
       }
     });
   },
@@ -220,20 +225,23 @@ const GEOMETRY_ONLY_COMMANDS = new Set<WorkspaceCommand['type']>([
 
 export const paneWorkspaceAtom = atom<WorkspaceState, [WorkspaceCommand], void>(
   (get): WorkspaceState => {
-    const routeKey = getRouteKey(get(routeAtom));
+    const route = get(routeAtom);
+    const routeKey = getRouteKey(route);
+    const routeSpaceId = getRouteSpaceId(route);
     const rawLayout = get(layoutParamAtom);
     const memory = get(memoryWorkspaceAtom);
     if (memory != null && memory.routeKey === routeKey) {
       if (memory.syncedHash === rawLayout) {
         return memory.state;
       }
-      return rehydrateWorkspaceFromUrl(rawLayout, memory.state);
+      return rehydrateWorkspaceFromUrl(rawLayout, memory.state, routeSpaceId);
     }
-    return rehydrateWorkspaceFromUrl(rawLayout, null);
+    return rehydrateWorkspaceFromUrl(rawLayout, null, routeSpaceId);
   },
   (get, set, command: WorkspaceCommand) => {
     const route = get(routeAtom);
     const routeKey = getRouteKey(route);
+    const routeSpaceId = getRouteSpaceId(route);
     const prevMemory = get(memoryWorkspaceAtom);
     if (prevMemory != null && prevMemory.routeKey !== routeKey) {
       releaseIsolatedComposeSessions(collectReachableWorkspaceNodes(prevMemory.state));
@@ -282,15 +290,14 @@ export const paneWorkspaceAtom = atom<WorkspaceState, [WorkspaceCommand], void>(
     const nextHash = preserveUrlHash
       ? prevHash
       : autoFoldedChanged
-        ? serializeAutoFoldedLayout(nextState)
-        : serializeUrlLayout(nextState.layout);
+        ? serializeAutoFoldedLayout(nextState, routeSpaceId)
+        : serializeUrlLayout(nextState.layout, routeSpaceId);
     set(memoryWorkspaceAtom, { routeKey, syncedHash: nextHash, state: nextState });
     if (nextHash !== prevHash) {
       set(internalLocationHashAtom, (params) => {
-        if (nextHash) {
-          params.set('layout', nextHash);
-        } else {
-          params.delete('layout');
+        clearLayoutUrlParams(params);
+        for (const [key, value] of new URLSearchParams(nextHash)) {
+          params.append(key, value);
         }
       });
     }

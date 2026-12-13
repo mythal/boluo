@@ -148,9 +148,14 @@ export type PaneRole = 'main' | 'panel' | 'canvas' | 'dialog' | 'alert';
 interface PaneDescriptor<K extends PaneType> {
   role: PaneRole;
   size: PaneSizeSpec;
+  urlCode: string;
   canDuplicate?: boolean;
   getIdentityKey?: (pane: PaneOfType<K>) => string;
-  isValidPayload?: (raw: Record<string, unknown>) => boolean;
+  /**
+   * Required string fields, in URL token order. They also define payload validation.
+   * A trailing `spaceId` is omitted from the token when it matches the route's space.
+   */
+  urlFields?: readonly Exclude<keyof PaneOfType<K>, 'type'>[];
 }
 
 const IRC_LAYOUT_MIN_COLUMN_WIDTH = 720;
@@ -197,129 +202,154 @@ const ALERT_SIZE_SPEC: PaneSizeSpec = {
   preferredHeightRatio: 0.5,
 };
 
-const hasSpaceId = (raw: Record<string, unknown>): boolean => typeof raw.spaceId === 'string';
-const hasChannelId = (raw: Record<string, unknown>): boolean => typeof raw.channelId === 'string';
+const isNonEmptyString = (value: unknown): value is string =>
+  typeof value === 'string' && value.length > 0;
 
 const PANE_DESCRIPTORS: { [K in PaneType]: PaneDescriptor<K> } = {
   SPACE: {
     role: 'main',
     size: DIRECTORY_SIZE_SPEC,
+    urlCode: 'sp',
     getIdentityKey: (p) => `SPACE:${p.spaceId}`,
-    isValidPayload: hasSpaceId,
+    urlFields: ['spaceId'],
   },
   CHANNEL: {
     role: 'main',
     size: CHANNEL_SIZE_SPEC,
+    urlCode: 'c',
     canDuplicate: true,
     getIdentityKey: (p) => `CHANNEL:${p.channelId}`,
-    isValidPayload: hasChannelId,
+    urlFields: ['channelId'],
   },
   CHARACTER: {
     role: 'panel',
     size: PANEL_SIZE_SPEC,
+    urlCode: 'ch',
     getIdentityKey: (p) => `CHARACTER:${p.spaceId}:${p.characterId}`,
-    isValidPayload: (raw) => typeof raw.spaceId === 'string' && typeof raw.characterId === 'string',
+    urlFields: ['characterId', 'spaceId'],
   },
   CHARACTERS: {
     role: 'panel',
     size: DIRECTORY_SIZE_SPEC,
+    urlCode: 'chs',
     getIdentityKey: (p) => `CHARACTERS:${p.spaceId}`,
-    isValidPayload: hasSpaceId,
+    urlFields: ['spaceId'],
   },
   GRID_MAPS: {
     role: 'panel',
     size: DIRECTORY_SIZE_SPEC,
+    urlCode: 'gms',
     getIdentityKey: (p) => `GRID_MAPS:${p.spaceId}`,
-    isValidPayload: hasSpaceId,
+    urlFields: ['spaceId'],
   },
   GRID_MAP: {
     role: 'canvas',
     size: CANVAS_SIZE_SPEC,
+    urlCode: 'gm',
     getIdentityKey: (p) => `GRID_MAP:${p.spaceId}:${p.entryId}`,
-    isValidPayload: (raw) =>
-      typeof raw.spaceId === 'string' &&
-      typeof raw.scopeId === 'string' &&
-      typeof raw.entryId === 'string',
+    urlFields: ['scopeId', 'entryId', 'spaceId'],
   },
   SPACE_MEMBERS: {
     role: 'panel',
     size: DIRECTORY_SIZE_SPEC,
+    urlCode: 'mem',
     getIdentityKey: (p) => `SPACE_MEMBERS:${p.spaceId}`,
-    isValidPayload: hasSpaceId,
+    urlFields: ['spaceId'],
   },
   SPACE_SETTINGS: {
     role: 'panel',
     size: PANEL_SIZE_SPEC,
+    urlCode: 'ss',
     getIdentityKey: (p) => `SPACE_SETTINGS:${p.spaceId}`,
-    isValidPayload: hasSpaceId,
+    urlFields: ['spaceId'],
   },
   CREATE_CHANNEL: {
     role: 'dialog',
     size: DIALOG_SIZE_SPEC,
+    urlCode: 'nc',
     getIdentityKey: (p) => `CREATE_CHANNEL:${p.spaceId}`,
-    isValidPayload: hasSpaceId,
+    urlFields: ['spaceId'],
   },
   CHANNEL_SETTINGS: {
     role: 'panel',
     size: PANEL_SIZE_SPEC,
+    urlCode: 'cs',
     getIdentityKey: (p) => `CHANNEL_SETTINGS:${p.channelId}`,
-    isValidPayload: hasChannelId,
+    urlFields: ['channelId'],
   },
   CHANNEL_TOPIC: {
     role: 'panel',
     size: PANEL_SIZE_SPEC,
+    urlCode: 'ct',
     getIdentityKey: (p) => `CHANNEL_TOPIC:${p.channelId}`,
-    isValidPayload: hasChannelId,
+    urlFields: ['channelId'],
   },
   CHANNEL_EXPORT: {
     role: 'panel',
     size: PANEL_SIZE_SPEC,
+    urlCode: 'ce',
     getIdentityKey: (p) => `CHANNEL_EXPORT:${p.channelId}`,
-    isValidPayload: hasChannelId,
+    urlFields: ['channelId'],
   },
   DELETE_CHANNEL: {
     role: 'alert',
     size: ALERT_SIZE_SPEC,
+    urlCode: 'dc',
     getIdentityKey: (p) => `DELETE_CHANNEL:${p.channelId}`,
-    isValidPayload: hasChannelId,
+    urlFields: ['channelId'],
   },
   DELETE_SPACE: {
     role: 'alert',
     size: ALERT_SIZE_SPEC,
+    urlCode: 'ds',
     getIdentityKey: (p) => `DELETE_SPACE:${p.spaceId}`,
-    isValidPayload: hasSpaceId,
+    urlFields: ['spaceId'],
   },
   PROFILE: {
     role: 'panel',
     size: PANEL_SIZE_SPEC,
+    urlCode: 'u',
     getIdentityKey: (p) => `PROFILE:${p.userId}`,
-    isValidPayload: (raw) => typeof raw.userId === 'string',
+    urlFields: ['userId'],
   },
   SETTINGS: {
     role: 'panel',
     size: PANEL_SIZE_SPEC,
+    urlCode: 'set',
   },
   HELP: {
     role: 'panel',
     size: PANEL_SIZE_SPEC,
+    urlCode: 'help',
   },
   CREATE_SPACE: {
     role: 'dialog',
     size: DIALOG_SIZE_SPEC,
+    urlCode: 'ns',
   },
   LOGIN: {
     role: 'dialog',
     size: DIALOG_SIZE_SPEC,
+    urlCode: 'login',
   },
   SIGN_UP: {
     role: 'dialog',
     size: DIALOG_SIZE_SPEC,
+    urlCode: 'signup',
   },
   RESET_PASSWORD: {
     role: 'dialog',
     size: DIALOG_SIZE_SPEC,
+    urlCode: 'reset',
   },
 };
+
+const PANE_TYPE_BY_URL_CODE = new Map<string, PaneType>(
+  (Object.keys(PANE_DESCRIPTORS) as PaneType[]).map((type) => [
+    PANE_DESCRIPTORS[type].urlCode,
+    type,
+  ]),
+);
 
 const isKnownPaneType = (type: string): type is PaneType => Object.hasOwn(PANE_DESCRIPTORS, type);
 
@@ -329,9 +359,37 @@ export const getPaneDescriptor = <K extends PaneType>(type: K): PaneDescriptor<K
 export const getPaneIdentityKey = <K extends PaneType>(pane: PaneOfType<K>): string =>
   PANE_DESCRIPTORS[pane.type].getIdentityKey?.(pane) ?? pane.type;
 
+const getUrlFields = (type: PaneType): readonly string[] =>
+  (PANE_DESCRIPTORS[type].urlFields as readonly string[] | undefined) ?? [];
+
 export const isValidPaneData = (value: unknown): value is PaneData => {
   if (!isRecord(value) || typeof value.type !== 'string' || !isKnownPaneType(value.type)) {
     return false;
   }
-  return PANE_DESCRIPTORS[value.type].isValidPayload?.(value) ?? true;
+  return getUrlFields(value.type).every((field) => isNonEmptyString(value[field]));
+};
+
+export const encodePaneToken = (pane: PaneData, routeSpaceId?: string): string => {
+  const fields = getUrlFields(pane.type);
+  const values = fields.map((field) => (pane as unknown as Record<string, string>)[field]!);
+  if (fields.at(-1) === 'spaceId' && values.at(-1) === routeSpaceId) values.pop();
+  return [PANE_DESCRIPTORS[pane.type].urlCode, ...values].join('.');
+};
+
+export const decodePaneToken = (
+  token: string | null | undefined,
+  routeSpaceId?: string,
+): PaneData | null => {
+  if (!token) return null;
+  const [code, ...args] = token.split('.');
+  const type = code ? PANE_TYPE_BY_URL_CODE.get(code) : undefined;
+  if (!type) return null;
+  const fields = getUrlFields(type);
+  if (fields.at(-1) === 'spaceId' && args.length === fields.length - 1 && routeSpaceId) {
+    args.push(routeSpaceId);
+  }
+  if (args.length !== fields.length) return null;
+  const pane: Record<string, string> = { type };
+  fields.forEach((field, idx) => (pane[field] = args[idx]!));
+  return isValidPaneData(pane) ? pane : null;
 };

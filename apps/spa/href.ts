@@ -1,22 +1,7 @@
-import {
-  createPaneNode,
-  getDockedArea,
-  makeMainSubLayout,
-  makeSingletonSubHistory,
-  serializeUrlLayout,
-} from './state/panes';
+import { singlePaneUrlParams } from './state/panes';
 import type { PaneData } from './state/pane-specs';
 
-const layoutParam = (pane: PaneData): string => {
-  const node = createPaneNode(pane, 'href');
-  const layout =
-    getDockedArea(pane) === 'main'
-      ? makeMainSubLayout({ kind: 'single', pane: node }, null)
-      : makeMainSubLayout(null, makeSingletonSubHistory(node));
-  return `layout=${encodeURIComponent(serializeUrlLayout(layout))}`;
-};
-
-export const paneHref = (pane: PaneData) => `#${layoutParam(pane)}`;
+export const paneHref = (pane: PaneData) => `#${singlePaneUrlParams(pane).toString()}`;
 
 export const paneHrefWithRoute = (route: string, pane: PaneData) =>
-  `#route=${route}&${layoutParam(pane)}`;
+  `#route=${route}&${singlePaneUrlParams(pane, route).toString()}`;

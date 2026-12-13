@@ -1,6 +1,7 @@
 import { clamp } from '@boluo/utils/number';
-import { isRecord } from '@boluo/utils/object';
 import {
+  decodePaneToken,
+  encodePaneToken,
   getPaneDescriptor,
   getPaneIdentityKey,
   isValidPaneData,
@@ -614,56 +615,97 @@ export const collectReachableWorkspaceNodes = (state: WorkspaceState): PaneNode[
   return nodes;
 };
 
-interface UrlMainSubLayout {
-  m: 'ms';
-  main?: PaneData;
-  mb?: PaneData;
-  sub?: PaneData;
-}
+const URL_SPLIT_SEPARATOR = '..';
+const LAYOUT_URL_KEYS = ['m', 'mb', 's', 't'] as const;
+// Cleared on write; only `panes` is still read.
+const LEGACY_LAYOUT_URL_KEYS = ['panes', 'layout'] as const;
 
-interface UrlTiledColumn {
-  t: PaneData;
-  b?: PaneData;
-}
+export const clearLayoutUrlParams = (params: URLSearchParams) => {
+  for (const key of [...LAYOUT_URL_KEYS, ...LEGACY_LAYOUT_URL_KEYS]) params.delete(key);
+};
 
-interface UrlTiledLayout {
-  m: 't';
-  cols: UrlTiledColumn[];
-}
+export const singlePaneUrlParams = (pane: PaneData, routeSpaceId?: string): URLSearchParams =>
+  new URLSearchParams([
+    [getDockedArea(pane) === 'main' ? 'm' : 's', encodePaneToken(pane, routeSpaceId)],
+  ]);
 
-export const serializeUrlLayout = (layout: DockedLayout): string => {
+const translateLegacyPanesParam = (rawPanes: string, routeSpaceId?: string): URLSearchParams => {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawPanes);
+  } catch {
+    return new URLSearchParams();
+  }
+  const panes = Array.isArray(parsed) ? parsed.filter(isValidPaneData) : [];
+  if (panes.length === 1) return singlePaneUrlParams(panes[0]!, routeSpaceId);
+  const params = new URLSearchParams();
+  if (panes.length === 2) {
+    const [first, second] = panes as [PaneData, PaneData];
+    const [main, sub] =
+      getDockedArea(first) !== 'main' && getDockedArea(second) === 'main'
+        ? [second, first]
+        : [first, second];
+    params.set('m', encodePaneToken(main, routeSpaceId));
+    params.set('s', encodePaneToken(sub, routeSpaceId));
+  } else {
+    for (const pane of panes) params.append('t', encodePaneToken(pane, routeSpaceId));
+  }
+  return params;
+};
+
+export const extractLayoutUrlParams = (hash: string): string => {
+  const src = new URLSearchParams(hash);
+  const out = new URLSearchParams();
+  for (const key of LAYOUT_URL_KEYS) {
+    for (const value of src.getAll(key)) {
+      if (value) out.append(key, value);
+    }
+  }
+  const compact = out.toString();
+  if (compact) return compact;
+  const legacyPanes = src.get('panes');
+  if (!legacyPanes) return '';
+  const route = src.get('route');
+  const routeSpaceId = route && route !== 'HOME' ? route : undefined;
+  return translateLegacyPanesParam(legacyPanes, routeSpaceId).toString();
+};
+
+export const serializeUrlLayout = (layout: DockedLayout, routeSpaceId?: string): string => {
+  const params = new URLSearchParams();
   if (layout.mode === 'main-sub') {
     const main = getSplitTop(layout.main)?.data;
     const mainBottom = getSplitBottom(layout.main)?.data;
     const sub = layout.sub?.current.data;
-    if (!main && !sub) return '';
-    const payload: UrlMainSubLayout = { m: 'ms' };
-    if (main) payload.main = main;
-    if (main && mainBottom) payload.mb = mainBottom;
-    if (sub) payload.sub = sub;
-    return JSON.stringify(payload);
+    if (main) {
+      params.set('m', encodePaneToken(main, routeSpaceId));
+      if (mainBottom) {
+        params.set('mb', encodePaneToken(mainBottom, routeSpaceId));
+      }
+    }
+    if (sub) {
+      params.set('s', encodePaneToken(sub, routeSpaceId));
+    }
+    return params.toString();
   }
-  const payload: UrlTiledLayout = {
-    m: 't',
-    cols: layout.columns.map((col) => {
-      const top = getColumnTopNode(col).data;
-      const bottom = getColumnBottomNode(col)?.data;
-      return bottom ? { t: top, b: bottom } : { t: top };
-    }),
-  };
-  return JSON.stringify(payload);
+  for (const col of layout.columns) {
+    const top = encodePaneToken(getColumnTopNode(col).data, routeSpaceId);
+    const bottom = getColumnBottomNode(col)?.data;
+    const token = bottom
+      ? `${top}${URL_SPLIT_SEPARATOR}${encodePaneToken(bottom, routeSpaceId)}`
+      : top;
+    params.append('t', token);
+  }
+  return params.toString();
 };
 
-const parseLayoutFromUrl = (raw: string, previousState?: WorkspaceState | null): DockedLayout => {
+const parseLayoutFromUrl = (
+  raw: string,
+  previousState?: WorkspaceState | null,
+  routeSpaceId?: string,
+): DockedLayout => {
   if (!raw) return createEmptyLayout();
 
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return createEmptyLayout();
-  }
-  if (!isRecord(parsed)) return createEmptyLayout();
+  const params = new URLSearchParams(raw);
 
   const nodePool = new Map<string, PaneNode[]>();
   if (previousState) {
@@ -687,31 +729,8 @@ const parseLayoutFromUrl = (raw: string, previousState?: WorkspaceState | null):
     return node;
   };
 
-  if (parsed.m === 'ms') {
-    const mainData = isValidPaneData(parsed.main) ? parsed.main : null;
-    const mainBottomData = mainData && isValidPaneData(parsed.mb) ? parsed.mb : null;
-    const subData = isValidPaneData(parsed.sub) ? parsed.sub : null;
-    const prevMainRatio =
-      previousState?.layout.mode === 'main-sub' && previousState.layout.main?.kind === 'split'
-        ? previousState.layout.main.bottomRatio
-        : DEFAULT_BOTTOM_RATIO;
-    const main: VerticalPaneSplit | null = mainData
-      ? mainBottomData
-        ? {
-            kind: 'split',
-            top: acquireNode(mainData),
-            bottom: acquireNode(mainBottomData),
-            bottomRatio: prevMainRatio,
-          }
-        : { kind: 'single', pane: acquireNode(mainData) }
-      : null;
-    const sub: SubPaneHistory | null = subData
-      ? makeSingletonSubHistory(acquireNode(subData))
-      : null;
-    return makeMainSubLayout(main, sub);
-  }
-
-  if (parsed.m === 't' && Array.isArray(parsed.cols)) {
+  const tiledEntries = params.getAll('t');
+  if (tiledEntries.length > 0) {
     const prevColByTopInstance = new Map<PaneInstanceId, TiledColumn>();
     if (previousState?.layout.mode === 'tiled') {
       for (const col of previousState.layout.columns) {
@@ -720,18 +739,21 @@ const parseLayoutFromUrl = (raw: string, previousState?: WorkspaceState | null):
     }
     const usedColIds = new Set<ColumnId>();
     const columns: TiledColumn[] = [];
-    for (let i = 0; i < parsed.cols.length; i++) {
-      const entry: unknown = parsed.cols[i];
-      if (!isRecord(entry) || !isValidPaneData(entry.t)) continue;
-      const topNode = acquireNode(entry.t);
+    for (let i = 0; i < tiledEntries.length; i++) {
+      const parts = tiledEntries[i]!.split(URL_SPLIT_SEPARATOR);
+      if (parts.length > 2) continue;
+      const topData = decodePaneToken(parts[0], routeSpaceId);
+      if (!topData) continue;
+      const bottomData = parts[1] ? decodePaneToken(parts[1], routeSpaceId) : null;
+      const topNode = acquireNode(topData);
       const prevCol = prevColByTopInstance.get(topNode.instanceId);
       const bottomRatio =
         prevCol?.body.kind === 'split' ? prevCol.body.bottomRatio : DEFAULT_BOTTOM_RATIO;
-      const body: VerticalPaneSplit = isValidPaneData(entry.b)
+      const body: VerticalPaneSplit = bottomData
         ? {
             kind: 'split',
             top: topNode,
-            bottom: acquireNode(entry.b),
+            bottom: acquireNode(bottomData),
             bottomRatio,
           }
         : { kind: 'single', pane: topNode };
@@ -754,6 +776,31 @@ const parseLayoutFromUrl = (raw: string, previousState?: WorkspaceState | null):
         previousState?.layout.mode === 'tiled' ? previousState.layout.focusedSlot : undefined;
       return makeTiledLayout(columns, desiredFocus);
     }
+    return createEmptyLayout();
+  }
+
+  if (params.has('m') || params.has('s')) {
+    const mainData = decodePaneToken(params.get('m'), routeSpaceId);
+    const mainBottomData = mainData ? decodePaneToken(params.get('mb'), routeSpaceId) : null;
+    const subData = decodePaneToken(params.get('s'), routeSpaceId);
+    const prevMainRatio =
+      previousState?.layout.mode === 'main-sub' && previousState.layout.main?.kind === 'split'
+        ? previousState.layout.main.bottomRatio
+        : DEFAULT_BOTTOM_RATIO;
+    const main: VerticalPaneSplit | null = mainData
+      ? mainBottomData
+        ? {
+            kind: 'split',
+            top: acquireNode(mainData),
+            bottom: acquireNode(mainBottomData),
+            bottomRatio: prevMainRatio,
+          }
+        : { kind: 'single', pane: acquireNode(mainData) }
+      : null;
+    const sub: SubPaneHistory | null = subData
+      ? makeSingletonSubHistory(acquireNode(subData))
+      : null;
+    return makeMainSubLayout(main, sub);
   }
 
   return createEmptyLayout();
@@ -762,8 +809,9 @@ const parseLayoutFromUrl = (raw: string, previousState?: WorkspaceState | null):
 export const rehydrateWorkspaceFromUrl = (
   raw: string,
   previousState?: WorkspaceState | null,
+  routeSpaceId?: string,
 ): WorkspaceState => {
-  const layout = parseLayoutFromUrl(raw, previousState);
+  const layout = parseLayoutFromUrl(raw, previousState, routeSpaceId);
   if (!previousState) {
     return { layout, floats: [], modal: null, focusedLayer: 'layout', notice: null };
   }
@@ -780,10 +828,10 @@ export const rehydrateWorkspaceFromUrl = (
   };
 };
 
-export const serializeAutoFoldedLayout = (state: WorkspaceState): string => {
+export const serializeAutoFoldedLayout = (state: WorkspaceState, routeSpaceId?: string): string => {
   const autoFolded = state.floats.filter((fp) => fp.fromAutoFold);
   if (autoFolded.length === 0 || state.layout.mode !== 'main-sub') {
-    return serializeUrlLayout(state.layout);
+    return serializeUrlLayout(state.layout, routeSpaceId);
   }
   const columns = unfoldMainSubColumns(state.layout);
   for (const fp of autoFolded) {
@@ -793,10 +841,11 @@ export const serializeAutoFoldedLayout = (state: WorkspaceState): string => {
     });
   }
   if (!isNonEmpty(columns)) {
-    return serializeUrlLayout(state.layout);
+    return serializeUrlLayout(state.layout, routeSpaceId);
   }
   return serializeUrlLayout(
     makeTiledLayout(columns, { kind: 'column', columnId: columns[0].id, position: 'top' }),
+    routeSpaceId,
   );
 };
 

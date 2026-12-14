@@ -297,7 +297,9 @@ export const editorReducer = (
     case 'replaceMap': {
       if (gridMapEquals(state.map, action.map)) return state;
       const resized =
-        action.map.width !== state.map.width || action.map.height !== state.map.height;
+        action.map.grid !== state.map.grid ||
+        action.map.width !== state.map.width ||
+        action.map.height !== state.map.height;
       const layer =
         findLayer(action.map, state.layer) != null ? state.layer : bottomLayer(action.map).id;
       return {

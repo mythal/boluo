@@ -27,9 +27,11 @@ export const prepareCanvas = (
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width;
     canvas.height = height;
-    canvas.style.width = `${size.width}px`;
-    canvas.style.height = `${size.height}px`;
   }
+  const cssWidth = `${size.width}px`;
+  const cssHeight = `${size.height}px`;
+  if (canvas.style.width !== cssWidth) canvas.style.width = cssWidth;
+  if (canvas.style.height !== cssHeight) canvas.style.height = cssHeight;
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   return ctx;
 };

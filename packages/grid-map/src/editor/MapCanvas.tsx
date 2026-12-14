@@ -403,12 +403,7 @@ export const MapCanvas: FC<Props> = ({
     if (hover == null) return null;
     if (gesture != null && gesture.kind !== 'stroke') return null;
     const stroke = gesture?.trace.stroke ?? startStroke(state, activeTool, modifiers);
-    if (
-      !stroke ||
-      stroke.tool === 'eraser' ||
-      (stroke.tool === 'text' && !stroke.text && !stroke.badge)
-    )
-      return null;
+    if (!stroke || (stroke.tool === 'text' && !stroke.text && !stroke.badge)) return null;
     const layer = findLayer(map, gesture?.trace.layer ?? state.layer);
     if (!layer) return null;
     const wallTrace = gesture != null && 'path' in gesture.trace ? gesture.trace : null;
@@ -434,7 +429,12 @@ export const MapCanvas: FC<Props> = ({
     const blockedBrush = blocked.length
       ? { cells: blocked, pressed: gesture != null, multiCell: cells.length > 1 }
       : null;
-    if (gesture != null || stroke.tool === 'wall' || allowed.length === 0) {
+    if (
+      gesture != null ||
+      stroke.tool === 'wall' ||
+      stroke.tool === 'eraser' ||
+      allowed.length === 0
+    ) {
       return { blockedBrush, map };
     }
     return { blockedBrush, map: previewStroke(map, layers, stroke, layer.id, allowed) };
@@ -472,7 +472,7 @@ export const MapCanvas: FC<Props> = ({
     gesture?.kind === 'stroke' || gesture?.kind === 'rect' || gesture?.kind === 'move';
   const focus = hoveredLayer?.id ?? state.layer;
   const progressRef = useLayerShift(layerShift, state.layer, hoveredLayer != null || editing, draw);
-  function draw(progress: number, activeView: View = view) {
+  function draw(progress: number, activeView: View = viewRef.current) {
     const ctx = prepareCanvas(contentRef.current, size);
     if (ctx == null || size == null) return;
     drawContent(
@@ -493,7 +493,7 @@ export const MapCanvas: FC<Props> = ({
   }
   const repaint = useEffectEvent(draw);
   useLayoutEffect(() => {
-    repaint(progressRef.current);
+    repaint(progressRef.current, view);
   }, [
     progressRef,
     layout,
@@ -646,11 +646,7 @@ export const MapCanvas: FC<Props> = ({
     if (draft != null && (draft.kind !== 'shape' || draft.mark.mode === 'ruler')) return null;
     const mapPoint = screenToMapPoint(view, position);
     const anchorKind: LaserAnchorKind | undefined =
-      draft?.kind === 'shape'
-        ? draft.anchor
-        : state.laserMode === 'ruler'
-          ? 'center'
-          : undefined;
+      draft?.kind === 'shape' ? draft.anchor : state.laserMode === 'ruler' ? 'center' : undefined;
     const { point } = snapLaserAnchor(layout, map, mapPoint, anchorKind);
     if (draft == null) {
       const cell = layout.cellAt(LASER_MAP_VIEW, mapPoint.x, mapPoint.y);
@@ -767,6 +763,7 @@ export const MapCanvas: FC<Props> = ({
     const pending = pendingViewRef.current;
     if (pending == null) return;
     pendingViewRef.current = null;
+    viewRef.current = pending;
     onViewChange(pending);
   };
 
@@ -781,6 +778,7 @@ export const MapCanvas: FC<Props> = ({
         drawLiveView(pending);
       } else {
         pendingViewRef.current = null;
+        viewRef.current = pending;
         onViewChange(pending);
       }
     });

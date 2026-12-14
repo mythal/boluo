@@ -1,6 +1,7 @@
 import { mixHexColors } from '@boluo/color';
 import { type BoxGlyph, type Side, SIDE_NEIGHBORS, boxGlyph, boxShapes } from '../boxDrawing';
 import {
+  type Cell,
   type MapDimensions,
   type Layer,
   type LayerId,
@@ -62,6 +63,7 @@ const inset = (corners: readonly Pixel[], center: Pixel, amount: number): Pixel[
 interface CellFrame {
   readonly point: Point;
   readonly parts: VisibleCellParts;
+  readonly focusCell: Cell | null;
 }
 
 export type LayerPresentation =
@@ -143,10 +145,23 @@ export const drawContent = (
   presentation: LayerPresentation = { kind: 'normal' },
 ) => {
   ctx.clearRect(0, 0, width, height);
-  const range = layout.visibleRange(map, view, width, height);
+  const { progress, appearances } = layerAppearances(layers, view.cellSize, presentation);
+  const baseRange = layout.visibleRange(map, view, width, height);
+  const range =
+    progress > 0
+      ? {
+          x0: Math.max(0, baseRange.x0 - 1),
+          y0: Math.max(0, baseRange.y0 - 1),
+          x1: Math.min(map.width - 1, baseRange.x1 + 1),
+          y1: Math.min(map.height - 1, baseRange.y1 + 1),
+        }
+      : baseRange;
   if (range.x0 > range.x1 || range.y0 > range.y1) return;
 
-  const { progress, appearances } = layerAppearances(layers, view.cellSize, presentation);
+  const focusLayer =
+    progress > 0 && presentation.kind === 'shift'
+      ? (layers.find((layer) => layer.id === presentation.focus) ?? null)
+      : null;
   const appearance = (id: LayerId) => appearances.get(id) ?? unchanged;
   const paint = (id: LayerId, point: Point, draw: () => void) => {
     const style = appearance(id);
@@ -173,7 +188,10 @@ export const drawContent = (
       const point = { x, y };
       if (hexPath != null) tracePolygon(hexPath, layout.corners(view, point));
       const parts = getVisibleCellParts(layers, x, y);
-      if (parts != null) frames.push({ point, parts });
+      if (parts != null) {
+        const focusCell = focusLayer?.cells[cellKey(x, y)] ?? null;
+        frames.push({ point, parts, focusCell });
+      }
     }
   }
 
@@ -219,24 +237,28 @@ export const drawContent = (
     }
     ctx.globalAlpha = 1;
   } else {
-    for (const { point, parts } of frames) {
+    const fillCellBg = (color: string, point: Point) => {
+      ctx.fillStyle = color;
+      if (isSquare) {
+        ctx.fillRect(
+          view.x + point.x * view.cellSize,
+          view.y + point.y * view.cellSize,
+          view.cellSize,
+          view.cellSize,
+        );
+      } else {
+        ctx.beginPath();
+        tracePolygon(ctx, layout.corners(view, point));
+        ctx.fill();
+      }
+    };
+    for (const { point, parts, focusCell } of frames) {
+      if (focusLayer != null && focusCell?.bg != null && parts.bg?.layer !== focusLayer.id) {
+        fillCellBg(focusCell.bg, point);
+      }
       const bg = parts.bg;
       if (bg == null) continue;
-      paint(bg.layer, point, () => {
-        ctx.fillStyle = bg.value;
-        if (isSquare) {
-          ctx.fillRect(
-            view.x + point.x * view.cellSize,
-            view.y + point.y * view.cellSize,
-            view.cellSize,
-            view.cellSize,
-          );
-        } else {
-          ctx.beginPath();
-          tracePolygon(ctx, layout.corners(view, point));
-          ctx.fill();
-        }
-      });
+      paint(bg.layer, point, () => fillCellBg(bg.value, point));
     }
   }
 
@@ -269,36 +291,62 @@ export const drawContent = (
   const contentSize = layout.contentSize(view.cellSize);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  for (const { point, parts } of frames) {
+  const drawTextPart = (
+    layerId: LayerId,
+    text: string,
+    fg: string | null,
+    background: string | null,
+    point: Point,
+  ) => {
+    const center = layout.center(view, point);
+    const box = layout.lineBox(view, point);
+    paint(layerId, point, () => {
+      const glyph = box == null ? null : boxGlyph(text);
+      if (glyph != null && box != null) {
+        const singleJoins = singleLineJoins(glyph, layers, layerId, point);
+        drawBoxGlyph(ctx, glyph, box, fg ?? DEFAULT_TEXT, singleJoins);
+        return;
+      }
+      drawCellText(ctx, text, fg, background, center, contentSize, emoji);
+    });
+  };
+  const drawBadgePart = (layerId: LayerId, badge: string, point: Point) => {
+    paint(layerId, point, () => {
+      drawCellBadge(
+        ctx,
+        badge,
+        layout.badgeAnchor(view, point),
+        view.cellSize,
+        layout.maxBadgeWidth(view.cellSize),
+        emoji,
+      );
+    });
+  };
+  for (const { point, parts, focusCell } of frames) {
     const { text, badge, bg } = parts;
+    const background =
+      bg != null && appearance(bg.layer).opacity < 1
+        ? mixHexColors(bg.value, MAP_BACKGROUND, appearance(bg.layer).opacity)
+        : (bg?.value ?? null);
+    if (focusLayer != null && focusCell != null) {
+      if (focusCell.text !== '' && text?.layer !== focusLayer.id) {
+        drawTextPart(
+          focusLayer.id,
+          focusCell.text,
+          focusCell.fg,
+          focusCell.bg ?? background,
+          point,
+        );
+      }
+      if (focusCell.badge !== '' && badge?.layer !== focusLayer.id) {
+        drawBadgePart(focusLayer.id, focusCell.badge, point);
+      }
+    }
     if (text != null) {
-      const center = layout.center(view, point);
-      const box = layout.lineBox(view, point);
-      const background =
-        bg != null && appearance(bg.layer).opacity < 1
-          ? mixHexColors(bg.value, MAP_BACKGROUND, appearance(bg.layer).opacity)
-          : (bg?.value ?? null);
-      paint(text.layer, point, () => {
-        const glyph = box == null ? null : boxGlyph(text.value.text);
-        if (glyph != null && box != null) {
-          const singleJoins = singleLineJoins(glyph, layers, text.layer, point);
-          drawBoxGlyph(ctx, glyph, box, text.value.fg ?? DEFAULT_TEXT, singleJoins);
-          return;
-        }
-        drawCellText(ctx, text.value.text, text.value.fg, background, center, contentSize, emoji);
-      });
+      drawTextPart(text.layer, text.value.text, text.value.fg, background, point);
     }
     if (badge != null) {
-      paint(badge.layer, point, () => {
-        drawCellBadge(
-          ctx,
-          badge.value,
-          layout.badgeAnchor(view, point),
-          view.cellSize,
-          layout.maxBadgeWidth(view.cellSize),
-          emoji,
-        );
-      });
+      drawBadgePart(badge.layer, badge.value, point);
     }
   }
   for (const { offset, hatch } of appearances.values())

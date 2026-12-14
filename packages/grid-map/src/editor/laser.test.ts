@@ -288,7 +288,9 @@ test('auto-snapping picks the nearest center or vertex and recovers corners afte
       y: center.y - 0.04,
     });
     assert.equal(snappedCenter.kind, 'center');
-    assert.ok(Math.hypot(snappedCenter.point.x - center.x, snappedCenter.point.y - center.y) < 1e-9);
+    assert.ok(
+      Math.hypot(snappedCenter.point.x - center.x, snappedCenter.point.y - center.y) < 1e-9,
+    );
 
     const corner = layout.corners(view, { x: 2, y: 2 })[0]!;
     const snappedCorner = snapLaserAnchor(layout, map, {
@@ -296,14 +298,18 @@ test('auto-snapping picks the nearest center or vertex and recovers corners afte
       y: corner.y - 0.07,
     });
     assert.equal(snappedCorner.kind, 'vertex');
-    assert.ok(Math.hypot(snappedCorner.point.x - corner.x, snappedCorner.point.y - corner.y) < 1e-9);
+    assert.ok(
+      Math.hypot(snappedCorner.point.x - corner.x, snappedCorner.point.y - corner.y) < 1e-9,
+    );
 
     // Constraining to the starting anchor kind keeps endpoints on the same anchor type.
     const constrainedCenter = snapLaserAnchor(layout, map, corner, 'center');
     assert.equal(constrainedCenter.kind, 'center');
     const constrainedVertex = snapLaserAnchor(layout, map, center, 'vertex');
     assert.equal(constrainedVertex.kind, 'vertex');
-    assert.ok(Math.hypot(constrainedVertex.point.x - center.x, constrainedVertex.point.y - center.y) > 0.4);
+    assert.ok(
+      Math.hypot(constrainedVertex.point.x - center.x, constrainedVertex.point.y - center.y) > 0.4,
+    );
 
     const stroke = decodeLaser(
       encodeLaser({

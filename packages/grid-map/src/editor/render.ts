@@ -61,8 +61,7 @@ const inset = (corners: readonly Pixel[], center: Pixel, amount: number): Pixel[
 
 interface CellFrame {
   readonly point: Point;
-  readonly corners: readonly Pixel[];
-  readonly parts: VisibleCellParts | null;
+  readonly parts: VisibleCellParts;
 }
 
 export type LayerPresentation =
@@ -144,9 +143,12 @@ export const drawContent = (
   presentation: LayerPresentation = { kind: 'normal' },
 ) => {
   ctx.clearRect(0, 0, width, height);
+  const range = layout.visibleRange(map, view, width, height);
+  if (range.x0 > range.x1 || range.y0 > range.y1) return;
+
   const { progress, appearances } = layerAppearances(layers, view.cellSize, presentation);
   const appearance = (id: LayerId) => appearances.get(id) ?? unchanged;
-  const paint = (id: LayerId, corners: readonly Pixel[], draw: () => void) => {
+  const paint = (id: LayerId, point: Point, draw: () => void) => {
     const style = appearance(id);
     if (style.opacity === 1) {
       draw();
@@ -156,66 +158,118 @@ export const drawContent = (
     ctx.globalAlpha = style.opacity;
     if (style.offset !== 0) {
       ctx.translate(-style.offset / 2, -style.offset);
-      tracePolygon((style.hatch ??= new Path2D()), corners);
+      tracePolygon((style.hatch ??= new Path2D()), layout.corners(view, point));
     }
     draw();
     ctx.restore();
   };
-  const range = layout.visibleRange(map, view, width, height);
+
+  const isSquare = layout.lineBox(view, { x: range.x0, y: range.y0 }) != null;
+  const showGrid = view.cellSize >= MIN_GRID_LINE_CELL_SIZE;
   const frames: CellFrame[] = [];
+  const hexPath = isSquare ? null : new Path2D();
   for (let y = range.y0; y <= range.y1; y++) {
     for (let x = range.x0; x <= range.x1; x++) {
       const point = { x, y };
-      const corners = layout.corners(view, point);
-      frames.push({ point, corners, parts: getVisibleCellParts(layers, x, y) });
+      if (hexPath != null) tracePolygon(hexPath, layout.corners(view, point));
+      const parts = getVisibleCellParts(layers, x, y);
+      if (parts != null) frames.push({ point, parts });
     }
   }
+
   // Backgrounds and grid lines first: a neighbor's grid line drawn later would cut through lines
   // that reach the cell edges.
-  const showGrid = view.cellSize >= MIN_GRID_LINE_CELL_SIZE;
-  ctx.lineWidth = 1;
-  ctx.lineJoin = 'miter';
-  for (const { corners, parts } of frames) {
-    ctx.beginPath();
-    tracePolygon(ctx, corners);
-    ctx.fillStyle = MAP_BACKGROUND;
-    ctx.fill();
-    if (progress === 0 && parts?.bg != null) {
-      ctx.fillStyle = parts.bg.value;
-      ctx.globalAlpha = appearance(parts.bg.layer).opacity;
-      ctx.fill();
-      ctx.globalAlpha = 1;
-    }
-    if (showGrid && progress === 0) {
-      ctx.strokeStyle = GRID_LINE;
-      ctx.stroke();
-    }
+  ctx.fillStyle = MAP_BACKGROUND;
+  if (isSquare) {
+    ctx.fillRect(
+      view.x + range.x0 * view.cellSize,
+      view.y + range.y0 * view.cellSize,
+      (range.x1 - range.x0 + 1) * view.cellSize,
+      (range.y1 - range.y0 + 1) * view.cellSize,
+    );
+  } else if (hexPath != null) {
+    ctx.fill(hexPath);
   }
-  if (progress > 0) {
-    for (const { corners, parts } of frames) {
-      const bg = parts?.bg;
+
+  if (progress === 0) {
+    const bgGroups = new Map<string, { color: string; opacity: number; points: Point[] }>();
+    for (const { point, parts } of frames) {
+      const bg = parts.bg;
       if (bg == null) continue;
-      paint(bg.layer, corners, () => {
-        ctx.beginPath();
-        tracePolygon(ctx, corners);
+      const opacity = appearance(bg.layer).opacity;
+      const key = `${bg.value}\0${opacity}`;
+      let group = bgGroups.get(key);
+      if (group == null) {
+        group = { color: bg.value, opacity, points: [] };
+        bgGroups.set(key, group);
+      }
+      group.points.push(point);
+    }
+    for (const { color, opacity, points } of bgGroups.values()) {
+      ctx.fillStyle = color;
+      ctx.globalAlpha = opacity;
+      ctx.beginPath();
+      if (isSquare) {
+        const size = view.cellSize;
+        for (const { x, y } of points) ctx.rect(view.x + x * size, view.y + y * size, size, size);
+      } else {
+        for (const point of points) tracePolygon(ctx, layout.corners(view, point));
+      }
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  } else {
+    for (const { point, parts } of frames) {
+      const bg = parts.bg;
+      if (bg == null) continue;
+      paint(bg.layer, point, () => {
         ctx.fillStyle = bg.value;
-        ctx.fill();
+        if (isSquare) {
+          ctx.fillRect(
+            view.x + point.x * view.cellSize,
+            view.y + point.y * view.cellSize,
+            view.cellSize,
+            view.cellSize,
+          );
+        } else {
+          ctx.beginPath();
+          tracePolygon(ctx, layout.corners(view, point));
+          ctx.fill();
+        }
       });
     }
-    if (showGrid) {
-      ctx.strokeStyle = GRID_LINE;
-      for (const { corners } of frames) {
-        ctx.beginPath();
-        tracePolygon(ctx, corners);
-        ctx.stroke();
+  }
+
+  if (showGrid) {
+    ctx.lineWidth = 1;
+    ctx.lineJoin = 'miter';
+    ctx.strokeStyle = GRID_LINE;
+    if (isSquare) {
+      const xStart = view.x + range.x0 * view.cellSize;
+      const xEnd = view.x + (range.x1 + 1) * view.cellSize;
+      const yStart = view.y + range.y0 * view.cellSize;
+      const yEnd = view.y + (range.y1 + 1) * view.cellSize;
+      ctx.beginPath();
+      for (let x = range.x0; x <= range.x1 + 1; x++) {
+        const px = view.x + x * view.cellSize;
+        ctx.moveTo(px, yStart);
+        ctx.lineTo(px, yEnd);
       }
+      for (let y = range.y0; y <= range.y1 + 1; y++) {
+        const py = view.y + y * view.cellSize;
+        ctx.moveTo(xStart, py);
+        ctx.lineTo(xEnd, py);
+      }
+      ctx.stroke();
+    } else if (hexPath != null) {
+      ctx.stroke(hexPath);
     }
   }
+
   const contentSize = layout.contentSize(view.cellSize);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  for (const { point, parts, corners } of frames) {
-    if (parts == null) continue;
+  for (const { point, parts } of frames) {
     const { text, badge, bg } = parts;
     if (text != null) {
       const center = layout.center(view, point);
@@ -224,7 +278,7 @@ export const drawContent = (
         bg != null && appearance(bg.layer).opacity < 1
           ? mixHexColors(bg.value, MAP_BACKGROUND, appearance(bg.layer).opacity)
           : (bg?.value ?? null);
-      paint(text.layer, corners, () => {
+      paint(text.layer, point, () => {
         const glyph = box == null ? null : boxGlyph(text.value.text);
         if (glyph != null && box != null) {
           const singleJoins = singleLineJoins(glyph, layers, text.layer, point);
@@ -235,7 +289,7 @@ export const drawContent = (
       });
     }
     if (badge != null) {
-      paint(badge.layer, corners, () => {
+      paint(badge.layer, point, () => {
         drawCellBadge(
           ctx,
           badge.value,
@@ -280,15 +334,18 @@ const drawBoxGlyph = (
   singleJoins: readonly Side[],
 ) => {
   const { fill, cut, arc, segments, lineWidth } = boxShapes(glyph, size, singleJoins);
+  const needsClip = cut.length > 0 || arc != null || segments.length > 0;
   ctx.save();
   ctx.translate(left, top);
-  ctx.beginPath();
-  ctx.rect(0, 0, size, size);
-  if (cut.length > 0) {
-    for (const rect of cut) ctx.rect(rect.x, rect.y, rect.width, rect.height);
-    ctx.clip('evenodd');
-  } else {
-    ctx.clip();
+  if (needsClip) {
+    ctx.beginPath();
+    ctx.rect(0, 0, size, size);
+    if (cut.length > 0) {
+      for (const rect of cut) ctx.rect(rect.x, rect.y, rect.width, rect.height);
+      ctx.clip('evenodd');
+    } else {
+      ctx.clip();
+    }
   }
   ctx.fillStyle = color;
   ctx.strokeStyle = color;
@@ -314,25 +371,43 @@ const drawBoxGlyph = (
 
 const OUTLINE_STEPS = 16;
 const SILHOUETTE_SIZE = 128;
-const silhouettes = new WeakMap<HTMLImageElement, Map<string, HTMLCanvasElement>>();
+const OUTLINE_RADIUS = SILHOUETTE_SIZE * 0.06;
+const OUTLINE_PAD = Math.ceil(OUTLINE_RADIUS) + 2;
+const OUTLINED_SIZE = SILHOUETTE_SIZE + OUTLINE_PAD * 2;
+const outlinedEmojis = new WeakMap<CanvasImageSource, Map<string, HTMLCanvasElement>>();
 
-const silhouette = (image: HTMLImageElement, color: string): HTMLCanvasElement => {
-  let byColor = silhouettes.get(image);
+const outlinedEmoji = (image: CanvasImageSource, color: string): HTMLCanvasElement => {
+  let byColor = outlinedEmojis.get(image);
   if (byColor == null) {
     byColor = new Map();
-    silhouettes.set(image, byColor);
+    outlinedEmojis.set(image, byColor);
   }
   const cached = byColor.get(color);
   if (cached != null) return cached;
+
+  const mask = document.createElement('canvas');
+  mask.width = SILHOUETTE_SIZE;
+  mask.height = SILHOUETTE_SIZE;
+  const maskCtx = mask.getContext('2d');
+  if (maskCtx != null) {
+    maskCtx.drawImage(image, 0, 0, SILHOUETTE_SIZE, SILHOUETTE_SIZE);
+    maskCtx.globalCompositeOperation = 'source-in';
+    maskCtx.fillStyle = color;
+    maskCtx.fillRect(0, 0, SILHOUETTE_SIZE, SILHOUETTE_SIZE);
+  }
+
   const canvas = document.createElement('canvas');
-  canvas.width = SILHOUETTE_SIZE;
-  canvas.height = SILHOUETTE_SIZE;
+  canvas.width = OUTLINED_SIZE;
+  canvas.height = OUTLINED_SIZE;
   const ctx = canvas.getContext('2d');
   if (ctx != null) {
-    ctx.drawImage(image, 0, 0, SILHOUETTE_SIZE, SILHOUETTE_SIZE);
-    ctx.globalCompositeOperation = 'source-in';
-    ctx.fillStyle = color;
-    ctx.fillRect(0, 0, SILHOUETTE_SIZE, SILHOUETTE_SIZE);
+    for (let i = 0; i < OUTLINE_STEPS; i++) {
+      const angle = (2 * Math.PI * i) / OUTLINE_STEPS;
+      const dx = OUTLINE_RADIUS * Math.cos(angle);
+      const dy = OUTLINE_RADIUS * Math.sin(angle);
+      ctx.drawImage(mask, OUTLINE_PAD + dx, OUTLINE_PAD + dy, SILHOUETTE_SIZE, SILHOUETTE_SIZE);
+    }
+    ctx.drawImage(image, OUTLINE_PAD, OUTLINE_PAD, SILHOUETTE_SIZE, SILHOUETTE_SIZE);
   }
   byColor.set(color, canvas);
   return canvas;
@@ -354,16 +429,17 @@ const drawCellText = (
       const top = center.y - size / 2;
       const halo = emojiHalo(bg);
       if (halo != null) {
-        const shape = silhouette(image, halo);
-        const radius = Math.max(1, size * 0.06);
-        for (let i = 0; i < OUTLINE_STEPS; i++) {
-          const angle = (2 * Math.PI * i) / OUTLINE_STEPS;
-          const dx = radius * Math.cos(angle);
-          const dy = radius * Math.sin(angle);
-          ctx.drawImage(shape, left + dx, top + dy, size, size);
-        }
+        const pad = (size * OUTLINE_PAD) / SILHOUETTE_SIZE;
+        ctx.drawImage(
+          outlinedEmoji(image, halo),
+          left - pad,
+          top - pad,
+          size + pad * 2,
+          size + pad * 2,
+        );
+      } else {
+        ctx.drawImage(image, left, top, size, size);
       }
-      ctx.drawImage(image, left, top, size, size);
       return;
     }
   }
@@ -493,28 +569,33 @@ export const drawOverlay = (
   ctx.clearRect(0, 0, width, height);
 
   if (overlay.selection.size > 0) {
-    ctx.fillStyle = overlay.highlightSelection ? 'rgba(37, 99, 235, 0.36)' : SELECTION_FILL;
-    ctx.beginPath();
-    for (const key of overlay.selection) {
-      tracePolygon(ctx, layout.corners(view, parseCellKey(key)));
+    const visible = visibleCellsInSelection(layout, view, width, height, overlay.selection);
+    if (visible.length > 0) {
+      ctx.fillStyle = overlay.highlightSelection ? 'rgba(37, 99, 235, 0.36)' : SELECTION_FILL;
+      ctx.beginPath();
+      for (const point of visible) tracePolygon(ctx, layout.corners(view, point));
+      ctx.fill();
+      const outline = selectionOutlinePath(layout, view, overlay.selection, visible);
+      if (overlay.highlightSelection) {
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 6;
+        ctx.stroke(outline);
+      }
+      ctx.strokeStyle = SELECTION_STROKE;
+      ctx.lineWidth = overlay.highlightSelection ? 3 : 2;
+      ctx.stroke(outline);
     }
-    ctx.fill();
-    if (overlay.highlightSelection) {
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 6;
-      strokeOutline(ctx, layout, view, overlay.selection);
-    }
-    ctx.strokeStyle = SELECTION_STROKE;
-    ctx.lineWidth = overlay.highlightSelection ? 3 : 2;
-    strokeOutline(ctx, layout, view, overlay.selection);
   }
 
   if (overlay.rect != null && overlay.rect.size > 0) {
-    ctx.setLineDash([4, 3]);
-    ctx.strokeStyle = SELECTION_STROKE;
-    ctx.lineWidth = 1.5;
-    strokeOutline(ctx, layout, view, overlay.rect);
-    ctx.setLineDash([]);
+    const visible = visibleCellsInSelection(layout, view, width, height, overlay.rect);
+    if (visible.length > 0) {
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = SELECTION_STROKE;
+      ctx.lineWidth = 1.5;
+      ctx.stroke(selectionOutlinePath(layout, view, overlay.rect, visible));
+      ctx.setLineDash([]);
+    }
   }
 
   if (overlay.blockedBrush != null) {
@@ -540,7 +621,7 @@ export const drawOverlay = (
     ctx.lineWidth = 1.5;
     if (cells.length > 1) {
       const footprint = new Set(cells.map(({ x, y }) => cellKey(x, y)));
-      strokeOutline(ctx, layout, view, footprint);
+      ctx.stroke(selectionOutlinePath(layout, view, footprint, cells));
       ctx.lineWidth = 1;
     }
     ctx.beginPath();
@@ -737,23 +818,45 @@ const drawPeerLabels = (
   });
 };
 
-const strokeOutline = (
-  ctx: CanvasRenderingContext2D,
+const visibleCellsInSelection = (
+  layout: Layout,
+  view: View,
+  width: number,
+  height: number,
+  cells: Selection,
+): Point[] => {
+  const tl = layout.cellAt(view, 0, 0);
+  const br = layout.cellAt(view, width, height);
+  const x0 = Math.min(tl.x, br.x) - 2;
+  const x1 = Math.max(tl.x, br.x) + 2;
+  const y0 = Math.min(tl.y, br.y) - 2;
+  const y1 = Math.max(tl.y, br.y) + 2;
+  const visible: Point[] = [];
+  for (const key of cells) {
+    const point = parseCellKey(key);
+    if (point.x >= x0 && point.x <= x1 && point.y >= y0 && point.y <= y1) {
+      visible.push(point);
+    }
+  }
+  return visible;
+};
+
+const selectionOutlinePath = (
   layout: Layout,
   view: View,
   cells: Selection,
-) => {
-  ctx.beginPath();
-  for (const key of cells) {
-    const point = parseCellKey(key);
+  visible: readonly Point[],
+): Path2D => {
+  const path = new Path2D();
+  for (const point of visible) {
     const corners = layout.corners(view, point);
     layout.edgeNeighbors(point).forEach((neighbor, i) => {
       if (cells.has(cellKey(neighbor.x, neighbor.y))) return;
       const from = corners[i]!;
       const to = corners[(i + 1) % corners.length]!;
-      ctx.moveTo(from.x, from.y);
-      ctx.lineTo(to.x, to.y);
+      path.moveTo(from.x, from.y);
+      path.lineTo(to.x, to.y);
     });
   }
-  ctx.stroke();
+  return path;
 };

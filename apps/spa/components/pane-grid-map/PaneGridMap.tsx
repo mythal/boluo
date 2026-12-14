@@ -17,10 +17,10 @@ import { FormattedMessage } from 'react-intl';
 import { useGridMapAccess } from '../../grid-maps/access';
 import { GRID_MAP_COMPONENT_TYPE, readGridMap } from '../../grid-maps/payload';
 import { gridMapLaser, useCurrentUserMapColor, useGridMapPeerLasers } from '../../grid-maps/laser';
-import { type PointerState, gridMapPointer, useGridMapPeers } from '../../grid-maps/pointer';
+import { gridMapPointer, useGridMapPeers } from '../../grid-maps/pointer';
 import { blockingError } from '../../grid-maps/queryError';
 import { useGridMapAutosave } from '../../grid-maps/useGridMapAutosave';
-import { useAwarenessPublisher, usePublishAwareness } from '../../awareness/hooks';
+import { useAwarenessPublisher } from '../../awareness/hooks';
 import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
 import { PaneHeaderMoreButton } from '../PaneHeaderMoreButton';
@@ -90,8 +90,7 @@ const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, ref
   const [noticeDismissed, setNoticeDismissed] = useAtom(noticeDismissedAtom);
   const [layerShift, setLayerShift] = useAtom(layerShiftAtom);
   const [moreOpen, setMoreOpen] = useState(false);
-  const [pointer, setPointer] = useState<PointerState | null>(null);
-  usePublishAwareness(entry.id, gridMapPointer, pointer);
+  const publishPointer = useAwarenessPublisher(entry.id, gridMapPointer);
   const peers = useGridMapPeers(spaceId, entry.id);
   const publishLaser = useAwarenessPublisher(entry.id, gridMapLaser);
   const handleLaserChange = useCallback(
@@ -139,7 +138,7 @@ const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, ref
         map={map}
         readOnly={!canEdit}
         onCommand={onCommand}
-        onHoverChange={setPointer}
+        onHoverChange={publishPointer}
         peers={peers}
         laserColor={laserColor}
         onLaserChange={handleLaserChange}

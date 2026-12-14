@@ -1079,7 +1079,7 @@ export const MapCanvas: FC<Props> = ({
         const pickedWall = hexWallGlyph(map.grid, cell.text);
         if (pickedWall != null) {
           dispatch({ type: 'setWallStyle', style: pickedWall.style });
-          if (cell.badge !== '') dispatch({ type: 'setBadge', badge: cell.badge });
+          dispatch({ type: 'setBadge', badge: cell.badge });
         } else if (cell.text !== '' || cell.badge !== '') {
           dispatch({ type: 'setText', text: cell.text });
           dispatch({ type: 'setBadge', badge: cell.badge });

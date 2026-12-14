@@ -204,4 +204,31 @@ test('extendHexWallPath interpolates drags, backtracks, and locks to hex axes wi
   // Shift keeps the path locked on the horizontal axis even when the pointer drifts south.
   const locked = extendHexWallPath(map, layout, view, back, center(3, 3), true);
   assert.ok(locked.points.every((point) => point != null && point.y === 1));
+
+  // Dragging directly outside the map still traverses up to the boundary before breaking.
+  const exited = extendHexWallPath(map, layout, view, start, center(7, 1), false);
+  assert.deepEqual(exited.points, [
+    { x: 1, y: 1 },
+    { x: 2, y: 1 },
+    { x: 3, y: 1 },
+    { x: 4, y: 1 },
+    { x: 5, y: 1 },
+    null,
+  ]);
+
+  // Shift projection outside the map still steps through the remaining in-bounds cells.
+  const shiftStart: WallPath = {
+    points: [
+      { x: 0, y: 3 },
+      { x: 1, y: 4 },
+    ],
+    axis: null,
+    hexAxis: 1,
+  };
+  const shiftClamped = extendHexWallPath(map, layout, view, shiftStart, center(5, 4), true);
+  assert.deepEqual(shiftClamped.points, [
+    { x: 0, y: 3 },
+    { x: 1, y: 4 },
+    { x: 1, y: 5 },
+  ]);
 });

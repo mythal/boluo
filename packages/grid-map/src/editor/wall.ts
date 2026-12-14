@@ -125,11 +125,13 @@ export const extendHexWallPath = (
 ): WallPath => {
   if (pointer == null) return breakWallPath(path);
   const rawTarget = layout.cellAt(view, pointer.x, pointer.y);
-  if (!isInside(map, rawTarget.x, rawTarget.y)) return breakWallPath(path);
+  const outside = !isInside(map, rawTarget.x, rawTarget.y);
 
   const last = path.points.at(-1);
   if (last == null) {
-    return { points: [...path.points, rawTarget], axis: null, hexAxis: null };
+    return outside
+      ? breakWallPath(path)
+      : { points: [...path.points, rawTarget], axis: null, hexAxis: null };
   }
   if (samePoint(last, rawTarget)) return path;
 
@@ -161,8 +163,8 @@ export const extendHexWallPath = (
       if (lenSq > 0) {
         const proj = ((pointer.x - origin.x) * ax + (pointer.y - origin.y) * ay) / lenSq;
         const projected = layout.cellAt(view, origin.x + ax * proj, origin.y + ay * proj);
-        if (!isInside(map, projected.x, projected.y) || samePoint(last, projected)) {
-          return { ...path, hexAxis };
+        if (samePoint(last, projected)) {
+          return outside ? breakWallPath(path) : { ...path, hexAxis };
         }
         target = projected;
       }
@@ -174,6 +176,9 @@ export const extendHexWallPath = (
     if (!isInside(map, next.x, next.y)) break;
     if (samePoint(points.at(-2), next)) points.pop();
     else points.push(next);
+  }
+  if (outside) {
+    return { points: [...points, null], axis: null, hexAxis: null };
   }
   if (!lockAxis) {
     const end = points.at(-1);

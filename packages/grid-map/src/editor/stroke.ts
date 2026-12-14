@@ -1,19 +1,25 @@
-import { ChangeSet, type Command, type CommandKind } from '../command';
+import { mixHexColors } from '@boluo/color';
+import { applyChanges, ChangeSet, type Command, type CommandKind } from '../command';
 import {
   type Cell,
   type CellKey,
   type Color,
   type GridMap,
+  type Layer,
   type LayerId,
   type Point,
+  canColorText,
   cellEquals,
   cellKey,
   findLayer,
   getCell,
+  getVisibleCellParts,
   isInside,
   parseCellKey,
 } from '../model';
 import { type BrushShape, type CellPatch, patchCell } from '../operations';
+import type { Selection } from '../selection';
+import { MAP_BACKGROUND } from './halo';
 
 export type Stroke =
   | {
@@ -91,4 +97,48 @@ export const strokeCommand = (
     }
   }
   return changes.toCommand(STROKE_COMMANDS[stroke.tool]);
+};
+
+export const partitionStrokeCells = (
+  stroke: Stroke,
+  layer: Layer,
+  selection: Selection,
+  cells: readonly Point[],
+) => {
+  const allowed: Point[] = [];
+  const blocked: Point[] = [];
+  const coloringText = stroke.tool === 'brush' && stroke.patch.fg != null;
+  for (const point of cells) {
+    const key = cellKey(point.x, point.y);
+    if (
+      (selection.size > 0 && !selection.has(key)) ||
+      (coloringText && !canColorText(layer.cells[key]?.text ?? ''))
+    ) {
+      blocked.push(point);
+    } else {
+      allowed.push(point);
+    }
+  }
+  return { allowed, blocked };
+};
+
+export const previewStroke = (
+  map: GridMap,
+  layers: readonly Layer[],
+  stroke: Stroke,
+  layer: LayerId,
+  cells: readonly Point[],
+): GridMap => {
+  const trace = traceStroke(map, startTrace(stroke, layer), cells);
+  const command = strokeCommand(map, trace);
+  if (!command) return map;
+  if (stroke.tool !== 'brush' || stroke.patch.bg == null) return applyChanges(map, command.changes);
+  const changes = command.changes.map((change) => {
+    const { after, x, y } = change;
+    if (after?.bg == null) return change;
+    const base = getVisibleCellParts(layers, x, y)?.bg?.value ?? MAP_BACKGROUND;
+    const bg = mixHexColors(after.bg, base) ?? after.bg;
+    return { ...change, after: { ...after, bg } };
+  });
+  return applyChanges(map, changes);
 };

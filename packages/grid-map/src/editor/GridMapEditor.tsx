@@ -393,6 +393,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
           readOnly={readOnly}
           dispatch={dispatch}
           laserHeld={spaceHeld}
+          modifiers={modifiers}
           layers={layers}
           emoji={emoji}
           hover={hover}

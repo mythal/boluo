@@ -203,11 +203,13 @@ const SyncedEditors = () => {
   // Round-trips through the storage encoding, like a save followed by a refetch.
   const save = (command: Parameters<typeof applyCommand>[1]) =>
     setShared((map) => decodeGridMap(encodeGridMap(applyCommand(map, command))));
+  const replace = (map: typeof shared) => setShared(decodeGridMap(encodeGridMap(map)));
   return (
     <div className="grid h-screen grid-cols-2 gap-1">
       <GridMapEditor
         map={shared}
         onCommand={save}
+        onReplace={replace}
         onHoverChange={setEditorHover}
         peers={peerAt(viewerHover, 'viewer', '#1d4ed8', 'Viewer')}
         laserColor="#b91c1c"

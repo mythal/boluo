@@ -1,4 +1,5 @@
 import { type Command } from '../command';
+import type { WallStyle } from '../boxDrawing';
 import { type History, emptyHistory, execute, redo, undo } from '../history';
 import {
   type Color,
@@ -19,6 +20,7 @@ import {
 import { nextBadge } from '../text';
 import { type Size, layoutFor } from './layout';
 import { type StrokeTrace, strokeCommand } from './stroke';
+import type { WallOperation } from './wall';
 
 export const TOOLS = [
   'brush',
@@ -96,6 +98,11 @@ export type PaintTarget = 'bg' | 'fg';
 
 export type CoordinateDisplay = 'hover' | 'axes';
 
+export type TextMode = 'text' | 'wall';
+
+export const textMode = (state: EditorState): TextMode =>
+  state.map.grid === 'square' ? state.textMode : 'text';
+
 export const otherTarget = (target: PaintTarget): PaintTarget => (target === 'bg' ? 'fg' : 'bg');
 
 export const RECENT_SYMBOL_LIMIT = 14;
@@ -120,6 +127,9 @@ export interface EditorState {
   readonly colors: Readonly<Record<PaintTarget, Color>>;
   readonly paintTarget: PaintTarget;
   readonly selectionMode: SelectionMode;
+  readonly textMode: TextMode;
+  readonly wallStyle: WallStyle;
+  readonly wallOperation: WallOperation;
   readonly text: string;
   readonly badge: string;
   readonly recentSymbols: readonly string[];
@@ -164,6 +174,9 @@ export type EditorAction =
   | { readonly type: 'setColor'; readonly target: PaintTarget; readonly color: Color }
   | { readonly type: 'setPaintTarget'; readonly target: PaintTarget }
   | { readonly type: 'setSelectionMode'; readonly mode: SelectionMode }
+  | { readonly type: 'setTextMode'; readonly mode: TextMode }
+  | { readonly type: 'setWallStyle'; readonly style: WallStyle }
+  | { readonly type: 'setWallOperation'; readonly operation: WallOperation }
   | { readonly type: 'setText'; readonly text: string }
   | { readonly type: 'setBadge'; readonly badge: string }
   | { readonly type: 'incrementBadge' }
@@ -193,6 +206,9 @@ export const createEditorState = (map: GridMap, isTouch: boolean): EditorState =
   colors: { bg: PALETTE[1]!, fg: PALETTE[0]! },
   paintTarget: 'bg',
   selectionMode: 'replace',
+  textMode: 'text',
+  wallStyle: 'light',
+  wallOperation: 'draw',
   text: '',
   badge: '',
   recentSymbols: [],
@@ -309,6 +325,14 @@ export const editorReducer = (
       return { ...state, paintTarget: action.target };
     case 'setSelectionMode':
       return { ...state, selectionMode: action.mode };
+    case 'setTextMode':
+      return state.tool === 'text' && state.textMode === action.mode
+        ? state
+        : { ...switchTool(state, 'text'), textMode: action.mode, paintTarget: 'fg' };
+    case 'setWallStyle':
+      return { ...state, wallStyle: action.style };
+    case 'setWallOperation':
+      return { ...state, wallOperation: action.operation };
     case 'setText':
       return { ...state, text: action.text };
     case 'setBadge':
@@ -318,7 +342,7 @@ export const editorReducer = (
       return badge == null ? state : { ...state, badge };
     }
     case 'pickSymbol':
-      return { ...switchTool(state, 'text'), [action.target]: action.symbol };
+      return { ...switchTool(state, 'text'), textMode: 'text', [action.target]: action.symbol };
     case 'rememberColor':
       return {
         ...state,

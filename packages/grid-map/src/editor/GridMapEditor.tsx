@@ -192,7 +192,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
       input.select();
     } else {
       focusTextOnMountRef.current = true;
-      dispatch({ type: 'setTool', tool: 'text' });
+      dispatch({ type: 'setTextMode', mode: 'text' });
     }
   };
 

@@ -1,5 +1,12 @@
 export type Side = 'up' | 'right' | 'down' | 'left';
 
+export const SIDE_NEIGHBORS = {
+  up: { opposite: 'down', x: 0, y: -1 },
+  right: { opposite: 'left', x: 1, y: 0 },
+  down: { opposite: 'up', x: 0, y: 1 },
+  left: { opposite: 'right', x: -1, y: 0 },
+} as const;
+
 export type LineWeight = 'light' | 'heavy' | 'double';
 
 export type BoxGlyph =
@@ -15,7 +22,7 @@ const HALF_SHAPES = ['L', 'U', 'R', 'D'];
 const parseSides = (shape: string): Side[] => [...shape].map((letter) => SIDES[letter]!);
 
 const GLYPHS = new Map<string, BoxGlyph>();
-const define = (weight: LineWeight, chars: string, shapes: readonly string[]) => {
+const define = (weight: LineWeight, chars: Iterable<string>, shapes: readonly string[]) => {
   [...chars].forEach((char, index) => {
     GLYPHS.set(char, { kind: 'arms', weight, arms: parseSides(shapes[index]!) });
   });
@@ -25,6 +32,12 @@ define('light', '╴╵╶╷', HALF_SHAPES);
 define('heavy', '━┃┏┓┗┛┣┫┳┻╋', SHAPES);
 define('heavy', '╸╹╺╻', HALF_SHAPES);
 define('double', '═║╔╗╚╝╠╣╦╩╬', SHAPES);
+// Boluo uses a variation selector on one-sided glyphs to store a double endpoint as cell text.
+define(
+  'double',
+  [...'╴╵╶╷'].map((char) => char + '\uFE00'),
+  HALF_SHAPES,
+);
 for (const [char, shape] of [
   ['╭', 'RD'],
   ['╮', 'LD'],
@@ -40,6 +53,28 @@ GLYPHS.set('╲', { kind: 'diagonal', lines: 'falling' });
 GLYPHS.set('╳', { kind: 'diagonal', lines: 'both' });
 
 export const boxGlyph = (text: string): BoxGlyph | null => GLYPHS.get(text) ?? null;
+
+export type WallStyle = LineWeight | 'rounded';
+
+const characterKey = (style: WallStyle, arms: Iterable<Side>) =>
+  `${style}:${[...arms].sort().join(',')}`;
+
+const WALL_CHARACTERS = new Map<string, string>();
+for (const [text, glyph] of GLYPHS) {
+  if (glyph.kind === 'diagonal') continue;
+  WALL_CHARACTERS.set(
+    characterKey(glyph.kind === 'arc' ? 'rounded' : glyph.weight, glyph.arms),
+    text,
+  );
+}
+
+export const wallCharacter = (style: WallStyle, arms: ReadonlySet<Side>): string => {
+  return (
+    WALL_CHARACTERS.get(characterKey(style, arms)) ??
+    (style === 'rounded' ? WALL_CHARACTERS.get(characterKey('light', arms)) : undefined) ??
+    ''
+  );
+};
 
 export interface Segment {
   readonly x1: number;
@@ -71,25 +106,27 @@ const HEAVY = 0.18;
 const DOUBLE_RAIL = 0.07;
 const DOUBLE_GAP = 0.09;
 
-const armRects = (arms: readonly Side[], size: number, width: number, reach: number): Rect[] => {
+const armRect = (side: Side, size: number, width: number, reach: number, inset = 0): Rect => {
   const c = size / 2;
   const across = c - width / 2;
-  const length = c + reach;
-  return arms.map((side): Rect => {
-    switch (side) {
-      case 'up':
-        return { x: across, y: 0, width, height: length };
-      case 'down':
-        return { x: across, y: c - reach, width, height: length };
-      case 'left':
-        return { x: 0, y: across, width: length, height: width };
-      case 'right':
-        return { x: c - reach, y: across, width: length, height: width };
-    }
-  });
+  const length = c + reach - inset;
+  switch (side) {
+    case 'up':
+      return { x: across, y: inset, width, height: length };
+    case 'down':
+      return { x: across, y: c - reach, width, height: length };
+    case 'left':
+      return { x: inset, y: across, width: length, height: width };
+    case 'right':
+      return { x: c - reach, y: across, width: length, height: width };
+  }
 };
 
-export const boxShapes = (glyph: BoxGlyph, size: number): BoxShapes => {
+export const boxShapes = (
+  glyph: BoxGlyph,
+  size: number,
+  singleJoins: readonly Side[] = [],
+): BoxShapes => {
   const light = Math.max(1, size * LIGHT);
   if (glyph.kind === 'arc') {
     const [a, b] = glyph.arms;
@@ -108,15 +145,21 @@ export const boxShapes = (glyph: BoxGlyph, size: number): BoxShapes => {
   const { weight, arms } = glyph;
   if (weight !== 'double') {
     const width = weight === 'light' ? light : Math.max(2, size * HEAVY);
-    const fill = armRects(arms, size, width, width / 2);
+    const fill = arms.map((side) => armRect(side, size, width, width / 2));
     return { fill, cut: [], arc: null, segments: [], lineWidth: width };
   }
   const gap = Math.max(1, size * DOUBLE_GAP);
   const outer = gap + 2 * Math.max(1, size * DOUBLE_RAIL);
   const center: Rect = { x: (size - gap) / 2, y: (size - gap) / 2, width: gap, height: gap };
   return {
-    fill: armRects(arms, size, outer, outer / 2),
-    cut: [center, ...armRects(arms, size, gap, -gap / 2)],
+    fill: arms.map((side) => armRect(side, size, outer, outer / 2)),
+    cut: [
+      center,
+      // Close the gap at an edge that meets a single stroke so the center of that stroke joins.
+      ...arms.map((side) =>
+        armRect(side, size, gap, -gap / 2, singleJoins.includes(side) ? gap : 0),
+      ),
+    ],
     arc: null,
     segments: [],
     lineWidth: outer,

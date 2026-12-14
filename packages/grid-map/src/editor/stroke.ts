@@ -20,8 +20,9 @@ import {
 import { type BrushShape, type CellPatch, patchCell } from '../operations';
 import type { Selection } from '../selection';
 import { MAP_BACKGROUND } from './halo';
+import { type WallPath, type WallStroke, acceptsWallStroke, wallCommand } from './wall';
 
-export type Stroke =
+export type CellStroke =
   | {
       readonly tool: 'brush';
       readonly patch: CellPatch;
@@ -31,19 +32,30 @@ export type Stroke =
   | { readonly tool: 'eraser'; readonly brushSize: number; readonly brushShape: BrushShape }
   | { readonly tool: 'text'; readonly text: string; readonly fg: Color; readonly badge: string };
 
-const STROKE_COMMANDS: Record<Stroke['tool'], CommandKind> = {
+export type Stroke = CellStroke | WallStroke;
+
+const STROKE_COMMANDS: Record<CellStroke['tool'], CommandKind> = {
   brush: 'paint',
   eraser: 'erase',
   text: 'text',
 };
 
-export interface StrokeTrace {
-  readonly stroke: Stroke;
+export interface CellStrokeTrace {
+  readonly stroke: CellStroke;
   readonly layer: LayerId;
   readonly touchedAs: ReadonlyMap<CellKey, Cell | null>;
 }
 
-export const startTrace = (stroke: Stroke, layer: LayerId): StrokeTrace => ({
+export interface WallStrokeTrace {
+  readonly stroke: WallStroke;
+  readonly layer: LayerId;
+  readonly path: WallPath;
+  readonly selection: Selection;
+}
+
+export type StrokeTrace = CellStrokeTrace | WallStrokeTrace;
+
+export const startTrace = (stroke: CellStroke, layer: LayerId): CellStrokeTrace => ({
   stroke,
   layer,
   touchedAs: new Map(),
@@ -51,9 +63,9 @@ export const startTrace = (stroke: Stroke, layer: LayerId): StrokeTrace => ({
 
 export const traceStroke = (
   map: GridMap,
-  trace: StrokeTrace,
+  trace: CellStrokeTrace,
   cells: readonly Point[],
-): StrokeTrace => {
+): CellStrokeTrace => {
   const touchedAs = new Map(trace.touchedAs);
   for (const { x, y } of cells) {
     const key = cellKey(x, y);
@@ -62,7 +74,7 @@ export const traceStroke = (
   return touchedAs.size === trace.touchedAs.size ? trace : { ...trace, touchedAs };
 };
 
-const strokePatch = (stroke: Stroke): CellPatch | null => {
+const strokePatch = (stroke: CellStroke): CellPatch | null => {
   switch (stroke.tool) {
     case 'brush':
       return stroke.patch;
@@ -79,10 +91,11 @@ const strokePatch = (stroke: Stroke): CellPatch | null => {
  * Patches merge with what others changed in the same cell. Erasing a whole cell cannot, so it
  * skips cells that changed since the stroke touched them.
  */
-export const strokeCommand = (
-  map: GridMap,
-  { stroke, layer, touchedAs }: StrokeTrace,
-): Command | null => {
+export const strokeCommand = (map: GridMap, trace: StrokeTrace): Command | null => {
+  if ('path' in trace) {
+    return wallCommand(map, trace.layer, trace.stroke, trace.path.points, trace.selection);
+  }
+  const { stroke, layer, touchedAs } = trace;
   if (findLayer(map, layer) == null) return null;
   const patch = strokePatch(stroke);
   const changes = new ChangeSet(map);
@@ -110,9 +123,11 @@ export const partitionStrokeCells = (
   const coloringText = stroke.tool === 'brush' && stroke.patch.fg != null;
   for (const point of cells) {
     const key = cellKey(point.x, point.y);
+    const text = layer.cells[key]?.text ?? '';
     if (
       (selection.size > 0 && !selection.has(key)) ||
-      (coloringText && !canColorText(layer.cells[key]?.text ?? ''))
+      (coloringText && !canColorText(text)) ||
+      (stroke.tool === 'wall' && !acceptsWallStroke(stroke, text))
     ) {
       blocked.push(point);
     } else {
@@ -125,7 +140,7 @@ export const partitionStrokeCells = (
 export const previewStroke = (
   map: GridMap,
   layers: readonly Layer[],
-  stroke: Stroke,
+  stroke: CellStroke,
   layer: LayerId,
   cells: readonly Point[],
 ): GridMap => {

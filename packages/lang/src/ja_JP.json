@@ -32,6 +32,9 @@
   "/I//hN": {
     "message": "メッセージの読み込みに失敗しました ({errorCode})"
   },
+  "/Pxx1J": {
+    "message": "壁の線種"
+  },
   "/iUStU": {
     "message": "例: 霧雨魔理沙"
   },
@@ -134,6 +137,9 @@
   "4KGRux": {
     "message": "通知をオンにする"
   },
+  "4cZKxy": {
+    "message": "角丸"
+  },
   "4l6vz1": {
     "message": "コピー"
   },
@@ -212,6 +218,9 @@
   "6SKklv": {
     "message": "添付取り消し"
   },
+  "6TscC3": {
+    "message": "二重線"
+  },
   "6WiliO": {
     "message": "フォーラムは {forumUrl} で利用可能です。こちらでフィードバックと討論ができます。"
   },
@@ -226,6 +235,9 @@
   },
   "72vKlS": {
     "message": "次元の読み込みに失敗しました"
+  },
+  "7A4cbw": {
+    "message": "太線"
   },
   "7HkNHe": {
     "message": "マップ名"
@@ -383,6 +395,9 @@
   "DBP+Od": {
     "message": "エコー"
   },
+  "DCJXG6": {
+    "message": "壁を描く向きを固定"
+  },
   "DEk1ZD": {
     "message": "ファイルが大きすぎます。"
   },
@@ -532,6 +547,9 @@
   },
   "Jxxkva": {
     "message": "設定でデフォルトのメッセージの色を変更できます。"
+  },
+  "JymNbZ": {
+    "message": "細線"
   },
   "K3r6DQ": {
     "message": "削除"
@@ -989,6 +1007,9 @@
   "aLncO3": {
     "message": "秘密チャンネル"
   },
+  "aW/XgV": {
+    "message": "壁の自動描画"
+  },
   "agOXPD": {
     "message": "サイズ"
   },
@@ -1015,6 +1036,9 @@
   },
   "bicImP": {
     "message": "文字"
+  },
+  "bqgrvW": {
+    "message": "テキストツールのモード"
   },
   "bqyi2y": {
     "message": "メールを確認するために{login}してください。"
@@ -1177,6 +1201,9 @@
   },
   "huqwHp": {
     "message": "{start} は {updated} に変更されました"
+  },
+  "i1+AIw": {
+    "message": "描く"
   },
   "iATkrL": {
     "message": "ペインがクラッシュしました"
@@ -1516,6 +1543,9 @@
   },
   "x82IOl": {
     "message": "ミュート"
+  },
+  "xH+FpM": {
+    "message": "壁の操作"
   },
   "xMnH8F": {
     "message": "もっと表示"

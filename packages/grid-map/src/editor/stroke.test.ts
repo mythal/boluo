@@ -3,7 +3,7 @@ import test from 'node:test';
 import { ChangeSet, applyCommand } from '../command';
 import { type GridMap, type Point, createGridMap, getCell } from '../model';
 import {
-  type Stroke,
+  type CellStroke,
   previewStroke,
   partitionStrokeCells,
   startTrace,
@@ -19,7 +19,7 @@ const withCells = (map: GridMap, cells: readonly [number, number, string][]): Gr
   return applyCommand(map, changes.toCommand('text')!);
 };
 
-const trace = (map: GridMap, stroke: Stroke, cells: readonly Point[]) =>
+const trace = (map: GridMap, stroke: CellStroke, cells: readonly Point[]) =>
   traceStroke(map, startTrace(stroke, 'terrain'), cells);
 
 const run = (map: GridMap, command: ReturnType<typeof strokeCommand>) =>
@@ -89,7 +89,7 @@ test('text color preview only changes selected colorable text on the working lay
     [1, 0, '😀'],
     [3, 0, 'B'],
   ]);
-  const stroke: Stroke = {
+  const stroke: CellStroke = {
     tool: 'brush',
     brushShape: 'grid',
     brushSize: 4,

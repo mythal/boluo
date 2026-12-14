@@ -92,9 +92,11 @@ export const clipCellRange = (map: MapDimensions, range: CellRange): CellRange =
   y1: Math.min(map.height - 1, range.y1),
 });
 
+export const canColorText = (text: string): boolean => text !== '' && !isSingleEmoji(text);
+
 export const normalizeCell = (cell: Cell | null): Cell | null => {
   if (cell == null) return null;
-  const colored = cell.fg == null || (cell.text !== '' && !isSingleEmoji(cell.text));
+  const colored = cell.fg == null || canColorText(cell.text);
   const normalized = colored ? cell : { ...cell, fg: null };
   const empty = normalized.text === '' && normalized.badge === '' && normalized.bg == null;
   return empty && normalized.fg == null ? null : normalized;

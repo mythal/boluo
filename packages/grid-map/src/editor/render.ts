@@ -116,9 +116,9 @@ const drawHatch = (
   path: Path2D,
   offset: number,
   progress: number,
+  spacing = 6,
 ) => {
   const above = offset > 0;
-  const spacing = 6;
   const phase = (above ? view.x + view.y - height : view.x - view.y) % spacing;
   ctx.save();
   ctx.translate(-offset / 2, -offset);
@@ -465,7 +465,12 @@ export type OverlayRulers =
 export interface Overlay {
   readonly selection: Selection;
   readonly highlightSelection: boolean;
-  readonly hover: readonly Point[];
+  readonly hover: { readonly anchor: Point; readonly cells: readonly Point[] } | null;
+  readonly blockedBrush: {
+    readonly cells: readonly Point[];
+    readonly pressed: boolean;
+    readonly multiCell: boolean;
+  } | null;
   readonly rect: Selection | null;
   readonly peers: readonly PeerCursor[];
   readonly rulers: OverlayRulers | null;
@@ -506,13 +511,34 @@ export const drawOverlay = (
     ctx.setLineDash([]);
   }
 
-  if (overlay.hover.length > 0) {
+  if (overlay.blockedBrush != null) {
+    const { cells, pressed, multiCell } = overlay.blockedBrush;
+    const path = new Path2D();
+    for (const point of cells) tracePolygon(path, layout.corners(view, point));
+    const opacity = pressed ? 0.8 : 0.45;
+    drawHatch(
+      ctx,
+      view,
+      width,
+      height,
+      path,
+      0,
+      multiCell ? opacity * 0.7 : opacity,
+      multiCell ? 9 : 6,
+    );
+  }
+
+  if (overlay.hover != null) {
+    const { anchor, cells } = overlay.hover;
     ctx.strokeStyle = HOVER_STROKE;
     ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    for (const point of overlay.hover) {
-      tracePolygon(ctx, inset(layout.corners(view, point), layout.center(view, point), 1));
+    if (cells.length > 1) {
+      const footprint = new Set(cells.map(({ x, y }) => cellKey(x, y)));
+      strokeOutline(ctx, layout, view, footprint);
+      ctx.lineWidth = 1;
     }
+    ctx.beginPath();
+    tracePolygon(ctx, inset(layout.corners(view, anchor), layout.center(view, anchor), 1));
     ctx.stroke();
   }
 

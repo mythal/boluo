@@ -30,6 +30,7 @@ import {
   type CellKey,
   cellEquals,
   cellKey,
+  findLayer,
   getCell,
   getVisibleCell,
   isInside,
@@ -75,7 +76,15 @@ import {
   rulerBottom,
   rulerRight,
 } from './rulers';
-import { type StrokeTrace, type Stroke, startTrace, strokeCommand, traceStroke } from './stroke';
+import {
+  partitionStrokeCells,
+  previewStroke,
+  type StrokeTrace,
+  type Stroke,
+  startTrace,
+  strokeCommand,
+  traceStroke,
+} from './stroke';
 import {
   type LayerShiftMode,
   type EditorAction,
@@ -99,6 +108,33 @@ const selectionForStroke = (selection: Selection, offscreen: boolean, cells: rea
   offscreen && cells.length > 0 && !overlapsSelection(selection, cells)
     ? emptySelection
     : selection;
+
+const startStroke = (
+  state: EditorState,
+  tool: EditorState['tool'],
+  mods: Modifiers,
+): Stroke | null => {
+  switch (tool) {
+    case 'brush': {
+      const target = effectivePaintTarget(state, mods);
+      return {
+        tool,
+        patch: { [target]: state.colors[target] },
+        brushShape: state.brushShape,
+        brushSize: state.brushSize,
+      };
+    }
+    case 'eraser':
+      return { tool, brushShape: state.brushShape, brushSize: state.brushSize };
+    case 'text': {
+      const text = normalizeText(state.text);
+      const badge = normalizeBadge(state.badge);
+      return { tool, text, fg: state.colors.fg, badge };
+    }
+    default:
+      return null;
+  }
+};
 
 interface StrokeGesture {
   readonly kind: 'stroke';
@@ -149,6 +185,7 @@ interface Props {
   readOnly: boolean;
   dispatch: Dispatch<EditorAction>;
   laserHeld: boolean;
+  modifiers: Modifiers;
   layers: readonly Layer[];
   emoji: TwemojiCache;
   hover: Point | null;
@@ -176,6 +213,7 @@ export const MapCanvas: FC<Props> = ({
   readOnly,
   dispatch,
   laserHeld,
+  modifiers,
   layers,
   emoji,
   hover,
@@ -254,61 +292,6 @@ export const MapCanvas: FC<Props> = ({
     return () => observer.disconnect();
   }, []);
 
-  const moveGesture = gesture?.kind === 'move' ? gesture : null;
-  const move = useMemo(
-    () => (moveGesture == null ? null : moveResult(map, moveGesture)),
-    [map, moveGesture],
-  );
-  const trace = gesture?.kind === 'stroke' ? gesture.trace : null;
-  const displayMap = useMemo(() => {
-    const preview = trace != null ? strokeCommand(map, trace) : (move?.command ?? null);
-    return preview == null ? map : applyCommand(map, preview);
-  }, [map, trace, move]);
-  const displayLayers = useMemo(
-    () => (displayMap === map ? layers : visibleLayers(displayMap, hiddenLayers)),
-    [displayMap, map, hiddenLayers, layers],
-  );
-
-  const editing =
-    gesture?.kind === 'stroke' || gesture?.kind === 'rect' || gesture?.kind === 'move';
-  const focus = hoveredLayer?.id ?? state.layer;
-  const progressRef = useLayerShift(layerShift, state.layer, hoveredLayer != null || editing, draw);
-  function draw(progress: number) {
-    const ctx = prepareCanvas(contentRef.current, size);
-    if (ctx == null || size == null) return;
-    drawContent(
-      ctx,
-      layout,
-      displayMap,
-      view,
-      size.width,
-      size.height,
-      emoji,
-      displayLayers,
-      layerShift === 'off' && hoveredLayer != null
-        ? { kind: 'dim', focus }
-        : progress > 0
-          ? { kind: 'shift', focus, progress }
-          : { kind: 'normal' },
-    );
-  }
-  const repaint = useEffectEvent(draw);
-  useEffect(() => {
-    repaint(progressRef.current);
-  }, [
-    progressRef,
-    layout,
-    displayMap,
-    view,
-    size,
-    emoji,
-    emojiVersion,
-    displayLayers,
-    focus,
-    layerShift,
-    hoveredLayer,
-  ]);
-
   const grabAt = (point: Point): Grab | null => {
     const key = cellKey(point.x, point.y);
     if (selection.has(key)) return { source: 'selection', layer: state.layer, selection };
@@ -365,6 +348,105 @@ export const MapCanvas: FC<Props> = ({
     hoverInSelection,
   ]);
 
+  const brushPreview = useMemo(() => {
+    if (hover == null) return null;
+    if (gesture != null && gesture.kind !== 'stroke') return null;
+    const stroke = gesture?.trace.stroke ?? startStroke(state, activeTool, modifiers);
+    if (
+      !stroke ||
+      stroke.tool === 'eraser' ||
+      (stroke.tool === 'text' && !stroke.text && !stroke.badge)
+    )
+      return null;
+    const layer = findLayer(map, gesture?.trace.layer ?? state.layer);
+    if (!layer) return null;
+    const cells =
+      gesture == null
+        ? hoverCells
+        : stroke.tool === 'text'
+          ? [hover]
+          : brushFootprint(map, hover, stroke.brushSize, stroke.brushShape);
+    const { allowed, blocked } = partitionStrokeCells(
+      stroke,
+      layer,
+      gesture?.selection ?? selectionForStroke(selection, selectionOffscreen, cells),
+      cells,
+    );
+    const blockedBrush = blocked.length
+      ? { cells: blocked, pressed: gesture != null, multiCell: cells.length > 1 }
+      : null;
+    if (gesture != null || allowed.length === 0) return { blockedBrush, map };
+    return { blockedBrush, map: previewStroke(map, layers, stroke, layer.id, allowed) };
+  }, [
+    hover,
+    gesture,
+    hoverCells,
+    state,
+    activeTool,
+    modifiers,
+    map,
+    selection,
+    selectionOffscreen,
+    layers,
+  ]);
+  const blockedBrush = brushPreview?.blockedBrush ?? null;
+  const hoverMap = brushPreview?.map ?? map;
+
+  const moveGesture = gesture?.kind === 'move' ? gesture : null;
+  const move = useMemo(
+    () => (moveGesture == null ? null : moveResult(map, moveGesture)),
+    [map, moveGesture],
+  );
+  const trace = gesture?.kind === 'stroke' ? gesture.trace : null;
+  const displayMap = useMemo(() => {
+    const preview = trace != null ? strokeCommand(map, trace) : (move?.command ?? null);
+    return preview == null ? hoverMap : applyCommand(map, preview);
+  }, [map, trace, move, hoverMap]);
+  const displayLayers = useMemo(
+    () => (displayMap === map ? layers : visibleLayers(displayMap, hiddenLayers)),
+    [displayMap, map, hiddenLayers, layers],
+  );
+
+  const editing =
+    gesture?.kind === 'stroke' || gesture?.kind === 'rect' || gesture?.kind === 'move';
+  const focus = hoveredLayer?.id ?? state.layer;
+  const progressRef = useLayerShift(layerShift, state.layer, hoveredLayer != null || editing, draw);
+  function draw(progress: number) {
+    const ctx = prepareCanvas(contentRef.current, size);
+    if (ctx == null || size == null) return;
+    drawContent(
+      ctx,
+      layout,
+      displayMap,
+      view,
+      size.width,
+      size.height,
+      emoji,
+      displayLayers,
+      layerShift === 'off' && hoveredLayer != null
+        ? { kind: 'dim', focus }
+        : progress > 0
+          ? { kind: 'shift', focus, progress }
+          : { kind: 'normal' },
+    );
+  }
+  const repaint = useEffectEvent(draw);
+  useEffect(() => {
+    repaint(progressRef.current);
+  }, [
+    progressRef,
+    layout,
+    displayMap,
+    view,
+    size,
+    emoji,
+    emojiVersion,
+    displayLayers,
+    focus,
+    layerShift,
+    hoveredLayer,
+  ]);
+
   const activeLaserPeers = useMemo(
     () => new Set(peerLasers.filter(({ stroke }) => !stroke.done).map(({ id }) => id)),
     [peerLasers],
@@ -406,7 +488,8 @@ export const MapCanvas: FC<Props> = ({
     drawOverlay(ctx, layout, view, size.width, size.height, {
       selection: displayedSelection,
       highlightSelection,
-      hover: hoverCells,
+      hover: hover && hoverCells.length ? { anchor: hover, cells: hoverCells } : null,
+      blockedBrush,
       rect: selectionOutline,
       peers: visiblePeers,
       rulers: overlayRulers,
@@ -417,7 +500,9 @@ export const MapCanvas: FC<Props> = ({
     size,
     displayedSelection,
     highlightSelection,
+    hover,
     hoverCells,
+    blockedBrush,
     selectionOutline,
     visiblePeers,
     overlayRulers,
@@ -570,29 +655,6 @@ export const MapCanvas: FC<Props> = ({
     updateGesture({ ...gesture, last, trace: traceStroke(map, trace, allowed) });
   };
 
-  const startStroke = (mods: Modifiers): Stroke | null => {
-    switch (tool) {
-      case 'brush': {
-        const target = effectivePaintTarget(state, mods);
-        return {
-          tool,
-          patch: { [target]: state.colors[target] },
-          brushShape: state.brushShape,
-          brushSize: state.brushSize,
-        };
-      }
-      case 'eraser':
-        return { tool, brushShape: state.brushShape, brushSize: state.brushSize };
-      case 'text': {
-        const text = normalizeText(state.text);
-        const badge = normalizeBadge(state.badge);
-        return { tool, text, fg: state.colors.fg, badge };
-      }
-      default:
-        return null;
-    }
-  };
-
   const startMove = (from: Point, grab: Grab, copy: boolean) => {
     const grabbed = new Map(
       [...grab.selection].map((key) => {
@@ -681,7 +743,7 @@ export const MapCanvas: FC<Props> = ({
     const point = cellAtPointer(position);
     if (point == null) return;
     const mods = eventModifiers(event);
-    const stroke = startStroke(mods);
+    const stroke = startStroke(state, activeTool, mods);
     if (stroke != null) {
       if (stroke.tool === 'text' && stroke.text === '' && stroke.badge === '') {
         // Keep native pointer focus from overriding the text input focus.

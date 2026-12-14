@@ -1,8 +1,9 @@
 import { mixHexColors } from '@boluo/color';
 import { type BoxGlyph, type Side, SIDE_NEIGHBORS, boxGlyph, boxShapes } from '../boxDrawing';
+import { type HexWallGlyph, hexWallGlyph } from '../hexWall';
 import {
   type Cell,
-  type MapDimensions,
+  type GridMap,
   type Layer,
   type LayerId,
   type Point,
@@ -136,7 +137,7 @@ const drawHatch = (
 export const drawContent = (
   ctx: CanvasRenderingContext2D,
   layout: Layout,
-  map: MapDimensions,
+  map: Pick<GridMap, 'grid' | 'width' | 'height'>,
   view: View,
   width: number,
   height: number,
@@ -307,6 +308,20 @@ export const drawContent = (
         drawBoxGlyph(ctx, glyph, box, fg ?? DEFAULT_TEXT, singleJoins);
         return;
       }
+      if (box == null) {
+        const hexGlyph = hexWallGlyph(map.grid, text);
+        if (hexGlyph != null) {
+          drawHexWall(
+            ctx,
+            hexGlyph,
+            center,
+            layout.corners(view, point),
+            view.cellSize,
+            fg ?? DEFAULT_TEXT,
+          );
+          return;
+        }
+      }
       drawCellText(ctx, text, fg, background, center, contentSize, emoji);
     });
   };
@@ -372,6 +387,98 @@ const singleLineJoins = (
       neighbor.arms.includes(opposite)
     );
   });
+};
+
+const drawHexWall = (
+  ctx: CanvasRenderingContext2D,
+  glyph: HexWallGlyph,
+  center: Pixel,
+  corners: readonly Pixel[],
+  cellSize: number,
+  color: string,
+) => {
+  const lightWidth = Math.max(1.5, Math.round(cellSize * 0.08));
+  const heavyWidth = Math.max(3, Math.round(cellSize * 0.18));
+  const arms = glyph.edges
+    .map((edge) => {
+      const a = corners[edge]!;
+      const b = corners[(edge + 1) % 6]!;
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      const dx = mid.x - center.x;
+      const dy = mid.y - center.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+      return { edge, mid, ux, uy, nx: -uy, ny: ux, angle: Math.atan2(uy, ux) };
+    })
+    .sort((a, b) => a.angle - b.angle);
+  if (arms.length === 0) return;
+
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineCap = 'butt';
+  ctx.lineJoin = 'miter';
+
+  if (glyph.style === 'double') {
+    const gap = Math.max(2, Math.round(cellSize * 0.14));
+    const offset = (gap + lightWidth) / 2;
+    ctx.lineWidth = lightWidth;
+    ctx.beginPath();
+    if (arms.length === 1) {
+      const arm = arms[0]!;
+      for (const sign of [-1, 1] as const) {
+        const ox = sign * offset * arm.nx;
+        const oy = sign * offset * arm.ny;
+        ctx.moveTo(center.x + ox, center.y + oy);
+        ctx.lineTo(arm.mid.x + ox, arm.mid.y + oy);
+      }
+    } else {
+      for (let i = 0; i < arms.length; i++) {
+        const a = arms[i]!;
+        const b = arms[(i + 1) % arms.length]!;
+        const p1x = center.x + offset * a.nx;
+        const p1y = center.y + offset * a.ny;
+        const p2x = center.x - offset * b.nx;
+        const p2y = center.y - offset * b.ny;
+        const cross = a.ux * b.uy - a.uy * b.ux;
+        let jx = p1x;
+        let jy = p1y;
+        if (Math.abs(cross) > 1e-6) {
+          const t = ((p2x - p1x) * b.uy - (p2y - p1y) * b.ux) / cross;
+          jx = p1x + t * a.ux;
+          jy = p1y + t * a.uy;
+        }
+        ctx.moveTo(a.mid.x + offset * a.nx, a.mid.y + offset * a.ny);
+        ctx.lineTo(jx, jy);
+        ctx.lineTo(b.mid.x - offset * b.nx, b.mid.y - offset * b.ny);
+      }
+    }
+    ctx.stroke();
+    return;
+  }
+
+  if (glyph.style === 'rounded' && arms.length === 2 && (arms[0]!.edge + 3) % 6 !== arms[1]!.edge) {
+    ctx.lineWidth = lightWidth;
+    ctx.beginPath();
+    ctx.moveTo(arms[0]!.mid.x, arms[0]!.mid.y);
+    ctx.quadraticCurveTo(center.x, center.y, arms[1]!.mid.x, arms[1]!.mid.y);
+    ctx.stroke();
+    return;
+  }
+
+  const width = glyph.style === 'heavy' ? heavyWidth : lightWidth;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  for (const arm of arms) {
+    ctx.moveTo(center.x, center.y);
+    ctx.lineTo(arm.mid.x, arm.mid.y);
+  }
+  ctx.stroke();
+  if (arms.length > 1) {
+    ctx.beginPath();
+    ctx.arc(center.x, center.y, width / 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
 };
 
 const drawBoxGlyph = (

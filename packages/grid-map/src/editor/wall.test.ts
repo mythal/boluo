@@ -5,7 +5,14 @@ import { decodeGridMap, encodeGridMap } from '../codec';
 import { ChangeSet, applyCommand } from '../command';
 import { type GridMap, type Point, createGridMap, getCell } from '../model';
 import type { Selection } from '../selection';
-import { type WallPath, type WallStroke, extendWallPath, wallCommand } from './wall';
+import {
+  type WallPath,
+  type WallStroke,
+  extendHexWallPath,
+  extendWallPath,
+  wallCommand,
+} from './wall';
+import { layoutFor } from './layout';
 
 const draw: WallStroke = { tool: 'wall', operation: 'draw', style: 'light', fg: '#345678' };
 const remove: WallStroke = { ...draw, operation: 'remove' };
@@ -131,11 +138,70 @@ test('adding a rounded corner and extending a manually placed wall preserve exis
   assert.equal(row(drawn, 1), ' ╵ ');
 });
 
-test('isolated clicks, stale layers, and hex grids produce no wall command', () => {
+test('isolated clicks and stale layers produce no wall command', () => {
   const base = createGridMap(2, 2);
   assert.equal(wallCommand(base, 'terrain', draw, points([0, 0]), new Set()), null);
   const withoutTerrain = { ...base, layers: base.layers.filter(({ id }) => id !== 'terrain') };
   const path = points([0, 0], [1, 0]);
   assert.equal(wallCommand(withoutTerrain, 'terrain', draw, path, new Set()), null);
-  assert.equal(wallCommand({ ...base, grid: 'hex' }, 'terrain', draw, path, new Set()), null);
+});
+
+test('hex walls draw, remove, and round-trip through storage encoding', () => {
+  const base = createGridMap(4, 4, 'hex');
+  const drawn = edit(base, { ...draw, style: 'double' }, points([0, 0], [1, 0], [1, 1]));
+  assert.equal(getCell(drawn, 'terrain', 0, 0)?.text, '═E');
+  assert.equal(getCell(drawn, 'terrain', 1, 0)?.text, '═SE,W');
+  assert.equal(getCell(drawn, 'terrain', 1, 1)?.text, '═NW');
+
+  const reloaded = decodeGridMap(encodeGridMap(drawn));
+  assert.deepEqual(reloaded, drawn);
+
+  const trimmed = edit(reloaded, remove, points([1, 0], [1, 1]));
+  assert.equal(getCell(trimmed, 'terrain', 1, 0)?.text, '═W');
+  assert.equal(getCell(trimmed, 'terrain', 1, 1), null);
+});
+
+test('hex walls do not overwrite cells with non-wall text', () => {
+  const base = createGridMap(4, 2, 'hex');
+  const changes = new ChangeSet(base);
+  changes.set('terrain', 1, 0, { text: '🚪', fg: null, bg: null, badge: '' });
+  const withDoor = applyCommand(base, changes.toCommand('text')!);
+  const drawn = edit(withDoor, draw, points([0, 0], [1, 0], [2, 0]));
+  assert.equal(getCell(drawn, 'terrain', 0, 0), null);
+  assert.equal(getCell(drawn, 'terrain', 1, 0)?.text, '🚪');
+  assert.equal(getCell(drawn, 'terrain', 2, 0), null);
+});
+
+test('flat-hex walls use flat-top compass directions', () => {
+  const base = createGridMap(4, 4, 'flat-hex');
+  const drawn = edit(base, draw, points([0, 0], [0, 1], [1, 1]));
+  assert.equal(getCell(drawn, 'terrain', 0, 0)?.text, '─S');
+  assert.equal(getCell(drawn, 'terrain', 0, 1)?.text, '─N,SE');
+  assert.equal(getCell(drawn, 'terrain', 1, 1)?.text, '─NW');
+});
+
+test('extendHexWallPath interpolates drags, backtracks, and locks to hex axes with shift', () => {
+  const map = createGridMap(6, 6, 'hex');
+  const layout = layoutFor(map);
+  const view = { x: 0, y: 0, cellSize: 40 };
+  const center = (x: number, y: number) => layout.center(view, { x, y });
+
+  const start: WallPath = { points: [{ x: 1, y: 1 }], axis: null, hexAxis: null };
+  const moved = extendHexWallPath(map, layout, view, start, center(3, 1), false);
+  assert.deepEqual(moved.points, [
+    { x: 1, y: 1 },
+    { x: 2, y: 1 },
+    { x: 3, y: 1 },
+  ]);
+
+  // Backtrack one cell.
+  const back = extendHexWallPath(map, layout, view, moved, center(2, 1), false);
+  assert.deepEqual(back.points, [
+    { x: 1, y: 1 },
+    { x: 2, y: 1 },
+  ]);
+
+  // Shift keeps the path locked on the horizontal axis even when the pointer drifts south.
+  const locked = extendHexWallPath(map, layout, view, back, center(3, 3), true);
+  assert.ok(locked.points.every((point) => point != null && point.y === 1));
 });

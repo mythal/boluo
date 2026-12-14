@@ -20,7 +20,8 @@ import {
 } from 'react';
 import { useIntl } from 'react-intl';
 import { applyCommand } from '../command';
-import { line } from '../geometry';
+import { isHexGrid, line } from '../geometry';
+import { hexWallGlyph } from '../hexWall';
 import {
   type Color,
   type GridMap,
@@ -112,7 +113,7 @@ import {
   zoomView,
 } from './state';
 import { type TwemojiCache } from './twemoji';
-import { extendWallPath } from './wall';
+import { extendHexWallPath, extendWallPath } from './wall';
 
 const overlapsSelection = (selection: Selection, cells: readonly Point[]) =>
   cells.some((p) => selection.has(cellKey(p.x, p.y)));
@@ -425,6 +426,7 @@ export const MapCanvas: FC<Props> = ({
       layer,
       strokeSelection ?? selectionForStroke(selection, selectionOffscreen, cells),
       cells,
+      map.grid,
     );
     const blockedBrush = blocked.length
       ? { cells: blocked, pressed: gesture != null, multiCell: cells.length > 1 }
@@ -871,11 +873,15 @@ export const MapCanvas: FC<Props> = ({
   };
 
   const wallPathAt = (trace: WallStrokeTrace, position: Point, previous: Point, shift: boolean) => {
+    const overRuler = isInsideRulers(axesLayout, position.x, position.y);
+    if (isHexGrid(map.grid)) {
+      return extendHexWallPath(map, layout, view, trace.path, overRuler ? null : position, shift);
+    }
     return extendWallPath(
       map,
       trace.path,
       screenToMapPoint(view, previous),
-      isInsideRulers(axesLayout, position.x, position.y) ? null : screenToMapPoint(view, position),
+      overRuler ? null : screenToMapPoint(view, position),
       shift,
     );
   };
@@ -1070,7 +1076,11 @@ export const MapCanvas: FC<Props> = ({
       case 'picker': {
         const cell = getVisibleCell(layers, point.x, point.y);
         if (cell == null) return;
-        if (cell.text !== '' || cell.badge !== '') {
+        const pickedWall = hexWallGlyph(map.grid, cell.text);
+        if (pickedWall != null) {
+          dispatch({ type: 'setWallStyle', style: pickedWall.style });
+          if (cell.badge !== '') dispatch({ type: 'setBadge', badge: cell.badge });
+        } else if (cell.text !== '' || cell.badge !== '') {
           dispatch({ type: 'setText', text: cell.text });
           dispatch({ type: 'setBadge', badge: cell.badge });
         }

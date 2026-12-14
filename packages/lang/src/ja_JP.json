@@ -299,9 +299,6 @@
   "9to/Le": {
     "message": "アバターの変更"
   },
-  "9vmDGX": {
-    "message": "{group}をすべて表示"
-  },
   "A3J8Sf": {
     "message": "{countdown}秒待機"
   },
@@ -658,9 +655,6 @@
   },
   "OWhbRI": {
     "message": "ボタンが押されたと、このコマンドは挿入される。"
-  },
-  "OafHLx": {
-    "message": "{group}を折りたたむ"
   },
   "OtUXSR": {
     "message": "メッセージを入力してください"

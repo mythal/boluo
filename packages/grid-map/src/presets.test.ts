@@ -5,7 +5,7 @@ import { SYMBOL_GROUPS, symbolGroupsFor } from './presets';
 describe('symbol groups', () => {
   for (const group of SYMBOL_GROUPS) {
     test(`${group.id} lists each symbol once`, () => {
-      const symbols = [...group.symbols, ...group.more];
+      const { symbols } = group;
       assert.equal(new Set(symbols).size, symbols.length);
     });
   }

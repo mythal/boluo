@@ -377,9 +377,6 @@
   "9to/Le": {
     "message": "變更大頭貼"
   },
-  "9vmDGX": {
-    "message": "展開全部{group}"
-  },
   "A3J8Sf": {
     "message": "等待 {countdown} 秒"
   },
@@ -856,9 +853,6 @@
   },
   "OWhbRI": {
     "message": "按下按鈕時將插入的命令。"
-  },
-  "OafHLx": {
-    "message": "收合{group}"
   },
   "OtUXSR": {
     "message": "輸入訊息"

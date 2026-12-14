@@ -36,6 +36,7 @@ import {
   type Ref,
   type SVGProps,
   useId,
+  useRef,
   useState,
 } from 'react';
 import { type MessageDescriptor, useIntl } from 'react-intl';
@@ -71,7 +72,7 @@ import {
 } from './state';
 import { ColorPalette } from './ColorPalette';
 import { KEY, keyCombo } from './keys';
-import { SymbolGrid, SymbolToggle } from './SymbolPicker';
+import { SymbolGrid, SymbolToggle, type SymbolPositions } from './SymbolPicker';
 import { LayerList, LayerPicker } from './LayerPicker';
 
 const TOOL_ICONS: Record<Tool, ComponentType<SVGProps<SVGSVGElement>>> = {
@@ -305,6 +306,7 @@ const TextControls: FC<TextControlsProps> = ({
   const intl = useIntl();
   const [symbolTarget, setSymbolTarget] = useState<SymbolTarget | null>(null);
   const symbolGridId = useId();
+  const positionsRef = useRef<SymbolPositions>({});
   const symbolToggle = (target: SymbolTarget, label: string) => (
     <SymbolToggle
       label={label}
@@ -344,11 +346,10 @@ const TextControls: FC<TextControlsProps> = ({
       target={symbolTarget}
       current={state[symbolTarget]}
       recent={state.recentSymbols}
-      expanded={state.expandedSymbolGroups}
+      positionsRef={positionsRef}
       twemojiBaseUrl={twemojiBaseUrl}
       onPick={(symbol) => dispatch({ type: 'pickSymbol', symbol, target: symbolTarget })}
-      onToggleGroup={(group) => dispatch({ type: 'toggleSymbolGroup', group })}
-      className={compact ? 'max-h-64 w-56 overflow-y-auto' : undefined}
+      className={compact ? 'w-56 max-w-full' : undefined}
     />
   );
   const badgeLabel = intl.formatMessage(uiMessages.badge);

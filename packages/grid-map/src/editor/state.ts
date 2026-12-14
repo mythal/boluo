@@ -9,7 +9,7 @@ import {
   gridMapEquals,
 } from '../model';
 import { type BrushShape, MAX_BRUSH_SIZE, MIN_BRUSH_SIZE } from '../operations';
-import { PALETTE, type SymbolGroupId, type SymbolTarget } from '../presets';
+import { PALETTE, type SymbolTarget } from '../presets';
 import {
   type Selection,
   type SelectionMode,
@@ -123,7 +123,6 @@ export interface EditorState {
   readonly text: string;
   readonly badge: string;
   readonly recentSymbols: readonly string[];
-  readonly expandedSymbolGroups: ReadonlySet<SymbolGroupId>;
   readonly recentColors: readonly Color[];
   readonly brushShape: BrushShape;
   readonly brushSize: number;
@@ -169,7 +168,6 @@ export type EditorAction =
   | { readonly type: 'setBadge'; readonly badge: string }
   | { readonly type: 'incrementBadge' }
   | { readonly type: 'pickSymbol'; readonly symbol: string; readonly target: SymbolTarget }
-  | { readonly type: 'toggleSymbolGroup'; readonly group: SymbolGroupId }
   | { readonly type: 'rememberColor'; readonly color: Color }
   | { readonly type: 'setBrushShape'; readonly shape: BrushShape }
   | { readonly type: 'setBrushSize'; readonly size: number }
@@ -198,7 +196,6 @@ export const createEditorState = (map: GridMap, isTouch: boolean): EditorState =
   text: '',
   badge: '',
   recentSymbols: [],
-  expandedSymbolGroups: new Set(),
   recentColors: [],
   brushShape: 'grid',
   brushSize: 1,
@@ -322,11 +319,6 @@ export const editorReducer = (
     }
     case 'pickSymbol':
       return { ...switchTool(state, 'text'), [action.target]: action.symbol };
-    case 'toggleSymbolGroup': {
-      const expanded = new Set(state.expandedSymbolGroups);
-      if (!expanded.delete(action.group)) expanded.add(action.group);
-      return { ...state, expandedSymbolGroups: expanded };
-    }
     case 'rememberColor':
       return {
         ...state,

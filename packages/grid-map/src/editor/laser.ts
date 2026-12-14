@@ -1002,6 +1002,17 @@ export const laserShapeDistance = (
   return radius <= 1e-6 ? null : Math.round(radius * 10) / 10;
 };
 
+export const laserShapeLabel = (
+  mark: LaserShapeOptions,
+  distance: number,
+  distanceLabel: (count: number) => string,
+): string => {
+  const length = distanceLabel(distance);
+  if (mark.mode !== 'cone') return length;
+  const angle = Math.round((mark.angle ?? DEFAULT_CONE_ANGLE) * 10) / 10;
+  return `${length} · ${angle}°`;
+};
+
 export interface LaserMeasurements {
   readonly map: LaserMap;
   readonly distanceLabel: (count: number) => string;
@@ -1049,7 +1060,7 @@ export const drawLasers = (
         point: { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 },
         color: shape.color,
         alpha: shape.alpha,
-        label: distanceLabel(distance),
+        label: laserShapeLabel(shape.mark, distance, distanceLabel),
       });
     }
   }

@@ -24,8 +24,12 @@ export const rowLabel = (y: number): string => {
   return String(y + 1);
 };
 
+/** Hex maps double the index along the staggered axis. */
 export const columnIndexFor = (grid: GridKind, { x, y }: Point): number =>
   grid === 'hex' ? x * 2 + (y & 1) : x;
 
+export const rowIndexFor = (grid: GridKind, { x, y }: Point): number =>
+  grid === 'flat-hex' ? y * 2 + (x & 1) : y;
+
 export const formatCoordinate = (grid: GridKind, point: Point): string =>
-  `${columnLabel(columnIndexFor(grid, point))}${rowLabel(point.y)}`;
+  `${columnLabel(columnIndexFor(grid, point))}${rowLabel(rowIndexFor(grid, point))}`;

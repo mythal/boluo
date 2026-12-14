@@ -14,7 +14,7 @@ import {
 } from 'react';
 import { useIntl } from 'react-intl';
 import { type Command } from '../command';
-import { nudge } from '../geometry';
+import { nudgeTarget } from '../geometry';
 import { type Color, type GridMap, type Point } from '../model';
 import { clearSelection, duplicateSelection, fillSelection, moveSelection } from '../operations';
 import { PALETTE, PALETTE_DIGITS } from '../presets';
@@ -303,11 +303,11 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
       const dx = key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : 0;
       const dy = key === 'ArrowUp' ? -1 : key === 'ArrowDown' ? 1 : 0;
       if (selection.size > 0 && !readOnly) {
-        const [from, to] = nudge(map.grid, dx, dy);
+        const origin = { x: 0, y: 0 };
         edit({
           type: 'execute',
           revision: state.mapRevision,
-          ...moveSelection(map, layer, selection, from, to, ctrl),
+          ...moveSelection(map, layer, selection, origin, nudgeTarget(map.grid, dx, dy), ctrl),
         });
       } else {
         const { view } = state;

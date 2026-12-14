@@ -4,13 +4,14 @@ import {
   type CellKey,
   type GridMap,
   type LayerId,
+  type MapDimensions,
   type Point,
   cellKey,
   getCell,
   isInside,
   parseCellKey,
 } from './model';
-import { distance, translate } from './geometry';
+import { distance, translate, transposeDimensions, transposePoint } from './geometry';
 import { type Selection, selectionBounds } from './selection';
 
 export interface CellPatch {
@@ -38,24 +39,50 @@ export const brushFootprint = (
   size: number,
   shape: BrushShape = 'grid',
 ): Point[] => {
-  const points: Point[] = [];
-  if (map.grid === 'hex') {
-    const radius = size - 1;
-    const reach = shape === 'circle' ? Math.floor(((size - 0.5) * 2) / Math.sqrt(3)) : radius;
-    for (let y = center.y - reach; y <= center.y + reach; y++) {
-      for (let x = center.x - radius - 1; x <= center.x + radius + 1; x++) {
-        if (!isInside(map, x, y)) continue;
-        if (shape === 'circle') {
-          // Odd rows are staggered by half a cell, with row spacing sqrt(3)/2.
-          const dx = x - center.x + ((y & 1) - (center.y & 1)) / 2;
-          const dy = y - center.y;
-          if (dx * dx + 0.75 * dy * dy > (size - 0.5) ** 2) continue;
-        } else if (distance('hex', center, { x, y }) > radius) continue;
-        points.push({ x, y });
-      }
-    }
-    return points;
+  switch (map.grid) {
+    case 'hex':
+      return hexFootprint(map, center, size, shape);
+    case 'flat-hex':
+      return hexFootprint(transposeDimensions(map), transposePoint(center), size, shape).map(
+        transposePoint,
+      );
+    case 'square':
+      return squareFootprint(map, center, size, shape);
   }
+};
+
+/** On a pointy-top hex map. */
+const hexFootprint = (
+  map: MapDimensions,
+  center: Point,
+  size: number,
+  shape: BrushShape,
+): Point[] => {
+  const points: Point[] = [];
+  const radius = size - 1;
+  const reach = shape === 'circle' ? Math.floor(((size - 0.5) * 2) / Math.sqrt(3)) : radius;
+  for (let y = center.y - reach; y <= center.y + reach; y++) {
+    for (let x = center.x - radius - 1; x <= center.x + radius + 1; x++) {
+      if (!isInside(map, x, y)) continue;
+      if (shape === 'circle') {
+        // Odd rows are staggered by half a cell, with row spacing sqrt(3)/2.
+        const dx = x - center.x + ((y & 1) - (center.y & 1)) / 2;
+        const dy = y - center.y;
+        if (dx * dx + 0.75 * dy * dy > (size - 0.5) ** 2) continue;
+      } else if (distance('hex', center, { x, y }) > radius) continue;
+      points.push({ x, y });
+    }
+  }
+  return points;
+};
+
+const squareFootprint = (
+  map: MapDimensions,
+  center: Point,
+  size: number,
+  shape: BrushShape,
+): Point[] => {
+  const points: Point[] = [];
   const before = Math.floor((size - 1) / 2);
   const offset = size % 2 === 0 ? 0.5 : 0;
   // At diameter three, including the corner centers would give a solid square.

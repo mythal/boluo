@@ -1,4 +1,4 @@
-import { axialToCell, neighbors } from '../geometry';
+import { axialToCell, neighbors, transposeDimensions, transposePoint } from '../geometry';
 import {
   type CellRange,
   type GridMap,
@@ -29,7 +29,7 @@ export interface CellBox {
   readonly size: number;
 }
 
-/** `view.cellSize` is the distance between the centers of horizontally adjacent cells. */
+/** `view.cellSize` is the center distance along a row, or a column on flat-hex maps. */
 export interface Layout {
   /** May be outside the map. */
   cellAt(view: View, px: number, py: number): Point;
@@ -44,6 +44,8 @@ export interface Layout {
   contentSize(cellSize: number): number;
   badgeAnchor(view: View, cell: Point): Pixel;
   maxBadgeWidth(cellSize: number): number;
+  /** Whether a non-negative offset from the center is inside the cell. */
+  containsOffset(cellSize: number, dx: number, dy: number): boolean;
 }
 
 const squareLayout: Layout = {
@@ -90,6 +92,7 @@ const squareLayout: Layout = {
     return { x: view.x + (x + 1) * size - inset, y: view.y + (y + 1) * size - inset };
   },
   maxBadgeWidth: (cellSize) => cellSize * 0.72,
+  containsOffset: (cellSize, dx, dy) => dx < cellSize / 2 && dy < cellSize / 2,
 };
 
 const SQRT3 = Math.sqrt(3);
@@ -140,9 +143,51 @@ const hexLayout: Layout = {
     return { x: center.x + view.cellSize * 0.35, y: center.y + view.cellSize * 0.35 };
   },
   maxBadgeWidth: (cellSize) => cellSize * 0.56,
+  containsOffset: (cellSize, dx, dy) => dx < cellSize / 2 && dx + SQRT3 * dy < cellSize,
 };
 
-export const layoutFor = (map: GridMap): Layout => (map.grid === 'hex' ? hexLayout : squareLayout);
+const transposeView = ({ cellSize, x, y }: View): View => ({ cellSize, x: y, y: x });
+
+const flatHexLayout: Layout = {
+  cellAt: (view, px, py) => transposePoint(hexLayout.cellAt(transposeView(view), py, px)),
+  center: (view, cell) =>
+    transposePoint(hexLayout.center(transposeView(view), transposePoint(cell))),
+  corners: (view, cell) =>
+    hexLayout.corners(transposeView(view), transposePoint(cell)).map(transposePoint),
+  lineBox: () => null,
+  edgeNeighbors: (cell) => neighbors('flat-hex', cell),
+  mapSize: (map, cellSize) => {
+    const { width, height } = hexLayout.mapSize(transposeDimensions(map), cellSize);
+    return { width: height, height: width };
+  },
+  visibleRange: (map, view, width, height) => {
+    const { x0, y0, x1, y1 } = hexLayout.visibleRange(
+      transposeDimensions(map),
+      transposeView(view),
+      height,
+      width,
+    );
+    return { x0: y0, y0: x0, x1: y1, y1: x1 };
+  },
+  contentSize: (cellSize) => hexLayout.contentSize(cellSize),
+  badgeAnchor: (view, cell) => {
+    const center = flatHexLayout.center(view, cell);
+    return { x: center.x + view.cellSize * 0.35, y: center.y + view.cellSize * 0.35 };
+  },
+  maxBadgeWidth: (cellSize) => hexLayout.maxBadgeWidth(cellSize),
+  containsOffset: (cellSize, dx, dy) => hexLayout.containsOffset(cellSize, dy, dx),
+};
+
+export const layoutFor = (map: Pick<GridMap, 'grid'>): Layout => {
+  switch (map.grid) {
+    case 'square':
+      return squareLayout;
+    case 'hex':
+      return hexLayout;
+    case 'flat-hex':
+      return flatHexLayout;
+  }
+};
 
 export const selectionInView = (
   layout: Layout,
@@ -156,9 +201,7 @@ export const selectionInView = (
     // Distance from the center to the nearest point in the viewport.
     const dx = Math.max(area.x - x, 0, x - area.x - area.width);
     const dy = Math.max(area.y - y, 0, y - area.y - area.height);
-    if (dx >= view.cellSize / 2) continue;
-    if (layout === hexLayout ? dx + SQRT3 * dy < view.cellSize : dy < view.cellSize / 2)
-      return true;
+    if (layout.containsOffset(view.cellSize, dx, dy)) return true;
   }
   return false;
 };

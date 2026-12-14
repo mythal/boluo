@@ -1,16 +1,16 @@
-import { columnIndexFor, columnLabel, rowLabel } from '../coordinates';
+import { columnIndexFor, columnLabel, rowIndexFor, rowLabel } from '../coordinates';
 import { type GridKind } from '../geometry';
-import { type GridMap, type Point, parseCellKey } from '../model';
+import { type GridMap, type MapDimensions, type Point, parseCellKey } from '../model';
 import { type Selection } from '../selection';
 import { FONT_FAMILY, MIN_GRID_LINE_CELL_SIZE, type Size, layoutFor } from './layout';
 import { NO_SAFE_INSETS, type SafeInsets, type View } from './state';
 
 const SQRT3 = Math.sqrt(3);
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
-export const RULER_WIDTH = 30;
+const RULER_WIDTH = 30;
 const RULER_HEIGHT = 22;
-const HEX_AXES_HEIGHT = 32;
-const HEX_SUBROW_HEIGHT = HEX_AXES_HEIGHT / 2;
+const STAGGERED_HEADER_HEIGHT = 32;
+const STAGGERED_HEADER_WIDTH = 44;
 
 const RULER_BG = '#f3f4f6';
 const RULER_CORNER_BG = '#ebedf0';
@@ -30,21 +30,50 @@ const HOVER_CHIP_MIN_HEIGHT = 20;
 const HOVER_CHIP_OVERLAP_ALPHA = 0.72;
 const RULER_STUCK_SHADOW = 'rgba(17, 24, 39, 0.12)';
 const SQUARE_SCALE_STEP = 5;
-const HEX_COL_SCALE_STEP = 10;
+const DOUBLED_SCALE_STEP = 10;
 const SCALE_TICK_LENGTH = 4;
 const MIN_FIT_FONT_SIZE = 7;
 const ROW_SCALE_CLEARANCE = 14;
 const NARROW_COL_SCALE_CLEARANCE = 18;
 const WIDE_COL_SCALE_CLEARANCE = 24;
 
-export type ColumnHeaderLayout = 'single' | 'staggered';
+type Axis = 'col' | 'row';
 
-const columnHeaderLayout = (map: GridMap): ColumnHeaderLayout =>
-  map.grid === 'hex' && map.height > 1 ? 'staggered' : 'single';
+/**
+ * `pitched` hex cells are 1.5 radii apart. `doubled` is the staggered hex axis, with indices half a
+ * cell apart.
+ */
+export type AxisPattern = 'uniform' | 'pitched' | 'doubled';
+
+/** Staggered doubled axes use two lanes so that labels do not collide. */
+export type HeaderLayout = 'single' | 'staggered';
+
+const axisPattern = (grid: GridKind, axis: Axis): AxisPattern => {
+  switch (grid) {
+    case 'square':
+      return 'uniform';
+    case 'hex':
+      return axis === 'col' ? 'doubled' : 'pitched';
+    case 'flat-hex':
+      return axis === 'col' ? 'pitched' : 'doubled';
+  }
+};
+
+const countAlong = (map: MapDimensions, axis: Axis) => (axis === 'col' ? map.width : map.height);
+const countAcross = (map: MapDimensions, axis: Axis) => (axis === 'col' ? map.height : map.width);
+
+const headerLayout = (map: GridMap, axis: Axis): HeaderLayout =>
+  axisPattern(map.grid, axis) === 'doubled' && countAcross(map, axis) > 1 ? 'staggered' : 'single';
+
+const maxAxisIndex = (map: GridMap, axis: Axis): number => {
+  const count = countAlong(map, axis);
+  if (axisPattern(map.grid, axis) !== 'doubled') return count - 1;
+  return countAcross(map, axis) > 1 ? count * 2 - 1 : count * 2 - 2;
+};
 
 export const rulerHeaderSize = (map: GridMap): Size => ({
-  width: RULER_WIDTH,
-  height: columnHeaderLayout(map) === 'staggered' ? HEX_AXES_HEIGHT : RULER_HEIGHT,
+  width: headerLayout(map, 'row') === 'staggered' ? STAGGERED_HEADER_WIDTH : RULER_WIDTH,
+  height: headerLayout(map, 'col') === 'staggered' ? STAGGERED_HEADER_HEIGHT : RULER_HEIGHT,
 });
 
 export interface AxisStrip {
@@ -59,6 +88,9 @@ export interface RulerAnchor {
   readonly grid: GridKind;
   readonly rowX: number;
   readonly colY: number;
+  /** The width of the row header. */
+  readonly headerWidth: number;
+  /** The height of the column header. */
   readonly headerHeight: number;
   readonly clipLeft: number;
   readonly clipTop: number;
@@ -67,7 +99,8 @@ export interface RulerAnchor {
 export interface RulerLayout extends RulerAnchor {
   readonly colStrip: AxisStrip | null;
   readonly rowStrip: AxisStrip | null;
-  readonly colLayout: ColumnHeaderLayout;
+  readonly colLayout: HeaderLayout;
+  readonly rowLayout: HeaderLayout;
   readonly mode: RulerMode;
 }
 
@@ -82,12 +115,12 @@ export type RulerMode =
 
 export const rulerBottom = (anchor: RulerAnchor): number => anchor.colY + anchor.headerHeight;
 
-export const rulerRight = (anchor: RulerAnchor): number => anchor.rowX + RULER_WIDTH;
+export const rulerRight = (anchor: RulerAnchor): number => anchor.rowX + anchor.headerWidth;
 
 export const rulerMode = (
   cellSize: number,
   maxColumnIndex: number,
-  colLayout: ColumnHeaderLayout = 'single',
+  colLayout: HeaderLayout,
 ): RulerMode => {
   if (cellSize < MIN_GRID_LINE_CELL_SIZE) {
     return {
@@ -113,34 +146,39 @@ export const rulerMode = (
 export const isMajorRulerTick = (index: number, step = SQUARE_SCALE_STEP): boolean =>
   index === 0 || (index + 1) % step === 0;
 
-export interface ColumnScaleMetrics {
+export interface ScaleMetrics {
   readonly index: number;
   readonly hoverIndex: number | null;
   readonly step: number;
   readonly spacing: number;
 }
 
-export const columnScaleMetrics = (
-  grid: GridKind,
-  colLayout: ColumnHeaderLayout,
+const hexRadius = (cellSize: number) => cellSize / SQRT3;
+const hexPitch = (cellSize: number) => 1.5 * hexRadius(cellSize);
+
+export const scaleMetrics = (
+  pattern: AxisPattern,
+  layout: HeaderLayout,
   cellSize: number,
-  col: number,
-  hoverCol: number | null,
-): ColumnScaleMetrics => {
-  if (grid === 'hex' && colLayout === 'single') {
-    return {
-      index: col / 2,
-      hoverIndex: hoverCol == null ? null : hoverCol / 2,
-      step: SQUARE_SCALE_STEP,
-      spacing: cellSize,
-    };
+  index: number,
+  hoverIndex: number | null,
+): ScaleMetrics => {
+  switch (pattern) {
+    case 'uniform':
+      return { index, hoverIndex, step: SQUARE_SCALE_STEP, spacing: cellSize };
+    case 'pitched':
+      return { index, hoverIndex, step: SQUARE_SCALE_STEP, spacing: hexPitch(cellSize) };
+    case 'doubled':
+      // A single-lane doubled axis only has even indices, so ticks count cells.
+      return layout === 'single'
+        ? {
+            index: index / 2,
+            hoverIndex: hoverIndex == null ? null : hoverIndex / 2,
+            step: SQUARE_SCALE_STEP,
+            spacing: cellSize,
+          }
+        : { index, hoverIndex, step: DOUBLED_SCALE_STEP, spacing: cellSize / 2 };
   }
-  return {
-    index: col,
-    hoverIndex: hoverCol,
-    step: grid === 'hex' ? HEX_COL_SCALE_STEP : SQUARE_SCALE_STEP,
-    spacing: grid === 'hex' ? cellSize / 2 : cellSize,
-  };
 };
 
 export const shouldShowScaleLabel = (
@@ -155,40 +193,42 @@ export const shouldShowScaleLabel = (
   return hoverIndex == null || Math.abs(index - hoverIndex) * spacing >= clearance;
 };
 
-const hexRadius = (cellSize: number) => cellSize / SQRT3;
-const hexRowPitch = (cellSize: number) => 1.5 * hexRadius(cellSize);
+interface Band {
+  readonly start: number;
+  readonly size: number;
+  readonly center: number;
+}
 
-const maxColumnIndex = (map: GridMap): number => {
-  if (map.grid === 'square') return map.width - 1;
-  return map.height > 1 ? map.width * 2 - 1 : map.width * 2 - 2;
-};
+const bandSpan = (pattern: AxisPattern, cellSize: number): number =>
+  pattern === 'pitched' ? hexPitch(cellSize) : cellSize;
 
-const colBand = (grid: GridKind, view: View, col: number): { left: number; center: number } => {
-  if (grid === 'square') {
-    const left = view.x + col * view.cellSize;
-    return { left, center: left + view.cellSize / 2 };
+/** Pitched end bands reach the edges, since the hexagon tips stick out. */
+const axisBand = (
+  pattern: AxisPattern,
+  cellSize: number,
+  origin: number,
+  index: number,
+  last: number,
+  end: number,
+): Band => {
+  switch (pattern) {
+    case 'uniform': {
+      const start = origin + index * cellSize;
+      return { start, size: cellSize, center: start + cellSize / 2 };
+    }
+    case 'doubled': {
+      const center = origin + (index + 1) * (cellSize / 2);
+      return { start: center - cellSize / 2, size: cellSize, center };
+    }
+    case 'pitched': {
+      const radius = hexRadius(cellSize);
+      const pitch = 1.5 * radius;
+      const center = origin + radius + index * pitch;
+      const start = index === 0 ? origin : center - pitch / 2;
+      const stop = index === last ? end : center + pitch / 2;
+      return { start, size: stop - start, center };
+    }
   }
-  const center = view.x + (col + 1) * (view.cellSize / 2);
-  return { left: center - view.cellSize / 2, center };
-};
-
-const rowBand = (
-  grid: GridKind,
-  view: View,
-  y: number,
-  lastRow: number,
-  mapBottom: number,
-): { top: number; height: number; center: number } => {
-  if (grid === 'square') {
-    const top = view.y + y * view.cellSize;
-    return { top, height: view.cellSize, center: top + view.cellSize / 2 };
-  }
-  const radius = hexRadius(view.cellSize);
-  const pitch = 1.5 * radius;
-  const center = view.y + radius + y * pitch;
-  const top = y === 0 ? view.y : center - pitch / 2;
-  const bottom = y === lastRow ? mapBottom : center + pitch / 2;
-  return { top, height: bottom - top, center };
 };
 
 interface MapBounds {
@@ -219,20 +259,20 @@ const visibleMapBounds = (
 const anchorForBounds = (
   grid: GridKind,
   bounds: MapBounds,
-  headerHeight: number,
+  header: Size,
   safe: SafeInsets,
 ): RulerAnchor => ({
   grid,
-  rowX: Math.max(bounds.left - RULER_WIDTH, Math.min(safe.left, bounds.right - RULER_WIDTH)),
-  colY: Math.max(bounds.top - headerHeight, Math.min(safe.top, bounds.bottom - headerHeight)),
-  headerHeight,
+  rowX: Math.max(bounds.left - header.width, Math.min(safe.left, bounds.right - header.width)),
+  colY: Math.max(bounds.top - header.height, Math.min(safe.top, bounds.bottom - header.height)),
+  headerWidth: header.width,
+  headerHeight: header.height,
   clipLeft: safe.left,
   clipTop: safe.top,
 });
 
 interface ResolvedAnchor {
   readonly bounds: MapBounds;
-  readonly colLayout: ColumnHeaderLayout;
   readonly anchor: RulerAnchor;
   readonly colStart: number;
   readonly colEnd: number;
@@ -249,15 +289,13 @@ const resolveAnchor = (
 ): ResolvedAnchor | null => {
   const bounds = visibleMapBounds(map, view, viewportWidth, viewportHeight, safe);
   if (bounds == null) return null;
-  const colLayout = columnHeaderLayout(map);
-  const headerHeight = rulerHeaderSize(map).height;
-  const anchor = anchorForBounds(map.grid, bounds, headerHeight, safe);
-  const colStart = Math.max(bounds.left, anchor.rowX + RULER_WIDTH);
+  const anchor = anchorForBounds(map.grid, bounds, rulerHeaderSize(map), safe);
+  const colStart = Math.max(bounds.left, rulerRight(anchor));
   const colEnd = Math.min(bounds.right, viewportWidth);
-  const rowStart = Math.max(bounds.top, anchor.colY + headerHeight);
+  const rowStart = Math.max(bounds.top, rulerBottom(anchor));
   const rowEnd = Math.min(bounds.bottom, viewportHeight);
   if (colStart >= colEnd && rowStart >= rowEnd) return null;
-  return { bounds, colLayout, anchor, colStart, colEnd, rowStart, rowEnd };
+  return { bounds, anchor, colStart, colEnd, rowStart, rowEnd };
 };
 
 export const computeRulerAnchor = (
@@ -269,46 +307,38 @@ export const computeRulerAnchor = (
 ): RulerAnchor | null =>
   resolveAnchor(map, view, viewportWidth, viewportHeight, safe)?.anchor ?? null;
 
-const computeColStrip = (
+const computeStrip = (
   map: GridMap,
   view: View,
+  axis: Axis,
   start: number,
   end: number,
   stuck: boolean,
 ): AxisStrip | null => {
   if (start >= end) return null;
-  const maxCol = maxColumnIndex(map);
-  const first =
-    map.grid === 'square'
-      ? Math.max(0, Math.floor((start - view.x) / view.cellSize))
-      : Math.max(0, Math.floor((start - view.x) / (view.cellSize / 2)) - 1);
-  const last =
-    map.grid === 'square'
-      ? Math.min(maxCol, Math.ceil((end - view.x) / view.cellSize) - 1)
-      : Math.min(maxCol, Math.ceil((end - view.x) / (view.cellSize / 2)) - 1);
-  if (first > last) return null;
-  return { start, end, first, last, stuck };
-};
-
-const computeRowStrip = (
-  map: GridMap,
-  view: View,
-  start: number,
-  end: number,
-  stuck: boolean,
-): AxisStrip | null => {
-  if (start >= end) return null;
+  const origin = axis === 'col' ? view.x : view.y;
+  const max = maxAxisIndex(map, axis);
+  const { cellSize } = view;
   let first: number;
   let last: number;
-  if (map.grid === 'square') {
-    first = Math.max(0, Math.floor((start - view.y) / view.cellSize));
-    last = Math.min(map.height - 1, Math.ceil((end - view.y) / view.cellSize) - 1);
-  } else {
-    const radius = hexRadius(view.cellSize);
-    const pitch = 1.5 * radius;
-    const origin = view.y + 0.25 * radius;
-    first = clamp(Math.floor((start - origin) / pitch), 0, map.height - 1);
-    last = clamp(Math.ceil((end - origin) / pitch) - 1, 0, map.height - 1);
+  switch (axisPattern(map.grid, axis)) {
+    case 'uniform':
+      first = Math.max(0, Math.floor((start - origin) / cellSize));
+      last = Math.min(max, Math.ceil((end - origin) / cellSize) - 1);
+      break;
+    case 'doubled':
+      first = Math.max(0, Math.floor((start - origin) / (cellSize / 2)) - 1);
+      last = Math.min(max, Math.ceil((end - origin) / (cellSize / 2)) - 1);
+      break;
+    case 'pitched': {
+      const radius = hexRadius(cellSize);
+      const pitch = 1.5 * radius;
+      // Each band starts a quarter radius past the tip of its hexagon.
+      const tip = origin + 0.25 * radius;
+      first = clamp(Math.floor((start - tip) / pitch), 0, max);
+      last = clamp(Math.ceil((end - tip) / pitch) - 1, 0, max);
+      break;
+    }
   }
   if (first > last) return null;
   return { start, end, first, last, stuck };
@@ -323,31 +353,35 @@ export const computeRulerLayout = (
 ): RulerLayout | null => {
   const resolved = resolveAnchor(map, view, viewportWidth, viewportHeight, safe);
   if (resolved == null) return null;
-  const { bounds, colLayout, anchor, colStart, colEnd, rowStart, rowEnd } = resolved;
+  const { bounds, anchor, colStart, colEnd, rowStart, rowEnd } = resolved;
 
-  const colStrip = computeColStrip(
+  const colStrip = computeStrip(
     map,
     view,
+    'col',
     colStart,
     colEnd,
     anchor.colY > bounds.top - anchor.headerHeight,
   );
-  const rowStrip = computeRowStrip(
+  const rowStrip = computeStrip(
     map,
     view,
+    'row',
     rowStart,
     rowEnd,
-    anchor.rowX > bounds.left - RULER_WIDTH,
+    anchor.rowX > bounds.left - anchor.headerWidth,
   );
 
   if (colStrip == null && rowStrip == null) return null;
 
+  const colLayout = headerLayout(map, 'col');
   return {
     ...anchor,
     colStrip,
     rowStrip,
     colLayout,
-    mode: rulerMode(view.cellSize, maxColumnIndex(map), colLayout),
+    rowLayout: headerLayout(map, 'row'),
+    mode: rulerMode(view.cellSize, maxAxisIndex(map, 'col'), colLayout),
   };
 };
 
@@ -355,8 +389,9 @@ export const isInsideRulers = (rulers: RulerLayout | null, px: number, py: numbe
   if (rulers == null) return false;
   const minX = Math.max(rulers.rowX, rulers.clipLeft);
   const minY = Math.max(rulers.colY, rulers.clipTop);
-  const bottom = rulers.colY + rulers.headerHeight;
-  const inCorner = px >= minX && px < rulers.rowX + RULER_WIDTH && py >= minY && py < bottom;
+  const right = rulerRight(rulers);
+  const bottom = rulerBottom(rulers);
+  const inCorner = px >= minX && px < right && py >= minY && py < bottom;
   const inCol =
     rulers.colStrip != null &&
     px >= rulers.colStrip.start &&
@@ -366,7 +401,7 @@ export const isInsideRulers = (rulers: RulerLayout | null, px: number, py: numbe
   const inRow =
     rulers.rowStrip != null &&
     px >= minX &&
-    px < rulers.rowX + RULER_WIDTH &&
+    px < right &&
     py >= rulers.rowStrip.start &&
     py < rulers.rowStrip.end;
   return inCorner || inCol || inRow;
@@ -377,26 +412,22 @@ interface SelectionAxes {
   readonly rows: ReadonlySet<number>;
 }
 
-const selectionAxesCache = new WeakMap<Selection, Partial<Record<GridKind, SelectionAxes>>>();
+/** A selection belongs to one map, so its grid never changes. */
+const selectionAxesCache = new WeakMap<Selection, SelectionAxes>();
 
 const selectionAxes = (selection: Selection, grid: GridKind): SelectionAxes | null => {
   if (selection.size === 0) return null;
-  let byGrid = selectionAxesCache.get(selection);
-  const cached = byGrid?.[grid];
+  const cached = selectionAxesCache.get(selection);
   if (cached != null) return cached;
   const cols = new Set<number>();
   const rows = new Set<number>();
   for (const key of selection) {
     const point = parseCellKey(key);
     cols.add(columnIndexFor(grid, point));
-    rows.add(point.y);
+    rows.add(rowIndexFor(grid, point));
   }
   const axes: SelectionAxes = { cols, rows };
-  if (byGrid == null) {
-    byGrid = {};
-    selectionAxesCache.set(selection, byGrid);
-  }
-  byGrid[grid] = axes;
+  selectionAxesCache.set(selection, axes);
   return axes;
 };
 
@@ -431,7 +462,7 @@ const drawFittedLabel = (
 
 const drawStuckShadows = (ctx: CanvasRenderingContext2D, rulers: RulerLayout) => {
   if (rulers.colStrip?.stuck) {
-    const shadowY = rulers.colY + rulers.headerHeight;
+    const shadowY = rulerBottom(rulers);
     const gradient = ctx.createLinearGradient(0, shadowY, 0, shadowY + 4);
     gradient.addColorStop(0, RULER_STUCK_SHADOW);
     gradient.addColorStop(1, 'rgba(17, 24, 39, 0)');
@@ -439,7 +470,7 @@ const drawStuckShadows = (ctx: CanvasRenderingContext2D, rulers: RulerLayout) =>
     ctx.fillRect(rulers.colStrip.start, shadowY, rulers.colStrip.end - rulers.colStrip.start, 4);
   }
   if (rulers.rowStrip?.stuck) {
-    const shadowX = rulers.rowX + RULER_WIDTH;
+    const shadowX = rulerRight(rulers);
     const gradient = ctx.createLinearGradient(shadowX, 0, shadowX + 4, 0);
     gradient.addColorStop(0, RULER_STUCK_SHADOW);
     gradient.addColorStop(1, 'rgba(17, 24, 39, 0)');
@@ -448,115 +479,146 @@ const drawStuckShadows = (ctx: CanvasRenderingContext2D, rulers: RulerLayout) =>
   }
 };
 
-const drawColumnHeader = (
+/** Converts a position along and across an axis to canvas coordinates. */
+const axisPoint = (axis: Axis, along: number, across: number): Point =>
+  axis === 'col' ? { x: along, y: across } : { x: across, y: along };
+
+const axisRect = (
+  axis: Axis,
+  along: number,
+  across: number,
+  alongSize: number,
+  acrossSize: number,
+): [number, number, number, number] =>
+  axis === 'col' ? [along, across, alongSize, acrossSize] : [across, along, acrossSize, alongSize];
+
+const traceAxisLine = (
+  ctx: CanvasRenderingContext2D,
+  axis: Axis,
+  along0: number,
+  across0: number,
+  along1: number,
+  across1: number,
+) => {
+  const from = axisPoint(axis, along0, across0);
+  const to = axisPoint(axis, along1, across1);
+  ctx.moveTo(from.x, from.y);
+  ctx.lineTo(to.x, to.y);
+};
+
+const drawAxisHeader = (
   ctx: CanvasRenderingContext2D,
   view: View,
   rulers: RulerLayout,
+  axis: Axis,
   strip: AxisStrip,
-  hoverCol: number | null,
-  selectedCols: ReadonlySet<number> | null,
+  hoverIndex: number | null,
+  selected: ReadonlySet<number> | null,
 ) => {
-  const { colY, headerHeight, grid, colLayout, mode } = rulers;
-  const stripWidth = strip.end - strip.start;
-  const staggered = colLayout === 'staggered' && mode.kind === 'cells';
+  const { grid, mode } = rulers;
+  const pattern = axisPattern(grid, axis);
+  const layout = axis === 'col' ? rulers.colLayout : rulers.rowLayout;
+  const across = axis === 'col' ? rulers.colY : rulers.rowX;
+  const thickness = axis === 'col' ? rulers.headerHeight : rulers.headerWidth;
+  const origin = axis === 'col' ? view.x : view.y;
+  const label = axis === 'col' ? columnLabel : rowLabel;
+  const stripSize = strip.end - strip.start;
+  const staggered = layout === 'staggered' && mode.kind === 'cells';
+  const laneSize = staggered ? thickness / 2 : thickness;
   ctx.save();
   ctx.beginPath();
-  ctx.rect(strip.start, colY, stripWidth, headerHeight);
+  ctx.rect(...axisRect(axis, strip.start, across, stripSize, thickness));
   ctx.clip();
 
   ctx.fillStyle = RULER_BG;
-  ctx.fillRect(strip.start, colY, stripWidth, headerHeight);
+  ctx.fillRect(...axisRect(axis, strip.start, across, stripSize, thickness));
 
+  ctx.strokeStyle = RULER_TICK;
+  ctx.lineWidth = 1;
   if (staggered) {
-    ctx.strokeStyle = RULER_TICK;
-    ctx.lineWidth = 1;
-    const midY = crisp(colY + HEX_SUBROW_HEIGHT);
+    const mid = crisp(across + laneSize);
     ctx.beginPath();
-    ctx.moveTo(strip.start, midY);
-    ctx.lineTo(strip.end, midY);
+    traceAxisLine(ctx, axis, strip.start, mid, strip.end, mid);
     ctx.stroke();
   }
 
-  const skipOdd = grid === 'hex' && colLayout === 'single';
-  const compactScaleHighlight = colLayout === 'staggered' && mode.kind === 'scale';
+  const skipOdd = pattern === 'doubled' && layout === 'single';
+  const compactScaleHighlight = layout === 'staggered' && mode.kind === 'scale';
   const highlightPitch = view.cellSize / 2;
 
-  for (let col = strip.first; col <= strip.last; col++) {
-    if (skipOdd && (col & 1) === 1) continue;
-    const { left, center } = colBand(grid, view, col);
-    const isHovered = col === hoverCol;
-    const isSelected = selectedCols?.has(col) ?? false;
-    const bandY = staggered ? colY + (col & 1) * HEX_SUBROW_HEIGHT : colY;
-    const bandH = staggered ? HEX_SUBROW_HEIGHT : headerHeight;
-    const highlightLeft = compactScaleHighlight ? center - highlightPitch / 2 : left;
-    const highlightWidth = compactScaleHighlight ? highlightPitch : view.cellSize;
+  for (let index = strip.first; index <= strip.last; index++) {
+    if (skipOdd && (index & 1) === 1) continue;
+    const band = axisBand(pattern, view.cellSize, origin, index, strip.last, strip.end);
+    const isHovered = index === hoverIndex;
+    const isSelected = selected?.has(index) ?? false;
+    const lane = staggered ? across + (index & 1) * laneSize : across;
+    const highlightStart = compactScaleHighlight ? band.center - highlightPitch / 2 : band.start;
+    const highlightSize = compactScaleHighlight ? highlightPitch : band.size;
 
     if (isHovered || isSelected) {
       ctx.fillStyle = isHovered ? RULER_HOVER_BG : RULER_SELECTED_BG;
-      ctx.fillRect(highlightLeft, bandY, highlightWidth, bandH);
+      ctx.fillRect(...axisRect(axis, highlightStart, lane, highlightSize, laneSize));
     }
     if (isHovered) {
       ctx.fillStyle = RULER_HOVER_ACCENT;
-      ctx.fillRect(highlightLeft, bandY + bandH - 2, highlightWidth, 2);
+      ctx.fillRect(...axisRect(axis, highlightStart, lane + laneSize - 2, highlightSize, 2));
     }
 
     if (mode.kind === 'cells') {
-      if (col > 0) {
-        ctx.strokeStyle = RULER_TICK;
-        ctx.lineWidth = 1;
-        const lineX = crisp(left);
-        ctx.beginPath();
-        ctx.moveTo(lineX, bandY);
-        ctx.lineTo(lineX, bandY + bandH);
-        ctx.stroke();
+      ctx.strokeStyle = RULER_TICK;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      if (index > 0) {
+        const at = crisp(band.start);
+        traceAxisLine(ctx, axis, at, lane, at, lane + laneSize);
       }
+      // Close the last cell of the even lane, which has no following cell to draw its edge.
       if (
         staggered &&
-        (col & 1) === 0 &&
-        col + 2 > strip.last &&
-        left + view.cellSize < strip.end - 1
+        (index & 1) === 0 &&
+        index + 2 > strip.last &&
+        band.start + band.size < strip.end - 1
       ) {
-        ctx.strokeStyle = RULER_TICK;
-        ctx.lineWidth = 1;
-        const lineX = crisp(left + view.cellSize);
-        ctx.beginPath();
-        ctx.moveTo(lineX, bandY);
-        ctx.lineTo(lineX, bandY + bandH);
-        ctx.stroke();
+        const at = crisp(band.start + band.size);
+        traceAxisLine(ctx, axis, at, lane, at, lane + laneSize);
       }
+      ctx.stroke();
       ctx.fillStyle = isHovered ? RULER_HOVER_TEXT : RULER_TEXT;
+      const { x, y } = axisPoint(axis, band.center, lane + laneSize / 2);
       drawFittedLabel(
         ctx,
-        columnLabel(col),
-        center,
-        bandY + bandH / 2 + 0.5,
+        label(index),
+        x,
+        y + 0.5,
         mode.fontSize,
         isHovered,
-        Math.max(8, view.cellSize - 2),
+        axis === 'col' ? Math.max(8, band.size - 2) : laneSize - 4,
       );
     } else {
-      const scale = columnScaleMetrics(grid, colLayout, view.cellSize, col, hoverCol);
+      const scale = scaleMetrics(pattern, layout, view.cellSize, index, hoverIndex);
       if (isMajorRulerTick(scale.index, scale.step)) {
         ctx.strokeStyle = RULER_SCALE_TICK;
         ctx.lineWidth = 1;
-        const tickX = crisp(center);
+        const at = crisp(band.center);
         ctx.beginPath();
-        ctx.moveTo(tickX, colY + headerHeight - SCALE_TICK_LENGTH);
-        ctx.lineTo(tickX, colY + headerHeight);
+        traceAxisLine(
+          ctx,
+          axis,
+          at,
+          across + thickness - SCALE_TICK_LENGTH,
+          at,
+          across + thickness,
+        );
         ctx.stroke();
       }
+      const clearance = axis === 'col' ? mode.colClearance : mode.rowClearance;
       if (
-        shouldShowScaleLabel(
-          scale.index,
-          scale.spacing,
-          scale.hoverIndex,
-          mode.colClearance,
-          scale.step,
-        )
+        shouldShowScaleLabel(scale.index, scale.spacing, scale.hoverIndex, clearance, scale.step)
       ) {
         ctx.font = `${isHovered ? '600 ' : ''}${mode.fontSize}px ${FONT_FAMILY}`;
         ctx.fillStyle = isHovered ? RULER_HOVER_TEXT : RULER_TEXT;
-        ctx.fillText(columnLabel(col), center, colY + (headerHeight - SCALE_TICK_LENGTH) / 2 + 0.5);
+        const { x, y } = axisPoint(axis, band.center, across + (thickness - SCALE_TICK_LENGTH) / 2);
+        ctx.fillText(label(index), x, y + 0.5);
       }
     }
   }
@@ -566,104 +628,25 @@ const drawColumnHeader = (
   ctx.strokeStyle = RULER_BORDER;
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(strip.start, crisp(colY));
-  ctx.lineTo(strip.end, crisp(colY));
-  ctx.moveTo(strip.start, crisp(colY + headerHeight - 1));
-  ctx.lineTo(strip.end, crisp(colY + headerHeight - 1));
-  ctx.moveTo(crisp(strip.end - 1), colY);
-  ctx.lineTo(crisp(strip.end - 1), colY + headerHeight);
-  ctx.stroke();
-};
-
-const drawRowHeader = (
-  ctx: CanvasRenderingContext2D,
-  view: View,
-  rulers: RulerLayout,
-  strip: AxisStrip,
-  hoverY: number | null,
-  selectedRows: ReadonlySet<number> | null,
-) => {
-  const { rowX, grid, mode } = rulers;
-  const stripHeight = strip.end - strip.start;
-  const rowSpacing = grid === 'hex' ? hexRowPitch(view.cellSize) : view.cellSize;
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(rowX, strip.start, RULER_WIDTH, stripHeight);
-  ctx.clip();
-
-  ctx.fillStyle = RULER_BG;
-  ctx.fillRect(rowX, strip.start, RULER_WIDTH, stripHeight);
-
-  for (let y = strip.first; y <= strip.last; y++) {
-    const { top, height, center } = rowBand(grid, view, y, strip.last, strip.end);
-    const isHovered = y === hoverY;
-    const isSelected = selectedRows?.has(y) ?? false;
-    if (isHovered || isSelected) {
-      ctx.fillStyle = isHovered ? RULER_HOVER_BG : RULER_SELECTED_BG;
-      ctx.fillRect(rowX, top, RULER_WIDTH, height);
-    }
-    if (isHovered) {
-      ctx.fillStyle = RULER_HOVER_ACCENT;
-      ctx.fillRect(rowX + RULER_WIDTH - 2, top, 2, height);
-    }
-    if (mode.kind === 'cells') {
-      if (y > 0) {
-        ctx.strokeStyle = RULER_TICK;
-        ctx.lineWidth = 1;
-        const lineY = crisp(top);
-        ctx.beginPath();
-        ctx.moveTo(rowX, lineY);
-        ctx.lineTo(rowX + RULER_WIDTH, lineY);
-        ctx.stroke();
-      }
-      ctx.fillStyle = isHovered ? RULER_HOVER_TEXT : RULER_TEXT;
-      drawFittedLabel(
-        ctx,
-        rowLabel(y),
-        rowX + RULER_WIDTH / 2,
-        center + 0.5,
-        mode.fontSize,
-        isHovered,
-        RULER_WIDTH - 4,
-      );
-    } else {
-      if (isMajorRulerTick(y)) {
-        ctx.strokeStyle = RULER_SCALE_TICK;
-        ctx.lineWidth = 1;
-        const tickY = crisp(center);
-        ctx.beginPath();
-        ctx.moveTo(rowX + RULER_WIDTH - SCALE_TICK_LENGTH, tickY);
-        ctx.lineTo(rowX + RULER_WIDTH, tickY);
-        ctx.stroke();
-      }
-      if (shouldShowScaleLabel(y, rowSpacing, hoverY, mode.rowClearance)) {
-        ctx.font = `${isHovered ? '600 ' : ''}${mode.fontSize}px ${FONT_FAMILY}`;
-        ctx.fillStyle = isHovered ? RULER_HOVER_TEXT : RULER_TEXT;
-        ctx.fillText(rowLabel(y), rowX + (RULER_WIDTH - SCALE_TICK_LENGTH) / 2, center + 0.5);
-      }
-    }
-  }
-
-  ctx.restore();
-
-  ctx.strokeStyle = RULER_BORDER;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(crisp(rowX), strip.start);
-  ctx.lineTo(crisp(rowX), strip.end);
-  ctx.moveTo(crisp(rowX + RULER_WIDTH - 1), strip.start);
-  ctx.lineTo(crisp(rowX + RULER_WIDTH - 1), strip.end);
-  ctx.moveTo(rowX, crisp(strip.end - 1));
-  ctx.lineTo(rowX + RULER_WIDTH, crisp(strip.end - 1));
+  traceAxisLine(ctx, axis, strip.start, crisp(across), strip.end, crisp(across));
+  const inner = crisp(across + thickness - 1);
+  traceAxisLine(ctx, axis, strip.start, inner, strip.end, inner);
+  const end = crisp(strip.end - 1);
+  traceAxisLine(ctx, axis, end, across, end, across + thickness);
   ctx.stroke();
 };
 
 const drawCorner = (ctx: CanvasRenderingContext2D, rulers: RulerLayout) => {
   ctx.fillStyle = RULER_CORNER_BG;
-  ctx.fillRect(rulers.rowX, rulers.colY, RULER_WIDTH, rulers.headerHeight);
+  ctx.fillRect(rulers.rowX, rulers.colY, rulers.headerWidth, rulers.headerHeight);
   ctx.strokeStyle = RULER_BORDER;
   ctx.lineWidth = 1;
-  ctx.strokeRect(crisp(rulers.rowX), crisp(rulers.colY), RULER_WIDTH - 1, rulers.headerHeight - 1);
+  ctx.strokeRect(
+    crisp(rulers.rowX),
+    crisp(rulers.colY),
+    rulers.headerWidth - 1,
+    rulers.headerHeight - 1,
+  );
 };
 
 export const drawRulers = (
@@ -675,7 +658,6 @@ export const drawRulers = (
   { hover, selection }: DrawRulersOptions,
 ): void => {
   const axes = selectionAxes(selection, rulers.grid);
-  const hoverCol = hover == null ? null : columnIndexFor(rulers.grid, hover);
 
   ctx.save();
   ctx.beginPath();
@@ -693,10 +675,12 @@ export const drawRulers = (
   ctx.textBaseline = 'middle';
 
   if (rulers.colStrip != null) {
-    drawColumnHeader(ctx, view, rulers, rulers.colStrip, hoverCol, axes?.cols ?? null);
+    const hoverCol = hover == null ? null : columnIndexFor(rulers.grid, hover);
+    drawAxisHeader(ctx, view, rulers, 'col', rulers.colStrip, hoverCol, axes?.cols ?? null);
   }
   if (rulers.rowStrip != null) {
-    drawRowHeader(ctx, view, rulers, rulers.rowStrip, hover?.y ?? null, axes?.rows ?? null);
+    const hoverRow = hover == null ? null : rowIndexFor(rulers.grid, hover);
+    drawAxisHeader(ctx, view, rulers, 'row', rulers.rowStrip, hoverRow, axes?.rows ?? null);
   }
   drawCorner(ctx, rulers);
 
@@ -736,18 +720,19 @@ export const computeHoverMarkers = (
   hover: Point,
   colTextWidth: number,
 ): HoverMarkers => {
-  const col = columnIndexFor(anchor.grid, hover);
-  const colText = columnLabel(col);
-  const rowText = rowLabel(hover.y);
-  const { left: cellLeft, center: centerX } = colBand(anchor.grid, view, col);
-  const cellW = view.cellSize;
-  const cellH = anchor.grid === 'hex' ? 2 * hexRadius(view.cellSize) : view.cellSize;
-  const rowPitch = anchor.grid === 'hex' ? hexRowPitch(view.cellSize) : view.cellSize;
-  const centerY =
-    anchor.grid === 'hex'
-      ? view.y + hexRadius(view.cellSize) + hover.y * rowPitch
-      : view.y + (hover.y + 0.5) * view.cellSize;
-  const cellTop = centerY - cellH / 2;
+  const colText = columnLabel(columnIndexFor(anchor.grid, hover));
+  const rowText = rowLabel(rowIndexFor(anchor.grid, hover));
+  const layout = layoutFor(anchor);
+  const { x: centerX, y: centerY } = layout.center(view, hover);
+  const corners = layout.corners(view, hover);
+  const xs = corners.map(({ x }) => x);
+  const ys = corners.map(({ y }) => y);
+  const cellLeft = Math.min(...xs);
+  const cellTop = Math.min(...ys);
+  const cellW = Math.max(...xs) - cellLeft;
+  const cellH = Math.max(...ys) - cellTop;
+  const colSpan = bandSpan(axisPattern(anchor.grid, 'col'), view.cellSize);
+  const rowSpan = bandSpan(axisPattern(anchor.grid, 'row'), view.cellSize);
 
   const colVisible = cellLeft + cellW > anchor.clipLeft && cellLeft < viewportWidth;
   const rowVisible = cellTop + cellH > anchor.clipTop && cellTop < viewportHeight;
@@ -755,18 +740,21 @@ export const computeHoverMarkers = (
   const rowX = Math.max(anchor.rowX, anchor.clipLeft);
   const colY = Math.max(anchor.colY, anchor.clipTop);
 
-  const minColX = rowX + RULER_WIDTH;
+  const minColX = rowX + anchor.headerWidth;
   const minRowY = colY + anchor.headerHeight;
 
   const minColWidth = Math.ceil(colTextWidth) + HOVER_CHIP_PADDING_X * 2;
-  const colWidth = Math.max(minColWidth, Math.min(cellW, Math.max(0, viewportWidth - minColX)));
+  const colWidth = Math.max(minColWidth, Math.min(colSpan, Math.max(0, viewportWidth - minColX)));
   const rowHeight = Math.max(
     HOVER_CHIP_MIN_HEIGHT,
-    Math.min(rowPitch, Math.max(0, viewportHeight - minRowY)),
+    Math.min(rowSpan, Math.max(0, viewportHeight - minRowY)),
   );
 
+  // Chips sit on the inner edge of staggered headers, next to the map.
   const colChipHeight = RULER_HEIGHT;
   const colChipY = clamp(view.y - colChipHeight, colY, colY + anchor.headerHeight - colChipHeight);
+  const rowChipWidth = RULER_WIDTH;
+  const rowChipX = clamp(view.x - rowChipWidth, rowX, rowX + anchor.headerWidth - rowChipWidth);
 
   const maxColX = Math.max(anchor.clipLeft, viewportWidth - colWidth);
   const colX = clamp(centerX - colWidth / 2, Math.min(minColX, maxColX), maxColX);
@@ -795,15 +783,15 @@ export const computeHoverMarkers = (
       : null,
     row: rowVisible
       ? {
-          x: rowX,
+          x: rowChipX,
           y: rowY,
-          width: RULER_WIDTH,
+          width: rowChipWidth,
           height: rowHeight,
           text: rowText,
           overlapsCell: rectsOverlap(
-            rowX,
+            rowChipX,
             rowY,
-            RULER_WIDTH,
+            rowChipWidth,
             rowHeight,
             cellLeft,
             cellTop,

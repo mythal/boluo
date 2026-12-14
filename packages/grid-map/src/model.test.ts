@@ -464,6 +464,56 @@ describe('hex grid', () => {
   });
 });
 
+describe('flat-hex grid', () => {
+  const sorted = (points: { x: number; y: number }[]) =>
+    points.map(({ x, y }) => `${x},${y}`).sort();
+
+  test('neighbors depend on column parity', () => {
+    assert.deepEqual(sorted(neighbors('flat-hex', { x: 2, y: 2 })), [
+      '1,1',
+      '1,2',
+      '2,1',
+      '2,3',
+      '3,1',
+      '3,2',
+    ]);
+    assert.deepEqual(sorted(neighbors('flat-hex', { x: 1, y: 2 })), [
+      '0,2',
+      '0,3',
+      '1,1',
+      '1,3',
+      '2,2',
+      '2,3',
+    ]);
+  });
+
+  test('distance, lines and translation follow the transposed hex grid', () => {
+    assert.equal(distance('flat-hex', { x: 0, y: 0 }, { x: 2, y: 0 }), 2);
+    assert.equal(distance('flat-hex', { x: 0, y: 0 }, { x: 0, y: 3 }), 3);
+    assert.equal(distance('flat-hex', { x: 0, y: 0 }, { x: 1, y: 0 }), 1);
+    const from = { x: 0, y: 0 };
+    const to = { x: 5, y: 4 };
+    const points = line('flat-hex', from, to);
+    assert.deepEqual(points[0], from);
+    assert.deepEqual(points.at(-1), to);
+    for (let i = 1; i < points.length; i++) {
+      assert.equal(distance('flat-hex', points[i - 1]!, points[i]!), 1);
+    }
+    const a = translate('flat-hex', { x: 2, y: 2 }, { x: 0, y: 0 }, { x: 1, y: 0 });
+    const b = translate('flat-hex', { x: 2, y: 3 }, { x: 0, y: 0 }, { x: 1, y: 0 });
+    assert.equal(distance('flat-hex', a, b), 1);
+    assert.equal(a.x, b.x);
+  });
+
+  test('brush footprints stay inside narrow maps', () => {
+    const map = createGridMap(9, 3, 'flat-hex');
+    assert.equal(brushFootprint(map, { x: 4, y: 1 }, 2).length, 7);
+    const points = brushFootprint(map, { x: 4, y: 0 }, 3);
+    assert.ok(points.every(({ x, y }) => x >= 0 && x < 9 && y >= 0 && y < 3));
+    assert.equal(brushFootprint(createGridMap(9, 9, 'flat-hex'), { x: 3, y: 4 }, 3).length, 19);
+  });
+});
+
 describe('text', () => {
   test('graphemes keep emoji sequences together', () => {
     assert.deepEqual(graphemes('🧑‍🚒A🇯🇵'), ['🧑‍🚒', 'A', '🇯🇵']);

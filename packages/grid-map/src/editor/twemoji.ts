@@ -10,6 +10,29 @@ export const twemojiName = (emoji: string): string => {
 export const twemojiUrl = (baseUrl: string, emoji: string): string =>
   `${baseUrl}${twemojiName(emoji)}.svg`;
 
+const loadTwemoji = async (url: string): Promise<HTMLImageElement> => {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Twemoji request failed: ${response.status}`);
+  // Firefox 162 draws viewBox-only SVGs at half width on canvas.
+  const svg = new DOMParser().parseFromString(
+    await response.text(),
+    'image/svg+xml',
+  ).documentElement;
+  if (!(svg instanceof SVGSVGElement)) throw new Error('Expected a Twemoji SVG');
+  svg.setAttribute('width', '36');
+  svg.setAttribute('height', '36');
+  const source = new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' });
+  const image = new Image();
+  const objectUrl = URL.createObjectURL(source);
+  try {
+    image.src = objectUrl;
+    await image.decode();
+    return image;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+};
+
 type Entry = HTMLImageElement | 'loading' | 'missing';
 
 export class TwemojiCache {
@@ -53,17 +76,11 @@ export class TwemojiCache {
 
   private load(baseUrl: string, emoji: string) {
     this.entries.set(emoji, 'loading');
-    const image = new Image();
-    image.decoding = 'async';
-    // Without CORS, drawing an image taints the canvas and image export fails.
-    image.crossOrigin = 'anonymous';
     const settle = (entry: Entry) => {
       this.entries.set(emoji, entry);
       this.version += 1;
       for (const listener of this.listeners) listener();
     };
-    image.onload = () => settle(image);
-    image.onerror = () => settle('missing');
-    image.src = twemojiUrl(baseUrl, emoji);
+    void loadTwemoji(twemojiUrl(baseUrl, emoji)).then(settle, () => settle('missing'));
   }
 }

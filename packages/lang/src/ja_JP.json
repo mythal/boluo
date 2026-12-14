@@ -1280,9 +1280,6 @@
   "kh4wt0": {
     "message": "サイドバーを切り替える"
   },
-  "kjyNEd": {
-    "message": "ポインター下の最上位レイヤーから取り、そのレイヤーに切り替えます。"
-  },
   "l+qC1C": {
     "message": "名前を含む"
   },
@@ -1796,9 +1793,6 @@
   "TZbufw": {
     "message": "肖像ギャラリー"
   },
-  "TasUSU": {
-    "message": "レイヤーを自動選択"
-  },
   "UGMxlG": {
     "message": "所有者のみが閲覧・編集・キャラクターとしての発言を行えます。"
   },
@@ -1954,9 +1948,6 @@
   },
   "tcCPK0": {
     "message": "キャラクターとして"
-  },
-  "tw4Mbu": {
-    "message": "描画、選択、レイヤー切り替えの間、他のレイヤーをずらします。"
   },
   "u0Jaxy": {
     "message": "所有者とゲームマスターのみが閲覧・編集・キャラクターとしての発言を行えます。"
@@ -2332,5 +2323,32 @@
   },
   "la0rJX": {
     "message": "内容のある {count} マスが切り取られます。"
+  },
+  "3h2W5i": {
+    "description": "Move tool layer mode",
+    "message": "自動"
+  },
+  "6v/5D/": {
+    "description": "Move tool layer mode",
+    "message": "すべて"
+  },
+  "CiVKlC": {
+    "message": "表示中のすべてのレイヤーのマスをまとめて移動します。"
+  },
+  "Kau+zp": {
+    "message": "レイヤー"
+  },
+  "erWbTR": {
+    "message": "ポインターの下にある一番上の表示レイヤーを掴んで切り替えます。"
+  },
+  "q4xfOP": {
+    "message": "現在のレイヤーのマスのみ移動します。"
+  },
+  "vLda7e": {
+    "description": "Move tool layer mode",
+    "message": "現在"
+  },
+  "kY/guG": {
+    "message": "編集またはレイヤー切り替え時に他のレイヤーをずらします。"
   }
 }

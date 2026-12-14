@@ -171,6 +171,8 @@ interface CellStrokeGesture {
   readonly trace: CellStrokeTrace;
   readonly selection: Selection;
   readonly last: Point;
+  readonly startedOutside: boolean;
+  readonly enteredMap: boolean;
 }
 
 interface WallStrokeGesture {
@@ -187,11 +189,18 @@ type DraftLaser = { readonly pointerId: number } & (
     }
 );
 
+interface GrabbedCell {
+  readonly layer: LayerId;
+  readonly key: CellKey;
+  readonly cell: Cell | null;
+}
+
 interface MoveGesture extends Grab {
   readonly kind: 'move';
-  readonly grabbed: ReadonlyMap<CellKey, Cell | null>;
+  readonly grabbed: readonly GrabbedCell[];
   readonly from: Point;
   readonly to: Point;
+  readonly moved: boolean;
   readonly copy: boolean;
 }
 
@@ -210,17 +219,19 @@ type Gesture =
 
 interface Grab {
   readonly source: 'selection' | 'cell';
-  readonly layer: LayerId;
+  readonly layers: readonly LayerId[];
+  readonly switchLayer: LayerId | null;
   readonly selection: Selection;
 }
 
 const sameCell = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y;
 
-const moveResult = (map: GridMap, { layer, selection, from, to, copy }: MoveGesture): MoveResult =>
-  moveSelection(map, layer, selection, from, to, copy);
+const moveResult = (map: GridMap, { layers, selection, from, to, copy }: MoveGesture): MoveResult =>
+  moveSelection(map, layers, selection, from, to, copy);
 
-const stillGrabbed = (map: GridMap, { layer, grabbed }: MoveGesture): boolean =>
-  [...grabbed].every(([key, cell]) => {
+const stillGrabbed = (map: GridMap, { layers, grabbed }: MoveGesture): boolean =>
+  layers.every((layer) => findLayer(map, layer) != null) &&
+  grabbed.every(({ layer, key, cell }) => {
     const { x, y } = parseCellKey(key);
     return cellEquals(getCell(map, layer, x, y), cell);
   });
@@ -363,14 +374,38 @@ export const MapCanvas: FC<Props> = ({
 
   const grabAt = (point: Point): Grab | null => {
     const key = cellKey(point.x, point.y);
-    if (selection.has(key)) return { source: 'selection', layer: state.layer, selection };
+    const visibleLayerIds = layers.map(({ id }) => id);
+    if (selection.has(key)) {
+      if (state.moveLayerMode === 'all') {
+        return visibleLayerIds.length === 0
+          ? null
+          : { source: 'selection', layers: visibleLayerIds, switchLayer: null, selection };
+      }
+      return { source: 'selection', layers: [state.layer], switchLayer: null, selection };
+    }
     if (!isInside(map, point.x, point.y)) return null;
-    const layer = state.autoSelectLayer
-      ? topmostLayerAt(layers, point.x, point.y)?.id
-      : state.hiddenLayers.has(state.layer) || getCell(map, state.layer, point.x, point.y) == null
-        ? null
-        : state.layer;
-    return layer == null ? null : { source: 'cell', layer, selection: new Set([key]) };
+    switch (state.moveLayerMode) {
+      case 'auto': {
+        const layer = topmostLayerAt(layers, point.x, point.y)?.id;
+        return layer == null
+          ? null
+          : { source: 'cell', layers: [layer], switchLayer: layer, selection: new Set([key]) };
+      }
+      case 'current':
+        return state.hiddenLayers.has(state.layer) ||
+          getCell(map, state.layer, point.x, point.y) == null
+          ? null
+          : { source: 'cell', layers: [state.layer], switchLayer: null, selection: new Set([key]) };
+      case 'all':
+        return topmostLayerAt(layers, point.x, point.y) == null
+          ? null
+          : {
+              source: 'cell',
+              layers: visibleLayerIds,
+              switchLayer: null,
+              selection: new Set([key]),
+            };
+    }
   };
   const hoverGrabbable = activeTool === 'move' && hover != null && grabAt(hover) != null;
   const hoverInSelection = hover != null && selection.has(cellKey(hover.x, hover.y));
@@ -488,7 +523,7 @@ export const MapCanvas: FC<Props> = ({
   );
 
   const editing =
-    gesture?.kind === 'stroke' || gesture?.kind === 'rect' || gesture?.kind === 'move';
+    gesture?.kind === 'stroke' || (gesture?.kind === 'move' && gesture.layers.length === 1);
   const focus = hoveredLayer?.id ?? state.layer;
   const progressRef = useLayerShift(layerShift, state.layer, hoveredLayer != null || editing, draw);
   function draw(progress: number, activeView: View = viewRef.current) {
@@ -953,8 +988,16 @@ export const MapCanvas: FC<Props> = ({
     const { trace, selection } = gesture;
     const allowed =
       selection.size === 0 ? cells : cells.filter((p) => selection.has(cellKey(p.x, p.y)));
+    if (cells.length > 0 && hiddenLayers.has(trace.layer)) {
+      dispatch({ type: 'toggleLayerVisibility', layer: trace.layer });
+    }
     if (highlightSelection && allowed.length > 0) setHighlightedSelection(null);
-    updateGesture({ ...gesture, last, trace: traceStroke(map, trace, allowed) });
+    updateGesture({
+      ...gesture,
+      last,
+      enteredMap: gesture.enteredMap || cells.length > 0,
+      trace: traceStroke(map, trace, allowed),
+    });
   };
 
   const wallPathAt = (trace: WallStrokeTrace, position: Point, previous: Point, shift: boolean) => {
@@ -972,13 +1015,14 @@ export const MapCanvas: FC<Props> = ({
   };
 
   const startMove = (from: Point, grab: Grab, copy: boolean) => {
-    const grabbed = new Map(
-      [...grab.selection].map((key) => {
+    const grabbed: GrabbedCell[] = [];
+    for (const layer of grab.layers) {
+      for (const key of grab.selection) {
         const { x, y } = parseCellKey(key);
-        return [key, getCell(map, grab.layer, x, y)] as const;
-      }),
-    );
-    updateGesture({ kind: 'move', grabbed, from, to: from, copy, ...grab });
+        grabbed.push({ layer, key, cell: getCell(map, layer, x, y) });
+      }
+    }
+    updateGesture({ kind: 'move', grabbed, from, to: from, moved: false, copy, ...grab });
   };
 
   const cancelStaleMove = useEffectEvent(() => {
@@ -1097,17 +1141,30 @@ export const MapCanvas: FC<Props> = ({
     const mods = eventModifiers(event);
     const stroke = startStroke(state, activeTool, mods);
     if (stroke != null) {
-      if (stroke.tool === 'wall' && !isInside(map, point.x, point.y)) return;
+      const cells =
+        stroke.tool === 'wall'
+          ? isInside(map, point.x, point.y)
+            ? [point]
+            : []
+          : strokeCells(stroke, [point]);
+      const outside = !isInside(map, point.x, point.y) && cells.length === 0;
+      if (
+        outside &&
+        (stroke.tool === 'wall' ||
+          (stroke.tool === 'text' && stroke.text === '' && stroke.badge === ''))
+      ) {
+        if (selection.size > 0) dispatch({ type: 'setSelection', selection: emptySelection });
+        return;
+      }
       if (stroke.tool === 'text' && stroke.text === '' && stroke.badge === '') {
         // Keep native pointer focus from overriding the text input focus.
         event.preventDefault();
         onFocusText();
         return;
       }
-      if (hiddenLayers.has(state.layer)) {
+      if (!outside && hiddenLayers.has(state.layer)) {
         dispatch({ type: 'setLayer', layer: state.layer });
       }
-      const cells = stroke.tool === 'wall' ? [point] : strokeCells(stroke, [point]);
       const strokeSelection = selectionForStroke(selection, selectionOffscreen, cells);
       if (strokeSelection !== selection) {
         dispatch({ type: 'setSelection', selection: strokeSelection });
@@ -1131,6 +1188,8 @@ export const MapCanvas: FC<Props> = ({
         trace: startTrace(stroke, state.layer),
         selection: strokeSelection,
         last: point,
+        startedOutside: outside,
+        enteredMap: !outside,
       };
       extendStroke(gesture, cells, point);
       return;
@@ -1140,7 +1199,11 @@ export const MapCanvas: FC<Props> = ({
         const mode = effectiveSelectionMode(state, mods);
         const movable = mods.ctrl ? !mods.shift && !mods.alt : mode === 'replace';
         if (movable && selection.has(cellKey(point.x, point.y))) {
-          startMove(point, { source: 'selection', layer: state.layer, selection }, mods.ctrl);
+          startMove(
+            point,
+            { source: 'selection', layers: [state.layer], switchLayer: null, selection },
+            mods.ctrl,
+          );
         } else {
           updateGesture({
             kind: 'rect',
@@ -1153,8 +1216,13 @@ export const MapCanvas: FC<Props> = ({
       }
       case 'move': {
         const grab = grabAt(point);
-        if (grab == null) return;
-        if (grab.layer !== state.layer) dispatch({ type: 'setLayer', layer: grab.layer });
+        if (grab == null) {
+          if (selection.size > 0) dispatch({ type: 'setSelection', selection: emptySelection });
+          return;
+        }
+        if (grab.switchLayer != null && grab.switchLayer !== state.layer) {
+          dispatch({ type: 'setLayer', layer: grab.switchLayer });
+        }
         startMove(point, grab, mods.ctrl);
         return;
       }
@@ -1327,7 +1395,13 @@ export const MapCanvas: FC<Props> = ({
       }
       case 'move': {
         const point = cellAtPointer(position);
-        if (point != null && !sameCell(point, gesture.to)) updateGesture({ ...gesture, to: point });
+        if (point != null && !sameCell(point, gesture.to)) {
+          updateGesture({
+            ...gesture,
+            to: point,
+            moved: gesture.moved || !sameCell(point, gesture.from),
+          });
+        }
         return;
       }
     }
@@ -1359,6 +1433,10 @@ export const MapCanvas: FC<Props> = ({
     switch (gesture.kind) {
       case 'stroke': {
         let { trace } = gesture;
+        if ('startedOutside' in gesture && gesture.startedOutside && !gesture.enteredMap) {
+          if (selection.size > 0) dispatch({ type: 'setSelection', selection: emptySelection });
+          return;
+        }
         if ('path' in trace && !sameCell(position, previous)) {
           trace = { ...trace, path: wallPathAt(trace, position, previous, event.shiftKey) };
         }
@@ -1388,17 +1466,24 @@ export const MapCanvas: FC<Props> = ({
         }
         const destination = point ?? gesture.to;
         const result = moveResult(map, { ...gesture, to: destination });
-        const selection =
-          gesture.source === 'selection' || sameCell(destination, gesture.from)
-            ? result.selection
-            : undefined;
+        const atOrigin = sameCell(destination, gesture.from);
+        const nextSelection =
+          gesture.source === 'selection' && !gesture.moved && atOrigin && tool === 'select'
+            ? selection.size === 1 && selection.has(cellKey(destination.x, destination.y))
+              ? emptySelection
+              : new Set([cellKey(destination.x, destination.y)])
+            : gesture.source === 'selection' || atOrigin
+              ? result.selection
+              : selection.size > 0
+                ? emptySelection
+                : undefined;
         dispatch({
           type: 'edit',
           edit: {
             type: 'execute',
             revision: state.mapRevision,
             command: result.command,
-            selection,
+            selection: nextSelection,
           },
         });
         return;
@@ -1419,11 +1504,18 @@ export const MapCanvas: FC<Props> = ({
   };
 
   const cursor = (() => {
-    if (gesture?.kind === 'pan' || gesture?.kind === 'move') return 'cursor-grabbing';
+    if (gesture?.kind === 'move') return gesture.copy ? 'cursor-copy' : 'cursor-grabbing';
+    if (gesture?.kind === 'pan') return 'cursor-grabbing';
     if (activeTool === 'pan') return 'cursor-grab';
     if (overRuler) return 'cursor-default';
-    if (activeTool === 'move') return hoverGrabbable ? 'cursor-grab' : 'cursor-default';
-    if (activeTool === 'select' && hoverInSelection) return 'cursor-grab';
+    if (activeTool === 'move') {
+      return hoverGrabbable ? (modifiers.ctrl ? 'cursor-copy' : 'cursor-grab') : 'cursor-default';
+    }
+    if (activeTool === 'select' && hoverInSelection) {
+      const mode = effectiveSelectionMode(state, modifiers);
+      const movable = modifiers.ctrl ? !modifiers.shift && !modifiers.alt : mode === 'replace';
+      if (movable) return modifiers.ctrl ? 'cursor-copy' : 'cursor-grab';
+    }
     return 'cursor-crosshair';
   })();
 

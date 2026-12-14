@@ -177,6 +177,10 @@
   "3dRjlT": {
     "message": "This is the latest version of Boluo, which is still under active development. If you prefer the legacy version, please visit"
   },
+  "3h2W5i": {
+    "description": "Move tool layer mode",
+    "message": "Auto"
+  },
   "3hzR9A": {
     "message": "Collaborative"
   },
@@ -311,6 +315,10 @@
   },
   "6q3tCn": {
     "message": "Connecting"
+  },
+  "6v/5D/": {
+    "description": "Move tool layer mode",
+    "message": "All"
   },
   "6yXGic": {
     "message": "Set Default"
@@ -522,6 +530,9 @@
   },
   "CcPwxq": {
     "message": "This may be because the application was updated or your network is unstable."
+  },
+  "CiVKlC": {
+    "message": "Move cells across all visible layers together."
   },
   "Ciussb": {
     "message": "Secret channels are only accessible by invitation."
@@ -831,6 +842,9 @@
   },
   "KUUb8m": {
     "message": "Unsupported media type."
+  },
+  "Kau+zp": {
+    "message": "Layers"
   },
   "KeO51o": {
     "message": "Channel"
@@ -1183,9 +1197,6 @@
   },
   "TZbufw": {
     "message": "Portrait gallery"
-  },
-  "TasUSU": {
-    "message": "Auto-select layer"
   },
   "TdbPNK": {
     "message": "Me"
@@ -1621,6 +1632,9 @@
   "eqOw+7": {
     "message": "Dev Mode"
   },
+  "erWbTR": {
+    "message": "Grab from the uppermost visible layer under the pointer and switch to it."
+  },
   "etAoRt": {
     "message": "Access and permissions"
   },
@@ -1853,6 +1867,9 @@
   "kWRZBe": {
     "message": "Entry metadata"
   },
+  "kY/guG": {
+    "message": "Shift other layers while editing or switching layers."
+  },
   "kakC49": {
     "description": "Drag with the middle mouse button",
     "message": "Middle-drag"
@@ -1862,9 +1879,6 @@
   },
   "kdvHW7": {
     "message": "The map data in this file is damaged."
-  },
-  "kjyNEd": {
-    "message": "Grab from the uppermost layer under the pointer and switch to it."
   },
   "knwSYE": {
     "message": "Use 1–64 letters, numbers, emoji, or supported punctuation, without spaces."
@@ -2021,6 +2035,9 @@
   },
   "po7PV2": {
     "message": "Can not send message, please check if you are in the channel."
+  },
+  "q4xfOP": {
+    "message": "Move only cells on the current layer."
   },
   "q5+137": {
     "message": "Freehand"
@@ -2190,9 +2207,6 @@
   "tsYjjp": {
     "message": "Pan when nothing is selected"
   },
-  "tw4Mbu": {
-    "message": "Shift other layers while drawing, selecting, or switching layers."
-  },
   "u0Jaxy": {
     "message": "Only the owner and game masters can view, edit, and portray it."
   },
@@ -2243,6 +2257,10 @@
   },
   "vLL4L3": {
     "message": "Bottom Sheet"
+  },
+  "vLda7e": {
+    "description": "Move tool layer mode",
+    "message": "Current"
   },
   "vMrnt6": {
     "message": "An error occurred while parsing the data."

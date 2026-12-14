@@ -84,6 +84,8 @@ import {
   type EditorAction,
   type EditorState,
   type Modifiers,
+  type MoveLayerMode,
+  MOVE_LAYER_MODES,
   type PaintTarget,
   type TextMode,
   type Tool,
@@ -520,6 +522,7 @@ interface SegmentedOption<T extends string> {
   readonly value: T;
   readonly label: string;
   readonly shortLabel?: string;
+  readonly title?: string;
   readonly icon?: ReactNode;
   readonly shortcut?: string;
 }
@@ -556,7 +559,10 @@ const Segmented = <T extends string>({
         aria-checked={value === option.value}
         on={value === option.value}
         aria-label={option.label}
-        title={option.shortcut == null ? option.label : `${option.label} (${option.shortcut})`}
+        title={
+          option.title ??
+          (option.shortcut == null ? option.label : `${option.label} (${option.shortcut})`)
+        }
         className="px-2 whitespace-nowrap"
         onClick={() => onChange(option.value)}
       >
@@ -693,6 +699,14 @@ interface SelectionModeInfo {
   readonly message: MessageDescriptor;
   readonly shortcut?: string;
 }
+
+const MOVE_LAYER_MODE_INFO: Readonly<
+  Record<MoveLayerMode, { readonly label: MessageDescriptor; readonly tip: MessageDescriptor }>
+> = {
+  auto: { label: optionMessages.moveLayerAuto, tip: optionMessages.moveLayerAutoTip },
+  current: { label: optionMessages.moveLayerCurrent, tip: optionMessages.moveLayerCurrentTip },
+  all: { label: optionMessages.moveLayerAll, tip: optionMessages.moveLayerAllTip },
+};
 
 const SELECTION_MODE_INFO: Readonly<Record<SelectionMode, SelectionModeInfo>> = {
   replace: { icon: SquareDashed, message: optionMessages.modeReplace },
@@ -975,16 +989,21 @@ export const ToolOptions: FC<ToolOptionsProps> = memo(
         break;
       case 'move':
         options = (
-          <Button
-            small
-            on={state.autoSelectLayer}
-            title={intl.formatMessage(optionMessages.autoSelectLayerTip)}
-            onClick={() =>
-              dispatch({ type: 'setAutoSelectLayer', enabled: !state.autoSelectLayer })
-            }
-          >
-            {intl.formatMessage(optionMessages.autoSelectLayer)}
-          </Button>
+          <div className="flex items-center gap-1.5">
+            <span className="text-text-secondary shrink-0">
+              {intl.formatMessage(optionMessages.moveLayerMode)}
+            </span>
+            <Segmented<MoveLayerMode>
+              label={intl.formatMessage(optionMessages.moveLayerMode)}
+              value={state.moveLayerMode}
+              onChange={(mode) => dispatch({ type: 'setMoveLayerMode', mode })}
+              options={MOVE_LAYER_MODES.map((mode) => ({
+                value: mode,
+                label: intl.formatMessage(MOVE_LAYER_MODE_INFO[mode].label),
+                title: intl.formatMessage(MOVE_LAYER_MODE_INFO[mode].tip),
+              }))}
+            />
+          </div>
         );
         break;
     }

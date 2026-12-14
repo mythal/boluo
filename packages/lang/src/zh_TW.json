@@ -1064,9 +1064,6 @@
   "TZbufw": {
     "message": "肖像圖庫"
   },
-  "TasUSU": {
-    "message": "自動選擇圖層"
-  },
   "TdbPNK": {
     "message": "自己"
   },
@@ -1667,9 +1664,6 @@
   "kh4wt0": {
     "message": "切換側邊欄"
   },
-  "kjyNEd": {
-    "message": "從指標下最上層有內容的圖層拿取，並切換到該圖層。"
-  },
   "knwSYE": {
     "message": "請使用 1–64 個字母、數字、表情符號或支援的標點符號，且不含空格。"
   },
@@ -1954,9 +1948,6 @@
   },
   "tsYjjp": {
     "message": "沒有選取範圍時平移"
-  },
-  "tw4Mbu": {
-    "message": "繪製、選取或切換圖層時錯開其他圖層。"
   },
   "u0Jaxy": {
     "message": "只有擁有者和遊戲主持人可以檢視、編輯及以角色身分發言。"
@@ -2332,5 +2323,32 @@
   },
   "la0rJX": {
     "message": "將裁切 {count} 個有內容的格子。"
+  },
+  "3h2W5i": {
+    "description": "Move tool layer mode",
+    "message": "自動"
+  },
+  "6v/5D/": {
+    "description": "Move tool layer mode",
+    "message": "所有"
+  },
+  "CiVKlC": {
+    "message": "同時移動所有可見圖層上的格子。"
+  },
+  "Kau+zp": {
+    "message": "層"
+  },
+  "erWbTR": {
+    "message": "抓取游標下最上方的可見圖層並切換過去。"
+  },
+  "q4xfOP": {
+    "message": "僅移動目前圖層上的格子。"
+  },
+  "vLda7e": {
+    "description": "Move tool layer mode",
+    "message": "目前"
+  },
+  "kY/guG": {
+    "message": "編輯或切換圖層時錯開其他圖層。"
   }
 }

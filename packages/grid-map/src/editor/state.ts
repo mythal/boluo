@@ -100,6 +100,10 @@ export type PaintTarget = 'bg' | 'fg';
 
 export type CoordinateDisplay = 'hover' | 'axes';
 
+export const MOVE_LAYER_MODES = ['auto', 'current', 'all'] as const;
+
+export type MoveLayerMode = (typeof MOVE_LAYER_MODES)[number];
+
 export type TextMode = 'text' | 'wall';
 
 export const textMode = (state: EditorState): TextMode => state.textMode;
@@ -140,7 +144,7 @@ export interface EditorState {
   readonly recentColors: readonly Color[];
   readonly brushShape: BrushShape;
   readonly brushSize: number;
-  readonly autoSelectLayer: boolean;
+  readonly moveLayerMode: MoveLayerMode;
   readonly coordinates: CoordinateDisplay;
 }
 
@@ -189,7 +193,7 @@ export type EditorAction =
   | { readonly type: 'rememberColor'; readonly color: Color }
   | { readonly type: 'setBrushShape'; readonly shape: BrushShape }
   | { readonly type: 'setBrushSize'; readonly size: number }
-  | { readonly type: 'setAutoSelectLayer'; readonly enabled: boolean }
+  | { readonly type: 'setMoveLayerMode'; readonly mode: MoveLayerMode }
   | { readonly type: 'setCoordinates'; readonly mode: CoordinateDisplay };
 
 const bottomLayer = (map: GridMap): Layer => {
@@ -221,7 +225,7 @@ export const createEditorState = (map: GridMap, isTouch: boolean): EditorState =
   recentColors: [],
   brushShape: 'grid',
   brushSize: 1,
-  autoSelectLayer: true,
+  moveLayerMode: 'auto',
   coordinates: 'hover',
 });
 
@@ -362,8 +366,8 @@ export const editorReducer = (
         ...state,
         recentColors: remember(state.recentColors, action.color, RECENT_COLOR_LIMIT),
       };
-    case 'setAutoSelectLayer':
-      return { ...state, autoSelectLayer: action.enabled };
+    case 'setMoveLayerMode':
+      return { ...state, moveLayerMode: action.mode };
     case 'setCoordinates':
       return { ...state, coordinates: action.mode };
     case 'setBrushShape':

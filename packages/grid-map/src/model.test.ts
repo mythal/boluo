@@ -325,7 +325,7 @@ describe('operations', () => {
     assert.deepEqual([...moved], ['4,0']);
   });
 
-  test('empty selected cells do not overwrite the target', () => {
+  test('empty selected cells do not overwrite the target and collapse out of the selection', () => {
     const map = mapWith([
       [0, 0, tree],
       [2, 0, door],
@@ -343,7 +343,22 @@ describe('operations', () => {
     assert.equal(getCell(result, 'terrain', 0, 0), null);
     assert.deepEqual(getCell(result, 'terrain', 1, 0), tree);
     assert.deepEqual(getCell(result, 'terrain', 2, 0), door);
-    assert.deepEqual([...moved], ['1,0', '2,0']);
+    assert.deepEqual([...moved], ['1,0']);
+  });
+
+  test('moving an empty selection leaves the selection intact', () => {
+    const map = mapWith([[0, 0, tree]]);
+    const selection = rectSelection(map, { x: 2, y: 2 }, { x: 3, y: 3 });
+    const { command, selection: moved } = moveSelection(
+      map,
+      'terrain',
+      selection,
+      { x: 2, y: 2 },
+      { x: 3, y: 2 },
+      false,
+    );
+    assert.equal(command, null);
+    assert.deepEqual(moved, selection);
   });
 
   test('duplicate places a copy next to the selection and selects it', () => {
@@ -358,8 +373,12 @@ describe('operations', () => {
     assert.deepEqual(getCell(result, 'terrain', 3, 0), door);
     assert.deepEqual(getCell(result, 'terrain', 0, 0), tree);
     assert.deepEqual([...right.selection].sort(), ['2,0', '3,0']);
-    const edge = rectSelection(map, { x: 3, y: 0 }, { x: 4, y: 0 });
-    assert.deepEqual([...duplicateSelection(map, 'terrain', edge).selection].sort(), [
+    const edgeMap = mapWith([
+      [3, 0, tree],
+      [4, 0, door],
+    ]);
+    const edge = rectSelection(edgeMap, { x: 3, y: 0 }, { x: 4, y: 0 });
+    assert.deepEqual([...duplicateSelection(edgeMap, 'terrain', edge).selection].sort(), [
       '3,1',
       '4,1',
     ]);
@@ -388,6 +407,50 @@ describe('operations', () => {
     assert.deepEqual(getCell(result, 'terrain', 0, 0), tree);
     assert.deepEqual(getCell(result, 'terrain', 0, 1), tree);
     assert.equal(command!.kind, 'copy');
+  });
+
+  test('copy onto an identical cell still advances the selection', () => {
+    const map = mapWith([
+      [0, 0, tree],
+      [1, 0, tree],
+    ]);
+    const selection = rectSelection(map, { x: 0, y: 0 }, { x: 0, y: 0 });
+    const { command, selection: moved } = moveSelection(
+      map,
+      'terrain',
+      selection,
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+      true,
+    );
+    assert.equal(command, null);
+    assert.deepEqual([...moved], ['1,0']);
+  });
+
+  test('move across multiple layers moves only the specified layers together', () => {
+    const base = createGridMap(4, 4);
+    const setup = new ChangeSet(base);
+    setup.set('terrain', 0, 0, tree);
+    setup.set('object', 0, 0, door);
+    setup.set('creature', 0, 0, { ...tree, text: '🧙' });
+    const map = applyCommand(base, setup.toCommand('paint')!);
+    const selection = rectSelection(map, { x: 0, y: 0 }, { x: 0, y: 0 });
+    const { command, selection: moved } = moveSelection(
+      map,
+      ['terrain', 'object'],
+      selection,
+      { x: 0, y: 0 },
+      { x: 2, y: 1 },
+      false,
+    );
+    const result = applyCommand(map, command!);
+    assert.equal(getCell(result, 'terrain', 0, 0), null);
+    assert.equal(getCell(result, 'object', 0, 0), null);
+    assert.deepEqual(getCell(result, 'terrain', 2, 1), tree);
+    assert.deepEqual(getCell(result, 'object', 2, 1), door);
+    assert.deepEqual(getCell(result, 'creature', 0, 0), { ...tree, text: '🧙' });
+    assert.equal(getCell(result, 'creature', 2, 1), null);
+    assert.deepEqual([...moved], ['2,1']);
   });
 });
 

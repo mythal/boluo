@@ -98,9 +98,18 @@ export const optionMessages = defineMessages({
   modeAdd: { defaultMessage: 'Add' },
   modeSubtract: { defaultMessage: 'Subtract' },
   modeXor: { defaultMessage: 'Toggle' },
-  autoSelectLayer: { defaultMessage: 'Auto-select layer' },
-  autoSelectLayerTip: {
-    defaultMessage: 'Grab from the uppermost layer under the pointer and switch to it.',
+  moveLayerMode: { defaultMessage: 'Layers' },
+  moveLayerAuto: { defaultMessage: 'Auto', description: 'Move tool layer mode' },
+  moveLayerCurrent: { defaultMessage: 'Current', description: 'Move tool layer mode' },
+  moveLayerAll: { defaultMessage: 'All', description: 'Move tool layer mode' },
+  moveLayerAutoTip: {
+    defaultMessage: 'Grab from the uppermost visible layer under the pointer and switch to it.',
+  },
+  moveLayerCurrentTip: {
+    defaultMessage: 'Move only cells on the current layer.',
+  },
+  moveLayerAllTip: {
+    defaultMessage: 'Move cells across all visible layers together.',
   },
 });
 
@@ -178,7 +187,7 @@ export const layerShiftMessages = defineMessages({
   offDescription: { defaultMessage: 'Layers stay in place.' },
   editing: { defaultMessage: 'While editing', description: 'Layer shift setting' },
   editingDescription: {
-    defaultMessage: 'Shift other layers while drawing, selecting, or switching layers.',
+    defaultMessage: 'Shift other layers while editing or switching layers.',
   },
   always: { defaultMessage: 'Always', description: 'Layer shift setting' },
   alwaysDescription: { defaultMessage: 'Keep other layers shifted.' },

@@ -1,5 +1,7 @@
+import Circle from '@boluo/icons/Circle';
 import Eraser from '@boluo/icons/Eraser';
 import Hand from '@boluo/icons/Hand';
+import Hexagon from '@boluo/icons/Hexagon';
 import LineSquiggle from '@boluo/icons/LineSquiggle';
 import Minus from '@boluo/icons/Minus';
 import Move from '@boluo/icons/Move';
@@ -8,6 +10,7 @@ import Pipette from '@boluo/icons/Pipette';
 import Plus from '@boluo/icons/Plus';
 import Redo2 from '@boluo/icons/Redo2';
 import Scaling from '@boluo/icons/Scaling';
+import Square from '@boluo/icons/Square';
 import SquareDashed from '@boluo/icons/SquareDashed';
 import SquaresExclude from '@boluo/icons/SquaresExclude';
 import SquaresSubtract from '@boluo/icons/SquaresSubtract';
@@ -592,20 +595,12 @@ const BrushOptions: FC<{
           {
             value: 'grid',
             label: intl.formatMessage(hex ? uiMessages.hexBrush : uiMessages.squareBrush),
-            icon: (
-              <svg aria-hidden viewBox="0 0 16 16" className="size-4 fill-current">
-                {hex ? (
-                  <polygon points="8,0 15,4 15,12 8,16 1,12 1,4" />
-                ) : (
-                  <rect x="1" y="1" width="14" height="14" />
-                )}
-              </svg>
-            ),
+            icon: <Icon icon={hex ? Hexagon : Square} />,
           },
           {
             value: 'circle',
             label: intl.formatMessage(uiMessages.circleBrush),
-            icon: <span aria-hidden className="block size-3.5 rounded-full bg-current" />,
+            icon: <Icon icon={Circle} />,
           },
         ]}
       />

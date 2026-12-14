@@ -161,82 +161,78 @@ interface ToolbarProps {
   readOnly?: boolean;
 }
 
-export const Toolbar: FC<ToolbarProps> = memo(({
-  state,
-  dispatch,
-  panelOpen,
-  onTogglePanel,
-  readOnly = false,
-}) => {
-  const intl = useIntl();
-  const activeTool = effectiveTool(state, readOnly);
-  const toolButtons = (tools: readonly Tool[]) =>
-    tools.map((tool) => (
-      <IconButton
-        key={tool}
-        label={`${intl.formatMessage(toolMessages[tool])} (${TOOL_SHORTCUTS[tool]})`}
-        on={activeTool === tool}
-        onClick={() => dispatch({ type: 'setTool', tool })}
-      >
-        <Icon icon={TOOL_ICONS[tool]} />
-      </IconButton>
-    ));
-  if (readOnly) {
+export const Toolbar: FC<ToolbarProps> = memo(
+  ({ state, dispatch, panelOpen, onTogglePanel, readOnly = false }) => {
+    const intl = useIntl();
+    const activeTool = effectiveTool(state, readOnly);
+    const toolButtons = (tools: readonly Tool[]) =>
+      tools.map((tool) => (
+        <IconButton
+          key={tool}
+          label={`${intl.formatMessage(toolMessages[tool])} (${TOOL_SHORTCUTS[tool]})`}
+          on={activeTool === tool}
+          onClick={() => dispatch({ type: 'setTool', tool })}
+        >
+          <Icon icon={TOOL_ICONS[tool]} />
+        </IconButton>
+      ));
+    if (readOnly) {
+      return (
+        <Card className="flex flex-wrap items-center gap-0.5 p-1">{toolButtons(VIEW_TOOLS)}</Card>
+      );
+    }
+    const lastCommand = state.history.past.at(-1);
+    const nextCommand = state.history.future[0];
+    const undoLabel =
+      lastCommand == null
+        ? intl.formatMessage(uiMessages.undo)
+        : intl.formatMessage(
+            { defaultMessage: 'Undo {command}' },
+            { command: intl.formatMessage(commandMessages[lastCommand.kind]) },
+          );
+    const redoLabel =
+      nextCommand == null
+        ? intl.formatMessage(uiMessages.redo)
+        : intl.formatMessage(
+            { defaultMessage: 'Redo {command}' },
+            { command: intl.formatMessage(commandMessages[nextCommand.kind]) },
+          );
     return (
-      <Card className="flex flex-wrap items-center gap-0.5 p-1">{toolButtons(VIEW_TOOLS)}</Card>
+      <Card className="flex flex-wrap items-center gap-0.5 p-1">
+        <IconButton
+          label={intl.formatMessage(panelOpen ? uiMessages.hidePanel : uiMessages.showPanel)}
+          on={panelOpen}
+          onClick={onTogglePanel}
+        >
+          <Icon icon={panelOpen ? PanelLeftClose : PanelLeftOpen} />
+        </IconButton>
+        {!panelOpen && (
+          <>
+            <Separator />
+            <LayerPicker state={state} dispatch={dispatch} />
+          </>
+        )}
+        <Separator />
+        {toolButtons(TOOLS)}
+        <Separator />
+        <IconButton
+          label={undoLabel}
+          disabled={lastCommand == null}
+          onClick={() => dispatch({ type: 'edit', edit: { type: 'undo' } })}
+        >
+          <Icon icon={Undo2} />
+        </IconButton>
+        <IconButton
+          label={redoLabel}
+          disabled={nextCommand == null}
+          onClick={() => dispatch({ type: 'edit', edit: { type: 'redo' } })}
+        >
+          <Icon icon={Redo2} />
+        </IconButton>
+      </Card>
     );
-  }
-  const lastCommand = state.history.past.at(-1);
-  const nextCommand = state.history.future[0];
-  const undoLabel =
-    lastCommand == null
-      ? intl.formatMessage(uiMessages.undo)
-      : intl.formatMessage(
-          { defaultMessage: 'Undo {command}' },
-          { command: intl.formatMessage(commandMessages[lastCommand.kind]) },
-        );
-  const redoLabel =
-    nextCommand == null
-      ? intl.formatMessage(uiMessages.redo)
-      : intl.formatMessage(
-          { defaultMessage: 'Redo {command}' },
-          { command: intl.formatMessage(commandMessages[nextCommand.kind]) },
-        );
-  return (
-    <Card className="flex flex-wrap items-center gap-0.5 p-1">
-      <IconButton
-        label={intl.formatMessage(panelOpen ? uiMessages.hidePanel : uiMessages.showPanel)}
-        on={panelOpen}
-        onClick={onTogglePanel}
-      >
-        <Icon icon={panelOpen ? PanelLeftClose : PanelLeftOpen} />
-      </IconButton>
-      {!panelOpen && (
-        <>
-          <Separator />
-          <LayerPicker state={state} dispatch={dispatch} />
-        </>
-      )}
-      <Separator />
-      {toolButtons(TOOLS)}
-      <Separator />
-      <IconButton
-        label={undoLabel}
-        disabled={lastCommand == null}
-        onClick={() => dispatch({ type: 'edit', edit: { type: 'undo' } })}
-      >
-        <Icon icon={Undo2} />
-      </IconButton>
-      <IconButton
-        label={redoLabel}
-        disabled={nextCommand == null}
-        onClick={() => dispatch({ type: 'edit', edit: { type: 'redo' } })}
-      >
-        <Icon icon={Redo2} />
-      </IconButton>
-    </Card>
-  );
-});
+  },
+);
 
 interface ZoomControlsProps {
   cellSize: number;
@@ -284,43 +280,38 @@ interface PropertiesPanelProps {
   onDone: () => void;
 }
 
-export const PropertiesPanel: FC<PropertiesPanelProps> = memo(({
-  state,
-  dispatch,
-  twemojiBaseUrl,
-  textInputRef,
-  onColor,
-  onDone,
-}) => {
-  const intl = useIntl();
-  return (
-    <Card className="flex max-h-full w-56 flex-col gap-4 overflow-y-auto p-3 text-sm">
-      <LayerList state={state} dispatch={dispatch} />
+export const PropertiesPanel: FC<PropertiesPanelProps> = memo(
+  ({ state, dispatch, twemojiBaseUrl, textInputRef, onColor, onDone }) => {
+    const intl = useIntl();
+    return (
+      <Card className="flex max-h-full w-56 flex-col gap-4 overflow-y-auto p-3 text-sm">
+        <LayerList state={state} dispatch={dispatch} />
 
-      <Section title={intl.formatMessage(uiMessages.palette)}>
-        <PaintTargetPicker state={state} dispatch={dispatch} fill />
-        <ColorPalette
-          current={state.colors[state.paintTarget]}
-          recent={state.recentColors}
-          onColor={onColor}
-          onCustomColor={(color) => dispatch({ type: 'rememberColor', color })}
-        />
-      </Section>
-
-      {(state.tool !== 'text' || textMode(state) === 'text') && (
-        <Section title={intl.formatMessage(uiMessages.textInput)}>
-          <TextControls
-            state={state}
-            dispatch={dispatch}
-            twemojiBaseUrl={twemojiBaseUrl}
-            textInputRef={textInputRef}
-            onDone={onDone}
+        <Section title={intl.formatMessage(uiMessages.palette)}>
+          <PaintTargetPicker state={state} dispatch={dispatch} fill />
+          <ColorPalette
+            current={state.colors[state.paintTarget]}
+            recent={state.recentColors}
+            onColor={onColor}
+            onCustomColor={(color) => dispatch({ type: 'rememberColor', color })}
           />
         </Section>
-      )}
-    </Card>
-  );
-});
+
+        {(state.tool !== 'text' || textMode(state) === 'text') && (
+          <Section title={intl.formatMessage(uiMessages.textInput)}>
+            <TextControls
+              state={state}
+              dispatch={dispatch}
+              twemojiBaseUrl={twemojiBaseUrl}
+              textInputRef={textInputRef}
+              onDone={onDone}
+            />
+          </Section>
+        )}
+      </Card>
+    );
+  },
+);
 
 interface TextControlsProps {
   state: EditorState;
@@ -457,49 +448,45 @@ interface StatusHintProps {
   readOnly?: boolean;
 }
 
-export const StatusHint: FC<StatusHintProps> = memo(({
-  state,
-  layers,
-  hover,
-  modifiers,
-  readOnly = false,
-}) => {
-  const intl = useIntl();
-  const hoverLayer = hover == null ? null : topmostLayerAt(layers, hover.x, hover.y);
-  const hoverCoord = hover == null ? null : formatCoordinate(state.map.grid, hover);
-  const selectionSize = readOnly ? 0 : state.selection.size;
-  const modified = readOnly ? null : modifiedAction(state, modifiers);
-  if (hoverCoord == null && selectionSize === 0 && modified == null) return <span />;
-  return (
-    <div
-      className={clsx(
-        'text-text-secondary bg-surface-unit/80 flex min-w-0 items-center gap-3 rounded-md px-2 py-1 text-xs',
-        readOnly ? 'pointer-events-none' : 'pointer-events-auto',
-      )}
-    >
-      {hoverCoord != null && (
-        <span className="shrink-0 tabular-nums">
-          {hoverLayer == null
-            ? hoverCoord
-            : `${hoverCoord} · ${formatLayerName(intl, hoverLayer.name)}`}
-        </span>
-      )}
-      {selectionSize > 0 && (
-        <span className="shrink-0">
-          {intl.formatMessage(
-            { defaultMessage: '{count, plural, one {# cell} other {# cells}} selected' },
-            { count: selectionSize },
-          )}
-        </span>
-      )}
-      {modified != null && (
-        <span className="text-text-primary shrink-0 font-medium">
-          {intl.formatMessage(modified)}
-        </span>
-      )}
-    </div>
-  );
-});
+export const StatusHint: FC<StatusHintProps> = memo(
+  ({ state, layers, hover, modifiers, readOnly = false }) => {
+    const intl = useIntl();
+    const hoverLayer = hover == null ? null : topmostLayerAt(layers, hover.x, hover.y);
+    const hoverCoord = hover == null ? null : formatCoordinate(state.map.grid, hover);
+    const selectionSize = readOnly ? 0 : state.selection.size;
+    const modified = readOnly ? null : modifiedAction(state, modifiers);
+    if (hoverCoord == null && selectionSize === 0 && modified == null) return <span />;
+    return (
+      <div
+        className={clsx(
+          'text-text-secondary bg-surface-unit/80 flex min-w-0 items-center gap-3 rounded-md px-2 py-1 text-xs',
+          readOnly ? 'pointer-events-none' : 'pointer-events-auto',
+        )}
+      >
+        {hoverCoord != null && (
+          <span className="shrink-0 tabular-nums">
+            {hoverLayer == null
+              ? hoverCoord
+              : `${hoverCoord} · ${formatLayerName(intl, hoverLayer.name)}`}
+          </span>
+        )}
+        {selectionSize > 0 && (
+          <span className="shrink-0">
+            {intl.formatMessage(
+              { defaultMessage: '{count, plural, one {# cell} other {# cells}} selected' },
+              { count: selectionSize },
+            )}
+          </span>
+        )}
+        {modified != null && (
+          <span className="text-text-primary shrink-0 font-medium">
+            {intl.formatMessage(modified)}
+          </span>
+        )}
+      </div>
+    );
+  },
+);
 
 const SELECTION_MODE_MESSAGES: Record<Exclude<SelectionMode, 'replace'>, MessageDescriptor> = {
   add: optionMessages.modeAdd,
@@ -908,112 +895,111 @@ const LaserOptions: FC<Pick<ToolOptionsProps, 'state' | 'dispatch' | 'onDone'>> 
   );
 };
 
-export const ToolOptions: FC<ToolOptionsProps> = memo(({
-  state,
-  dispatch,
-  panelOpen,
-  twemojiBaseUrl,
-  textInputRef,
-  onDone,
-}) => {
-  const intl = useIntl();
-  let options: ReactNode = null;
-  switch (state.tool) {
-    case 'laser':
-      options = <LaserOptions state={state} dispatch={dispatch} onDone={onDone} />;
-      break;
-    case 'brush':
-      options = (
-        <>
-          <PaintTargetPicker state={state} dispatch={dispatch} />
-          <BrushOptions state={state} dispatch={dispatch} onDone={onDone} />
-        </>
-      );
-      break;
-    case 'text':
-      if (state.map.grid === 'square' || !panelOpen) {
+export const ToolOptions: FC<ToolOptionsProps> = memo(
+  ({ state, dispatch, panelOpen, twemojiBaseUrl, textInputRef, onDone }) => {
+    const intl = useIntl();
+    let options: ReactNode = null;
+    switch (state.tool) {
+      case 'laser':
+        options = <LaserOptions state={state} dispatch={dispatch} onDone={onDone} />;
+        break;
+      case 'brush':
         options = (
           <>
-            {state.map.grid === 'square' && (
-              <Segmented<TextMode>
-                label={intl.formatMessage(wallMessages.textMode)}
-                value={textMode(state)}
-                onChange={(mode) => dispatch({ type: 'setTextMode', mode })}
-                options={[
-                  {
-                    value: 'text',
-                    label: intl.formatMessage(toolMessages.text),
-                    icon: <Icon icon={Type} />,
-                  },
-                  {
-                    value: 'wall',
-                    label: intl.formatMessage(wallMessages.wall),
-                    icon: <Icon icon={BrickWall} />,
-                  },
-                ]}
-              />
-            )}
-            {textMode(state) === 'wall' ? (
-              <WallOptions state={state} dispatch={dispatch} />
-            ) : !panelOpen ? (
-              <TextControls
-                state={state}
-                dispatch={dispatch}
-                twemojiBaseUrl={twemojiBaseUrl}
-                textInputRef={textInputRef}
-                onDone={onDone}
-                compact
-              />
-            ) : null}
+            <PaintTargetPicker state={state} dispatch={dispatch} />
+            <BrushOptions state={state} dispatch={dispatch} onDone={onDone} />
           </>
         );
-      }
-      break;
-    case 'eraser':
-      options = <BrushOptions state={state} dispatch={dispatch} onDone={onDone} />;
-      break;
-    case 'select':
-      options = (
-        <div className="flex items-center gap-2">
-          <Segmented<SelectionMode>
-            label={intl.formatMessage(optionMessages.selectionMode)}
-            value={state.selectionMode}
-            onChange={(mode) => dispatch({ type: 'setSelectionMode', mode })}
-            iconOnly
-            options={SELECTION_MODES.map((mode) => {
-              const { icon, message, shortcut } = SELECTION_MODE_INFO[mode];
-              return {
-                value: mode,
-                label: intl.formatMessage(message),
-                icon: <Icon icon={icon} />,
-                shortcut,
-              };
-            })}
-          />
-          <span aria-hidden className="text-text-secondary">
-            {intl.formatMessage(SELECTION_MODE_INFO[state.selectionMode].message)}
-          </span>
-        </div>
-      );
-      break;
-    case 'move':
-      options = (
-        <Button
-          small
-          on={state.autoSelectLayer}
-          title={intl.formatMessage(optionMessages.autoSelectLayerTip)}
-          onClick={() => dispatch({ type: 'setAutoSelectLayer', enabled: !state.autoSelectLayer })}
-        >
-          {intl.formatMessage(optionMessages.autoSelectLayer)}
-        </Button>
-      );
-      break;
-  }
-  if (options == null) return null;
-  return (
-    <Card className="flex flex-wrap items-center gap-x-4 gap-y-1 px-2 py-1 text-sm">{options}</Card>
-  );
-});
+        break;
+      case 'text':
+        if (state.map.grid === 'square' || !panelOpen) {
+          options = (
+            <>
+              {state.map.grid === 'square' && (
+                <Segmented<TextMode>
+                  label={intl.formatMessage(wallMessages.textMode)}
+                  value={textMode(state)}
+                  onChange={(mode) => dispatch({ type: 'setTextMode', mode })}
+                  options={[
+                    {
+                      value: 'text',
+                      label: intl.formatMessage(toolMessages.text),
+                      icon: <Icon icon={Type} />,
+                    },
+                    {
+                      value: 'wall',
+                      label: intl.formatMessage(wallMessages.wall),
+                      icon: <Icon icon={BrickWall} />,
+                    },
+                  ]}
+                />
+              )}
+              {textMode(state) === 'wall' ? (
+                <WallOptions state={state} dispatch={dispatch} />
+              ) : !panelOpen ? (
+                <TextControls
+                  state={state}
+                  dispatch={dispatch}
+                  twemojiBaseUrl={twemojiBaseUrl}
+                  textInputRef={textInputRef}
+                  onDone={onDone}
+                  compact
+                />
+              ) : null}
+            </>
+          );
+        }
+        break;
+      case 'eraser':
+        options = <BrushOptions state={state} dispatch={dispatch} onDone={onDone} />;
+        break;
+      case 'select':
+        options = (
+          <div className="flex items-center gap-2">
+            <Segmented<SelectionMode>
+              label={intl.formatMessage(optionMessages.selectionMode)}
+              value={state.selectionMode}
+              onChange={(mode) => dispatch({ type: 'setSelectionMode', mode })}
+              iconOnly
+              options={SELECTION_MODES.map((mode) => {
+                const { icon, message, shortcut } = SELECTION_MODE_INFO[mode];
+                return {
+                  value: mode,
+                  label: intl.formatMessage(message),
+                  icon: <Icon icon={icon} />,
+                  shortcut,
+                };
+              })}
+            />
+            <span aria-hidden className="text-text-secondary">
+              {intl.formatMessage(SELECTION_MODE_INFO[state.selectionMode].message)}
+            </span>
+          </div>
+        );
+        break;
+      case 'move':
+        options = (
+          <Button
+            small
+            on={state.autoSelectLayer}
+            title={intl.formatMessage(optionMessages.autoSelectLayerTip)}
+            onClick={() =>
+              dispatch({ type: 'setAutoSelectLayer', enabled: !state.autoSelectLayer })
+            }
+          >
+            {intl.formatMessage(optionMessages.autoSelectLayer)}
+          </Button>
+        );
+        break;
+    }
+    if (options == null) return null;
+    return (
+      <Card className="flex flex-wrap items-center gap-x-4 gap-y-1 px-2 py-1 text-sm">
+        {options}
+      </Card>
+    );
+  },
+);
 
 interface SelectionActionsProps {
   fillColor: string;

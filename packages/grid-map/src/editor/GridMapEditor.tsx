@@ -296,10 +296,10 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
       command: clearSelection(map, layer, selection),
     });
 
-  const fillColor = state.colors[state.paintTarget];
   const selectionActions = (
     <SelectionActions
-      fillColor={fillColor}
+      bgColor={state.colors.bg}
+      fgColor={state.colors.fg}
       onDuplicate={() =>
         edit({
           type: 'execute',
@@ -307,11 +307,11 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
           ...duplicateSelection(map, layer, selection),
         })
       }
-      onFill={() =>
+      onFill={(target) =>
         edit({
           type: 'execute',
           revision: state.mapRevision,
-          command: fillSelection(map, layer, selection, { [state.paintTarget]: fillColor }),
+          command: fillSelection(map, layer, selection, { [target]: state.colors[target] }),
         })
       }
       onClear={clearCurrentSelection}

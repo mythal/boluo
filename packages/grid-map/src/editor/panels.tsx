@@ -7,6 +7,7 @@ import Hexagon from '@boluo/icons/Hexagon';
 import LineSquiggle from '@boluo/icons/LineSquiggle';
 import Minus from '@boluo/icons/Minus';
 import Move from '@boluo/icons/Move';
+import PaintBucket from '@boluo/icons/PaintBucket';
 import Paintbrush from '@boluo/icons/Paintbrush';
 import Pipette from '@boluo/icons/Pipette';
 import Plus from '@boluo/icons/Plus';
@@ -1083,15 +1084,85 @@ export const ToolOptions: FC<ToolOptionsProps> = memo(
 );
 
 interface SelectionActionsProps {
-  fillColor: string;
+  bgColor: Color;
+  fgColor: Color;
   onDuplicate: () => void;
-  onFill: () => void;
+  onFill: (target: PaintTarget) => void;
   onClear: () => void;
   onDeselect: () => void;
 }
 
+const FillSelectionButton: FC<{
+  bgColor: Color;
+  fgColor: Color;
+  onFill: (target: PaintTarget) => void;
+}> = ({ bgColor, fgColor, onFill }) => {
+  const intl = useIntl();
+  const [open, setOpen] = useState(false);
+  const { refs, floatingStyles, context } = useFloating({
+    open,
+    onOpenChange: setOpen,
+    placement: 'top-start',
+    middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
+    whileElementsMounted: autoUpdate,
+  });
+  const { setReference, setFloating } = useFloatingSetters(refs);
+  const { getReferenceProps, getFloatingProps } = useInteractions([
+    useClick(context),
+    useDismiss(context),
+    useRole(context, { role: 'dialog' }),
+  ]);
+  const fillLabel = intl.formatMessage(selectionActionMessages.fill);
+  const options: readonly {
+    readonly target: PaintTarget;
+    readonly color: Color;
+    readonly label: string;
+  }[] = [
+    { target: 'bg', color: bgColor, label: intl.formatMessage(optionMessages.targetBg) },
+    { target: 'fg', color: fgColor, label: intl.formatMessage(optionMessages.targetFg) },
+  ];
+
+  return (
+    <>
+      <Button ref={setReference} small on={open} aria-expanded={open} {...getReferenceProps()}>
+        <Icon icon={PaintBucket} />
+        {fillLabel}
+      </Button>
+      {open && (
+        <FloatingPortal>
+          <FloatingFocusManager context={context} modal={false}>
+            <FloatingBox
+              ref={setFloating}
+              style={floatingStyles}
+              aria-label={fillLabel}
+              className="flex flex-col gap-0.5 p-1 text-sm"
+              {...getFloatingProps()}
+            >
+              {options.map((option) => (
+                <button
+                  key={option.target}
+                  type="button"
+                  onClick={() => {
+                    onFill(option.target);
+                    setOpen(false);
+                  }}
+                  className="hover:bg-surface-selectable-hover focus-visible:ring-border-focus flex cursor-pointer items-center gap-2 rounded-sm px-2.5 py-1.5 text-left whitespace-nowrap focus-visible:ring-2"
+                >
+                  <ColorChip color={option.color} />
+                  <span>{option.label}</span>
+                </button>
+              ))}
+            </FloatingBox>
+          </FloatingFocusManager>
+        </FloatingPortal>
+      )}
+    </>
+  );
+};
+
 export const SelectionActions: FC<SelectionActionsProps> = ({
-  fillColor,
+  bgColor,
+  fgColor,
   onDuplicate,
   onFill,
   onClear,
@@ -1113,10 +1184,7 @@ export const SelectionActions: FC<SelectionActionsProps> = ({
           {intl.formatMessage(selectionActionMessages.duplicate)}
         </Button>
       </Tooltip>
-      <Button small onClick={onFill}>
-        <ColorChip color={fillColor} />
-        {intl.formatMessage(selectionActionMessages.fill)}
-      </Button>
+      <FillSelectionButton bgColor={bgColor} fgColor={fgColor} onFill={onFill} />
       <Tooltip
         label={intl.formatMessage(selectionActionMessages.clear)}
         shortcut="Delete"

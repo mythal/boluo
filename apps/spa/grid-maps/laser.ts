@@ -1,4 +1,4 @@
-import { type LaserState, type PeerLaser, decodeLaser } from '@boluo/grid-map';
+import { type LaserState, type PeerLaser, decodeLaser, encodeLaser } from '@boluo/grid-map';
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { useQuerySpaceMembers } from '@boluo/hooks/useQuerySpaceMembers';
 import { useMemo } from 'react';
@@ -8,9 +8,8 @@ import { colorOnLightMap, senderColor } from './pointer';
 export const gridMapLaser: AwarenessKey<LaserState> = {
   name: 'grid-map/laser',
   parse: (state) => {
-    if (decodeLaser(state) == null) return null;
-    const { id, pt, done } = state as { id: number; pt: number[]; done?: boolean };
-    return done === true ? { id, pt, done: true } : { id, pt };
+    const stroke = decodeLaser(state);
+    return stroke == null ? null : encodeLaser(stroke);
   },
 };
 

@@ -515,6 +515,9 @@
   "DgLeYa": {
     "message": "删除空间"
   },
+  "Dww9Lw": {
+    "message": "锥形"
+  },
   "EEMu89": {
     "message": "请输入“{spaceName}”以确认："
   },
@@ -1019,6 +1022,9 @@
   "SaSNIH": {
     "message": "消息显示设置"
   },
+  "SfxEVz": {
+    "message": "{count, number} 格"
+  },
   "Sni3KR": {
     "message": "正在检查标识符是否可用……"
   },
@@ -1403,6 +1409,9 @@
   "dOQCL8": {
     "message": "显示名称"
   },
+  "dZ9/k1": {
+    "message": "激光笔模式"
+  },
   "dZYazP": {
     "message": "最新开始"
   },
@@ -1769,6 +1778,9 @@
   "nKu0Ba": {
     "message": "你必须先登录。"
   },
+  "nUvTYS": {
+    "message": "开角"
+  },
   "nmSKJK": {
     "message": "不能为空。"
   },
@@ -1819,6 +1831,9 @@
   },
   "po7PV2": {
     "message": "无法发送，请检查您是否还在这个频道。"
+  },
+  "q5+137": {
+    "message": "自由线"
   },
   "q7JBy1": {
     "message": "更改设置"
@@ -2006,6 +2021,9 @@
   "v3aFf1": {
     "message": "创建位面"
   },
+  "vH8sCb": {
+    "message": "圆形"
+  },
   "vMrnt6": {
     "message": "解析时发生了错误。"
   },
@@ -2041,6 +2059,9 @@
   },
   "wV1fJ2": {
     "message": "默认颜色"
+  },
+  "wVlIpb": {
+    "message": "尺子"
   },
   "wb3MSp": {
     "message": "此用户名已被占用。"

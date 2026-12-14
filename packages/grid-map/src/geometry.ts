@@ -1,5 +1,17 @@
 import { type MapDimensions, type Point } from './model';
 
+export const distanceToSegment = (point: Point, start: Point, end: Point): number => {
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const lengthSq = dx * dx + dy * dy;
+  if (lengthSq === 0) return Math.hypot(point.x - start.x, point.y - start.y);
+  const t = Math.max(
+    0,
+    Math.min(1, ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSq),
+  );
+  return Math.hypot(point.x - (start.x + t * dx), point.y - (start.y + t * dy));
+};
+
 /**
  * `hex` is pointy-top odd-r: odd rows shift right by half a cell. `flat-hex` is flat-top odd-q, the
  * transpose of `hex`.

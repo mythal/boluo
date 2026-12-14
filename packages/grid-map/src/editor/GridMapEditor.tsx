@@ -432,7 +432,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
                 setPanelOpen((open) => !open);
               }}
             />
-            {!readOnly && (
+            {(!readOnly || state.tool === 'laser') && (
               <ToolOptions
                 state={state}
                 dispatch={dispatch}

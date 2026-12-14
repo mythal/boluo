@@ -35,6 +35,9 @@
   "/I//hN": {
     "message": "載入訊息失敗 ({errorCode})"
   },
+  "/Pxx1J": {
+    "message": "牆線樣式"
+  },
   "/aDI29": {
     "message": "滴管"
   },
@@ -185,6 +188,9 @@
   "4KGRux": {
     "message": "啟用通知"
   },
+  "4cZKxy": {
+    "message": "圓角"
+  },
   "4fHiNl": {
     "message": "複製一份"
   },
@@ -269,6 +275,9 @@
   "6SKklv": {
     "message": "移除附件"
   },
+  "6TscC3": {
+    "message": "雙線"
+  },
   "6WiliO": {
     "message": "論壇位於 {forumUrl}（目前僅提供中文），你可以在那裡回報問題並參與討論。"
   },
@@ -289,6 +298,9 @@
   },
   "77x9YH": {
     "message": "在你送出編輯前，這則訊息已在其他地方被編輯。你的修改已儲存為草稿。"
+  },
+  "7A4cbw": {
+    "message": "粗線"
   },
   "7HkNHe": {
     "message": "地圖名稱"
@@ -494,6 +506,9 @@
   "DBP+Od": {
     "message": "回聲"
   },
+  "DCJXG6": {
+    "message": "鎖定畫牆方向"
+  },
   "DEk1ZD": {
     "message": "檔案過大。"
   },
@@ -685,6 +700,9 @@
   },
   "Jxxkva": {
     "message": "可以在設定中變更訊息顏色。"
+  },
+  "JymNbZ": {
+    "message": "細線"
   },
   "JzVsk+": {
     "message": "更新角色失敗"
@@ -1280,6 +1298,9 @@
   "aLncO3": {
     "message": "秘密頻道"
   },
+  "aW/XgV": {
+    "message": "自動畫牆"
+  },
   "agOXPD": {
     "message": "大小"
   },
@@ -1309,6 +1330,9 @@
   },
   "bicImP": {
     "message": "文字"
+  },
+  "bqgrvW": {
+    "message": "文字工具模式"
   },
   "bqyi2y": {
     "message": "請{login}以驗證您的電子郵件。"
@@ -1528,6 +1552,9 @@
   },
   "hw9PdM": {
     "message": "繼承你的預設顏色。"
+  },
+  "i1+AIw": {
+    "message": "畫牆"
   },
   "i6h/mR": {
     "message": "頻道：{channel}"
@@ -2005,6 +2032,9 @@
   },
   "x82IOl": {
     "message": "不廣播"
+  },
+  "xH+FpM": {
+    "message": "牆體操作"
   },
   "xHdSK9": {
     "message": "別名"

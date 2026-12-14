@@ -1,0 +1,141 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { boxGlyph } from '../boxDrawing';
+import { decodeGridMap, encodeGridMap } from '../codec';
+import { ChangeSet, applyCommand } from '../command';
+import { type GridMap, type Point, createGridMap, getCell } from '../model';
+import type { Selection } from '../selection';
+import { type WallPath, type WallStroke, extendWallPath, wallCommand } from './wall';
+
+const draw: WallStroke = { tool: 'wall', operation: 'draw', style: 'light', fg: '#345678' };
+const remove: WallStroke = { ...draw, operation: 'remove' };
+const points = (...pairs: readonly [number, number][]): Point[] =>
+  pairs.map(([x, y]) => ({ x, y }));
+
+const edit = (
+  map: GridMap,
+  stroke: WallStroke,
+  path: WallPath['points'],
+  selection: Selection = new Set(),
+) => {
+  const command = wallCommand(map, 'terrain', stroke, path, selection);
+  return command == null ? map : applyCommand(map, command);
+};
+const row = (map: GridMap, y: number) =>
+  Array.from({ length: map.width }, (_, x) => getCell(map, 'terrain', x, y)?.text || ' ').join('');
+
+test('wall paths fill fast runs, ignore edge jitter, turn, and retrace the latest edges', () => {
+  const map = { width: 6, height: 3 };
+  const origin = { x: 0.5, y: 0.5 };
+  const right = { x: 3.7, y: 1.03 };
+  const jitter = { x: 3.7, y: 1.15 };
+  const down = { x: 3.7, y: 2.5 };
+  const start: WallPath = { points: points([0, 0]), axis: null };
+  const straight = extendWallPath(map, start, origin, right, false);
+  assert.deepEqual(straight.points, points([0, 0], [1, 0], [2, 0], [3, 0]));
+  assert.equal(extendWallPath(map, straight, right, jitter, false), straight);
+  assert.equal(extendWallPath(map, straight, jitter, down, true), straight);
+  const turn = extendWallPath(map, straight, jitter, down, false);
+  assert.deepEqual(turn.points, [...straight.points, ...points([3, 1], [3, 2])]);
+  assert.deepEqual(
+    extendWallPath(map, turn, down, { x: 3.7, y: 0.5 }, false).points,
+    straight.points,
+  );
+  const overRuler = extendWallPath(map, turn, down, null, false);
+  assert.deepEqual(extendWallPath(map, overRuler, down, { x: 2.5, y: 2.5 }, false).points, [
+    ...turn.points,
+    null,
+    { x: 2, y: 2 },
+  ]);
+  const diagonal = extendWallPath(map, straight, right, { x: 5.5, y: 2.83 }, false);
+  assert.deepEqual(diagonal.points, [...straight.points, ...points([4, 0], [5, 0])]);
+});
+
+test('a fast exit draws to the map edge, then breaks the path until reentry', () => {
+  const map = createGridMap(8, 3);
+  const start: WallPath = { points: points([0, 1], [1, 1]), axis: 'x' };
+  const previous = { x: 1.5, y: 1.5 };
+  const outside = { x: 30, y: 1.5 };
+  const ended = extendWallPath(map, start, previous, outside, false);
+  assert.deepEqual(ended.points, [...Array.from({ length: 8 }, (_, x) => ({ x, y: 1 })), null]);
+  const drawn = edit(map, draw, ended.points);
+  assert.equal(row(drawn, 1), '╶──────╴');
+  assert.deepEqual(edit(drawn, remove, ended.points), map);
+  const reentered = extendWallPath(map, ended, outside, { x: 7.5, y: 2.5 }, false);
+  assert.deepEqual(reentered.points, [...ended.points, { x: 7, y: 2 }]);
+  assert.equal(reentered.axis, null);
+
+  const diagonalExit = extendWallPath(map, start, previous, { x: 6.5, y: -2.5 }, true);
+  assert.deepEqual(diagonalExit.points, [...points([0, 1], [1, 1], [2, 1], [3, 1]), null]);
+});
+
+test('adjacent parallel walls stay separate until a stroke explicitly connects them', () => {
+  const base = createGridMap(3, 3);
+  const top = edit(base, draw, points([0, 0], [1, 0], [2, 0]));
+  const parallel = edit(top, draw, points([0, 1], [1, 1], [2, 1]));
+  assert.equal(row(parallel, 0), '╶─╴');
+  assert.equal(row(parallel, 1), '╶─╴');
+  const connected = edit(parallel, draw, points([1, 0], [1, 1], [1, 2]));
+  assert.equal(row(connected, 0), '╶┬╴');
+  assert.equal(row(connected, 1), '╶┼╴');
+  assert.equal(row(connected, 2), ' ╵ ');
+  assert.deepEqual(edit(connected, remove, points([1, 0], [1, 1], [1, 2])), parallel);
+});
+
+test('wall paths stop on protected text and selection gaps, then resume beyond them', () => {
+  const base = createGridMap(8, 1);
+  const changes = new ChangeSet(base);
+  const marked = { text: '', badge: 'A', bg: '#123456', fg: null };
+  changes.set('terrain', 0, 0, marked);
+  changes.set('terrain', 2, 0, { ...marked, text: '🌲' });
+  changes.set('object', 1, 0, { ...marked, text: '╳' });
+  const map = applyCommand(base, changes.toCommand('text')!);
+  const selection = new Set(['0,0', '1,0', '2,0', '3,0', '4,0', '6,0', '7,0']);
+  const path = Array.from({ length: map.width }, (_, x) => ({ x, y: 0 }));
+  const drawn = edit(map, draw, path, selection);
+  assert.equal(row(drawn, 0), '╶╴🌲╶╴ ╶╴');
+  assert.deepEqual(getCell(drawn, 'terrain', 0, 0), { ...marked, text: '╶', fg: draw.fg });
+  assert.equal(getCell(drawn, 'object', 1, 0)?.text, '╳');
+  assert.deepEqual(edit(drawn, remove, path, selection), map);
+});
+
+test('short double walls keep their style and direction after splitting and reloading', () => {
+  const double: WallStroke = { ...draw, style: 'double' };
+  const base = createGridMap(4, 1);
+  const drawn = edit(base, double, points([0, 0], [1, 0], [2, 0], [3, 0]));
+  const split = edit(drawn, remove, points([1, 0], [2, 0]));
+  const reloaded = decodeGridMap(JSON.parse(JSON.stringify(encodeGridMap(split))));
+  const short = edit(base, double, points([0, 0], [1, 0]));
+  const glyphs = (map: GridMap, count: number) =>
+    Array.from({ length: count }, (_, x) => boxGlyph(getCell(map, 'terrain', x, 0)?.text ?? ''));
+  assert.deepEqual(
+    glyphs(reloaded, 4),
+    (['right', 'left', 'right', 'left'] as const).map((side) => ({
+      kind: 'arms',
+      weight: 'double',
+      arms: [side],
+    })),
+  );
+  assert.deepEqual(glyphs(short, 2), glyphs(reloaded, 4).slice(0, 2));
+  assert.deepEqual(edit(reloaded, draw, points([1, 0], [2, 0])), drawn);
+});
+
+test('adding a rounded corner and extending a manually placed wall preserve existing colors', () => {
+  const map = createGridMap(3, 2);
+  const changes = new ChangeSet(map);
+  changes.set('terrain', 0, 0, { text: '╻', fg: '#ff00ff', bg: null, badge: '' });
+  const remote = applyCommand(map, changes.toCommand('text')!);
+  const drawn = edit(remote, { ...draw, style: 'rounded' }, points([0, 0], [1, 0], [1, 1]));
+  assert.equal(row(drawn, 0), '┏╮ ');
+  assert.equal(getCell(drawn, 'terrain', 0, 0)?.fg, '#ff00ff');
+  assert.equal(row(drawn, 1), ' ╵ ');
+});
+
+test('isolated clicks, stale layers, and hex grids produce no wall command', () => {
+  const base = createGridMap(2, 2);
+  assert.equal(wallCommand(base, 'terrain', draw, points([0, 0]), new Set()), null);
+  const withoutTerrain = { ...base, layers: base.layers.filter(({ id }) => id !== 'terrain') };
+  const path = points([0, 0], [1, 0]);
+  assert.equal(wallCommand(withoutTerrain, 'terrain', draw, path, new Set()), null);
+  assert.equal(wallCommand({ ...base, grid: 'hex' }, 'terrain', draw, path, new Set()), null);
+});

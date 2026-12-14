@@ -35,6 +35,9 @@
   "/I//hN": {
     "message": "载入消息失败 ({errorCode})"
   },
+  "/Pxx1J": {
+    "message": "墙线样式"
+  },
   "/aDI29": {
     "message": "吸管"
   },
@@ -179,6 +182,9 @@
   "4KGRux": {
     "message": "启用通知"
   },
+  "4cZKxy": {
+    "message": "圆角"
+  },
   "4fHiNl": {
     "message": "复制一份"
   },
@@ -266,6 +272,9 @@
   "6SSpmN": {
     "message": "由 {name} 创建"
   },
+  "6TscC3": {
+    "message": "双线"
+  },
   "6WiliO": {
     "message": "可以访问论坛 {forumUrl} 进行讨论和反馈。"
   },
@@ -286,6 +295,9 @@
   },
   "77x9YH": {
     "message": "在你提交编辑前，这条消息已在其他位置被编辑。你的修改已保存为草稿。"
+  },
+  "7A4cbw": {
+    "message": "粗线"
   },
   "7HkNHe": {
     "message": "地图名称"
@@ -491,6 +503,9 @@
   "DBP+Od": {
     "message": "回声"
   },
+  "DCJXG6": {
+    "message": "锁定画墙方向"
+  },
   "DEk1ZD": {
     "message": "文件过大。"
   },
@@ -688,6 +703,9 @@
   },
   "Jxxkva": {
     "message": "可以在设置中更改默认消息颜色。"
+  },
+  "JymNbZ": {
+    "message": "细线"
   },
   "JzVsk+": {
     "message": "更新角色失败"
@@ -1292,6 +1310,9 @@
   "aLncO3": {
     "message": "秘密频道"
   },
+  "aW/XgV": {
+    "message": "自动画墙"
+  },
   "agOXPD": {
     "message": "大小"
   },
@@ -1327,6 +1348,9 @@
   },
   "bicImP": {
     "message": "文字"
+  },
+  "bqgrvW": {
+    "message": "文字工具模式"
   },
   "bqv1I1": {
     "message": "角色身份"
@@ -1546,6 +1570,9 @@
   },
   "hw9PdM": {
     "message": "继承你的默认颜色。"
+  },
+  "i1+AIw": {
+    "message": "画墙"
   },
   "i5C2BG": {
     "message": "临时名字"
@@ -2032,6 +2059,9 @@
   },
   "x82IOl": {
     "message": "不广播"
+  },
+  "xH+FpM": {
+    "message": "墙体操作"
   },
   "xHdSK9": {
     "message": "别名"

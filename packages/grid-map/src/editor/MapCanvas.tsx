@@ -78,8 +78,10 @@ import {
 import {
   partitionStrokeCells,
   previewStroke,
-  type StrokeTrace,
+  type CellStroke,
+  type CellStrokeTrace,
   type Stroke,
+  type WallStrokeTrace,
   startTrace,
   strokeCommand,
   traceStroke,
@@ -95,10 +97,12 @@ import {
   effectivePaintTarget,
   effectiveSelectionMode,
   effectiveTool,
+  textMode,
   visibleLayers,
   zoomView,
 } from './state';
 import { type TwemojiCache } from './twemoji';
+import { extendWallPath } from './wall';
 
 const overlapsSelection = (selection: Selection, cells: readonly Point[]) =>
   cells.some((p) => selection.has(cellKey(p.x, p.y)));
@@ -126,6 +130,14 @@ const startStroke = (
     case 'eraser':
       return { tool, brushShape: state.brushShape, brushSize: state.brushSize };
     case 'text': {
+      if (textMode(state) === 'wall') {
+        return {
+          tool: 'wall',
+          operation: state.wallOperation,
+          style: state.wallStyle,
+          fg: state.colors.fg,
+        };
+      }
       const text = normalizeText(state.text);
       const badge = normalizeBadge(state.badge);
       return { tool, text, fg: state.colors.fg, badge };
@@ -135,11 +147,16 @@ const startStroke = (
   }
 };
 
-interface StrokeGesture {
+interface CellStrokeGesture {
   readonly kind: 'stroke';
-  readonly trace: StrokeTrace;
+  readonly trace: CellStrokeTrace;
   readonly selection: Selection;
   readonly last: Point;
+}
+
+interface WallStrokeGesture {
+  readonly kind: 'stroke';
+  readonly trace: WallStrokeTrace;
 }
 
 interface MoveGesture extends Grab {
@@ -151,7 +168,8 @@ interface MoveGesture extends Grab {
 }
 
 type Gesture =
-  | StrokeGesture
+  | CellStrokeGesture
+  | WallStrokeGesture
   | MoveGesture
   | {
       readonly kind: 'rect';
@@ -359,22 +377,32 @@ export const MapCanvas: FC<Props> = ({
       return null;
     const layer = findLayer(map, gesture?.trace.layer ?? state.layer);
     if (!layer) return null;
+    const wallTrace = gesture != null && 'path' in gesture.trace ? gesture.trace : null;
+    const wallTip = wallTrace?.path.points.at(-1);
     const cells =
       gesture == null
         ? hoverCells
-        : stroke.tool === 'text'
-          ? [hover]
-          : brushFootprint(map, hover, stroke.brushSize, stroke.brushShape);
+        : stroke.tool === 'wall'
+          ? wallTip == null
+            ? []
+            : [wallTip]
+          : stroke.tool === 'text'
+            ? [hover]
+            : brushFootprint(map, hover, stroke.brushSize, stroke.brushShape);
+    const strokeSelection =
+      gesture != null && 'selection' in gesture ? gesture.selection : wallTrace?.selection;
     const { allowed, blocked } = partitionStrokeCells(
       stroke,
       layer,
-      gesture?.selection ?? selectionForStroke(selection, selectionOffscreen, cells),
+      strokeSelection ?? selectionForStroke(selection, selectionOffscreen, cells),
       cells,
     );
     const blockedBrush = blocked.length
       ? { cells: blocked, pressed: gesture != null, multiCell: cells.length > 1 }
       : null;
-    if (gesture != null || allowed.length === 0) return { blockedBrush, map };
+    if (gesture != null || stroke.tool === 'wall' || allowed.length === 0) {
+      return { blockedBrush, map };
+    }
     return { blockedBrush, map: previewStroke(map, layers, stroke, layer.id, allowed) };
   }, [
     hover,
@@ -481,13 +509,22 @@ export const MapCanvas: FC<Props> = ({
   }, [state.coordinates, axesLayout, hoverAnchor, hover]);
   const displayedSelection = move?.selection ?? selection;
   const selectionOutline = gesture?.kind === 'rect' ? gesture.rect : null;
+  const wallStart =
+    trace != null && 'path' in trace && trace.path.points.length === 1
+      ? trace.path.points[0]
+      : null;
   useEffect(() => {
     const ctx = prepareCanvas(overlayRef.current, size);
     if (ctx == null || size == null) return;
     drawOverlay(ctx, layout, view, size.width, size.height, {
       selection: displayedSelection,
       highlightSelection,
-      hover: hover && hoverCells.length ? { anchor: hover, cells: hoverCells } : null,
+      hover:
+        wallStart != null && blockedBrush == null
+          ? { anchor: wallStart, cells: [wallStart] }
+          : hover && hoverCells.length
+            ? { anchor: hover, cells: hoverCells }
+            : null,
       blockedBrush,
       rect: selectionOutline,
       peers: visiblePeers,
@@ -501,6 +538,7 @@ export const MapCanvas: FC<Props> = ({
     highlightSelection,
     hover,
     hoverCells,
+    wallStart,
     blockedBrush,
     selectionOutline,
     visiblePeers,
@@ -639,19 +677,29 @@ export const MapCanvas: FC<Props> = ({
   const rehover = useEffectEvent(() => hoverAt(pointerPositionRef.current));
   useEffect(() => rehover(), [view, axesLayout]);
 
-  const strokeCells = (stroke: Stroke, points: readonly Point[]) =>
+  const strokeCells = (stroke: CellStroke, points: readonly Point[]) =>
     stroke.tool === 'text'
       ? points.filter((p) => isInside(map, p.x, p.y))
       : points.flatMap((center) =>
           brushFootprint(map, center, stroke.brushSize, stroke.brushShape),
         );
 
-  const extendStroke = (gesture: StrokeGesture, cells: readonly Point[], last: Point) => {
+  const extendStroke = (gesture: CellStrokeGesture, cells: readonly Point[], last: Point) => {
     const { trace, selection } = gesture;
     const allowed =
       selection.size === 0 ? cells : cells.filter((p) => selection.has(cellKey(p.x, p.y)));
     if (highlightSelection && allowed.length > 0) setHighlightedSelection(null);
     updateGesture({ ...gesture, last, trace: traceStroke(map, trace, allowed) });
+  };
+
+  const wallPathAt = (trace: WallStrokeTrace, position: Point, previous: Point, shift: boolean) => {
+    return extendWallPath(
+      map,
+      trace.path,
+      screenToMapPoint(view, previous),
+      isInsideRulers(axesLayout, position.x, position.y) ? null : screenToMapPoint(view, position),
+      shift,
+    );
   };
 
   const startMove = (from: Point, grab: Grab, copy: boolean) => {
@@ -744,6 +792,7 @@ export const MapCanvas: FC<Props> = ({
     const mods = eventModifiers(event);
     const stroke = startStroke(state, activeTool, mods);
     if (stroke != null) {
+      if (stroke.tool === 'wall' && !isInside(map, point.x, point.y)) return;
       if (stroke.tool === 'text' && stroke.text === '' && stroke.badge === '') {
         // Keep native pointer focus from overriding the text input focus.
         event.preventDefault();
@@ -753,14 +802,26 @@ export const MapCanvas: FC<Props> = ({
       if (hiddenLayers.has(state.layer)) {
         dispatch({ type: 'setLayer', layer: state.layer });
       }
-      const cells = strokeCells(stroke, [point]);
+      const cells = stroke.tool === 'wall' ? [point] : strokeCells(stroke, [point]);
       const strokeSelection = selectionForStroke(selection, selectionOffscreen, cells);
       if (strokeSelection !== selection) {
         dispatch({ type: 'setSelection', selection: strokeSelection });
       } else if (selection.size > 0 && cells.length > 0 && !overlapsSelection(selection, cells)) {
         setHighlightedSelection(selection);
       }
-      const gesture: StrokeGesture = {
+      if (stroke.tool === 'wall') {
+        updateGesture({
+          kind: 'stroke',
+          trace: {
+            stroke,
+            layer: state.layer,
+            path: { points: [point], axis: null },
+            selection: strokeSelection,
+          },
+        });
+        return;
+      }
+      const gesture: CellStrokeGesture = {
         kind: 'stroke',
         trace: startTrace(stroke, state.layer),
         selection: strokeSelection,
@@ -808,7 +869,8 @@ export const MapCanvas: FC<Props> = ({
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const position = localPosition(event, containerRef.current);
-    if (pointersRef.current.has(event.pointerId)) {
+    const previous = pointersRef.current.get(event.pointerId);
+    if (previous != null) {
       pointersRef.current.set(event.pointerId, position);
     }
     hoverAt(position);
@@ -912,6 +974,19 @@ export const MapCanvas: FC<Props> = ({
         });
         return;
       case 'stroke': {
+        if (!('last' in gesture)) {
+          const { trace } = gesture;
+          if (previous == null) return;
+          const path = wallPathAt(trace, position, previous, event.shiftKey);
+          if (path !== trace.path) {
+            updateGesture({ ...gesture, trace: { ...trace, path } });
+            const tip = path.points.at(-1);
+            if (highlightSelection && tip != null && trace.selection.has(cellKey(tip.x, tip.y))) {
+              setHighlightedSelection(null);
+            }
+          }
+          return;
+        }
         const point = cellAtPointer(position);
         if (point == null || sameCell(point, gesture.last)) return;
         // The text brush places only where the pointer goes; other brushes fill the gaps.
@@ -937,7 +1012,9 @@ export const MapCanvas: FC<Props> = ({
   };
 
   const finishGesture = (event: ReactPointerEvent<HTMLDivElement>, cancelled: boolean) => {
-    if (!pointersRef.current.delete(event.pointerId)) return;
+    const previous = pointersRef.current.get(event.pointerId);
+    if (previous == null) return;
+    pointersRef.current.delete(event.pointerId);
     if (draftLaserRef.current?.pointerId === event.pointerId) {
       finishDraftLaser(cancelled ? null : localPosition(event, containerRef.current));
       return;
@@ -954,7 +1031,10 @@ export const MapCanvas: FC<Props> = ({
     const point = cellAtPointer(position);
     switch (gesture.kind) {
       case 'stroke': {
-        const { trace } = gesture;
+        let { trace } = gesture;
+        if ('path' in trace && !sameCell(position, previous)) {
+          trace = { ...trace, path: wallPathAt(trace, position, previous, event.shiftKey) };
+        }
         const { stroke } = trace;
         const symbols =
           stroke.tool === 'text'

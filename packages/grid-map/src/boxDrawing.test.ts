@@ -62,6 +62,19 @@ describe('box drawing', () => {
     assert.equal(inked(10, 50), false);
   });
 
+  test('a double arm closes its gap at a single-line join only', () => {
+    const glyph = boxGlyph('║')!;
+    const { fill, cut } = boxShapes(glyph, 40, ['up']);
+    const centerInk = (y: number) => {
+      const contains = (rect: Rect) =>
+        rect.x <= 20 && 20 < rect.x + rect.width && rect.y <= y && y < rect.y + rect.height;
+      return fill.some(contains) && !cut.some(contains);
+    };
+    assert.equal(centerInk(1), true);
+    assert.equal(centerInk(10), false);
+    assert.equal(centerInk(39), false);
+  });
+
   test('diagonals run corner to corner, past the cell so that they end flush with its edges', () => {
     const { segments } = boxShapes(boxGlyph('╱')!, 40);
     assert.equal(segments.length, 1);

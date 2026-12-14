@@ -38,6 +38,9 @@
   "/I//hN": {
     "message": "Failed to load messages ({errorCode})"
   },
+  "/Pxx1J": {
+    "message": "Wall style"
+  },
   "/aDI29": {
     "message": "Eyedropper"
   },
@@ -202,6 +205,9 @@
   "4KGRux": {
     "message": "Turn on notification"
   },
+  "4cZKxy": {
+    "message": "Rounded"
+  },
   "4fHiNl": {
     "message": "Duplicate"
   },
@@ -294,6 +300,9 @@
   "6SSpmN": {
     "message": "Created by {name}"
   },
+  "6TscC3": {
+    "message": "Double"
+  },
   "6WiliO": {
     "message": "The forum is available at {forumUrl} (Chinese only for now), you can feedback issues and discuss there."
   },
@@ -314,6 +323,9 @@
   },
   "77x9YH": {
     "message": "This message was edited elsewhere before your edit was submitted. Your edits have been saved as a draft."
+  },
+  "7A4cbw": {
+    "message": "Thick"
   },
   "7HkNHe": {
     "message": "Map name"
@@ -534,6 +546,9 @@
   },
   "DBP+Od": {
     "message": "Echo"
+  },
+  "DCJXG6": {
+    "message": "Lock wall direction"
   },
   "DDt0b6": {
     "message": "Previous Secondary Pane"
@@ -765,6 +780,9 @@
   },
   "Jxxkva": {
     "message": "You can change default message color in the Settings."
+  },
+  "JymNbZ": {
+    "message": "Thin"
   },
   "JzVsk+": {
     "message": "Failed to update character"
@@ -1410,6 +1428,9 @@
   "aUgZJi": {
     "message": "Cancel ping"
   },
+  "aW/XgV": {
+    "message": "Auto Wall"
+  },
   "agOXPD": {
     "message": "Size"
   },
@@ -1452,6 +1473,9 @@
   "bicImP": {
     "description": "Short for the text color, on a button next to its swatch",
     "message": "Text"
+  },
+  "bqgrvW": {
+    "message": "Text tool mode"
   },
   "bqv1I1": {
     "message": "In Character"
@@ -1681,6 +1705,9 @@
   },
   "hw9PdM": {
     "message": "Inherits your default color."
+  },
+  "i1+AIw": {
+    "message": "Draw"
   },
   "i5C2BG": {
     "message": "Temporary name"
@@ -2219,6 +2246,9 @@
   },
   "x82IOl": {
     "message": "Mute"
+  },
+  "xH+FpM": {
+    "message": "Wall action"
   },
   "xHdSK9": {
     "message": "Aliases"

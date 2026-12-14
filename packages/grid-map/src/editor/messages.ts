@@ -104,6 +104,20 @@ export const optionMessages = defineMessages({
   },
 });
 
+export const wallMessages = defineMessages({
+  textMode: { defaultMessage: 'Text tool mode' },
+  wall: { defaultMessage: 'Auto Wall' },
+  style: { defaultMessage: 'Wall style' },
+  light: { defaultMessage: 'Thin' },
+  heavy: { defaultMessage: 'Thick' },
+  double: { defaultMessage: 'Double' },
+  rounded: { defaultMessage: 'Rounded' },
+  operation: { defaultMessage: 'Wall action' },
+  draw: { defaultMessage: 'Draw' },
+  remove: { defaultMessage: 'Remove' },
+  lockDirection: { defaultMessage: 'Lock wall direction' },
+});
+
 export const selectionActionMessages = defineMessages({
   group: { defaultMessage: 'Selection actions' },
   duplicate: { defaultMessage: 'Duplicate' },

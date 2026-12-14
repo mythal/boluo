@@ -1,5 +1,5 @@
 import { mixHexColors } from '@boluo/color';
-import { type BoxGlyph, boxGlyph, boxShapes } from '../boxDrawing';
+import { type BoxGlyph, type Side, SIDE_NEIGHBORS, boxGlyph, boxShapes } from '../boxDrawing';
 import {
   type MapDimensions,
   type Layer,
@@ -232,16 +232,13 @@ export const drawContent = (
           ? mixHexColors(bg.value, MAP_BACKGROUND, appearance(bg.layer).opacity)
           : (bg?.value ?? null);
       paint(text.layer, corners, () => {
-        drawCellText(
-          ctx,
-          text.value.text,
-          text.value.fg,
-          background,
-          center,
-          contentSize,
-          box,
-          emoji,
-        );
+        const glyph = box == null ? null : boxGlyph(text.value.text);
+        if (glyph != null && box != null) {
+          const singleJoins = singleLineJoins(glyph, layers, text.layer, point);
+          drawBoxGlyph(ctx, glyph, box, text.value.fg ?? DEFAULT_TEXT, singleJoins);
+          return;
+        }
+        drawCellText(ctx, text.value.text, text.value.fg, background, center, contentSize, emoji);
       });
     }
     if (badge != null) {
@@ -261,13 +258,35 @@ export const drawContent = (
     if (hatch) drawHatch(ctx, view, width, height, hatch, offset, progress);
 };
 
+const singleLineJoins = (
+  glyph: BoxGlyph,
+  layers: readonly Layer[],
+  layer: LayerId,
+  point: Point,
+): readonly Side[] => {
+  if (glyph.kind !== 'arms' || glyph.weight !== 'double') return [];
+  return glyph.arms.filter((side) => {
+    const { opposite, x, y } = SIDE_NEIGHBORS[side];
+    const text = getVisibleCellParts(layers, point.x + x, point.y + y)?.text;
+    if (text?.layer !== layer) return false;
+    const neighbor = boxGlyph(text.value.text);
+    return (
+      neighbor != null &&
+      neighbor.kind !== 'diagonal' &&
+      !(neighbor.kind === 'arms' && neighbor.weight === 'double') &&
+      neighbor.arms.includes(opposite)
+    );
+  });
+};
+
 const drawBoxGlyph = (
   ctx: CanvasRenderingContext2D,
   glyph: BoxGlyph,
   { left, top, size }: CellBox,
   color: string,
+  singleJoins: readonly Side[],
 ) => {
-  const { fill, cut, arc, segments, lineWidth } = boxShapes(glyph, size);
+  const { fill, cut, arc, segments, lineWidth } = boxShapes(glyph, size, singleJoins);
   ctx.save();
   ctx.translate(left, top);
   ctx.beginPath();
@@ -333,14 +352,8 @@ const drawCellText = (
   bg: string | null,
   center: Pixel,
   size: number,
-  box: CellBox | null,
   emoji: TwemojiCache,
 ) => {
-  const glyph = boxGlyph(text);
-  if (glyph != null && box != null) {
-    drawBoxGlyph(ctx, glyph, box, fg ?? DEFAULT_TEXT);
-    return;
-  }
   if (isSingleEmoji(text)) {
     const image = emoji.get(text);
     if (image != null) {

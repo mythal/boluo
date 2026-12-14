@@ -1,3 +1,4 @@
+import BrickWall from '@boluo/icons/BrickWall';
 import Circle from '@boluo/icons/Circle';
 import Eraser from '@boluo/icons/Eraser';
 import Hand from '@boluo/icons/Hand';
@@ -40,6 +41,7 @@ import {
   useState,
 } from 'react';
 import { type MessageDescriptor, useIntl } from 'react-intl';
+import type { WallStyle } from '../boxDrawing';
 import { formatCoordinate } from '../coordinates';
 import { type Color, type Layer, type Point, topmostLayerAt } from '../model';
 import { type SymbolTarget } from '../presets';
@@ -55,12 +57,14 @@ import {
   selectionActionMessages,
   toolMessages,
   uiMessages,
+  wallMessages,
 } from './messages';
 import {
   type EditorAction,
   type EditorState,
   type Modifiers,
   type PaintTarget,
+  type TextMode,
   type Tool,
   TOOLS,
   VIEW_TOOLS,
@@ -69,11 +73,13 @@ import {
   effectivePaintTarget,
   effectiveSelectionMode,
   effectiveTool,
+  textMode,
 } from './state';
 import { ColorPalette } from './ColorPalette';
 import { KEY, keyCombo } from './keys';
 import { SymbolGrid, SymbolToggle, type SymbolPositions } from './SymbolPicker';
 import { LayerList, LayerPicker } from './LayerPicker';
+import type { WallOperation } from './wall';
 
 const TOOL_ICONS: Record<Tool, ComponentType<SVGProps<SVGSVGElement>>> = {
   brush: Paintbrush,
@@ -273,15 +279,17 @@ export const PropertiesPanel: FC<PropertiesPanelProps> = ({
         />
       </Section>
 
-      <Section title={intl.formatMessage(uiMessages.textInput)}>
-        <TextControls
-          state={state}
-          dispatch={dispatch}
-          twemojiBaseUrl={twemojiBaseUrl}
-          textInputRef={textInputRef}
-          onDone={onDone}
-        />
-      </Section>
+      {(state.tool !== 'text' || textMode(state) === 'text') && (
+        <Section title={intl.formatMessage(uiMessages.textInput)}>
+          <TextControls
+            state={state}
+            dispatch={dispatch}
+            twemojiBaseUrl={twemojiBaseUrl}
+            textInputRef={textInputRef}
+            onDone={onDone}
+          />
+        </Section>
+      )}
     </Card>
   );
 };
@@ -334,7 +342,7 @@ const TextControls: FC<TextControlsProps> = ({
         aria-label={intl.formatMessage(uiMessages.textInput)}
         className={compact ? 'w-24' : 'min-w-0 flex-1'}
         onChange={(event) => dispatch({ type: 'setText', text: event.target.value })}
-        onFocus={() => dispatch({ type: 'setTool', tool: 'text' })}
+        onFocus={() => dispatch({ type: 'setTextMode', mode: 'text' })}
         onKeyDown={handleInputKeyDown}
       />
     </div>
@@ -362,7 +370,7 @@ const TextControls: FC<TextControlsProps> = ({
         aria-label={badgeLabel}
         className={compact ? 'w-14' : 'min-w-0 flex-1'}
         onChange={(event) => dispatch({ type: 'setBadge', badge: event.target.value })}
-        onFocus={() => dispatch({ type: 'setTool', tool: 'text' })}
+        onFocus={() => dispatch({ type: 'setTextMode', mode: 'text' })}
         onKeyDown={handleInputKeyDown}
       />
       <Button
@@ -473,6 +481,8 @@ const SELECTION_MODE_MESSAGES: Record<Exclude<SelectionMode, 'replace'>, Message
 
 const modifiedAction = (state: EditorState, modifiers: Modifiers): MessageDescriptor | null => {
   switch (state.tool) {
+    case 'text':
+      return textMode(state) === 'wall' && modifiers.shift ? wallMessages.lockDirection : null;
     case 'brush':
       if (!modifiers.shift) return null;
       return effectivePaintTarget(state, modifiers) === 'bg'
@@ -687,6 +697,41 @@ interface ToolOptionsProps {
   onDone: () => void;
 }
 
+const WALL_STYLE_ICONS: Record<WallStyle, string> = {
+  light: '┌',
+  heavy: '┏',
+  double: '╔',
+  rounded: '╭',
+};
+
+const WallOptions: FC<Pick<ToolOptionsProps, 'state' | 'dispatch'>> = ({ state, dispatch }) => {
+  const intl = useIntl();
+  return (
+    <>
+      <Segmented<WallStyle>
+        label={intl.formatMessage(wallMessages.style)}
+        value={state.wallStyle}
+        onChange={(style) => dispatch({ type: 'setWallStyle', style })}
+        iconOnly
+        options={(['light', 'heavy', 'double', 'rounded'] as const).map((style) => ({
+          value: style,
+          label: intl.formatMessage(wallMessages[style]),
+          icon: <span className="font-mono">{WALL_STYLE_ICONS[style]}</span>,
+        }))}
+      />
+      <Segmented<WallOperation>
+        label={intl.formatMessage(wallMessages.operation)}
+        value={state.wallOperation}
+        onChange={(operation) => dispatch({ type: 'setWallOperation', operation })}
+        options={(['draw', 'remove'] as const).map((operation) => ({
+          value: operation,
+          label: intl.formatMessage(wallMessages[operation]),
+        }))}
+      />
+    </>
+  );
+};
+
 export const ToolOptions: FC<ToolOptionsProps> = ({
   state,
   dispatch,
@@ -707,16 +752,41 @@ export const ToolOptions: FC<ToolOptionsProps> = ({
       );
       break;
     case 'text':
-      if (!panelOpen) {
+      if (state.map.grid === 'square' || !panelOpen) {
         options = (
-          <TextControls
-            state={state}
-            dispatch={dispatch}
-            twemojiBaseUrl={twemojiBaseUrl}
-            textInputRef={textInputRef}
-            onDone={onDone}
-            compact
-          />
+          <>
+            {state.map.grid === 'square' && (
+              <Segmented<TextMode>
+                label={intl.formatMessage(wallMessages.textMode)}
+                value={textMode(state)}
+                onChange={(mode) => dispatch({ type: 'setTextMode', mode })}
+                options={[
+                  {
+                    value: 'text',
+                    label: intl.formatMessage(toolMessages.text),
+                    icon: <Icon icon={Type} />,
+                  },
+                  {
+                    value: 'wall',
+                    label: intl.formatMessage(wallMessages.wall),
+                    icon: <Icon icon={BrickWall} />,
+                  },
+                ]}
+              />
+            )}
+            {textMode(state) === 'wall' ? (
+              <WallOptions state={state} dispatch={dispatch} />
+            ) : !panelOpen ? (
+              <TextControls
+                state={state}
+                dispatch={dispatch}
+                twemojiBaseUrl={twemojiBaseUrl}
+                textInputRef={textInputRef}
+                onDone={onDone}
+                compact
+              />
+            ) : null}
+          </>
         );
       }
       break;

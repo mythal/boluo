@@ -12,11 +12,11 @@ import {
   fitView,
   visibleLayers,
 } from './state';
-import { type Stroke, startTrace, traceStroke } from './stroke';
+import { type CellStroke, startTrace, traceStroke } from './stroke';
 
 const edit = (state: EditorState, action: EditAction) => applyEdit(state, action).state;
 
-const textStroke = (text: string, badge = ''): Stroke => ({
+const textStroke = (text: string, badge = ''): CellStroke => ({
   tool: 'text',
   text,
   badge,
@@ -27,7 +27,7 @@ const commitText = (
   state: EditorState,
   x: number,
   y: number,
-  stroke: Stroke,
+  stroke: CellStroke,
   symbols: readonly string[] = [],
 ): EditAction => ({
   type: 'commitStroke',

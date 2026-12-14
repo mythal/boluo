@@ -9,6 +9,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  type Ref,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -217,6 +218,8 @@ const stillGrabbed = (map: GridMap, { layer, grabbed }: MoveGesture): boolean =>
 
 interface Props {
   state: EditorState;
+  view: View;
+  onViewChange: (view: View) => void;
   readOnly: boolean;
   dispatch: Dispatch<EditorAction>;
   laserHeld: boolean;
@@ -247,6 +250,8 @@ const LASER_PREVIEW_MARGIN = 0.5;
 
 export const MapCanvas: FC<Props> = ({
   state,
+  view,
+  onViewChange,
   readOnly,
   dispatch,
   laserHeld,
@@ -269,7 +274,7 @@ export const MapCanvas: FC<Props> = ({
   layerShift,
 }) => {
   const intl = useIntl();
-  const { map, view, selection } = state;
+  const { map, selection } = state;
   const { grid, width, height } = map;
   const laserMap = useMemo(() => ({ grid, width, height }), [grid, width, height]);
   const tool = effectiveTool(state, readOnly);
@@ -290,6 +295,10 @@ export const MapCanvas: FC<Props> = ({
   const clearLaserTimerRef = useRef<number | null>(null);
   const [size, setSize] = useState<Size | null>(null);
   const viewRef = useRef(view);
+  const pendingViewRef = useRef<View | null>(null);
+  const viewRafRef = useRef<number | null>(null);
+  const laserHasContentRef = useRef(false);
+  const cornerButtonRef = useRef<HTMLButtonElement | null>(null);
   const sizeRef = useRef(size);
   const peerCursorsRef = useRef<readonly PeerCursorAnchor[]>([]);
   const distanceLabel = (count: number) =>
@@ -463,14 +472,14 @@ export const MapCanvas: FC<Props> = ({
     gesture?.kind === 'stroke' || gesture?.kind === 'rect' || gesture?.kind === 'move';
   const focus = hoveredLayer?.id ?? state.layer;
   const progressRef = useLayerShift(layerShift, state.layer, hoveredLayer != null || editing, draw);
-  function draw(progress: number) {
+  function draw(progress: number, activeView: View = view) {
     const ctx = prepareCanvas(contentRef.current, size);
     if (ctx == null || size == null) return;
     drawContent(
       ctx,
       layout,
       displayMap,
-      view,
+      activeView,
       size.width,
       size.height,
       emoji,
@@ -483,7 +492,7 @@ export const MapCanvas: FC<Props> = ({
     );
   }
   const repaint = useEffectEvent(draw);
-  useEffect(() => {
+  useLayoutEffect(() => {
     repaint(progressRef.current);
   }, [
     progressRef,
@@ -538,7 +547,7 @@ export const MapCanvas: FC<Props> = ({
     trace != null && 'path' in trace && trace.path.points.length === 1
       ? trace.path.points[0]
       : null;
-  useEffect(() => {
+  useLayoutEffect(() => {
     const ctx = prepareCanvas(overlayRef.current, size);
     if (ctx == null || size == null) return;
     drawOverlay(ctx, layout, view, size.width, size.height, {
@@ -572,9 +581,13 @@ export const MapCanvas: FC<Props> = ({
 
   const drawLaserFrame = (now: number): boolean => {
     const currentSize = sizeRef.current;
-    const ctx = prepareCanvas(laserRef.current, currentSize);
-    if (ctx == null || currentSize == null) return false;
+    if (currentSize == null) return false;
     const frame = laserTracker.snapshot(now);
+    const hasActive = frame.lines.length > 0 || frame.pings.length > 0 || frame.shapes.length > 0;
+    const hasAnything = hasActive || laserPreviewRef.current != null;
+    if (!hasAnything && !laserHasContentRef.current) return false;
+    const ctx = prepareCanvas(laserRef.current, currentSize);
+    if (ctx == null) return false;
     drawLasers(
       ctx,
       viewRef.current,
@@ -585,7 +598,8 @@ export const MapCanvas: FC<Props> = ({
       laserMeasurementsRef.current,
       laserPreviewRef.current,
     );
-    return frame.lines.length > 0 || frame.pings.length > 0 || frame.shapes.length > 0;
+    laserHasContentRef.current = hasAnything;
+    return hasActive;
   };
 
   const tickLaser = () => {
@@ -696,10 +710,81 @@ export const MapCanvas: FC<Props> = ({
   useEffect(
     () => () => {
       if (laserRafRef.current != null) window.cancelAnimationFrame(laserRafRef.current);
+      if (viewRafRef.current != null) window.cancelAnimationFrame(viewRafRef.current);
       if (clearLaserTimerRef.current != null) window.clearTimeout(clearLaserTimerRef.current);
     },
     [],
   );
+
+  const drawLiveView = (nextView: View) => {
+    viewRef.current = nextView;
+    draw(progressRef.current, nextView);
+    const overlayCtx = prepareCanvas(overlayRef.current, size);
+    if (overlayCtx != null && size != null) {
+      const liveAxes =
+        state.coordinates === 'axes'
+          ? computeRulerLayout(map, nextView, size.width, size.height, rulerInsets)
+          : null;
+      const liveHoverAnchor =
+        state.coordinates === 'hover'
+          ? computeRulerAnchor(map, nextView, size.width, size.height, rulerInsets)
+          : null;
+      const liveRulers: OverlayRulers | null =
+        state.coordinates === 'axes'
+          ? liveAxes == null
+            ? null
+            : { kind: 'axes', layout: liveAxes, hover }
+          : hover == null || liveHoverAnchor == null
+            ? null
+            : { kind: 'hover', anchor: liveHoverAnchor, hover };
+      drawOverlay(overlayCtx, layout, nextView, size.width, size.height, {
+        selection: displayedSelection,
+        highlightSelection,
+        hover: null,
+        blockedBrush: null,
+        rect: null,
+        peers: visiblePeers,
+        rulers: liveRulers,
+      });
+      const liveCorner = liveAxes ?? liveHoverAnchor;
+      const cornerButton = cornerButtonRef.current;
+      if (liveCorner != null && cornerButton != null) {
+        const inset = state.coordinates === 'axes' ? 1 : 0;
+        cornerButton.style.left = `${Math.round(liveCorner.rowX) - liveCorner.clipLeft + inset}px`;
+        cornerButton.style.top = `${Math.round(liveCorner.colY) - liveCorner.clipTop + inset}px`;
+      }
+    }
+    if (drawLaserFrame(Date.now()) && laserRafRef.current == null) {
+      laserRafRef.current = window.requestAnimationFrame(tickLaser);
+    }
+  };
+
+  const flushView = () => {
+    if (viewRafRef.current != null) {
+      window.cancelAnimationFrame(viewRafRef.current);
+      viewRafRef.current = null;
+    }
+    const pending = pendingViewRef.current;
+    if (pending == null) return;
+    pendingViewRef.current = null;
+    onViewChange(pending);
+  };
+
+  const scheduleView = (next: View, direct = false) => {
+    pendingViewRef.current = next;
+    if (viewRafRef.current != null) return;
+    viewRafRef.current = window.requestAnimationFrame(() => {
+      viewRafRef.current = null;
+      const pending = pendingViewRef.current;
+      if (pending == null) return;
+      if (direct) {
+        drawLiveView(pending);
+      } else {
+        pendingViewRef.current = null;
+        onViewChange(pending);
+      }
+    });
+  };
 
   const actionsAnchor = useMemo(
     () =>
@@ -732,12 +817,13 @@ export const MapCanvas: FC<Props> = ({
   const onWheel = useEffectEvent((event: WheelEvent) => {
     event.preventDefault();
     const { x, y } = localPosition(event, containerRef.current);
+    const base = pendingViewRef.current ?? viewRef.current;
     if (event.ctrlKey || event.metaKey) {
-      dispatch({ type: 'setView', view: zoomView(view, Math.exp(-event.deltaY * 0.002), x, y) });
+      scheduleView(zoomView(base, Math.exp(-event.deltaY * 0.002), x, y));
     } else {
       const dx = event.shiftKey ? event.deltaY : event.deltaX;
       const dy = event.shiftKey ? 0 : event.deltaY;
-      dispatch({ type: 'setView', view: { ...view, x: view.x - dx, y: view.y - dy } });
+      scheduleView({ ...base, x: base.x - dx, y: base.y - dy });
     }
   });
   // React registers wheel listeners as passive, which cannot prevent page scrolling.
@@ -762,8 +848,14 @@ export const MapCanvas: FC<Props> = ({
     if (hover?.x !== cell?.x || hover?.y !== cell?.y) onHover(cell);
     syncLaserPreview(position);
   };
-  const rehover = useEffectEvent(() => hoverAt(pointerPositionRef.current));
-  useEffect(() => rehover(), [view, axesLayout]);
+  const isPanningOrPinching = () => {
+    const kind = gestureRef.current?.kind;
+    return kind === 'pan' || kind === 'pinch';
+  };
+  const rehover = useEffectEvent(() => {
+    if (!isPanningOrPinching()) hoverAt(pointerPositionRef.current);
+  });
+  useEffect(() => rehover(), [view, axesLayout, gesture]);
 
   const strokeCells = (stroke: CellStroke, points: readonly Point[]) =>
     stroke.tool === 'text'
@@ -815,7 +907,7 @@ export const MapCanvas: FC<Props> = ({
       kind: 'pinch',
       distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
       mid: midpoint(a, b),
-      view,
+      view: pendingViewRef.current ?? view,
     });
   };
 
@@ -868,7 +960,11 @@ export const MapCanvas: FC<Props> = ({
     const position = localPosition(event, containerRef.current);
     pointersRef.current.set(event.pointerId, position);
     event.currentTarget.setPointerCapture(event.pointerId);
-    hoverAt(position);
+    if (isPanningOrPinching()) {
+      pointerPositionRef.current = position;
+    } else {
+      hoverAt(position);
+    }
     if (pointersRef.current.size === 2) {
       finishDraftLaser(null);
       startPinch();
@@ -876,7 +972,7 @@ export const MapCanvas: FC<Props> = ({
     }
     if (pointersRef.current.size > 2) return;
     if (event.button === 1 || event.button === 2 || (event.button === 0 && activeTool === 'pan')) {
-      updateGesture({ kind: 'pan', start: position, view });
+      updateGesture({ kind: 'pan', start: position, view: pendingViewRef.current ?? view });
       return;
     }
     if (event.button !== 0) return;
@@ -993,7 +1089,11 @@ export const MapCanvas: FC<Props> = ({
     if (previous != null) {
       pointersRef.current.set(event.pointerId, position);
     }
-    hoverAt(position);
+    if (isPanningOrPinching()) {
+      pointerPositionRef.current = position;
+    } else {
+      hoverAt(position);
+    }
     const draftLaser = draftLaserRef.current;
     if (draftLaser?.pointerId === event.pointerId) {
       if (draftLaser.kind === 'shape') {
@@ -1081,25 +1181,25 @@ export const MapCanvas: FC<Props> = ({
         const mid = midpoint(a, b);
         const scale = Math.hypot(a.x - b.x, a.y - b.y) / gesture.distance;
         const zoomed = zoomView(gesture.view, scale, gesture.mid.x, gesture.mid.y);
-        dispatch({
-          type: 'setView',
-          view: {
+        scheduleView(
+          {
             ...zoomed,
             x: zoomed.x + mid.x - gesture.mid.x,
             y: zoomed.y + mid.y - gesture.mid.y,
           },
-        });
+          true,
+        );
         return;
       }
       case 'pan':
-        dispatch({
-          type: 'setView',
-          view: {
+        scheduleView(
+          {
             ...gesture.view,
             x: gesture.view.x + position.x - gesture.start.x,
             y: gesture.view.y + position.y - gesture.start.y,
           },
-        });
+          true,
+        );
         return;
       case 'stroke': {
         if (!('last' in gesture)) {
@@ -1151,9 +1251,13 @@ export const MapCanvas: FC<Props> = ({
     const gesture = gestureRef.current;
     if (gesture == null) return;
     if (gesture.kind === 'pinch') {
-      if (pointersRef.current.size === 0) updateGesture(null);
+      if (pointersRef.current.size === 0) {
+        flushView();
+        updateGesture(null);
+      }
       return;
     }
+    if (gesture.kind === 'pan') flushView();
     updateGesture(null);
     if (cancelled) return;
     const position = localPosition(event, containerRef.current);
@@ -1256,6 +1360,7 @@ export const MapCanvas: FC<Props> = ({
       <canvas ref={laserRef} className="pointer-events-none absolute inset-0" />
       {cornerAnchor != null && (
         <RulerCornerButton
+          buttonRef={cornerButtonRef}
           anchor={cornerAnchor}
           axesShown={axesShown}
           label={coordinatesLabel}
@@ -1282,6 +1387,7 @@ export const MapCanvas: FC<Props> = ({
 };
 
 interface RulerCornerButtonProps {
+  readonly buttonRef: Ref<HTMLButtonElement>;
   readonly anchor: RulerAnchor;
   readonly axesShown: boolean;
   readonly label: string;
@@ -1292,6 +1398,7 @@ interface RulerCornerButtonProps {
 }
 
 const RulerCornerButton: FC<RulerCornerButtonProps> = ({
+  buttonRef,
   anchor,
   axesShown,
   label,
@@ -1307,6 +1414,7 @@ const RulerCornerButton: FC<RulerCornerButtonProps> = ({
       style={{ left: anchor.clipLeft, top: anchor.clipTop, right: 0, bottom: 0 }}
     >
       <button
+        ref={buttonRef}
         type="button"
         aria-label={label}
         title={label}

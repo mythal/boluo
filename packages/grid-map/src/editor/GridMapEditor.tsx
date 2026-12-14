@@ -35,6 +35,7 @@ import {
   ZoomControls,
 } from './panels';
 import {
+  DEFAULT_VIEW,
   type EditAction,
   type EditorAction,
   type EditorState,
@@ -42,6 +43,7 @@ import {
   type Modifiers,
   TOOLS,
   TOOL_SHORTCUTS,
+  type View,
   createEditorState,
   editorReducer,
   fitView,
@@ -89,22 +91,28 @@ const useEditorState = (
 ) => {
   const [state, setState] = useState(init);
   const stateRef = useRef(state);
+  const readOnlyRef = useRef(readOnly);
+  const onCommandRef = useRef(onCommand);
+  useLayoutEffect(() => {
+    readOnlyRef.current = readOnly;
+    onCommandRef.current = onCommand;
+  }, [readOnly, onCommand]);
   // Runs the reducer outside React so each change is reported exactly once.
-  const dispatch = (action: EditorAction) => {
+  const dispatch = useCallback((action: EditorAction) => {
     const prev = stateRef.current;
     let next: EditorState;
     if (action.type === 'edit') {
-      if (readOnly) return;
+      if (readOnlyRef.current) return;
       const result = applyEdit(prev, action.edit);
       next = result.state;
-      if (result.command != null) onCommand?.(result.command);
+      if (result.command != null) onCommandRef.current?.(result.command);
     } else {
       next = editorReducer(prev, action);
     }
     if (next === prev) return;
     stateRef.current = next;
     setState(next);
-  };
+  }, []);
   return [state, dispatch] as const;
 };
 
@@ -130,6 +138,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     readOnly,
     onCommand,
   );
+  const [view, setView] = useState<View>(DEFAULT_VIEW);
   const lastMapProp = useRef(mapProp);
   const replaceMap = useEffectEvent((map: GridMap) => dispatch({ type: 'replaceMap', map }));
   useLayoutEffect(() => {
@@ -217,29 +226,32 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     };
   }, []);
 
-  const zoomAtCenter = (factor: number) => {
-    const area = visibleArea();
-    if (area == null) return;
-    const x = area.x + area.width / 2;
-    const y = area.y + area.height / 2;
-    dispatch({ type: 'setView', view: zoomView(state.view, factor, x, y) });
-  };
+  const zoomAtCenter = useCallback(
+    (factor: number) => {
+      const visible = visibleArea();
+      if (visible == null) return;
+      const x = visible.x + visible.width / 2;
+      const y = visible.y + visible.height / 2;
+      setView((current) => zoomView(current, factor, x, y));
+    },
+    [visibleArea],
+  );
 
-  const fit = () => {
-    const area = visibleArea();
-    if (area == null) return;
-    dispatch({
-      type: 'setView',
-      view: fitView(map, area, rulerHeaderSize(map)),
-    });
-  };
+  const fit = useCallback(() => {
+    const visible = visibleArea();
+    if (visible == null) return;
+    setView(fitView(map, visible, rulerHeaderSize(map)));
+  }, [map, visibleArea]);
 
   const edit = (action: EditAction) => dispatch({ type: 'edit', edit: action });
 
-  const setColor = (color: Color, other: boolean) => {
-    const target = other ? otherTarget(state.paintTarget) : state.paintTarget;
-    dispatch({ type: 'setColor', target, color });
-  };
+  const setColor = useCallback(
+    (color: Color, other: boolean) => {
+      const target = other ? otherTarget(state.paintTarget) : state.paintTarget;
+      dispatch({ type: 'setColor', target, color });
+    },
+    [dispatch, state.paintTarget],
+  );
 
   const clearCurrentSelection = () =>
     edit({
@@ -271,7 +283,12 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     />
   );
 
-  const focusEditor = () => rootRef.current?.focus({ preventScroll: true });
+  const focusEditor = useCallback(() => rootRef.current?.focus({ preventScroll: true }), []);
+
+  const togglePanel = useCallback(() => {
+    dispatch({ type: 'setHoveredLayer', layer: null });
+    setPanelOpen((open) => !open);
+  }, [dispatch]);
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget || event.defaultPrevented) return;
@@ -310,11 +327,11 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
           ...moveSelection(map, layer, selection, origin, nudgeTarget(map.grid, dx, dy), ctrl),
         });
       } else {
-        const { view } = state;
-        dispatch({
-          type: 'setView',
-          view: { ...view, x: view.x - dx * view.cellSize, y: view.y - dy * view.cellSize },
-        });
+        setView((current) => ({
+          ...current,
+          x: current.x - dx * current.cellSize,
+          y: current.y - dy * current.cellSize,
+        }));
       }
       return handled();
     }
@@ -390,6 +407,8 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
       <div ref={setViewport} className="absolute inset-0">
         <MapCanvas
           state={state}
+          view={view}
+          onViewChange={setView}
           readOnly={readOnly}
           dispatch={dispatch}
           laserHeld={spaceHeld}
@@ -427,10 +446,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
               dispatch={dispatch}
               panelOpen={panelOpen}
               readOnly={readOnly}
-              onTogglePanel={() => {
-                dispatch({ type: 'setHoveredLayer', layer: null });
-                setPanelOpen((open) => !open);
-              }}
+              onTogglePanel={togglePanel}
             />
             {(!readOnly || state.tool === 'laser') && (
               <ToolOptions
@@ -477,7 +493,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
               readOnly={readOnly}
             />
           )}
-          <ZoomControls cellSize={state.view.cellSize} onZoom={zoomAtCenter} onFit={fit}>
+          <ZoomControls cellSize={view.cellSize} onZoom={zoomAtCenter} onFit={fit}>
             {!readOnly && (
               <LayerShiftMenu mode={layerShift} onChange={changeLayerShift} onClose={focusEditor} />
             )}

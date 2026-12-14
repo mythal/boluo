@@ -116,6 +116,7 @@ const remember = <T>(list: readonly T[], item: T, limit: number): readonly T[] =
 export const MIN_CELL_SIZE = 8;
 export const MAX_CELL_SIZE = 96;
 export const DEFAULT_CELL_SIZE = 32;
+export const DEFAULT_VIEW: View = { cellSize: DEFAULT_CELL_SIZE, x: 16, y: 16 };
 
 export interface EditorState {
   readonly map: GridMap;
@@ -142,7 +143,6 @@ export interface EditorState {
   readonly brushSize: number;
   readonly autoSelectLayer: boolean;
   readonly coordinates: CoordinateDisplay;
-  readonly view: View;
 }
 
 export type MapRevision = number;
@@ -191,8 +191,7 @@ export type EditorAction =
   | { readonly type: 'setBrushShape'; readonly shape: BrushShape }
   | { readonly type: 'setBrushSize'; readonly size: number }
   | { readonly type: 'setAutoSelectLayer'; readonly enabled: boolean }
-  | { readonly type: 'setCoordinates'; readonly mode: CoordinateDisplay }
-  | { readonly type: 'setView'; readonly view: View };
+  | { readonly type: 'setCoordinates'; readonly mode: CoordinateDisplay };
 
 const bottomLayer = (map: GridMap): Layer => {
   const layer = map.layers[0];
@@ -225,7 +224,6 @@ export const createEditorState = (map: GridMap, isTouch: boolean): EditorState =
   brushSize: 1,
   autoSelectLayer: true,
   coordinates: 'hover',
-  view: { cellSize: DEFAULT_CELL_SIZE, x: 16, y: 16 },
 });
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -368,8 +366,6 @@ export const editorReducer = (
       return { ...state, brushShape: action.shape };
     case 'setBrushSize':
       return { ...state, brushSize: clamp(action.size, MIN_BRUSH_SIZE, MAX_BRUSH_SIZE) };
-    case 'setView':
-      return { ...state, view: action.view };
   }
 };
 

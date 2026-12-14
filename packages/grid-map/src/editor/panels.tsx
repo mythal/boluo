@@ -53,6 +53,7 @@ import {
   type ReactNode,
   type Ref,
   type SVGProps,
+  memo,
   useId,
   useRef,
   useState,
@@ -160,7 +161,7 @@ interface ToolbarProps {
   readOnly?: boolean;
 }
 
-export const Toolbar: FC<ToolbarProps> = ({
+export const Toolbar: FC<ToolbarProps> = memo(({
   state,
   dispatch,
   panelOpen,
@@ -235,7 +236,7 @@ export const Toolbar: FC<ToolbarProps> = ({
       </IconButton>
     </Card>
   );
-};
+});
 
 interface ZoomControlsProps {
   cellSize: number;
@@ -283,7 +284,7 @@ interface PropertiesPanelProps {
   onDone: () => void;
 }
 
-export const PropertiesPanel: FC<PropertiesPanelProps> = ({
+export const PropertiesPanel: FC<PropertiesPanelProps> = memo(({
   state,
   dispatch,
   twemojiBaseUrl,
@@ -319,7 +320,7 @@ export const PropertiesPanel: FC<PropertiesPanelProps> = ({
       )}
     </Card>
   );
-};
+});
 
 interface TextControlsProps {
   state: EditorState;
@@ -456,7 +457,7 @@ interface StatusHintProps {
   readOnly?: boolean;
 }
 
-export const StatusHint: FC<StatusHintProps> = ({
+export const StatusHint: FC<StatusHintProps> = memo(({
   state,
   layers,
   hover,
@@ -498,7 +499,7 @@ export const StatusHint: FC<StatusHintProps> = ({
       )}
     </div>
   );
-};
+});
 
 const SELECTION_MODE_MESSAGES: Record<Exclude<SelectionMode, 'replace'>, MessageDescriptor> = {
   add: optionMessages.modeAdd,
@@ -907,7 +908,7 @@ const LaserOptions: FC<Pick<ToolOptionsProps, 'state' | 'dispatch' | 'onDone'>> 
   );
 };
 
-export const ToolOptions: FC<ToolOptionsProps> = ({
+export const ToolOptions: FC<ToolOptionsProps> = memo(({
   state,
   dispatch,
   panelOpen,
@@ -1012,7 +1013,7 @@ export const ToolOptions: FC<ToolOptionsProps> = ({
   return (
     <Card className="flex flex-wrap items-center gap-x-4 gap-y-1 px-2 py-1 text-sm">{options}</Card>
   );
-};
+});
 
 interface SelectionActionsProps {
   fillColor: string;

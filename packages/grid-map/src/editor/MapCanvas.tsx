@@ -77,7 +77,15 @@ import {
   snapLaserAnchor,
 } from './laserCoverage';
 import { uiMessages } from './messages';
-import { type OverlayRulers, type PeerCursor, drawContent, drawOverlay } from './render';
+import {
+  type OverlayRulers,
+  type PeerCursor,
+  type PickPop,
+  PICK_POP_DURATION_MS,
+  drawContent,
+  drawOverlay,
+  drawPickPops,
+} from './render';
 import {
   type RulerAnchor,
   computeRulerAnchor,
@@ -286,6 +294,7 @@ export const MapCanvas: FC<Props> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
+  const pickRef = useRef<HTMLCanvasElement>(null);
   const laserRef = useRef<HTMLCanvasElement>(null);
   const gestureRef = useRef<Gesture | null>(null);
   const pointersRef = useRef(new Map<number, Point>());
@@ -293,6 +302,14 @@ export const MapCanvas: FC<Props> = ({
   const draftLaserRef = useRef<DraftLaser | null>(null);
   const nextLaserIdRef = useRef(0);
   const laserRafRef = useRef<number | null>(null);
+  const pickPopsRef = useRef<PickPop[]>([]);
+  const pickPopRafRef = useRef<number | null>(null);
+  const pickHasContentRef = useRef(false);
+  const pickContextRef = useRef<{
+    layout: Layout;
+    grid: GridMap['grid'];
+    emoji: TwemojiCache;
+  }>({ layout, grid, emoji });
   const clearLaserTimerRef = useRef<number | null>(null);
   const [size, setSize] = useState<Size | null>(null);
   const viewRef = useRef(view);
@@ -549,6 +566,51 @@ export const MapCanvas: FC<Props> = ({
     trace != null && 'path' in trace && trace.path.points.length === 1
       ? trace.path.points[0]
       : null;
+  const activePickPops = (now: number): PickPop[] => {
+    const active = pickPopsRef.current.filter((pop) => now - pop.startedAt < PICK_POP_DURATION_MS);
+    pickPopsRef.current = active;
+    return active;
+  };
+
+  const drawPickFrame = (now: number): boolean => {
+    const currentSize = sizeRef.current;
+    if (currentSize == null) return false;
+    const items = activePickPops(now);
+    if (items.length === 0 && !pickHasContentRef.current) return false;
+    const ctx = prepareCanvas(pickRef.current, currentSize);
+    if (ctx == null) return false;
+    const { layout: pickLayout, grid: pickGrid, emoji: pickEmoji } = pickContextRef.current;
+    drawPickPops(
+      ctx,
+      pickLayout,
+      viewRef.current,
+      currentSize.width,
+      currentSize.height,
+      pickGrid,
+      pickEmoji,
+      items,
+      now,
+    );
+    pickHasContentRef.current = items.length > 0;
+    return items.length > 0;
+  };
+
+  const tickPickPop = () => {
+    pickPopRafRef.current = drawPickFrame(performance.now())
+      ? window.requestAnimationFrame(tickPickPop)
+      : null;
+  };
+
+  const triggerPickPop = (point: Point, cell: Cell) => {
+    const now = performance.now();
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    pickPopsRef.current = [
+      ...activePickPops(now).filter((pop) => pop.point.x !== point.x || pop.point.y !== point.y),
+      { point, cell, startedAt: now, reducedMotion },
+    ];
+    if (pickPopRafRef.current == null) tickPickPop();
+  };
+
   useLayoutEffect(() => {
     const ctx = prepareCanvas(overlayRef.current, size);
     if (ctx == null || size == null) return;
@@ -580,6 +642,27 @@ export const MapCanvas: FC<Props> = ({
     visiblePeers,
     overlayRulers,
   ]);
+
+  const syncPickCanvas = useEffectEvent(
+    (
+      nextLayout: Layout,
+      nextView: View,
+      nextSize: Size | null,
+      nextGrid: GridMap['grid'],
+      nextEmoji: TwemojiCache,
+    ) => {
+      viewRef.current = nextView;
+      sizeRef.current = nextSize;
+      pickContextRef.current = { layout: nextLayout, grid: nextGrid, emoji: nextEmoji };
+      if (drawPickFrame(performance.now()) && pickPopRafRef.current == null) {
+        pickPopRafRef.current = window.requestAnimationFrame(tickPickPop);
+      }
+    },
+  );
+
+  useLayoutEffect(() => {
+    syncPickCanvas(layout, view, size, grid, emoji);
+  }, [layout, view, size, grid, emoji, emojiVersion]);
 
   const drawLaserFrame = (now: number): boolean => {
     const currentSize = sizeRef.current;
@@ -708,6 +791,7 @@ export const MapCanvas: FC<Props> = ({
   useEffect(
     () => () => {
       if (laserRafRef.current != null) window.cancelAnimationFrame(laserRafRef.current);
+      if (pickPopRafRef.current != null) window.cancelAnimationFrame(pickPopRafRef.current);
       if (viewRafRef.current != null) window.cancelAnimationFrame(viewRafRef.current);
       if (clearLaserTimerRef.current != null) window.clearTimeout(clearLaserTimerRef.current);
     },
@@ -744,6 +828,7 @@ export const MapCanvas: FC<Props> = ({
         peers: visiblePeers,
         rulers: liveRulers,
       });
+      drawPickFrame(performance.now());
       const liveCorner = liveAxes ?? liveHoverAnchor;
       const cornerButton = cornerButtonRef.current;
       if (liveCorner != null && cornerButton != null) {
@@ -1076,6 +1161,7 @@ export const MapCanvas: FC<Props> = ({
       case 'picker': {
         const cell = getVisibleCell(layers, point.x, point.y);
         if (cell == null) return;
+        triggerPickPop(point, cell);
         const pickedWall = hexWallGlyph(map.grid, cell.text);
         if (pickedWall != null) {
           dispatch({ type: 'setWallStyle', style: pickedWall.style });
@@ -1365,6 +1451,7 @@ export const MapCanvas: FC<Props> = ({
     >
       <canvas ref={contentRef} className="pointer-events-none absolute inset-0" />
       <canvas ref={overlayRef} className="pointer-events-none absolute inset-0" />
+      <canvas ref={pickRef} className="pointer-events-none absolute inset-0" />
       <canvas ref={laserRef} className="pointer-events-none absolute inset-0" />
       {cornerAnchor != null && (
         <RulerCornerButton

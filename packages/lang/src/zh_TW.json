@@ -209,6 +209,9 @@
   "5KOxCm": {
     "message": "橫向平移"
   },
+  "5VJGel": {
+    "message": "其他圖層始終保持錯開。"
+  },
   "5WZlnV": {
     "message": "按名稱查找"
   },
@@ -241,6 +244,9 @@
   },
   "64sfSN": {
     "message": "沒差"
+  },
+  "682RsH": {
+    "message": "常駐"
   },
   "6CVXeu": {
     "message": "查詢頻道失敗"
@@ -521,9 +527,6 @@
   "F3Wc9W": {
     "message": "過去 {day} 天"
   },
-  "FFNIuQ": {
-    "message": "淡化其他圖層"
-  },
   "FGo9HD": {
     "message": "我的位面"
   },
@@ -797,6 +800,9 @@
   "N97hnL": {
     "message": "沒有權限。"
   },
+  "N9x79A": {
+    "message": "圖層保持原位。"
+  },
   "NA+vcf": {
     "message": "請驗證您的電子郵件以登入論壇。"
   },
@@ -944,6 +950,9 @@
   "RZme30": {
     "message": "條目鍵"
   },
+  "RdhaUj": {
+    "message": "關閉"
+  },
   "RraqCg": {
     "message": "帳號與密碼不符"
   },
@@ -1045,6 +1054,9 @@
   },
   "U1+ED7": {
     "message": "畫筆大小"
+  },
+  "U3EfQ8": {
+    "message": "圖層錯開"
   },
   "U7Z0l+": {
     "message": "請參閱<link>原始碼</link>，歡迎提交 PR！"
@@ -1454,6 +1466,9 @@
   "gG6Trq": {
     "message": "放下以附加檔案"
   },
+  "gGdYkf": {
+    "message": "編輯時"
+  },
   "gIq7HF": {
     "message": "此角色識別碼已被使用。"
   },
@@ -1594,10 +1609,6 @@
   },
   "kWRZBe": {
     "message": "條目中繼資料"
-  },
-  "kXmA4J": {
-    "description": "Short label for dimming other map layers",
-    "message": "淡化"
   },
   "kakC49": {
     "message": "中鍵拖曳"
@@ -1892,6 +1903,9 @@
   },
   "tsYjjp": {
     "message": "沒有選取範圍時平移"
+  },
+  "tw4Mbu": {
+    "message": "繪製、選取或切換圖層時錯開其他圖層。"
   },
   "u0Jaxy": {
     "message": "只有擁有者和遊戲主持人可以檢視、編輯及以角色身分發言。"

@@ -20,6 +20,7 @@ import { clearSelection, duplicateSelection, fillSelection, moveSelection } from
 import { PALETTE, PALETTE_DIGITS } from '../presets';
 import { emptySelection, selectAll } from '../selection';
 import { HelpButton } from './HelpButton';
+import { LayerShiftMenu } from './LayerShiftMenu';
 import { type LaserStroke, type PeerLaser } from './laser';
 import { MapCanvas } from './MapCanvas';
 import { uiMessages } from './messages';
@@ -37,6 +38,7 @@ import {
   type EditAction,
   type EditorAction,
   type EditorState,
+  type LayerShiftMode,
   type Modifiers,
   TOOLS,
   TOOL_SHORTCUTS,
@@ -53,7 +55,11 @@ import {
 import { TwemojiCache } from './twemoji';
 import { useViewportInsets } from './useViewportInsets';
 
-export interface GridMapEditorProps {
+type LayerShiftProps =
+  | { layerShift: LayerShiftMode; onLayerShiftChange: (mode: LayerShiftMode) => void }
+  | { layerShift?: never; onLayerShiftChange?: never };
+
+export type GridMapEditorProps = LayerShiftProps & {
   /** Changing its contents replaces the working map. Undo then skips cells changed since. */
   map: GridMap;
   readOnly?: boolean;
@@ -68,7 +74,7 @@ export interface GridMapEditorProps {
   peerLasers?: readonly PeerLaser[];
   overlayClassName?: string;
   className?: string;
-}
+};
 
 const NO_PEERS: readonly PeerCursor[] = [];
 const NO_PEER_LASERS: readonly PeerLaser[] = [];
@@ -115,6 +121,8 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   peerLasers = NO_PEER_LASERS,
   overlayClassName,
   className,
+  layerShift: layerShiftProp,
+  onLayerShiftChange,
 }) => {
   const isTouch = useIsTouch();
   const [state, dispatch] = useEditorState(
@@ -144,6 +152,9 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   };
   const [modifiers, setModifiers] = useState<Modifiers>(noModifiers);
   const [spaceHeld, setSpaceHeld] = useState(false);
+  const [localLayerShift, setLocalLayerShift] = useState<LayerShiftMode>('editing');
+  const layerShift = layerShiftProp ?? localLayerShift;
+  const changeLayerShift = onLayerShiftChange ?? setLocalLayerShift;
   const [panelOpen, setPanelOpen] = useState(!isTouch);
   const { rulerInsets, visibleArea, setViewport, setOverlay, setTopBar, setPanel, setBottomBar } =
     useViewportInsets(overlayClassName);
@@ -388,6 +399,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
           onFocusEditor={focusEditor}
           onFocusText={focusTextInput}
           selectionActions={selectionActions}
+          layerShift={readOnly ? 'off' : layerShift}
         />
       </div>
       <div
@@ -456,6 +468,9 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
             />
           )}
           <ZoomControls cellSize={state.view.cellSize} onZoom={zoomAtCenter} onFit={fit}>
+            {!readOnly && (
+              <LayerShiftMenu mode={layerShift} onChange={changeLayerShift} onClose={focusEditor} />
+            )}
             <HelpButton isTouch={isTouch} readOnly={readOnly} onClose={focusEditor} />
           </ZoomControls>
         </div>

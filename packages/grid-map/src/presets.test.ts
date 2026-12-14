@@ -19,7 +19,7 @@ test('badges offer markers and effects first, and no lines', () => {
   }
 });
 
-test('line symbols are offered for square text only', () => {
-  assert.ok(symbolGroupsFor('square', 'text').some(({ id }) => id === 'line'));
+test('line symbols are the last category for square text and are omitted for hex text', () => {
+  assert.equal(symbolGroupsFor('square', 'text').at(-1)?.id, 'line');
   assert.ok(symbolGroupsFor('hex', 'text').every(({ id }) => id !== 'line'));
 });

@@ -405,6 +405,9 @@
   "9Obw6C": {
     "message": "Filter"
   },
+  "9OccOZ": {
+    "message": "Resize map"
+  },
   "9RSyVF": {
     "message": "Swap with Main Pane"
   },
@@ -823,6 +826,9 @@
   "KQvWvD": {
     "message": "Deleted"
   },
+  "KR6ZL3": {
+    "message": "Bottom left"
+  },
   "KUUb8m": {
     "message": "Unsupported media type."
   },
@@ -1042,6 +1048,9 @@
   "QOvY19": {
     "message": "Whisper to the Master and"
   },
+  "QPmWTa": {
+    "message": "Center"
+  },
   "QQL5LE": {
     "message": "Visible to everyone with access. Every member in scope can edit and portray it."
   },
@@ -1206,6 +1215,9 @@
   "U98vMd": {
     "message": "Shortcuts and gestures"
   },
+  "UBZpAW": {
+    "message": "Top left"
+  },
   "UGMxlG": {
     "message": "Only the owner can view, edit, and portray it."
   },
@@ -1290,6 +1302,9 @@
   "WbPFiM": {
     "message": "Clear Selection"
   },
+  "Wcr1kq": {
+    "message": "Top right"
+  },
   "We16k/": {
     "message": "Are you sure to leave the \"{spaceName}\" space?"
   },
@@ -1308,6 +1323,9 @@
   "Wy+RsN": {
     "message": "Message cannot be empty."
   },
+  "X/9XdX": {
+    "message": "Top"
+  },
   "X0da4E": {
     "message": "A new version of Boluo is available."
   },
@@ -1322,6 +1340,9 @@
   },
   "XNFrxS": {
     "message": "Square brush"
+  },
+  "XOFG0H": {
+    "message": "Anchor"
   },
   "XOi37d": {
     "message": "Plain Text"
@@ -1397,6 +1418,9 @@
   },
   "Z45jwO": {
     "message": "Width and height must be between 1 and {max}."
+  },
+  "ZOYrk7": {
+    "message": "Bottom right"
   },
   "ZgsEsn": {
     "message": "No permission"
@@ -1654,6 +1678,9 @@
   "g7UZYd": {
     "message": "Archiving this character will unbind it from any channels where it is currently in use. Are you sure?"
   },
+  "gAnLDP": {
+    "message": "Right"
+  },
   "gEes7R": {
     "message": "You need to {loginLink} to accept the invitation."
   },
@@ -1675,6 +1702,9 @@
   },
   "hCMGkK": {
     "message": "You are not logged in"
+  },
+  "hFAjsX": {
+    "message": "Bottom"
   },
   "hFIEcy": {
     "message": "Malformed request."
@@ -1854,6 +1884,9 @@
   "lBfi+/": {
     "message": "{width}×{height} square grid"
   },
+  "lJEnpw": {
+    "message": "Left"
+  },
   "lJePcp": {
     "message": "Failure"
   },
@@ -1862,6 +1895,9 @@
   },
   "lOmCRF": {
     "message": "Restricted to a channel"
+  },
+  "la0rJX": {
+    "message": "Will crop {count, plural, one {# cell} other {# cells}} with content."
   },
   "lj1St2": {
     "message": "Default Character in the Channel (Optional)"

@@ -3,12 +3,14 @@ import {
   type Cell,
   type CellKey,
   type GridMap,
+  type Layer,
   type LayerId,
   type MapDimensions,
   type Point,
   cellKey,
   getCell,
   isInside,
+  isValidMapDimension,
   parseCellKey,
 } from './model';
 import { distance, translate, transposeDimensions, transposePoint } from './geometry';
@@ -184,4 +186,89 @@ export const duplicateSelection = (
   );
   if (offset == null) return { command: null, selection };
   return moveSelection(map, layer, selection, origin, offset, true);
+};
+
+export type ResizeAnchorX = 'left' | 'center' | 'right';
+export type ResizeAnchorY = 'top' | 'center' | 'bottom';
+
+export interface ResizeAnchor {
+  readonly x: ResizeAnchorX;
+  readonly y: ResizeAnchorY;
+}
+
+export const DEFAULT_RESIZE_ANCHOR: ResizeAnchor = { x: 'left', y: 'top' };
+
+const axisOffset = (delta: number, anchor: 'start' | 'center' | 'end'): number => {
+  switch (anchor) {
+    case 'start':
+      return 0;
+    case 'center':
+      return Math.floor(delta / 2);
+    case 'end':
+      return delta;
+  }
+};
+
+const snapEven = (value: number): number =>
+  value % 2 === 0 ? value : value > 0 ? value - 1 : value + 1;
+
+export const resizeOffset = (
+  map: Pick<GridMap, 'grid' | 'width' | 'height'>,
+  width: number,
+  height: number,
+  anchor: ResizeAnchor = DEFAULT_RESIZE_ANCHOR,
+): { readonly dx: number; readonly dy: number } => {
+  const xAnchor = anchor.x === 'left' ? 'start' : anchor.x === 'right' ? 'end' : 'center';
+  const yAnchor = anchor.y === 'top' ? 'start' : anchor.y === 'bottom' ? 'end' : 'center';
+  let dx = axisOffset(width - map.width, xAnchor);
+  let dy = axisOffset(height - map.height, yAnchor);
+  // Keep hex parity intact so existing cells do not zig-zag by half a cell.
+  if (map.grid === 'hex') dy = snapEven(dy);
+  if (map.grid === 'flat-hex') dx = snapEven(dx);
+  return { dx, dy };
+};
+
+export const countCroppedCells = (
+  map: GridMap,
+  width: number,
+  height: number,
+  anchor: ResizeAnchor = DEFAULT_RESIZE_ANCHOR,
+): number => {
+  const { dx, dy } = resizeOffset(map, width, height, anchor);
+  const next: MapDimensions = { width, height };
+  const cropped = new Set<CellKey>();
+  for (const layer of map.layers) {
+    for (const key of Object.keys(layer.cells)) {
+      const { x, y } = parseCellKey(key);
+      if (!isInside(next, x + dx, y + dy)) cropped.add(key);
+    }
+  }
+  return cropped.size;
+};
+
+export const resizeGridMap = (
+  map: GridMap,
+  width: number,
+  height: number,
+  anchor: ResizeAnchor = DEFAULT_RESIZE_ANCHOR,
+): GridMap => {
+  if (!isValidMapDimension(width) || !isValidMapDimension(height)) {
+    throw new RangeError(`Invalid map size: ${width}x${height}`);
+  }
+  if (width === map.width && height === map.height) return map;
+  const { dx, dy } = resizeOffset(map, width, height, anchor);
+  const next: MapDimensions = { width, height };
+  const layers: Layer[] = map.layers.map((layer) => {
+    const cells: Record<CellKey, Cell> = {};
+    for (const [key, cell] of Object.entries(layer.cells)) {
+      const { x, y } = parseCellKey(key);
+      const nx = x + dx;
+      const ny = y + dy;
+      if (isInside(next, nx, ny)) {
+        cells[cellKey(nx, ny)] = cell;
+      }
+    }
+    return { ...layer, cells };
+  });
+  return { ...map, width, height, layers };
 };

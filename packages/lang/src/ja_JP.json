@@ -2296,5 +2296,41 @@
   },
   "u8BH56": {
     "message": "{name} がメッセージにマークしました"
+  },
+  "9OccOZ": {
+    "message": "マップサイズを変更"
+  },
+  "KR6ZL3": {
+    "message": "左下"
+  },
+  "QPmWTa": {
+    "message": "中央"
+  },
+  "UBZpAW": {
+    "message": "左上"
+  },
+  "Wcr1kq": {
+    "message": "右上"
+  },
+  "X/9XdX": {
+    "message": "上"
+  },
+  "XOFG0H": {
+    "message": "基準位置"
+  },
+  "ZOYrk7": {
+    "message": "右下"
+  },
+  "gAnLDP": {
+    "message": "右"
+  },
+  "hFAjsX": {
+    "message": "下"
+  },
+  "lJEnpw": {
+    "message": "左"
+  },
+  "la0rJX": {
+    "message": "内容のある {count} マスが切り取られます。"
   }
 }

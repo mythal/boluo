@@ -1,4 +1,4 @@
-import { type Command, GridMapAutosave, type Saved } from '@boluo/grid-map';
+import { type Command, GridMapAutosave, type GridMap, type Saved } from '@boluo/grid-map';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { useSWRConfig } from 'swr';
 import { type GridMapRef } from './ref';
@@ -9,6 +9,7 @@ export const useGridMapAutosave = (ref: GridMapRef, saved: Saved) => {
   const [autosave] = useState(() => new GridMapAutosave(saved, gridMapSaver(ref, mutate)));
   const snapshot = useSyncExternalStore(autosave.subscribe, autosave.getSnapshot);
   const onCommand = useCallback((command: Command) => autosave.apply(command), [autosave]);
+  const onReplace = useCallback((map: GridMap) => autosave.replace(map), [autosave]);
 
   useEffect(() => autosave.attach(), [autosave]);
   useEffect(() => autosave.receive(saved), [autosave, saved]);
@@ -34,6 +35,7 @@ export const useGridMapAutosave = (ref: GridMapRef, saved: Saved) => {
   return {
     ...snapshot,
     onCommand,
+    onReplace,
     dismissOverwritten: () => autosave.dismissOverwritten(),
     readLocalMap: () => autosave.localMap,
   };

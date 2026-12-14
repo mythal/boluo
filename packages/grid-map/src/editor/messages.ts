@@ -183,3 +183,20 @@ export const layerShiftMessages = defineMessages({
   always: { defaultMessage: 'Always', description: 'Layer shift setting' },
   alwaysDescription: { defaultMessage: 'Keep other layers shifted.' },
 });
+
+export const resizeMessages = defineMessages({
+  title: { defaultMessage: 'Resize map' },
+  width: { defaultMessage: 'Width' },
+  height: { defaultMessage: 'Height' },
+  anchor: { defaultMessage: 'Anchor' },
+  anchorTopLeft: { defaultMessage: 'Top left' },
+  anchorTop: { defaultMessage: 'Top' },
+  anchorTopRight: { defaultMessage: 'Top right' },
+  anchorLeft: { defaultMessage: 'Left' },
+  anchorCenter: { defaultMessage: 'Center' },
+  anchorRight: { defaultMessage: 'Right' },
+  anchorBottomLeft: { defaultMessage: 'Bottom left' },
+  anchorBottom: { defaultMessage: 'Bottom' },
+  anchorBottomRight: { defaultMessage: 'Bottom right' },
+  apply: { defaultMessage: 'Apply' },
+});

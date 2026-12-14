@@ -85,7 +85,7 @@ interface GridMapViewProps {
 }
 
 const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, refreshFailed }) => {
-  const { map, onCommand, status, overwritten, dismissOverwritten, readLocalMap } =
+  const { map, onCommand, onReplace, status, overwritten, dismissOverwritten, readLocalMap } =
     useGridMapAutosave({ spaceId, scopeId: entry.scopeId, entryId: entry.id }, saved);
   const [noticeDismissed, setNoticeDismissed] = useAtom(noticeDismissedAtom);
   const [layerShift, setLayerShift] = useAtom(layerShiftAtom);
@@ -138,6 +138,7 @@ const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, ref
         map={map}
         readOnly={!canEdit}
         onCommand={onCommand}
+        onReplace={onReplace}
         onHoverChange={publishPointer}
         peers={peers}
         laserColor={laserColor}

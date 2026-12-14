@@ -191,4 +191,29 @@ describe('GridMapSync', () => {
       assert.equal(sync.startSave()!.expectedVersion, v2);
     });
   });
+
+  test('replace marks the map unsaved, survives a conflict, and clears once confirmed', () => {
+    const sync = new GridMapSync({ version: v1, map: base });
+    const resized = createGridMap(6, 6);
+    sync.replace(resized);
+    assert.equal(sync.hasUnsaved, true);
+    assert.equal(sync.shownMap, resized);
+
+    const first = sync.startSave()!;
+    assert.equal(first.expectedVersion, v1);
+    assert.equal(first.map, resized);
+
+    const remote = applyCommand(base, paint(0, 'R'));
+    sync.saveFailed({ version: v2, map: remote });
+    assert.equal(sync.hasUnsaved, true);
+
+    const retry = sync.startSave()!;
+    assert.equal(retry.expectedVersion, v2);
+    assert.equal(retry.map, resized);
+    sync.saveUnknown();
+
+    sync.receive({ version: v3, map: resized });
+    assert.equal(sync.hasUnsaved, false);
+    assert.equal(sync.savedVersion, v3);
+  });
 });

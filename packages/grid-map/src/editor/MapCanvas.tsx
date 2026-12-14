@@ -48,7 +48,7 @@ import {
   selectSimilar,
 } from '../selection';
 import { isSymbol } from '../presets';
-import { isSingleEmoji, normalizeBadge, normalizeText } from '../text';
+import { normalizeBadge, normalizeText } from '../text';
 import { prepareCanvas } from './canvas';
 import { useLayerShift } from './useLayerShift';
 import { type Layout, type Size, layoutFor, selectionInView } from './layout';
@@ -1272,7 +1272,7 @@ export const MapCanvas: FC<Props> = ({
         const symbols =
           stroke.tool === 'text'
             ? [
-                isSingleEmoji(stroke.badge) ? stroke.badge : '',
+                isSymbol(stroke.badge, 'badge') ? stroke.badge : '',
                 isSymbol(stroke.text) ? stroke.text : '',
               ].filter((symbol) => symbol !== '')
             : [];

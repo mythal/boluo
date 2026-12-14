@@ -35,6 +35,17 @@ const commitText = (
   symbols,
 });
 
+test('switching tools selects the matching color without resetting a manual choice on refocus', () => {
+  let state = createEditorState(createGridMap(3, 3), false);
+  state = editorReducer(state, { type: 'setTool', tool: 'text' });
+  assert.equal(state.paintTarget, 'fg');
+  state = editorReducer(state, { type: 'setTool', tool: 'brush' });
+  assert.equal(state.paintTarget, 'bg');
+  state = editorReducer(state, { type: 'setPaintTarget', target: 'fg' });
+  state = editorReducer(state, { type: 'setTool', tool: 'brush' });
+  assert.equal(state.paintTarget, 'fg');
+});
+
 describe('layer visibility state', () => {
   test('filters visible layers in map order with reordered and custom layers', () => {
     const map = createGridMap(3, 3);
@@ -79,6 +90,7 @@ describe('layer visibility state', () => {
     assert.equal(state.text, '👹');
     assert.equal(state.badge, '💀');
     assert.equal(state.tool, 'text');
+    assert.equal(state.paintTarget, 'fg');
     assert.deepEqual(state.recentSymbols, []);
     state = edit(state, commitText(state, 0, 0, textStroke(state.text, state.badge), ['💀', '👹']));
     state = edit(state, commitText(state, 1, 0, textStroke('', state.badge), ['💀']));

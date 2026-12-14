@@ -699,6 +699,56 @@ export type OverlayRulers =
   | { readonly kind: 'axes'; readonly layout: RulerLayout; readonly hover: Point | null }
   | { readonly kind: 'hover'; readonly anchor: RulerAnchor; readonly hover: Point };
 
+export interface PickPop {
+  readonly point: Point;
+  readonly cell: Cell;
+  readonly startedAt: number;
+  readonly reducedMotion: boolean;
+}
+
+export interface PickPopPose {
+  readonly scale: number;
+  readonly offsetX: number;
+  readonly offsetY: number;
+  readonly rotation: number;
+  readonly opacity: number;
+  readonly ringOpacity: number;
+}
+
+export const PICK_POP_DURATION_MS = 540;
+const PICK_POP_IN_END = 0.22;
+const PICK_POP_RING_END = 0.4;
+const PICK_POP_FADE_START = 0.48;
+const PICK_POP_MAX_ROTATION = (-7 * Math.PI) / 180;
+const PICK_POP_MIN_CELL_SIZE = 40;
+const PICK_POP_MAX_CELL_SIZE = 56;
+
+const easeOutBack = (t: number) => {
+  const c1 = 1.70158;
+  const c3 = c1 + 1;
+  return 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2;
+};
+
+export const pickPopPose = (elapsedMs: number, reducedMotion = false): PickPopPose | null => {
+  if (elapsedMs < 0 || elapsedMs >= PICK_POP_DURATION_MS) return null;
+  const t = elapsedMs / PICK_POP_DURATION_MS;
+  const ringOpacity = t < PICK_POP_RING_END ? (1 - t / PICK_POP_RING_END) ** 2 : 0;
+  if (reducedMotion) {
+    const opacity =
+      t < PICK_POP_FADE_START ? 1 : 1 - (t - PICK_POP_FADE_START) / (1 - PICK_POP_FADE_START);
+    return { scale: 1, offsetX: 0, offsetY: 0, rotation: 0, opacity, ringOpacity };
+  }
+  const inv = 1 - t;
+  const offsetX = t === 0 ? 0 : -(t ** 1.65);
+  const offsetY = inv * inv * 0.65 + 2 * inv * t * 2.05 + t * t * 0.85;
+  const rotation = t === 0 ? 0 : t ** 1.4 * PICK_POP_MAX_ROTATION;
+  const fadeU = t < PICK_POP_FADE_START ? 0 : (t - PICK_POP_FADE_START) / (1 - PICK_POP_FADE_START);
+  const scale =
+    t < PICK_POP_IN_END ? 0.6 + 0.4 * easeOutBack(t / PICK_POP_IN_END) : 1 - 0.28 * fadeU * fadeU;
+  const opacity = t < 0.12 ? t / 0.12 : 1 - fadeU ** 1.7;
+  return { scale, offsetX, offsetY, rotation, opacity, ringOpacity };
+};
+
 export interface Overlay {
   readonly selection: Selection;
   readonly highlightSelection: boolean;
@@ -814,6 +864,147 @@ export const drawOverlay = (
         }
       : { left: 0, top: 0 };
   drawPeerCallouts(ctx, width, height, labelBounds, hoverMarkers?.col ?? null, peerGroups);
+};
+
+export const drawPickPops = (
+  ctx: CanvasRenderingContext2D,
+  layout: Layout,
+  view: View,
+  width: number,
+  height: number,
+  grid: GridMap['grid'],
+  emoji: TwemojiCache,
+  items: readonly PickPop[],
+  now: number,
+) => {
+  ctx.clearRect(0, 0, width, height);
+  for (const pop of items) {
+    drawPickPop(ctx, layout, view, grid, emoji, pop, now);
+  }
+};
+
+const drawPickPop = (
+  ctx: CanvasRenderingContext2D,
+  layout: Layout,
+  view: View,
+  grid: GridMap['grid'],
+  emoji: TwemojiCache,
+  pop: PickPop,
+  now: number,
+) => {
+  const pose = pickPopPose(now - pop.startedAt, pop.reducedMotion);
+  if (pose == null) return;
+  const origin = layout.center(view, pop.point);
+  const { cell } = pop;
+
+  if (pose.ringOpacity > 0) {
+    ctx.save();
+    ctx.globalAlpha = pose.ringOpacity;
+    ctx.strokeStyle = SELECTION_STROKE;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    tracePolygon(ctx, inset(layout.corners(view, pop.point), origin, 1));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  const baseSize = pop.reducedMotion
+    ? view.cellSize
+    : clamp(view.cellSize, PICK_POP_MIN_CELL_SIZE, PICK_POP_MAX_CELL_SIZE);
+  const poppedCellSize = baseSize * pose.scale;
+  const baseLift = Math.max(24, Math.min(42, view.cellSize * 0.85));
+  const arcWidth = Math.max(52, Math.min(88, view.cellSize * 1.7));
+  const dx = pose.offsetX * arcWidth;
+  const dy = -pose.offsetY * baseLift;
+  const rawCenter = layout.center({ cellSize: poppedCellSize, x: 0, y: 0 }, pop.point);
+  const popView: View = {
+    cellSize: poppedCellSize,
+    x: origin.x + dx - rawCenter.x,
+    y: origin.y + dy - rawCenter.y,
+  };
+  const corners = layout.corners(popView, pop.point);
+  const center = layout.center(popView, pop.point);
+
+  ctx.save();
+  ctx.globalAlpha = pose.opacity;
+  if (pose.rotation !== 0) {
+    ctx.translate(center.x, center.y);
+    ctx.rotate(pose.rotation);
+    ctx.translate(-center.x, -center.y);
+  }
+
+  ctx.shadowColor = 'rgba(15, 23, 42, 0.28)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 4;
+  ctx.fillStyle = cell.bg ?? 'rgba(255, 255, 255, 0.88)';
+  ctx.beginPath();
+  tracePolygon(ctx, corners);
+  ctx.fill();
+
+  ctx.shadowColor = 'transparent';
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+
+  if (cell.bg != null) {
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    tracePolygon(ctx, corners);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(17, 24, 39, 0.32)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    tracePolygon(ctx, corners);
+    ctx.stroke();
+  } else {
+    ctx.setLineDash([3, 2]);
+    ctx.strokeStyle = 'rgba(17, 24, 39, 0.45)';
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    tracePolygon(ctx, corners);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  if (cell.text !== '') {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const box = layout.lineBox(popView, pop.point);
+    const glyph = box == null ? null : boxGlyph(cell.text);
+    if (glyph != null && box != null) {
+      drawBoxGlyph(ctx, glyph, box, cell.fg ?? DEFAULT_TEXT, []);
+    } else {
+      const hexGlyph = box == null ? hexWallGlyph(grid, cell.text) : null;
+      if (hexGlyph != null) {
+        drawHexWall(ctx, hexGlyph, center, corners, poppedCellSize, cell.fg ?? DEFAULT_TEXT);
+      } else {
+        drawCellText(
+          ctx,
+          cell.text,
+          cell.fg,
+          cell.bg,
+          center,
+          layout.contentSize(poppedCellSize),
+          emoji,
+        );
+      }
+    }
+  }
+
+  if (cell.badge !== '') {
+    drawCellBadge(
+      ctx,
+      cell.badge,
+      layout.badgeAnchor(popView, pop.point),
+      poppedCellSize,
+      layout.maxBadgeWidth(poppedCellSize),
+      emoji,
+    );
+  }
+
+  ctx.restore();
 };
 
 const edgeMidpoint = (corners: readonly Pixel[], edge: 'top' | 'bottom'): Pixel => {

@@ -7,7 +7,7 @@ export {
   encodeGridMap,
 } from './codec';
 export { ChangeSet, applyCommand, type Command } from './command';
-export { line, type GridKind } from './geometry';
+export { GRID_KINDS, line, type GridKind } from './geometry';
 export {
   MAX_MAP_SIZE,
   createGridMap,
@@ -16,6 +16,14 @@ export {
   type LayerId,
   type Point,
 } from './model';
+export {
+  DEFAULT_RESIZE_ANCHOR,
+  countCroppedCells,
+  resizeGridMap,
+  type ResizeAnchor,
+  type ResizeAnchorX,
+  type ResizeAnchorY,
+} from './operations';
 export type { SaveRequest, Saved } from './sync';
 export {
   GRID_MAP_FILE_EXTENSION,

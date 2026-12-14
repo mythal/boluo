@@ -35,11 +35,17 @@
   "/I//hN": {
     "message": "載入訊息失敗 ({errorCode})"
   },
+  "/Pxx1J": {
+    "message": "牆線樣式"
+  },
   "/aDI29": {
     "message": "滴管"
   },
   "/iUStU": {
     "message": "例如： 素還真"
+  },
+  "/dnkxm": {
+    "message": "{width}×{height} 平頂六角格"
   },
   "/eROgG": {
     "message": "地圖是實驗功能。地圖資料會在後續版本中清除，請勿用於保存重要內容。"
@@ -91,9 +97,6 @@
   },
   "1QosTr": {
     "message": "使用者"
-  },
-  "1bFy3d": {
-    "message": "六邊形"
   },
   "1eF8/3": {
     "message": "儲存中繼資料"
@@ -185,6 +188,9 @@
   "4KGRux": {
     "message": "啟用通知"
   },
+  "4cZKxy": {
+    "message": "圓角"
+  },
   "4fHiNl": {
     "message": "複製一份"
   },
@@ -208,6 +214,9 @@
   },
   "5KOxCm": {
     "message": "橫向平移"
+  },
+  "5VJGel": {
+    "message": "其他圖層始終保持錯開。"
   },
   "5WZlnV": {
     "message": "按名稱查找"
@@ -242,6 +251,9 @@
   "64sfSN": {
     "message": "沒差"
   },
+  "682RsH": {
+    "message": "常駐"
+  },
   "6CVXeu": {
     "message": "查詢頻道失敗"
   },
@@ -263,6 +275,9 @@
   "6SKklv": {
     "message": "移除附件"
   },
+  "6TscC3": {
+    "message": "雙線"
+  },
   "6WiliO": {
     "message": "論壇位於 {forumUrl}（目前僅提供中文），你可以在那裡回報問題並參與討論。"
   },
@@ -283,6 +298,9 @@
   },
   "77x9YH": {
     "message": "在你送出編輯前，這則訊息已在其他地方被編輯。你的修改已儲存為草稿。"
+  },
+  "7A4cbw": {
+    "message": "粗線"
   },
   "7HkNHe": {
     "message": "地圖名稱"
@@ -370,9 +388,6 @@
   },
   "9to/Le": {
     "message": "變更大頭貼"
-  },
-  "9vmDGX": {
-    "message": "展開全部{group}"
   },
   "A3J8Sf": {
     "message": "等待 {countdown} 秒"
@@ -491,6 +506,9 @@
   "DBP+Od": {
     "message": "回聲"
   },
+  "DCJXG6": {
+    "message": "鎖定畫牆方向"
+  },
   "DEk1ZD": {
     "message": "檔案過大。"
   },
@@ -499,6 +517,9 @@
   },
   "DgLeYa": {
     "message": "刪除空間"
+  },
+  "Dww9Lw": {
+    "message": "錐形"
   },
   "EEMu89": {
     "message": "請輸入「{spaceName}」以確認："
@@ -520,9 +541,6 @@
   },
   "F3Wc9W": {
     "message": "過去 {day} 天"
-  },
-  "FFNIuQ": {
-    "message": "淡化其他圖層"
   },
   "FGo9HD": {
     "message": "我的位面"
@@ -562,6 +580,9 @@
   },
   "Gc0Jxc": {
     "message": "用移動工具複製"
+  },
+  "GeE71v": {
+    "message": "{width}×{height} 尖頂六角格"
   },
   "GyGMin": {
     "message": "隱藏{layer}"
@@ -683,6 +704,9 @@
   "Jxxkva": {
     "message": "可以在設定中變更訊息顏色。"
   },
+  "JymNbZ": {
+    "message": "細線"
+  },
   "JzVsk+": {
     "message": "更新角色失敗"
   },
@@ -694,6 +718,9 @@
   },
   "K8uxGU": {
     "message": "密碼重設電子郵件已寄出。"
+  },
+  "KBngJ1": {
+    "message": "圓形筆刷"
   },
   "KEtgqm": {
     "message": "選擇符號"
@@ -797,6 +824,9 @@
   "N97hnL": {
     "message": "沒有權限。"
   },
+  "N9x79A": {
+    "message": "圖層保持原位。"
+  },
   "NA+vcf": {
     "message": "請驗證您的電子郵件以登入論壇。"
   },
@@ -844,9 +874,6 @@
   },
   "OWhbRI": {
     "message": "按下按鈕時將插入的命令。"
-  },
-  "OafHLx": {
-    "message": "收合{group}"
   },
   "OtUXSR": {
     "message": "輸入訊息"
@@ -911,6 +938,9 @@
   "QGIvkQ": {
     "message": "已封存的頻道預設會從清單中隱藏。"
   },
+  "QKNTHH": {
+    "message": "平頂六邊形"
+  },
   "QOvY19": {
     "message": "悄悄話給主持人以及"
   },
@@ -943,6 +973,9 @@
   },
   "RZme30": {
     "message": "條目鍵"
+  },
+  "RdhaUj": {
+    "message": "關閉"
   },
   "RraqCg": {
     "message": "帳號與密碼不符"
@@ -982,6 +1015,9 @@
   },
   "SaSNIH": {
     "message": "訊息顯示設定"
+  },
+  "SfxEVz": {
+    "message": "{count, number} 格"
   },
   "Sni3KR": {
     "message": "正在檢查識別碼是否可用……"
@@ -1028,9 +1064,6 @@
   "TZbufw": {
     "message": "肖像圖庫"
   },
-  "TasUSU": {
-    "message": "自動選擇圖層"
-  },
   "TdbPNK": {
     "message": "自己"
   },
@@ -1045,6 +1078,9 @@
   },
   "U1+ED7": {
     "message": "畫筆大小"
+  },
+  "U3EfQ8": {
+    "message": "圖層錯開"
   },
   "U7Z0l+": {
     "message": "請參閱<link>原始碼</link>，歡迎提交 PR！"
@@ -1160,6 +1196,9 @@
   "X5rIjZ": {
     "message": "危險操作"
   },
+  "XNFrxS": {
+    "message": "方形筆刷"
+  },
   "XOi37d": {
     "message": "純文本"
   },
@@ -1226,9 +1265,6 @@
   "Yy/yDL": {
     "message": "重設密碼"
   },
-  "Z/dpNz": {
-    "message": "{width}×{height} 六角格"
-  },
   "Z184O6": {
     "message": "顯示其餘 {count} 項"
   },
@@ -1259,8 +1295,17 @@
   "aFiZEL": {
     "message": "平移"
   },
+  "aGFEPy": {
+    "message": "六邊形筆刷"
+  },
   "aLncO3": {
     "message": "秘密頻道"
+  },
+  "aW/XgV": {
+    "message": "自動畫牆"
+  },
+  "agOXPD": {
+    "message": "大小"
   },
   "aifEPM": {
     "message": "這是一個秘密頻道。需要邀請才能進入此頻道。"
@@ -1288,6 +1333,9 @@
   },
   "bicImP": {
     "message": "文字"
+  },
+  "bqgrvW": {
+    "message": "文字工具模式"
   },
   "bqyi2y": {
     "message": "請{login}以驗證您的電子郵件。"
@@ -1342,6 +1390,9 @@
   },
   "dVoumD": {
     "message": "我在頻道中的角色名稱（可選）"
+  },
+  "dZ9/k1": {
+    "message": "雷射筆模式"
   },
   "dZYazP": {
     "message": "由新至舊"
@@ -1454,6 +1505,9 @@
   "gG6Trq": {
     "message": "放下以附加檔案"
   },
+  "gGdYkf": {
+    "message": "編輯時"
+  },
   "gIq7HF": {
     "message": "此角色識別碼已被使用。"
   },
@@ -1504,6 +1558,9 @@
   },
   "hw9PdM": {
     "message": "繼承你的預設顏色。"
+  },
+  "i1+AIw": {
+    "message": "畫牆"
   },
   "i6h/mR": {
     "message": "頻道：{channel}"
@@ -1595,10 +1652,6 @@
   "kWRZBe": {
     "message": "條目中繼資料"
   },
-  "kXmA4J": {
-    "description": "Short label for dimming other map layers",
-    "message": "淡化"
-  },
   "kakC49": {
     "message": "中鍵拖曳"
   },
@@ -1610,9 +1663,6 @@
   },
   "kh4wt0": {
     "message": "切換側邊欄"
-  },
-  "kjyNEd": {
-    "message": "從指標下最上層有內容的圖層拿取，並切換到該圖層。"
   },
   "knwSYE": {
     "message": "請使用 1–64 個字母、數字、表情符號或支援的標點符號，且不含空格。"
@@ -1692,6 +1742,9 @@
   "nKu0Ba": {
     "message": "你必須先登入。"
   },
+  "nUvTYS": {
+    "message": "開角"
+  },
   "nmSKJK": {
     "message": "不能為空。"
   },
@@ -1748,6 +1801,9 @@
   },
   "po7PV2": {
     "message": "無法傳送訊息，請確認您是否仍在這個頻道中。"
+  },
+  "q5+137": {
+    "message": "自由線"
   },
   "q7JBy1": {
     "message": "變更設定"
@@ -1896,6 +1952,9 @@
   "u0Jaxy": {
     "message": "只有擁有者和遊戲主持人可以檢視、編輯及以角色身分發言。"
   },
+  "uDEzrF": {
+    "message": "筆刷形狀"
+  },
   "uMhpKe": {
     "message": "顏色"
   },
@@ -1925,6 +1984,9 @@
   },
   "v3aFf1": {
     "message": "建立位面"
+  },
+  "vH8sCb": {
+    "message": "圓形"
   },
   "vMrnt6": {
     "message": "解析資料時發生了錯誤。"
@@ -1962,6 +2024,9 @@
   "wV1fJ2": {
     "message": "預設顏色"
   },
+  "wVlIpb": {
+    "message": "尺規"
+  },
   "wb3MSp": {
     "message": "此使用者名稱已被使用。"
   },
@@ -1971,11 +2036,17 @@
   "wrxYAn": {
     "message": "不支援的元件：{types}"
   },
+  "wuhALE": {
+    "message": "尖頂六邊形"
+  },
   "x0gJoM": {
     "message": "雙擊"
   },
   "x82IOl": {
     "message": "不廣播"
+  },
+  "xH+FpM": {
+    "message": "牆體操作"
   },
   "xHdSK9": {
     "message": "別名"
@@ -2186,5 +2257,137 @@
   },
   "RQ4EKT": {
     "message": "佈局"
+  },
+  "/sazk5": {
+    "message": "稍等一下"
+  },
+  "4pv4Vw": {
+    "message": "指向這裡"
+  },
+  "DM1Mdv": {
+    "message": "正在看"
+  },
+  "Mmft+L": {
+    "message": "停一下"
+  },
+  "ShHZkh": {
+    "message": "提醒注意"
+  },
+  "aUgZJi": {
+    "message": "取消提醒"
+  },
+  "kAEQyV": {
+    "message": "OK"
+  },
+  "sijZe+": {
+    "message": "精彩"
+  },
+  "tVy4/L": {
+    "message": "擲骰"
+  },
+  "u8BH56": {
+    "message": "{name} 標記了一則訊息"
+  },
+  "9OccOZ": {
+    "message": "調整地圖尺寸"
+  },
+  "KR6ZL3": {
+    "message": "左下"
+  },
+  "QPmWTa": {
+    "message": "置中"
+  },
+  "UBZpAW": {
+    "message": "左上"
+  },
+  "Wcr1kq": {
+    "message": "右上"
+  },
+  "X/9XdX": {
+    "message": "上方"
+  },
+  "XOFG0H": {
+    "message": "錨點"
+  },
+  "ZOYrk7": {
+    "message": "右下"
+  },
+  "gAnLDP": {
+    "message": "右側"
+  },
+  "hFAjsX": {
+    "message": "下方"
+  },
+  "lJEnpw": {
+    "message": "左側"
+  },
+  "la0rJX": {
+    "message": "將裁切 {count} 個有內容的格子。"
+  },
+  "3h2W5i": {
+    "description": "Move tool layer mode",
+    "message": "自動"
+  },
+  "6v/5D/": {
+    "description": "Move tool layer mode",
+    "message": "所有"
+  },
+  "CiVKlC": {
+    "message": "同時移動所有可見圖層上的格子。"
+  },
+  "Kau+zp": {
+    "message": "層"
+  },
+  "erWbTR": {
+    "message": "抓取游標下最上方的可見圖層並切換過去。"
+  },
+  "q4xfOP": {
+    "message": "僅移動目前圖層上的格子。"
+  },
+  "vLda7e": {
+    "description": "Move tool layer mode",
+    "message": "目前"
+  },
+  "kY/guG": {
+    "message": "編輯或切換圖層時錯開其他圖層。"
+  },
+  "BrGSW1": {
+    "message": "從格子吸取顏色、文字與所在圖層。"
+  },
+  "CjZaGb": {
+    "message": "清除目前圖層上的格子內容。"
+  },
+  "FhCmKd": {
+    "message": "繪製格子的背景色或文字顏色。"
+  },
+  "QssJ8m": {
+    "message": "框選格子以移動、複製、填滿或清除。"
+  },
+  "TRLKeg": {
+    "message": "放置文字、符號、腳標或自動畫牆。"
+  },
+  "YkkXH5": {
+    "message": "繪製臨時指示線，或測量距離與範圍。"
+  },
+  "crnknf": {
+    "message": "拖曳以平移檢視。"
+  },
+  "suzO+j": {
+    "message": "拖曳格子或選區，按住 {mod} 可複製。"
+  },
+  "MsRPMB": {
+    "message": "拖曳格子自動繪製或移除相連的牆線。"
+  },
+  "vo0B1X": {
+    "message": "為格子刷上背景色。"
+  },
+  "kp7iyV": {
+    "message": "為格子裡的文字和符號刷上顏色。"
+  },
+  "mWMv02": {
+    "message": "設定格子的背景色。"
+  },
+  "0wwbzu": {
+    "message": "設定文字、符號與牆線的顏色。"
   }
 }

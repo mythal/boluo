@@ -65,8 +65,8 @@ const sampleDungeon = (): GridMap => {
   return applyCommand(map, changes.toCommand('paint')!);
 };
 
-const sampleWilderness = (): GridMap => {
-  const map = createGridMap(20, 14, 'hex');
+const sampleWilderness = (grid: 'hex' | 'flat-hex'): GridMap => {
+  const map = createGridMap(20, 14, grid);
   const changes = new ChangeSet(map);
   const put = (
     layer: LayerId,
@@ -77,7 +77,7 @@ const sampleWilderness = (): GridMap => {
     badge = '',
   ) => changes.set(layer, x, y, { text, badge, fg: null, bg });
 
-  for (const { x, y } of line('hex', { x: 7, y: 0 }, { x: 13, y: 13 })) {
+  for (const { x, y } of line(grid, { x: 7, y: 0 }, { x: 13, y: 13 })) {
     put('terrain', x, y, '', '#93c5fd');
   }
   for (const [x, y] of [
@@ -134,7 +134,11 @@ export const Empty: Story = {
 };
 
 export const HexWilderness: Story = {
-  args: { map: sampleWilderness() },
+  args: { map: sampleWilderness('hex') },
+};
+
+export const FlatHexWilderness: Story = {
+  args: { map: sampleWilderness('flat-hex') },
 };
 
 export const SystemEmoji: Story = {
@@ -142,7 +146,7 @@ export const SystemEmoji: Story = {
 };
 
 export const TouchScreen: Story = {
-  args: { map: sampleWilderness() },
+  args: { map: sampleWilderness('hex') },
   decorators: [
     (Story) => (
       <IsTouchContext.Provider value={true}>
@@ -168,7 +172,7 @@ export const Peers: Story = {
 
 export const HexPeers: Story = {
   args: {
-    map: sampleWilderness(),
+    map: sampleWilderness('hex'),
     peers: [
       { id: 'a', x: 6, y: 7, color: '#b91c1c', label: 'Alice' },
       { id: 'b', x: 19, y: 13, color: '#1d4ed8', label: 'Bob' },
@@ -199,11 +203,13 @@ const SyncedEditors = () => {
   // Round-trips through the storage encoding, like a save followed by a refetch.
   const save = (command: Parameters<typeof applyCommand>[1]) =>
     setShared((map) => decodeGridMap(encodeGridMap(applyCommand(map, command))));
+  const replace = (map: typeof shared) => setShared(decodeGridMap(encodeGridMap(map)));
   return (
     <div className="grid h-screen grid-cols-2 gap-1">
       <GridMapEditor
         map={shared}
         onCommand={save}
+        onReplace={replace}
         onHoverChange={setEditorHover}
         peers={peerAt(viewerHover, 'viewer', '#1d4ed8', 'Viewer')}
         laserColor="#b91c1c"

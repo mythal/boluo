@@ -32,8 +32,14 @@
   "/I//hN": {
     "message": "メッセージの読み込みに失敗しました ({errorCode})"
   },
+  "/Pxx1J": {
+    "message": "壁の線種"
+  },
   "/iUStU": {
     "message": "例: 霧雨魔理沙"
+  },
+  "/dnkxm": {
+    "message": "{width}×{height} ヘックス（辺が上）"
   },
   "/eROgG": {
     "message": "マップは実験的な機能です。マップのデータは今後のバージョンで消去されるため、大切な内容の保存には使わないでください。"
@@ -73,9 +79,6 @@
   },
   "198Skw": {
     "message": "カスタマイズ"
-  },
-  "1bFy3d": {
-    "message": "六角形"
   },
   "1iEPTM": {
     "message": "全般"
@@ -134,6 +137,9 @@
   "4KGRux": {
     "message": "通知をオンにする"
   },
+  "4cZKxy": {
+    "message": "角丸"
+  },
   "4l6vz1": {
     "message": "コピー"
   },
@@ -151,6 +157,9 @@
   },
   "5KOxCm": {
     "message": "横に移動"
+  },
+  "5VJGel": {
+    "message": "他のレイヤーを常にずらしておきます。"
   },
   "5WZlnV": {
     "message": "名前で検索"
@@ -185,6 +194,9 @@
   "64sfSN": {
     "message": "やめる"
   },
+  "682RsH": {
+    "message": "常時"
+  },
   "6CVXeu": {
     "message": "チャンネルを取得できませんでした"
   },
@@ -206,6 +218,9 @@
   "6SKklv": {
     "message": "添付取り消し"
   },
+  "6TscC3": {
+    "message": "二重線"
+  },
   "6WiliO": {
     "message": "フォーラムは {forumUrl} で利用可能です。こちらでフィードバックと討論ができます。"
   },
@@ -220,6 +235,9 @@
   },
   "72vKlS": {
     "message": "次元の読み込みに失敗しました"
+  },
+  "7A4cbw": {
+    "message": "太線"
   },
   "7HkNHe": {
     "message": "マップ名"
@@ -292,9 +310,6 @@
   },
   "9to/Le": {
     "message": "アバターの変更"
-  },
-  "9vmDGX": {
-    "message": "{group}をすべて表示"
   },
   "A3J8Sf": {
     "message": "{countdown}秒待機"
@@ -380,6 +395,9 @@
   "DBP+Od": {
     "message": "エコー"
   },
+  "DCJXG6": {
+    "message": "壁を描く向きを固定"
+  },
   "DEk1ZD": {
     "message": "ファイルが大きすぎます。"
   },
@@ -388,6 +406,9 @@
   },
   "DgLeYa": {
     "message": "スペースを削除"
+  },
+  "Dww9Lw": {
+    "message": "扇形"
   },
   "EEMu89": {
     "message": "確認のため「{spaceName}」と入力してください:"
@@ -403,9 +424,6 @@
   },
   "F3Wc9W": {
     "message": "直近の {day} 日"
-  },
-  "FFNIuQ": {
-    "message": "他のレイヤーを薄く表示"
   },
   "FGo9HD": {
     "message": "自分のスペース"
@@ -436,6 +454,9 @@
   },
   "Gc0Jxc": {
     "message": "移動ツールでコピー"
+  },
+  "GeE71v": {
+    "message": "{width}×{height} ヘックス（頂点が上）"
   },
   "H5g3Pq": {
     "message": "ユーザー情報の読み込みに失敗しました。"
@@ -530,6 +551,9 @@
   "Jxxkva": {
     "message": "設定でデフォルトのメッセージの色を変更できます。"
   },
+  "JymNbZ": {
+    "message": "細線"
+  },
   "K3r6DQ": {
     "message": "削除"
   },
@@ -538,6 +562,9 @@
   },
   "K8uxGU": {
     "message": "パスワードリセットのメールは送信しました。"
+  },
+  "KBngJ1": {
+    "message": "円形ブラシ"
   },
   "KEtgqm": {
     "message": "記号を選択"
@@ -614,6 +641,9 @@
   "N97hnL": {
     "message": "権限がありません"
   },
+  "N9x79A": {
+    "message": "レイヤーは動きません。"
+  },
   "NA+vcf": {
     "message": "フォーラムにログインするにはメールを確認してください。"
   },
@@ -646,9 +676,6 @@
   },
   "OWhbRI": {
     "message": "ボタンが押されたと、このコマンドは挿入される。"
-  },
-  "OafHLx": {
-    "message": "{group}を折りたたむ"
   },
   "OtUXSR": {
     "message": "メッセージを入力してください"
@@ -701,6 +728,9 @@
   "QGIvkQ": {
     "message": "アーカイブ済みのチャンネルは、デフォルトでは一覧に表示されません。"
   },
+  "QKNTHH": {
+    "message": "六角形（辺が上）"
+  },
   "QOvY19": {
     "message": "マスターにささやき、"
   },
@@ -724,6 +754,9 @@
   },
   "R5iTJ0": {
     "message": "このテキストが表示された場合は、下にスワイプして ↓コンテンツを表示してみてください。"
+  },
+  "RdhaUj": {
+    "message": "オフ"
   },
   "RraqCg": {
     "message": "ユーザー名とパスワードが一致しません"
@@ -761,6 +794,9 @@
   "SaSNIH": {
     "message": "メッセージ表示設定"
   },
+  "SfxEVz": {
+    "message": "{count, number} マス"
+  },
   "SpLs8U": {
     "message": "チャネルに参加するには、まず {space} に参加する必要があります。"
   },
@@ -793,6 +829,9 @@
   },
   "TwyMau": {
     "message": "アカウント"
+  },
+  "U3EfQ8": {
+    "message": "レイヤーのずらし"
   },
   "U7Z0l+": {
     "message": "<link>ソースコード</link>を参照してください。プルリクエスト歓迎です！"
@@ -884,6 +923,9 @@
   "X5rIjZ": {
     "message": "危険な操作"
   },
+  "XNFrxS": {
+    "message": "四角形ブラシ"
+  },
   "XOi37d": {
     "message": "プレーンテキスト"
   },
@@ -965,8 +1007,17 @@
   "a5msuh": {
     "message": "はい"
   },
+  "aGFEPy": {
+    "message": "六角形ブラシ"
+  },
   "aLncO3": {
     "message": "秘密チャンネル"
+  },
+  "aW/XgV": {
+    "message": "壁の自動描画"
+  },
+  "agOXPD": {
+    "message": "サイズ"
   },
   "aifEPM": {
     "message": "これは秘密チャンネルです。このチャネルに参加するには招待が必要です。"
@@ -991,6 +1042,9 @@
   },
   "bicImP": {
     "message": "文字"
+  },
+  "bqgrvW": {
+    "message": "テキストツールのモード"
   },
   "bqyi2y": {
     "message": "メールを確認するために{login}してください。"
@@ -1030,6 +1084,9 @@
   },
   "dVoumD": {
     "message": "チャンネル内の自分のキャラクター名 (オプション)"
+  },
+  "dZ9/k1": {
+    "message": "レーザーモード"
   },
   "dZYazP": {
     "message": "新しい順"
@@ -1154,6 +1211,9 @@
   "huqwHp": {
     "message": "{start} は {updated} に変更されました"
   },
+  "i1+AIw": {
+    "message": "描く"
+  },
   "iATkrL": {
     "message": "ペインがクラッシュしました"
   },
@@ -1208,10 +1268,6 @@
   "kMogDE": {
     "message": "メールアドレスのフォーマットが不正です。"
   },
-  "kXmA4J": {
-    "description": "Short label for dimming other map layers",
-    "message": "薄く表示"
-  },
   "kakC49": {
     "message": "中ボタンでドラッグ"
   },
@@ -1223,9 +1279,6 @@
   },
   "kh4wt0": {
     "message": "サイドバーを切り替える"
-  },
-  "kjyNEd": {
-    "message": "ポインター下の最上位レイヤーから取り、そのレイヤーに切り替えます。"
   },
   "l+qC1C": {
     "message": "名前を含む"
@@ -1284,6 +1337,9 @@
   "nKu0Ba": {
     "message": "ログインしてください。"
   },
+  "nUvTYS": {
+    "message": "扇形の角度"
+  },
   "nmSKJK": {
     "message": "入力必須です。"
   },
@@ -1328,6 +1384,9 @@
   },
   "po7PV2": {
     "message": "送信できません。チャネルにいるかどうかを確認してください。"
+  },
+  "q5+137": {
+    "message": "フリーハンド"
   },
   "q7JBy1": {
     "message": "設定を変更"
@@ -1437,6 +1496,9 @@
   "tsYjjp": {
     "message": "何も選択していないときは移動"
   },
+  "uDEzrF": {
+    "message": "ブラシの形状"
+  },
   "ug01Mk": {
     "message": "時間"
   },
@@ -1451,6 +1513,9 @@
   },
   "v3aFf1": {
     "message": "次元を作成"
+  },
+  "vH8sCb": {
+    "message": "円"
   },
   "vMrnt6": {
     "message": "データを解析中にエラーが発生しました。"
@@ -1485,11 +1550,20 @@
   "wV1fJ2": {
     "message": "デフォルトの色"
   },
+  "wVlIpb": {
+    "message": "定規"
+  },
   "wb3MSp": {
     "message": "このユーザー名は既に使われています。"
   },
+  "wuhALE": {
+    "message": "六角形（頂点が上）"
+  },
   "x82IOl": {
     "message": "ミュート"
+  },
+  "xH+FpM": {
+    "message": "壁の操作"
   },
   "xMnH8F": {
     "message": "もっと表示"
@@ -1719,9 +1793,6 @@
   "TZbufw": {
     "message": "肖像ギャラリー"
   },
-  "TasUSU": {
-    "message": "レイヤーを自動選択"
-  },
   "UGMxlG": {
     "message": "所有者のみが閲覧・編集・キャラクターとしての発言を行えます。"
   },
@@ -1775,6 +1846,9 @@
   },
   "g7UZYd": {
     "message": "このキャラクターをアーカイブすると、現在使用中のすべてのチャンネルとの紐付けが解除されます。アーカイブしますか？"
+  },
+  "gGdYkf": {
+    "message": "編集中"
   },
   "gIq7HF": {
     "message": "このキャラクターの識別子はすでに使用されています。"
@@ -1916,9 +1990,6 @@
   },
   "1lwscG": {
     "message": "ゲーム外メッセージに色を付ける"
-  },
-  "Z/dpNz": {
-    "message": "{width}×{height} ヘックス"
   },
   "Z184O6": {
     "message": "他 {count} 件を表示"
@@ -2186,5 +2257,137 @@
   },
   "RQ4EKT": {
     "message": "レイアウト"
+  },
+  "/sazk5": {
+    "message": "少々お待ちください"
+  },
+  "4pv4Vw": {
+    "message": "ここを指す"
+  },
+  "DM1Mdv": {
+    "message": "見ています"
+  },
+  "Mmft+L": {
+    "message": "待って"
+  },
+  "ShHZkh": {
+    "message": "メッセージを通知"
+  },
+  "aUgZJi": {
+    "message": "通知を取り消す"
+  },
+  "kAEQyV": {
+    "message": "OK"
+  },
+  "sijZe+": {
+    "message": "いいね"
+  },
+  "tVy4/L": {
+    "message": "ダイスを振る"
+  },
+  "u8BH56": {
+    "message": "{name} がメッセージにマークしました"
+  },
+  "9OccOZ": {
+    "message": "マップサイズを変更"
+  },
+  "KR6ZL3": {
+    "message": "左下"
+  },
+  "QPmWTa": {
+    "message": "中央"
+  },
+  "UBZpAW": {
+    "message": "左上"
+  },
+  "Wcr1kq": {
+    "message": "右上"
+  },
+  "X/9XdX": {
+    "message": "上"
+  },
+  "XOFG0H": {
+    "message": "基準位置"
+  },
+  "ZOYrk7": {
+    "message": "右下"
+  },
+  "gAnLDP": {
+    "message": "右"
+  },
+  "hFAjsX": {
+    "message": "下"
+  },
+  "lJEnpw": {
+    "message": "左"
+  },
+  "la0rJX": {
+    "message": "内容のある {count} マスが切り取られます。"
+  },
+  "3h2W5i": {
+    "description": "Move tool layer mode",
+    "message": "自動"
+  },
+  "6v/5D/": {
+    "description": "Move tool layer mode",
+    "message": "すべて"
+  },
+  "CiVKlC": {
+    "message": "表示中のすべてのレイヤーのマスをまとめて移動します。"
+  },
+  "Kau+zp": {
+    "message": "レイヤー"
+  },
+  "erWbTR": {
+    "message": "ポインターの下にある一番上の表示レイヤーを掴んで切り替えます。"
+  },
+  "q4xfOP": {
+    "message": "現在のレイヤーのマスのみ移動します。"
+  },
+  "vLda7e": {
+    "description": "Move tool layer mode",
+    "message": "現在"
+  },
+  "kY/guG": {
+    "message": "編集またはレイヤー切り替え時に他のレイヤーをずらします。"
+  },
+  "BrGSW1": {
+    "message": "マスから色・文字・レイヤーを取得します。"
+  },
+  "CjZaGb": {
+    "message": "現在のレイヤーのマスを消去します。"
+  },
+  "FhCmKd": {
+    "message": "マスの背景色または文字色を塗ります。"
+  },
+  "QssJ8m": {
+    "message": "マスを選択して移動・複製・塗りつぶし・消去します。"
+  },
+  "TRLKeg": {
+    "message": "文字・記号・バッジの配置、または壁の自動描画を行います。"
+  },
+  "YkkXH5": {
+    "message": "一時的なポインターを描画、または距離と範囲を測定します。"
+  },
+  "crnknf": {
+    "message": "ドラッグして表示を移動します。"
+  },
+  "suzO+j": {
+    "message": "マスや選択範囲をドラッグで移動。{mod} を押しながらで複製。"
+  },
+  "MsRPMB": {
+    "message": "マスをドラッグしてつながる壁を描画・削除します。"
+  },
+  "vo0B1X": {
+    "message": "マスの背景色を塗ります。"
+  },
+  "kp7iyV": {
+    "message": "マス内の文字や記号の色を塗ります。"
+  },
+  "mWMv02": {
+    "message": "マスの背景色を選びます。"
+  },
+  "0wwbzu": {
+    "message": "文字・記号・壁の色を選びます。"
   }
 }

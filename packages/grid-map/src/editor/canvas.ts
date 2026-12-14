@@ -1,0 +1,37 @@
+import { type Pixel, type Size } from './layout';
+
+export const tracePolygon = (
+  path: CanvasRenderingContext2D | Path2D,
+  corners: readonly Pixel[],
+) => {
+  const first = corners[0];
+  if (first == null) return;
+  path.moveTo(first.x, first.y);
+  for (let i = 1; i < corners.length; i++) {
+    const corner = corners[i]!;
+    path.lineTo(corner.x, corner.y);
+  }
+  path.closePath();
+};
+
+/** Sizes the canvas for the device pixel ratio and returns a context drawing in CSS pixels. */
+export const prepareCanvas = (
+  canvas: HTMLCanvasElement | null,
+  size: Size | null,
+): CanvasRenderingContext2D | null => {
+  const ctx = canvas?.getContext('2d');
+  if (canvas == null || ctx == null || size == null) return null;
+  const ratio = window.devicePixelRatio || 1;
+  const width = Math.round(size.width * ratio);
+  const height = Math.round(size.height * ratio);
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  const cssWidth = `${size.width}px`;
+  const cssHeight = `${size.height}px`;
+  if (canvas.style.width !== cssWidth) canvas.style.width = cssWidth;
+  if (canvas.style.height !== cssHeight) canvas.style.height = cssHeight;
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  return ctx;
+};

@@ -1,6 +1,11 @@
 import type { Entry } from '@boluo/api';
 import { type AutosaveStatus, type Saved } from '@boluo/grid-map';
-import { GridMapEditor, type LaserStroke, encodeLaser } from '@boluo/grid-map/editor';
+import {
+  GridMapEditor,
+  type LaserStroke,
+  type LayerShiftMode,
+  encodeLaser,
+} from '@boluo/grid-map/editor';
 import { useQueryEntry } from '@boluo/hooks/useQueryEntry';
 import Mountain from '@boluo/icons/Mountain';
 import { Failed } from '@boluo/ui/Failed';
@@ -12,10 +17,10 @@ import { FormattedMessage } from 'react-intl';
 import { useGridMapAccess } from '../../grid-maps/access';
 import { GRID_MAP_COMPONENT_TYPE, readGridMap } from '../../grid-maps/payload';
 import { gridMapLaser, useCurrentUserMapColor, useGridMapPeerLasers } from '../../grid-maps/laser';
-import { type PointerState, gridMapPointer, useGridMapPeers } from '../../grid-maps/pointer';
+import { gridMapPointer, useGridMapPeers } from '../../grid-maps/pointer';
 import { blockingError } from '../../grid-maps/queryError';
 import { useGridMapAutosave } from '../../grid-maps/useGridMapAutosave';
-import { useAwarenessPublisher, usePublishAwareness } from '../../awareness/hooks';
+import { useAwarenessPublisher } from '../../awareness/hooks';
 import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
 import { PaneHeaderMoreButton } from '../PaneHeaderMoreButton';
@@ -28,6 +33,13 @@ const noticeDismissedAtom = atomWithStorage(
   'boluo:grid-map-experimental-notice-dismissed',
   false,
   createJSONStorage<boolean>(() => sessionStorage),
+  { getOnInit: true },
+);
+
+const layerShiftAtom = atomWithStorage<LayerShiftMode>(
+  'boluo:grid-map-layer-shift',
+  'editing',
+  createJSONStorage<LayerShiftMode>(() => sessionStorage),
   { getOnInit: true },
 );
 
@@ -73,12 +85,12 @@ interface GridMapViewProps {
 }
 
 const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, refreshFailed }) => {
-  const { map, onCommand, status, overwritten, dismissOverwritten, readLocalMap } =
+  const { map, onCommand, onReplace, status, overwritten, dismissOverwritten, readLocalMap } =
     useGridMapAutosave({ spaceId, scopeId: entry.scopeId, entryId: entry.id }, saved);
   const [noticeDismissed, setNoticeDismissed] = useAtom(noticeDismissedAtom);
+  const [layerShift, setLayerShift] = useAtom(layerShiftAtom);
   const [moreOpen, setMoreOpen] = useState(false);
-  const [pointer, setPointer] = useState<PointerState | null>(null);
-  usePublishAwareness(entry.id, gridMapPointer, pointer);
+  const publishPointer = useAwarenessPublisher(entry.id, gridMapPointer);
   const peers = useGridMapPeers(spaceId, entry.id);
   const publishLaser = useAwarenessPublisher(entry.id, gridMapLaser);
   const handleLaserChange = useCallback(
@@ -126,12 +138,15 @@ const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, ref
         map={map}
         readOnly={!canEdit}
         onCommand={onCommand}
-        onHoverChange={setPointer}
+        onReplace={onReplace}
+        onHoverChange={publishPointer}
         peers={peers}
         laserColor={laserColor}
         onLaserChange={handleLaserChange}
         peerLasers={peerLasers}
         twemojiBaseUrl={TWEMOJI_BASE_URL}
+        layerShift={layerShift}
+        onLayerShiftChange={setLayerShift}
         overlayClassName="pt-pane-header-fade"
         banner={
           !noticeDismissed || overwritten > 0 ? (

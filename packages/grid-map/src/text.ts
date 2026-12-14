@@ -1,3 +1,5 @@
+import { isHexWallText } from './hexWall';
+
 export const MAX_TEXT_GRAPHEMES = 4;
 export const MAX_BADGE_GRAPHEMES = 4;
 
@@ -6,8 +8,11 @@ const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 export const graphemes = (text: string): string[] =>
   Array.from(segmenter.segment(text), ({ segment }) => segment);
 
-export const normalizeText = (text: string): string =>
-  graphemes(text.trim()).slice(0, MAX_TEXT_GRAPHEMES).join('');
+export const normalizeText = (text: string): string => {
+  const trimmed = text.trim();
+  if (isHexWallText(trimmed)) return trimmed;
+  return graphemes(trimmed).slice(0, MAX_TEXT_GRAPHEMES).join('');
+};
 
 export const normalizeBadge = (badge: string): string =>
   graphemes(badge.trim()).slice(0, MAX_BADGE_GRAPHEMES).join('');

@@ -15,6 +15,24 @@ export const toolMessages = defineMessages({
   laser: { defaultMessage: 'Laser' },
 }) satisfies Record<Tool, MessageDescriptor>;
 
+const toolDescriptionMessages = defineMessages({
+  brush: { defaultMessage: 'Paint background or text color on cells.' },
+  text: { defaultMessage: 'Place text, symbols, badges, or auto walls.' },
+  eraser: { defaultMessage: 'Clear cells on the current layer.' },
+  select: { defaultMessage: 'Select cells to move, copy, fill, or clear.' },
+  picker: { defaultMessage: 'Pick color, text, and layer from a cell.' },
+  pan: { defaultMessage: 'Drag to move the view.' },
+  laser: { defaultMessage: 'Draw temporary pointers or measure distance and area.' },
+}) satisfies Record<Exclude<Tool, 'move'>, MessageDescriptor>;
+
+export const formatToolDescription = (intl: IntlShape, tool: Tool, mod: string): string =>
+  tool === 'move'
+    ? intl.formatMessage(
+        { defaultMessage: 'Drag cells or the selection. Hold {mod} to copy.' },
+        { mod },
+      )
+    : intl.formatMessage(toolDescriptionMessages[tool]);
+
 export const layerMessages = defineMessages({
   terrain: { defaultMessage: 'Terrain' },
   object: { defaultMessage: 'Objects' },
@@ -85,6 +103,10 @@ export const optionMessages = defineMessages({
   paintTarget: { defaultMessage: 'Paint' },
   targetBg: { defaultMessage: 'Background' },
   targetFg: { defaultMessage: 'Text color' },
+  targetBgTip: { defaultMessage: 'Paint cell backgrounds.' },
+  targetFgTip: { defaultMessage: 'Paint the color of text and symbols in cells.' },
+  paletteBgTip: { defaultMessage: 'Pick the background color for cells.' },
+  paletteFgTip: { defaultMessage: 'Pick the color for text, symbols, and walls.' },
   targetBgShort: {
     defaultMessage: 'Back',
     description: 'Short for the background color, on a button next to its swatch',
@@ -98,10 +120,43 @@ export const optionMessages = defineMessages({
   modeAdd: { defaultMessage: 'Add' },
   modeSubtract: { defaultMessage: 'Subtract' },
   modeXor: { defaultMessage: 'Toggle' },
-  autoSelectLayer: { defaultMessage: 'Auto-select layer' },
-  autoSelectLayerTip: {
-    defaultMessage: 'Grab from the uppermost layer under the pointer and switch to it.',
+  moveLayerMode: { defaultMessage: 'Layers' },
+  moveLayerAuto: { defaultMessage: 'Auto', description: 'Move tool layer mode' },
+  moveLayerCurrent: { defaultMessage: 'Current', description: 'Move tool layer mode' },
+  moveLayerAll: { defaultMessage: 'All', description: 'Move tool layer mode' },
+  moveLayerAutoTip: {
+    defaultMessage: 'Grab from the uppermost visible layer under the pointer and switch to it.',
   },
+  moveLayerCurrentTip: {
+    defaultMessage: 'Move only cells on the current layer.',
+  },
+  moveLayerAllTip: {
+    defaultMessage: 'Move cells across all visible layers together.',
+  },
+});
+
+export const wallMessages = defineMessages({
+  textMode: { defaultMessage: 'Text tool mode' },
+  wall: { defaultMessage: 'Auto Wall' },
+  wallTip: { defaultMessage: 'Drag across cells to draw or remove connected walls.' },
+  style: { defaultMessage: 'Wall style' },
+  light: { defaultMessage: 'Thin' },
+  heavy: { defaultMessage: 'Thick' },
+  double: { defaultMessage: 'Double' },
+  rounded: { defaultMessage: 'Rounded' },
+  operation: { defaultMessage: 'Wall action' },
+  draw: { defaultMessage: 'Draw' },
+  remove: { defaultMessage: 'Remove' },
+  lockDirection: { defaultMessage: 'Lock wall direction' },
+});
+
+export const laserMessages = defineMessages({
+  mode: { defaultMessage: 'Laser mode' },
+  freehand: { defaultMessage: 'Freehand' },
+  ruler: { defaultMessage: 'Ruler' },
+  cone: { defaultMessage: 'Cone' },
+  circle: { defaultMessage: 'Circle' },
+  angle: { defaultMessage: 'Cone angle' },
 });
 
 export const selectionActionMessages = defineMessages({
@@ -122,11 +177,14 @@ export const uiMessages = defineMessages({
   hideCoordinates: { defaultMessage: 'Hide coordinates' },
   layer: { defaultMessage: 'Layer' },
   showAllLayers: { defaultMessage: 'Show all' },
-  dimOtherLayers: { defaultMessage: 'Dim other layers' },
-  dimShort: { defaultMessage: 'Dim', description: 'Short label for dimming other map layers' },
   palette: { defaultMessage: 'Colors' },
   customColor: { defaultMessage: 'Custom color' },
   brushSize: { defaultMessage: 'Brush size' },
+  brushShape: { defaultMessage: 'Brush shape' },
+  squareBrush: { defaultMessage: 'Square brush' },
+  hexBrush: { defaultMessage: 'Hexagonal brush' },
+  circleBrush: { defaultMessage: 'Circular brush' },
+  brushSizeShort: { defaultMessage: 'Size' },
   smallerBrush: { defaultMessage: 'Smaller brush' },
   largerBrush: { defaultMessage: 'Larger brush' },
   textInput: { defaultMessage: 'Text or symbol' },
@@ -141,4 +199,36 @@ export const uiMessages = defineMessages({
   moveCancelled: {
     defaultMessage: 'Someone else changed what you were moving, so the move was cancelled.',
   },
+});
+
+export const layerShiftMessages = defineMessages({
+  title: {
+    defaultMessage: 'Layer shift',
+    description: 'Setting for sliding map layers other than the active one aside',
+  },
+  off: { defaultMessage: 'Off', description: 'Layer shift setting' },
+  offDescription: { defaultMessage: 'Layers stay in place.' },
+  editing: { defaultMessage: 'While editing', description: 'Layer shift setting' },
+  editingDescription: {
+    defaultMessage: 'Shift other layers while editing or switching layers.',
+  },
+  always: { defaultMessage: 'Always', description: 'Layer shift setting' },
+  alwaysDescription: { defaultMessage: 'Keep other layers shifted.' },
+});
+
+export const resizeMessages = defineMessages({
+  title: { defaultMessage: 'Resize map' },
+  width: { defaultMessage: 'Width' },
+  height: { defaultMessage: 'Height' },
+  anchor: { defaultMessage: 'Anchor' },
+  anchorTopLeft: { defaultMessage: 'Top left' },
+  anchorTop: { defaultMessage: 'Top' },
+  anchorTopRight: { defaultMessage: 'Top right' },
+  anchorLeft: { defaultMessage: 'Left' },
+  anchorCenter: { defaultMessage: 'Center' },
+  anchorRight: { defaultMessage: 'Right' },
+  anchorBottomLeft: { defaultMessage: 'Bottom left' },
+  anchorBottom: { defaultMessage: 'Bottom' },
+  anchorBottomRight: { defaultMessage: 'Bottom right' },
+  apply: { defaultMessage: 'Apply' },
 });

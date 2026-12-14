@@ -57,7 +57,7 @@ const measureViewportInsets = ({
 };
 
 export const useViewportInsets = (overlayClassName: string | undefined) => {
-  const [rulerInsets, setRulerInsets] = useState<SafeInsets>(NO_SAFE_INSETS);
+  const [insets, setInsets] = useState<MeasuredInsets | null>(null);
   const nodesRef = useRef<ViewportNodes>({
     viewport: null,
     overlay: null,
@@ -70,15 +70,21 @@ export const useViewportInsets = (overlayClassName: string | undefined) => {
   const sync = useCallback(() => {
     const measured = measureViewportInsets(nodesRef.current);
     if (measured == null) return;
-    setRulerInsets((current) =>
-      current.top === measured.ruler.top && current.left === measured.ruler.left
+    setInsets((current) =>
+      current != null &&
+      current.ruler.top === measured.ruler.top &&
+      current.ruler.left === measured.ruler.left &&
+      current.area.x === measured.area.x &&
+      current.area.y === measured.area.y &&
+      current.area.width === measured.area.width &&
+      current.area.height === measured.area.height
         ? current
-        : measured.ruler,
+        : measured,
     );
   }, []);
 
   const observeNode = useCallback(
-    (key: 'viewport' | 'topBar' | 'panel', element: HTMLDivElement | null) => {
+    (key: 'viewport' | 'topBar' | 'panel' | 'bottomBar', element: HTMLDivElement | null) => {
       nodesRef.current[key] = element;
       if (element == null) return;
       observerRef.current ??= new ResizeObserver(() => sync());
@@ -125,9 +131,10 @@ export const useViewportInsets = (overlayClassName: string | undefined) => {
     },
     [sync],
   );
-  const setBottomBar = useCallback((element: HTMLDivElement | null) => {
-    nodesRef.current.bottomBar = element;
-  }, []);
+  const setBottomBar = useCallback(
+    (element: HTMLDivElement | null) => observeNode('bottomBar', element),
+    [observeNode],
+  );
 
   const visibleArea = useCallback(
     (): Area | null => measureViewportInsets(nodesRef.current)?.area ?? null,
@@ -135,7 +142,8 @@ export const useViewportInsets = (overlayClassName: string | undefined) => {
   );
 
   return {
-    rulerInsets,
+    rulerInsets: insets?.ruler ?? NO_SAFE_INSETS,
+    area: insets?.area ?? null,
     visibleArea,
     setViewport,
     setOverlay,

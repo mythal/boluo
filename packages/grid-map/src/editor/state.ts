@@ -1,4 +1,5 @@
 import { type Command } from '../command';
+import type { WallStyle } from '../boxDrawing';
 import { type History, emptyHistory, execute, redo, undo } from '../history';
 import {
   type Color,
@@ -8,8 +9,8 @@ import {
   findLayer,
   gridMapEquals,
 } from '../model';
-import { MAX_BRUSH_SIZE, MIN_BRUSH_SIZE } from '../operations';
-import { PALETTE, type SymbolGroupId, type SymbolTarget } from '../presets';
+import { type BrushShape, MAX_BRUSH_SIZE, MIN_BRUSH_SIZE } from '../operations';
+import { PALETTE, type SymbolTarget } from '../presets';
 import {
   type Selection,
   type SelectionMode,
@@ -17,8 +18,11 @@ import {
   selectionModeFromModifiers,
 } from '../selection';
 import { nextBadge } from '../text';
+import type { LaserMode } from './laser';
+import { DEFAULT_CONE_ANGLE, MAX_CONE_ANGLE, MIN_CONE_ANGLE } from './laserCoverage';
 import { type Size, layoutFor } from './layout';
 import { type StrokeTrace, strokeCommand } from './stroke';
+import type { WallOperation } from './wall';
 
 export const TOOLS = [
   'brush',
@@ -86,9 +90,23 @@ export interface View {
   readonly y: number;
 }
 
+/**
+ * When layers other than the focused one slide aside: never, while editing and right after
+ * switching layers, or all the time.
+ */
+export type LayerShiftMode = 'off' | 'editing' | 'always';
+
 export type PaintTarget = 'bg' | 'fg';
 
 export type CoordinateDisplay = 'hover' | 'axes';
+
+export const MOVE_LAYER_MODES = ['auto', 'current', 'all'] as const;
+
+export type MoveLayerMode = (typeof MOVE_LAYER_MODES)[number];
+
+export type TextMode = 'text' | 'wall';
+
+export const textMode = (state: EditorState): TextMode => state.textMode;
 
 export const otherTarget = (target: PaintTarget): PaintTarget => (target === 'bg' ? 'fg' : 'bg');
 
@@ -101,6 +119,7 @@ const remember = <T>(list: readonly T[], item: T, limit: number): readonly T[] =
 export const MIN_CELL_SIZE = 8;
 export const MAX_CELL_SIZE = 96;
 export const DEFAULT_CELL_SIZE = 32;
+export const DEFAULT_VIEW: View = { cellSize: DEFAULT_CELL_SIZE, x: 16, y: 16 };
 
 export interface EditorState {
   readonly map: GridMap;
@@ -108,22 +127,25 @@ export interface EditorState {
   readonly mapRevision: MapRevision;
   readonly selection: Selection;
   readonly tool: Tool;
+  readonly laserMode: LaserMode;
+  readonly laserConeAngle: number;
   readonly layer: LayerId;
   readonly hiddenLayers: ReadonlySet<LayerId>;
-  readonly dimOtherLayers: boolean;
   readonly hoveredLayer: LayerId | null;
   readonly colors: Readonly<Record<PaintTarget, Color>>;
   readonly paintTarget: PaintTarget;
   readonly selectionMode: SelectionMode;
+  readonly textMode: TextMode;
+  readonly wallStyle: WallStyle;
+  readonly wallOperation: WallOperation;
   readonly text: string;
   readonly badge: string;
   readonly recentSymbols: readonly string[];
-  readonly expandedSymbolGroups: ReadonlySet<SymbolGroupId>;
   readonly recentColors: readonly Color[];
+  readonly brushShape: BrushShape;
   readonly brushSize: number;
-  readonly autoSelectLayer: boolean;
+  readonly moveLayerMode: MoveLayerMode;
   readonly coordinates: CoordinateDisplay;
-  readonly view: View;
 }
 
 export type MapRevision = number;
@@ -152,24 +174,27 @@ export type EditorAction =
   | { readonly type: 'replaceMap'; readonly map: GridMap }
   | { readonly type: 'setSelection'; readonly selection: Selection }
   | { readonly type: 'setTool'; readonly tool: Tool }
+  | { readonly type: 'setLaserMode'; readonly mode: LaserMode }
+  | { readonly type: 'setLaserConeAngle'; readonly angle: number }
   | { readonly type: 'setLayer'; readonly layer: LayerId }
   | { readonly type: 'toggleLayerVisibility'; readonly layer: LayerId }
   | { readonly type: 'showAllLayers' }
-  | { readonly type: 'toggleDimOtherLayers' }
   | { readonly type: 'setHoveredLayer'; readonly layer: LayerId | null }
   | { readonly type: 'setColor'; readonly target: PaintTarget; readonly color: Color }
   | { readonly type: 'setPaintTarget'; readonly target: PaintTarget }
   | { readonly type: 'setSelectionMode'; readonly mode: SelectionMode }
+  | { readonly type: 'setTextMode'; readonly mode: TextMode }
+  | { readonly type: 'setWallStyle'; readonly style: WallStyle }
+  | { readonly type: 'setWallOperation'; readonly operation: WallOperation }
   | { readonly type: 'setText'; readonly text: string }
   | { readonly type: 'setBadge'; readonly badge: string }
   | { readonly type: 'incrementBadge' }
   | { readonly type: 'pickSymbol'; readonly symbol: string; readonly target: SymbolTarget }
-  | { readonly type: 'toggleSymbolGroup'; readonly group: SymbolGroupId }
   | { readonly type: 'rememberColor'; readonly color: Color }
+  | { readonly type: 'setBrushShape'; readonly shape: BrushShape }
   | { readonly type: 'setBrushSize'; readonly size: number }
-  | { readonly type: 'setAutoSelectLayer'; readonly enabled: boolean }
-  | { readonly type: 'setCoordinates'; readonly mode: CoordinateDisplay }
-  | { readonly type: 'setView'; readonly view: View };
+  | { readonly type: 'setMoveLayerMode'; readonly mode: MoveLayerMode }
+  | { readonly type: 'setCoordinates'; readonly mode: CoordinateDisplay };
 
 const bottomLayer = (map: GridMap): Layer => {
   const layer = map.layers[0];
@@ -183,22 +208,25 @@ export const createEditorState = (map: GridMap, isTouch: boolean): EditorState =
   mapRevision: 0,
   selection: emptySelection,
   tool: isTouch ? 'pan' : 'brush',
+  laserMode: 'freehand',
+  laserConeAngle: DEFAULT_CONE_ANGLE,
   layer: bottomLayer(map).id,
   hiddenLayers: emptyHiddenLayers,
-  dimOtherLayers: false,
   hoveredLayer: null,
   colors: { bg: PALETTE[1]!, fg: PALETTE[0]! },
   paintTarget: 'bg',
   selectionMode: 'replace',
+  textMode: 'text',
+  wallStyle: 'light',
+  wallOperation: 'draw',
   text: '',
   badge: '',
   recentSymbols: [],
-  expandedSymbolGroups: new Set(),
   recentColors: [],
+  brushShape: 'grid',
   brushSize: 1,
-  autoSelectLayer: true,
+  moveLayerMode: 'auto',
   coordinates: 'hover',
-  view: { cellSize: DEFAULT_CELL_SIZE, x: 16, y: 16 },
 });
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -258,6 +286,12 @@ export const applyEdit = (state: EditorState, edit: EditAction): EditResult => {
   }
 };
 
+const switchTool = (state: EditorState, tool: Tool): EditorState => {
+  if (state.tool === tool) return state;
+  const paintTarget = tool === 'text' ? 'fg' : tool === 'brush' ? 'bg' : state.paintTarget;
+  return { ...state, tool, paintTarget };
+};
+
 export const editorReducer = (
   state: EditorState,
   action: Exclude<EditorAction, { type: 'edit' }>,
@@ -265,6 +299,10 @@ export const editorReducer = (
   switch (action.type) {
     case 'replaceMap': {
       if (gridMapEquals(state.map, action.map)) return state;
+      const resized =
+        action.map.grid !== state.map.grid ||
+        action.map.width !== state.map.width ||
+        action.map.height !== state.map.height;
       const layer =
         findLayer(action.map, state.layer) != null ? state.layer : bottomLayer(action.map).id;
       return {
@@ -272,12 +310,17 @@ export const editorReducer = (
         map: action.map,
         mapRevision: state.mapRevision + 1,
         layer,
+        ...(resized ? { history: emptyHistory, selection: emptySelection } : {}),
       };
     }
     case 'setSelection':
       return { ...state, selection: action.selection };
     case 'setTool':
-      return { ...state, tool: action.tool };
+      return switchTool(state, action.tool);
+    case 'setLaserMode':
+      return { ...state, laserMode: action.mode };
+    case 'setLaserConeAngle':
+      return { ...state, laserConeAngle: clamp(action.angle, MIN_CONE_ANGLE, MAX_CONE_ANGLE) };
     case 'setLayer': {
       if (!state.hiddenLayers.has(action.layer)) return { ...state, layer: action.layer };
       const hiddenLayers = new Set(state.hiddenLayers);
@@ -292,8 +335,6 @@ export const editorReducer = (
     }
     case 'showAllLayers':
       return state.hiddenLayers.size === 0 ? state : { ...state, hiddenLayers: emptyHiddenLayers };
-    case 'toggleDimOtherLayers':
-      return { ...state, dimOtherLayers: !state.dimOtherLayers };
     case 'setHoveredLayer':
       return action.layer === state.hoveredLayer ? state : { ...state, hoveredLayer: action.layer };
     case 'setColor':
@@ -302,6 +343,14 @@ export const editorReducer = (
       return { ...state, paintTarget: action.target };
     case 'setSelectionMode':
       return { ...state, selectionMode: action.mode };
+    case 'setTextMode':
+      return state.tool === 'text' && state.textMode === action.mode
+        ? state
+        : { ...switchTool(state, 'text'), textMode: action.mode, paintTarget: 'fg' };
+    case 'setWallStyle':
+      return { ...state, wallStyle: action.style };
+    case 'setWallOperation':
+      return { ...state, wallOperation: action.operation };
     case 'setText':
       return { ...state, text: action.text };
     case 'setBadge':
@@ -311,29 +360,20 @@ export const editorReducer = (
       return badge == null ? state : { ...state, badge };
     }
     case 'pickSymbol':
-      return {
-        ...state,
-        [action.target]: action.symbol,
-        tool: 'text',
-      };
-    case 'toggleSymbolGroup': {
-      const expanded = new Set(state.expandedSymbolGroups);
-      if (!expanded.delete(action.group)) expanded.add(action.group);
-      return { ...state, expandedSymbolGroups: expanded };
-    }
+      return { ...switchTool(state, 'text'), textMode: 'text', [action.target]: action.symbol };
     case 'rememberColor':
       return {
         ...state,
         recentColors: remember(state.recentColors, action.color, RECENT_COLOR_LIMIT),
       };
-    case 'setAutoSelectLayer':
-      return { ...state, autoSelectLayer: action.enabled };
+    case 'setMoveLayerMode':
+      return { ...state, moveLayerMode: action.mode };
     case 'setCoordinates':
       return { ...state, coordinates: action.mode };
+    case 'setBrushShape':
+      return { ...state, brushShape: action.shape };
     case 'setBrushSize':
       return { ...state, brushSize: clamp(action.size, MIN_BRUSH_SIZE, MAX_BRUSH_SIZE) };
-    case 'setView':
-      return { ...state, view: action.view };
   }
 };
 

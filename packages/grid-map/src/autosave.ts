@@ -66,6 +66,13 @@ export class GridMapAutosave {
     this.emit();
   }
 
+  replace(map: GridMap): void {
+    this.sync.replace(map);
+    this.blocked = null;
+    this.schedule(0);
+    this.emit();
+  }
+
   receive(saved: Saved): void {
     this.sync.receive(saved);
     this.emit();

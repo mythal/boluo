@@ -30,6 +30,7 @@ import { useIntl } from 'react-intl';
 import { type LayerName, type PresetLayer, getLayer } from '../model';
 import { formatLayerName, uiMessages } from './messages';
 import { type EditorAction, type EditorState } from './state';
+import { Tooltip } from './Tooltip';
 
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -55,43 +56,25 @@ interface LayerListProps {
 
 export const LayerList: FC<LayerListProps> = ({ state, dispatch, onSelect }) => {
   const intl = useIntl();
-  const dimLabel = intl.formatMessage(uiMessages.dimOtherLayers);
 
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex min-h-6 items-center justify-between gap-2">
         <h3 className="text-text-secondary text-xs font-semibold">
           {intl.formatMessage(uiMessages.layer)}
         </h3>
-        <div className="flex items-center gap-1">
-          {state.hiddenLayers.size > 0 && (
-            <button
-              type="button"
-              onClick={() => dispatch({ type: 'showAllLayers' })}
-              className={clsx(
-                headerButtonClassName,
-                'text-text-secondary hover:bg-surface-selectable-hover hover:text-text-primary',
-              )}
-            >
-              {intl.formatMessage(uiMessages.showAllLayers)}
-            </button>
-          )}
+        {state.hiddenLayers.size > 0 && (
           <button
             type="button"
-            aria-label={dimLabel}
-            aria-pressed={state.dimOtherLayers}
-            title={dimLabel}
-            onClick={() => dispatch({ type: 'toggleDimOtherLayers' })}
+            onClick={() => dispatch({ type: 'showAllLayers' })}
             className={clsx(
               headerButtonClassName,
-              state.dimOtherLayers
-                ? 'bg-surface-selectable-selected text-text-primary'
-                : 'text-text-secondary hover:bg-surface-selectable-hover hover:text-text-primary',
+              'text-text-secondary hover:bg-surface-selectable-hover hover:text-text-primary',
             )}
           >
-            {intl.formatMessage(uiMessages.dimShort)}
+            {intl.formatMessage(uiMessages.showAllLayers)}
           </button>
-        </div>
+        )}
       </div>
       <div
         role="radiogroup"
@@ -142,21 +125,22 @@ export const LayerList: FC<LayerListProps> = ({ state, dispatch, onSelect }) => 
                   />
                 )}
               </button>
-              <button
-                type="button"
-                aria-label={visibilityLabel}
-                title={visibilityLabel}
-                aria-pressed={hidden}
-                onClick={() => dispatch({ type: 'toggleLayerVisibility', layer })}
-                className={clsx(
-                  'flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-sm',
-                  hidden
-                    ? 'bg-surface-selectable-selected text-text-primary'
-                    : 'text-text-secondary hover:bg-surface-selectable-hover hover:text-text-primary',
-                )}
-              >
-                <Icon icon={hidden ? EyeOff : Eye} />
-              </button>
+              <Tooltip label={visibilityLabel} placement="right">
+                <button
+                  type="button"
+                  aria-label={visibilityLabel}
+                  aria-pressed={hidden}
+                  onClick={() => dispatch({ type: 'toggleLayerVisibility', layer })}
+                  className={clsx(
+                    'flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-sm',
+                    hidden
+                      ? 'bg-surface-selectable-selected text-text-primary'
+                      : 'text-text-secondary hover:bg-surface-selectable-hover hover:text-text-primary',
+                  )}
+                >
+                  <Icon icon={hidden ? EyeOff : Eye} />
+                </button>
+              </Tooltip>
             </div>
           );
         })}
@@ -198,27 +182,31 @@ export const LayerPicker: FC<PickerProps> = ({ state, dispatch }) => {
 
   return (
     <>
-      <PaneHeaderButton
-        ref={setReference}
-        active={open}
-        aria-label={triggerLabel}
-        title={`${triggerLabel} ([ / ])`}
-        className="gap-1.5"
-        {...getReferenceProps()}
-      >
-        <Icon icon={layerIcon(activeLayer.name)} />
-        <span className={clsx('max-w-24 truncate', activeHidden && 'line-through opacity-60')}>
-          {activeName}
-        </span>
-        {activeHidden ? (
-          <Icon icon={EyeOff} className="text-text-secondary" />
-        ) : (
-          (state.hiddenLayers.size > 0 || state.dimOtherLayers) && (
-            <span aria-hidden className="bg-action-primary-bg h-1.5 w-1.5 shrink-0 rounded-full" />
-          )
-        )}
-        <Icon icon={ChevronDown} className="text-text-secondary" />
-      </PaneHeaderButton>
+      <Tooltip label={triggerLabel} shortcut="[ / ]" disabled={open}>
+        <PaneHeaderButton
+          ref={setReference}
+          active={open}
+          aria-label={`${triggerLabel} ([ / ])`}
+          className="gap-1.5"
+          {...getReferenceProps()}
+        >
+          <Icon icon={layerIcon(activeLayer.name)} />
+          <span className={clsx('max-w-24 truncate', activeHidden && 'line-through opacity-60')}>
+            {activeName}
+          </span>
+          {activeHidden ? (
+            <Icon icon={EyeOff} className="text-text-secondary" />
+          ) : (
+            state.hiddenLayers.size > 0 && (
+              <span
+                aria-hidden
+                className="bg-action-primary-bg h-1.5 w-1.5 shrink-0 rounded-full"
+              />
+            )
+          )}
+          <Icon icon={ChevronDown} className="text-text-secondary" />
+        </PaneHeaderButton>
+      </Tooltip>
       {open && (
         <FloatingPortal>
           <FloatingFocusManager context={context} modal={false}>

@@ -2,7 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ChangeSet, applyCommand } from '../command';
 import { type GridMap, type Point, createGridMap, getCell } from '../model';
-import { type Stroke, startTrace, strokeCommand, traceStroke } from './stroke';
+import {
+  type CellStroke,
+  previewStroke,
+  partitionStrokeCells,
+  startTrace,
+  strokeCommand,
+  traceStroke,
+} from './stroke';
 
 const text = (value: string) => ({ text: value, badge: '', fg: null, bg: null });
 
@@ -12,7 +19,7 @@ const withCells = (map: GridMap, cells: readonly [number, number, string][]): Gr
   return applyCommand(map, changes.toCommand('text')!);
 };
 
-const trace = (map: GridMap, stroke: Stroke, cells: readonly Point[]) =>
+const trace = (map: GridMap, stroke: CellStroke, cells: readonly Point[]) =>
   traceStroke(map, startTrace(stroke, 'terrain'), cells);
 
 const run = (map: GridMap, command: ReturnType<typeof strokeCommand>) =>
@@ -20,9 +27,11 @@ const run = (map: GridMap, command: ReturnType<typeof strokeCommand>) =>
 
 test('a brush keeps what someone else changed in the same cell', () => {
   const map = createGridMap(1, 1);
-  const painted = trace(map, { tool: 'brush', patch: { bg: '#f00' }, brushSize: 1 }, [
-    { x: 0, y: 0 },
-  ]);
+  const painted = trace(
+    map,
+    { tool: 'brush', patch: { bg: '#f00' }, brushShape: 'grid', brushSize: 1 },
+    [{ x: 0, y: 0 }],
+  );
   const remote = withCells(map, [[0, 0, 'R']]);
   assert.deepEqual(getCell(run(remote, strokeCommand(remote, painted)), 'terrain', 0, 0), {
     ...text('R'),
@@ -35,7 +44,7 @@ test('an eraser skips cells that changed after it passed', () => {
     [0, 0, 'A'],
     [1, 0, 'B'],
   ]);
-  const erased = trace(map, { tool: 'eraser', brushSize: 1 }, [
+  const erased = trace(map, { tool: 'eraser', brushShape: 'grid', brushSize: 1 }, [
     { x: 0, y: 0 },
     { x: 1, y: 0 },
   ]);
@@ -51,4 +60,69 @@ test('cells and layers that no longer exist are dropped', () => {
   assert.equal(strokeCommand(createGridMap(1, 1), placed), null);
   const withoutTerrain = { ...map, layers: map.layers.filter(({ id }) => id !== 'terrain') };
   assert.equal(strokeCommand(withoutTerrain, placed), null);
+});
+
+test('background hover blends with the visible lower layer without painting it', () => {
+  const map = createGridMap(2, 1);
+  const changes = new ChangeSet(map);
+  changes.set('terrain', 0, 0, { ...text('A'), bg: '#0000ff' });
+  const base = applyCommand(map, changes.toCommand('paint')!);
+  const preview = previewStroke(
+    base,
+    base.layers,
+    { tool: 'brush', brushShape: 'grid', brushSize: 2, patch: { bg: '#ff0000' } },
+    'object',
+    [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+    ],
+  );
+  assert.equal(getCell(preview, 'object', 0, 0)?.bg, '#800080');
+  assert.equal(getCell(preview, 'object', 1, 0)?.bg, '#FF8080');
+  assert.equal(getCell(base, 'object', 0, 0), null);
+  assert.equal(getCell(preview, 'terrain', 0, 0)?.text, 'A');
+});
+
+test('text color preview only changes selected colorable text on the working layer', () => {
+  const base = withCells(createGridMap(4, 1), [
+    [0, 0, 'A'],
+    [1, 0, '😀'],
+    [3, 0, 'B'],
+  ]);
+  const stroke: CellStroke = {
+    tool: 'brush',
+    brushShape: 'grid',
+    brushSize: 4,
+    patch: { fg: '#ff0000' },
+  };
+  const cells = [0, 1, 2, 3].map((x) => ({ x, y: 0 }));
+  const { allowed, blocked } = partitionStrokeCells(
+    stroke,
+    base.layers[0]!,
+    new Set(['0,0', '1,0', '2,0']),
+    cells,
+  );
+  assert.deepEqual(blocked, cells.slice(1));
+  const preview = previewStroke(base, base.layers, stroke, 'terrain', allowed);
+  assert.deepEqual(getCell(preview, 'terrain', 0, 0), { ...text('A'), fg: '#ff0000' });
+  assert.equal(getCell(base, 'terrain', 0, 0)?.fg, null);
+});
+
+test('hovering a badge preserves existing text, and hovering an emoji replaces it', () => {
+  const base = withCells(createGridMap(1, 1), [[0, 0, 'A']]);
+  const preview = (value: string) =>
+    getCell(
+      previewStroke(
+        base,
+        base.layers,
+        { tool: 'text', text: value, badge: '2', fg: '#ff0000' },
+        'terrain',
+        [{ x: 0, y: 0 }],
+      ),
+      'terrain',
+      0,
+      0,
+    );
+  assert.deepEqual(preview(''), { ...text('A'), badge: '2' });
+  assert.deepEqual(preview('😀'), { ...text('😀'), badge: '2' });
 });

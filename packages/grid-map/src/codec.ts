@@ -1,5 +1,5 @@
 import { parseHexColor } from '@boluo/color';
-import { type GridKind } from './geometry';
+import { GRID_KINDS, type GridKind } from './geometry';
 import {
   type Cell,
   type CellKey,
@@ -148,7 +148,7 @@ const decodeSize = (value: unknown): number =>
   isValidMapDimension(value) ? value : fail('Invalid map size');
 
 const decodeGrid = (value: unknown): GridKind =>
-  value === 'square' || value === 'hex' ? value : fail('Invalid grid kind');
+  GRID_KINDS.find((grid) => grid === value) ?? fail('Invalid grid kind');
 
 export const decodeGridMapSize = (value: unknown): { width: number; height: number } | null => {
   if (!isRecord(value) || value.schemaVersion !== GRID_MAP_SCHEMA_VERSION) return null;

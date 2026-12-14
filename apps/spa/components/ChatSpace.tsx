@@ -1,6 +1,7 @@
 import { type FC, useMemo } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { useConnectionEffect } from '../hooks/useConnectionEffect';
+import { useChannelPingConnection } from '../channel-ping/hooks';
 import { useChatEffects } from '../hooks/useChatEffects';
 import { useMessageGc } from '../hooks/useMessageGc';
 import { useQuerySpace } from '@boluo/hooks/useQuerySpace';
@@ -21,6 +22,7 @@ interface Props {
 
 export const ChatSpace: FC<Props> = ({ spaceId }) => {
   useConnectionEffect(spaceId);
+  useChannelPingConnection(spaceId);
   useChatEffects();
   useMessageGc();
   useNotify(spaceId);

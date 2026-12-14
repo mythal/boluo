@@ -35,8 +35,14 @@
   "/I//hN": {
     "message": "载入消息失败 ({errorCode})"
   },
+  "/Pxx1J": {
+    "message": "墙线样式"
+  },
   "/aDI29": {
     "message": "吸管"
+  },
+  "/dnkxm": {
+    "message": "{width}×{height} 平顶六角格"
   },
   "/eROgG": {
     "message": "地图是实验功能。地图数据会在后续版本中清除，请勿用于保存重要内容。"
@@ -88,9 +94,6 @@
   },
   "1Wpign": {
     "message": "查看全部 {count} 个角色…"
-  },
-  "1bFy3d": {
-    "message": "六边形"
   },
   "1eF8/3": {
     "message": "保存元数据"
@@ -179,6 +182,9 @@
   "4KGRux": {
     "message": "启用通知"
   },
+  "4cZKxy": {
+    "message": "圆角"
+  },
   "4fHiNl": {
     "message": "复制一份"
   },
@@ -202,6 +208,9 @@
   },
   "5KOxCm": {
     "message": "横向平移"
+  },
+  "5VJGel": {
+    "message": "其它图层始终保持错开。"
   },
   "5WZlnV": {
     "message": "按名称查找"
@@ -236,6 +245,9 @@
   "64sfSN": {
     "message": "罢了"
   },
+  "682RsH": {
+    "message": "常驻"
+  },
   "6CVXeu": {
     "message": "查询频道失败"
   },
@@ -260,6 +272,9 @@
   "6SSpmN": {
     "message": "由 {name} 创建"
   },
+  "6TscC3": {
+    "message": "双线"
+  },
   "6WiliO": {
     "message": "可以访问论坛 {forumUrl} 进行讨论和反馈。"
   },
@@ -280,6 +295,9 @@
   },
   "77x9YH": {
     "message": "在你提交编辑前，这条消息已在其他位置被编辑。你的修改已保存为草稿。"
+  },
+  "7A4cbw": {
+    "message": "粗线"
   },
   "7HkNHe": {
     "message": "地图名称"
@@ -367,9 +385,6 @@
   },
   "9to/Le": {
     "message": "更改头像"
-  },
-  "9vmDGX": {
-    "message": "展开全部{group}"
   },
   "A3J8Sf": {
     "message": "等{countdown}秒"
@@ -488,6 +503,9 @@
   "DBP+Od": {
     "message": "回声"
   },
+  "DCJXG6": {
+    "message": "锁定画墙方向"
+  },
   "DEk1ZD": {
     "message": "文件过大。"
   },
@@ -496,6 +514,9 @@
   },
   "DgLeYa": {
     "message": "删除空间"
+  },
+  "Dww9Lw": {
+    "message": "锥形"
   },
   "EEMu89": {
     "message": "请输入“{spaceName}”以确认："
@@ -517,9 +538,6 @@
   },
   "F3Wc9W": {
     "message": "过去{day}天"
-  },
-  "FFNIuQ": {
-    "message": "淡化其他图层"
   },
   "FGo9HD": {
     "message": "我的位面"
@@ -562,6 +580,9 @@
   },
   "Gc0Jxc": {
     "message": "用移动工具复制"
+  },
+  "GeE71v": {
+    "message": "{width}×{height} 尖顶六角格"
   },
   "GyGMin": {
     "message": "隐藏{layer}"
@@ -686,6 +707,9 @@
   "Jxxkva": {
     "message": "可以在设置中更改默认消息颜色。"
   },
+  "JymNbZ": {
+    "message": "细线"
+  },
   "JzVsk+": {
     "message": "更新角色失败"
   },
@@ -700,6 +724,9 @@
   },
   "K8uxGU": {
     "message": "密码重置邮件已发送。"
+  },
+  "KBngJ1": {
+    "message": "圆形笔刷"
   },
   "KEtgqm": {
     "message": "选择符号"
@@ -806,6 +833,9 @@
   "N97hnL": {
     "message": "没有权限"
   },
+  "N9x79A": {
+    "message": "图层保持原位。"
+  },
   "NA+vcf": {
     "message": "请验证您的邮箱以登录论坛。"
   },
@@ -850,9 +880,6 @@
   },
   "OWhbRI": {
     "message": "按下按钮时将插入的命令。"
-  },
-  "OafHLx": {
-    "message": "收起{group}"
   },
   "OtUXSR": {
     "message": "请输入信息"
@@ -917,6 +944,9 @@
   "QGIvkQ": {
     "message": "频道归档之后默认不在频道列表显示。"
   },
+  "QKNTHH": {
+    "message": "平顶六边形"
+  },
   "QOvY19": {
     "message": "悄悄话给主持人以及"
   },
@@ -949,6 +979,9 @@
   },
   "RZme30": {
     "message": "条目键"
+  },
+  "RdhaUj": {
+    "message": "关闭"
   },
   "RraqCg": {
     "message": "账号与密码不匹配"
@@ -988,6 +1021,9 @@
   },
   "SaSNIH": {
     "message": "消息显示设置"
+  },
+  "SfxEVz": {
+    "message": "{count, number} 格"
   },
   "Sni3KR": {
     "message": "正在检查标识符是否可用……"
@@ -1034,9 +1070,6 @@
   "TZbufw": {
     "message": "肖像图库"
   },
-  "TasUSU": {
-    "message": "自动选择图层"
-  },
   "TdbPNK": {
     "message": "自己"
   },
@@ -1054,6 +1087,9 @@
   },
   "U1+ED7": {
     "message": "画笔大小"
+  },
+  "U3EfQ8": {
+    "message": "图层错开"
   },
   "U7Z0l+": {
     "message": "请参考<link>源代码</link>，并且欢迎贡献！"
@@ -1169,6 +1205,9 @@
   "X5rIjZ": {
     "message": "危险操作"
   },
+  "XNFrxS": {
+    "message": "方形笔刷"
+  },
   "XOi37d": {
     "message": "纯文本"
   },
@@ -1235,9 +1274,6 @@
   "Yy/yDL": {
     "message": "重置密码"
   },
-  "Z/dpNz": {
-    "message": "{width}×{height} 六角格"
-  },
   "Z184O6": {
     "message": "显示其余 {count} 项"
   },
@@ -1271,8 +1307,17 @@
   "aFiZEL": {
     "message": "平移"
   },
+  "aGFEPy": {
+    "message": "六边形笔刷"
+  },
   "aLncO3": {
     "message": "秘密频道"
+  },
+  "aW/XgV": {
+    "message": "自动画墙"
+  },
+  "agOXPD": {
+    "message": "大小"
   },
   "aifEPM": {
     "message": "这是一个秘密频道。需要邀请才能进入此频道。"
@@ -1306,6 +1351,9 @@
   },
   "bicImP": {
     "message": "文字"
+  },
+  "bqgrvW": {
+    "message": "文字工具模式"
   },
   "bqv1I1": {
     "message": "角色身份"
@@ -1357,6 +1405,9 @@
   },
   "dOQCL8": {
     "message": "显示名称"
+  },
+  "dZ9/k1": {
+    "message": "激光笔模式"
   },
   "dZYazP": {
     "message": "最新开始"
@@ -1472,6 +1523,9 @@
   "gG6Trq": {
     "message": "拖放以添加文件"
   },
+  "gGdYkf": {
+    "message": "编辑时"
+  },
   "gIq7HF": {
     "message": "此角色标识符已被占用。"
   },
@@ -1522,6 +1576,9 @@
   },
   "hw9PdM": {
     "message": "继承你的默认颜色。"
+  },
+  "i1+AIw": {
+    "message": "画墙"
   },
   "i5C2BG": {
     "message": "临时名字"
@@ -1616,10 +1673,6 @@
   "kWRZBe": {
     "message": "条目元数据"
   },
-  "kXmA4J": {
-    "description": "Short label for dimming other map layers",
-    "message": "淡化"
-  },
   "kakC49": {
     "message": "中键拖动"
   },
@@ -1631,9 +1684,6 @@
   },
   "kh4wt0": {
     "message": "切换侧边栏"
-  },
-  "kjyNEd": {
-    "message": "从指针下最上层有内容的图层拿取，并切换到该图层。"
   },
   "knwSYE": {
     "message": "请使用 1–64 个字母、数字、表情符号或支持的标点符号，且不含空格。"
@@ -1722,6 +1772,9 @@
   "nKu0Ba": {
     "message": "你必须先登录。"
   },
+  "nUvTYS": {
+    "message": "开角"
+  },
   "nmSKJK": {
     "message": "不能为空。"
   },
@@ -1772,6 +1825,9 @@
   },
   "po7PV2": {
     "message": "无法发送，请检查您是否还在这个频道。"
+  },
+  "q5+137": {
+    "message": "自由线"
   },
   "q7JBy1": {
     "message": "更改设置"
@@ -1923,6 +1979,9 @@
   "u9XJJE": {
     "message": "搜索名称或 @key…"
   },
+  "uDEzrF": {
+    "message": "笔刷形状"
+  },
   "uMhpKe": {
     "message": "颜色"
   },
@@ -1952,6 +2011,9 @@
   },
   "v3aFf1": {
     "message": "创建位面"
+  },
+  "vH8sCb": {
+    "message": "圆形"
   },
   "vMrnt6": {
     "message": "解析时发生了错误。"
@@ -1989,6 +2051,9 @@
   "wV1fJ2": {
     "message": "默认颜色"
   },
+  "wVlIpb": {
+    "message": "尺子"
+  },
   "wb3MSp": {
     "message": "此用户名已被占用。"
   },
@@ -1998,11 +2063,17 @@
   "wrxYAn": {
     "message": "不支持的组件：{types}"
   },
+  "wuhALE": {
+    "message": "尖顶六边形"
+  },
   "x0gJoM": {
     "message": "双击"
   },
   "x82IOl": {
     "message": "不广播"
+  },
+  "xH+FpM": {
+    "message": "墙体操作"
   },
   "xHdSK9": {
     "message": "别名"
@@ -2213,5 +2284,137 @@
   },
   "RQ4EKT": {
     "message": "布局"
+  },
+  "/sazk5": {
+    "message": "稍等一下"
+  },
+  "4pv4Vw": {
+    "message": "指向这里"
+  },
+  "DM1Mdv": {
+    "message": "正在看"
+  },
+  "Mmft+L": {
+    "message": "停一下"
+  },
+  "ShHZkh": {
+    "message": "提醒注意"
+  },
+  "aUgZJi": {
+    "message": "取消提醒"
+  },
+  "kAEQyV": {
+    "message": "OK"
+  },
+  "sijZe+": {
+    "message": "精彩"
+  },
+  "tVy4/L": {
+    "message": "投骰"
+  },
+  "u8BH56": {
+    "message": "{name} 标记了一条消息"
+  },
+  "9OccOZ": {
+    "message": "调整地图尺寸"
+  },
+  "KR6ZL3": {
+    "message": "左下"
+  },
+  "QPmWTa": {
+    "message": "居中"
+  },
+  "UBZpAW": {
+    "message": "左上"
+  },
+  "Wcr1kq": {
+    "message": "右上"
+  },
+  "X/9XdX": {
+    "message": "上方"
+  },
+  "XOFG0H": {
+    "message": "锚点"
+  },
+  "ZOYrk7": {
+    "message": "右下"
+  },
+  "gAnLDP": {
+    "message": "右侧"
+  },
+  "hFAjsX": {
+    "message": "下方"
+  },
+  "lJEnpw": {
+    "message": "左侧"
+  },
+  "la0rJX": {
+    "message": "将裁切 {count} 个有内容的格子。"
+  },
+  "3h2W5i": {
+    "description": "Move tool layer mode",
+    "message": "自动"
+  },
+  "6v/5D/": {
+    "description": "Move tool layer mode",
+    "message": "所有"
+  },
+  "CiVKlC": {
+    "message": "同时移动所有可见图层上的格子。"
+  },
+  "Kau+zp": {
+    "message": "层"
+  },
+  "erWbTR": {
+    "message": "抓取指针下最上方的可见图层并切换过去。"
+  },
+  "q4xfOP": {
+    "message": "只移动当前图层上的格子。"
+  },
+  "vLda7e": {
+    "description": "Move tool layer mode",
+    "message": "当前"
+  },
+  "kY/guG": {
+    "message": "编辑或切换图层时错开其他图层。"
+  },
+  "BrGSW1": {
+    "message": "从格子吸取颜色、文字与所在图层。"
+  },
+  "CjZaGb": {
+    "message": "清除当前图层上的格子内容。"
+  },
+  "FhCmKd": {
+    "message": "绘制格子的背景色或文字颜色。"
+  },
+  "QssJ8m": {
+    "message": "框选格子以移动、复制、填充或清除。"
+  },
+  "TRLKeg": {
+    "message": "放置文字、符号、脚标或自动画墙。"
+  },
+  "YkkXH5": {
+    "message": "绘制临时指示线，或测量距离与范围。"
+  },
+  "crnknf": {
+    "message": "拖动以平移视图。"
+  },
+  "suzO+j": {
+    "message": "拖动格子或选区，按住 {mod} 可复制。"
+  },
+  "MsRPMB": {
+    "message": "拖动格子自动绘制或移除相连的墙线。"
+  },
+  "vo0B1X": {
+    "message": "为格子刷上背景色。"
+  },
+  "kp7iyV": {
+    "message": "为格子里的文字和符号刷上颜色。"
+  },
+  "mWMv02": {
+    "message": "设置格子的背景色。"
+  },
+  "0wwbzu": {
+    "message": "设置文字、符号和墙线的颜色。"
   }
 }

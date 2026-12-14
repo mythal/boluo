@@ -12,11 +12,11 @@ import {
   fitView,
   visibleLayers,
 } from './state';
-import { type Stroke, startTrace, traceStroke } from './stroke';
+import { type CellStroke, startTrace, traceStroke } from './stroke';
 
 const edit = (state: EditorState, action: EditAction) => applyEdit(state, action).state;
 
-const textStroke = (text: string, badge = ''): Stroke => ({
+const textStroke = (text: string, badge = ''): CellStroke => ({
   tool: 'text',
   text,
   badge,
@@ -27,12 +27,23 @@ const commitText = (
   state: EditorState,
   x: number,
   y: number,
-  stroke: Stroke,
+  stroke: CellStroke,
   symbols: readonly string[] = [],
 ): EditAction => ({
   type: 'commitStroke',
   trace: traceStroke(state.map, startTrace(stroke, state.layer), [{ x, y }]),
   symbols,
+});
+
+test('switching tools selects the matching color without resetting a manual choice on refocus', () => {
+  let state = createEditorState(createGridMap(3, 3), false);
+  state = editorReducer(state, { type: 'setTool', tool: 'text' });
+  assert.equal(state.paintTarget, 'fg');
+  state = editorReducer(state, { type: 'setTool', tool: 'brush' });
+  assert.equal(state.paintTarget, 'bg');
+  state = editorReducer(state, { type: 'setPaintTarget', target: 'fg' });
+  state = editorReducer(state, { type: 'setTool', tool: 'brush' });
+  assert.equal(state.paintTarget, 'fg');
 });
 
 describe('layer visibility state', () => {
@@ -79,6 +90,7 @@ describe('layer visibility state', () => {
     assert.equal(state.text, '👹');
     assert.equal(state.badge, '💀');
     assert.equal(state.tool, 'text');
+    assert.equal(state.paintTarget, 'fg');
     assert.deepEqual(state.recentSymbols, []);
     state = edit(state, commitText(state, 0, 0, textStroke(state.text, state.badge), ['💀', '👹']));
     state = edit(state, commitText(state, 1, 0, textStroke('', state.badge), ['💀']));
@@ -209,6 +221,22 @@ describe('external sync', () => {
     const undone = applyEdit(echoed, { type: 'undo' });
     assert.ok(undone.command);
     assert.equal(getCell(undone.state.map, 'terrain', 0, 0), null);
+  });
+
+  test('replacing with a resized map clears undo history and selection', () => {
+    const state = createEditorState(createGridMap(2, 2), false);
+    const changes = new ChangeSet(state.map);
+    changes.set('terrain', 0, 0, text('A'));
+    const edited = edit(state, {
+      type: 'execute',
+      revision: state.mapRevision,
+      command: changes.toCommand('paint')!,
+    });
+    const selected = editorReducer(edited, { type: 'setSelection', selection: new Set(['0,0']) });
+    const resized = editorReducer(selected, { type: 'replaceMap', map: createGridMap(4, 4) });
+    assert.equal(resized.selection.size, 0);
+    assert.equal(resized.history.past.length, 0);
+    assert.equal(resized.history.future.length, 0);
   });
 });
 

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
 import { createGridMap } from '../model';
 import {
-  columnScaleMetrics,
   computeHoverMarkers,
   computeRulerAnchor,
   computeRulerLayout,
@@ -10,6 +9,7 @@ import {
   isMajorRulerTick,
   rulerHeaderSize,
   rulerMode,
+  scaleMetrics,
   shouldShowScaleLabel,
 } from './rulers';
 
@@ -154,14 +154,14 @@ describe('rulers', () => {
   });
 
   test('uses per-cell mode while grid lines are visible and scale ticks below 12px', () => {
-    assert.deepEqual(rulerMode(24, 9), { kind: 'cells', fontSize: 11 });
-    assert.deepEqual(rulerMode(16, 9), { kind: 'cells', fontSize: 10 });
-    assert.deepEqual(rulerMode(12, 39), { kind: 'cells', fontSize: 9 });
+    assert.deepEqual(rulerMode(24, 9, 'single'), { kind: 'cells', fontSize: 11 });
+    assert.deepEqual(rulerMode(16, 9, 'single'), { kind: 'cells', fontSize: 10 });
+    assert.deepEqual(rulerMode(12, 39, 'single'), { kind: 'cells', fontSize: 9 });
     assert.deepEqual(rulerMode(24, 19, 'staggered'), { kind: 'cells', fontSize: 10 });
     assert.deepEqual(rulerMode(14, 19, 'staggered'), { kind: 'cells', fontSize: 9 });
 
-    const narrow = rulerMode(10, 25);
-    const wide = rulerMode(10, 26);
+    const narrow = rulerMode(10, 25, 'single');
+    const wide = rulerMode(10, 26, 'single');
     assert.equal(narrow.kind, 'scale');
     assert.equal(wide.kind, 'scale');
     assert.equal(wide.fontSize, 9);
@@ -181,16 +181,16 @@ describe('rulers', () => {
   });
 
   test('places 1-row hex scale ticks on every fifth even column', () => {
-    const wide = rulerMode(10, 26);
+    const wide = rulerMode(10, 26, 'single');
     assert.equal(wide.kind, 'scale');
 
     const singleHexTicks = [0, 2, 4, 6, 8, 10, 18].filter((col) => {
-      const scale = columnScaleMetrics('hex', 'single', 10, col, null);
+      const scale = scaleMetrics('doubled', 'single', 10, col, null);
       return isMajorRulerTick(scale.index, scale.step);
     });
     assert.deepEqual(singleHexTicks, [0, 8, 18]);
 
-    const hoveredScale = columnScaleMetrics('hex', 'single', 10, 8, 10);
+    const hoveredScale = scaleMetrics('doubled', 'single', 10, 8, 10);
     assert.equal(
       shouldShowScaleLabel(
         hoveredScale.index,
@@ -347,5 +347,44 @@ describe('rulers', () => {
     assert.ok(bottomTip?.rowStrip != null);
     assert.equal(bottomTip.rowStrip.first, 3);
     assert.equal(bottomTip.rowStrip.last, 3);
+  });
+
+  test('staggers the row header on flat-hex maps', () => {
+    const map = createGridMap(4, 6, 'flat-hex');
+    const header = rulerHeaderSize(map);
+    assert.deepEqual(header, { width: 44, height: 22 });
+    assert.deepEqual(rulerHeaderSize(createGridMap(1, 6, 'flat-hex')), { width: 30, height: 22 });
+    const cellSize = 32;
+    const rulers = computeRulerLayout(map, { cellSize, x: 100, y: 80 }, 800, 600);
+    assert.ok(rulers != null);
+    assert.equal(rulers.colLayout, 'single');
+    assert.equal(rulers.rowLayout, 'staggered');
+    assert.equal(rulers.rowX, 100 - header.width);
+    assert.deepEqual(rulers.rowStrip, {
+      start: 80,
+      end: 80 + 6.5 * cellSize,
+      first: 0,
+      last: 11,
+      stuck: false,
+    });
+    assert.equal(rulers.colStrip?.first, 0);
+    assert.equal(rulers.colStrip?.last, 3);
+    assert.equal(isInsideRulers(rulers, 100 - header.width + 2, 120), true);
+    assert.equal(isInsideRulers(rulers, 102, 120), false);
+  });
+
+  test('hover markers track doubled rows on flat-hex maps', () => {
+    const map = createGridMap(10, 10, 'flat-hex');
+    const view = { cellSize: 32, x: 100, y: 80 };
+    const anchor = computeRulerAnchor(map, view, 800, 600)!;
+    const a1 = computeHoverMarkers(view, 800, 600, anchor, { x: 0, y: 0 }, 8);
+    assert.equal(a1.col?.text, 'A');
+    assert.equal(a1.row?.text, '1');
+    assert.equal(a1.row?.x, 100 - 30);
+    assert.equal(a1.row?.y, 80);
+    const b2 = computeHoverMarkers(view, 800, 600, anchor, { x: 1, y: 0 }, 8);
+    assert.equal(b2.col?.text, 'B');
+    assert.equal(b2.row?.text, '2');
+    assert.equal(b2.row?.y, 96);
   });
 });

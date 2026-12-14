@@ -38,14 +38,23 @@
   "/I//hN": {
     "message": "Failed to load messages ({errorCode})"
   },
+  "/Pxx1J": {
+    "message": "Wall style"
+  },
   "/aDI29": {
     "message": "Eyedropper"
+  },
+  "/dnkxm": {
+    "message": "{width}×{height} flat-top hex grid"
   },
   "/eROgG": {
     "message": "Maps are experimental. Map data will be cleared in a later version, so do not use them to keep anything important."
   },
   "/jxJyw": {
     "message": "The position you are trying to place the message is changed."
+  },
+  "/sazk5": {
+    "message": "One moment"
   },
   "/uQkH6": {
     "message": "Fit to View"
@@ -89,6 +98,9 @@
   "0pHoT3": {
     "message": "Loading portrait"
   },
+  "0wwbzu": {
+    "message": "Pick the color for text, symbols, and walls."
+  },
   "198Skw": {
     "message": "Customization"
   },
@@ -100,9 +112,6 @@
   },
   "1Wpign": {
     "message": "View all {count} characters…"
-  },
-  "1bFy3d": {
-    "message": "Hex"
   },
   "1eF8/3": {
     "message": "Save metadata"
@@ -171,6 +180,10 @@
   "3dRjlT": {
     "message": "This is the latest version of Boluo, which is still under active development. If you prefer the legacy version, please visit"
   },
+  "3h2W5i": {
+    "description": "Move tool layer mode",
+    "message": "Auto"
+  },
   "3hzR9A": {
     "message": "Collaborative"
   },
@@ -199,11 +212,17 @@
   "4KGRux": {
     "message": "Turn on notification"
   },
+  "4cZKxy": {
+    "message": "Rounded"
+  },
   "4fHiNl": {
     "message": "Duplicate"
   },
   "4l6vz1": {
     "message": "Copy"
+  },
+  "4pv4Vw": {
+    "message": "Point here"
   },
   "4udfbj": {
     "message": "Export Channel"
@@ -225,6 +244,9 @@
   },
   "5KOxCm": {
     "message": "Pan sideways"
+  },
+  "5VJGel": {
+    "message": "Keep other layers shifted."
   },
   "5WZlnV": {
     "message": "Find By Name"
@@ -257,6 +279,10 @@
   "64sfSN": {
     "message": "Nevermind"
   },
+  "682RsH": {
+    "description": "Layer shift setting",
+    "message": "Always"
+  },
   "6CVXeu": {
     "message": "Failed to query the channel"
   },
@@ -281,6 +307,9 @@
   "6SSpmN": {
     "message": "Created by {name}"
   },
+  "6TscC3": {
+    "message": "Double"
+  },
   "6WiliO": {
     "message": "The forum is available at {forumUrl} (Chinese only for now), you can feedback issues and discuss there."
   },
@@ -289,6 +318,10 @@
   },
   "6q3tCn": {
     "message": "Connecting"
+  },
+  "6v/5D/": {
+    "description": "Move tool layer mode",
+    "message": "All"
   },
   "6yXGic": {
     "message": "Set Default"
@@ -301,6 +334,9 @@
   },
   "77x9YH": {
     "message": "This message was edited elsewhere before your edit was submitted. Your edits have been saved as a draft."
+  },
+  "7A4cbw": {
+    "message": "Thick"
   },
   "7HkNHe": {
     "message": "Map name"
@@ -380,6 +416,9 @@
   "9Obw6C": {
     "message": "Filter"
   },
+  "9OccOZ": {
+    "message": "Resize map"
+  },
   "9RSyVF": {
     "message": "Swap with Main Pane"
   },
@@ -400,9 +439,6 @@
   },
   "9to/Le": {
     "message": "Change Avatar"
-  },
-  "9vmDGX": {
-    "message": "Show all {group}"
   },
   "A3J8Sf": {
     "message": "Waiting {countdown}s"
@@ -474,6 +510,9 @@
   "Bp3LVS": {
     "message": "Space not found"
   },
+  "BrGSW1": {
+    "message": "Pick color, text, and layer from a cell."
+  },
   "BtSU44": {
     "message": "Send a new message to change counters."
   },
@@ -498,8 +537,14 @@
   "CcPwxq": {
     "message": "This may be because the application was updated or your network is unstable."
   },
+  "CiVKlC": {
+    "message": "Move cells across all visible layers together."
+  },
   "Ciussb": {
     "message": "Secret channels are only accessible by invitation."
+  },
+  "CjZaGb": {
+    "message": "Clear cells on the current layer."
   },
   "CoEsov": {
     "message": "Username or Email"
@@ -525,17 +570,26 @@
   "DBP+Od": {
     "message": "Echo"
   },
+  "DCJXG6": {
+    "message": "Lock wall direction"
+  },
   "DDt0b6": {
     "message": "Previous Secondary Pane"
   },
   "DEk1ZD": {
     "message": "This file is too large."
   },
+  "DM1Mdv": {
+    "message": "Looking"
+  },
   "DfVT/P": {
     "message": "The map could not be created."
   },
   "DgLeYa": {
     "message": "Delete Space"
+  },
+  "Dww9Lw": {
+    "message": "Cone"
   },
   "EEMu89": {
     "message": "Please type \"{spaceName}\" to confirm:"
@@ -564,9 +618,6 @@
   "FB4kCY": {
     "message": "Open in Bottom Sheet"
   },
-  "FFNIuQ": {
-    "message": "Dim other layers"
-  },
   "FGo9HD": {
     "message": "My Spaces"
   },
@@ -587,6 +638,9 @@
   },
   "FgydNe": {
     "message": "View"
+  },
+  "FhCmKd": {
+    "message": "Paint background or text color on cells."
   },
   "FqI37D": {
     "message": "Oldest First"
@@ -617,6 +671,9 @@
   },
   "Gc0Jxc": {
     "message": "Copy with the move tool"
+  },
+  "GeE71v": {
+    "message": "{width}×{height} pointy-top hex grid"
   },
   "GyGMin": {
     "message": "Hide {layer}"
@@ -753,6 +810,9 @@
   "Jxxkva": {
     "message": "You can change default message color in the Settings."
   },
+  "JymNbZ": {
+    "message": "Thin"
+  },
   "JzVsk+": {
     "message": "Failed to update character"
   },
@@ -767,6 +827,9 @@
   },
   "K8uxGU": {
     "message": "The password reset email has been sent."
+  },
+  "KBngJ1": {
+    "message": "Circular brush"
   },
   "KEtgqm": {
     "message": "Choose symbol"
@@ -786,8 +849,14 @@
   "KQvWvD": {
     "message": "Deleted"
   },
+  "KR6ZL3": {
+    "message": "Bottom left"
+  },
   "KUUb8m": {
     "message": "Unsupported media type."
+  },
+  "Kau+zp": {
+    "message": "Layers"
   },
   "KeO51o": {
     "message": "Channel"
@@ -852,6 +921,9 @@
   "MjKIej": {
     "message": "Send failed"
   },
+  "Mmft+L": {
+    "message": "Wait"
+  },
   "MoRJdV": {
     "message": "Which key to use to send a message?"
   },
@@ -861,6 +933,9 @@
   "Mqn9K5": {
     "message": "Person not found"
   },
+  "MsRPMB": {
+    "message": "Drag across cells to draw or remove connected walls."
+  },
   "Mtd9LO": {
     "message": "Timeout"
   },
@@ -869,6 +944,9 @@
   },
   "N97hnL": {
     "message": "No permission."
+  },
+  "N9x79A": {
+    "message": "Layers stay in place."
   },
   "NA+vcf": {
     "message": "Please verify your email to login to the forum."
@@ -926,9 +1004,6 @@
   },
   "OZEgJY": {
     "message": "Copy entry key {key}"
-  },
-  "OafHLx": {
-    "message": "Show fewer {group}"
   },
   "OtUXSR": {
     "message": "Type a message"
@@ -996,8 +1071,14 @@
   "QGIvkQ": {
     "message": "Archived channels are hidden from the list by default."
   },
+  "QKNTHH": {
+    "message": "Flat-top hex"
+  },
   "QOvY19": {
     "message": "Whisper to the Master and"
+  },
+  "QPmWTa": {
+    "message": "Center"
   },
   "QQL5LE": {
     "message": "Visible to everyone with access. Every member in scope can edit and portray it."
@@ -1013,6 +1094,9 @@
   },
   "Qm8yuu": {
     "message": "[Unread]"
+  },
+  "QssJ8m": {
+    "message": "Select cells to move, copy, fill, or clear."
   },
   "QudmKz": {
     "message": "Switch Connection"
@@ -1034,6 +1118,10 @@
   },
   "RZme30": {
     "message": "Entry key"
+  },
+  "RdhaUj": {
+    "description": "Layer shift setting",
+    "message": "Off"
   },
   "RraqCg": {
     "message": "Username and password do not match"
@@ -1074,6 +1162,12 @@
   "SaSNIH": {
     "message": "Messages Display Settings"
   },
+  "SfxEVz": {
+    "message": "{count, plural, one {# cell} other {# cells}}"
+  },
+  "ShHZkh": {
+    "message": "Ping message"
+  },
   "Sni3KR": {
     "message": "Checking identifier availability…"
   },
@@ -1113,6 +1207,9 @@
   "TJo5E6": {
     "message": "Preview"
   },
+  "TRLKeg": {
+    "message": "Place text, symbols, badges, or auto walls."
+  },
   "TTQQOr": {
     "message": "Edit text"
   },
@@ -1121,9 +1218,6 @@
   },
   "TZbufw": {
     "message": "Portrait gallery"
-  },
-  "TasUSU": {
-    "message": "Auto-select layer"
   },
   "TdbPNK": {
     "message": "Me"
@@ -1143,11 +1237,18 @@
   "U1+ED7": {
     "message": "Brush size"
   },
+  "U3EfQ8": {
+    "description": "Setting for sliding map layers other than the active one aside",
+    "message": "Layer shift"
+  },
   "U7Z0l+": {
     "message": "See the <link>source</link> for reference — PRs welcome!"
   },
   "U98vMd": {
     "message": "Shortcuts and gestures"
+  },
+  "UBZpAW": {
+    "message": "Top left"
   },
   "UGMxlG": {
     "message": "Only the owner can view, edit, and portray it."
@@ -1233,6 +1334,9 @@
   "WbPFiM": {
     "message": "Clear Selection"
   },
+  "Wcr1kq": {
+    "message": "Top right"
+  },
   "We16k/": {
     "message": "Are you sure to leave the \"{spaceName}\" space?"
   },
@@ -1251,6 +1355,9 @@
   "Wy+RsN": {
     "message": "Message cannot be empty."
   },
+  "X/9XdX": {
+    "message": "Top"
+  },
   "X0da4E": {
     "message": "A new version of Boluo is available."
   },
@@ -1262,6 +1369,12 @@
   },
   "X5rIjZ": {
     "message": "Danger Zone"
+  },
+  "XNFrxS": {
+    "message": "Square brush"
+  },
+  "XOFG0H": {
+    "message": "Anchor"
   },
   "XOi37d": {
     "message": "Plain Text"
@@ -1320,6 +1433,9 @@
   "YkR4BA": {
     "message": "The file could not be read."
   },
+  "YkkXH5": {
+    "message": "Draw temporary pointers or measure distance and area."
+  },
   "Yq91Dy": {
     "message": "Export \"{channelName}\""
   },
@@ -1332,14 +1448,14 @@
   "Yy/yDL": {
     "message": "Reset password"
   },
-  "Z/dpNz": {
-    "message": "{width}×{height} hex grid"
-  },
   "Z184O6": {
     "message": "Show {count} more"
   },
   "Z45jwO": {
     "message": "Width and height must be between 1 and {max}."
+  },
+  "ZOYrk7": {
+    "message": "Bottom right"
   },
   "ZgsEsn": {
     "message": "No permission"
@@ -1365,11 +1481,23 @@
   "aFiZEL": {
     "message": "Pan"
   },
+  "aGFEPy": {
+    "message": "Hexagonal brush"
+  },
   "aLncO3": {
     "message": "Secret Channel"
   },
   "aSUtuL": {
     "message": "Counter “{name}” does not exist."
+  },
+  "aUgZJi": {
+    "message": "Cancel ping"
+  },
+  "aW/XgV": {
+    "message": "Auto Wall"
+  },
+  "agOXPD": {
+    "message": "Size"
   },
   "aifEPM": {
     "message": "This is a secret channel. You must be invited to join this channel."
@@ -1411,6 +1539,9 @@
     "description": "Short for the text color, on a button next to its swatch",
     "message": "Text"
   },
+  "bqgrvW": {
+    "message": "Text tool mode"
+  },
   "bqv1I1": {
     "message": "In Character"
   },
@@ -1447,6 +1578,9 @@
   "cpFKi9": {
     "message": "Topics can be used to record and remind you of what you are currently focused on."
   },
+  "crnknf": {
+    "message": "Drag to move the view."
+  },
   "cyR7Kh": {
     "message": "Back"
   },
@@ -1464,6 +1598,9 @@
   },
   "dOQCL8": {
     "message": "Display name"
+  },
+  "dZ9/k1": {
+    "message": "Laser mode"
   },
   "dZYazP": {
     "message": "Newest First"
@@ -1522,6 +1659,9 @@
   "eqOw+7": {
     "message": "Dev Mode"
   },
+  "erWbTR": {
+    "message": "Grab from the uppermost visible layer under the pointer and switch to it."
+  },
   "etAoRt": {
     "message": "Access and permissions"
   },
@@ -1579,11 +1719,18 @@
   "g7UZYd": {
     "message": "Archiving this character will unbind it from any channels where it is currently in use. Are you sure?"
   },
+  "gAnLDP": {
+    "message": "Right"
+  },
   "gEes7R": {
     "message": "You need to {loginLink} to accept the invitation."
   },
   "gG6Trq": {
     "message": "Drop to attach a file"
+  },
+  "gGdYkf": {
+    "description": "Layer shift setting",
+    "message": "While editing"
   },
   "gIq7HF": {
     "message": "This character identifier is already in use."
@@ -1596,6 +1743,9 @@
   },
   "hCMGkK": {
     "message": "You are not logged in"
+  },
+  "hFAjsX": {
+    "message": "Bottom"
   },
   "hFIEcy": {
     "message": "Malformed request."
@@ -1635,6 +1785,9 @@
   },
   "hw9PdM": {
     "message": "Inherits your default color."
+  },
+  "i1+AIw": {
+    "message": "Draw"
   },
   "i5C2BG": {
     "message": "Temporary name"
@@ -1705,6 +1858,9 @@
   "k1s9UW": {
     "message": "Not Found"
   },
+  "kAEQyV": {
+    "message": "OK"
+  },
   "kAqPxQ": {
     "message": "No components."
   },
@@ -1738,9 +1894,8 @@
   "kWRZBe": {
     "message": "Entry metadata"
   },
-  "kXmA4J": {
-    "description": "Short label for dimming other map layers",
-    "message": "Dim"
+  "kY/guG": {
+    "message": "Shift other layers while editing or switching layers."
   },
   "kakC49": {
     "description": "Drag with the middle mouse button",
@@ -1752,11 +1907,11 @@
   "kdvHW7": {
     "message": "The map data in this file is damaged."
   },
-  "kjyNEd": {
-    "message": "Grab from the uppermost layer under the pointer and switch to it."
-  },
   "knwSYE": {
     "message": "Use 1–64 letters, numbers, emoji, or supported punctuation, without spaces."
+  },
+  "kp7iyV": {
+    "message": "Paint the color of text and symbols in cells."
   },
   "ku+mDU": {
     "message": "State"
@@ -1773,6 +1928,9 @@
   "lBfi+/": {
     "message": "{width}×{height} square grid"
   },
+  "lJEnpw": {
+    "message": "Left"
+  },
   "lJePcp": {
     "message": "Failure"
   },
@@ -1781,6 +1939,9 @@
   },
   "lOmCRF": {
     "message": "Restricted to a channel"
+  },
+  "la0rJX": {
+    "message": "Will crop {count, plural, one {# cell} other {# cells}} with content."
   },
   "lj1St2": {
     "message": "Default Character in the Channel (Optional)"
@@ -1808,6 +1969,9 @@
   },
   "mP2QZ7": {
     "message": "Subtract"
+  },
+  "mWMv02": {
+    "message": "Pick the background color for cells."
   },
   "mYgmal": {
     "message": "Out of Character"
@@ -1844,6 +2008,9 @@
   },
   "nKu0Ba": {
     "message": "Must be logged in."
+  },
+  "nUvTYS": {
+    "message": "Cone angle"
   },
   "nmSKJK": {
     "message": "Can't be empty."
@@ -1901,6 +2068,12 @@
   },
   "po7PV2": {
     "message": "Can not send message, please check if you are in the channel."
+  },
+  "q4xfOP": {
+    "message": "Move only cells on the current layer."
+  },
+  "q5+137": {
+    "message": "Freehand"
   },
   "q7JBy1": {
     "message": "Change Settings"
@@ -2013,6 +2186,9 @@
   "sfFk7R": {
     "message": "Played by"
   },
+  "sijZe+": {
+    "message": "Nice"
+  },
   "sjzLbX": {
     "message": "Accept"
   },
@@ -2024,6 +2200,9 @@
   },
   "sol2mE": {
     "message": "Not found, Perhaps resource was deleted."
+  },
+  "suzO+j": {
+    "message": "Drag cells or the selection. Hold {mod} to copy."
   },
   "sy+pv5": {
     "message": "Email"
@@ -2039,6 +2218,9 @@
   },
   "tLEjBS": {
     "message": "PNG, JPEG, GIF, or WebP. Up to {sizeLimit} MB."
+  },
+  "tVy4/L": {
+    "message": "Roll dice"
   },
   "taJuye": {
     "message": "We recommend using the latest version of {chromeLink}, {firefoxLink}, or {edgeLink} to use this application."
@@ -2064,8 +2246,14 @@
   "u0Jaxy": {
     "message": "Only the owner and game masters can view, edit, and portray it."
   },
+  "u8BH56": {
+    "message": "{name} marked a message"
+  },
   "u9XJJE": {
     "message": "Search name or @key..."
+  },
+  "uDEzrF": {
+    "message": "Brush shape"
   },
   "uMhpKe": {
     "message": "Color"
@@ -2100,8 +2288,15 @@
   "v3aFf1": {
     "message": "Create Space"
   },
+  "vH8sCb": {
+    "message": "Circle"
+  },
   "vLL4L3": {
     "message": "Bottom Sheet"
+  },
+  "vLda7e": {
+    "description": "Move tool layer mode",
+    "message": "Current"
   },
   "vMrnt6": {
     "message": "An error occurred while parsing the data."
@@ -2121,6 +2316,9 @@
   "vnPoZm": {
     "message": "Tell your adventures"
   },
+  "vo0B1X": {
+    "message": "Paint cell backgrounds."
+  },
   "w00UiA": {
     "message": "Your device does not support sending notifications."
   },
@@ -2139,6 +2337,9 @@
   "wV1fJ2": {
     "message": "Default Color"
   },
+  "wVlIpb": {
+    "message": "Ruler"
+  },
   "wb3MSp": {
     "message": "This username is already taken."
   },
@@ -2151,11 +2352,17 @@
   "wrxYAn": {
     "message": "Unsupported component: {types}"
   },
+  "wuhALE": {
+    "message": "Pointy-top hex"
+  },
   "x0gJoM": {
     "message": "Double-click"
   },
   "x82IOl": {
     "message": "Mute"
+  },
+  "xH+FpM": {
+    "message": "Wall action"
   },
   "xHdSK9": {
     "message": "Aliases"

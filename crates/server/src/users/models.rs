@@ -709,12 +709,28 @@ mod tests {
         fixtures(path = "../../fixtures", scripts("0-users"))
     )]
     async fn db_test_user_fixture(pool: sqlx::PgPool) {
-        let username: String =
-            query_scalar!("SELECT username FROM users WHERE email = 'cloudberry@example.com'")
-                .fetch_one(&pool)
+        let user = User::get_by_email(&pool, "yuzhou@example.com")
+            .await
+            .expect("fetch user failed")
+            .expect("fixture user yuzhou should exist");
+        assert_eq!(user.username, "yuzhou");
+
+        let logged_in = User::login(&pool, "yuzhou@example.com", "boluo123")
+            .await
+            .expect("fixture login query failed")
+            .expect("fixture password should authenticate");
+        assert_eq!(logged_in.id, user.id);
+
+        let unverified = User::get_by_username(&pool, "chenmo")
+            .await
+            .expect("fetch unverified user failed")
+            .expect("fixture user chenmo should exist");
+        assert!(
+            UserExt::get_email_verified_at(&pool, unverified.id)
                 .await
-                .expect("fetch user failed");
-        assert_eq!(username, "cloudberry");
+                .expect("email verified query failed")
+                .is_none()
+        );
     }
 
     #[sqlx::test(migrator = "crate::db::MIGRATOR")]

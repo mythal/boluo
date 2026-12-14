@@ -19,8 +19,15 @@ import { Kbd } from '@boluo/ui/Kbd';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
 import { type FC, Fragment, useState } from 'react';
 import { type MessageDescriptor, useIntl } from 'react-intl';
-import { helpMessages, optionMessages, selectionActionMessages, uiMessages } from './messages';
+import {
+  helpMessages,
+  optionMessages,
+  selectionActionMessages,
+  uiMessages,
+  wallMessages,
+} from './messages';
 import { KEY, REDO_COMBOS } from './keys';
+import { Tooltip } from './Tooltip';
 
 type Input = string | MessageDescriptor;
 
@@ -81,6 +88,7 @@ const DESKTOP_EDITING: readonly Section[] = [
       { inputs: [['1–0']], action: m.pickColor },
       { inputs: [[KEY.shift, '1–0']], action: m.pickOtherColor },
       { inputs: [[KEY.shift, m.drag]], action: m.paintOther },
+      { inputs: [[KEY.shift, m.drag]], action: wallMessages.lockDirection },
       { inputs: [['+'], ['-']], action: m.brushSize },
     ],
   },
@@ -133,15 +141,16 @@ export const HelpButton: FC<HelpButtonProps> = ({ isTouch, readOnly, onClose }) 
 
   return (
     <>
-      <PaneHeaderButton
-        ref={setReference}
-        active={open}
-        aria-label={label}
-        title={label}
-        {...getReferenceProps()}
-      >
-        <Icon icon={HelpCircle} />
-      </PaneHeaderButton>
+      <Tooltip label={label} placement="top-end" disabled={open}>
+        <PaneHeaderButton
+          ref={setReference}
+          active={open}
+          aria-label={label}
+          {...getReferenceProps()}
+        >
+          <Icon icon={HelpCircle} />
+        </PaneHeaderButton>
+      </Tooltip>
       {open && (
         <FloatingPortal>
           <FloatingFocusManager context={context} modal={false} returnFocus={false}>

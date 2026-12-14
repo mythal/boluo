@@ -14,10 +14,12 @@ import {
 import {
   brushFootprint,
   clearSelection,
+  countCroppedCells,
   duplicateSelection,
   fillSelection,
   moveSelection,
   patchCell,
+  resizeGridMap,
 } from './operations';
 import {
   combineSelection,
@@ -212,6 +214,43 @@ describe('operations', () => {
     assert.equal(brushFootprint(map, { x: 0, y: 0 }, 3).length, 4);
   });
 
+  test('round brushes keep the square anchor and clip at the map edge', () => {
+    const map = createGridMap(9, 9);
+    const center = { x: 4, y: 4 };
+    const rows = (size: number) => {
+      const cells = brushFootprint(map, center, size, 'circle');
+      return Array.from(
+        { length: size },
+        (_, i) => cells.filter(({ y }) => y === i + 4 - Math.floor((size - 1) / 2)).length,
+      );
+    };
+    assert.deepEqual(rows(1), [1]);
+    assert.deepEqual(rows(3), [1, 3, 1]);
+    assert.deepEqual(rows(4), [2, 4, 4, 2]);
+    assert.deepEqual(rows(5), [3, 5, 5, 5, 3]);
+    assert.deepEqual(brushFootprint(map, { x: 0, y: 0 }, 3, 'circle'), [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+      { x: 0, y: 1 },
+    ]);
+  });
+
+  test('round hex brushes reach the tips of the circle on both odd and even rows', () => {
+    const map = createGridMap(15, 15, 'hex');
+    for (const y of [6, 7]) {
+      const cells = brushFootprint(map, { x: 7, y }, 4, 'circle');
+      assert.equal(cells.length, 43);
+      assert.deepEqual(
+        cells.filter((p) => p.y === y - 4),
+        [{ x: 7, y: y - 4 }],
+      );
+      assert.deepEqual(
+        cells.filter((p) => p.y === y + 3).map((p) => p.x),
+        y === 6 ? [5, 6, 7, 8] : [6, 7, 8, 9],
+      );
+    }
+  });
+
   test('line points', () => {
     assert.deepEqual(line('square', { x: 0, y: 0 }, { x: 3, y: 1 }), [
       { x: 0, y: 0 },
@@ -286,7 +325,7 @@ describe('operations', () => {
     assert.deepEqual([...moved], ['4,0']);
   });
 
-  test('empty selected cells do not overwrite the target', () => {
+  test('empty selected cells do not overwrite the target and collapse out of the selection', () => {
     const map = mapWith([
       [0, 0, tree],
       [2, 0, door],
@@ -304,7 +343,22 @@ describe('operations', () => {
     assert.equal(getCell(result, 'terrain', 0, 0), null);
     assert.deepEqual(getCell(result, 'terrain', 1, 0), tree);
     assert.deepEqual(getCell(result, 'terrain', 2, 0), door);
-    assert.deepEqual([...moved], ['1,0', '2,0']);
+    assert.deepEqual([...moved], ['1,0']);
+  });
+
+  test('moving an empty selection leaves the selection intact', () => {
+    const map = mapWith([[0, 0, tree]]);
+    const selection = rectSelection(map, { x: 2, y: 2 }, { x: 3, y: 3 });
+    const { command, selection: moved } = moveSelection(
+      map,
+      'terrain',
+      selection,
+      { x: 2, y: 2 },
+      { x: 3, y: 2 },
+      false,
+    );
+    assert.equal(command, null);
+    assert.deepEqual(moved, selection);
   });
 
   test('duplicate places a copy next to the selection and selects it', () => {
@@ -319,8 +373,12 @@ describe('operations', () => {
     assert.deepEqual(getCell(result, 'terrain', 3, 0), door);
     assert.deepEqual(getCell(result, 'terrain', 0, 0), tree);
     assert.deepEqual([...right.selection].sort(), ['2,0', '3,0']);
-    const edge = rectSelection(map, { x: 3, y: 0 }, { x: 4, y: 0 });
-    assert.deepEqual([...duplicateSelection(map, 'terrain', edge).selection].sort(), [
+    const edgeMap = mapWith([
+      [3, 0, tree],
+      [4, 0, door],
+    ]);
+    const edge = rectSelection(edgeMap, { x: 3, y: 0 }, { x: 4, y: 0 });
+    assert.deepEqual([...duplicateSelection(edgeMap, 'terrain', edge).selection].sort(), [
       '3,1',
       '4,1',
     ]);
@@ -349,6 +407,50 @@ describe('operations', () => {
     assert.deepEqual(getCell(result, 'terrain', 0, 0), tree);
     assert.deepEqual(getCell(result, 'terrain', 0, 1), tree);
     assert.equal(command!.kind, 'copy');
+  });
+
+  test('copy onto an identical cell still advances the selection', () => {
+    const map = mapWith([
+      [0, 0, tree],
+      [1, 0, tree],
+    ]);
+    const selection = rectSelection(map, { x: 0, y: 0 }, { x: 0, y: 0 });
+    const { command, selection: moved } = moveSelection(
+      map,
+      'terrain',
+      selection,
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+      true,
+    );
+    assert.equal(command, null);
+    assert.deepEqual([...moved], ['1,0']);
+  });
+
+  test('move across multiple layers moves only the specified layers together', () => {
+    const base = createGridMap(4, 4);
+    const setup = new ChangeSet(base);
+    setup.set('terrain', 0, 0, tree);
+    setup.set('object', 0, 0, door);
+    setup.set('creature', 0, 0, { ...tree, text: '🧙' });
+    const map = applyCommand(base, setup.toCommand('paint')!);
+    const selection = rectSelection(map, { x: 0, y: 0 }, { x: 0, y: 0 });
+    const { command, selection: moved } = moveSelection(
+      map,
+      ['terrain', 'object'],
+      selection,
+      { x: 0, y: 0 },
+      { x: 2, y: 1 },
+      false,
+    );
+    const result = applyCommand(map, command!);
+    assert.equal(getCell(result, 'terrain', 0, 0), null);
+    assert.equal(getCell(result, 'object', 0, 0), null);
+    assert.deepEqual(getCell(result, 'terrain', 2, 1), tree);
+    assert.deepEqual(getCell(result, 'object', 2, 1), door);
+    assert.deepEqual(getCell(result, 'creature', 0, 0), { ...tree, text: '🧙' });
+    assert.equal(getCell(result, 'creature', 2, 1), null);
+    assert.deepEqual([...moved], ['2,1']);
   });
 });
 
@@ -427,6 +529,56 @@ describe('hex grid', () => {
   });
 });
 
+describe('flat-hex grid', () => {
+  const sorted = (points: { x: number; y: number }[]) =>
+    points.map(({ x, y }) => `${x},${y}`).sort();
+
+  test('neighbors depend on column parity', () => {
+    assert.deepEqual(sorted(neighbors('flat-hex', { x: 2, y: 2 })), [
+      '1,1',
+      '1,2',
+      '2,1',
+      '2,3',
+      '3,1',
+      '3,2',
+    ]);
+    assert.deepEqual(sorted(neighbors('flat-hex', { x: 1, y: 2 })), [
+      '0,2',
+      '0,3',
+      '1,1',
+      '1,3',
+      '2,2',
+      '2,3',
+    ]);
+  });
+
+  test('distance, lines and translation follow the transposed hex grid', () => {
+    assert.equal(distance('flat-hex', { x: 0, y: 0 }, { x: 2, y: 0 }), 2);
+    assert.equal(distance('flat-hex', { x: 0, y: 0 }, { x: 0, y: 3 }), 3);
+    assert.equal(distance('flat-hex', { x: 0, y: 0 }, { x: 1, y: 0 }), 1);
+    const from = { x: 0, y: 0 };
+    const to = { x: 5, y: 4 };
+    const points = line('flat-hex', from, to);
+    assert.deepEqual(points[0], from);
+    assert.deepEqual(points.at(-1), to);
+    for (let i = 1; i < points.length; i++) {
+      assert.equal(distance('flat-hex', points[i - 1]!, points[i]!), 1);
+    }
+    const a = translate('flat-hex', { x: 2, y: 2 }, { x: 0, y: 0 }, { x: 1, y: 0 });
+    const b = translate('flat-hex', { x: 2, y: 3 }, { x: 0, y: 0 }, { x: 1, y: 0 });
+    assert.equal(distance('flat-hex', a, b), 1);
+    assert.equal(a.x, b.x);
+  });
+
+  test('brush footprints stay inside narrow maps', () => {
+    const map = createGridMap(9, 3, 'flat-hex');
+    assert.equal(brushFootprint(map, { x: 4, y: 1 }, 2).length, 7);
+    const points = brushFootprint(map, { x: 4, y: 0 }, 3);
+    assert.ok(points.every(({ x, y }) => x >= 0 && x < 9 && y >= 0 && y < 3));
+    assert.equal(brushFootprint(createGridMap(9, 9, 'flat-hex'), { x: 3, y: 4 }, 3).length, 19);
+  });
+});
+
 describe('text', () => {
   test('graphemes keep emoji sequences together', () => {
     assert.deepEqual(graphemes('🧑‍🚒A🇯🇵'), ['🧑‍🚒', 'A', '🇯🇵']);
@@ -458,5 +610,58 @@ describe('text', () => {
     assert.equal(nextBadge('Z'), null);
     assert.equal(nextBadge('门'), null);
     assert.equal(nextBadge('9'.repeat(40_000) + 'x'), null);
+  });
+});
+
+describe('resizeGridMap', () => {
+  test('expands and shifts cells according to the anchor', () => {
+    let map = createGridMap(4, 3);
+    const changes = new ChangeSet(map);
+    changes.set('terrain', 0, 0, grass);
+    changes.set('object', 3, 2, door);
+    map = applyCommand(map, changes.toCommand('paint')!);
+    const expanded = resizeGridMap(map, 6, 5, { x: 'right', y: 'bottom' });
+    assert.equal(expanded.width, 6);
+    assert.equal(expanded.height, 5);
+    assert.deepEqual(getCell(expanded, 'terrain', 2, 2), grass);
+    assert.deepEqual(getCell(expanded, 'object', 5, 4), door);
+    assert.equal(getCell(expanded, 'terrain', 0, 0), null);
+  });
+
+  test('crops out-of-bounds cells and counts distinct cropped coordinates across layers', () => {
+    let map = createGridMap(4, 4);
+    const changes = new ChangeSet(map);
+    changes.set('terrain', 0, 0, grass);
+    changes.set('terrain', 3, 3, grass);
+    changes.set('object', 3, 3, door);
+    map = applyCommand(map, changes.toCommand('paint')!);
+    assert.equal(countCroppedCells(map, 3, 3, { x: 'left', y: 'top' }), 1);
+    const shrunk = resizeGridMap(map, 3, 3, { x: 'left', y: 'top' });
+    assert.deepEqual(getCell(shrunk, 'terrain', 0, 0), grass);
+    assert.equal(getCell(shrunk, 'terrain', 3, 3), null);
+    assert.equal(getCell(shrunk, 'object', 3, 3), null);
+  });
+
+  test('keeps hex parity intact when shifting rows or columns', () => {
+    let hex = createGridMap(4, 4, 'hex');
+    const hexChanges = new ChangeSet(hex);
+    hexChanges.set('terrain', 1, 1, grass);
+    hex = applyCommand(hex, hexChanges.toCommand('paint')!);
+    const grownHex = resizeGridMap(hex, 4, 7, { x: 'left', y: 'bottom' });
+    assert.deepEqual(getCell(grownHex, 'terrain', 1, 3), grass);
+
+    let flat = createGridMap(4, 4, 'flat-hex');
+    const flatChanges = new ChangeSet(flat);
+    flatChanges.set('terrain', 1, 1, grass);
+    flat = applyCommand(flat, flatChanges.toCommand('paint')!);
+    const grownFlat = resizeGridMap(flat, 7, 4, { x: 'right', y: 'top' });
+    assert.deepEqual(getCell(grownFlat, 'terrain', 3, 1), grass);
+  });
+
+  test('rejects invalid dimensions and returns the same map when unchanged', () => {
+    const map = createGridMap(4, 4);
+    assert.equal(resizeGridMap(map, 4, 4), map);
+    assert.throws(() => resizeGridMap(map, 0, 4), RangeError);
+    assert.throws(() => resizeGridMap(map, 4, 101), RangeError);
   });
 });

@@ -37,7 +37,7 @@ npm run dev:spa
 BACKEND_URL=https://boluo-server-staging.fly.dev npm run dev:spa
 ```
 
-You can find testing users in [`crates/server/fixtures/0-users.sql`](https://github.com/mythal/boluo/blob/master/crates/server/fixtures/0-users.sql).
+You can find testing users in [`crates/server/fixtures/0-users.sql`](https://github.com/mythal/boluo/blob/master/crates/server/fixtures/0-users.sql). Fixture SQL files are generated from [`scripts/fixtures/`](scripts/fixtures/) via `npm run fixtures:generate`.
 
 ### Full-stack Development
 
@@ -63,7 +63,7 @@ You need to set up the `DATABASE_URL` environment variable correctly in `.env.lo
 cargo run -p server -- init --fixtures
 ```
 
-You can find testing users in [`crates/server/fixtures/0-users.sql`](https://github.com/mythal/boluo/blob/master/crates/server/fixtures/0-users.sql).
+You can find testing users in [`crates/server/fixtures/0-users.sql`](https://github.com/mythal/boluo/blob/master/crates/server/fixtures/0-users.sql). Fixture SQL files are generated from [`scripts/fixtures/`](scripts/fixtures/) via `npm run fixtures:generate`.
 
 #### Start Development Servers
 

@@ -15,7 +15,9 @@ import { sleep, timeout } from '@boluo/utils/async';
 import { useLogout } from '@boluo/hooks/useLogout';
 import { type ClientConnectionError } from '../state/chat.actions';
 import { recordError, recordWarn } from '../error';
-import { awarenessStore } from '../awareness/store';
+import { clearAwarenessAtom, receiveAwarenessAtom } from '../awareness/store';
+
+type Store = ReturnType<typeof useStore>;
 
 /**
  * The last time the connection showed signs of life (any incoming message;
@@ -66,6 +68,7 @@ const parseAndDispatchUpdate = (
   mailboxId: string,
   userId: string | null,
   dispatch: ChatDispatch,
+  store: Store,
 ): void => {
   let update: unknown;
   try {
@@ -83,7 +86,7 @@ const parseAndDispatchUpdate = (
     return;
   }
   if (update.body.type === 'AWARENESS' || update.body.type === 'AWARENESS_GONE') {
-    awarenessStore.receive(update.body);
+    store.set(receiveAwarenessAtom, update.body);
     return;
   }
   publishOwnPreviewAcknowledgement(update, userId, connection);
@@ -120,6 +123,7 @@ const handleIncomingMessage = async (
   mailboxId: string,
   userId: string | null,
   dispatch: ChatDispatch,
+  store: Store,
   encoding: UpdateEncoding,
 ): Promise<void> => {
   const raw = message.data;
@@ -131,7 +135,7 @@ const handleIncomingMessage = async (
     return;
   }
   if (typeof raw === 'string') {
-    parseAndDispatchUpdate(raw, connection, mailboxId, userId, dispatch);
+    parseAndDispatchUpdate(raw, connection, mailboxId, userId, dispatch, store);
     return;
   }
   if (raw instanceof ArrayBuffer || raw instanceof Blob) {
@@ -143,7 +147,7 @@ const handleIncomingMessage = async (
     const updates = await decompressCachedUpdates(compressed, encoding, mailboxId);
     if (updates == null) return;
     for (const update of updates) {
-      parseAndDispatchUpdate(update, connection, mailboxId, userId, dispatch);
+      parseAndDispatchUpdate(update, connection, mailboxId, userId, dispatch, store);
     }
     return;
   }
@@ -222,6 +226,7 @@ const connect = async (
   connectionState: ConnectionState,
   cursor: EventId,
   dispatch: ChatDispatch,
+  store: Store,
   isDisposed: () => boolean,
 ): Promise<WebSocket | null> => {
   if (isDisposed()) return null;
@@ -281,7 +286,7 @@ const connect = async (
     if (isDisposed()) return;
     console.info(`connection established for ${mailboxId}`);
     lastAliveAt = Date.now();
-    awarenessStore.clear();
+    store.set(clearAwarenessAtom);
     dispatch({ type: 'connected', payload: { connection: newConnection, mailboxId } });
   };
   newConnection.onclose = (event) => {
@@ -291,14 +296,14 @@ const connect = async (
       reason: event.reason,
       wasClean: event.wasClean,
     });
-    if (!isDisposed()) awarenessStore.clear();
+    if (!isDisposed()) store.set(clearAwarenessAtom);
     dispatch({ type: 'connectionClosed', payload: { mailboxId, random: Math.random() } });
   };
   let messageQueue = Promise.resolve();
   newConnection.onmessage = (message: MessageEvent<unknown>) => {
     messageQueue = messageQueue
       .then(() =>
-        handleIncomingMessage(newConnection, message, mailboxId, userId, dispatch, encoding),
+        handleIncomingMessage(newConnection, message, mailboxId, userId, dispatch, store, encoding),
       )
       .catch((error) => {
         recordWarn('Failed to handle WebSocket message', { error, mailboxId });
@@ -346,6 +351,7 @@ export const useConnectionEffect = (mailboxId: string) => {
         chatState.connection,
         chatState.cursor,
         dispatch,
+        store,
         isDisposed,
       )
         .then((connectionResult) => {

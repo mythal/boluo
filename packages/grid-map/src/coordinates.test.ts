@@ -31,6 +31,14 @@ describe('coordinates', () => {
     assert.equal(formatCoordinate('hex', { x: 99, y: 1 }), 'GR2');
   });
 
+  test('formatCoordinate uses doubled rows on flat-hex grids', () => {
+    assert.equal(formatCoordinate('flat-hex', { x: 0, y: 0 }), 'A1');
+    assert.equal(formatCoordinate('flat-hex', { x: 0, y: 1 }), 'A3');
+    assert.equal(formatCoordinate('flat-hex', { x: 1, y: 0 }), 'B2');
+    assert.equal(formatCoordinate('flat-hex', { x: 1, y: 1 }), 'B4');
+    assert.equal(formatCoordinate('flat-hex', { x: 1, y: 99 }), 'B200');
+  });
+
   test('rejects negative or non-integer indices', () => {
     assert.throws(() => columnLabel(-1), RangeError);
     assert.throws(() => columnLabel(1.5), RangeError);

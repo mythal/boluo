@@ -207,7 +207,7 @@ fn put_object_presigned(
     content_type: &str,
 ) -> String {
     let mut action = storage
-        .bucket()
+        .public_bucket()
         .put_object(Some(storage.credentials()), key);
     action.headers_mut().insert("content-type", content_type);
     action
@@ -274,5 +274,46 @@ pub async fn router(
         ("/upload", Method::POST) => media_upload(ctx, req).await.map(ok_response),
         ("/presigned", Method::POST) => presigned(ctx, req).await.map(ok_response),
         _ => missing(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::s3::{Storage, StorageConfig};
+
+    #[test]
+    fn put_object_presigned_uses_public_endpoint_when_configured() {
+        let storage = Storage::new(StorageConfig {
+            endpoint_url: Some("http://minio:9000".to_string()),
+            public_endpoint_url: Some("https://s3.example.com".to_string()),
+            bucket_name: Some("boluo".to_string()),
+            access_key_id: Some("access-key".to_string()),
+            secret_access_key: Some("secret-key".to_string()),
+        });
+
+        let presigned = put_object_presigned(&storage, "test-key", 600, "image/png");
+        let parsed = url::Url::parse(&presigned).unwrap();
+        assert_eq!(parsed.scheme(), "https");
+        assert_eq!(parsed.host_str(), Some("s3.example.com"));
+        assert_eq!(parsed.path(), "/boluo/test-key");
+    }
+
+    #[test]
+    fn put_object_presigned_falls_back_to_s3_endpoint_when_public_unset() {
+        let storage = Storage::new(StorageConfig {
+            endpoint_url: Some("http://127.0.0.1:9000".to_string()),
+            public_endpoint_url: None,
+            bucket_name: Some("boluo".to_string()),
+            access_key_id: Some("access-key".to_string()),
+            secret_access_key: Some("secret-key".to_string()),
+        });
+
+        let presigned = put_object_presigned(&storage, "test-key", 600, "image/png");
+        let parsed = url::Url::parse(&presigned).unwrap();
+        assert_eq!(parsed.scheme(), "http");
+        assert_eq!(parsed.host_str(), Some("127.0.0.1"));
+        assert_eq!(parsed.port(), Some(9000));
+        assert_eq!(parsed.path(), "/boluo/test-key");
     }
 }

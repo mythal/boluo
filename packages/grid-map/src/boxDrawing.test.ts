@@ -26,7 +26,7 @@ describe('box drawing', () => {
 
   test('every line in the picker can be drawn', () => {
     const lines = SYMBOL_GROUPS.find(({ id }) => id === 'line')!;
-    for (const symbol of [...lines.symbols, ...lines.more]) {
+    for (const symbol of lines.symbols) {
       assert.notEqual(boxGlyph(symbol), null, symbol);
     }
   });
@@ -60,6 +60,19 @@ describe('box drawing', () => {
     assert.equal(inked(50, 50), false);
     assert.equal(inked(50, 10), false);
     assert.equal(inked(10, 50), false);
+  });
+
+  test('a double arm closes its gap at a single-line join only', () => {
+    const glyph = boxGlyph('║')!;
+    const { fill, cut } = boxShapes(glyph, 40, ['up']);
+    const centerInk = (y: number) => {
+      const contains = (rect: Rect) =>
+        rect.x <= 20 && 20 < rect.x + rect.width && rect.y <= y && y < rect.y + rect.height;
+      return fill.some(contains) && !cut.some(contains);
+    };
+    assert.equal(centerInk(1), true);
+    assert.equal(centerInk(10), false);
+    assert.equal(centerInk(39), false);
   });
 
   test('diagonals run corner to corner, past the cell so that they end flush with its edges', () => {

@@ -500,6 +500,12 @@ struct ServeArgs {
     mailgun_api_key: Option<String>,
     #[clap(long, env = "S3_ENDPOINT_URL")]
     s3_endpoint_url: Option<String>,
+    #[clap(
+        long,
+        env = "S3_PUBLIC_ENDPOINT_URL",
+        help = "Public S3 endpoint URL for presigned uploads (defaults to S3_ENDPOINT_URL)"
+    )]
+    s3_public_endpoint_url: Option<String>,
     #[clap(long, env = "S3_BUCKET_NAME")]
     s3_bucket_name: Option<String>,
     #[clap(long, env = "S3_ACCESS_KEY_ID")]
@@ -607,17 +613,21 @@ async fn init_database(args: InitArgs) {
 
     if args.fixtures {
         let pool = db::connect_for_migration(&args.database_url).await;
-        let mut paths: Vec<std::fs::DirEntry> = std::fs::read_dir("./crates/server/fixtures")
+        let mut paths: Vec<std::path::PathBuf> = std::fs::read_dir("./crates/server/fixtures")
             .expect("Cannot read fixtures directory")
-            .map(|res| res.expect("Cannot read fixture file"))
+            .map(|res| res.expect("Cannot read fixture file").path())
+            .filter(|path| path.extension().is_some_and(|ext| ext == "sql"))
             .collect();
-        paths.sort_by_key(|entry| entry.file_name());
+        paths.sort();
         for path in paths {
-            let sql = std::fs::read_to_string(path.path()).expect("Cannot read fixture file");
+            let sql = std::fs::read_to_string(&path)
+                .unwrap_or_else(|err| panic!("Cannot read fixture file {}: {err}", path.display()));
             sqlx::raw_sql(sqlx::AssertSqlSafe(sql))
                 .execute(&pool)
                 .await
-                .expect("Failed to execute fixture SQL");
+                .unwrap_or_else(|err| {
+                    panic!("Failed to execute fixture SQL {}: {err}", path.display())
+                });
         }
     }
 }
@@ -709,6 +719,7 @@ async fn run_server(worker_threads: usize, max_blocking_threads: usize) {
 
     let storage = std::sync::Arc::new(s3::Storage::new(s3::StorageConfig {
         endpoint_url: args.s3_endpoint_url.clone(),
+        public_endpoint_url: args.s3_public_endpoint_url.clone(),
         bucket_name: args.s3_bucket_name.clone(),
         access_key_id: args.s3_access_key_id.clone(),
         secret_access_key: args.s3_secret_access_key.clone(),

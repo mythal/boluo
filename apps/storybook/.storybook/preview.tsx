@@ -17,11 +17,13 @@ const preview: Preview = {
     layout: 'centered',
     controls: { matchers: { color: /(background|color)$/i, date: /Date$/i } },
   },
+  initialGlobals: {
+    locale: defaultLocale,
+  },
   globalTypes: {
     locale: {
       name: 'Locale',
       description: 'Locale applied to all stories',
-      defaultValue: defaultLocale,
       toolbar: {
         icon: 'globe',
         items: [

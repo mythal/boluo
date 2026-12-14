@@ -16,15 +16,25 @@ import { useIntl } from 'react-intl';
 import { type Command } from '../command';
 import { nudgeTarget } from '../geometry';
 import { type Color, type GridMap, type Point } from '../model';
-import { clearSelection, duplicateSelection, fillSelection, moveSelection } from '../operations';
+import {
+  type ResizeAnchor,
+  clearSelection,
+  duplicateSelection,
+  fillSelection,
+  moveSelection,
+  resizeGridMap,
+  resizeOffset,
+} from '../operations';
 import { PALETTE, PALETTE_DIGITS } from '../presets';
 import { emptySelection, selectAll } from '../selection';
 import { HelpButton } from './HelpButton';
 import { LayerShiftMenu } from './LayerShiftMenu';
 import { type LaserStroke, type PeerLaser } from './laser';
+import { layoutFor } from './layout';
 import { MapCanvas } from './MapCanvas';
 import { uiMessages } from './messages';
 import { type PeerCursor } from './render';
+import { ResizeMapMenu } from './ResizeMapMenu';
 import { rulerHeaderSize } from './rulers';
 import {
   PropertiesPanel,
@@ -66,6 +76,7 @@ export type GridMapEditorProps = LayerShiftProps & {
   map: GridMap;
   readOnly?: boolean;
   onCommand?: (command: Command) => void;
+  onReplace?: (map: GridMap) => void;
   /** Must end with `/`. */
   twemojiBaseUrl?: string;
   banner?: ReactNode;
@@ -120,6 +131,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   map: mapProp,
   readOnly = false,
   onCommand,
+  onReplace,
   twemojiBaseUrl,
   banner,
   onHoverChange,
@@ -251,6 +263,29 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
       dispatch({ type: 'setColor', target, color });
     },
     [dispatch, state.paintTarget],
+  );
+
+  const handleResize = useCallback(
+    (width: number, height: number, anchor: ResizeAnchor) => {
+      const next = resizeGridMap(map, width, height, anchor);
+      if (next === map) return;
+      const { dx, dy } = resizeOffset(map, width, height, anchor);
+      if (dx !== 0 || dy !== 0) {
+        const layout = layoutFor(map);
+        setView((current) => {
+          const origin = layout.center(current, { x: 0, y: 0 });
+          const shifted = layout.center(current, { x: dx, y: dy });
+          return {
+            ...current,
+            x: current.x - (shifted.x - origin.x),
+            y: current.y - (shifted.y - origin.y),
+          };
+        });
+      }
+      dispatch({ type: 'replaceMap', map: next });
+      onReplace?.(next);
+    },
+    [dispatch, map, onReplace],
   );
 
   const clearCurrentSelection = () =>
@@ -495,7 +530,14 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
           )}
           <ZoomControls cellSize={view.cellSize} onZoom={zoomAtCenter} onFit={fit}>
             {!readOnly && (
-              <LayerShiftMenu mode={layerShift} onChange={changeLayerShift} onClose={focusEditor} />
+              <>
+                <ResizeMapMenu map={map} onResize={handleResize} onClose={focusEditor} />
+                <LayerShiftMenu
+                  mode={layerShift}
+                  onChange={changeLayerShift}
+                  onClose={focusEditor}
+                />
+              </>
             )}
             <HelpButton isTouch={isTouch} readOnly={readOnly} onClose={focusEditor} />
           </ZoomControls>

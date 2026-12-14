@@ -14,10 +14,12 @@ import {
 import {
   brushFootprint,
   clearSelection,
+  countCroppedCells,
   duplicateSelection,
   fillSelection,
   moveSelection,
   patchCell,
+  resizeGridMap,
 } from './operations';
 import {
   combineSelection,
@@ -545,5 +547,58 @@ describe('text', () => {
     assert.equal(nextBadge('Z'), null);
     assert.equal(nextBadge('门'), null);
     assert.equal(nextBadge('9'.repeat(40_000) + 'x'), null);
+  });
+});
+
+describe('resizeGridMap', () => {
+  test('expands and shifts cells according to the anchor', () => {
+    let map = createGridMap(4, 3);
+    const changes = new ChangeSet(map);
+    changes.set('terrain', 0, 0, grass);
+    changes.set('object', 3, 2, door);
+    map = applyCommand(map, changes.toCommand('paint')!);
+    const expanded = resizeGridMap(map, 6, 5, { x: 'right', y: 'bottom' });
+    assert.equal(expanded.width, 6);
+    assert.equal(expanded.height, 5);
+    assert.deepEqual(getCell(expanded, 'terrain', 2, 2), grass);
+    assert.deepEqual(getCell(expanded, 'object', 5, 4), door);
+    assert.equal(getCell(expanded, 'terrain', 0, 0), null);
+  });
+
+  test('crops out-of-bounds cells and counts distinct cropped coordinates across layers', () => {
+    let map = createGridMap(4, 4);
+    const changes = new ChangeSet(map);
+    changes.set('terrain', 0, 0, grass);
+    changes.set('terrain', 3, 3, grass);
+    changes.set('object', 3, 3, door);
+    map = applyCommand(map, changes.toCommand('paint')!);
+    assert.equal(countCroppedCells(map, 3, 3, { x: 'left', y: 'top' }), 1);
+    const shrunk = resizeGridMap(map, 3, 3, { x: 'left', y: 'top' });
+    assert.deepEqual(getCell(shrunk, 'terrain', 0, 0), grass);
+    assert.equal(getCell(shrunk, 'terrain', 3, 3), null);
+    assert.equal(getCell(shrunk, 'object', 3, 3), null);
+  });
+
+  test('keeps hex parity intact when shifting rows or columns', () => {
+    let hex = createGridMap(4, 4, 'hex');
+    const hexChanges = new ChangeSet(hex);
+    hexChanges.set('terrain', 1, 1, grass);
+    hex = applyCommand(hex, hexChanges.toCommand('paint')!);
+    const grownHex = resizeGridMap(hex, 4, 7, { x: 'left', y: 'bottom' });
+    assert.deepEqual(getCell(grownHex, 'terrain', 1, 3), grass);
+
+    let flat = createGridMap(4, 4, 'flat-hex');
+    const flatChanges = new ChangeSet(flat);
+    flatChanges.set('terrain', 1, 1, grass);
+    flat = applyCommand(flat, flatChanges.toCommand('paint')!);
+    const grownFlat = resizeGridMap(flat, 7, 4, { x: 'right', y: 'top' });
+    assert.deepEqual(getCell(grownFlat, 'terrain', 3, 1), grass);
+  });
+
+  test('rejects invalid dimensions and returns the same map when unchanged', () => {
+    const map = createGridMap(4, 4);
+    assert.equal(resizeGridMap(map, 4, 4), map);
+    assert.throws(() => resizeGridMap(map, 0, 4), RangeError);
+    assert.throws(() => resizeGridMap(map, 4, 101), RangeError);
   });
 });

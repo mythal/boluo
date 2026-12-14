@@ -2323,5 +2323,41 @@
   },
   "u8BH56": {
     "message": "{name} 标记了一条消息"
+  },
+  "9OccOZ": {
+    "message": "调整地图尺寸"
+  },
+  "KR6ZL3": {
+    "message": "左下"
+  },
+  "QPmWTa": {
+    "message": "居中"
+  },
+  "UBZpAW": {
+    "message": "左上"
+  },
+  "Wcr1kq": {
+    "message": "右上"
+  },
+  "X/9XdX": {
+    "message": "上方"
+  },
+  "XOFG0H": {
+    "message": "锚点"
+  },
+  "ZOYrk7": {
+    "message": "右下"
+  },
+  "gAnLDP": {
+    "message": "右侧"
+  },
+  "hFAjsX": {
+    "message": "下方"
+  },
+  "lJEnpw": {
+    "message": "左侧"
+  },
+  "la0rJX": {
+    "message": "将裁切 {count} 个有内容的格子。"
   }
 }

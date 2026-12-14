@@ -222,6 +222,22 @@ describe('external sync', () => {
     assert.ok(undone.command);
     assert.equal(getCell(undone.state.map, 'terrain', 0, 0), null);
   });
+
+  test('replacing with a resized map clears undo history and selection', () => {
+    const state = createEditorState(createGridMap(2, 2), false);
+    const changes = new ChangeSet(state.map);
+    changes.set('terrain', 0, 0, text('A'));
+    const edited = edit(state, {
+      type: 'execute',
+      revision: state.mapRevision,
+      command: changes.toCommand('paint')!,
+    });
+    const selected = editorReducer(edited, { type: 'setSelection', selection: new Set(['0,0']) });
+    const resized = editorReducer(selected, { type: 'replaceMap', map: createGridMap(4, 4) });
+    assert.equal(resized.selection.size, 0);
+    assert.equal(resized.history.past.length, 0);
+    assert.equal(resized.history.future.length, 0);
+  });
 });
 
 describe('coordinates state and fitView', () => {

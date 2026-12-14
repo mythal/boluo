@@ -2296,5 +2296,41 @@
   },
   "u8BH56": {
     "message": "{name} 標記了一則訊息"
+  },
+  "9OccOZ": {
+    "message": "調整地圖尺寸"
+  },
+  "KR6ZL3": {
+    "message": "左下"
+  },
+  "QPmWTa": {
+    "message": "置中"
+  },
+  "UBZpAW": {
+    "message": "左上"
+  },
+  "Wcr1kq": {
+    "message": "右上"
+  },
+  "X/9XdX": {
+    "message": "上方"
+  },
+  "XOFG0H": {
+    "message": "錨點"
+  },
+  "ZOYrk7": {
+    "message": "右下"
+  },
+  "gAnLDP": {
+    "message": "右側"
+  },
+  "hFAjsX": {
+    "message": "下方"
+  },
+  "lJEnpw": {
+    "message": "左側"
+  },
+  "la0rJX": {
+    "message": "將裁切 {count} 個有內容的格子。"
   }
 }

@@ -296,6 +296,8 @@ export const editorReducer = (
   switch (action.type) {
     case 'replaceMap': {
       if (gridMapEquals(state.map, action.map)) return state;
+      const resized =
+        action.map.width !== state.map.width || action.map.height !== state.map.height;
       const layer =
         findLayer(action.map, state.layer) != null ? state.layer : bottomLayer(action.map).id;
       return {
@@ -303,6 +305,7 @@ export const editorReducer = (
         map: action.map,
         mapRevision: state.mapRevision + 1,
         layer,
+        ...(resized ? { history: emptyHistory, selection: emptySelection } : {}),
       };
     }
     case 'setSelection':

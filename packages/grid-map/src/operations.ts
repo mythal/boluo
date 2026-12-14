@@ -8,7 +8,7 @@ import {
   type MapDimensions,
   type Point,
   cellKey,
-  getCell,
+  findLayer,
   isInside,
   isValidMapDimension,
   parseCellKey,
@@ -138,29 +138,46 @@ const destinationWithinMap = (map: GridMap, point: Point, from: Point, to: Point
 /** Empty selected cells are transparent: they do not overwrite what is under them. */
 export const moveSelection = (
   map: GridMap,
-  layer: LayerId,
+  layer: LayerId | readonly LayerId[],
   selection: Selection,
   from: Point,
   to: Point,
   copy: boolean,
 ): MoveResult => {
   if (from.x === to.x && from.y === to.y) return { command: null, selection };
-  const sources = selectedPoints(selection);
+  const layers = typeof layer === 'string' ? [layer] : layer;
+  const occupied: { layerId: LayerId; source: Point; cell: Cell }[] = [];
+  for (const layerId of layers) {
+    const layerObj = findLayer(map, layerId);
+    if (layerObj == null) continue;
+    if (selection.size <= 256) {
+      for (const key of selection) {
+        const cell = layerObj.cells[key];
+        if (cell != null) occupied.push({ layerId, source: parseCellKey(key), cell });
+      }
+    } else {
+      for (const key in layerObj.cells) {
+        if (!selection.has(key)) continue;
+        const cell = layerObj.cells[key];
+        if (cell != null) occupied.push({ layerId, source: parseCellKey(key), cell });
+      }
+    }
+  }
   const changes = new ChangeSet(map);
   if (!copy) {
-    for (const { x, y } of sources) changes.set(layer, x, y, null);
+    for (const { layerId, source } of occupied) changes.set(layerId, source.x, source.y, null);
   }
   const moved = new Set<CellKey>();
-  for (const source of sources) {
+  for (const { layerId, source, cell } of occupied) {
     const target = destinationWithinMap(map, source, from, to);
     if (target == null) continue;
+    changes.set(layerId, target.x, target.y, cell);
     moved.add(cellKey(target.x, target.y));
-    const cell = getCell(map, layer, source.x, source.y);
-    if (cell != null) changes.set(layer, target.x, target.y, cell);
   }
+  const command = changes.toCommand(copy ? 'copy' : 'move');
   return {
-    command: changes.toCommand(copy ? 'copy' : 'move'),
-    selection: moved,
+    command,
+    selection: moved.size > 0 || command != null ? moved : selection,
   };
 };
 

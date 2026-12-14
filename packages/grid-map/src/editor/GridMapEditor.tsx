@@ -356,10 +356,21 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
       const dy = key === 'ArrowUp' ? -1 : key === 'ArrowDown' ? 1 : 0;
       if (selection.size > 0 && !readOnly) {
         const origin = { x: 0, y: 0 };
+        const nudgeLayers =
+          state.tool === 'move' && state.moveLayerMode === 'all'
+            ? layers.map(({ id }) => id)
+            : layer;
         edit({
           type: 'execute',
           revision: state.mapRevision,
-          ...moveSelection(map, layer, selection, origin, nudgeTarget(map.grid, dx, dy), ctrl),
+          ...moveSelection(
+            map,
+            nudgeLayers,
+            selection,
+            origin,
+            nudgeTarget(map.grid, dx, dy),
+            ctrl,
+          ),
         });
       } else {
         setView((current) => ({

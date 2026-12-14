@@ -118,6 +118,15 @@ export const wallMessages = defineMessages({
   lockDirection: { defaultMessage: 'Lock wall direction' },
 });
 
+export const laserMessages = defineMessages({
+  mode: { defaultMessage: 'Laser mode' },
+  freehand: { defaultMessage: 'Freehand' },
+  ruler: { defaultMessage: 'Ruler' },
+  cone: { defaultMessage: 'Cone' },
+  circle: { defaultMessage: 'Circle' },
+  angle: { defaultMessage: 'Cone angle' },
+});
+
 export const selectionActionMessages = defineMessages({
   group: { defaultMessage: 'Selection actions' },
   duplicate: { defaultMessage: 'Duplicate' },

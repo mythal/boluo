@@ -518,6 +518,9 @@
   "DgLeYa": {
     "message": "刪除空間"
   },
+  "Dww9Lw": {
+    "message": "錐形"
+  },
   "EEMu89": {
     "message": "請輸入「{spaceName}」以確認："
   },
@@ -1013,6 +1016,9 @@
   "SaSNIH": {
     "message": "訊息顯示設定"
   },
+  "SfxEVz": {
+    "message": "{count, number} 格"
+  },
   "Sni3KR": {
     "message": "正在檢查識別碼是否可用……"
   },
@@ -1388,6 +1394,9 @@
   "dVoumD": {
     "message": "我在頻道中的角色名稱（可選）"
   },
+  "dZ9/k1": {
+    "message": "雷射筆模式"
+  },
   "dZYazP": {
     "message": "由新至舊"
   },
@@ -1739,6 +1748,9 @@
   "nKu0Ba": {
     "message": "你必須先登入。"
   },
+  "nUvTYS": {
+    "message": "開角"
+  },
   "nmSKJK": {
     "message": "不能為空。"
   },
@@ -1795,6 +1807,9 @@
   },
   "po7PV2": {
     "message": "無法傳送訊息，請確認您是否仍在這個頻道中。"
+  },
+  "q5+137": {
+    "message": "自由線"
   },
   "q7JBy1": {
     "message": "變更設定"
@@ -1979,6 +1994,9 @@
   "v3aFf1": {
     "message": "建立位面"
   },
+  "vH8sCb": {
+    "message": "圓形"
+  },
   "vMrnt6": {
     "message": "解析資料時發生了錯誤。"
   },
@@ -2014,6 +2032,9 @@
   },
   "wV1fJ2": {
     "message": "預設顏色"
+  },
+  "wVlIpb": {
+    "message": "尺規"
   },
   "wb3MSp": {
     "message": "此使用者名稱已被使用。"

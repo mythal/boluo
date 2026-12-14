@@ -1,7 +1,19 @@
 import { clamp } from '@boluo/utils/number';
+import { distanceToSegment } from '../geometry';
 import { type Color, type Point } from '../model';
+import { tracePolygon } from './canvas';
 import { labelTextOn, readableOn } from './halo';
-import { FONT_FAMILY, type Pixel } from './layout';
+import {
+  type LaserEndpoints,
+  type LaserMap,
+  DEFAULT_CONE_ANGLE,
+  LASER_MAP_VIEW,
+  MAX_CONE_ANGLE,
+  MIN_CONE_ANGLE,
+  coneHalfAngle,
+  laserCoverage,
+} from './laserCoverage';
+import { FONT_FAMILY, type Pixel, layoutFor } from './layout';
 import { type View } from './state';
 
 export const LASER_HOLD_MS = 2000;
@@ -26,13 +38,34 @@ const QUANTIZE_SCALE = 100;
 const MAX_ABS_COORD_CELLS = 10_000;
 const MAX_ABS_QUANTIZED = MAX_ABS_COORD_CELLS * QUANTIZE_SCALE;
 
-export interface LaserStroke {
+const LASER_SHAPES = ['ruler', 'cone', 'circle'] as const;
+export type LaserShape = (typeof LASER_SHAPES)[number];
+export const LASER_MODES = ['freehand', ...LASER_SHAPES] as const;
+export type LaserMode = (typeof LASER_MODES)[number];
+
+export type LaserShapeOptions =
+  | { readonly mode: 'ruler'; readonly angle?: never }
+  | { readonly mode: 'circle'; readonly angle?: never }
+  | { readonly mode: 'cone'; readonly angle?: number };
+
+const isLaserShape = (value: unknown): value is LaserShape =>
+  LASER_SHAPES.some((shape) => shape === value);
+
+type LaserShapeMark = LaserShapeOptions & { readonly points: LaserEndpoints };
+
+type LaserMark =
+  | {
+      readonly mode?: undefined;
+      readonly angle?: never;
+      readonly points: readonly Point[];
+    }
+  | LaserShapeMark;
+
+export type LaserStroke = LaserMark & {
   /** Monotonically increasing per-sender stroke id. */
   readonly id: number;
-  /** Map-space coordinates (1.0 = 1 cellSize). */
-  readonly points: readonly Point[];
   readonly done: boolean;
-}
+};
 
 export interface PeerLaser {
   /** Connection id of the peer, matching `PeerCursor.id`. */
@@ -44,9 +77,13 @@ export interface PeerLaser {
 
 export type LaserState = {
   readonly id: number;
-  /** Quantized 0.01-cell delta-encoded ints: `[x0, y0, dx1, dy1, ...]`. */
+  /** Quantized 0.01-cell delta-encoded map coordinates: `[x0, y0, dx1, dy1, ...]`. */
   readonly pt: number[];
   readonly done?: true;
+  /** Omitted for freehand strokes. Older clients can draw the endpoints as a line. */
+  readonly mode?: LaserShape;
+  /** Cone opening in degrees, omitted for the default. */
+  readonly angle?: number;
 };
 
 export interface VisibleLaserLine {
@@ -65,15 +102,26 @@ export interface VisibleLaserPing {
   readonly progress: number;
 }
 
-export interface VisibleLaserLabel {
-  /** Connection id of the peer, matching `PeerCursor.id`. */
-  readonly id: string;
+interface VisibleLaserShape {
+  readonly mark: LaserShapeMark;
+  readonly color: Color;
+  readonly alpha: number;
+}
+
+interface LaserLabel {
   readonly point: Point;
   readonly color: Color;
   readonly label: string;
   readonly alpha: number;
+}
+
+export interface VisibleLaserLabel extends LaserLabel {
+  /** Connection id of the peer, matching `PeerCursor.id`. */
+  readonly id: string;
   readonly kind: 'line' | 'ping';
 }
+
+type MeasurementLabel = LaserLabel & { readonly kind: 'measurement' };
 
 export interface PeerCursorAnchor {
   readonly id: string;
@@ -83,6 +131,7 @@ export interface PeerCursorAnchor {
 export interface LaserFrame {
   readonly lines: readonly VisibleLaserLine[];
   readonly pings: readonly VisibleLaserPing[];
+  readonly shapes: readonly VisibleLaserShape[];
   readonly labels: readonly VisibleLaserLabel[];
 }
 
@@ -111,18 +160,6 @@ export const appendLaserPoint = (
   return [...points, next];
 };
 
-const perpendicularDistance = (point: Point, start: Point, end: Point): number => {
-  const dx = end.x - start.x;
-  const dy = end.y - start.y;
-  const lengthSq = dx * dx + dy * dy;
-  if (lengthSq === 0) return Math.hypot(point.x - start.x, point.y - start.y);
-  const t = Math.max(
-    0,
-    Math.min(1, ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSq),
-  );
-  return Math.hypot(point.x - (start.x + t * dx), point.y - (start.y + t * dy));
-};
-
 export const simplifyLaserPoints = (
   points: readonly Point[],
   epsilon: number,
@@ -139,7 +176,7 @@ export const simplifyLaserPoints = (
     let maxDist = 0;
     let maxIndex = -1;
     for (let i = startIndex + 1; i < endIndex; i++) {
-      const dist = perpendicularDistance(points[i]!, start, end);
+      const dist = distanceToSegment(points[i]!, start, end);
       if (dist > maxDist) {
         maxDist = dist;
         maxIndex = i;
@@ -183,7 +220,13 @@ export const encodeLaser = (stroke: LaserStroke): LaserState => {
     prevX = qx;
     prevY = qy;
   }
-  const state: LaserState = stroke.done ? { id: stroke.id, pt, done: true } : { id: stroke.id, pt };
+  const state: LaserState = {
+    id: stroke.id,
+    pt,
+    ...(stroke.done ? { done: true } : {}),
+    ...(stroke.mode == null ? {} : { mode: stroke.mode }),
+    ...(stroke.angle == null || stroke.angle === DEFAULT_CONE_ANGLE ? {} : { angle: stroke.angle }),
+  };
   // Each trailing pair serializes as `,dx,dy`, so trim by length instead of re-serializing.
   let bytes = JSON.stringify(state).length;
   while (pt.length > 2 && bytes > MAX_LASER_STATE_BYTES) {
@@ -196,14 +239,26 @@ export const encodeLaser = (stroke: LaserStroke): LaserState => {
 export const decodeLaser = (raw: unknown): LaserStroke | null => {
   if (typeof raw !== 'object' || raw == null || Array.isArray(raw)) return null;
   const record = raw as Record<string, unknown>;
-  const { id, pt, done } = record;
+  const { id, pt, done, mode, angle } = record;
   if (typeof id !== 'number' || !Number.isSafeInteger(id) || id < 0) return null;
   if (done !== undefined && typeof done !== 'boolean') return null;
+  if (mode !== undefined && !isLaserShape(mode)) return null;
+  if (
+    angle !== undefined &&
+    (mode !== 'cone' ||
+      typeof angle !== 'number' ||
+      !Number.isFinite(angle) ||
+      angle < MIN_CONE_ANGLE ||
+      angle > MAX_CONE_ANGLE)
+  ) {
+    return null;
+  }
   if (
     !Array.isArray(pt) ||
     pt.length < 2 ||
     pt.length % 2 !== 0 ||
-    pt.length > MAX_LASER_POINTS * 2
+    pt.length > MAX_LASER_POINTS * 2 ||
+    (mode !== undefined && pt.length !== 4)
   ) {
     return null;
   }
@@ -226,25 +281,25 @@ export const decodeLaser = (raw: unknown): LaserStroke | null => {
     if (Math.abs(accX) > MAX_ABS_QUANTIZED || Math.abs(accY) > MAX_ABS_QUANTIZED) return null;
     points.push({ x: accX / QUANTIZE_SCALE, y: accY / QUANTIZE_SCALE });
   }
-  return { id, points, done: done === true };
+  const stroke = { id, done: done === true };
+  if (mode === undefined) return { ...stroke, points };
+  const endpoints = [points[0]!, points[1]!] as const;
+  if (mode === 'ruler' || mode === 'circle') return { ...stroke, mode, points: endpoints };
+  return { ...stroke, mode, points: endpoints, ...(angle == null ? {} : { angle }) };
 };
 
 const CHAIN_JOIN_TOLERANCE = 0.05;
 
 interface TrackedStroke {
-  readonly id: number;
-  points: readonly Point[];
+  stroke: LaserStroke;
   length: number;
   color: Color;
-  done: boolean;
 }
 
 const trackStroke = (stroke: LaserStroke, color: Color): TrackedStroke => ({
-  id: stroke.id,
-  points: stroke.points,
+  stroke,
   length: strokeLength(stroke.points),
   color,
-  done: stroke.done,
 });
 
 interface LaserChain {
@@ -264,12 +319,6 @@ interface TrackedPing {
   readonly startedAt: number;
 }
 
-interface SeenStroke {
-  readonly id: number;
-  readonly points: readonly Point[];
-  readonly done: boolean;
-}
-
 const samePoints = (a: readonly Point[], b: readonly Point[]): boolean => {
   if (a === b) return true;
   if (a.length !== b.length) return false;
@@ -279,9 +328,10 @@ const samePoints = (a: readonly Point[], b: readonly Point[]): boolean => {
   return true;
 };
 
-const isContinuation = (prev: TrackedStroke, nextPoints: readonly Point[]): boolean => {
+const isContinuation = (prev: LaserStroke, next: LaserStroke): boolean => {
+  if (prev.mode != null || next.mode != null) return false;
   const prevEnd = prev.points.at(-1);
-  const nextStart = nextPoints[0];
+  const nextStart = next.points[0];
   if (prevEnd == null || nextStart == null) return false;
   return Math.hypot(nextStart.x - prevEnd.x, nextStart.y - prevEnd.y) <= CHAIN_JOIN_TOLERANCE;
 };
@@ -289,7 +339,7 @@ const isContinuation = (prev: TrackedStroke, nextPoints: readonly Point[]): bool
 export class LaserTracker {
   private readonly chainsBySender = new Map<string, LaserChain[]>();
   private readonly pings: TrackedPing[] = [];
-  private readonly lastSeen = new Map<string, SeenStroke>();
+  private readonly lastSeen = new Map<string, LaserStroke>();
 
   upsert(senderKey: string, stroke: LaserStroke, color: Color, now: number): void {
     this.prune(now);
@@ -326,24 +376,26 @@ export class LaserTracker {
     now: number,
     label: string,
   ): void {
-    if (stroke.points.length === 0) return;
+    const first = stroke.points[0];
+    if (first == null) return;
 
     const prev = this.lastSeen.get(senderKey);
     if (
       prev != null &&
       prev.id === stroke.id &&
+      prev.mode === stroke.mode &&
+      prev.angle === stroke.angle &&
       prev.done === stroke.done &&
       samePoints(prev.points, stroke.points)
     ) {
       this.refreshPresentation(senderKey, stroke.id, color, label);
       return;
     }
-    this.lastSeen.set(senderKey, { id: stroke.id, points: stroke.points, done: stroke.done });
+    this.lastSeen.set(senderKey, stroke);
 
     if (stroke.done && isLaserPing(stroke.points)) {
       this.removeStroke(senderKey, stroke.id, now);
-      const point = stroke.points[0]!;
-      this.pings.push({ senderKey, id: stroke.id, point, color, label, startedAt: now });
+      this.pings.push({ senderKey, id: stroke.id, point: first, color, label, startedAt: now });
       return;
     }
 
@@ -353,24 +405,22 @@ export class LaserTracker {
       this.chainsBySender.set(senderKey, chains);
     }
 
-    let chain = chains.find((item) => item.strokes.some((s) => s.id === stroke.id));
+    let chain = chains.find((item) => item.strokes.some((s) => s.stroke.id === stroke.id));
     if (chain != null) {
-      const existing = chain.strokes.find((s) => s.id === stroke.id)!;
-      existing.points = stroke.points;
+      const existing = chain.strokes.find((s) => s.stroke.id === stroke.id)!;
+      existing.stroke = stroke;
       existing.length = strokeLength(stroke.points);
       existing.color = color;
-      existing.done = stroke.done;
       chain.updatedAt = now;
       chain.label = label;
     } else {
       const activeChain = chains.find((item) => item.activeId != null);
-      const activeStroke = activeChain?.strokes.find((s) => s.id === activeChain.activeId);
+      const activeStroke = activeChain?.strokes.find((s) => s.stroke.id === activeChain.activeId);
       if (
         activeChain != null &&
         activeStroke != null &&
-        isContinuation(activeStroke, stroke.points)
+        isContinuation(activeStroke.stroke, stroke)
       ) {
-        activeStroke.done = true;
         activeChain.strokes.push(trackStroke(stroke, color));
         activeChain.updatedAt = now;
         activeChain.label = label;
@@ -417,6 +467,7 @@ export class LaserTracker {
   snapshot(now: number): LaserFrame {
     this.prune(now);
     const lines: VisibleLaserLine[] = [];
+    const shapes: VisibleLaserShape[] = [];
     const latestBySender = new Map<
       string,
       { readonly at: number; readonly item: VisibleLaserLabel }
@@ -435,30 +486,35 @@ export class LaserTracker {
         if (fade >= 1) continue;
         const totalLength = chain.strokes.reduce((sum, stroke) => sum + stroke.length, 0);
         let acc = 0;
-        let lastVisibleHead: { readonly point: Point; readonly color: Color } | null = null;
+        let lastVisibleHead: { point: Point; color: Color; alpha: number } | null = null;
         for (let i = 0; i < chain.strokes.length; i++) {
-          const stroke = chain.strokes[i]!;
+          const { stroke, length, color } = chain.strokes[i]!;
+          if (stroke.mode != null) {
+            const alpha = 1 - fade;
+            shapes.push({ mark: stroke, color, alpha });
+            lastVisibleHead = { point: stroke.points[1], color, alpha };
+            continue;
+          }
           const startFrac = totalLength > 0 ? acc / totalLength : i / chain.strokes.length;
-          acc += stroke.length;
+          acc += length;
           const endFrac = totalLength > 0 ? acc / totalLength : (i + 1) / chain.strokes.length;
           if (laserTailAlpha(endFrac, fade) <= 0) continue;
           lines.push({
             points: stroke.points,
-            color: stroke.color,
+            color,
             fade,
             startFrac,
             endFrac,
           });
           const head = stroke.points.at(-1);
-          if (head != null) lastVisibleHead = { point: head, color: stroke.color };
+          if (head != null)
+            lastVisibleHead = { point: head, color, alpha: laserTailAlpha(1, fade) };
         }
         if (lastVisibleHead != null) {
           considerLabel(senderKey, chain.updatedAt, {
             id: senderKey,
-            point: lastVisibleHead.point,
-            color: lastVisibleHead.color,
+            ...lastVisibleHead,
             label: chain.label,
-            alpha: laserTailAlpha(1, fade),
             kind: 'line',
           });
         }
@@ -481,7 +537,7 @@ export class LaserTracker {
       };
     });
     const labels = [...latestBySender.values()].map(({ item }) => item);
-    return { lines, pings, labels };
+    return { lines, pings, shapes, labels };
   }
 
   private refreshPresentation(
@@ -491,11 +547,11 @@ export class LaserTracker {
     label: string,
   ): void {
     const chains = this.chainsBySender.get(senderKey);
-    const chain = chains?.find((item) => item.strokes.some((s) => s.id === strokeId));
+    const chain = chains?.find((item) => item.strokes.some((s) => s.stroke.id === strokeId));
     if (chain != null) {
       chain.label = label;
       for (const s of chain.strokes) {
-        if (s.id === strokeId) s.color = color;
+        if (s.stroke.id === strokeId) s.color = color;
       }
       return;
     }
@@ -512,7 +568,7 @@ export class LaserTracker {
     for (let i = chains.length - 1; i >= 0; i--) {
       const chain = chains[i]!;
       const before = chain.strokes.length;
-      chain.strokes = chain.strokes.filter((item) => item.id !== strokeId);
+      chain.strokes = chain.strokes.filter((item) => item.stroke.id !== strokeId);
       if (chain.strokes.length === before) continue;
       if (chain.activeId === strokeId) {
         chain.activeId = null;
@@ -524,17 +580,15 @@ export class LaserTracker {
   }
 
   private finishActiveChain(chains: LaserChain[], chain: LaserChain, now: number): void {
-    const active = chain.strokes.find((item) => item.id === chain.activeId);
+    const active = chain.strokes.find((item) => item.stroke.id === chain.activeId);
     chain.activeId = null;
-    if (active != null && isLaserPing(active.points)) {
-      chain.strokes = chain.strokes.filter((item) => item.id !== active.id);
+    if (active != null && isLaserPing(active.stroke.points)) {
+      chain.strokes = chain.strokes.filter((item) => item !== active);
       if (chain.strokes.length === 0) {
         const index = chains.indexOf(chain);
         if (index !== -1) chains.splice(index, 1);
         return;
       }
-    } else if (active != null) {
-      active.done = true;
     }
     chain.holdUntil = now + LASER_HOLD_MS;
   }
@@ -725,9 +779,10 @@ const drawLaserLabels = (
   width: number,
   height: number,
   labels: readonly VisibleLaserLabel[],
+  measurements: readonly MeasurementLabel[],
   peerCursors: readonly PeerCursorAnchor[],
 ) => {
-  if (labels.length === 0) return;
+  if (labels.length === 0 && measurements.length === 0) return;
   const cursorById = new Map(peerCursors.map((peer) => [peer.id, peer.center]));
   ctx.font = `${LABEL_FONT_SIZE}px ${FONT_FAMILY}`;
   ctx.textAlign = 'left';
@@ -735,9 +790,9 @@ const drawLaserLabels = (
   const pillHeight = LABEL_FONT_SIZE + LABEL_PADDING * 2;
   const maxY = Math.max(LABEL_MARGIN, height - pillHeight - LABEL_MARGIN);
 
-  for (const item of labels) {
+  for (const item of [...labels, ...measurements]) {
     const anchor = mapToScreenPoint(view, item.point);
-    const peerCenter = cursorById.get(item.id);
+    const peerCenter = item.kind === 'measurement' ? undefined : cursorById.get(item.id);
     if (
       peerCenter != null &&
       isCoveredByPeerCursor(anchor, peerCenter, view.cellSize, width, height)
@@ -749,8 +804,8 @@ const drawLaserLabels = (
 
     let x: number;
     let y: number;
-    if (item.kind === 'ping') {
-      const gap = Math.max(12, view.cellSize * 0.45);
+    if (item.kind !== 'line') {
+      const gap = item.kind === 'ping' ? Math.max(12, view.cellSize * 0.45) : LABEL_LINE_OFFSET;
       x = clamp(anchor.x - pillWidth / 2, LABEL_MARGIN, maxX);
       const above = anchor.y - gap - pillHeight;
       y = above >= LABEL_MARGIN ? above : Math.min(anchor.y + gap, maxY);
@@ -783,6 +838,180 @@ const drawLaserLabels = (
   }
 };
 
+const drawLaserDot = (
+  ctx: CanvasRenderingContext2D,
+  center: Point,
+  color: Color,
+  alpha: number,
+  radius: number,
+  haloRadius: number,
+  haloAlpha = 0.65,
+) => {
+  ctx.globalAlpha = haloAlpha * alpha;
+  ctx.fillStyle = readableOn(color);
+  ctx.beginPath();
+  ctx.arc(center.x, center.y, haloRadius, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(center.x, center.y, radius, 0, Math.PI * 2);
+  ctx.fill();
+};
+
+interface LaserCoveragePath {
+  readonly mark: LaserShapeMark;
+  readonly map: LaserMap;
+  readonly endpoints: LaserEndpoints;
+  readonly highlight: Path2D;
+  readonly boundary: Path2D | null;
+  readonly cellCount: number;
+}
+
+// The outline and cell coverage stay in map units while the view and opacity change.
+const laserCoveragePaths = new WeakMap<LaserEndpoints, LaserCoveragePath>();
+
+const laserCoveragePath = (map: LaserMap, mark: LaserShapeMark): LaserCoveragePath => {
+  const { points, mode, angle } = mark;
+  const cached = laserCoveragePaths.get(points);
+  if (cached?.map === map && cached.mark.mode === mode && cached.mark.angle === angle) {
+    return cached;
+  }
+  const { endpoints, cells, boundaryCells } = laserCoverage(map, mark, points);
+  const layout = layoutFor(map);
+  const highlight = new Path2D();
+  for (const cell of cells) tracePolygon(highlight, layout.corners(LASER_MAP_VIEW, cell));
+  const boundary = boundaryCells.length === 0 ? null : new Path2D();
+  if (boundary != null) {
+    for (const cell of boundaryCells) {
+      const center = layout.center(LASER_MAP_VIEW, cell);
+      const corners = layout.corners(LASER_MAP_VIEW, cell).map((corner) => ({
+        x: center.x + (corner.x - center.x) * 0.9,
+        y: center.y + (corner.y - center.y) * 0.9,
+      }));
+      tracePolygon(boundary, corners);
+    }
+  }
+  const coverage = { mark, map, endpoints, highlight, boundary, cellCount: cells.length };
+  laserCoveragePaths.set(points, coverage);
+  return coverage;
+};
+
+const drawLaserShape = (
+  ctx: CanvasRenderingContext2D,
+  view: View,
+  { color, alpha }: VisibleLaserShape,
+  { mark, endpoints: [from, to], highlight, boundary, cellCount }: LaserCoveragePath,
+  strokeWidth: number,
+  haloWidth: number,
+) => {
+  const start = mapToScreenPoint(view, from);
+  const end = mapToScreenPoint(view, to);
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const radius = Math.hypot(dx, dy);
+  if (cellCount > 0 || boundary != null) {
+    ctx.save();
+    ctx.translate(view.x, view.y);
+    ctx.scale(view.cellSize, view.cellSize);
+    if (cellCount > 0) {
+      ctx.globalAlpha = alpha * 0.2;
+      ctx.fillStyle = color;
+      ctx.fill(highlight);
+    }
+    if (boundary != null) {
+      const dash = clamp(view.cellSize / 10, 1.5, 4) / view.cellSize;
+      ctx.globalAlpha = alpha * 0.55;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = clamp(view.cellSize / 32, 0.75, 1.25) / view.cellSize;
+      ctx.setLineDash([dash, dash]);
+      ctx.stroke(boundary);
+    }
+    ctx.restore();
+  }
+  if (radius < 1e-6) {
+    drawLaserDot(ctx, start, color, alpha, strokeWidth * 0.6, haloWidth * 0.6);
+    return;
+  }
+
+  ctx.beginPath();
+  switch (mark.mode) {
+    case 'ruler': {
+      ctx.moveTo(start.x, start.y);
+      ctx.lineTo(end.x, end.y);
+      const tick = Math.max(3, strokeWidth);
+      const tx = (-dy / radius) * tick;
+      const ty = (dx / radius) * tick;
+      for (const { x, y } of [start, end]) {
+        ctx.moveTo(x - tx, y - ty);
+        ctx.lineTo(x + tx, y + ty);
+      }
+      break;
+    }
+    case 'cone': {
+      const angle = Math.atan2(dy, dx);
+      const halfAngle = coneHalfAngle(mark.angle);
+      ctx.moveTo(start.x, start.y);
+      ctx.arc(start.x, start.y, radius, angle - halfAngle, angle + halfAngle);
+      ctx.closePath();
+      break;
+    }
+    case 'circle':
+      ctx.arc(start.x, start.y, radius, 0, Math.PI * 2);
+      ctx.closePath();
+      break;
+  }
+  ctx.globalAlpha = alpha * 0.55;
+  ctx.strokeStyle = readableOn(color);
+  ctx.lineWidth = haloWidth;
+  ctx.stroke();
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = strokeWidth;
+  ctx.stroke();
+
+  if (mark.mode === 'circle') {
+    const dash = clamp(view.cellSize / 8, 3, 6);
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(start.x, start.y);
+    ctx.lineTo(end.x, end.y);
+    ctx.setLineDash([dash, dash]);
+    ctx.globalAlpha = alpha * 0.45;
+    ctx.strokeStyle = readableOn(color);
+    ctx.lineWidth = haloWidth * 0.75;
+    ctx.stroke();
+    ctx.globalAlpha = alpha * 0.75;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(1, strokeWidth * 0.75);
+    ctx.stroke();
+    ctx.restore();
+    drawLaserDot(ctx, start, color, alpha, strokeWidth * 0.6, haloWidth * 0.6);
+  }
+};
+
+export const laserShapeDistance = (
+  mode: LaserShape,
+  endpoints: LaserEndpoints,
+  cellCount: number,
+): number | null => {
+  if (mode === 'ruler') return cellCount - 1;
+  const [start, end] = endpoints;
+  const radius = Math.hypot(end.x - start.x, end.y - start.y);
+  return radius <= 1e-6 ? null : Math.round(radius * 10) / 10;
+};
+
+export interface LaserMeasurements {
+  readonly map: LaserMap;
+  readonly distanceLabel: (count: number) => string;
+}
+
+export interface LaserPreview {
+  readonly point: Point;
+  readonly color: Color;
+}
+
 export const drawLasers = (
   ctx: CanvasRenderingContext2D,
   view: View,
@@ -790,14 +1019,40 @@ export const drawLasers = (
   height: number,
   frame: LaserFrame,
   peerCursors: readonly PeerCursorAnchor[],
+  { map, distanceLabel }: LaserMeasurements,
+  preview: LaserPreview | null = null,
 ) => {
   ctx.clearRect(0, 0, width, height);
-  if (frame.lines.length === 0 && frame.pings.length === 0) return;
+  if (
+    frame.lines.length === 0 &&
+    frame.pings.length === 0 &&
+    frame.shapes.length === 0 &&
+    preview == null
+  ) {
+    return;
+  }
 
   const strokeWidth = Math.max(2.5, view.cellSize * 0.1);
   const haloWidth = strokeWidth + Math.max(2, view.cellSize * 0.08);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
+
+  const measurements: MeasurementLabel[] = [];
+  for (const shape of frame.shapes) {
+    const coverage = laserCoveragePath(map, shape.mark);
+    drawLaserShape(ctx, view, shape, coverage, Math.max(1.5, strokeWidth * 0.7), haloWidth * 0.75);
+    const distance = laserShapeDistance(shape.mark.mode, coverage.endpoints, coverage.cellCount);
+    if (distance != null) {
+      const [start, end] = coverage.endpoints;
+      measurements.push({
+        kind: 'measurement',
+        point: { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 },
+        color: shape.color,
+        alpha: shape.alpha,
+        label: distanceLabel(distance),
+      });
+    }
+  }
 
   for (const line of frame.lines) {
     if (line.points.length === 0) continue;
@@ -805,18 +1060,14 @@ export const drawLasers = (
     if (line.points.length === 1) {
       const alpha = laserTailAlpha(line.endFrac, line.fade);
       if (alpha <= 0) continue;
-      const center = mapToScreenPoint(view, line.points[0]!);
-      ctx.globalAlpha = 0.65 * alpha;
-      ctx.fillStyle = halo;
-      ctx.beginPath();
-      ctx.arc(center.x, center.y, haloWidth * 0.6, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = line.color;
-      ctx.beginPath();
-      ctx.arc(center.x, center.y, strokeWidth * 0.6, 0, Math.PI * 2);
-      ctx.fill();
+      drawLaserDot(
+        ctx,
+        mapToScreenPoint(view, line.points[0]!),
+        line.color,
+        alpha,
+        strokeWidth * 0.6,
+        haloWidth * 0.6,
+      );
       continue;
     }
 
@@ -867,6 +1118,19 @@ export const drawLasers = (
     }
   }
 
-  drawLaserLabels(ctx, view, width, height, frame.labels, peerCursors);
+  if (preview != null) {
+    const radius = Math.max(3, strokeWidth * 0.9);
+    drawLaserDot(
+      ctx,
+      mapToScreenPoint(view, preview.point),
+      preview.color,
+      0.9,
+      radius,
+      radius + 1.5,
+      0.83,
+    );
+  }
+
+  drawLaserLabels(ctx, view, width, height, frame.labels, measurements, peerCursors);
   ctx.globalAlpha = 1;
 };

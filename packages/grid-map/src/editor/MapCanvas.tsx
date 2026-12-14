@@ -53,6 +53,9 @@ import { useLayerShift } from './useLayerShift';
 import { type Layout, type Size, layoutFor, selectionInView } from './layout';
 import {
   DEFAULT_LASER_COLOR,
+  type LaserMeasurements,
+  type LaserPreview,
+  type LaserShapeOptions,
   type LaserStroke,
   LaserTracker,
   MAX_LASER_POINTS,
@@ -65,6 +68,12 @@ import {
   screenToMapPoint,
   simplifyLaserPoints,
 } from './laser';
+import {
+  LASER_MAP_VIEW,
+  type LaserAnchorKind,
+  type LaserEndpoints,
+  snapLaserAnchor,
+} from './laserCoverage';
 import { uiMessages } from './messages';
 import { type OverlayRulers, type PeerCursor, drawContent, drawOverlay } from './render';
 import {
@@ -159,6 +168,15 @@ interface WallStrokeGesture {
   readonly trace: WallStrokeTrace;
 }
 
+type DraftLaser = { readonly pointerId: number } & (
+  | { readonly kind: 'freehand'; id: number; points: readonly Point[]; splitReadyAt: number | null }
+  | {
+      readonly kind: 'shape';
+      readonly anchor: LaserAnchorKind;
+      mark: LaserShapeOptions & { id: number; points: LaserEndpoints };
+    }
+);
+
 interface MoveGesture extends Grab {
   readonly kind: 'move';
   readonly grabbed: ReadonlyMap<CellKey, Cell | null>;
@@ -224,6 +242,8 @@ interface Props {
 const LASER_CLEAR_DELAY_MS = 200;
 /** Slightly longer than AwarenessPublisher's 100ms throttle so the prior segment flushes before splitting. */
 const LASER_SPLIT_FLUSH_MS = 110;
+/** Margin outside the map edge (in cells) where border vertices still show a snap preview. */
+const LASER_PREVIEW_MARGIN = 0.5;
 
 export const MapCanvas: FC<Props> = ({
   state,
@@ -250,6 +270,8 @@ export const MapCanvas: FC<Props> = ({
 }) => {
   const intl = useIntl();
   const { map, view, selection } = state;
+  const { grid, width, height } = map;
+  const laserMap = useMemo(() => ({ grid, width, height }), [grid, width, height]);
   const tool = effectiveTool(state, readOnly);
   const activeTool = laserHeld ? 'laser' : tool;
   const { hiddenLayers } = state;
@@ -262,12 +284,7 @@ export const MapCanvas: FC<Props> = ({
   const gestureRef = useRef<Gesture | null>(null);
   const pointersRef = useRef(new Map<number, Point>());
   const [laserTracker] = useState(() => new LaserTracker());
-  const draftLaserRef = useRef<{
-    id: number;
-    readonly pointerId: number;
-    points: readonly Point[];
-    splitReadyAt: number | null;
-  } | null>(null);
+  const draftLaserRef = useRef<DraftLaser | null>(null);
   const nextLaserIdRef = useRef(0);
   const laserRafRef = useRef<number | null>(null);
   const clearLaserTimerRef = useRef<number | null>(null);
@@ -275,6 +292,14 @@ export const MapCanvas: FC<Props> = ({
   const viewRef = useRef(view);
   const sizeRef = useRef(size);
   const peerCursorsRef = useRef<readonly PeerCursorAnchor[]>([]);
+  const distanceLabel = (count: number) =>
+    intl.formatMessage(
+      { defaultMessage: '{count, plural, one {# cell} other {# cells}}' },
+      { count },
+    );
+  const laserMeasurementsRef = useRef<LaserMeasurements>({ map: laserMap, distanceLabel });
+  const laserPreviewRef = useRef<LaserPreview | null>(null);
+  const pointerPositionRef = useRef<Point | null>(null);
   const [gestureSnapshot, setGestureSnapshot] = useState<Gesture | null>(null);
   const gesture =
     gestureSnapshot?.kind === 'move' && !stillGrabbed(map, gestureSnapshot)
@@ -557,8 +582,10 @@ export const MapCanvas: FC<Props> = ({
       currentSize.height,
       frame,
       peerCursorsRef.current,
+      laserMeasurementsRef.current,
+      laserPreviewRef.current,
     );
-    return frame.lines.length > 0 || frame.pings.length > 0;
+    return frame.lines.length > 0 || frame.pings.length > 0 || frame.shapes.length > 0;
   };
 
   const tickLaser = () => {
@@ -590,11 +617,60 @@ export const MapCanvas: FC<Props> = ({
       return [{ id: peer.id, center: layout.center(view, peer) }];
     });
   }, [visiblePeers, layout, view, axesLayout]);
+  const laserPreviewAt = (position: Point | null): LaserPreview | null => {
+    if (
+      position == null ||
+      gestureRef.current != null ||
+      activeTool !== 'laser' ||
+      laserHeld ||
+      state.laserMode === 'freehand' ||
+      isInsideRulers(axesLayout, position.x, position.y)
+    ) {
+      return null;
+    }
+    const draft = draftLaserRef.current;
+    if (draft != null && (draft.kind !== 'shape' || draft.mark.mode === 'ruler')) return null;
+    const mapPoint = screenToMapPoint(view, position);
+    const anchorKind: LaserAnchorKind | undefined =
+      draft?.kind === 'shape'
+        ? draft.anchor
+        : state.laserMode === 'ruler'
+          ? 'center'
+          : undefined;
+    const { point } = snapLaserAnchor(layout, map, mapPoint, anchorKind);
+    if (draft == null) {
+      const cell = layout.cellAt(LASER_MAP_VIEW, mapPoint.x, mapPoint.y);
+      if (
+        !isInside(map, cell.x, cell.y) &&
+        Math.hypot(point.x - mapPoint.x, point.y - mapPoint.y) > LASER_PREVIEW_MARGIN
+      ) {
+        return null;
+      }
+    }
+    return { point, color: laserColor };
+  };
+
+  const syncLaserPreview = (position: Point | null) => {
+    const next = laserPreviewAt(position);
+    const prev = laserPreviewRef.current;
+    if (
+      prev?.point.x === next?.point.x &&
+      prev?.point.y === next?.point.y &&
+      prev?.color === next?.color
+    ) {
+      return;
+    }
+    laserPreviewRef.current = next;
+    if (laserRafRef.current == null) drawLaserFrame(Date.now());
+  };
+
   const redrawLasersOnView = useEffectEvent(
     (nextView: View, nextSize: Size | null, nextPeerCursors: readonly PeerCursorAnchor[]) => {
       viewRef.current = nextView;
       sizeRef.current = nextSize;
       peerCursorsRef.current = nextPeerCursors;
+      laserMeasurementsRef.current = { map: laserMap, distanceLabel };
+      laserPreviewRef.current = laserPreviewAt(pointerPositionRef.current);
       // Draw synchronously so lasers stay in step with the content canvas while panning.
       if (drawLaserFrame(Date.now()) && laserRafRef.current == null) {
         laserRafRef.current = window.requestAnimationFrame(tickLaser);
@@ -603,7 +679,19 @@ export const MapCanvas: FC<Props> = ({
   );
   useLayoutEffect(() => {
     redrawLasersOnView(view, size, peerCursorAnchors);
-  }, [view, size, peerCursorAnchors]);
+  }, [
+    view,
+    size,
+    peerCursorAnchors,
+    laserMap,
+    intl,
+    activeTool,
+    laserHeld,
+    state.laserMode,
+    laserColor,
+    axesLayout,
+    gesture,
+  ]);
 
   useEffect(
     () => () => {
@@ -662,7 +750,6 @@ export const MapCanvas: FC<Props> = ({
   }, []);
 
   const [overRuler, setOverRuler] = useState(false);
-  const pointerPositionRef = useRef<Point | null>(null);
   const cellAtPointer = (position: Point): Point | null =>
     isInsideRulers(axesLayout, position.x, position.y)
       ? null
@@ -673,6 +760,7 @@ export const MapCanvas: FC<Props> = ({
     setOverRuler(position != null && point == null);
     const cell = point != null && isInside(map, point.x, point.y) ? point : null;
     if (hover?.x !== cell?.x || hover?.y !== cell?.y) onHover(cell);
+    syncLaserPreview(position);
   };
   const rehover = useEffectEvent(() => hoverAt(pointerPositionRef.current));
   useEffect(() => rehover(), [view, axesLayout]);
@@ -731,22 +819,43 @@ export const MapCanvas: FC<Props> = ({
     });
   };
 
+  const laserAnchorAt = (position: Point, kind?: LaserAnchorKind) =>
+    snapLaserAnchor(layout, map, screenToMapPoint(view, position), kind);
+
+  const publishLaserStroke = (stroke: LaserStroke, now: number, immediate = false) => {
+    laserTracker.upsert('self', stroke, laserColor, now);
+    startLaserLoop();
+    onLaserChange?.(stroke, immediate);
+  };
+
   const finishDraftLaser = (position: Point | null) => {
     const draft = draftLaserRef.current;
     if (draft == null) return;
     draftLaserRef.current = null;
-    const points =
-      position == null
-        ? draft.points
-        : appendLaserPoint(
-            draft.points,
-            screenToMapPoint(view, position),
-            laserStepFor(view.cellSize),
-          );
-    const stroke: LaserStroke = { id: draft.id, points, done: true };
-    laserTracker.upsert('self', stroke, laserColor, Date.now());
-    startLaserLoop();
-    onLaserChange?.(stroke, true);
+    const stroke: LaserStroke =
+      draft.kind === 'freehand'
+        ? {
+            id: draft.id,
+            points:
+              position == null
+                ? draft.points
+                : appendLaserPoint(
+                    draft.points,
+                    screenToMapPoint(view, position),
+                    laserStepFor(view.cellSize),
+                  ),
+            done: true,
+          }
+        : {
+            ...draft.mark,
+            points:
+              position == null
+                ? draft.mark.points
+                : ([draft.mark.points[0], laserAnchorAt(position, draft.anchor).point] as const),
+            done: true,
+          };
+    laserPreviewRef.current = laserPreviewAt(pointerPositionRef.current);
+    publishLaserStroke(stroke, Date.now(), true);
     if (clearLaserTimerRef.current != null) window.clearTimeout(clearLaserTimerRef.current);
     clearLaserTimerRef.current = window.setTimeout(() => {
       clearLaserTimerRef.current = null;
@@ -778,13 +887,24 @@ export const MapCanvas: FC<Props> = ({
         clearLaserTimerRef.current = null;
       }
       const id = ++nextLaserIdRef.current;
-      const points: readonly Point[] = [screenToMapPoint(view, position)];
-      const now = Date.now();
-      draftLaserRef.current = { id, pointerId: event.pointerId, points, splitReadyAt: null };
-      const stroke: LaserStroke = { id, points, done: false };
-      laserTracker.upsert('self', stroke, laserColor, now);
-      startLaserLoop();
-      onLaserChange?.(stroke);
+      const pointerId = event.pointerId;
+      const mode = laserHeld ? 'freehand' : state.laserMode;
+      if (mode === 'freehand') {
+        const points = [screenToMapPoint(view, position)];
+        draftLaserRef.current = { kind: 'freehand', id, pointerId, points, splitReadyAt: null };
+        publishLaserStroke({ id, points, done: false }, Date.now());
+      } else {
+        const options: LaserShapeOptions =
+          mode === 'cone' ? { mode, angle: state.laserConeAngle } : { mode };
+        const { point, kind: anchor } = laserAnchorAt(
+          position,
+          mode === 'ruler' ? 'center' : undefined,
+        );
+        const mark = { ...options, id, points: [point, point] as const };
+        draftLaserRef.current = { kind: 'shape', pointerId, anchor, mark };
+        laserPreviewRef.current = laserPreviewAt(position);
+        publishLaserStroke({ ...mark, done: false }, Date.now());
+      }
       return;
     }
     const point = cellAtPointer(position);
@@ -876,6 +996,17 @@ export const MapCanvas: FC<Props> = ({
     hoverAt(position);
     const draftLaser = draftLaserRef.current;
     if (draftLaser?.pointerId === event.pointerId) {
+      if (draftLaser.kind === 'shape') {
+        const {
+          points: [start, end],
+        } = draftLaser.mark;
+        const tip = laserAnchorAt(position, draftLaser.anchor).point;
+        if (Math.hypot(end.x - tip.x, end.y - tip.y) > 1e-9) {
+          draftLaser.mark = { ...draftLaser.mark, points: [start, tip] };
+          publishLaserStroke({ ...draftLaser.mark, done: false }, Date.now());
+        }
+        return;
+      }
       const coalesced = event.nativeEvent.getCoalescedEvents?.();
       const samples = coalesced != null && coalesced.length > 0 ? coalesced : [event.nativeEvent];
       const step = laserStepFor(view.cellSize);
@@ -938,10 +1069,7 @@ export const MapCanvas: FC<Props> = ({
             draftLaser.splitReadyAt = now + LASER_SPLIT_FLUSH_MS;
           }
         }
-        const stroke: LaserStroke = { id: draftLaser.id, points: draftLaser.points, done: false };
-        laserTracker.upsert('self', stroke, laserColor, now);
-        startLaserLoop();
-        onLaserChange?.(stroke);
+        publishLaserStroke({ id: draftLaser.id, points: draftLaser.points, done: false }, now);
       }
       return;
     }
@@ -1017,6 +1145,7 @@ export const MapCanvas: FC<Props> = ({
     pointersRef.current.delete(event.pointerId);
     if (draftLaserRef.current?.pointerId === event.pointerId) {
       finishDraftLaser(cancelled ? null : localPosition(event, containerRef.current));
+      if (event.pointerType === 'touch') hoverAt(null);
       return;
     }
     const gesture = gestureRef.current;

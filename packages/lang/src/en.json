@@ -565,6 +565,9 @@
   "DgLeYa": {
     "message": "Delete Space"
   },
+  "Dww9Lw": {
+    "message": "Cone"
+  },
   "EEMu89": {
     "message": "Please type \"{spaceName}\" to confirm:"
   },
@@ -1118,6 +1121,9 @@
   "SaSNIH": {
     "message": "Messages Display Settings"
   },
+  "SfxEVz": {
+    "message": "{count, plural, one {# cell} other {# cells}}"
+  },
   "ShHZkh": {
     "message": "Ping message"
   },
@@ -1531,6 +1537,9 @@
   "dOQCL8": {
     "message": "Display name"
   },
+  "dZ9/k1": {
+    "message": "Laser mode"
+  },
   "dZYazP": {
     "message": "Newest First"
   },
@@ -1917,6 +1926,9 @@
   "nKu0Ba": {
     "message": "Must be logged in."
   },
+  "nUvTYS": {
+    "message": "Cone angle"
+  },
   "nmSKJK": {
     "message": "Can't be empty."
   },
@@ -1973,6 +1985,9 @@
   },
   "po7PV2": {
     "message": "Can not send message, please check if you are in the channel."
+  },
+  "q5+137": {
+    "message": "Freehand"
   },
   "q7JBy1": {
     "message": "Change Settings"
@@ -2187,6 +2202,9 @@
   "v3aFf1": {
     "message": "Create Space"
   },
+  "vH8sCb": {
+    "message": "Circle"
+  },
   "vLL4L3": {
     "message": "Bottom Sheet"
   },
@@ -2225,6 +2243,9 @@
   },
   "wV1fJ2": {
     "message": "Default Color"
+  },
+  "wVlIpb": {
+    "message": "Ruler"
   },
   "wb3MSp": {
     "message": "This username is already taken."

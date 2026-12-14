@@ -407,6 +407,9 @@
   "DgLeYa": {
     "message": "スペースを削除"
   },
+  "Dww9Lw": {
+    "message": "扇形"
+  },
   "EEMu89": {
     "message": "確認のため「{spaceName}」と入力してください:"
   },
@@ -791,6 +794,9 @@
   "SaSNIH": {
     "message": "メッセージ表示設定"
   },
+  "SfxEVz": {
+    "message": "{count, number} マス"
+  },
   "SpLs8U": {
     "message": "チャネルに参加するには、まず {space} に参加する必要があります。"
   },
@@ -1079,6 +1085,9 @@
   "dVoumD": {
     "message": "チャンネル内の自分のキャラクター名 (オプション)"
   },
+  "dZ9/k1": {
+    "message": "レーザーモード"
+  },
   "dZYazP": {
     "message": "新しい順"
   },
@@ -1331,6 +1340,9 @@
   "nKu0Ba": {
     "message": "ログインしてください。"
   },
+  "nUvTYS": {
+    "message": "扇形の角度"
+  },
   "nmSKJK": {
     "message": "入力必須です。"
   },
@@ -1375,6 +1387,9 @@
   },
   "po7PV2": {
     "message": "送信できません。チャネルにいるかどうかを確認してください。"
+  },
+  "q5+137": {
+    "message": "フリーハンド"
   },
   "q7JBy1": {
     "message": "設定を変更"
@@ -1502,6 +1517,9 @@
   "v3aFf1": {
     "message": "次元を作成"
   },
+  "vH8sCb": {
+    "message": "円"
+  },
   "vMrnt6": {
     "message": "データを解析中にエラーが発生しました。"
   },
@@ -1534,6 +1552,9 @@
   },
   "wV1fJ2": {
     "message": "デフォルトの色"
+  },
+  "wVlIpb": {
+    "message": "定規"
   },
   "wb3MSp": {
     "message": "このユーザー名は既に使われています。"

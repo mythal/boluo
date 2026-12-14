@@ -18,6 +18,8 @@ import {
   selectionModeFromModifiers,
 } from '../selection';
 import { nextBadge } from '../text';
+import type { LaserMode } from './laser';
+import { DEFAULT_CONE_ANGLE, MAX_CONE_ANGLE, MIN_CONE_ANGLE } from './laserCoverage';
 import { type Size, layoutFor } from './layout';
 import { type StrokeTrace, strokeCommand } from './stroke';
 import type { WallOperation } from './wall';
@@ -121,6 +123,8 @@ export interface EditorState {
   readonly mapRevision: MapRevision;
   readonly selection: Selection;
   readonly tool: Tool;
+  readonly laserMode: LaserMode;
+  readonly laserConeAngle: number;
   readonly layer: LayerId;
   readonly hiddenLayers: ReadonlySet<LayerId>;
   readonly hoveredLayer: LayerId | null;
@@ -167,6 +171,8 @@ export type EditorAction =
   | { readonly type: 'replaceMap'; readonly map: GridMap }
   | { readonly type: 'setSelection'; readonly selection: Selection }
   | { readonly type: 'setTool'; readonly tool: Tool }
+  | { readonly type: 'setLaserMode'; readonly mode: LaserMode }
+  | { readonly type: 'setLaserConeAngle'; readonly angle: number }
   | { readonly type: 'setLayer'; readonly layer: LayerId }
   | { readonly type: 'toggleLayerVisibility'; readonly layer: LayerId }
   | { readonly type: 'showAllLayers' }
@@ -200,6 +206,8 @@ export const createEditorState = (map: GridMap, isTouch: boolean): EditorState =
   mapRevision: 0,
   selection: emptySelection,
   tool: isTouch ? 'pan' : 'brush',
+  laserMode: 'freehand',
+  laserConeAngle: DEFAULT_CONE_ANGLE,
   layer: bottomLayer(map).id,
   hiddenLayers: emptyHiddenLayers,
   hoveredLayer: null,
@@ -303,6 +311,10 @@ export const editorReducer = (
       return { ...state, selection: action.selection };
     case 'setTool':
       return switchTool(state, action.tool);
+    case 'setLaserMode':
+      return { ...state, laserMode: action.mode };
+    case 'setLaserConeAngle':
+      return { ...state, laserConeAngle: clamp(action.angle, MIN_CONE_ANGLE, MAX_CONE_ANGLE) };
     case 'setLayer': {
       if (!state.hiddenLayers.has(action.layer)) return { ...state, layer: action.layer };
       const hiddenLayers = new Set(state.hiddenLayers);

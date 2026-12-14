@@ -1,5 +1,6 @@
 import BrickWall from '@boluo/icons/BrickWall';
 import Circle from '@boluo/icons/Circle';
+import Cone from '@boluo/icons/Cone';
 import Eraser from '@boluo/icons/Eraser';
 import Hand from '@boluo/icons/Hand';
 import Hexagon from '@boluo/icons/Hexagon';
@@ -10,6 +11,7 @@ import Paintbrush from '@boluo/icons/Paintbrush';
 import Pipette from '@boluo/icons/Pipette';
 import Plus from '@boluo/icons/Plus';
 import Redo2 from '@boluo/icons/Redo2';
+import Ruler from '@boluo/icons/Ruler';
 import Scaling from '@boluo/icons/Scaling';
 import Square from '@boluo/icons/Square';
 import SquareDashed from '@boluo/icons/SquareDashed';
@@ -22,7 +24,22 @@ import ZoomIn from '@boluo/icons/ZoomIn';
 import ZoomOut from '@boluo/icons/ZoomOut';
 import PanelLeftClose from '@boluo/icons/PanelLeftClose';
 import PanelLeftOpen from '@boluo/icons/PanelLeftOpen';
+import {
+  FloatingFocusManager,
+  FloatingPortal,
+  autoUpdate,
+  flip,
+  offset,
+  shift,
+  useClick,
+  useDismiss,
+  useFloating,
+  useInteractions,
+  useRole,
+} from '@floating-ui/react';
 import { Button } from '@boluo/ui/Button';
+import { FloatingBox } from '@boluo/ui/FloatingBox';
+import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
 import Icon from '@boluo/ui/Icon';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
 import { TextInput } from '@boluo/ui/TextInput';
@@ -53,12 +70,15 @@ import {
   commandMessages,
   formatLayerName,
   helpMessages,
+  laserMessages,
   optionMessages,
   selectionActionMessages,
   toolMessages,
   uiMessages,
   wallMessages,
 } from './messages';
+import { type LaserMode, LASER_MODES } from './laser';
+import { MAX_CONE_ANGLE, MIN_CONE_ANGLE } from './laserCoverage';
 import {
   type EditorAction,
   type EditorState,
@@ -90,6 +110,13 @@ const TOOL_ICONS: Record<Tool, ComponentType<SVGProps<SVGSVGElement>>> = {
   picker: Pipette,
   pan: Hand,
   laser: LineSquiggle,
+};
+
+const LASER_MODE_ICONS: Record<LaserMode, ComponentType<SVGProps<SVGSVGElement>>> = {
+  freehand: LineSquiggle,
+  ruler: Ruler,
+  cone: Cone,
+  circle: Circle,
 };
 
 const Card: FC<HTMLAttributes<HTMLDivElement>> = ({ className, ...props }) => (
@@ -516,6 +543,7 @@ interface SegmentedProps<T extends string> {
   onChange: (value: T) => void;
   fill?: boolean;
   iconOnly?: boolean;
+  className?: string;
 }
 
 const Segmented = <T extends string>({
@@ -525,11 +553,12 @@ const Segmented = <T extends string>({
   onChange,
   fill = false,
   iconOnly = false,
+  className,
 }: SegmentedProps<T>) => (
   <div
     role="radiogroup"
     aria-label={label}
-    className={clsx('flex items-center gap-0.5', fill && '[&>*]:min-w-0 [&>*]:flex-1')}
+    className={clsx('flex items-center gap-0.5', fill && '[&>*]:min-w-0 [&>*]:flex-1', className)}
   >
     {options.map((option) => (
       <Button
@@ -732,6 +761,152 @@ const WallOptions: FC<Pick<ToolOptionsProps, 'state' | 'dispatch'>> = ({ state, 
   );
 };
 
+const CONE_ANGLE_PRESETS = [53, 60, 90, 120] as const;
+
+const ConeAnglePicker: FC<{
+  readonly angle: number;
+  readonly onChange: (angle: number) => void;
+  readonly onDone: () => void;
+}> = ({ angle, onChange, onDone }) => {
+  const intl = useIntl();
+  const angleId = useId();
+  const [open, setOpen] = useState(false);
+  const [angleEmpty, setAngleEmpty] = useState(false);
+  const changeOpen = (next: boolean) => {
+    setOpen(next);
+    if (!next) {
+      setAngleEmpty(false);
+      onDone();
+    }
+  };
+  const { refs, floatingStyles, context } = useFloating({
+    open,
+    onOpenChange: changeOpen,
+    placement: 'bottom-start',
+    middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
+    whileElementsMounted: autoUpdate,
+  });
+  const { setReference, setFloating } = useFloatingSetters(refs);
+  const { getReferenceProps, getFloatingProps } = useInteractions([
+    useClick(context),
+    useDismiss(context),
+    useRole(context, { role: 'dialog' }),
+  ]);
+  const title = intl.formatMessage(laserMessages.angle);
+  const label = `${title}: ${angle}°`;
+
+  return (
+    <>
+      <Button
+        ref={setReference}
+        small
+        variant="detail"
+        on={open}
+        aria-label={label}
+        title={label}
+        aria-expanded={open}
+        className="px-2 whitespace-nowrap tabular-nums"
+        {...getReferenceProps()}
+      >
+        {angle}°
+      </Button>
+      {open && (
+        <FloatingPortal>
+          <FloatingFocusManager context={context} modal={false} returnFocus={false}>
+            <FloatingBox
+              ref={setFloating}
+              style={floatingStyles}
+              aria-label={title}
+              className="flex flex-col gap-2 p-2 text-xs"
+              {...getFloatingProps()}
+            >
+              <div className="flex items-center gap-1">
+                {CONE_ANGLE_PRESETS.map((preset) => (
+                  <Button
+                    key={preset}
+                    small
+                    on={angle === preset}
+                    onClick={() => {
+                      onChange(preset);
+                      changeOpen(false);
+                    }}
+                    className="px-2 tabular-nums"
+                  >
+                    {preset}°
+                  </Button>
+                ))}
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor={angleId} className="text-text-secondary">
+                  {title}
+                </label>
+                <div className="flex items-center gap-1">
+                  <TextInput
+                    id={angleId}
+                    type="number"
+                    inputMode="decimal"
+                    min={MIN_CONE_ANGLE}
+                    max={MAX_CONE_ANGLE}
+                    step="any"
+                    value={angleEmpty ? '' : angle}
+                    onFocus={(event) => event.currentTarget.select()}
+                    onBlur={() => setAngleEmpty(false)}
+                    onChange={({ currentTarget: input }) => {
+                      if (input.value === '') setAngleEmpty(true);
+                      else if (input.validity.valid) {
+                        setAngleEmpty(false);
+                        onChange(input.valueAsNumber);
+                      }
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        changeOpen(false);
+                      }
+                    }}
+                    className="h-7 w-16 [appearance:textfield] px-1! py-0! text-center tabular-nums [&::-webkit-inner-spin-button]:appearance-none"
+                  />
+                  <span aria-hidden>°</span>
+                </div>
+              </div>
+            </FloatingBox>
+          </FloatingFocusManager>
+        </FloatingPortal>
+      )}
+    </>
+  );
+};
+
+const LaserOptions: FC<Pick<ToolOptionsProps, 'state' | 'dispatch' | 'onDone'>> = ({
+  state,
+  dispatch,
+  onDone,
+}) => {
+  const intl = useIntl();
+  return (
+    <>
+      <Segmented<LaserMode>
+        label={intl.formatMessage(laserMessages.mode)}
+        className="flex-wrap"
+        value={state.laserMode}
+        onChange={(mode) => dispatch({ type: 'setLaserMode', mode })}
+        options={LASER_MODES.map((mode) => ({
+          value: mode,
+          label: intl.formatMessage(laserMessages[mode]),
+          icon: <Icon icon={LASER_MODE_ICONS[mode]} />,
+        }))}
+      />
+      {state.laserMode === 'cone' && (
+        <ConeAnglePicker
+          angle={state.laserConeAngle}
+          onChange={(angle) => dispatch({ type: 'setLaserConeAngle', angle })}
+          onDone={onDone}
+        />
+      )}
+    </>
+  );
+};
+
 export const ToolOptions: FC<ToolOptionsProps> = ({
   state,
   dispatch,
@@ -743,6 +918,9 @@ export const ToolOptions: FC<ToolOptionsProps> = ({
   const intl = useIntl();
   let options: ReactNode = null;
   switch (state.tool) {
+    case 'laser':
+      options = <LaserOptions state={state} dispatch={dispatch} onDone={onDone} />;
+      break;
     case 'brush':
       options = (
         <>

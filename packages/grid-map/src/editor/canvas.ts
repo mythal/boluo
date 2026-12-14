@@ -1,4 +1,18 @@
-import { type Size } from './layout';
+import { type Pixel, type Size } from './layout';
+
+export const tracePolygon = (
+  path: CanvasRenderingContext2D | Path2D,
+  corners: readonly Pixel[],
+) => {
+  const first = corners[0];
+  if (first == null) return;
+  path.moveTo(first.x, first.y);
+  for (let i = 1; i < corners.length; i++) {
+    const corner = corners[i]!;
+    path.lineTo(corner.x, corner.y);
+  }
+  path.closePath();
+};
 
 /** Sizes the canvas for the device pixel ratio and returns a context drawing in CSS pixels. */
 export const prepareCanvas = (

@@ -12,6 +12,7 @@ import {
 } from '../model';
 import { type Selection } from '../selection';
 import { isSingleEmoji } from '../text';
+import { tracePolygon } from './canvas';
 import { DEFAULT_TEXT, MAP_BACKGROUND, emojiHalo, labelTextOn, textHalo } from './halo';
 import {
   type CellBox,
@@ -48,14 +49,6 @@ const PEER_LABEL_RADIUS = 3;
 const PEER_TAIL_SIZE = 4;
 const PEER_LABEL_GAP = 2;
 const PEER_OUTLINE_GAP = 3;
-
-const tracePolygon = (ctx: CanvasRenderingContext2D | Path2D, corners: readonly Pixel[]) => {
-  const [first, ...rest] = corners;
-  if (first == null) return;
-  ctx.moveTo(first.x, first.y);
-  for (const corner of rest) ctx.lineTo(corner.x, corner.y);
-  ctx.closePath();
-};
 
 const inset = (corners: readonly Pixel[], center: Pixel, amount: number): Pixel[] =>
   corners.map((corner) => {

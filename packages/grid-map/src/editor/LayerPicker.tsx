@@ -55,43 +55,25 @@ interface LayerListProps {
 
 export const LayerList: FC<LayerListProps> = ({ state, dispatch, onSelect }) => {
   const intl = useIntl();
-  const dimLabel = intl.formatMessage(uiMessages.dimOtherLayers);
 
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex min-h-6 items-center justify-between gap-2">
         <h3 className="text-text-secondary text-xs font-semibold">
           {intl.formatMessage(uiMessages.layer)}
         </h3>
-        <div className="flex items-center gap-1">
-          {state.hiddenLayers.size > 0 && (
-            <button
-              type="button"
-              onClick={() => dispatch({ type: 'showAllLayers' })}
-              className={clsx(
-                headerButtonClassName,
-                'text-text-secondary hover:bg-surface-selectable-hover hover:text-text-primary',
-              )}
-            >
-              {intl.formatMessage(uiMessages.showAllLayers)}
-            </button>
-          )}
+        {state.hiddenLayers.size > 0 && (
           <button
             type="button"
-            aria-label={dimLabel}
-            aria-pressed={state.dimOtherLayers}
-            title={dimLabel}
-            onClick={() => dispatch({ type: 'toggleDimOtherLayers' })}
+            onClick={() => dispatch({ type: 'showAllLayers' })}
             className={clsx(
               headerButtonClassName,
-              state.dimOtherLayers
-                ? 'bg-surface-selectable-selected text-text-primary'
-                : 'text-text-secondary hover:bg-surface-selectable-hover hover:text-text-primary',
+              'text-text-secondary hover:bg-surface-selectable-hover hover:text-text-primary',
             )}
           >
-            {intl.formatMessage(uiMessages.dimShort)}
+            {intl.formatMessage(uiMessages.showAllLayers)}
           </button>
-        </div>
+        )}
       </div>
       <div
         role="radiogroup"
@@ -213,7 +195,7 @@ export const LayerPicker: FC<PickerProps> = ({ state, dispatch }) => {
         {activeHidden ? (
           <Icon icon={EyeOff} className="text-text-secondary" />
         ) : (
-          (state.hiddenLayers.size > 0 || state.dimOtherLayers) && (
+          state.hiddenLayers.size > 0 && (
             <span aria-hidden className="bg-action-primary-bg h-1.5 w-1.5 shrink-0 rounded-full" />
           )
         )}

@@ -1,7 +1,7 @@
 import { mixHexColors } from '@boluo/color';
 import { type BoxGlyph, boxGlyph, boxShapes } from '../boxDrawing';
 import {
-  type GridMap,
+  type MapDimensions,
   type Layer,
   type LayerId,
   type Point,
@@ -49,7 +49,7 @@ const PEER_TAIL_SIZE = 4;
 const PEER_LABEL_GAP = 2;
 const PEER_OUTLINE_GAP = 3;
 
-const tracePolygon = (ctx: CanvasRenderingContext2D, corners: readonly Pixel[]) => {
+const tracePolygon = (ctx: CanvasRenderingContext2D | Path2D, corners: readonly Pixel[]) => {
   const [first, ...rest] = corners;
   if (first == null) return;
   ctx.moveTo(first.x, first.y);
@@ -72,20 +72,102 @@ interface CellFrame {
   readonly parts: VisibleCellParts | null;
 }
 
+export type LayerPresentation =
+  | { kind: 'normal' }
+  | { kind: 'dim'; focus: LayerId }
+  | { kind: 'shift'; focus: LayerId; progress: number };
+
+interface Appearance {
+  offset: number;
+  opacity: number;
+  hatch?: Path2D;
+}
+
+const unchanged: Appearance = { offset: 0, opacity: 1 };
+
+export const layerAppearances = (
+  layers: readonly Layer[],
+  cellSize: number,
+  presentation: LayerPresentation,
+) => {
+  const appearances = new Map<LayerId, Appearance>();
+  const normal = { progress: 0, appearances };
+  if (presentation.kind === 'normal' || layers.length < 2) return normal;
+  const focus = layers.findIndex((layer) => layer.id === presentation.focus);
+  if (focus < 0) return normal;
+  const progress = presentation.kind === 'shift' ? presentation.progress : 0;
+  if (presentation.kind === 'shift' && progress === 0) return normal;
+  const step = Math.max(1.5, Math.min(4, cellSize * 0.08));
+  layers.forEach(({ id }, index) => {
+    if (index === focus) return;
+    const distance = index - focus;
+    const opacity =
+      presentation.kind === 'dim' ? DIMMED_OPACITY : 1 - progress * (distance > 0 ? 0.65 : 0.4);
+    appearances.set(id, { offset: distance * step * progress, opacity });
+  });
+  return { progress, appearances };
+};
+
+const drawHatch = (
+  ctx: CanvasRenderingContext2D,
+  view: View,
+  width: number,
+  height: number,
+  path: Path2D,
+  offset: number,
+  progress: number,
+) => {
+  const above = offset > 0;
+  const spacing = 6;
+  const phase = (above ? view.x + view.y - height : view.x - view.y) % spacing;
+  ctx.save();
+  ctx.translate(-offset / 2, -offset);
+  ctx.clip(path);
+  ctx.beginPath();
+  for (
+    let x = phase - height - Math.abs(offset) - spacing;
+    x < width + Math.abs(offset);
+    x += spacing
+  ) {
+    ctx.moveTo(x, above ? height : 0);
+    ctx.lineTo(x + height, above ? 0 : height);
+  }
+  ctx.globalAlpha = progress;
+  ctx.strokeStyle = 'rgba(30, 41, 59, 0.45)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.restore();
+};
+
 export const drawContent = (
   ctx: CanvasRenderingContext2D,
   layout: Layout,
-  map: GridMap,
+  map: MapDimensions,
   view: View,
   width: number,
   height: number,
   emoji: TwemojiCache,
   layers: readonly Layer[],
-  dimExcept: LayerId | null,
+  presentation: LayerPresentation = { kind: 'normal' },
 ) => {
   ctx.clearRect(0, 0, width, height);
-  const opacity = (layer: LayerId) =>
-    dimExcept == null || layer === dimExcept ? 1 : DIMMED_OPACITY;
+  const { progress, appearances } = layerAppearances(layers, view.cellSize, presentation);
+  const appearance = (id: LayerId) => appearances.get(id) ?? unchanged;
+  const paint = (id: LayerId, corners: readonly Pixel[], draw: () => void) => {
+    const style = appearance(id);
+    if (style.opacity === 1) {
+      draw();
+      return;
+    }
+    ctx.save();
+    ctx.globalAlpha = style.opacity;
+    if (style.offset !== 0) {
+      ctx.translate(-style.offset / 2, -style.offset);
+      tracePolygon((style.hatch ??= new Path2D()), corners);
+    }
+    draw();
+    ctx.restore();
+  };
   const range = layout.visibleRange(map, view, width, height);
   const frames: CellFrame[] = [];
   for (let y = range.y0; y <= range.y1; y++) {
@@ -99,60 +181,84 @@ export const drawContent = (
   // that reach the cell edges.
   const showGrid = view.cellSize >= MIN_GRID_LINE_CELL_SIZE;
   ctx.lineWidth = 1;
+  ctx.lineJoin = 'miter';
   for (const { corners, parts } of frames) {
     ctx.beginPath();
     tracePolygon(ctx, corners);
     ctx.fillStyle = MAP_BACKGROUND;
     ctx.fill();
-    if (parts?.bg != null) {
+    if (progress === 0 && parts?.bg != null) {
       ctx.fillStyle = parts.bg.value;
-      ctx.globalAlpha = opacity(parts.bg.layer);
+      ctx.globalAlpha = appearance(parts.bg.layer).opacity;
       ctx.fill();
       ctx.globalAlpha = 1;
     }
-    if (showGrid) {
+    if (showGrid && progress === 0) {
       ctx.strokeStyle = GRID_LINE;
       ctx.stroke();
+    }
+  }
+  if (progress > 0) {
+    for (const { corners, parts } of frames) {
+      const bg = parts?.bg;
+      if (bg == null) continue;
+      paint(bg.layer, corners, () => {
+        ctx.beginPath();
+        tracePolygon(ctx, corners);
+        ctx.fillStyle = bg.value;
+        ctx.fill();
+      });
+    }
+    if (showGrid) {
+      ctx.strokeStyle = GRID_LINE;
+      for (const { corners } of frames) {
+        ctx.beginPath();
+        tracePolygon(ctx, corners);
+        ctx.stroke();
+      }
     }
   }
   const contentSize = layout.contentSize(view.cellSize);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  for (const { point, parts } of frames) {
+  for (const { point, parts, corners } of frames) {
     if (parts == null) continue;
     const { text, badge, bg } = parts;
     if (text != null) {
       const center = layout.center(view, point);
       const box = layout.lineBox(view, point);
       const background =
-        bg != null && opacity(bg.layer) < 1
-          ? mixHexColors(bg.value, MAP_BACKGROUND, DIMMED_OPACITY)
+        bg != null && appearance(bg.layer).opacity < 1
+          ? mixHexColors(bg.value, MAP_BACKGROUND, appearance(bg.layer).opacity)
           : (bg?.value ?? null);
-      ctx.globalAlpha = opacity(text.layer);
-      drawCellText(
-        ctx,
-        text.value.text,
-        text.value.fg,
-        background,
-        center,
-        contentSize,
-        box,
-        emoji,
-      );
+      paint(text.layer, corners, () => {
+        drawCellText(
+          ctx,
+          text.value.text,
+          text.value.fg,
+          background,
+          center,
+          contentSize,
+          box,
+          emoji,
+        );
+      });
     }
     if (badge != null) {
-      ctx.globalAlpha = opacity(badge.layer);
-      drawCellBadge(
-        ctx,
-        badge.value,
-        layout.badgeAnchor(view, point),
-        view.cellSize,
-        layout.maxBadgeWidth(view.cellSize),
-        emoji,
-      );
+      paint(badge.layer, corners, () => {
+        drawCellBadge(
+          ctx,
+          badge.value,
+          layout.badgeAnchor(view, point),
+          view.cellSize,
+          layout.maxBadgeWidth(view.cellSize),
+          emoji,
+        );
+      });
     }
   }
-  ctx.globalAlpha = 1;
+  for (const { offset, hatch } of appearances.values())
+    if (hatch) drawHatch(ctx, view, width, height, hatch, offset, progress);
 };
 
 const drawBoxGlyph = (

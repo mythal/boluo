@@ -46,6 +46,8 @@ import {
 } from '../selection';
 import { isSymbol } from '../presets';
 import { isSingleEmoji, normalizeBadge, normalizeText } from '../text';
+import { prepareCanvas } from './canvas';
+import { useLayerShift } from './useLayerShift';
 import { type Layout, type Size, layoutFor } from './layout';
 import {
   DEFAULT_LASER_COLOR,
@@ -74,6 +76,7 @@ import {
 } from './rulers';
 import { type StrokeTrace, type Stroke, startTrace, strokeCommand, traceStroke } from './stroke';
 import {
+  type LayerShiftMode,
   type EditorAction,
   type EditorState,
   type Modifiers,
@@ -150,6 +153,7 @@ interface Props {
   onFocusEditor: () => void;
   onFocusText: () => void;
   selectionActions: ReactNode;
+  layerShift: LayerShiftMode;
 }
 
 const LASER_CLEAR_DELAY_MS = 200;
@@ -175,6 +179,7 @@ export const MapCanvas: FC<Props> = ({
   onFocusEditor,
   onFocusText,
   selectionActions,
+  layerShift,
 }) => {
   const intl = useIntl();
   const { map, view, selection } = state;
@@ -182,7 +187,6 @@ export const MapCanvas: FC<Props> = ({
   const activeTool = laserHeld ? 'laser' : tool;
   const { hiddenLayers } = state;
   const hoveredLayer = layers.find(({ id }) => id === state.hoveredLayer);
-  const dimExcept = hoveredLayer?.id ?? (state.dimOtherLayers ? state.layer : null);
   const layout = layoutFor(map);
   const containerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLCanvasElement>(null);
@@ -253,7 +257,11 @@ export const MapCanvas: FC<Props> = ({
     [displayMap, map, hiddenLayers, layers],
   );
 
-  useEffect(() => {
+  const editing =
+    gesture?.kind === 'stroke' || gesture?.kind === 'rect' || gesture?.kind === 'move';
+  const focus = hoveredLayer?.id ?? state.layer;
+  const progressRef = useLayerShift(layerShift, state.layer, hoveredLayer != null || editing, draw);
+  function draw(progress: number) {
     const ctx = prepareCanvas(contentRef.current, size);
     if (ctx == null || size == null) return;
     drawContent(
@@ -265,9 +273,29 @@ export const MapCanvas: FC<Props> = ({
       size.height,
       emoji,
       displayLayers,
-      dimExcept,
+      layerShift === 'off' && hoveredLayer != null
+        ? { kind: 'dim', focus }
+        : progress > 0
+          ? { kind: 'shift', focus, progress }
+          : { kind: 'normal' },
     );
-  }, [layout, displayMap, view, size, emoji, emojiVersion, displayLayers, dimExcept]);
+  }
+  const repaint = useEffectEvent(draw);
+  useEffect(() => {
+    repaint(progressRef.current);
+  }, [
+    progressRef,
+    layout,
+    displayMap,
+    view,
+    size,
+    emoji,
+    emojiVersion,
+    displayLayers,
+    focus,
+    layerShift,
+    hoveredLayer,
+  ]);
 
   const grabAt = (point: Point): Grab | null => {
     const key = cellKey(point.x, point.y);
@@ -1023,23 +1051,4 @@ const selectionRect = (layout: Layout, view: View, selection: Selection) => {
     }
   }
   return { x: left, y: top, width: right - left, height: bottom - top };
-};
-
-const prepareCanvas = (
-  canvas: HTMLCanvasElement | null,
-  size: Size | null,
-): CanvasRenderingContext2D | null => {
-  const ctx = canvas?.getContext('2d');
-  if (canvas == null || ctx == null || size == null) return null;
-  const ratio = window.devicePixelRatio || 1;
-  const width = Math.round(size.width * ratio);
-  const height = Math.round(size.height * ratio);
-  if (canvas.width !== width || canvas.height !== height) {
-    canvas.width = width;
-    canvas.height = height;
-    canvas.style.width = `${size.width}px`;
-    canvas.style.height = `${size.height}px`;
-  }
-  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-  return ctx;
 };

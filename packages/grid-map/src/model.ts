@@ -40,6 +40,8 @@ export interface GridMap {
   readonly layers: readonly Layer[];
 }
 
+export type MapDimensions = Pick<GridMap, 'width' | 'height'>;
+
 export interface Point {
   readonly x: number;
   readonly y: number;
@@ -83,7 +85,7 @@ export const createGridMap = (
 export const isInside = (map: GridMap, x: number, y: number): boolean =>
   x >= 0 && y >= 0 && x < map.width && y < map.height;
 
-export const clipCellRange = (map: GridMap, range: CellRange): CellRange => ({
+export const clipCellRange = (map: MapDimensions, range: CellRange): CellRange => ({
   x0: Math.max(0, range.x0),
   y0: Math.max(0, range.y0),
   x1: Math.min(map.width - 1, range.x1),

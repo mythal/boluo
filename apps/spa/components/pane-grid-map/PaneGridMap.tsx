@@ -1,6 +1,11 @@
 import type { Entry } from '@boluo/api';
 import { type AutosaveStatus, type Saved } from '@boluo/grid-map';
-import { GridMapEditor, type LaserStroke, encodeLaser } from '@boluo/grid-map/editor';
+import {
+  GridMapEditor,
+  type LaserStroke,
+  type LayerShiftMode,
+  encodeLaser,
+} from '@boluo/grid-map/editor';
 import { useQueryEntry } from '@boluo/hooks/useQueryEntry';
 import Mountain from '@boluo/icons/Mountain';
 import { Failed } from '@boluo/ui/Failed';
@@ -28,6 +33,13 @@ const noticeDismissedAtom = atomWithStorage(
   'boluo:grid-map-experimental-notice-dismissed',
   false,
   createJSONStorage<boolean>(() => sessionStorage),
+  { getOnInit: true },
+);
+
+const layerShiftAtom = atomWithStorage<LayerShiftMode>(
+  'boluo:grid-map-layer-shift',
+  'editing',
+  createJSONStorage<LayerShiftMode>(() => sessionStorage),
   { getOnInit: true },
 );
 
@@ -76,6 +88,7 @@ const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, ref
   const { map, onCommand, status, overwritten, dismissOverwritten, readLocalMap } =
     useGridMapAutosave({ spaceId, scopeId: entry.scopeId, entryId: entry.id }, saved);
   const [noticeDismissed, setNoticeDismissed] = useAtom(noticeDismissedAtom);
+  const [layerShift, setLayerShift] = useAtom(layerShiftAtom);
   const [moreOpen, setMoreOpen] = useState(false);
   const [pointer, setPointer] = useState<PointerState | null>(null);
   usePublishAwareness(entry.id, gridMapPointer, pointer);
@@ -132,6 +145,8 @@ const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, ref
         onLaserChange={handleLaserChange}
         peerLasers={peerLasers}
         twemojiBaseUrl={TWEMOJI_BASE_URL}
+        layerShift={layerShift}
+        onLayerShiftChange={setLayerShift}
         overlayClassName="pt-pane-header-fade"
         banner={
           !noticeDismissed || overwritten > 0 ? (

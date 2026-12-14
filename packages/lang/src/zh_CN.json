@@ -203,6 +203,9 @@
   "5KOxCm": {
     "message": "横向平移"
   },
+  "5VJGel": {
+    "message": "其它图层始终保持错开。"
+  },
   "5WZlnV": {
     "message": "按名称查找"
   },
@@ -235,6 +238,9 @@
   },
   "64sfSN": {
     "message": "罢了"
+  },
+  "682RsH": {
+    "message": "常驻"
   },
   "6CVXeu": {
     "message": "查询频道失败"
@@ -517,9 +523,6 @@
   },
   "F3Wc9W": {
     "message": "过去{day}天"
-  },
-  "FFNIuQ": {
-    "message": "淡化其他图层"
   },
   "FGo9HD": {
     "message": "我的位面"
@@ -806,6 +809,9 @@
   "N97hnL": {
     "message": "没有权限"
   },
+  "N9x79A": {
+    "message": "图层保持原位。"
+  },
   "NA+vcf": {
     "message": "请验证您的邮箱以登录论坛。"
   },
@@ -950,6 +956,9 @@
   "RZme30": {
     "message": "条目键"
   },
+  "RdhaUj": {
+    "message": "关闭"
+  },
   "RraqCg": {
     "message": "账号与密码不匹配"
   },
@@ -1054,6 +1063,9 @@
   },
   "U1+ED7": {
     "message": "画笔大小"
+  },
+  "U3EfQ8": {
+    "message": "图层错开"
   },
   "U7Z0l+": {
     "message": "请参考<link>源代码</link>，并且欢迎贡献！"
@@ -1472,6 +1484,9 @@
   "gG6Trq": {
     "message": "拖放以添加文件"
   },
+  "gGdYkf": {
+    "message": "编辑时"
+  },
   "gIq7HF": {
     "message": "此角色标识符已被占用。"
   },
@@ -1615,10 +1630,6 @@
   },
   "kWRZBe": {
     "message": "条目元数据"
-  },
-  "kXmA4J": {
-    "description": "Short label for dimming other map layers",
-    "message": "淡化"
   },
   "kakC49": {
     "message": "中键拖动"
@@ -1916,6 +1927,9 @@
   },
   "tsYjjp": {
     "message": "没有选区时平移"
+  },
+  "tw4Mbu": {
+    "message": "绘制、选择或切换图层时错开其它图层。"
   },
   "u0Jaxy": {
     "message": "仅所有者和游戏主持人可以查看、编辑和扮演。"

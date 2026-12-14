@@ -44,7 +44,7 @@ export const renderGridMapImage = async (
   const view = { cellSize, x: rulerW, y: rulerH };
   const rulers = computeRulerLayout(map, view, canvas.width, canvas.height);
   const draw = () => {
-    drawContent(ctx, layout, map, view, canvas.width, canvas.height, emoji, map.layers, null);
+    drawContent(ctx, layout, map, view, canvas.width, canvas.height, emoji, map.layers);
     if (rulers != null) {
       drawRulers(ctx, view, canvas.width, canvas.height, rulers, {
         hover: null,

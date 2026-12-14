@@ -122,8 +122,6 @@ export const uiMessages = defineMessages({
   hideCoordinates: { defaultMessage: 'Hide coordinates' },
   layer: { defaultMessage: 'Layer' },
   showAllLayers: { defaultMessage: 'Show all' },
-  dimOtherLayers: { defaultMessage: 'Dim other layers' },
-  dimShort: { defaultMessage: 'Dim', description: 'Short label for dimming other map layers' },
   palette: { defaultMessage: 'Colors' },
   customColor: { defaultMessage: 'Custom color' },
   brushSize: { defaultMessage: 'Brush size' },
@@ -141,4 +139,19 @@ export const uiMessages = defineMessages({
   moveCancelled: {
     defaultMessage: 'Someone else changed what you were moving, so the move was cancelled.',
   },
+});
+
+export const layerShiftMessages = defineMessages({
+  title: {
+    defaultMessage: 'Layer shift',
+    description: 'Setting for sliding map layers other than the active one aside',
+  },
+  off: { defaultMessage: 'Off', description: 'Layer shift setting' },
+  offDescription: { defaultMessage: 'Layers stay in place.' },
+  editing: { defaultMessage: 'While editing', description: 'Layer shift setting' },
+  editingDescription: {
+    defaultMessage: 'Shift other layers while drawing, selecting, or switching layers.',
+  },
+  always: { defaultMessage: 'Always', description: 'Layer shift setting' },
+  alwaysDescription: { defaultMessage: 'Keep other layers shifted.' },
 });

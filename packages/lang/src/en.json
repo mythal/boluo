@@ -232,6 +232,9 @@
   "5KOxCm": {
     "message": "Pan sideways"
   },
+  "5VJGel": {
+    "message": "Keep other layers shifted."
+  },
   "5WZlnV": {
     "message": "Find By Name"
   },
@@ -262,6 +265,10 @@
   },
   "64sfSN": {
     "message": "Nevermind"
+  },
+  "682RsH": {
+    "description": "Layer shift setting",
+    "message": "Always"
   },
   "6CVXeu": {
     "message": "Failed to query the channel"
@@ -573,9 +580,6 @@
   "FB4kCY": {
     "message": "Open in Bottom Sheet"
   },
-  "FFNIuQ": {
-    "message": "Dim other layers"
-  },
   "FGo9HD": {
     "message": "My Spaces"
   },
@@ -882,6 +886,9 @@
   "N97hnL": {
     "message": "No permission."
   },
+  "N9x79A": {
+    "message": "Layers stay in place."
+  },
   "NA+vcf": {
     "message": "Please verify your email to login to the forum."
   },
@@ -1047,6 +1054,10 @@
   "RZme30": {
     "message": "Entry key"
   },
+  "RdhaUj": {
+    "description": "Layer shift setting",
+    "message": "Off"
+  },
   "RraqCg": {
     "message": "Username and password do not match"
   },
@@ -1157,6 +1168,10 @@
   },
   "U1+ED7": {
     "message": "Brush size"
+  },
+  "U3EfQ8": {
+    "description": "Setting for sliding map layers other than the active one aside",
+    "message": "Layer shift"
   },
   "U7Z0l+": {
     "message": "See the <link>source</link> for reference — PRs welcome!"
@@ -1603,6 +1618,10 @@
   "gG6Trq": {
     "message": "Drop to attach a file"
   },
+  "gGdYkf": {
+    "description": "Layer shift setting",
+    "message": "While editing"
+  },
   "gIq7HF": {
     "message": "This character identifier is already in use."
   },
@@ -1758,10 +1777,6 @@
   },
   "kWRZBe": {
     "message": "Entry metadata"
-  },
-  "kXmA4J": {
-    "description": "Short label for dimming other map layers",
-    "message": "Dim"
   },
   "kakC49": {
     "description": "Drag with the middle mouse button",
@@ -2087,6 +2102,9 @@
   },
   "tsYjjp": {
     "message": "Pan when nothing is selected"
+  },
+  "tw4Mbu": {
+    "message": "Shift other layers while drawing, selecting, or switching layers."
   },
   "u0Jaxy": {
     "message": "Only the owner and game masters can view, edit, and portray it."

@@ -1,5 +1,5 @@
 import { axialToCell, neighbors } from '../geometry';
-import { type CellRange, type GridMap, type Point, clipCellRange } from '../model';
+import { type CellRange, type GridMap, type MapDimensions, type Point, clipCellRange } from '../model';
 import { type View } from './state';
 
 export const FONT_FAMILY = 'system-ui, sans-serif';
@@ -31,8 +31,8 @@ export interface Layout {
   lineBox(view: View, cell: Point): CellBox | null;
   /** In the same order as the edges. */
   edgeNeighbors(cell: Point): Point[];
-  mapSize(map: GridMap, cellSize: number): Size;
-  visibleRange(map: GridMap, view: View, width: number, height: number): CellRange;
+  mapSize(map: MapDimensions, cellSize: number): Size;
+  visibleRange(map: MapDimensions, view: View, width: number, height: number): CellRange;
   contentSize(cellSize: number): number;
   badgeAnchor(view: View, cell: Point): Pixel;
   maxBadgeWidth(cellSize: number): number;

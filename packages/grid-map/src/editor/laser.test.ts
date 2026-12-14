@@ -16,6 +16,7 @@ import {
   decodeLaser,
   encodeLaser,
   laserShapeDistance,
+  laserShapeLabel,
   laserTailAlpha,
   simplifyLaserPoints,
 } from './laser';
@@ -410,6 +411,14 @@ test('laserShapeDistance measures ruler steps and rounded Euclidean radius/lengt
     ),
     1.4,
   );
+});
+
+test('laserShapeLabel appends the rounded cone angle for cones only', () => {
+  const format = (count: number) => `${count} cells`;
+  assert.equal(laserShapeLabel({ mode: 'ruler' }, 3, format), '3 cells');
+  assert.equal(laserShapeLabel({ mode: 'circle' }, 2.5, format), '2.5 cells');
+  assert.equal(laserShapeLabel({ mode: 'cone' }, 4, format), '4 cells · 60°');
+  assert.equal(laserShapeLabel({ mode: 'cone', angle: 53.13 }, 4.5, format), '4.5 cells · 53.1°');
 });
 
 describe('LaserTracker lifecycle', () => {

@@ -27,6 +27,7 @@ import {
   wallMessages,
 } from './messages';
 import { KEY, REDO_COMBOS } from './keys';
+import { Tooltip } from './Tooltip';
 
 type Input = string | MessageDescriptor;
 
@@ -140,15 +141,16 @@ export const HelpButton: FC<HelpButtonProps> = ({ isTouch, readOnly, onClose }) 
 
   return (
     <>
-      <PaneHeaderButton
-        ref={setReference}
-        active={open}
-        aria-label={label}
-        title={label}
-        {...getReferenceProps()}
-      >
-        <Icon icon={HelpCircle} />
-      </PaneHeaderButton>
+      <Tooltip label={label} placement="top-end" disabled={open}>
+        <PaneHeaderButton
+          ref={setReference}
+          active={open}
+          aria-label={label}
+          {...getReferenceProps()}
+        >
+          <Icon icon={HelpCircle} />
+        </PaneHeaderButton>
+      </Tooltip>
       {open && (
         <FloatingPortal>
           <FloatingFocusManager context={context} modal={false} returnFocus={false}>

@@ -98,6 +98,9 @@
   "0pHoT3": {
     "message": "Loading portrait"
   },
+  "0wwbzu": {
+    "message": "Pick the color for text, symbols, and walls."
+  },
   "198Skw": {
     "message": "Customization"
   },
@@ -507,6 +510,9 @@
   "Bp3LVS": {
     "message": "Space not found"
   },
+  "BrGSW1": {
+    "message": "Pick color, text, and layer from a cell."
+  },
   "BtSU44": {
     "message": "Send a new message to change counters."
   },
@@ -536,6 +542,9 @@
   },
   "Ciussb": {
     "message": "Secret channels are only accessible by invitation."
+  },
+  "CjZaGb": {
+    "message": "Clear cells on the current layer."
   },
   "CoEsov": {
     "message": "Username or Email"
@@ -629,6 +638,9 @@
   },
   "FgydNe": {
     "message": "View"
+  },
+  "FhCmKd": {
+    "message": "Paint background or text color on cells."
   },
   "FqI37D": {
     "message": "Oldest First"
@@ -921,6 +933,9 @@
   "Mqn9K5": {
     "message": "Person not found"
   },
+  "MsRPMB": {
+    "message": "Drag across cells to draw or remove connected walls."
+  },
   "Mtd9LO": {
     "message": "Timeout"
   },
@@ -1080,6 +1095,9 @@
   "Qm8yuu": {
     "message": "[Unread]"
   },
+  "QssJ8m": {
+    "message": "Select cells to move, copy, fill, or clear."
+  },
   "QudmKz": {
     "message": "Switch Connection"
   },
@@ -1188,6 +1206,9 @@
   },
   "TJo5E6": {
     "message": "Preview"
+  },
+  "TRLKeg": {
+    "message": "Place text, symbols, badges, or auto walls."
   },
   "TTQQOr": {
     "message": "Edit text"
@@ -1412,6 +1433,9 @@
   "YkR4BA": {
     "message": "The file could not be read."
   },
+  "YkkXH5": {
+    "message": "Draw temporary pointers or measure distance and area."
+  },
   "Yq91Dy": {
     "message": "Export \"{channelName}\""
   },
@@ -1553,6 +1577,9 @@
   },
   "cpFKi9": {
     "message": "Topics can be used to record and remind you of what you are currently focused on."
+  },
+  "crnknf": {
+    "message": "Drag to move the view."
   },
   "cyR7Kh": {
     "message": "Back"
@@ -1883,6 +1910,9 @@
   "knwSYE": {
     "message": "Use 1–64 letters, numbers, emoji, or supported punctuation, without spaces."
   },
+  "kp7iyV": {
+    "message": "Paint the color of text and symbols in cells."
+  },
   "ku+mDU": {
     "message": "State"
   },
@@ -1939,6 +1969,9 @@
   },
   "mP2QZ7": {
     "message": "Subtract"
+  },
+  "mWMv02": {
+    "message": "Pick the background color for cells."
   },
   "mYgmal": {
     "message": "Out of Character"
@@ -2168,6 +2201,9 @@
   "sol2mE": {
     "message": "Not found, Perhaps resource was deleted."
   },
+  "suzO+j": {
+    "message": "Drag cells or the selection. Hold {mod} to copy."
+  },
   "sy+pv5": {
     "message": "Email"
   },
@@ -2279,6 +2315,9 @@
   },
   "vnPoZm": {
     "message": "Tell your adventures"
+  },
+  "vo0B1X": {
+    "message": "Paint cell backgrounds."
   },
   "w00UiA": {
     "message": "Your device does not support sending notifications."

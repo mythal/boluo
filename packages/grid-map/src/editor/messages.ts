@@ -15,6 +15,24 @@ export const toolMessages = defineMessages({
   laser: { defaultMessage: 'Laser' },
 }) satisfies Record<Tool, MessageDescriptor>;
 
+const toolDescriptionMessages = defineMessages({
+  brush: { defaultMessage: 'Paint background or text color on cells.' },
+  text: { defaultMessage: 'Place text, symbols, badges, or auto walls.' },
+  eraser: { defaultMessage: 'Clear cells on the current layer.' },
+  select: { defaultMessage: 'Select cells to move, copy, fill, or clear.' },
+  picker: { defaultMessage: 'Pick color, text, and layer from a cell.' },
+  pan: { defaultMessage: 'Drag to move the view.' },
+  laser: { defaultMessage: 'Draw temporary pointers or measure distance and area.' },
+}) satisfies Record<Exclude<Tool, 'move'>, MessageDescriptor>;
+
+export const formatToolDescription = (intl: IntlShape, tool: Tool, mod: string): string =>
+  tool === 'move'
+    ? intl.formatMessage(
+        { defaultMessage: 'Drag cells or the selection. Hold {mod} to copy.' },
+        { mod },
+      )
+    : intl.formatMessage(toolDescriptionMessages[tool]);
+
 export const layerMessages = defineMessages({
   terrain: { defaultMessage: 'Terrain' },
   object: { defaultMessage: 'Objects' },
@@ -85,6 +103,10 @@ export const optionMessages = defineMessages({
   paintTarget: { defaultMessage: 'Paint' },
   targetBg: { defaultMessage: 'Background' },
   targetFg: { defaultMessage: 'Text color' },
+  targetBgTip: { defaultMessage: 'Paint cell backgrounds.' },
+  targetFgTip: { defaultMessage: 'Paint the color of text and symbols in cells.' },
+  paletteBgTip: { defaultMessage: 'Pick the background color for cells.' },
+  paletteFgTip: { defaultMessage: 'Pick the color for text, symbols, and walls.' },
   targetBgShort: {
     defaultMessage: 'Back',
     description: 'Short for the background color, on a button next to its swatch',
@@ -116,6 +138,7 @@ export const optionMessages = defineMessages({
 export const wallMessages = defineMessages({
   textMode: { defaultMessage: 'Text tool mode' },
   wall: { defaultMessage: 'Auto Wall' },
+  wallTip: { defaultMessage: 'Drag across cells to draw or remove connected walls.' },
   style: { defaultMessage: 'Wall style' },
   light: { defaultMessage: 'Thin' },
   heavy: { defaultMessage: 'Thick' },

@@ -1,5 +1,6 @@
 import type { Entry } from '@boluo/api';
 import {
+  GRID_KINDS,
   type GridKind,
   type GridMapFile,
   MAX_MAP_SIZE,
@@ -156,13 +157,18 @@ export const CreateGridMapForm: FC<Props> = ({
               <Select
                 value={grid}
                 disabled={isCreating}
-                onChange={(event) => setGrid(event.target.value === 'hex' ? 'hex' : 'square')}
+                onChange={(event) =>
+                  setGrid(GRID_KINDS.find((kind) => kind === event.target.value) ?? 'square')
+                }
               >
                 <option value="square">
                   <FormattedMessage defaultMessage="Square" />
                 </option>
                 <option value="hex">
-                  <FormattedMessage defaultMessage="Hex" />
+                  <FormattedMessage defaultMessage="Pointy-top hex" />
+                </option>
+                <option value="flat-hex">
+                  <FormattedMessage defaultMessage="Flat-top hex" />
                 </option>
               </Select>
             </label>

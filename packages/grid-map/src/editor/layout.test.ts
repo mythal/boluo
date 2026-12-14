@@ -28,3 +28,19 @@ test('a hexagon tip can be visible without its center or a corner of its boundin
   assert.equal(selectionInView(hex, view, selection, area), false);
   assert.equal(selectionInView(hex, view, selection, { ...area, x: 9 }), true);
 });
+
+test('flat-hex cells are transposed pointy-top cells', () => {
+  const map = createGridMap(4, 3, 'flat-hex');
+  const flat = layoutFor(map);
+  const radius = view.cellSize / Math.sqrt(3);
+  assert.deepEqual(flat.mapSize(map, view.cellSize), {
+    width: radius * (2 + 1.5 * 3),
+    height: view.cellSize * 3.5,
+  });
+  const center = flat.center(view, { x: 1, y: 0 });
+  assert.equal(center.x, radius * 2.5);
+  assert.equal(center.y, view.cellSize);
+  assert.deepEqual(flat.cellAt(view, center.x, center.y), { x: 1, y: 0 });
+  const tops = flat.corners(view, { x: 0, y: 0 }).filter(({ y }) => Math.abs(y) < 1e-9);
+  assert.equal(tops.length, 2);
+});

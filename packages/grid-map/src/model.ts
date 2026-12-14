@@ -82,7 +82,7 @@ export const createGridMap = (
   return { grid, width, height, layers };
 };
 
-export const isInside = (map: GridMap, x: number, y: number): boolean =>
+export const isInside = (map: MapDimensions, x: number, y: number): boolean =>
   x >= 0 && y >= 0 && x < map.width && y < map.height;
 
 export const clipCellRange = (map: MapDimensions, range: CellRange): CellRange => ({

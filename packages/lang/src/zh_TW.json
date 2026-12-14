@@ -41,6 +41,9 @@
   "/iUStU": {
     "message": "例如： 素還真"
   },
+  "/dnkxm": {
+    "message": "{width}×{height} 平頂六角格"
+  },
   "/eROgG": {
     "message": "地圖是實驗功能。地圖資料會在後續版本中清除，請勿用於保存重要內容。"
   },
@@ -91,9 +94,6 @@
   },
   "1QosTr": {
     "message": "使用者"
-  },
-  "1bFy3d": {
-    "message": "六邊形"
   },
   "1eF8/3": {
     "message": "儲存中繼資料"
@@ -566,6 +566,9 @@
   "Gc0Jxc": {
     "message": "用移動工具複製"
   },
+  "GeE71v": {
+    "message": "{width}×{height} 尖頂六角格"
+  },
   "GyGMin": {
     "message": "隱藏{layer}"
   },
@@ -920,6 +923,9 @@
   "QGIvkQ": {
     "message": "已封存的頻道預設會從清單中隱藏。"
   },
+  "QKNTHH": {
+    "message": "平頂六邊形"
+  },
   "QOvY19": {
     "message": "悄悄話給主持人以及"
   },
@@ -1243,9 +1249,6 @@
   },
   "Yy/yDL": {
     "message": "重設密碼"
-  },
-  "Z/dpNz": {
-    "message": "{width}×{height} 六角格"
   },
   "Z184O6": {
     "message": "顯示其餘 {count} 項"
@@ -1999,6 +2002,9 @@
   },
   "wrxYAn": {
     "message": "不支援的元件：{types}"
+  },
+  "wuhALE": {
+    "message": "尖頂六邊形"
   },
   "x0gJoM": {
     "message": "雙擊"

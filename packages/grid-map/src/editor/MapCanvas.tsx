@@ -68,7 +68,6 @@ import {
 import { uiMessages } from './messages';
 import { type OverlayRulers, type PeerCursor, drawContent, drawOverlay } from './render';
 import {
-  RULER_WIDTH,
   type RulerAnchor,
   computeRulerAnchor,
   computeRulerLayout,
@@ -1113,7 +1112,7 @@ const RulerCornerButton: FC<RulerCornerButtonProps> = ({
         style={{
           left: Math.round(anchor.rowX) - anchor.clipLeft + inset,
           top: Math.round(anchor.colY) - anchor.clipTop + inset,
-          width: RULER_WIDTH - inset * 2,
+          width: anchor.headerWidth - inset * 2,
           height: anchor.headerHeight - inset * 2,
         }}
         onPointerEnter={onHoverClear}

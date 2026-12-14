@@ -43,6 +43,7 @@ import { formatCoordinate } from '../coordinates';
 import { type Color, type Layer, type Point, topmostLayerAt } from '../model';
 import { type SymbolTarget } from '../presets';
 import { nextBadge } from '../text';
+import { isHexGrid } from '../geometry';
 import { type BrushShape, MAX_BRUSH_SIZE, MIN_BRUSH_SIZE } from '../operations';
 import { SELECTION_MODES, type SelectionMode } from '../selection';
 import {
@@ -577,7 +578,8 @@ const BrushOptions: FC<{
   onDone: () => void;
 }> = ({ state, dispatch, onDone }) => {
   const intl = useIntl();
-  const hex = state.map.grid === 'hex';
+  const { grid } = state.map;
+  const hex = isHexGrid(grid);
   const sizeId = useId();
   const [empty, setEmpty] = useState(false);
   const changeSize = (size: number) => {
@@ -595,7 +597,12 @@ const BrushOptions: FC<{
           {
             value: 'grid',
             label: intl.formatMessage(hex ? uiMessages.hexBrush : uiMessages.squareBrush),
-            icon: <Icon icon={hex ? Hexagon : Square} />,
+            icon: (
+              <Icon
+                icon={hex ? Hexagon : Square}
+                className={grid === 'flat-hex' ? 'rotate-90' : undefined}
+              />
+            ),
           },
           {
             value: 'circle',

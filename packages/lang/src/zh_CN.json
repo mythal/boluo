@@ -38,6 +38,9 @@
   "/aDI29": {
     "message": "吸管"
   },
+  "/dnkxm": {
+    "message": "{width}×{height} 平顶六角格"
+  },
   "/eROgG": {
     "message": "地图是实验功能。地图数据会在后续版本中清除，请勿用于保存重要内容。"
   },
@@ -88,9 +91,6 @@
   },
   "1Wpign": {
     "message": "查看全部 {count} 个角色…"
-  },
-  "1bFy3d": {
-    "message": "六边形"
   },
   "1eF8/3": {
     "message": "保存元数据"
@@ -566,6 +566,9 @@
   "Gc0Jxc": {
     "message": "用移动工具复制"
   },
+  "GeE71v": {
+    "message": "{width}×{height} 尖顶六角格"
+  },
   "GyGMin": {
     "message": "隐藏{layer}"
   },
@@ -926,6 +929,9 @@
   "QGIvkQ": {
     "message": "频道归档之后默认不在频道列表显示。"
   },
+  "QKNTHH": {
+    "message": "平顶六边形"
+  },
   "QOvY19": {
     "message": "悄悄话给主持人以及"
   },
@@ -1252,9 +1258,6 @@
   },
   "Yy/yDL": {
     "message": "重置密码"
-  },
-  "Z/dpNz": {
-    "message": "{width}×{height} 六角格"
   },
   "Z184O6": {
     "message": "显示其余 {count} 项"
@@ -2026,6 +2029,9 @@
   },
   "wrxYAn": {
     "message": "不支持的组件：{types}"
+  },
+  "wuhALE": {
+    "message": "尖顶六边形"
   },
   "x0gJoM": {
     "message": "双击"

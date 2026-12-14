@@ -41,6 +41,9 @@
   "/aDI29": {
     "message": "Eyedropper"
   },
+  "/dnkxm": {
+    "message": "{width}×{height} flat-top hex grid"
+  },
   "/eROgG": {
     "message": "Maps are experimental. Map data will be cleared in a later version, so do not use them to keep anything important."
   },
@@ -103,9 +106,6 @@
   },
   "1Wpign": {
     "message": "View all {count} characters…"
-  },
-  "1bFy3d": {
-    "message": "Hex"
   },
   "1eF8/3": {
     "message": "Save metadata"
@@ -631,6 +631,9 @@
   "Gc0Jxc": {
     "message": "Copy with the move tool"
   },
+  "GeE71v": {
+    "message": "{width}×{height} pointy-top hex grid"
+  },
   "GyGMin": {
     "message": "Hide {layer}"
   },
@@ -1018,6 +1021,9 @@
   "QGIvkQ": {
     "message": "Archived channels are hidden from the list by default."
   },
+  "QKNTHH": {
+    "message": "Flat-top hex"
+  },
   "QOvY19": {
     "message": "Whisper to the Master and"
   },
@@ -1367,9 +1373,6 @@
   },
   "Yy/yDL": {
     "message": "Reset password"
-  },
-  "Z/dpNz": {
-    "message": "{width}×{height} hex grid"
   },
   "Z184O6": {
     "message": "Show {count} more"
@@ -2213,6 +2216,9 @@
   },
   "wrxYAn": {
     "message": "Unsupported component: {types}"
+  },
+  "wuhALE": {
+    "message": "Pointy-top hex"
   },
   "x0gJoM": {
     "message": "Double-click"

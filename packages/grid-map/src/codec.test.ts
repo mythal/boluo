@@ -38,6 +38,11 @@ describe('codec', () => {
     assert.deepEqual(decodeGridMap(JSON.parse(JSON.stringify(encodeGridMap(map)))), map);
   });
 
+  test('round-trips a flat-hex map', () => {
+    const map = createGridMap(3, 2, 'flat-hex');
+    assert.deepEqual(decodeGridMap(JSON.parse(JSON.stringify(encodeGridMap(map)))), map);
+  });
+
   test('shares dictionary entries, omits defaults and trailing empty cells', () => {
     const encoded = encodeGridMap(sampleMap());
     assert.deepEqual(encoded.dict, [

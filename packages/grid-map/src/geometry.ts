@@ -1,7 +1,21 @@
-import { type Point } from './model';
+import { type MapDimensions, type Point } from './model';
 
-/** Hex maps use pointy-top hexagons in odd-r layout: odd rows are shifted right by half a cell. */
-export type GridKind = 'square' | 'hex';
+/**
+ * `hex` is pointy-top odd-r: odd rows shift right by half a cell. `flat-hex` is flat-top odd-q, the
+ * transpose of `hex`.
+ */
+export type GridKind = 'square' | 'hex' | 'flat-hex';
+
+export const GRID_KINDS: readonly GridKind[] = ['square', 'hex', 'flat-hex'];
+
+export const isHexGrid = (grid: GridKind): boolean => grid !== 'square';
+
+export const transposePoint = ({ x, y }: Point): Point => ({ x: y, y: x });
+
+export const transposeDimensions = ({ width, height }: MapDimensions): MapDimensions => ({
+  width: height,
+  height: width,
+});
 
 interface Axial {
   readonly q: number;
@@ -31,15 +45,33 @@ const SQUARE_DIRECTIONS: readonly Point[] = [
 
 /** In edge order. */
 export const neighbors = (grid: GridKind, point: Point): Point[] => {
-  if (grid === 'square') {
-    return SQUARE_DIRECTIONS.map(({ x, y }) => ({ x: point.x + x, y: point.y + y }));
+  switch (grid) {
+    case 'square':
+      return SQUARE_DIRECTIONS.map(({ x, y }) => ({ x: point.x + x, y: point.y + y }));
+    case 'hex':
+      return hexNeighbors(point);
+    case 'flat-hex':
+      return hexNeighbors(transposePoint(point)).map(transposePoint);
   }
+};
+
+const hexNeighbors = (point: Point): Point[] => {
   const { q, r } = toAxial(point);
   return HEX_DIRECTIONS.map((direction) => fromAxial({ q: q + direction.q, r: r + direction.r }));
 };
 
 export const distance = (grid: GridKind, a: Point, b: Point): number => {
-  if (grid === 'square') return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  switch (grid) {
+    case 'square':
+      return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+    case 'hex':
+      return hexDistance(a, b);
+    case 'flat-hex':
+      return hexDistance(transposePoint(a), transposePoint(b));
+  }
+};
+
+const hexDistance = (a: Point, b: Point): number => {
   const from = toAxial(a);
   const to = toAxial(b);
   const dq = from.q - to.q;
@@ -47,8 +79,16 @@ export const distance = (grid: GridKind, a: Point, b: Point): number => {
   return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
 };
 
-export const line = (grid: GridKind, from: Point, to: Point): Point[] =>
-  grid === 'square' ? squareLine(from, to) : hexLine(from, to);
+export const line = (grid: GridKind, from: Point, to: Point): Point[] => {
+  switch (grid) {
+    case 'square':
+      return squareLine(from, to);
+    case 'hex':
+      return hexLine(from, to);
+    case 'flat-hex':
+      return hexLine(transposePoint(from), transposePoint(to)).map(transposePoint);
+  }
+};
 
 const squareLine = (from: Point, to: Point): Point[] => {
   const points: Point[] = [];
@@ -74,7 +114,7 @@ const squareLine = (from: Point, to: Point): Point[] => {
 };
 
 const hexLine = (from: Point, to: Point): Point[] => {
-  const steps = distance('hex', from, to);
+  const steps = hexDistance(from, to);
   const a = toAxial(from);
   const b = toAxial(to);
   const points: Point[] = [];
@@ -101,19 +141,32 @@ const roundAxial = (q: number, r: number): Axial => {
   return { q: rq, r: rr };
 };
 
+/** Rounds fractional axial coordinates to a cell of a `hex` map. */
 export const axialToCell = (q: number, r: number): Point => fromAxial(roundAxial(q, r));
 
-/** On hex maps, odd rows are shifted, so the displacement is applied in axial coordinates. */
+/** Hex maps apply the displacement in axial coordinates, since odd rows or columns are shifted. */
 export const translate = (grid: GridKind, point: Point, from: Point, to: Point): Point => {
-  if (grid === 'square') return { x: point.x + to.x - from.x, y: point.y + to.y - from.y };
+  switch (grid) {
+    case 'square':
+      return { x: point.x + to.x - from.x, y: point.y + to.y - from.y };
+    case 'hex':
+      return hexTranslate(point, from, to);
+    case 'flat-hex':
+      return transposePoint(
+        hexTranslate(transposePoint(point), transposePoint(from), transposePoint(to)),
+      );
+  }
+};
+
+const hexTranslate = (point: Point, from: Point, to: Point): Point => {
   const p = toAxial(point);
   const a = toAxial(from);
   const b = toAxial(to);
   return fromAxial({ q: p.q + b.q - a.q, r: p.r + b.r - a.r });
 };
 
-/** Hex maps have no vertical neighbor: up and down move two rows. */
-export const nudge = (grid: GridKind, dx: number, dy: number): [Point, Point] => [
-  { x: 0, y: 0 },
-  { x: dx, y: grid === 'hex' ? dy * 2 : dy },
-];
+/** Where an arrow key moves the origin. Hex maps skip a row or column across a vertex. */
+export const nudgeTarget = (grid: GridKind, dx: number, dy: number): Point => ({
+  x: grid === 'flat-hex' ? dx * 2 : dx,
+  y: grid === 'hex' ? dy * 2 : dy,
+});

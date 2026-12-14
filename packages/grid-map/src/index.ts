@@ -7,7 +7,7 @@ export {
   encodeGridMap,
 } from './codec';
 export { ChangeSet, applyCommand, type Command } from './command';
-export { line, type GridKind } from './geometry';
+export { GRID_KINDS, line, type GridKind } from './geometry';
 export {
   MAX_MAP_SIZE,
   createGridMap,

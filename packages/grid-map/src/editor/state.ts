@@ -261,6 +261,12 @@ export const applyEdit = (state: EditorState, edit: EditAction): EditResult => {
   }
 };
 
+const switchTool = (state: EditorState, tool: Tool): EditorState => {
+  if (state.tool === tool) return state;
+  const paintTarget = tool === 'text' ? 'fg' : tool === 'brush' ? 'bg' : state.paintTarget;
+  return { ...state, tool, paintTarget };
+};
+
 export const editorReducer = (
   state: EditorState,
   action: Exclude<EditorAction, { type: 'edit' }>,
@@ -280,7 +286,7 @@ export const editorReducer = (
     case 'setSelection':
       return { ...state, selection: action.selection };
     case 'setTool':
-      return { ...state, tool: action.tool };
+      return switchTool(state, action.tool);
     case 'setLayer': {
       if (!state.hiddenLayers.has(action.layer)) return { ...state, layer: action.layer };
       const hiddenLayers = new Set(state.hiddenLayers);
@@ -312,11 +318,7 @@ export const editorReducer = (
       return badge == null ? state : { ...state, badge };
     }
     case 'pickSymbol':
-      return {
-        ...state,
-        [action.target]: action.symbol,
-        tool: 'text',
-      };
+      return { ...switchTool(state, 'text'), [action.target]: action.symbol };
     case 'toggleSymbolGroup': {
       const expanded = new Set(state.expandedSymbolGroups);
       if (!expanded.delete(action.group)) expanded.add(action.group);

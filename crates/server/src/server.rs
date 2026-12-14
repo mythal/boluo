@@ -500,6 +500,12 @@ struct ServeArgs {
     mailgun_api_key: Option<String>,
     #[clap(long, env = "S3_ENDPOINT_URL")]
     s3_endpoint_url: Option<String>,
+    #[clap(
+        long,
+        env = "S3_PUBLIC_ENDPOINT_URL",
+        help = "Public S3 endpoint URL for presigned uploads (defaults to S3_ENDPOINT_URL)"
+    )]
+    s3_public_endpoint_url: Option<String>,
     #[clap(long, env = "S3_BUCKET_NAME")]
     s3_bucket_name: Option<String>,
     #[clap(long, env = "S3_ACCESS_KEY_ID")]
@@ -713,6 +719,7 @@ async fn run_server(worker_threads: usize, max_blocking_threads: usize) {
 
     let storage = std::sync::Arc::new(s3::Storage::new(s3::StorageConfig {
         endpoint_url: args.s3_endpoint_url.clone(),
+        public_endpoint_url: args.s3_public_endpoint_url.clone(),
         bucket_name: args.s3_bucket_name.clone(),
         access_key_id: args.s3_access_key_id.clone(),
         secret_access_key: args.s3_secret_access_key.clone(),

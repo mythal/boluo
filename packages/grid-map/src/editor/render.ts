@@ -464,6 +464,7 @@ export type OverlayRulers =
 
 export interface Overlay {
   readonly selection: Selection;
+  readonly highlightSelection: boolean;
   readonly hover: readonly Point[];
   readonly rect: Selection | null;
   readonly peers: readonly PeerCursor[];
@@ -481,14 +482,19 @@ export const drawOverlay = (
   ctx.clearRect(0, 0, width, height);
 
   if (overlay.selection.size > 0) {
-    ctx.fillStyle = SELECTION_FILL;
+    ctx.fillStyle = overlay.highlightSelection ? 'rgba(37, 99, 235, 0.36)' : SELECTION_FILL;
     ctx.beginPath();
     for (const key of overlay.selection) {
       tracePolygon(ctx, layout.corners(view, parseCellKey(key)));
     }
     ctx.fill();
+    if (overlay.highlightSelection) {
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 6;
+      strokeOutline(ctx, layout, view, overlay.selection);
+    }
     ctx.strokeStyle = SELECTION_STROKE;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = overlay.highlightSelection ? 3 : 2;
     strokeOutline(ctx, layout, view, overlay.selection);
   }
 

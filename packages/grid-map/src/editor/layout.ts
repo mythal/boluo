@@ -1,6 +1,14 @@
 import { axialToCell, neighbors } from '../geometry';
-import { type CellRange, type GridMap, type MapDimensions, type Point, clipCellRange } from '../model';
-import { type View } from './state';
+import {
+  type CellRange,
+  type GridMap,
+  type MapDimensions,
+  type Point,
+  clipCellRange,
+  parseCellKey,
+} from '../model';
+import type { Selection } from '../selection';
+import { type Area, type View } from './state';
 
 export const FONT_FAMILY = 'system-ui, sans-serif';
 export const MIN_GRID_LINE_CELL_SIZE = 12;
@@ -135,3 +143,22 @@ const hexLayout: Layout = {
 };
 
 export const layoutFor = (map: GridMap): Layout => (map.grid === 'hex' ? hexLayout : squareLayout);
+
+export const selectionInView = (
+  layout: Layout,
+  view: View,
+  selection: Selection,
+  area: Area,
+): boolean => {
+  // Disjoint selections can straddle the viewport without any selected cell in it.
+  for (const key of selection) {
+    const { x, y } = layout.center(view, parseCellKey(key));
+    // Distance from the center to the nearest point in the viewport.
+    const dx = Math.max(area.x - x, 0, x - area.x - area.width);
+    const dy = Math.max(area.y - y, 0, y - area.y - area.height);
+    if (dx >= view.cellSize / 2) continue;
+    if (layout === hexLayout ? dx + SQRT3 * dy < view.cellSize : dy < view.cellSize / 2)
+      return true;
+  }
+  return false;
+};

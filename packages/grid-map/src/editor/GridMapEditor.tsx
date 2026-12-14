@@ -156,8 +156,16 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   const layerShift = layerShiftProp ?? localLayerShift;
   const changeLayerShift = onLayerShiftChange ?? setLocalLayerShift;
   const [panelOpen, setPanelOpen] = useState(!isTouch);
-  const { rulerInsets, visibleArea, setViewport, setOverlay, setTopBar, setPanel, setBottomBar } =
-    useViewportInsets(overlayClassName);
+  const {
+    rulerInsets,
+    area,
+    visibleArea,
+    setViewport,
+    setOverlay,
+    setTopBar,
+    setPanel,
+    setBottomBar,
+  } = useViewportInsets(overlayClassName);
   const textInputRef = useRef<HTMLInputElement | null>(null);
   const focusTextOnMountRef = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -394,6 +402,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
           onLaserChange={onLaserChange}
           peerLasers={peerLasers}
           rulerInsets={rulerInsets}
+          viewportArea={area}
           onMoveCancelled={() => setMoveCancelledAt(Date.now())}
           onMeasured={fit}
           onFocusEditor={focusEditor}

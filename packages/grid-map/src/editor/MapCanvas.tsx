@@ -41,6 +41,7 @@ import {
   type Selection,
   type SelectionMode,
   combineSelection,
+  emptySelection,
   rectSelection,
   selectSimilar,
 } from '../selection';
@@ -48,7 +49,7 @@ import { isSymbol } from '../presets';
 import { isSingleEmoji, normalizeBadge, normalizeText } from '../text';
 import { prepareCanvas } from './canvas';
 import { useLayerShift } from './useLayerShift';
-import { type Layout, type Size, layoutFor } from './layout';
+import { type Layout, type Size, layoutFor, selectionInView } from './layout';
 import {
   DEFAULT_LASER_COLOR,
   type LaserStroke,
@@ -81,6 +82,7 @@ import {
   type EditorState,
   type Modifiers,
   type SafeInsets,
+  type Area,
   type View,
   effectivePaintTarget,
   effectiveSelectionMode,
@@ -89,6 +91,14 @@ import {
   zoomView,
 } from './state';
 import { type TwemojiCache } from './twemoji';
+
+const overlapsSelection = (selection: Selection, cells: readonly Point[]) =>
+  cells.some((p) => selection.has(cellKey(p.x, p.y)));
+
+const selectionForStroke = (selection: Selection, offscreen: boolean, cells: readonly Point[]) =>
+  offscreen && cells.length > 0 && !overlapsSelection(selection, cells)
+    ? emptySelection
+    : selection;
 
 interface StrokeGesture {
   readonly kind: 'stroke';
@@ -148,6 +158,7 @@ interface Props {
   onLaserChange: ((stroke: LaserStroke | null, immediate?: boolean) => void) | undefined;
   peerLasers: readonly PeerLaser[];
   rulerInsets: SafeInsets;
+  viewportArea: Area | null;
   onMoveCancelled: () => void;
   onMeasured: () => void;
   onFocusEditor: () => void;
@@ -174,6 +185,7 @@ export const MapCanvas: FC<Props> = ({
   onLaserChange,
   peerLasers,
   rulerInsets,
+  viewportArea,
   onMoveCancelled,
   onMeasured,
   onFocusEditor,
@@ -311,6 +323,22 @@ export const MapCanvas: FC<Props> = ({
   const hoverGrabbable = activeTool === 'move' && hover != null && grabAt(hover) != null;
   const hoverInSelection = hover != null && selection.has(cellKey(hover.x, hover.y));
   const gestureActive = gesture != null;
+  const selectionOffscreen = useMemo(
+    () =>
+      selection.size > 0 &&
+      viewportArea != null &&
+      viewportArea.width > 0 &&
+      viewportArea.height > 0 &&
+      !selectionInView(layout, view, selection, viewportArea),
+    [layout, view, selection, viewportArea],
+  );
+  const [highlightedSelection, setHighlightedSelection] = useState<Selection | null>(null);
+  const highlightSelection = !readOnly && highlightedSelection === selection;
+  useEffect(() => {
+    if (highlightedSelection == null || gestureActive) return;
+    const timer = window.setTimeout(() => setHighlightedSelection(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [highlightedSelection, gestureActive]);
 
   const hoverCells = useMemo((): Point[] => {
     if (hover == null || gestureActive) return [];
@@ -377,6 +405,7 @@ export const MapCanvas: FC<Props> = ({
     if (ctx == null || size == null) return;
     drawOverlay(ctx, layout, view, size.width, size.height, {
       selection: displayedSelection,
+      highlightSelection,
       hover: hoverCells,
       rect: selectionOutline,
       peers: visiblePeers,
@@ -387,6 +416,7 @@ export const MapCanvas: FC<Props> = ({
     view,
     size,
     displayedSelection,
+    highlightSelection,
     hoverCells,
     selectionOutline,
     visiblePeers,
@@ -463,10 +493,10 @@ export const MapCanvas: FC<Props> = ({
 
   const actionsAnchor = useMemo(
     () =>
-      !gestureActive && (activeTool === 'select' || activeTool === 'move')
+      !gestureActive && (highlightSelection || activeTool === 'select' || activeTool === 'move')
         ? selectionRect(layout, view, selection)
         : null,
-    [gestureActive, activeTool, layout, view, selection],
+    [gestureActive, highlightSelection, activeTool, layout, view, selection],
   );
   const { refs, floatingStyles } = useFloating({
     placement: 'top',
@@ -525,19 +555,19 @@ export const MapCanvas: FC<Props> = ({
   const rehover = useEffectEvent(() => hoverAt(pointerPositionRef.current));
   useEffect(() => rehover(), [view, axesLayout]);
 
-  const extendStroke = (gesture: StrokeGesture, points: readonly Point[], last: Point) => {
+  const strokeCells = (stroke: Stroke, points: readonly Point[]) =>
+    stroke.tool === 'text'
+      ? points.filter((p) => isInside(map, p.x, p.y))
+      : points.flatMap((center) =>
+          brushFootprint(map, center, stroke.brushSize, stroke.brushShape),
+        );
+
+  const extendStroke = (gesture: StrokeGesture, cells: readonly Point[], last: Point) => {
     const { trace, selection } = gesture;
-    const { stroke } = trace;
-    const allowed = (point: Point) =>
-      isInside(map, point.x, point.y) &&
-      (selection.size === 0 || selection.has(cellKey(point.x, point.y)));
-    const cells =
-      stroke.tool === 'text'
-        ? points
-        : points.flatMap((center) =>
-            brushFootprint(map, center, stroke.brushSize, stroke.brushShape),
-          );
-    updateGesture({ ...gesture, last, trace: traceStroke(map, trace, cells.filter(allowed)) });
+    const allowed =
+      selection.size === 0 ? cells : cells.filter((p) => selection.has(cellKey(p.x, p.y)));
+    if (highlightSelection && allowed.length > 0) setHighlightedSelection(null);
+    updateGesture({ ...gesture, last, trace: traceStroke(map, trace, allowed) });
   };
 
   const startStroke = (mods: Modifiers): Stroke | null => {
@@ -662,13 +692,20 @@ export const MapCanvas: FC<Props> = ({
       if (hiddenLayers.has(state.layer)) {
         dispatch({ type: 'setLayer', layer: state.layer });
       }
+      const cells = strokeCells(stroke, [point]);
+      const strokeSelection = selectionForStroke(selection, selectionOffscreen, cells);
+      if (strokeSelection !== selection) {
+        dispatch({ type: 'setSelection', selection: strokeSelection });
+      } else if (selection.size > 0 && cells.length > 0 && !overlapsSelection(selection, cells)) {
+        setHighlightedSelection(selection);
+      }
       const gesture: StrokeGesture = {
         kind: 'stroke',
         trace: startTrace(stroke, state.layer),
-        selection,
+        selection: strokeSelection,
         last: point,
       };
-      extendStroke(gesture, [point], point);
+      extendStroke(gesture, cells, point);
       return;
     }
     switch (tool) {
@@ -821,7 +858,7 @@ export const MapCanvas: FC<Props> = ({
           gesture.trace.stroke.tool === 'text'
             ? [point]
             : line(map.grid, gesture.last, point).slice(1);
-        extendStroke(gesture, points, point);
+        extendStroke(gesture, strokeCells(gesture.trace.stroke, points), point);
         return;
       }
       case 'rect': {

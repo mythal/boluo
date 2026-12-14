@@ -27,26 +27,42 @@ export const patchCell = (cell: Cell | null, patch: CellPatch): Cell => ({
   bg: patch.bg !== undefined ? patch.bg : (cell?.bg ?? null),
 });
 
+export type BrushShape = 'grid' | 'circle';
+
 export const MIN_BRUSH_SIZE = 1;
 export const MAX_BRUSH_SIZE = 9;
 
-export const brushFootprint = (map: GridMap, center: Point, size: number): Point[] => {
+export const brushFootprint = (
+  map: GridMap,
+  center: Point,
+  size: number,
+  shape: BrushShape = 'grid',
+): Point[] => {
   const points: Point[] = [];
   if (map.grid === 'hex') {
     const radius = size - 1;
-    // Odd-r rows shift by half a cell, so scan one extra column each side.
-    for (let y = center.y - radius; y <= center.y + radius; y++) {
+    const reach = shape === 'circle' ? Math.floor(((size - 0.5) * 2) / Math.sqrt(3)) : radius;
+    for (let y = center.y - reach; y <= center.y + reach; y++) {
       for (let x = center.x - radius - 1; x <= center.x + radius + 1; x++) {
-        if (isInside(map, x, y) && distance('hex', center, { x, y }) <= radius) {
-          points.push({ x, y });
-        }
+        if (!isInside(map, x, y)) continue;
+        if (shape === 'circle') {
+          // Odd rows are staggered by half a cell, with row spacing sqrt(3)/2.
+          const dx = x - center.x + ((y & 1) - (center.y & 1)) / 2;
+          const dy = y - center.y;
+          if (dx * dx + 0.75 * dy * dy > (size - 0.5) ** 2) continue;
+        } else if (distance('hex', center, { x, y }) > radius) continue;
+        points.push({ x, y });
       }
     }
     return points;
   }
   const before = Math.floor((size - 1) / 2);
+  const offset = size % 2 === 0 ? 0.5 : 0;
+  // At diameter three, including the corner centers would give a solid square.
+  const radius = size === 3 ? 1 : size / 2;
   for (let dy = -before; dy < size - before; dy++) {
     for (let dx = -before; dx < size - before; dx++) {
+      if (shape === 'circle' && (dx - offset) ** 2 + (dy - offset) ** 2 > radius ** 2) continue;
       const x = center.x + dx;
       const y = center.y + dy;
       if (isInside(map, x, y)) points.push({ x, y });

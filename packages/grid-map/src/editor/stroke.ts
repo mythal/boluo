@@ -13,11 +13,16 @@ import {
   isInside,
   parseCellKey,
 } from '../model';
-import { type CellPatch, patchCell } from '../operations';
+import { type BrushShape, type CellPatch, patchCell } from '../operations';
 
 export type Stroke =
-  | { readonly tool: 'brush'; readonly patch: CellPatch; readonly brushSize: number }
-  | { readonly tool: 'eraser'; readonly brushSize: number }
+  | {
+      readonly tool: 'brush';
+      readonly patch: CellPatch;
+      readonly brushSize: number;
+      readonly brushShape: BrushShape;
+    }
+  | { readonly tool: 'eraser'; readonly brushSize: number; readonly brushShape: BrushShape }
   | { readonly tool: 'text'; readonly text: string; readonly fg: Color; readonly badge: string };
 
 const STROKE_COMMANDS: Record<Stroke['tool'], CommandKind> = {

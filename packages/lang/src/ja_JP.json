@@ -542,6 +542,9 @@
   "K8uxGU": {
     "message": "パスワードリセットのメールは送信しました。"
   },
+  "KBngJ1": {
+    "message": "円形ブラシ"
+  },
   "KEtgqm": {
     "message": "記号を選択"
   },
@@ -896,6 +899,9 @@
   "X5rIjZ": {
     "message": "危険な操作"
   },
+  "XNFrxS": {
+    "message": "四角形ブラシ"
+  },
   "XOi37d": {
     "message": "プレーンテキスト"
   },
@@ -977,8 +983,14 @@
   "a5msuh": {
     "message": "はい"
   },
+  "aGFEPy": {
+    "message": "六角形ブラシ"
+  },
   "aLncO3": {
     "message": "秘密チャンネル"
+  },
+  "agOXPD": {
+    "message": "サイズ"
   },
   "aifEPM": {
     "message": "これは秘密チャンネルです。このチャネルに参加するには招待が必要です。"
@@ -1444,6 +1456,9 @@
   },
   "tsYjjp": {
     "message": "何も選択していないときは移動"
+  },
+  "uDEzrF": {
+    "message": "ブラシの形状"
   },
   "ug01Mk": {
     "message": "時間"

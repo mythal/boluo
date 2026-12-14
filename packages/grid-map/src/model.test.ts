@@ -212,6 +212,43 @@ describe('operations', () => {
     assert.equal(brushFootprint(map, { x: 0, y: 0 }, 3).length, 4);
   });
 
+  test('round brushes keep the square anchor and clip at the map edge', () => {
+    const map = createGridMap(9, 9);
+    const center = { x: 4, y: 4 };
+    const rows = (size: number) => {
+      const cells = brushFootprint(map, center, size, 'circle');
+      return Array.from(
+        { length: size },
+        (_, i) => cells.filter(({ y }) => y === i + 4 - Math.floor((size - 1) / 2)).length,
+      );
+    };
+    assert.deepEqual(rows(1), [1]);
+    assert.deepEqual(rows(3), [1, 3, 1]);
+    assert.deepEqual(rows(4), [2, 4, 4, 2]);
+    assert.deepEqual(rows(5), [3, 5, 5, 5, 3]);
+    assert.deepEqual(brushFootprint(map, { x: 0, y: 0 }, 3, 'circle'), [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+      { x: 0, y: 1 },
+    ]);
+  });
+
+  test('round hex brushes reach the tips of the circle on both odd and even rows', () => {
+    const map = createGridMap(15, 15, 'hex');
+    for (const y of [6, 7]) {
+      const cells = brushFootprint(map, { x: 7, y }, 4, 'circle');
+      assert.equal(cells.length, 43);
+      assert.deepEqual(
+        cells.filter((p) => p.y === y - 4),
+        [{ x: 7, y: y - 4 }],
+      );
+      assert.deepEqual(
+        cells.filter((p) => p.y === y + 3).map((p) => p.x),
+        y === 6 ? [5, 6, 7, 8] : [6, 7, 8, 9],
+      );
+    }
+  });
+
   test('line points', () => {
     assert.deepEqual(line('square', { x: 0, y: 0 }, { x: 3, y: 1 }), [
       { x: 0, y: 0 },

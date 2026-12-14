@@ -781,6 +781,9 @@
   "K8uxGU": {
     "message": "The password reset email has been sent."
   },
+  "KBngJ1": {
+    "message": "Circular brush"
+  },
   "KEtgqm": {
     "message": "Choose symbol"
   },
@@ -1293,6 +1296,9 @@
   "X5rIjZ": {
     "message": "Danger Zone"
   },
+  "XNFrxS": {
+    "message": "Square brush"
+  },
   "XOi37d": {
     "message": "Plain Text"
   },
@@ -1395,6 +1401,9 @@
   "aFiZEL": {
     "message": "Pan"
   },
+  "aGFEPy": {
+    "message": "Hexagonal brush"
+  },
   "aLncO3": {
     "message": "Secret Channel"
   },
@@ -1403,6 +1412,9 @@
   },
   "aUgZJi": {
     "message": "Cancel ping"
+  },
+  "agOXPD": {
+    "message": "Size"
   },
   "aifEPM": {
     "message": "This is a secret channel. You must be invited to join this channel."
@@ -2114,6 +2126,9 @@
   },
   "u9XJJE": {
     "message": "Search name or @key..."
+  },
+  "uDEzrF": {
+    "message": "Brush shape"
   },
   "uMhpKe": {
     "message": "Color"

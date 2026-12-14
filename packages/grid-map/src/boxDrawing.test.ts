@@ -26,7 +26,7 @@ describe('box drawing', () => {
 
   test('every line in the picker can be drawn', () => {
     const lines = SYMBOL_GROUPS.find(({ id }) => id === 'line')!;
-    for (const symbol of [...lines.symbols, ...lines.more]) {
+    for (const symbol of lines.symbols) {
       assert.notEqual(boxGlyph(symbol), null, symbol);
     }
   });

@@ -414,9 +414,6 @@
   "9to/Le": {
     "message": "Change Avatar"
   },
-  "9vmDGX": {
-    "message": "Show all {group}"
-  },
   "A3J8Sf": {
     "message": "Waiting {countdown}s"
   },
@@ -951,9 +948,6 @@
   },
   "OZEgJY": {
     "message": "Copy entry key {key}"
-  },
-  "OafHLx": {
-    "message": "Show fewer {group}"
   },
   "OtUXSR": {
     "message": "Type a message"

@@ -374,9 +374,6 @@
   "9to/Le": {
     "message": "更改头像"
   },
-  "9vmDGX": {
-    "message": "展开全部{group}"
-  },
   "A3J8Sf": {
     "message": "等{countdown}秒"
   },
@@ -862,9 +859,6 @@
   },
   "OWhbRI": {
     "message": "按下按钮时将插入的命令。"
-  },
-  "OafHLx": {
-    "message": "收起{group}"
   },
   "OtUXSR": {
     "message": "请输入信息"

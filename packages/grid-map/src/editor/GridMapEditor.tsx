@@ -36,6 +36,7 @@ import { uiMessages } from './messages';
 import { type PeerCursor } from './render';
 import { ResizeMapMenu } from './ResizeMapMenu';
 import { rulerHeaderSize } from './rulers';
+import { TooltipGroup } from './Tooltip';
 import {
   PropertiesPanel,
   SelectionActions,
@@ -437,123 +438,125 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   };
 
   return (
-    <div
-      ref={rootRef}
-      tabIndex={0}
-      onKeyDown={handleKeyDown}
-      onKeyUp={handleKeyUp}
-      onBlur={(event) => {
-        if (event.target === event.currentTarget) setSpaceHeld(false);
-      }}
-      className={clsx(
-        'GridMapEditor bg-surface-canvas text-text-primary relative h-full min-h-0 w-full overflow-hidden outline-none',
-        className,
-      )}
-    >
-      <div ref={setViewport} className="absolute inset-0">
-        <MapCanvas
-          state={state}
-          view={view}
-          onViewChange={setView}
-          readOnly={readOnly}
-          dispatch={dispatch}
-          laserHeld={spaceHeld}
-          modifiers={modifiers}
-          layers={layers}
-          emoji={emoji}
-          hover={hover}
-          onHover={changeHover}
-          peers={peers}
-          laserColor={laserColor}
-          onLaserChange={onLaserChange}
-          peerLasers={peerLasers}
-          rulerInsets={rulerInsets}
-          viewportArea={area}
-          onMoveCancelled={() => setMoveCancelledAt(Date.now())}
-          onMeasured={fit}
-          onFocusEditor={focusEditor}
-          onFocusText={focusTextInput}
-          selectionActions={selectionActions}
-          layerShift={readOnly ? 'off' : layerShift}
-        />
-      </div>
+    <TooltipGroup>
       <div
-        ref={setOverlay}
+        ref={rootRef}
+        tabIndex={0}
+        onKeyDown={handleKeyDown}
+        onKeyUp={handleKeyUp}
+        onBlur={(event) => {
+          if (event.target === event.currentTarget) setSpaceHeld(false);
+        }}
         className={clsx(
-          'pointer-events-none absolute inset-0 flex flex-col gap-2 p-2',
-          overlayClassName,
+          'GridMapEditor bg-surface-canvas text-text-primary relative h-full min-h-0 w-full overflow-hidden outline-none',
+          className,
         )}
       >
-        <div ref={setTopBar} className="flex flex-col gap-2">
-          {banner != null && <div className="pointer-events-auto">{banner}</div>}
-          <div className="flex flex-wrap items-stretch gap-2">
-            <Toolbar
-              state={state}
-              dispatch={dispatch}
-              panelOpen={panelOpen}
-              readOnly={readOnly}
-              onTogglePanel={togglePanel}
-            />
-            {(!readOnly || state.tool === 'laser') && (
-              <ToolOptions
+        <div ref={setViewport} className="absolute inset-0">
+          <MapCanvas
+            state={state}
+            view={view}
+            onViewChange={setView}
+            readOnly={readOnly}
+            dispatch={dispatch}
+            laserHeld={spaceHeld}
+            modifiers={modifiers}
+            layers={layers}
+            emoji={emoji}
+            hover={hover}
+            onHover={changeHover}
+            peers={peers}
+            laserColor={laserColor}
+            onLaserChange={onLaserChange}
+            peerLasers={peerLasers}
+            rulerInsets={rulerInsets}
+            viewportArea={area}
+            onMoveCancelled={() => setMoveCancelledAt(Date.now())}
+            onMeasured={fit}
+            onFocusEditor={focusEditor}
+            onFocusText={focusTextInput}
+            selectionActions={selectionActions}
+            layerShift={readOnly ? 'off' : layerShift}
+          />
+        </div>
+        <div
+          ref={setOverlay}
+          className={clsx(
+            'pointer-events-none absolute inset-0 flex flex-col gap-2 p-2',
+            overlayClassName,
+          )}
+        >
+          <div ref={setTopBar} className="flex flex-col gap-2">
+            {banner != null && <div className="pointer-events-auto">{banner}</div>}
+            <div className="flex flex-wrap items-stretch gap-2">
+              <Toolbar
                 state={state}
                 dispatch={dispatch}
                 panelOpen={panelOpen}
-                twemojiBaseUrl={twemojiBaseUrl}
-                textInputRef={setTextInput}
-                onDone={focusEditor}
+                readOnly={readOnly}
+                onTogglePanel={togglePanel}
               />
+              {(!readOnly || state.tool === 'laser') && (
+                <ToolOptions
+                  state={state}
+                  dispatch={dispatch}
+                  panelOpen={panelOpen}
+                  twemojiBaseUrl={twemojiBaseUrl}
+                  textInputRef={setTextInput}
+                  onDone={focusEditor}
+                />
+              )}
+            </div>
+          </div>
+          <div className="flex min-h-0 flex-1 items-start">
+            {panelOpen && !readOnly && (
+              <div ref={setPanel} className="flex max-h-full min-h-0">
+                <PropertiesPanel
+                  state={state}
+                  dispatch={dispatch}
+                  twemojiBaseUrl={twemojiBaseUrl}
+                  textInputRef={setTextInput}
+                  onColor={setColor}
+                  onDone={focusEditor}
+                />
+              </div>
             )}
           </div>
-        </div>
-        <div className="flex min-h-0 flex-1 items-start">
-          {panelOpen && !readOnly && (
-            <div ref={setPanel} className="flex max-h-full min-h-0">
-              <PropertiesPanel
+          <div ref={setBottomBar} className="flex items-end justify-between gap-2">
+            {moveCancelledAt != null ? (
+              <span
+                role="status"
+                className="bg-state-warning-bg text-state-warning-text border-state-warning-border pointer-events-auto rounded-md border px-2 py-1 text-xs"
+              >
+                {intl.formatMessage(uiMessages.moveCancelled)}
+              </span>
+            ) : isTouch ? (
+              <span />
+            ) : (
+              <StatusHint
                 state={state}
-                dispatch={dispatch}
-                twemojiBaseUrl={twemojiBaseUrl}
-                textInputRef={setTextInput}
-                onColor={setColor}
-                onDone={focusEditor}
+                layers={layers}
+                hover={hover}
+                modifiers={modifiers}
+                readOnly={readOnly}
               />
-            </div>
-          )}
-        </div>
-        <div ref={setBottomBar} className="flex items-end justify-between gap-2">
-          {moveCancelledAt != null ? (
-            <span
-              role="status"
-              className="bg-state-warning-bg text-state-warning-text border-state-warning-border pointer-events-auto rounded-md border px-2 py-1 text-xs"
-            >
-              {intl.formatMessage(uiMessages.moveCancelled)}
-            </span>
-          ) : isTouch ? (
-            <span />
-          ) : (
-            <StatusHint
-              state={state}
-              layers={layers}
-              hover={hover}
-              modifiers={modifiers}
-              readOnly={readOnly}
-            />
-          )}
-          <ZoomControls cellSize={view.cellSize} onZoom={zoomAtCenter} onFit={fit}>
-            {!readOnly && (
-              <>
-                <ResizeMapMenu map={map} onResize={handleResize} onClose={focusEditor} />
-                <LayerShiftMenu
-                  mode={layerShift}
-                  onChange={changeLayerShift}
-                  onClose={focusEditor}
-                />
-              </>
             )}
-            <HelpButton isTouch={isTouch} readOnly={readOnly} onClose={focusEditor} />
-          </ZoomControls>
+            <ZoomControls cellSize={view.cellSize} onZoom={zoomAtCenter} onFit={fit}>
+              {!readOnly && (
+                <>
+                  <ResizeMapMenu map={map} onResize={handleResize} onClose={focusEditor} />
+                  <LayerShiftMenu
+                    mode={layerShift}
+                    onChange={changeLayerShift}
+                    onClose={focusEditor}
+                  />
+                </>
+              )}
+              <HelpButton isTouch={isTouch} readOnly={readOnly} onClose={focusEditor} />
+            </ZoomControls>
+          </div>
         </div>
       </div>
-    </div>
+    </TooltipGroup>
   );
 };

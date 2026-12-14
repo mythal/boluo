@@ -28,6 +28,7 @@ import {
   countCroppedCells,
 } from '../operations';
 import { resizeMessages } from './messages';
+import { Tooltip } from './Tooltip';
 
 const ANCHORS: readonly {
   readonly x: ResizeAnchorX;
@@ -148,16 +149,17 @@ export const ResizeMapMenu: FC<Props> = ({ map, onResize, onClose }) => {
 
   return (
     <>
-      <PaneHeaderButton
-        ref={setReference}
-        active={open}
-        aria-label={buttonLabel}
-        title={buttonLabel}
-        className="px-2 text-xs whitespace-nowrap tabular-nums"
-        {...getReferenceProps()}
-      >
-        {map.width}×{map.height}
-      </PaneHeaderButton>
+      <Tooltip label={buttonLabel} placement="top-end" disabled={open}>
+        <PaneHeaderButton
+          ref={setReference}
+          active={open}
+          aria-label={buttonLabel}
+          className="px-2 text-xs whitespace-nowrap tabular-nums"
+          {...getReferenceProps()}
+        >
+          {map.width}×{map.height}
+        </PaneHeaderButton>
+      </Tooltip>
       {open && (
         <FloatingPortal>
           <FloatingFocusManager context={context} modal={false} returnFocus={false}>

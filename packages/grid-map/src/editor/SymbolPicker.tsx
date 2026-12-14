@@ -33,6 +33,7 @@ import {
 import { isSingleEmoji } from '../text';
 import { symbolGroupMessages, uiMessages } from './messages';
 import { twemojiUrl } from './twemoji';
+import { Tooltip } from './Tooltip';
 
 interface ToggleProps {
   label: string;
@@ -52,26 +53,27 @@ export const SymbolToggle: FC<ToggleProps> = ({
   onToggle,
 }) => {
   return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      aria-expanded={open}
-      aria-controls={controls}
-      onClick={onToggle}
-      className={clsx(
-        'border-border-strong flex shrink-0 rounded-sm border p-2',
-        open ? 'bg-surface-selectable-selected' : 'hover:bg-surface-selectable-hover',
-      )}
-    >
-      <span className="flex h-5 w-5 items-center justify-center">
-        {isSymbol(value) ? (
-          <SymbolImage symbol={value} baseUrl={twemojiBaseUrl} />
-        ) : (
-          <Icon icon={SmilePlus} />
+    <Tooltip label={label} disabled={open}>
+      <button
+        type="button"
+        aria-label={label}
+        aria-expanded={open}
+        aria-controls={controls}
+        onClick={onToggle}
+        className={clsx(
+          'border-border-strong flex shrink-0 rounded-sm border p-2',
+          open ? 'bg-surface-selectable-selected' : 'hover:bg-surface-selectable-hover',
         )}
-      </span>
-    </button>
+      >
+        <span className="flex h-5 w-5 items-center justify-center">
+          {isSymbol(value) ? (
+            <SymbolImage symbol={value} baseUrl={twemojiBaseUrl} />
+          ) : (
+            <Icon icon={SmilePlus} />
+          )}
+        </span>
+      </button>
+    </Tooltip>
   );
 };
 

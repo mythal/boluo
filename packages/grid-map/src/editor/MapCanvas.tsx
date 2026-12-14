@@ -50,7 +50,9 @@ import {
 } from '../selection';
 import { isSymbol } from '../presets';
 import { normalizeBadge, normalizeText } from '../text';
+import { useMergeRefs } from '@floating-ui/react';
 import { prepareCanvas } from './canvas';
+import { useEditorTooltip } from './Tooltip';
 import { useLayerShift } from './useLayerShift';
 import { type Layout, type Size, layoutFor, selectionInView } from './layout';
 import {
@@ -1595,16 +1597,21 @@ const RulerCornerButton: FC<RulerCornerButtonProps> = ({
   onFocusEditor,
 }) => {
   const inset = axesShown ? 1 : 0;
+  const { setReference, getReferenceProps, tooltip } = useEditorTooltip({
+    label,
+    placement: 'bottom-start',
+    disabled: !interactive,
+  });
+  const mergedRef = useMergeRefs([buttonRef, setReference]);
   return (
     <div
       className="pointer-events-none absolute overflow-hidden"
       style={{ left: anchor.clipLeft, top: anchor.clipTop, right: 0, bottom: 0 }}
     >
       <button
-        ref={buttonRef}
+        ref={mergedRef}
         type="button"
         aria-label={label}
-        title={label}
         aria-pressed={axesShown}
         className={clsx(
           'absolute flex cursor-pointer items-center justify-center transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] focus-visible:ring-inset',
@@ -1619,20 +1626,23 @@ const RulerCornerButton: FC<RulerCornerButtonProps> = ({
           width: anchor.headerWidth - inset * 2,
           height: anchor.headerHeight - inset * 2,
         }}
-        onPointerEnter={onHoverClear}
-        onPointerDown={(event) => {
-          if (event.button === 0 || event.button === 2) event.stopPropagation();
-        }}
-        onPointerMove={(event) => event.stopPropagation()}
-        onPointerUp={(event) => event.stopPropagation()}
-        onClick={(event) => {
-          event.stopPropagation();
-          onToggle();
-          if (event.detail > 0) onFocusEditor();
-        }}
+        {...getReferenceProps({
+          onPointerEnter: onHoverClear,
+          onPointerDown: (event) => {
+            if (event.button === 0 || event.button === 2) event.stopPropagation();
+          },
+          onPointerMove: (event) => event.stopPropagation(),
+          onPointerUp: (event) => event.stopPropagation(),
+          onClick: (event) => {
+            event.stopPropagation();
+            onToggle();
+            if (event.detail > 0) onFocusEditor();
+          },
+        })}
       >
         <Icon icon={Rulers} noStrut className="h-4 w-4" />
       </button>
+      {tooltip}
     </div>
   );
 };

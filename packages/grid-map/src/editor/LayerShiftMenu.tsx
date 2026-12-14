@@ -19,6 +19,7 @@ import { type FC, type ReactNode, useId, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { layerShiftMessages } from './messages';
 import { type LayerShiftMode } from './state';
+import { Tooltip } from './Tooltip';
 
 const MODES = ['off', 'editing', 'always'] as const satisfies readonly LayerShiftMode[];
 
@@ -155,15 +156,16 @@ export const LayerShiftMenu: FC<Props> = ({ mode, onChange, onClose }) => {
 
   return (
     <>
-      <PaneHeaderButton
-        ref={setReference}
-        active={open}
-        aria-label={label}
-        title={label}
-        {...getReferenceProps()}
-      >
-        {modeIcon(mode)}
-      </PaneHeaderButton>
+      <Tooltip label={label} placement="top-end" disabled={open}>
+        <PaneHeaderButton
+          ref={setReference}
+          active={open}
+          aria-label={label}
+          {...getReferenceProps()}
+        >
+          {modeIcon(mode)}
+        </PaneHeaderButton>
+      </Tooltip>
       {open && (
         <FloatingPortal>
           <FloatingFocusManager context={context} modal={false} returnFocus={false}>

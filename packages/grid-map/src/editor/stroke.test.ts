@@ -20,9 +20,11 @@ const run = (map: GridMap, command: ReturnType<typeof strokeCommand>) =>
 
 test('a brush keeps what someone else changed in the same cell', () => {
   const map = createGridMap(1, 1);
-  const painted = trace(map, { tool: 'brush', patch: { bg: '#f00' }, brushSize: 1 }, [
-    { x: 0, y: 0 },
-  ]);
+  const painted = trace(
+    map,
+    { tool: 'brush', patch: { bg: '#f00' }, brushShape: 'grid', brushSize: 1 },
+    [{ x: 0, y: 0 }],
+  );
   const remote = withCells(map, [[0, 0, 'R']]);
   assert.deepEqual(getCell(run(remote, strokeCommand(remote, painted)), 'terrain', 0, 0), {
     ...text('R'),
@@ -35,7 +37,7 @@ test('an eraser skips cells that changed after it passed', () => {
     [0, 0, 'A'],
     [1, 0, 'B'],
   ]);
-  const erased = trace(map, { tool: 'eraser', brushSize: 1 }, [
+  const erased = trace(map, { tool: 'eraser', brushShape: 'grid', brushSize: 1 }, [
     { x: 0, y: 0 },
     { x: 1, y: 0 },
   ]);

@@ -317,7 +317,7 @@ export const MapCanvas: FC<Props> = ({
     switch (activeTool) {
       case 'brush':
       case 'eraser':
-        return brushFootprint(map, hover, state.brushSize);
+        return brushFootprint(map, hover, state.brushSize, state.brushShape);
       case 'pan':
       case 'laser':
         return [];
@@ -326,7 +326,16 @@ export const MapCanvas: FC<Props> = ({
       default:
         return [hover];
     }
-  }, [hover, gestureActive, map, activeTool, state.brushSize, hoverGrabbable, hoverInSelection]);
+  }, [
+    hover,
+    gestureActive,
+    map,
+    activeTool,
+    state.brushSize,
+    state.brushShape,
+    hoverGrabbable,
+    hoverInSelection,
+  ]);
 
   const activeLaserPeers = useMemo(
     () => new Set(peerLasers.filter(({ stroke }) => !stroke.done).map(({ id }) => id)),
@@ -525,7 +534,9 @@ export const MapCanvas: FC<Props> = ({
     const cells =
       stroke.tool === 'text'
         ? points
-        : points.flatMap((center) => brushFootprint(map, center, stroke.brushSize));
+        : points.flatMap((center) =>
+            brushFootprint(map, center, stroke.brushSize, stroke.brushShape),
+          );
     updateGesture({ ...gesture, last, trace: traceStroke(map, trace, cells.filter(allowed)) });
   };
 
@@ -536,11 +547,12 @@ export const MapCanvas: FC<Props> = ({
         return {
           tool,
           patch: { [target]: state.colors[target] },
+          brushShape: state.brushShape,
           brushSize: state.brushSize,
         };
       }
       case 'eraser':
-        return { tool, brushSize: state.brushSize };
+        return { tool, brushShape: state.brushShape, brushSize: state.brushSize };
       case 'text': {
         const text = normalizeText(state.text);
         const badge = normalizeBadge(state.badge);

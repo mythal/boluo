@@ -8,7 +8,7 @@ import {
   findLayer,
   gridMapEquals,
 } from '../model';
-import { MAX_BRUSH_SIZE, MIN_BRUSH_SIZE } from '../operations';
+import { type BrushShape, MAX_BRUSH_SIZE, MIN_BRUSH_SIZE } from '../operations';
 import { PALETTE, type SymbolGroupId, type SymbolTarget } from '../presets';
 import {
   type Selection,
@@ -125,6 +125,7 @@ export interface EditorState {
   readonly recentSymbols: readonly string[];
   readonly expandedSymbolGroups: ReadonlySet<SymbolGroupId>;
   readonly recentColors: readonly Color[];
+  readonly brushShape: BrushShape;
   readonly brushSize: number;
   readonly autoSelectLayer: boolean;
   readonly coordinates: CoordinateDisplay;
@@ -170,6 +171,7 @@ export type EditorAction =
   | { readonly type: 'pickSymbol'; readonly symbol: string; readonly target: SymbolTarget }
   | { readonly type: 'toggleSymbolGroup'; readonly group: SymbolGroupId }
   | { readonly type: 'rememberColor'; readonly color: Color }
+  | { readonly type: 'setBrushShape'; readonly shape: BrushShape }
   | { readonly type: 'setBrushSize'; readonly size: number }
   | { readonly type: 'setAutoSelectLayer'; readonly enabled: boolean }
   | { readonly type: 'setCoordinates'; readonly mode: CoordinateDisplay }
@@ -198,6 +200,7 @@ export const createEditorState = (map: GridMap, isTouch: boolean): EditorState =
   recentSymbols: [],
   expandedSymbolGroups: new Set(),
   recentColors: [],
+  brushShape: 'grid',
   brushSize: 1,
   autoSelectLayer: true,
   coordinates: 'hover',
@@ -333,6 +336,8 @@ export const editorReducer = (
       return { ...state, autoSelectLayer: action.enabled };
     case 'setCoordinates':
       return { ...state, coordinates: action.mode };
+    case 'setBrushShape':
+      return { ...state, brushShape: action.shape };
     case 'setBrushSize':
       return { ...state, brushSize: clamp(action.size, MIN_BRUSH_SIZE, MAX_BRUSH_SIZE) };
     case 'setView':

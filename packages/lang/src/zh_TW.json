@@ -698,6 +698,9 @@
   "K8uxGU": {
     "message": "密碼重設電子郵件已寄出。"
   },
+  "KBngJ1": {
+    "message": "圓形筆刷"
+  },
   "KEtgqm": {
     "message": "選擇符號"
   },
@@ -1172,6 +1175,9 @@
   "X5rIjZ": {
     "message": "危險操作"
   },
+  "XNFrxS": {
+    "message": "方形筆刷"
+  },
   "XOi37d": {
     "message": "純文本"
   },
@@ -1271,8 +1277,14 @@
   "aFiZEL": {
     "message": "平移"
   },
+  "aGFEPy": {
+    "message": "六邊形筆刷"
+  },
   "aLncO3": {
     "message": "秘密頻道"
+  },
+  "agOXPD": {
+    "message": "大小"
   },
   "aifEPM": {
     "message": "這是一個秘密頻道。需要邀請才能進入此頻道。"
@@ -1909,6 +1921,9 @@
   },
   "u0Jaxy": {
     "message": "只有擁有者和遊戲主持人可以檢視、編輯及以角色身分發言。"
+  },
+  "uDEzrF": {
+    "message": "筆刷形狀"
   },
   "uMhpKe": {
     "message": "顏色"

@@ -704,6 +704,9 @@
   "K8uxGU": {
     "message": "密码重置邮件已发送。"
   },
+  "KBngJ1": {
+    "message": "圆形笔刷"
+  },
   "KEtgqm": {
     "message": "选择符号"
   },
@@ -1181,6 +1184,9 @@
   "X5rIjZ": {
     "message": "危险操作"
   },
+  "XNFrxS": {
+    "message": "方形笔刷"
+  },
   "XOi37d": {
     "message": "纯文本"
   },
@@ -1283,8 +1289,14 @@
   "aFiZEL": {
     "message": "平移"
   },
+  "aGFEPy": {
+    "message": "六边形笔刷"
+  },
   "aLncO3": {
     "message": "秘密频道"
+  },
+  "agOXPD": {
+    "message": "大小"
   },
   "aifEPM": {
     "message": "这是一个秘密频道。需要邀请才能进入此频道。"
@@ -1936,6 +1948,9 @@
   },
   "u9XJJE": {
     "message": "搜索名称或 @key…"
+  },
+  "uDEzrF": {
+    "message": "笔刷形状"
   },
   "uMhpKe": {
     "message": "颜色"

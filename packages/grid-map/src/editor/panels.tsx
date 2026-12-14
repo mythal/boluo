@@ -40,7 +40,7 @@ import { formatCoordinate } from '../coordinates';
 import { type Color, type Layer, type Point, topmostLayerAt } from '../model';
 import { type SymbolTarget } from '../presets';
 import { nextBadge } from '../text';
-import { MAX_BRUSH_SIZE, MIN_BRUSH_SIZE } from '../operations';
+import { type BrushShape, MAX_BRUSH_SIZE, MIN_BRUSH_SIZE } from '../operations';
 import { SELECTION_MODES, type SelectionMode } from '../selection';
 import {
   commandMessages,
@@ -568,39 +568,93 @@ const PaintTargetPicker: FC<{
   );
 };
 
-const BrushSize: FC<{ state: EditorState; dispatch: Dispatch<EditorAction> }> = ({
-  state,
-  dispatch,
-}) => {
+const BrushOptions: FC<{
+  state: EditorState;
+  dispatch: Dispatch<EditorAction>;
+  onDone: () => void;
+}> = ({ state, dispatch, onDone }) => {
   const intl = useIntl();
+  const hex = state.map.grid === 'hex';
+  const sizeId = useId();
+  const [empty, setEmpty] = useState(false);
+  const changeSize = (size: number) => {
+    setEmpty(false);
+    dispatch({ type: 'setBrushSize', size });
+  };
   return (
-    <div className="flex items-center gap-1.5">
-      <IconButton
-        label={`${intl.formatMessage(uiMessages.smallerBrush)} (-)`}
-        disabled={state.brushSize <= MIN_BRUSH_SIZE}
-        onClick={() => dispatch({ type: 'setBrushSize', size: state.brushSize - 1 })}
-      >
-        <Icon icon={Minus} />
-      </IconButton>
-      <input
-        type="range"
-        min={MIN_BRUSH_SIZE}
-        max={MAX_BRUSH_SIZE}
-        value={state.brushSize}
-        aria-label={intl.formatMessage(uiMessages.brushSize)}
-        title={intl.formatMessage(uiMessages.brushSize)}
-        onChange={(event) => dispatch({ type: 'setBrushSize', size: Number(event.target.value) })}
-        className="w-24"
+    <>
+      <Segmented<BrushShape>
+        label={intl.formatMessage(uiMessages.brushShape)}
+        value={state.brushShape}
+        onChange={(shape) => dispatch({ type: 'setBrushShape', shape })}
+        iconOnly
+        options={[
+          {
+            value: 'grid',
+            label: intl.formatMessage(hex ? uiMessages.hexBrush : uiMessages.squareBrush),
+            icon: (
+              <svg aria-hidden viewBox="0 0 16 16" className="size-4 fill-current">
+                {hex ? (
+                  <polygon points="8,0 15,4 15,12 8,16 1,12 1,4" />
+                ) : (
+                  <rect x="1" y="1" width="14" height="14" />
+                )}
+              </svg>
+            ),
+          },
+          {
+            value: 'circle',
+            label: intl.formatMessage(uiMessages.circleBrush),
+            icon: <span aria-hidden className="block size-3.5 rounded-full bg-current" />,
+          },
+        ]}
       />
-      <IconButton
-        label={`${intl.formatMessage(uiMessages.largerBrush)} (+)`}
-        disabled={state.brushSize >= MAX_BRUSH_SIZE}
-        onClick={() => dispatch({ type: 'setBrushSize', size: state.brushSize + 1 })}
-      >
-        <Icon icon={Plus} />
-      </IconButton>
-      <span className="w-3 text-right text-sm tabular-nums">{state.brushSize}</span>
-    </div>
+      <div className="flex min-w-0 items-center gap-1.5">
+        <label htmlFor={sizeId} className="text-text-secondary shrink-0">
+          {intl.formatMessage(uiMessages.brushSizeShort)}
+        </label>
+        <IconButton
+          label={`${intl.formatMessage(uiMessages.smallerBrush)} (-)`}
+          disabled={state.brushSize <= MIN_BRUSH_SIZE}
+          onClick={() => changeSize(state.brushSize - 1)}
+        >
+          <Icon icon={Minus} />
+        </IconButton>
+        <TextInput
+          id={sizeId}
+          type="number"
+          inputMode="numeric"
+          min={MIN_BRUSH_SIZE}
+          max={MAX_BRUSH_SIZE}
+          value={empty ? '' : state.brushSize}
+          aria-label={intl.formatMessage(uiMessages.brushSize)}
+          title={intl.formatMessage(uiMessages.brushSize)}
+          onFocus={(event) => event.currentTarget.select()}
+          onBlur={() => setEmpty(false)}
+          onChange={({ currentTarget: input }) => {
+            if (input.value === '') setEmpty(true);
+            else if (input.validity.valid) changeSize(input.valueAsNumber);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === 'Escape') {
+              event.preventDefault();
+              onDone();
+            } else if (event.key === '+' || event.key === '=' || event.key === '-') {
+              event.preventDefault();
+              changeSize(state.brushSize + (event.key === '-' ? -1 : 1));
+            }
+          }}
+          className="h-7 w-9 [appearance:textfield] px-1! py-0! text-center tabular-nums [&::-webkit-inner-spin-button]:appearance-none"
+        />
+        <IconButton
+          label={`${intl.formatMessage(uiMessages.largerBrush)} (+)`}
+          disabled={state.brushSize >= MAX_BRUSH_SIZE}
+          onClick={() => changeSize(state.brushSize + 1)}
+        >
+          <Icon icon={Plus} />
+        </IconButton>
+      </div>
+    </>
   );
 };
 
@@ -645,7 +699,7 @@ export const ToolOptions: FC<ToolOptionsProps> = ({
       options = (
         <>
           <PaintTargetPicker state={state} dispatch={dispatch} />
-          <BrushSize state={state} dispatch={dispatch} />
+          <BrushOptions state={state} dispatch={dispatch} onDone={onDone} />
         </>
       );
       break;
@@ -664,7 +718,7 @@ export const ToolOptions: FC<ToolOptionsProps> = ({
       }
       break;
     case 'eraser':
-      options = <BrushSize state={state} dispatch={dispatch} />;
+      options = <BrushOptions state={state} dispatch={dispatch} onDone={onDone} />;
       break;
     case 'select':
       options = (

@@ -17,6 +17,7 @@ import {
   isInside,
   parseCellKey,
 } from '../model';
+import { type GridKind } from '../geometry';
 import { type BrushShape, type CellPatch, patchCell } from '../operations';
 import type { Selection } from '../selection';
 import { MAP_BACKGROUND } from './halo';
@@ -117,6 +118,7 @@ export const partitionStrokeCells = (
   layer: Layer,
   selection: Selection,
   cells: readonly Point[],
+  grid: GridKind = 'square',
 ) => {
   const allowed: Point[] = [];
   const blocked: Point[] = [];
@@ -127,7 +129,7 @@ export const partitionStrokeCells = (
     if (
       (selection.size > 0 && !selection.has(key)) ||
       (coloringText && !canColorText(text)) ||
-      (stroke.tool === 'wall' && !acceptsWallStroke(stroke, text))
+      (stroke.tool === 'wall' && !acceptsWallStroke(stroke, text, grid))
     ) {
       blocked.push(point);
     } else {

@@ -102,8 +102,7 @@ export type CoordinateDisplay = 'hover' | 'axes';
 
 export type TextMode = 'text' | 'wall';
 
-export const textMode = (state: EditorState): TextMode =>
-  state.map.grid === 'square' ? state.textMode : 'text';
+export const textMode = (state: EditorState): TextMode => state.textMode;
 
 export const otherTarget = (target: PaintTarget): PaintTarget => (target === 'bg' ? 'fg' : 'bg');
 

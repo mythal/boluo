@@ -912,43 +912,39 @@ export const ToolOptions: FC<ToolOptionsProps> = memo(
         );
         break;
       case 'text':
-        if (state.map.grid === 'square' || !panelOpen) {
-          options = (
-            <>
-              {state.map.grid === 'square' && (
-                <Segmented<TextMode>
-                  label={intl.formatMessage(wallMessages.textMode)}
-                  value={textMode(state)}
-                  onChange={(mode) => dispatch({ type: 'setTextMode', mode })}
-                  options={[
-                    {
-                      value: 'text',
-                      label: intl.formatMessage(toolMessages.text),
-                      icon: <Icon icon={Type} />,
-                    },
-                    {
-                      value: 'wall',
-                      label: intl.formatMessage(wallMessages.wall),
-                      icon: <Icon icon={BrickWall} />,
-                    },
-                  ]}
-                />
-              )}
-              {textMode(state) === 'wall' ? (
-                <WallOptions state={state} dispatch={dispatch} />
-              ) : !panelOpen ? (
-                <TextControls
-                  state={state}
-                  dispatch={dispatch}
-                  twemojiBaseUrl={twemojiBaseUrl}
-                  textInputRef={textInputRef}
-                  onDone={onDone}
-                  compact
-                />
-              ) : null}
-            </>
-          );
-        }
+        options = (
+          <>
+            <Segmented<TextMode>
+              label={intl.formatMessage(wallMessages.textMode)}
+              value={textMode(state)}
+              onChange={(mode) => dispatch({ type: 'setTextMode', mode })}
+              options={[
+                {
+                  value: 'text',
+                  label: intl.formatMessage(toolMessages.text),
+                  icon: <Icon icon={Type} />,
+                },
+                {
+                  value: 'wall',
+                  label: intl.formatMessage(wallMessages.wall),
+                  icon: <Icon icon={BrickWall} />,
+                },
+              ]}
+            />
+            {textMode(state) === 'wall' ? (
+              <WallOptions state={state} dispatch={dispatch} />
+            ) : !panelOpen ? (
+              <TextControls
+                state={state}
+                dispatch={dispatch}
+                twemojiBaseUrl={twemojiBaseUrl}
+                textInputRef={textInputRef}
+                onDone={onDone}
+                compact
+              />
+            ) : null}
+          </>
+        );
         break;
       case 'eraser':
         options = <BrushOptions state={state} dispatch={dispatch} onDone={onDone} />;

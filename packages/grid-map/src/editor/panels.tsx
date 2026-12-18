@@ -4,6 +4,7 @@ import Cone from '@boluo/icons/Cone';
 import Eraser from '@boluo/icons/Eraser';
 import Hand from '@boluo/icons/Hand';
 import Hexagon from '@boluo/icons/Hexagon';
+import Layers from '@boluo/icons/Layers';
 import LineSquiggle from '@boluo/icons/LineSquiggle';
 import Minus from '@boluo/icons/Minus';
 import Move from '@boluo/icons/Move';
@@ -13,7 +14,6 @@ import Pipette from '@boluo/icons/Pipette';
 import Plus from '@boluo/icons/Plus';
 import Redo2 from '@boluo/icons/Redo2';
 import Ruler from '@boluo/icons/Ruler';
-import Scaling from '@boluo/icons/Scaling';
 import Square from '@boluo/icons/Square';
 import SquareDashed from '@boluo/icons/SquareDashed';
 import SquaresExclude from '@boluo/icons/SquaresExclude';
@@ -57,13 +57,14 @@ import {
   type SVGProps,
   memo,
   useId,
+  useMemo,
   useRef,
   useState,
 } from 'react';
 import { type MessageDescriptor, useIntl } from 'react-intl';
 import type { WallStyle } from '../boxDrawing';
 import { formatCoordinate } from '../coordinates';
-import { type Color, type Layer, type Point, topmostLayerAt } from '../model';
+import { type Color, type Layer, type LayerId, type Point, topmostLayerAt } from '../model';
 import { type SymbolTarget } from '../presets';
 import { nextBadge } from '../text';
 import { isHexGrid } from '../geometry';
@@ -75,6 +76,7 @@ import {
   formatToolDescription,
   helpMessages,
   laserMessages,
+  layerManageMessages,
   optionMessages,
   selectionActionMessages,
   toolMessages,
@@ -99,11 +101,14 @@ import {
   effectivePaintTarget,
   effectiveSelectionMode,
   effectiveTool,
+  nextRedoCommand,
+  nextUndoCommand,
   textMode,
 } from './state';
 import { ColorPalette } from './ColorPalette';
 import { KEY, keyCombo } from './keys';
 import { SymbolGrid, SymbolToggle, type SymbolPositions } from './SymbolPicker';
+import { LAYER_KIND_ICONS, layerIconComponent } from './layerIcons';
 import { LayerList, LayerPicker } from './LayerPicker';
 import { Tooltip } from './Tooltip';
 import type { WallOperation } from './wall';
@@ -183,13 +188,24 @@ interface ToolbarProps {
   dispatch: Dispatch<EditorAction>;
   panelOpen: boolean;
   onTogglePanel: () => void;
+  onToggleGmMode: () => void;
+  onDone?: () => void;
   readOnly?: boolean;
 }
 
 export const Toolbar: FC<ToolbarProps> = memo(
-  ({ state, dispatch, panelOpen, onTogglePanel, readOnly = false }) => {
+  ({ state, dispatch, panelOpen, onTogglePanel, onToggleGmMode, onDone, readOnly = false }) => {
     const intl = useIntl();
     const activeTool = effectiveTool(state, readOnly);
+    const { map, history, gmMode } = state;
+    const lastCommand = useMemo(
+      () => (readOnly ? null : nextUndoCommand({ map, history, gmMode })),
+      [readOnly, map, history, gmMode],
+    );
+    const nextCommand = useMemo(
+      () => (readOnly ? null : nextRedoCommand({ map, history, gmMode })),
+      [readOnly, map, history, gmMode],
+    );
     const toolButtons = (tools: readonly Tool[]) =>
       tools.map((tool) => (
         <IconButton
@@ -208,8 +224,6 @@ export const Toolbar: FC<ToolbarProps> = memo(
         <Card className="flex flex-wrap items-center gap-0.5 p-1">{toolButtons(VIEW_TOOLS)}</Card>
       );
     }
-    const lastCommand = state.history.past.at(-1);
-    const nextCommand = state.history.future[0];
     const undoLabel =
       lastCommand == null
         ? intl.formatMessage(uiMessages.undo)
@@ -236,7 +250,12 @@ export const Toolbar: FC<ToolbarProps> = memo(
         {!panelOpen && (
           <>
             <Separator />
-            <LayerPicker state={state} dispatch={dispatch} />
+            <LayerPicker
+              state={state}
+              dispatch={dispatch}
+              onToggleGmMode={onToggleGmMode}
+              onDone={onDone}
+            />
           </>
         )}
         <Separator />
@@ -266,11 +285,10 @@ export const Toolbar: FC<ToolbarProps> = memo(
 interface ZoomControlsProps {
   cellSize: number;
   onZoom: (factor: number) => void;
-  onFit: () => void;
   children?: ReactNode;
 }
 
-export const ZoomControls: FC<ZoomControlsProps> = ({ cellSize, onZoom, onFit, children }) => {
+export const ZoomControls: FC<ZoomControlsProps> = ({ cellSize, onZoom, children }) => {
   const intl = useIntl();
   return (
     <Card className="flex items-center gap-0.5 p-1">
@@ -294,14 +312,6 @@ export const ZoomControls: FC<ZoomControlsProps> = ({ cellSize, onZoom, onFit, c
       >
         <Icon icon={ZoomIn} />
       </IconButton>
-      <Separator />
-      <IconButton
-        label={intl.formatMessage(uiMessages.fitView)}
-        tooltipPlacement="top-end"
-        onClick={onFit}
-      >
-        <Icon icon={Scaling} />
-      </IconButton>
       {children != null && (
         <>
           <Separator />
@@ -318,15 +328,21 @@ interface PropertiesPanelProps {
   twemojiBaseUrl: string | undefined;
   textInputRef: Ref<HTMLInputElement>;
   onColor: (color: Color, other: boolean) => void;
+  onToggleGmMode: () => void;
   onDone: () => void;
 }
 
 export const PropertiesPanel: FC<PropertiesPanelProps> = memo(
-  ({ state, dispatch, twemojiBaseUrl, textInputRef, onColor, onDone }) => {
+  ({ state, dispatch, twemojiBaseUrl, textInputRef, onColor, onToggleGmMode, onDone }) => {
     const intl = useIntl();
     return (
-      <Card className="flex max-h-full w-56 flex-col gap-4 overflow-y-auto p-3 text-sm">
-        <LayerList state={state} dispatch={dispatch} />
+      <Card className="flex max-h-full w-60 flex-col gap-4 overflow-y-auto p-3 text-sm">
+        <LayerList
+          state={state}
+          dispatch={dispatch}
+          onToggleGmMode={onToggleGmMode}
+          onDone={onDone}
+        />
 
         <Section title={intl.formatMessage(uiMessages.palette)}>
           <PaintTargetPicker state={state} dispatch={dispatch} fill context="palette" />
@@ -1086,11 +1102,92 @@ export const ToolOptions: FC<ToolOptionsProps> = memo(
 interface SelectionActionsProps {
   bgColor: Color;
   fgColor: Color;
+  targetLayers: readonly Layer[];
   onDuplicate: () => void;
   onFill: (target: PaintTarget) => void;
+  onMoveToLayer: (layerId: LayerId) => void;
   onClear: () => void;
   onDeselect: () => void;
 }
+
+const MoveToLayerButton: FC<{
+  layers: readonly Layer[];
+  onMoveToLayer: (layerId: LayerId) => void;
+}> = ({ layers, onMoveToLayer }) => {
+  const intl = useIntl();
+  const [open, setOpen] = useState(false);
+  const { refs, floatingStyles, context } = useFloating({
+    open,
+    onOpenChange: setOpen,
+    placement: 'top-start',
+    middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
+    whileElementsMounted: autoUpdate,
+  });
+  const { setReference, setFloating } = useFloatingSetters(refs);
+  const { getReferenceProps, getFloatingProps } = useInteractions([
+    useClick(context),
+    useDismiss(context),
+    useRole(context, { role: 'dialog' }),
+  ]);
+  const label = intl.formatMessage(selectionActionMessages.moveToLayer);
+
+  return (
+    <>
+      <Button ref={setReference} small on={open} aria-expanded={open} {...getReferenceProps()}>
+        <Icon icon={Layers} />
+        {label}
+      </Button>
+      {open && (
+        <FloatingPortal>
+          <FloatingFocusManager context={context} modal={false}>
+            <FloatingBox
+              ref={setFloating}
+              style={floatingStyles}
+              aria-label={label}
+              className="flex max-h-60 flex-col gap-0.5 overflow-y-auto p-1 text-sm"
+              {...getFloatingProps()}
+            >
+              {[...layers].reverse().map((layer) => (
+                <button
+                  key={layer.id}
+                  type="button"
+                  onClick={() => {
+                    onMoveToLayer(layer.id);
+                    setOpen(false);
+                  }}
+                  className="hover:bg-surface-selectable-hover focus-visible:ring-border-focus flex cursor-pointer items-center gap-2 rounded-sm px-2.5 py-1.5 text-left whitespace-nowrap focus-visible:ring-2"
+                >
+                  <Icon icon={layerIconComponent(layer)} className="shrink-0" />
+                  <span className="min-w-0 flex-1 truncate">
+                    {formatLayerName(intl, layer.name)}
+                  </span>
+                  {layer.kind !== 'normal' && (
+                    <>
+                      <Icon
+                        icon={LAYER_KIND_ICONS[layer.kind]}
+                        className="text-text-muted h-3.5 w-3.5 shrink-0"
+                      />
+                      <span className="sr-only">
+                        {' '}
+                        (
+                        {intl.formatMessage(
+                          layer.kind === 'draft'
+                            ? layerManageMessages.kindDraft
+                            : layerManageMessages.kindMask,
+                        )}
+                        )
+                      </span>
+                    </>
+                  )}
+                </button>
+              ))}
+            </FloatingBox>
+          </FloatingFocusManager>
+        </FloatingPortal>
+      )}
+    </>
+  );
+};
 
 const FillSelectionButton: FC<{
   bgColor: Color;
@@ -1163,8 +1260,10 @@ const FillSelectionButton: FC<{
 export const SelectionActions: FC<SelectionActionsProps> = ({
   bgColor,
   fgColor,
+  targetLayers,
   onDuplicate,
   onFill,
+  onMoveToLayer,
   onClear,
   onDeselect,
 }) => {
@@ -1185,6 +1284,9 @@ export const SelectionActions: FC<SelectionActionsProps> = ({
         </Button>
       </Tooltip>
       <FillSelectionButton bgColor={bgColor} fgColor={fgColor} onFill={onFill} />
+      {targetLayers.length > 0 && (
+        <MoveToLayerButton layers={targetLayers} onMoveToLayer={onMoveToLayer} />
+      )}
       <Tooltip
         label={intl.formatMessage(selectionActionMessages.clear)}
         shortcut="Delete"

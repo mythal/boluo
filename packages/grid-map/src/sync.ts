@@ -1,7 +1,8 @@
-import { type Command, applyCommand } from './command';
-import { type CellDiff, addChanges, composeDiffs, emptyDiff } from './diff';
+import { type Command, type LayerOp, applyCommand, isInverseLayerOp } from './command';
+import { type CellDiff, addChanges, composeDiffs, emptyDiff, removeLayerChanges } from './diff';
+import { type MapLogEntry, logEntryEquals, logEquals, mergeLogs } from './log';
 import { type GridMap, gridMapEquals } from './model';
-import { rebase } from './rebase';
+import { rebase, rebaseLayerOps } from './rebase';
 
 /** Versions are UUIDv7, which sort by creation time. */
 export const isNewerVersion = (version: string, than: string): boolean => version > than;
@@ -16,30 +17,89 @@ export interface SaveRequest {
   readonly map: GridMap;
 }
 
-type Phase =
-  | { readonly kind: 'idle' }
-  | {
-      readonly kind: 'saving';
-      readonly batch: CellDiff;
-      readonly replaced: boolean;
-      readonly map: GridMap;
-      readonly deferred: Saved | null;
-    };
+interface PatchBatch {
+  readonly kind: 'patch';
+  readonly diff: CellDiff;
+  readonly layerOps: readonly LayerOp[];
+  readonly logs: readonly MapLogEntry[];
+}
 
-interface UnconfirmedBatch {
-  readonly batch: CellDiff;
-  readonly replaced: boolean;
+type Batch = PatchBatch | { readonly kind: 'replace' };
+
+const emptyBatch: PatchBatch = { kind: 'patch', diff: emptyDiff, layerOps: [], logs: [] };
+const replaceBatch: Batch = { kind: 'replace' };
+
+const isBatchEmpty = (batch: Batch): boolean =>
+  batch.kind === 'patch' &&
+  batch.diff.size === 0 &&
+  batch.layerOps.length === 0 &&
+  batch.logs.length === 0;
+
+const appendLayerOp = (
+  diff: CellDiff,
+  layerOps: readonly LayerOp[],
+  op: LayerOp,
+): { readonly diff: CellDiff; readonly layerOps: readonly LayerOp[] } => {
+  const last = layerOps.at(-1);
+  if (last != null && isInverseLayerOp(last, op)) {
+    return {
+      diff: last.type === 'add' ? removeLayerChanges(diff, last.layer.id) : diff,
+      layerOps: layerOps.slice(0, -1),
+    };
+  }
+  return { diff, layerOps: [...layerOps, op] };
+};
+
+const composeBatches = (first: Batch, then: Batch, cancelLayerOps = true): Batch => {
+  if (first.kind === 'replace' || then.kind === 'replace') return replaceBatch;
+  let diff = composeDiffs(first.diff, then.diff);
+  let layerOps = first.layerOps;
+  if (cancelLayerOps) {
+    for (const op of then.layerOps) {
+      ({ diff, layerOps } = appendLayerOp(diff, layerOps, op));
+    }
+  } else {
+    layerOps = [...first.layerOps, ...then.layerOps];
+  }
+  return {
+    kind: 'patch',
+    diff,
+    layerOps,
+    logs: mergeLogs(first.logs, then.logs),
+  };
+};
+
+interface SentBatch {
+  readonly batch: Batch;
   readonly map: GridMap;
 }
+
+type Phase =
+  | { readonly kind: 'idle' }
+  | (SentBatch & { readonly kind: 'saving'; readonly deferred: Saved | null });
+
+const unsavedLogEntries = (
+  remoteLog: readonly MapLogEntry[],
+  pending: readonly MapLogEntry[],
+): readonly MapLogEntry[] => {
+  if (pending.length === 0) return [];
+  const byId = new Map(remoteLog.map((entry) => [entry.id, entry]));
+  return pending.filter((entry) => {
+    const existing = byId.get(entry.id);
+    return existing == null || !logEntryEquals(existing, entry);
+  });
+};
+
+const withLog = (map: GridMap, log: readonly MapLogEntry[]): GridMap =>
+  logEquals(map.log, log) ? map : { ...map, log };
 
 export class GridMapSync {
   private version: string;
   private local: GridMap;
   private shown: GridMap;
-  private pending: CellDiff = emptyDiff;
-  private replaced = false;
+  private pending: Batch = emptyBatch;
   /** Oldest first. Each request also carries the batches before it. */
-  private unconfirmed: readonly UnconfirmedBatch[] = [];
+  private unconfirmed: readonly SentBatch[] = [];
   private phase: Phase = { kind: 'idle' };
   private overwrittenCells = 0;
 
@@ -64,10 +124,7 @@ export class GridMapSync {
 
   get hasUnsaved(): boolean {
     return (
-      this.replaced ||
-      this.pending.size > 0 ||
-      this.unconfirmed.length > 0 ||
-      this.phase.kind === 'saving'
+      !isBatchEmpty(this.pending) || this.unconfirmed.length > 0 || this.phase.kind === 'saving'
     );
   }
 
@@ -76,16 +133,27 @@ export class GridMapSync {
   }
 
   apply(command: Command): void {
-    this.pending = addChanges(this.pending, command.changes);
     this.local = applyCommand(this.local, command);
+    if (this.pending.kind === 'replace') return;
+    const nextDiff = addChanges(this.pending.diff, command.changes);
+    const { diff, layerOps } =
+      command.layerOp == null
+        ? { diff: nextDiff, layerOps: this.pending.layerOps }
+        : appendLayerOp(nextDiff, this.pending.layerOps, command.layerOp);
+    this.pending = { ...this.pending, diff, layerOps };
+  }
+
+  recordLog(entry: MapLogEntry): void {
+    this.local = { ...this.local, log: mergeLogs(this.local.log, [entry]) };
+    if (this.pending.kind === 'replace') return;
+    this.pending = { ...this.pending, logs: mergeLogs(this.pending.logs, [entry]) };
   }
 
   replace(map: GridMap): void {
     this.local = map;
     this.shown = map;
-    this.pending = emptyDiff;
+    this.pending = replaceBatch;
     this.unconfirmed = [];
-    this.replaced = true;
   }
 
   receive(remote: Saved): void {
@@ -97,23 +165,29 @@ export class GridMapSync {
       }
       return;
     }
-    const { diff, replaced } = this.unsavedSince(remote.map);
+    const unsaved = this.unsavedSince(remote.map);
     this.unconfirmed = [];
     this.version = remote.version;
-    if (replaced) {
-      this.replaced = !gridMapEquals(this.local, remote.map);
-      this.pending = emptyDiff;
-      if (!this.replaced) {
-        this.local = remote.map;
-        this.shown = remote.map;
-      }
+    if (unsaved.kind === 'replace') {
+      const localWithLogs = withLog(this.local, mergeLogs(remote.map.log, this.local.log));
+      const saved = gridMapEquals(localWithLogs, remote.map);
+      this.pending = saved ? emptyBatch : replaceBatch;
+      this.local = saved ? remote.map : localWithLogs;
+      this.shown = this.local;
       return;
     }
-    const rebased = rebase(remote.map, diff);
-    this.replaced = false;
-    this.pending = rebased.diff;
-    this.local = rebased.map;
-    this.shown = rebased.map;
+    const rebasedLayers = rebaseLayerOps(remote.map, unsaved.layerOps);
+    const rebased = rebase(rebasedLayers.map, unsaved.diff);
+    const remainingLogs = unsavedLogEntries(remote.map.log, unsaved.logs);
+    const finalMap = withLog(rebased.map, mergeLogs(rebased.map.log, remainingLogs));
+    this.pending = {
+      kind: 'patch',
+      diff: rebased.diff,
+      layerOps: rebasedLayers.ops,
+      logs: remainingLogs,
+    };
+    this.local = finalMap;
+    this.shown = finalMap;
     this.overwrittenCells += rebased.overwritten;
   }
 
@@ -122,17 +196,9 @@ export class GridMapSync {
   }
 
   startSave(): SaveRequest | null {
-    if (this.phase.kind === 'saving') return null;
-    if (!this.replaced && this.pending.size === 0 && this.unconfirmed.length === 0) return null;
-    this.phase = {
-      kind: 'saving',
-      batch: this.pending,
-      replaced: this.replaced,
-      map: this.local,
-      deferred: null,
-    };
-    this.pending = emptyDiff;
-    this.replaced = false;
+    if (this.phase.kind === 'saving' || !this.hasUnsaved) return null;
+    this.phase = { kind: 'saving', batch: this.pending, map: this.local, deferred: null };
+    this.pending = emptyBatch;
     return { expectedVersion: this.version, map: this.local };
   }
 
@@ -147,20 +213,14 @@ export class GridMapSync {
   saveUnknown(): void {
     const phase = this.endSave();
     if (phase == null) return;
-    this.unconfirmed = [
-      ...this.unconfirmed,
-      { batch: phase.batch, replaced: phase.replaced, map: phase.map },
-    ];
+    this.unconfirmed = [...this.unconfirmed, { batch: phase.batch, map: phase.map }];
     if (phase.deferred != null) this.receive(phase.deferred);
   }
 
   saveFailed(latest: Saved | null = null): void {
     const phase = this.endSave();
     if (phase == null) return;
-    if (!this.replaced) {
-      this.replaced = phase.replaced;
-      this.pending = composeDiffs(phase.batch, this.pending);
-    }
+    this.pending = composeBatches(phase.batch, this.pending);
     const { deferred } = phase;
     if (latest != null && (deferred == null || isNewerVersion(latest.version, deferred.version))) {
       this.receive(latest);
@@ -170,16 +230,14 @@ export class GridMapSync {
   }
 
   /** A remote map equal to what a request sent has that batch and every one before it. */
-  private unsavedSince(remote: GridMap): { readonly diff: CellDiff; readonly replaced: boolean } {
-    let diff = this.pending;
-    let replaced = this.replaced;
+  private unsavedSince(remote: GridMap): Batch {
+    let unsaved = this.pending;
     for (let index = this.unconfirmed.length - 1; index >= 0; index--) {
-      const { batch, replaced: batchReplaced, map } = this.unconfirmed[index]!;
+      const { batch, map } = this.unconfirmed[index]!;
       if (gridMapEquals(map, remote)) break;
-      if (batchReplaced) replaced = true;
-      diff = composeDiffs(batch, diff);
+      unsaved = composeBatches(batch, unsaved, false);
     }
-    return { diff, replaced };
+    return unsaved;
   }
 
   private endSave() {

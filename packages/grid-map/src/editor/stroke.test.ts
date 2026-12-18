@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ChangeSet, applyCommand } from '../command';
 import { type GridMap, type Point, createGridMap, getCell } from '../model';
+import { updateLayerCommand } from '../operations';
 import {
   type CellStroke,
   previewStroke,
@@ -33,7 +34,7 @@ test('a brush keeps what someone else changed in the same cell', () => {
     [{ x: 0, y: 0 }],
   );
   const remote = withCells(map, [[0, 0, 'R']]);
-  assert.deepEqual(getCell(run(remote, strokeCommand(remote, painted)), 'terrain', 0, 0), {
+  assert.deepEqual(getCell(run(remote, strokeCommand(remote, painted, true)), 'terrain', 0, 0), {
     ...text('R'),
     bg: '#f00',
   });
@@ -49,7 +50,7 @@ test('an eraser skips cells that changed after it passed', () => {
     { x: 1, y: 0 },
   ]);
   const remote = withCells(map, [[1, 0, 'R']]);
-  const result = run(remote, strokeCommand(remote, erased));
+  const result = run(remote, strokeCommand(remote, erased, true));
   assert.equal(getCell(result, 'terrain', 0, 0), null);
   assert.equal(getCell(result, 'terrain', 1, 0)?.text, 'R');
 });
@@ -57,9 +58,9 @@ test('an eraser skips cells that changed after it passed', () => {
 test('cells and layers that no longer exist are dropped', () => {
   const map = createGridMap(2, 1);
   const placed = trace(map, { tool: 'text', text: 'L', badge: '', fg: '#000' }, [{ x: 1, y: 0 }]);
-  assert.equal(strokeCommand(createGridMap(1, 1), placed), null);
+  assert.equal(strokeCommand(createGridMap(1, 1), placed, true), null);
   const withoutTerrain = { ...map, layers: map.layers.filter(({ id }) => id !== 'terrain') };
-  assert.equal(strokeCommand(withoutTerrain, placed), null);
+  assert.equal(strokeCommand(withoutTerrain, placed, true), null);
 });
 
 test('background hover blends with the visible lower layer without painting it', () => {
@@ -76,6 +77,7 @@ test('background hover blends with the visible lower layer without painting it',
       { x: 0, y: 0 },
       { x: 1, y: 0 },
     ],
+    true,
   );
   assert.equal(getCell(preview, 'object', 0, 0)?.bg, '#800080');
   assert.equal(getCell(preview, 'object', 1, 0)?.bg, '#FF8080');
@@ -101,9 +103,12 @@ test('text color preview only changes selected colorable text on the working lay
     base.layers[0]!,
     new Set(['0,0', '1,0', '2,0']),
     cells,
+    base.grid,
+    base.layers,
+    true,
   );
   assert.deepEqual(blocked, cells.slice(1));
-  const preview = previewStroke(base, base.layers, stroke, 'terrain', allowed);
+  const preview = previewStroke(base, base.layers, stroke, 'terrain', allowed, true);
   assert.deepEqual(getCell(preview, 'terrain', 0, 0), { ...text('A'), fg: '#ff0000' });
   assert.equal(getCell(base, 'terrain', 0, 0)?.fg, null);
 });
@@ -118,6 +123,7 @@ test('hovering a badge preserves existing text, and hovering an emoji replaces i
         { tool: 'text', text: value, badge: '2', fg: '#ff0000' },
         'terrain',
         [{ x: 0, y: 0 }],
+        true,
       ),
       'terrain',
       0,
@@ -125,4 +131,19 @@ test('hovering a badge preserves existing text, and hovering an emoji replaces i
     );
   assert.deepEqual(preview(''), { ...text('A'), badge: '2' });
   assert.deepEqual(preview('😀'), { ...text('😀'), badge: '2' });
+});
+
+test('a player stroke is rejected if its target layer turns into a draft mid-gesture', () => {
+  const base = createGridMap(2, 2);
+  const stroke: CellStroke = {
+    tool: 'brush',
+    brushShape: 'grid',
+    brushSize: 1,
+    patch: { bg: '#22c55e' },
+  };
+  const inProgress = trace(base, stroke, [{ x: 0, y: 0 }]);
+  const turnedDraft = applyCommand(base, updateLayerCommand(base, 'terrain', { kind: 'draft' })!);
+
+  assert.equal(strokeCommand(turnedDraft, inProgress, false), null);
+  assert.ok(strokeCommand(turnedDraft, inProgress, true));
 });

@@ -1,4 +1,5 @@
 import { type Command } from './command';
+import { type MapLogEntry } from './log';
 import { type GridMap } from './model';
 import { GridMapSync, type SaveRequest, type Saved, isNewerVersion } from './sync';
 
@@ -63,6 +64,13 @@ export class GridMapAutosave {
     this.sync.apply(command);
     this.blocked = null;
     this.schedule(this.timing.saveDelay);
+    this.emit();
+  }
+
+  recordLog(entry: MapLogEntry, immediate = false): void {
+    this.sync.recordLog(entry);
+    this.blocked = null;
+    this.schedule(immediate ? 0 : this.timing.saveDelay);
     this.emit();
   }
 

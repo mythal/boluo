@@ -1,6 +1,6 @@
 import { type IntlShape, defineMessages, type MessageDescriptor } from 'react-intl';
 import { type CommandKind } from '../command';
-import { type LayerName, type PresetLayer } from '../model';
+import { type LayerIcon, type LayerName, type PresetLayer } from '../model';
 import { type SymbolGroupId } from '../presets';
 import { type Tool } from './state';
 
@@ -52,6 +52,10 @@ export const commandMessages = defineMessages({
   clear: { defaultMessage: 'Clear Selection' },
   move: { defaultMessage: 'Move', description: 'Map edit, as in "Undo Move"' },
   copy: { defaultMessage: 'Copy', description: 'Map edit, as in "Undo Copy"' },
+  addLayer: { defaultMessage: 'Add Layer' },
+  removeLayer: { defaultMessage: 'Delete Layer' },
+  updateLayer: { defaultMessage: 'Update Layer' },
+  moveLayer: { defaultMessage: 'Reorder Layer' },
 }) satisfies Record<CommandKind, MessageDescriptor>;
 
 export const symbolGroupMessages = defineMessages({
@@ -163,6 +167,7 @@ export const selectionActionMessages = defineMessages({
   group: { defaultMessage: 'Selection actions' },
   duplicate: { defaultMessage: 'Duplicate' },
   fill: { defaultMessage: 'Fill' },
+  moveToLayer: { defaultMessage: 'Move to layer' },
   clear: { defaultMessage: 'Clear' },
   deselect: { defaultMessage: 'Deselect' },
 });
@@ -172,7 +177,6 @@ export const uiMessages = defineMessages({
   redo: { defaultMessage: 'Redo' },
   zoomIn: { defaultMessage: 'Zoom In' },
   zoomOut: { defaultMessage: 'Zoom Out' },
-  fitView: { defaultMessage: 'Fit to View' },
   showCoordinates: { defaultMessage: 'Show coordinates' },
   hideCoordinates: { defaultMessage: 'Hide coordinates' },
   layer: { defaultMessage: 'Layer' },
@@ -231,4 +235,75 @@ export const resizeMessages = defineMessages({
   anchorBottom: { defaultMessage: 'Bottom' },
   anchorBottomRight: { defaultMessage: 'Bottom right' },
   apply: { defaultMessage: 'Apply' },
+});
+
+export const gmModeMessages = defineMessages({
+  toggle: { defaultMessage: 'GM mode' },
+  enableTip: {
+    defaultMessage: 'Show draft layers, see through masks, and manage layers. Recorded in map log.',
+  },
+  disableTip: {
+    defaultMessage: 'Return to player view to preview what players see.',
+  },
+  confirmTitle: { defaultMessage: 'Enable GM mode?' },
+  confirmDescription: {
+    defaultMessage:
+      'GM mode reveals draft layers and content beneath masks, unlocks layer management, and records an entry in the map log.',
+  },
+  confirm: { defaultMessage: 'Enable GM mode' },
+  cancel: { defaultMessage: 'Cancel' },
+});
+
+export const layerManageMessages = defineMessages({
+  addLayer: { defaultMessage: 'New layer' },
+  create: { defaultMessage: 'Create' },
+  cancel: { defaultMessage: 'Cancel' },
+  fillMapWithFog: { defaultMessage: 'Fill map with fog' },
+  settings: { defaultMessage: 'Layer settings' },
+  name: { defaultMessage: 'Name' },
+  description: { defaultMessage: 'Description' },
+  descriptionPlaceholder: { defaultMessage: 'Optional note about this layer' },
+  kind: { defaultMessage: 'Type' },
+  kindNormal: { defaultMessage: 'Normal' },
+  kindDraft: { defaultMessage: 'Draft' },
+  kindMask: { defaultMessage: 'Mask' },
+  kindNormalHint: { defaultMessage: 'Visible to everyone.' },
+  kindDraftHint: { defaultMessage: 'Hidden from players until switched to Normal.' },
+  kindMaskHint: { defaultMessage: 'Covers layers below it; players can erase cells to reveal.' },
+  kindDraftDisabled: { defaultMessage: 'At least one non-draft layer is required.' },
+  maskLayerTitle: { defaultMessage: 'Mask layer' },
+  maskLockedVisibility: {
+    defaultMessage: 'Covers layers below it. GM mode sees through it.',
+  },
+  icon: { defaultMessage: 'Icon' },
+  moveUp: { defaultMessage: 'Move up' },
+  moveDown: { defaultMessage: 'Move down' },
+  deleteLayer: { defaultMessage: 'Delete' },
+  emptyLayer: { defaultMessage: 'Empty layer' },
+  maxLayersReached: { defaultMessage: 'Maximum number of layers reached.' },
+});
+
+export const layerIconMessages = defineMessages({
+  layers: { defaultMessage: 'Layers' },
+  mountain: { defaultMessage: 'Terrain' },
+  wall: { defaultMessage: 'Structure' },
+  package: { defaultMessage: 'Objects' },
+  sparkles: { defaultMessage: 'Effects' },
+  paw: { defaultMessage: 'Creatures' },
+  users: { defaultMessage: 'Characters' },
+  flag: { defaultMessage: 'Markers' },
+  cloud: { defaultMessage: 'Fog' },
+  mask: { defaultMessage: 'Mask' },
+  scroll: { defaultMessage: 'Notes' },
+  key: { defaultMessage: 'Clues' },
+  alert: { defaultMessage: 'Hazards' },
+  sun: { defaultMessage: 'Light', description: 'Layer icon for lighting or sun' },
+}) satisfies Record<LayerIcon, MessageDescriptor>;
+
+export const logMessages = defineMessages({
+  title: { defaultMessage: 'Map log' },
+  empty: { defaultMessage: 'No log entries yet.' },
+  enabledGmMode: { defaultMessage: 'enabled GM mode' },
+  muteSection: { defaultMessage: 'Mute:' },
+  showOwn: { defaultMessage: 'Show mine' },
 });

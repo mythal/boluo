@@ -19,6 +19,7 @@ import {
   cellKey,
   findLayer,
   isInside,
+  isMaskedAbove,
 } from '../model';
 import { patchCell } from '../operations';
 import type { Selection } from '../selection';
@@ -272,6 +273,7 @@ const hexWallCommand = (
   stroke: WallStroke,
   points: WallPath['points'],
   selection: Selection,
+  gmMode: boolean,
 ): Command | null => {
   const nodes = new Map<CellKey, HexWallNode>();
   const nodeAt = (point: Point): HexWallNode | null => {
@@ -279,6 +281,7 @@ const hexWallCommand = (
     if (
       !isInside(map, point.x, point.y) ||
       (selection.size > 0 && !selection.has(key)) ||
+      isMaskedAbove(map.layers, layerId, point.x, point.y, gmMode) ||
       !acceptsWallStroke(stroke, layer.cells[key]?.text ?? '', map.grid)
     ) {
       return null;
@@ -325,16 +328,20 @@ export const wallCommand = (
   stroke: WallStroke,
   points: WallPath['points'],
   selection: Selection,
+  gmMode: boolean,
 ): Command | null => {
   const layer = findLayer(map, layerId);
   if (layer == null) return null;
-  if (isHexGrid(map.grid)) return hexWallCommand(map, layerId, layer, stroke, points, selection);
+  if (isHexGrid(map.grid)) {
+    return hexWallCommand(map, layerId, layer, stroke, points, selection, gmMode);
+  }
   const nodes = new Map<CellKey, WallNode>();
   const nodeAt = (point: Point): WallNode | null => {
     const key = cellKey(point.x, point.y);
     if (
       !isInside(map, point.x, point.y) ||
       (selection.size > 0 && !selection.has(key)) ||
+      isMaskedAbove(map.layers, layerId, point.x, point.y, gmMode) ||
       !acceptsWallStroke(stroke, layer.cells[key]?.text ?? '')
     ) {
       return null;

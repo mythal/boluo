@@ -1,17 +1,30 @@
-import { ChangeSet, type Command } from './command';
+import { makeId } from '@boluo/utils/id';
+import { ChangeSet, type Command, type CommandKind, type LayerOp, resolveLayerOp } from './command';
 import {
   type Cell,
   type CellKey,
+  DEFAULT_MASK_COLOR,
   type GridMap,
   type Layer,
+  type LayerIcon,
   type LayerId,
+  type LayerKind,
+  type LayerMetaPatch,
+  type LayerName,
+  MAX_LAYERS,
   type MapDimensions,
   type Point,
   cellKey,
   findLayer,
   isInside,
+  isLayerViewable,
+  isMaskedAbove,
   isValidMapDimension,
+  layerNameEquals,
+  normalizeLayerDescription,
+  normalizeLayerName,
   parseCellKey,
+  snapshotLayerMeta,
 } from './model';
 import { distance, translate, transposeDimensions, transposePoint } from './geometry';
 import { type Selection, selectionBounds } from './selection';
@@ -107,9 +120,11 @@ export const fillSelection = (
   layer: LayerId,
   selection: Selection,
   patch: CellPatch,
+  gmMode: boolean,
 ): Command | null => {
   const changes = new ChangeSet(map);
   for (const { x, y } of selectedPoints(selection)) {
+    if (isMaskedAbove(map.layers, layer, x, y, gmMode)) continue;
     changes.set(layer, x, y, patchCell(changes.get(layer, x, y), patch));
   }
   return changes.toCommand('fill');
@@ -119,9 +134,13 @@ export const clearSelection = (
   map: GridMap,
   layer: LayerId,
   selection: Selection,
+  gmMode: boolean,
 ): Command | null => {
   const changes = new ChangeSet(map);
-  for (const { x, y } of selectedPoints(selection)) changes.set(layer, x, y, null);
+  for (const { x, y } of selectedPoints(selection)) {
+    if (isMaskedAbove(map.layers, layer, x, y, gmMode)) continue;
+    changes.set(layer, x, y, null);
+  }
   return changes.toCommand('clear');
 };
 
@@ -143,23 +162,37 @@ export const moveSelection = (
   from: Point,
   to: Point,
   copy: boolean,
+  gmMode: boolean,
 ): MoveResult => {
   if (from.x === to.x && from.y === to.y) return { command: null, selection };
   const layers = typeof layer === 'string' ? [layer] : layer;
-  const occupied: { layerId: LayerId; source: Point; cell: Cell }[] = [];
+  const occupied: { layerId: LayerId; source: Point; target: Point | null; cell: Cell }[] = [];
   for (const layerId of layers) {
     const layerObj = findLayer(map, layerId);
-    if (layerObj == null) continue;
+    if (layerObj == null || !isLayerViewable(layerObj, gmMode)) continue;
+    let blocked = false;
+    const collect = (key: CellKey, cell: Cell) => {
+      const source = parseCellKey(key);
+      if (isMaskedAbove(map.layers, layerId, source.x, source.y, gmMode)) return;
+      const target = destinationWithinMap(map, source, from, to);
+      if (target != null && isMaskedAbove(map.layers, layerId, target.x, target.y, gmMode)) {
+        blocked = true;
+        return;
+      }
+      occupied.push({ layerId, source, target, cell });
+    };
     if (selection.size <= 256) {
       for (const key of selection) {
         const cell = layerObj.cells[key];
-        if (cell != null) occupied.push({ layerId, source: parseCellKey(key), cell });
+        if (cell != null) collect(key, cell);
+        if (blocked) return { command: null, selection };
       }
     } else {
       for (const key in layerObj.cells) {
         if (!selection.has(key)) continue;
         const cell = layerObj.cells[key];
-        if (cell != null) occupied.push({ layerId, source: parseCellKey(key), cell });
+        if (cell != null) collect(key, cell);
+        if (blocked) return { command: null, selection };
       }
     }
   }
@@ -168,8 +201,7 @@ export const moveSelection = (
     for (const { layerId, source } of occupied) changes.set(layerId, source.x, source.y, null);
   }
   const moved = new Set<CellKey>();
-  for (const { layerId, source, cell } of occupied) {
-    const target = destinationWithinMap(map, source, from, to);
+  for (const { layerId, target, cell } of occupied) {
     if (target == null) continue;
     changes.set(layerId, target.x, target.y, cell);
     moved.add(cellKey(target.x, target.y));
@@ -185,6 +217,7 @@ export const duplicateSelection = (
   map: GridMap,
   layer: LayerId,
   selection: Selection,
+  gmMode: boolean,
 ): MoveResult => {
   const bounds = selectionBounds(selection);
   if (bounds == null) return { command: null, selection };
@@ -198,11 +231,149 @@ export const duplicateSelection = (
     { x: 0, y: -height },
   ];
   const points = selectedPoints(selection);
-  const offset = offsets.find((offset) =>
-    points.every((point) => destinationWithinMap(map, point, origin, offset) != null),
-  );
-  if (offset == null) return { command: null, selection };
-  return moveSelection(map, layer, selection, origin, offset, true);
+  for (const offset of offsets) {
+    if (!points.every((point) => destinationWithinMap(map, point, origin, offset) != null)) {
+      continue;
+    }
+    const result = moveSelection(map, layer, selection, origin, offset, true, gmMode);
+    if (result.command != null || result.selection !== selection) return result;
+  }
+  return { command: null, selection };
+};
+
+export const moveSelectionToLayer = (
+  map: GridMap,
+  fromLayer: LayerId,
+  toLayer: LayerId,
+  selection: Selection,
+  gmMode: boolean,
+): Command | null => {
+  if (fromLayer === toLayer || selection.size === 0) return null;
+  const sourceLayer = findLayer(map, fromLayer);
+  const targetLayer = findLayer(map, toLayer);
+  if (
+    sourceLayer == null ||
+    targetLayer == null ||
+    !isLayerViewable(sourceLayer, gmMode) ||
+    !isLayerViewable(targetLayer, gmMode) ||
+    (!gmMode && targetLayer.kind === 'mask')
+  ) {
+    return null;
+  }
+  const changes = new ChangeSet(map);
+  for (const key of selection) {
+    const cell = sourceLayer.cells[key];
+    if (cell == null) continue;
+    const { x, y } = parseCellKey(key);
+    if (
+      isMaskedAbove(map.layers, fromLayer, x, y, gmMode) ||
+      isMaskedAbove(map.layers, toLayer, x, y, gmMode)
+    ) {
+      continue;
+    }
+    changes.set(fromLayer, x, y, null);
+    changes.set(toLayer, x, y, cell);
+  }
+  return changes.toCommand('move');
+};
+
+const layerCommand = (map: GridMap, kind: CommandKind, op: LayerOp): Command | null => {
+  const layerOp = resolveLayerOp(map, op);
+  return layerOp == null ? null : { kind, changes: [], layerOp };
+};
+
+const filledMaskCells = (map: MapDimensions): Record<CellKey, Cell> => {
+  const cell: Cell = { text: '', badge: '', fg: null, bg: DEFAULT_MASK_COLOR };
+  const cells: Record<CellKey, Cell> = {};
+  for (let y = 0; y < map.height; y++) {
+    for (let x = 0; x < map.width; x++) {
+      cells[cellKey(x, y)] = cell;
+    }
+  }
+  return cells;
+};
+
+export interface CreateLayerOptions {
+  readonly kind: LayerKind;
+  readonly name: LayerName;
+  readonly afterLayerId?: LayerId;
+  readonly icon?: LayerIcon | null;
+  readonly description?: string;
+  readonly fillMask?: boolean;
+}
+
+export const createLayerCommand = (
+  map: GridMap,
+  options: CreateLayerOptions,
+): { readonly command: Command; readonly layerId: LayerId } | null => {
+  if (map.layers.length >= MAX_LAYERS) return null;
+  const name = normalizeLayerName(options.name);
+  if (name == null) return null;
+  const afterIndex =
+    options.afterLayerId == null
+      ? -1
+      : map.layers.findIndex((layer) => layer.id === options.afterLayerId);
+  const index = afterIndex >= 0 ? afterIndex + 1 : map.layers.length;
+  const id = `layer-${makeId()}`;
+  const shouldFillMask = options.kind === 'mask' && options.fillMask !== false;
+  const layer: Layer = {
+    id,
+    name,
+    kind: options.kind,
+    icon: options.icon ?? null,
+    description: normalizeLayerDescription(options.description ?? ''),
+    cells: shouldFillMask ? filledMaskCells(map) : {},
+  };
+  return {
+    command: { kind: 'addLayer', changes: [], layerOp: { type: 'add', layer, index } },
+    layerId: id,
+  };
+};
+
+export const removeLayerCommand = (map: GridMap, layerId: LayerId): Command | null => {
+  const index = map.layers.findIndex((layer) => layer.id === layerId);
+  const layer = map.layers[index];
+  return layer == null ? null : layerCommand(map, 'removeLayer', { type: 'remove', layer, index });
+};
+
+export const canRemoveLayer = (map: GridMap, layerId: LayerId): boolean =>
+  removeLayerCommand(map, layerId) != null;
+
+export const updateLayerCommand = (
+  map: GridMap,
+  layerId: LayerId,
+  patch: LayerMetaPatch,
+): Command | null => {
+  const layer = findLayer(map, layerId);
+  if (layer == null) return null;
+  const name = normalizeLayerName(patch.name ?? layer.name);
+  if (name == null) return null;
+  const { kind = layer.kind, icon = layer.icon } = patch;
+  const description = normalizeLayerDescription(patch.description ?? layer.description);
+  const after: LayerMetaPatch = {
+    ...(!layerNameEquals(name, layer.name) && { name }),
+    ...(kind !== layer.kind && { kind }),
+    ...(icon !== layer.icon && { icon }),
+    ...(description !== layer.description && { description }),
+  };
+  if (Object.keys(after).length === 0) return null;
+  const before = snapshotLayerMeta(layer, after);
+  return layerCommand(map, 'updateLayer', { type: 'update', id: layerId, before, after });
+};
+
+export const canSetLayerKind = (map: GridMap, layerId: LayerId, kind: LayerKind): boolean => {
+  const layer = findLayer(map, layerId);
+  if (layer == null) return false;
+  return layer.kind === kind || updateLayerCommand(map, layerId, { kind }) != null;
+};
+
+export const reorderLayerCommand = (
+  map: GridMap,
+  layerId: LayerId,
+  toIndex: number,
+): Command | null => {
+  const from = map.layers.findIndex((layer) => layer.id === layerId);
+  return layerCommand(map, 'moveLayer', { type: 'move', id: layerId, from, to: toIndex });
 };
 
 export type ResizeAnchorX = 'left' | 'center' | 'right';

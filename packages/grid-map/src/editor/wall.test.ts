@@ -4,6 +4,7 @@ import { boxGlyph } from '../boxDrawing';
 import { decodeGridMap, encodeGridMap } from '../codec';
 import { ChangeSet, applyCommand } from '../command';
 import { type GridMap, type Point, createGridMap, getCell } from '../model';
+import { createLayerCommand } from '../operations';
 import type { Selection } from '../selection';
 import {
   type WallPath,
@@ -25,7 +26,7 @@ const edit = (
   path: WallPath['points'],
   selection: Selection = new Set(),
 ) => {
-  const command = wallCommand(map, 'terrain', stroke, path, selection);
+  const command = wallCommand(map, 'terrain', stroke, path, selection, true);
   return command == null ? map : applyCommand(map, command);
 };
 const row = (map: GridMap, y: number) =>
@@ -140,10 +141,10 @@ test('adding a rounded corner and extending a manually placed wall preserve exis
 
 test('isolated clicks and stale layers produce no wall command', () => {
   const base = createGridMap(2, 2);
-  assert.equal(wallCommand(base, 'terrain', draw, points([0, 0]), new Set()), null);
+  assert.equal(wallCommand(base, 'terrain', draw, points([0, 0]), new Set(), true), null);
   const withoutTerrain = { ...base, layers: base.layers.filter(({ id }) => id !== 'terrain') };
   const path = points([0, 0], [1, 0]);
-  assert.equal(wallCommand(withoutTerrain, 'terrain', draw, path, new Set()), null);
+  assert.equal(wallCommand(withoutTerrain, 'terrain', draw, path, new Set(), true), null);
 });
 
 test('hex walls draw, remove, and round-trip through storage encoding', () => {
@@ -231,4 +232,26 @@ test('extendHexWallPath interpolates drags, backtracks, and locks to hex axes wi
     { x: 1, y: 4 },
     { x: 1, y: 5 },
   ]);
+});
+
+test('player-view wall strokes skip cells hidden under a mask layer', () => {
+  let map = createGridMap(4, 1);
+  const mask = createLayerCommand(map, {
+    kind: 'mask',
+    name: { kind: 'custom', text: 'Fog' },
+    fillMask: false,
+  })!;
+  map = applyCommand(map, mask.command);
+  const fog = new ChangeSet(map);
+  fog.set(mask.layerId, 2, 0, { text: '', badge: '', fg: null, bg: '#334155' });
+  map = applyCommand(map, fog.toCommand('paint')!);
+
+  const path = points([0, 0], [1, 0], [2, 0], [3, 0]);
+  const playerCommand = wallCommand(map, 'terrain', draw, path, new Set(), false)!;
+  const playerMap = applyCommand(map, playerCommand);
+  assert.equal(row(playerMap, 0), '╶╴  ');
+
+  const gmCommand = wallCommand(map, 'terrain', draw, path, new Set(), true)!;
+  const gmMap = applyCommand(map, gmCommand);
+  assert.equal(row(gmMap, 0), '╶──╴');
 });

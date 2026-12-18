@@ -36,8 +36,11 @@ import {
   getCell,
   getVisibleCell,
   isInside,
+  isLayerViewable,
+  isMaskedAbove,
   parseCellKey,
   topmostLayerAt,
+  withoutMasks,
 } from '../model';
 import { type MoveResult, brushFootprint, moveSelection } from '../operations';
 import {
@@ -222,17 +225,45 @@ type Gesture =
 interface Grab {
   readonly source: 'selection' | 'cell';
   readonly layers: readonly LayerId[];
+  readonly allowMask: boolean;
   readonly switchLayer: LayerId | null;
   readonly selection: Selection;
 }
 
+const grabbableLayerAt = (
+  layers: readonly Layer[],
+  nonMaskLayers: readonly Layer[],
+  point: Point,
+  gmMode: boolean,
+): Layer | null => {
+  const top = topmostLayerAt(gmMode ? nonMaskLayers : layers, point.x, point.y);
+  return top?.kind === 'mask' ? null : top;
+};
+
 const sameCell = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y;
 
-const moveResult = (map: GridMap, { layers, selection, from, to, copy }: MoveGesture): MoveResult =>
-  moveSelection(map, layers, selection, from, to, copy);
+const moveResult = (
+  map: GridMap,
+  { layers, selection, from, to, copy }: MoveGesture,
+  gmMode: boolean,
+): MoveResult => moveSelection(map, layers, selection, from, to, copy, gmMode);
 
-const stillGrabbed = (map: GridMap, { layers, grabbed }: MoveGesture): boolean =>
-  layers.every((layer) => findLayer(map, layer) != null) &&
+const isEditableLayer = (
+  map: GridMap,
+  layerId: LayerId,
+  gmMode: boolean,
+  allowMask = true,
+): boolean => {
+  const layer = findLayer(map, layerId);
+  return layer != null && isLayerViewable(layer, gmMode) && (allowMask || layer.kind !== 'mask');
+};
+
+const stillGrabbed = (
+  map: GridMap,
+  { layers, grabbed, allowMask }: MoveGesture,
+  gmMode: boolean,
+): boolean =>
+  layers.every((layer) => isEditableLayer(map, layer, gmMode, allowMask)) &&
   grabbed.every(({ layer, key, cell }) => {
     const { x, y } = parseCellKey(key);
     return cellEquals(getCell(map, layer, x, y), cell);
@@ -297,6 +328,7 @@ export const MapCanvas: FC<Props> = ({
 }) => {
   const intl = useIntl();
   const { map, selection } = state;
+  const gmMode = !readOnly && state.gmMode;
   const { grid, width, height } = map;
   const laserMap = useMemo(() => ({ grid, width, height }), [grid, width, height]);
   const tool = effectiveTool(state, readOnly);
@@ -342,7 +374,10 @@ export const MapCanvas: FC<Props> = ({
   const pointerPositionRef = useRef<Point | null>(null);
   const [gestureSnapshot, setGestureSnapshot] = useState<Gesture | null>(null);
   const gesture =
-    gestureSnapshot?.kind === 'move' && !stillGrabbed(map, gestureSnapshot)
+    (gestureSnapshot?.kind === 'move' &&
+      (readOnly || !stillGrabbed(map, gestureSnapshot, gmMode))) ||
+    (gestureSnapshot?.kind === 'stroke' &&
+      (readOnly || !isEditableLayer(map, gestureSnapshot.trace.layer, gmMode)))
       ? null
       : gestureSnapshot;
   const emojiVersion = useSyncExternalStore(emoji.subscribe, emoji.getVersion);
@@ -376,34 +411,60 @@ export const MapCanvas: FC<Props> = ({
 
   const grabAt = (point: Point): Grab | null => {
     const key = cellKey(point.x, point.y);
-    const visibleLayerIds = layers.map(({ id }) => id);
+    const nonMaskLayers = withoutMasks(layers);
+    const nonMaskLayerIds = nonMaskLayers.map(({ id }) => id);
     if (selection.has(key)) {
       if (state.moveLayerMode === 'all') {
-        return visibleLayerIds.length === 0
+        return nonMaskLayerIds.length === 0
           ? null
-          : { source: 'selection', layers: visibleLayerIds, switchLayer: null, selection };
+          : {
+              source: 'selection',
+              layers: nonMaskLayerIds,
+              allowMask: false,
+              switchLayer: null,
+              selection,
+            };
       }
-      return { source: 'selection', layers: [state.layer], switchLayer: null, selection };
+      return {
+        source: 'selection',
+        layers: [state.layer],
+        allowMask: true,
+        switchLayer: null,
+        selection,
+      };
     }
     if (!isInside(map, point.x, point.y)) return null;
+    const grabbable = grabbableLayerAt(layers, nonMaskLayers, point, gmMode);
     switch (state.moveLayerMode) {
-      case 'auto': {
-        const layer = topmostLayerAt(layers, point.x, point.y)?.id;
-        return layer == null
-          ? null
-          : { source: 'cell', layers: [layer], switchLayer: layer, selection: new Set([key]) };
-      }
-      case 'current':
-        return state.hiddenLayers.has(state.layer) ||
-          getCell(map, state.layer, point.x, point.y) == null
-          ? null
-          : { source: 'cell', layers: [state.layer], switchLayer: null, selection: new Set([key]) };
-      case 'all':
-        return topmostLayerAt(layers, point.x, point.y) == null
+      case 'auto':
+        return grabbable == null
           ? null
           : {
               source: 'cell',
-              layers: visibleLayerIds,
+              layers: [grabbable.id],
+              allowMask: false,
+              switchLayer: grabbable.id,
+              selection: new Set([key]),
+            };
+      case 'current':
+        return state.hiddenLayers.has(state.layer) ||
+          isMaskedAbove(map.layers, state.layer, point.x, point.y, gmMode) ||
+          getCell(map, state.layer, point.x, point.y) == null
+          ? null
+          : {
+              source: 'cell',
+              layers: [state.layer],
+              allowMask: true,
+              switchLayer: null,
+              selection: new Set([key]),
+            };
+      case 'all':
+        return grabbable == null
+          ? null
+          : {
+              source: 'cell',
+              layers: nonMaskLayerIds,
+              allowMask: false,
               switchLayer: null,
               selection: new Set([key]),
             };
@@ -481,6 +542,8 @@ export const MapCanvas: FC<Props> = ({
       strokeSelection ?? selectionForStroke(selection, selectionOffscreen, cells),
       cells,
       map.grid,
+      map.layers,
+      gmMode,
     );
     const blockedBrush = blocked.length
       ? { cells: blocked, pressed: gesture != null, multiCell: cells.length > 1 }
@@ -493,12 +556,16 @@ export const MapCanvas: FC<Props> = ({
     ) {
       return { blockedBrush, map };
     }
-    return { blockedBrush, map: previewStroke(map, layers, stroke, layer.id, allowed) };
+    return {
+      blockedBrush,
+      map: previewStroke(map, layers, stroke, layer.id, allowed, gmMode),
+    };
   }, [
     hover,
     gesture,
     hoverCells,
     state,
+    gmMode,
     activeTool,
     modifiers,
     map,
@@ -511,17 +578,17 @@ export const MapCanvas: FC<Props> = ({
 
   const moveGesture = gesture?.kind === 'move' ? gesture : null;
   const move = useMemo(
-    () => (moveGesture == null ? null : moveResult(map, moveGesture)),
-    [map, moveGesture],
+    () => (moveGesture == null ? null : moveResult(map, moveGesture, gmMode)),
+    [map, moveGesture, gmMode],
   );
   const trace = gesture?.kind === 'stroke' ? gesture.trace : null;
   const displayMap = useMemo(() => {
-    const preview = trace != null ? strokeCommand(map, trace) : (move?.command ?? null);
+    const preview = trace != null ? strokeCommand(map, trace, gmMode) : (move?.command ?? null);
     return preview == null ? hoverMap : applyCommand(map, preview);
-  }, [map, trace, move, hoverMap]);
+  }, [map, trace, move, hoverMap, gmMode]);
   const displayLayers = useMemo(
-    () => (displayMap === map ? layers : visibleLayers(displayMap, hiddenLayers)),
-    [displayMap, map, hiddenLayers, layers],
+    () => (displayMap === map ? layers : visibleLayers(displayMap, hiddenLayers, gmMode)),
+    [displayMap, map, hiddenLayers, layers, gmMode],
   );
 
   const editing =
@@ -545,6 +612,7 @@ export const MapCanvas: FC<Props> = ({
         : progress > 0
           ? { kind: 'shift', focus, progress }
           : { kind: 'normal' },
+      gmMode,
     );
   }
   const repaint = useEffectEvent(draw);
@@ -562,6 +630,7 @@ export const MapCanvas: FC<Props> = ({
     focus,
     layerShift,
     hoveredLayer,
+    gmMode,
   ]);
 
   const activeLaserPeers = useMemo(
@@ -988,8 +1057,15 @@ export const MapCanvas: FC<Props> = ({
 
   const extendStroke = (gesture: CellStrokeGesture, cells: readonly Point[], last: Point) => {
     const { trace, selection } = gesture;
-    const allowed =
-      selection.size === 0 ? cells : cells.filter((p) => selection.has(cellKey(p.x, p.y)));
+    if (readOnly || !isEditableLayer(map, trace.layer, gmMode)) {
+      updateGesture(null);
+      return;
+    }
+    const allowed = cells.filter(
+      (p) =>
+        (selection.size === 0 || selection.has(cellKey(p.x, p.y))) &&
+        !isMaskedAbove(map.layers, trace.layer, p.x, p.y, gmMode),
+    );
     if (cells.length > 0 && hiddenLayers.has(trace.layer)) {
       dispatch({ type: 'toggleLayerVisibility', layer: trace.layer });
     }
@@ -1027,13 +1103,19 @@ export const MapCanvas: FC<Props> = ({
     updateGesture({ kind: 'move', grabbed, from, to: from, moved: false, copy, ...grab });
   };
 
-  const cancelStaleMove = useEffectEvent(() => {
+  const cancelStaleGesture = useEffectEvent(() => {
     const current = gestureRef.current;
-    if (current?.kind !== 'move' || stillGrabbed(map, current)) return;
-    updateGesture(null);
-    onMoveCancelled();
+    if (current?.kind === 'move' && (readOnly || !stillGrabbed(map, current, gmMode))) {
+      updateGesture(null);
+      if (!readOnly) onMoveCancelled();
+    } else if (
+      current?.kind === 'stroke' &&
+      (readOnly || !isEditableLayer(map, current.trace.layer, gmMode))
+    ) {
+      updateGesture(null);
+    }
   });
-  useEffect(() => cancelStaleMove(), [map]);
+  useEffect(() => cancelStaleGesture(), [map, gmMode, readOnly]);
 
   const startPinch = () => {
     const [a, b] = [...pointersRef.current.values()];
@@ -1203,7 +1285,13 @@ export const MapCanvas: FC<Props> = ({
         if (movable && selection.has(cellKey(point.x, point.y))) {
           startMove(
             point,
-            { source: 'selection', layers: [state.layer], switchLayer: null, selection },
+            {
+              source: 'selection',
+              layers: [state.layer],
+              allowMask: true,
+              switchLayer: null,
+              selection,
+            },
             mods.ctrl,
           );
         } else {
@@ -1229,7 +1317,10 @@ export const MapCanvas: FC<Props> = ({
         return;
       }
       case 'picker': {
-        const cell = getVisibleCell(layers, point.x, point.y);
+        const cell = gmMode
+          ? (getVisibleCell(withoutMasks(layers), point.x, point.y) ??
+            getVisibleCell(layers, point.x, point.y))
+          : getVisibleCell(layers, point.x, point.y, { stopAtMask: true });
         if (cell == null) return;
         triggerPickPop(point, cell);
         const pickedWall = hexWallGlyph(map.grid, cell.text);
@@ -1462,12 +1553,12 @@ export const MapCanvas: FC<Props> = ({
         return;
       }
       case 'move': {
-        if (!stillGrabbed(map, gesture)) {
-          onMoveCancelled();
+        if (readOnly || !stillGrabbed(map, gesture, gmMode)) {
+          if (!readOnly) onMoveCancelled();
           return;
         }
         const destination = point ?? gesture.to;
-        const result = moveResult(map, { ...gesture, to: destination });
+        const result = moveResult(map, { ...gesture, to: destination }, gmMode);
         const atOrigin = sameCell(destination, gesture.from);
         const nextSelection =
           gesture.source === 'selection' && !gesture.moved && atOrigin && tool === 'select'
@@ -1497,7 +1588,7 @@ export const MapCanvas: FC<Props> = ({
     if (activeTool !== 'select' || event.detail < 2) return;
     const point = cellAtPointer(localPosition(event, containerRef.current));
     if (point == null) return;
-    const similar = selectSimilar(map, state.layer, point, event.detail === 2);
+    const similar = selectSimilar(map, state.layer, point, event.detail === 2, gmMode);
     const mode = effectiveSelectionMode(state, eventModifiers(event));
     dispatch({
       type: 'setSelection',

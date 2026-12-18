@@ -3,11 +3,13 @@ import {
   ChangeSet,
   type GridMap,
   type LayerId,
+  type MapLogEntry,
   applyCommand,
   createGridMap,
   decodeGridMap,
   encodeGridMap,
   line,
+  mergeLogs,
   type Point,
 } from '@boluo/grid-map';
 import {
@@ -23,8 +25,21 @@ import { useState } from 'react';
 
 const TWEMOJI_BASE_URL = 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@v17.0.2/assets/svg/';
 
+const emptyPresetLayer = (preset: 'effect' | 'overlay'): GridMap['layers'][number] => ({
+  id: preset,
+  name: { kind: 'preset', preset },
+  kind: 'normal',
+  icon: null,
+  description: '',
+  cells: {},
+});
+
 const sampleDungeon = (): GridMap => {
-  const map = createGridMap(24, 16);
+  const base = createGridMap(24, 16);
+  const map: GridMap = {
+    ...base,
+    layers: [...base.layers, emptyPresetLayer('effect'), emptyPresetLayer('overlay')],
+  };
   const changes = new ChangeSet(map);
   const put = (
     layer: LayerId,
@@ -66,7 +81,11 @@ const sampleDungeon = (): GridMap => {
 };
 
 const sampleWilderness = (grid: 'hex' | 'flat-hex'): GridMap => {
-  const map = createGridMap(20, 14, grid);
+  const base = createGridMap(20, 14, grid);
+  const map: GridMap = {
+    ...base,
+    layers: [...base.layers, emptyPresetLayer('overlay')],
+  };
   const changes = new ChangeSet(map);
   const put = (
     layer: LayerId,
@@ -194,21 +213,29 @@ const peerLaserFrom = (
   return roundTripped == null ? [] : [{ id, color, label, stroke: roundTripped }];
 };
 
+const useEncodedSharedMap = (init: () => GridMap) => {
+  const [shared, setShared] = useState(init);
+  const save = (command: Parameters<typeof applyCommand>[1]) =>
+    setShared((map) => decodeGridMap(encodeGridMap(applyCommand(map, command))));
+  const saveLog = (entry: MapLogEntry) =>
+    setShared((map) => decodeGridMap(encodeGridMap({ ...map, log: mergeLogs(map.log, [entry]) })));
+  const replace = (map: GridMap) => setShared(decodeGridMap(encodeGridMap(map)));
+  return { shared, save, saveLog, replace };
+};
+
 const SyncedEditors = () => {
-  const [shared, setShared] = useState(sampleDungeon);
+  const { shared, save, saveLog, replace } = useEncodedSharedMap(sampleDungeon);
   const [editorHover, setEditorHover] = useState<Point | null>(null);
   const [viewerHover, setViewerHover] = useState<Point | null>(null);
   const [editorLaser, setEditorLaser] = useState<LaserStroke | null>(null);
   const [viewerLaser, setViewerLaser] = useState<LaserStroke | null>(null);
-  // Round-trips through the storage encoding, like a save followed by a refetch.
-  const save = (command: Parameters<typeof applyCommand>[1]) =>
-    setShared((map) => decodeGridMap(encodeGridMap(applyCommand(map, command))));
-  const replace = (map: typeof shared) => setShared(decodeGridMap(encodeGridMap(map)));
   return (
     <div className="grid h-screen grid-cols-2 gap-1">
       <GridMapEditor
         map={shared}
+        actor={{ id: 'editor', name: 'Editor' }}
         onCommand={save}
+        onLog={saveLog}
         onReplace={replace}
         onHoverChange={setEditorHover}
         peers={peerAt(viewerHover, 'viewer', '#1d4ed8', 'Viewer')}
@@ -219,6 +246,7 @@ const SyncedEditors = () => {
       />
       <GridMapEditor
         map={shared}
+        actor={{ id: 'viewer', name: 'Viewer' }}
         readOnly
         onHoverChange={setViewerHover}
         peers={peerAt(editorHover, 'editor', '#b91c1c', 'Editor')}
@@ -233,4 +261,67 @@ const SyncedEditors = () => {
 
 export const EditorAndViewer: Story = {
   render: () => <SyncedEditors />,
+};
+
+const sampleDungeonWithFog = (): GridMap => {
+  const base = sampleDungeon();
+  const maskCells: Record<string, { text: string; badge: string; fg: null; bg: string }> = {};
+  for (let y = 0; y < base.height; y++) {
+    for (let x = 8; x < base.width; x++) {
+      maskCells[`${x},${y}`] = { text: '', badge: '', fg: null, bg: '#9ca3af' };
+    }
+  }
+  return {
+    ...base,
+    layers: [
+      ...base.layers,
+      {
+        id: 'ambush',
+        name: { kind: 'custom', text: 'Ambush' },
+        kind: 'draft',
+        icon: 'paw',
+        description: 'Hidden reinforcement squad waiting behind the door.',
+        cells: {
+          '14,5': { text: '🐺', badge: '1', fg: null, bg: null },
+          '14,7': { text: '🐺', badge: '2', fg: null, bg: null },
+        },
+      },
+      {
+        id: 'fog',
+        name: { kind: 'custom', text: 'Fog of War' },
+        kind: 'mask',
+        icon: 'cloud',
+        description: 'Unexplored rooms. Players may erase cells as they advance.',
+        cells: maskCells,
+      },
+    ],
+  };
+};
+
+const CollaborativeFogDemo = () => {
+  const { shared, save, saveLog, replace } = useEncodedSharedMap(sampleDungeonWithFog);
+  return (
+    <div className="grid h-screen grid-cols-2 gap-1">
+      <GridMapEditor
+        map={shared}
+        actor={{ id: 'gm', name: 'GM' }}
+        onCommand={save}
+        onLog={saveLog}
+        onReplace={replace}
+        twemojiBaseUrl={TWEMOJI_BASE_URL}
+      />
+      <GridMapEditor
+        map={shared}
+        actor={{ id: 'alice', name: 'Alice' }}
+        onCommand={save}
+        onLog={saveLog}
+        onReplace={replace}
+        twemojiBaseUrl={TWEMOJI_BASE_URL}
+      />
+    </div>
+  );
+};
+
+export const FogAndDrafts: Story = {
+  render: () => <CollaborativeFogDemo />,
 };

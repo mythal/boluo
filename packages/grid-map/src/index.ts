@@ -16,6 +16,7 @@ export {
   type LayerId,
   type Point,
 } from './model';
+export { type MapLogEntry, mergeLogs } from './log';
 export {
   DEFAULT_RESIZE_ANCHOR,
   countCroppedCells,

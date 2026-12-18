@@ -15,23 +15,33 @@ import {
 import { useIntl } from 'react-intl';
 import { type Command } from '../command';
 import { nudgeTarget } from '../geometry';
-import { type Color, type GridMap, type Point } from '../model';
+import {
+  type AppendedLog,
+  type LogActor,
+  type MapLogEntry,
+  appendGmModeLog,
+  appendUnmaskLog,
+} from '../log';
+import { type Color, type GridMap, type Point, viewableLayers, withoutMasks } from '../model';
 import {
   type ResizeAnchor,
   clearSelection,
   duplicateSelection,
   fillSelection,
   moveSelection,
+  moveSelectionToLayer,
   resizeGridMap,
   resizeOffset,
 } from '../operations';
 import { PALETTE, PALETTE_DIGITS } from '../presets';
 import { emptySelection, selectAll } from '../selection';
+import { GmModeModal } from './GmModeModal';
 import { HelpButton } from './HelpButton';
 import { LayerShiftMenu } from './LayerShiftMenu';
 import { type LaserStroke, type PeerLaser } from './laser';
 import { layoutFor } from './layout';
 import { MapCanvas } from './MapCanvas';
+import { MapLogMenu } from './MapLogMenu';
 import { uiMessages } from './messages';
 import { type PeerCursor } from './render';
 import { ResizeMapMenu } from './ResizeMapMenu';
@@ -55,10 +65,10 @@ import {
   TOOLS,
   TOOL_SHORTCUTS,
   type View,
+  applyEdit,
   createEditorState,
   editorReducer,
   fitView,
-  applyEdit,
   isViewTool,
   noModifiers,
   otherTarget,
@@ -76,8 +86,11 @@ export type GridMapEditorProps = LayerShiftProps & {
   /** Changing its contents replaces the working map. Undo then skips cells changed since. */
   map: GridMap;
   readOnly?: boolean;
+  actor?: LogActor;
   onCommand?: (command: Command) => void;
+  onLog?: (entry: MapLogEntry, immediate?: boolean) => void;
   onReplace?: (map: GridMap) => void;
+  onGmModeChange?: (gmMode: boolean) => void;
   /** Must end with `/`. */
   twemojiBaseUrl?: string;
   banner?: ReactNode;
@@ -92,6 +105,7 @@ export type GridMapEditorProps = LayerShiftProps & {
 
 const NO_PEERS: readonly PeerCursor[] = [];
 const NO_PEER_LASERS: readonly PeerLaser[] = [];
+const DEFAULT_ACTOR: LogActor = { id: 'local', name: 'Editor' };
 const NOTICE_MS = 4000;
 
 const TOOL_BY_KEY = new Map(TOOLS.map((tool) => [TOOL_SHORTCUTS[tool].toLowerCase(), tool]));
@@ -99,27 +113,44 @@ const TOOL_BY_KEY = new Map(TOOLS.map((tool) => [TOOL_SHORTCUTS[tool].toLowerCas
 const useEditorState = (
   init: () => EditorState,
   readOnly: boolean,
+  actor: LogActor,
   onCommand: ((command: Command) => void) | undefined,
+  onLog: ((entry: MapLogEntry, immediate?: boolean) => void) | undefined,
 ) => {
   const [state, setState] = useState(init);
   const stateRef = useRef(state);
   const readOnlyRef = useRef(readOnly);
+  const actorRef = useRef(actor);
   const onCommandRef = useRef(onCommand);
+  const onLogRef = useRef(onLog);
   useLayoutEffect(() => {
     readOnlyRef.current = readOnly;
+    actorRef.current = actor;
     onCommandRef.current = onCommand;
-  }, [readOnly, onCommand]);
+    onLogRef.current = onLog;
+  }, [readOnly, actor, onCommand, onLog]);
   // Runs the reducer outside React so each change is reported exactly once.
   const dispatch = useCallback((action: EditorAction) => {
     const prev = stateRef.current;
     let next: EditorState;
+    const recordLog = (appended: AppendedLog | null, immediate: boolean) => {
+      if (appended == null) return;
+      next = { ...next, map: { ...next.map, log: appended.log } };
+      onLogRef.current?.(appended.entry, immediate);
+    };
     if (action.type === 'edit') {
       if (readOnlyRef.current) return;
       const result = applyEdit(prev, action.edit);
       next = result.state;
       if (result.command != null) onCommandRef.current?.(result.command);
+      if (result.unmasked.length > 0) {
+        recordLog(appendUnmaskLog(next.map.log, actorRef.current, result.unmasked), false);
+      }
     } else {
       next = editorReducer(prev, action);
+      if (next.gmMode && !prev.gmMode) {
+        recordLog(appendGmModeLog(next.map.log, actorRef.current), true);
+      }
     }
     if (next === prev) return;
     stateRef.current = next;
@@ -131,8 +162,11 @@ const useEditorState = (
 export const GridMapEditor: FC<GridMapEditorProps> = ({
   map: mapProp,
   readOnly = false,
+  actor = DEFAULT_ACTOR,
   onCommand,
+  onLog,
   onReplace,
+  onGmModeChange,
   twemojiBaseUrl,
   banner,
   onHoverChange,
@@ -149,9 +183,13 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   const [state, dispatch] = useEditorState(
     () => createEditorState(mapProp, isTouch),
     readOnly,
+    actor,
     onCommand,
+    onLog,
   );
   const [view, setView] = useState<View>(DEFAULT_VIEW);
+  const [gmModalOpen, setGmModalOpen] = useState(false);
+  const gmConfirmedRef = useRef(false);
   const lastMapProp = useRef(mapProp);
   const replaceMap = useEffectEvent((map: GridMap) => dispatch({ type: 'replaceMap', map }));
   useLayoutEffect(() => {
@@ -159,6 +197,16 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     lastMapProp.current = mapProp;
     replaceMap(mapProp);
   }, [mapProp]);
+  const notifyGmMode = useEffectEvent((gmMode: boolean) => onGmModeChange?.(gmMode));
+  useEffect(() => {
+    notifyGmMode(readOnly ? false : state.gmMode);
+  }, [state.gmMode, readOnly]);
+  useEffect(() => {
+    if (readOnly && state.gmMode) {
+      dispatch({ type: 'setGmMode', gmMode: false });
+    }
+  }, [readOnly, state.gmMode, dispatch]);
+
   const emoji = useMemo(() => new TwemojiCache(twemojiBaseUrl), [twemojiBaseUrl]);
   const [hover, setHover] = useState<Point | null>(null);
   const intl = useIntl();
@@ -191,8 +239,29 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   const textInputRef = useRef<HTMLInputElement | null>(null);
   const focusTextOnMountRef = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const { map, layer, selection, hiddenLayers } = state;
-  const layers = useMemo(() => visibleLayers(map, hiddenLayers), [map, hiddenLayers]);
+  const { map, layer, selection, hiddenLayers, gmMode } = state;
+  const effectiveGmMode = !readOnly && gmMode;
+  const [prevReadOnly, setPrevReadOnly] = useState(readOnly);
+  if (readOnly !== prevReadOnly) {
+    setPrevReadOnly(readOnly);
+    if (readOnly && gmModalOpen) setGmModalOpen(false);
+  }
+  const gmModalVisible = gmModalOpen && !readOnly;
+  const layers = useMemo(
+    () => visibleLayers(map, hiddenLayers, effectiveGmMode),
+    [map, hiddenLayers, effectiveGmMode],
+  );
+  const switchableLayers = useMemo(
+    () => viewableLayers(map, effectiveGmMode),
+    [map, effectiveGmMode],
+  );
+  const moveTargetLayers = useMemo(
+    () =>
+      switchableLayers.filter(
+        (candidate) => candidate.id !== layer && (effectiveGmMode || candidate.kind !== 'mask'),
+      ),
+    [switchableLayers, layer, effectiveGmMode],
+  );
 
   const setTextInput = useCallback((input: HTMLInputElement | null) => {
     if (input == null) return;
@@ -258,6 +327,29 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
 
   const edit = (action: EditAction) => dispatch({ type: 'edit', edit: action });
 
+  const focusEditor = useCallback(() => rootRef.current?.focus({ preventScroll: true }), []);
+
+  const enterGmMode = useCallback(() => {
+    if (readOnly) return;
+    gmConfirmedRef.current = true;
+    dispatch({ type: 'setGmMode', gmMode: true });
+  }, [readOnly, dispatch]);
+
+  const handleToggleGmMode = useCallback(() => {
+    if (readOnly) return;
+    if (gmMode) {
+      dispatch({ type: 'setGmMode', gmMode: false });
+      focusEditor();
+      return;
+    }
+    if (gmConfirmedRef.current) {
+      enterGmMode();
+      focusEditor();
+    } else {
+      setGmModalOpen(true);
+    }
+  }, [readOnly, gmMode, dispatch, enterGmMode, focusEditor]);
+
   const setColor = useCallback(
     (color: Color, other: boolean) => {
       const target = other ? otherTarget(state.paintTarget) : state.paintTarget;
@@ -293,33 +385,48 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     edit({
       type: 'execute',
       revision: state.mapRevision,
-      command: clearSelection(map, layer, selection),
+      command: clearSelection(map, layer, selection, effectiveGmMode),
     });
 
   const selectionActions = (
     <SelectionActions
       bgColor={state.colors.bg}
       fgColor={state.colors.fg}
+      targetLayers={moveTargetLayers}
       onDuplicate={() =>
         edit({
           type: 'execute',
           revision: state.mapRevision,
-          ...duplicateSelection(map, layer, selection),
+          ...duplicateSelection(map, layer, selection, effectiveGmMode),
         })
       }
       onFill={(target) =>
         edit({
           type: 'execute',
           revision: state.mapRevision,
-          command: fillSelection(map, layer, selection, { [target]: state.colors[target] }),
+          command: fillSelection(
+            map,
+            layer,
+            selection,
+            { [target]: state.colors[target] },
+            effectiveGmMode,
+          ),
         })
       }
+      onMoveToLayer={(targetLayer) => {
+        const command = moveSelectionToLayer(map, layer, targetLayer, selection, effectiveGmMode);
+        if (command == null) return;
+        edit({
+          type: 'execute',
+          revision: state.mapRevision,
+          command,
+          layer: targetLayer,
+        });
+      }}
       onClear={clearCurrentSelection}
       onDeselect={() => dispatch({ type: 'setSelection', selection: emptySelection })}
     />
   );
-
-  const focusEditor = useCallback(() => rootRef.current?.focus({ preventScroll: true }), []);
 
   const togglePanel = useCallback(() => {
     dispatch({ type: 'setHoveredLayer', layer: null });
@@ -327,7 +434,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   }, [dispatch]);
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.target !== event.currentTarget || event.defaultPrevented) return;
+    if (gmModalVisible || event.target !== event.currentTarget || event.defaultPrevented) return;
     const ctrl = event.ctrlKey || event.metaKey;
     const key = event.key;
     const handled = (): void => event.preventDefault();
@@ -359,7 +466,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
         const origin = { x: 0, y: 0 };
         const nudgeLayers =
           state.tool === 'move' && state.moveLayerMode === 'all'
-            ? layers.map(({ id }) => id)
+            ? withoutMasks(layers).map(({ id }) => id)
             : layer;
         edit({
           type: 'execute',
@@ -371,6 +478,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
             origin,
             nudgeTarget(map.grid, dx, dy),
             ctrl,
+            effectiveGmMode,
           ),
         });
       } else {
@@ -412,8 +520,8 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
       return handled();
     }
     if (key === '[' || key === ']') {
-      const index = map.layers.findIndex(({ id }) => id === layer);
-      const next = map.layers[index + (key === ']' ? 1 : -1)];
+      const index = switchableLayers.findIndex(({ id }) => id === layer);
+      const next = switchableLayers[index + (key === ']' ? 1 : -1)];
       if (next != null) dispatch({ type: 'setLayer', layer: next.id });
       return handled();
     }
@@ -448,7 +556,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
           if (event.target === event.currentTarget) setSpaceHeld(false);
         }}
         className={clsx(
-          'GridMapEditor bg-surface-canvas text-text-primary relative h-full min-h-0 w-full overflow-hidden outline-none',
+          'GridMapEditor bg-surface-canvas text-text-primary relative isolate h-full min-h-0 w-full overflow-hidden outline-none',
           className,
         )}
       >
@@ -495,6 +603,8 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
                 panelOpen={panelOpen}
                 readOnly={readOnly}
                 onTogglePanel={togglePanel}
+                onToggleGmMode={handleToggleGmMode}
+                onDone={focusEditor}
               />
               {(!readOnly || state.tool === 'laser') && (
                 <ToolOptions
@@ -517,6 +627,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
                   twemojiBaseUrl={twemojiBaseUrl}
                   textInputRef={setTextInput}
                   onColor={setColor}
+                  onToggleGmMode={handleToggleGmMode}
                   onDone={focusEditor}
                 />
               </div>
@@ -541,21 +652,40 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
                 readOnly={readOnly}
               />
             )}
-            <ZoomControls cellSize={view.cellSize} onZoom={zoomAtCenter} onFit={fit}>
-              {!readOnly && (
-                <>
-                  <ResizeMapMenu map={map} onResize={handleResize} onClose={focusEditor} />
-                  <LayerShiftMenu
-                    mode={layerShift}
-                    onChange={changeLayerShift}
-                    onClose={focusEditor}
-                  />
-                </>
+            <ZoomControls cellSize={view.cellSize} onZoom={zoomAtCenter}>
+              {effectiveGmMode && (
+                <ResizeMapMenu map={map} onResize={handleResize} onClose={focusEditor} />
               )}
+              {!readOnly && (
+                <LayerShiftMenu
+                  mode={layerShift}
+                  onChange={changeLayerShift}
+                  onClose={focusEditor}
+                />
+              )}
+              <MapLogMenu
+                grid={map.grid}
+                log={map.log}
+                currentActorId={actor.id}
+                onClose={focusEditor}
+              />
               <HelpButton isTouch={isTouch} readOnly={readOnly} onClose={focusEditor} />
             </ZoomControls>
           </div>
         </div>
+        <GmModeModal
+          open={gmModalVisible}
+          className={overlayClassName}
+          onConfirm={() => {
+            setGmModalOpen(false);
+            enterGmMode();
+            focusEditor();
+          }}
+          onCancel={() => {
+            setGmModalOpen(false);
+            focusEditor();
+          }}
+        />
       </div>
     </TooltipGroup>
   );

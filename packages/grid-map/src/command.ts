@@ -1,14 +1,24 @@
+import { clamp } from '@boluo/utils/number';
 import {
   type Cell,
   type CellKey,
   type GridMap,
   type Layer,
   type LayerId,
+  type LayerMetaPatch,
+  MAX_LAYERS,
+  applyLayerMetaPatch,
   cellEquals,
   cellKey,
+  findLayer,
   getCell,
-  getLayer,
+  hasNonDraftLayer,
+  isInside,
+  layerEquals,
+  layerMetaPatchEquals,
   normalizeCell,
+  parseCellKey,
+  snapshotLayerMeta,
 } from './model';
 
 /**
@@ -23,12 +33,145 @@ export interface CellChange {
   readonly after: Cell | null;
 }
 
-export type CommandKind = 'paint' | 'text' | 'erase' | 'fill' | 'clear' | 'move' | 'copy';
+export type LayerOp =
+  | { readonly type: 'add'; readonly layer: Layer; readonly index: number }
+  | { readonly type: 'remove'; readonly layer: Layer; readonly index: number }
+  | {
+      readonly type: 'update';
+      readonly id: LayerId;
+      readonly before: LayerMetaPatch;
+      readonly after: LayerMetaPatch;
+    }
+  | { readonly type: 'move'; readonly id: LayerId; readonly from: number; readonly to: number };
+
+export type CommandKind =
+  | 'paint'
+  | 'text'
+  | 'erase'
+  | 'fill'
+  | 'clear'
+  | 'move'
+  | 'copy'
+  | 'addLayer'
+  | 'removeLayer'
+  | 'updateLayer'
+  | 'moveLayer';
 
 export interface Command {
   readonly kind: CommandKind;
   readonly changes: readonly CellChange[];
+  readonly layerOp?: LayerOp;
 }
+
+const cropLayerToMap = (map: GridMap, layer: Layer): Layer => {
+  const keys = Object.keys(layer.cells);
+  if (
+    keys.every((key) => {
+      const { x, y } = parseCellKey(key);
+      return isInside(map, x, y);
+    })
+  ) {
+    return layer;
+  }
+  const cells: Record<CellKey, Cell> = {};
+  for (const key of keys) {
+    const { x, y } = parseCellKey(key);
+    if (isInside(map, x, y)) cells[key] = layer.cells[key]!;
+  }
+  return { ...layer, cells };
+};
+
+export const resolveLayerOp = (map: GridMap, op: LayerOp): LayerOp | null => {
+  switch (op.type) {
+    case 'add':
+      return findLayer(map, op.layer.id) == null && map.layers.length < MAX_LAYERS
+        ? {
+            ...op,
+            layer: cropLayerToMap(map, op.layer),
+            index: clamp(op.index, 0, map.layers.length),
+          }
+        : null;
+    case 'remove': {
+      const index = map.layers.findIndex((layer) => layer.id === op.layer.id);
+      if (index < 0 || !hasNonDraftLayer(map.layers.filter((_, i) => i !== index))) return null;
+      return { type: 'remove', layer: map.layers[index]!, index };
+    }
+    case 'update': {
+      const layer = findLayer(map, op.id);
+      if (layer == null) return null;
+      const keepsNonDraft =
+        op.after.kind !== 'draft' ||
+        hasNonDraftLayer(map.layers.filter((layer) => layer.id !== op.id));
+      return keepsNonDraft ? { ...op, before: snapshotLayerMeta(layer, op.after) } : null;
+    }
+    case 'move': {
+      const from = map.layers.findIndex((layer) => layer.id === op.id);
+      if (from < 0) return null;
+      const to = clamp(op.to, 0, map.layers.length - 1);
+      return from === to ? null : { type: 'move', id: op.id, from, to };
+    }
+  }
+};
+
+export const applyLayerOp = (map: GridMap, op: LayerOp): GridMap => {
+  const resolved = resolveLayerOp(map, op);
+  if (resolved == null) return map;
+  const layers = [...map.layers];
+  switch (resolved.type) {
+    case 'add':
+      layers.splice(resolved.index, 0, resolved.layer);
+      break;
+    case 'remove':
+      layers.splice(resolved.index, 1);
+      break;
+    case 'update': {
+      const index = layers.findIndex((layer) => layer.id === resolved.id);
+      layers[index] = applyLayerMetaPatch(layers[index]!, resolved.after);
+      break;
+    }
+    case 'move': {
+      const [moved] = layers.splice(resolved.from, 1);
+      layers.splice(resolved.to, 0, moved!);
+      break;
+    }
+  }
+  return { ...map, layers };
+};
+
+export const invertLayerOp = (op: LayerOp): LayerOp => {
+  switch (op.type) {
+    case 'add':
+      return { type: 'remove', layer: op.layer, index: op.index };
+    case 'remove':
+      return { type: 'add', layer: op.layer, index: op.index };
+    case 'update':
+      return { type: 'update', id: op.id, before: op.after, after: op.before };
+    case 'move':
+      return { type: 'move', id: op.id, from: op.to, to: op.from };
+  }
+};
+
+export const isInverseLayerOp = (prev: LayerOp, next: LayerOp): boolean => {
+  if (prev.type === 'add' && next.type === 'remove') return prev.layer.id === next.layer.id;
+  if (prev.type === 'remove' && next.type === 'add') {
+    return (
+      prev.layer.id === next.layer.id &&
+      prev.index === next.index &&
+      layerEquals(prev.layer, next.layer)
+    );
+  }
+  if (prev.type === 'move' && next.type === 'move') {
+    return prev.id === next.id && prev.from === next.to && prev.to === next.from;
+  }
+  if (prev.type === 'update' && next.type === 'update') {
+    return (
+      prev.id === next.id &&
+      layerMetaPatchEquals(prev.before, next.after) &&
+      layerMetaPatchEquals(prev.after, next.before)
+    );
+  }
+  return false;
+};
 
 export const applyChanges = (map: GridMap, changes: readonly CellChange[]): GridMap => {
   if (changes.length === 0) return map;
@@ -36,7 +179,9 @@ export const applyChanges = (map: GridMap, changes: readonly CellChange[]): Grid
   for (const change of changes) {
     let cells = touched.get(change.layer);
     if (cells == null) {
-      cells = { ...getLayer(map, change.layer).cells };
+      const existing = findLayer(map, change.layer);
+      if (existing == null) continue;
+      cells = { ...existing.cells };
       touched.set(change.layer, cells);
     }
     const key = cellKey(change.x, change.y);
@@ -46,6 +191,7 @@ export const applyChanges = (map: GridMap, changes: readonly CellChange[]): Grid
       cells[key] = change.after;
     }
   }
+  if (touched.size === 0) return map;
   const layers = map.layers.map((layer): Layer => {
     const cells = touched.get(layer.id);
     return cells == null ? layer : { ...layer, cells };
@@ -53,14 +199,17 @@ export const applyChanges = (map: GridMap, changes: readonly CellChange[]): Grid
   return { ...map, layers };
 };
 
-export const applyCommand = (map: GridMap, command: Command): GridMap =>
-  applyChanges(map, command.changes);
+export const applyCommand = (map: GridMap, command: Command): GridMap => {
+  const afterOp = command.layerOp != null ? applyLayerOp(map, command.layerOp) : map;
+  return applyChanges(afterOp, command.changes);
+};
 
 export const invertCommand = (command: Command): Command => ({
   kind: command.kind,
   changes: command.changes
     .map((change) => ({ ...change, before: change.after, after: change.before }))
     .reverse(),
+  ...(command.layerOp != null && { layerOp: invertLayerOp(command.layerOp) }),
 });
 
 export class ChangeSet {

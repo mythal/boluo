@@ -53,9 +53,6 @@
   "/jxJyw": {
     "message": "試圖放置訊息的位置發生了改變。"
   },
-  "/uQkH6": {
-    "message": "適應視圖"
-  },
   "03KVTC": {
     "message": "選擇肖像圖片"
   },
@@ -2389,5 +2386,147 @@
   },
   "0wwbzu": {
     "message": "設定文字、符號與牆線的顏色。"
+  },
+  "+IZVq/": {
+    "message": "危險"
+  },
+  "+U6ozc": {
+    "message": "類型"
+  },
+  "0+FOzY": {
+    "message": "開啟 GM 模式？"
+  },
+  "1q5bsd": {
+    "message": "至少需要保留一個非草稿圖層。"
+  },
+  "41BsWa": {
+    "message": "新增圖層"
+  },
+  "7+Domh": {
+    "message": "筆記"
+  },
+  "99Xrhi": {
+    "message": "揭開了 {range}（{count} 格）"
+  },
+  "9LW+DD": {
+    "message": "GM 模式會顯示草稿圖層和遮罩下的內容、解鎖圖層管理，並在地圖日誌中記錄一條資訊。"
+  },
+  "9VRD4q": {
+    "message": "草稿 {number}"
+  },
+  "Br/jeN": {
+    "message": "調整圖層順序"
+  },
+  "CX2w+8": {
+    "message": "遮罩"
+  },
+  "D1leIq": {
+    "message": "已達到最大圖層數量。"
+  },
+  "EXvSIW": {
+    "message": "切回玩家視角，預覽玩家看到的畫面。"
+  },
+  "GFExhi": {
+    "message": "空圖層"
+  },
+  "H/r5m6": {
+    "message": "下移"
+  },
+  "I/KeXM": {
+    "message": "刪除圖層"
+  },
+  "IfraBa": {
+    "message": "地圖日誌"
+  },
+  "JTy3zU": {
+    "message": "GM 模式"
+  },
+  "KKXHO+": {
+    "message": "遮罩圖層"
+  },
+  "LT0kj4": {
+    "message": "尚無日誌記錄。"
+  },
+  "LVwl69": {
+    "message": "迷霧"
+  },
+  "O4vq3K": {
+    "message": "揭開了 {range}"
+  },
+  "PDUk3J": {
+    "message": "新增圖層"
+  },
+  "PTQWtj": {
+    "message": "開啟 GM 模式"
+  },
+  "Sd8yI8": {
+    "message": "切換為普通圖層前對玩家不可見。"
+  },
+  "TjcsAk": {
+    "message": "角色"
+  },
+  "VkgzB/": {
+    "message": "圖層設定"
+  },
+  "VxpDG1": {
+    "message": "顯示我的"
+  },
+  "W6nwjo": {
+    "message": "草稿"
+  },
+  "Y6FV3X": {
+    "message": "靜音："
+  },
+  "aRXRjQ": {
+    "message": "遮蓋下方圖層，GM 模式下可透視。"
+  },
+  "b0uyRh": {
+    "message": "更新圖層"
+  },
+  "eULKjJ": {
+    "message": "移動到圖層"
+  },
+  "fUMkqg": {
+    "message": "顯示草稿圖層、透視遮罩並管理圖層。將記錄在地圖日誌中。"
+  },
+  "in/qBz": {
+    "message": "線索"
+  },
+  "kk4TVW": {
+    "message": "圖示"
+  },
+  "myq2ZL": {
+    "message": "普通"
+  },
+  "pRdcb3": {
+    "message": "遮罩 {number}"
+  },
+  "rZ8j6D": {
+    "message": "用迷霧填滿地圖"
+  },
+  "rihWTl": {
+    "message": "建築"
+  },
+  "vDNEI3": {
+    "message": "圖層 {number}"
+  },
+  "vijGij": {
+    "message": "開啟了 GM 模式"
+  },
+  "w1H8r+": {
+    "message": "對所有人可見。"
+  },
+  "wKm0jS": {
+    "message": "遮蓋下方圖層；玩家可擦除格子以揭開。"
+  },
+  "wmFdws": {
+    "message": "上移"
+  },
+  "xIn1Ux": {
+    "message": "關於此圖層的可選備註"
+  },
+  "ycSKl/": {
+    "description": "Layer icon for lighting or sun",
+    "message": "光照"
   }
 }

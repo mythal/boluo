@@ -63,7 +63,7 @@ export const writeGridMapFile = ({ name, map }: GridMapFile): Blob => {
     version: VERSION,
     name,
     exportedAt: new Date().toISOString(),
-    map: encodeGridMap(map),
+    map: encodeGridMap({ ...map, log: [] }),
   });
   return new Blob([json], { type: 'application/json' });
 };

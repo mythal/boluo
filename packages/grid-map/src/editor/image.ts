@@ -1,4 +1,4 @@
-import { type GridMap } from '../model';
+import { type GridMap, viewableLayers } from '../model';
 import { emptySelection } from '../selection';
 import { layoutFor } from './layout';
 import { drawContent } from './render';
@@ -13,11 +13,13 @@ const EMOJI_TIMEOUT_MS = 8_000;
 export interface GridMapImageOptions {
   /** Must end with `/`. Without it, emoji use the system font. */
   readonly twemojiBaseUrl?: string;
+  /** When false (default), draft layers are hidden and mask layers are opaque. */
+  readonly gmMode?: boolean;
 }
 
 export const renderGridMapImage = async (
   map: GridMap,
-  { twemojiBaseUrl }: GridMapImageOptions = {},
+  { twemojiBaseUrl, gmMode = false }: GridMapImageOptions = {},
 ): Promise<Blob> => {
   const layout = layoutFor(map);
   const unit = layout.mapSize(map, 1);
@@ -43,8 +45,20 @@ export const renderGridMapImage = async (
   const emoji = new TwemojiCache(twemojiBaseUrl);
   const view = { cellSize, x: rulerW, y: rulerH };
   const rulers = computeRulerLayout(map, view, canvas.width, canvas.height);
+  const layers = viewableLayers(map, gmMode);
   const draw = () => {
-    drawContent(ctx, layout, map, view, canvas.width, canvas.height, emoji, map.layers);
+    drawContent(
+      ctx,
+      layout,
+      map,
+      view,
+      canvas.width,
+      canvas.height,
+      emoji,
+      layers,
+      { kind: 'normal' },
+      gmMode,
+    );
     if (rulers != null) {
       drawRulers(ctx, view, canvas.width, canvas.height, rulers, {
         hover: null,

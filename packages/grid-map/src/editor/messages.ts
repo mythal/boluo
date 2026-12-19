@@ -177,6 +177,7 @@ export const uiMessages = defineMessages({
   redo: { defaultMessage: 'Redo' },
   zoomIn: { defaultMessage: 'Zoom In' },
   zoomOut: { defaultMessage: 'Zoom Out' },
+  fitView: { defaultMessage: 'Fit to View' },
   showCoordinates: { defaultMessage: 'Show coordinates' },
   hideCoordinates: { defaultMessage: 'Hide coordinates' },
   layer: { defaultMessage: 'Layer' },

@@ -652,7 +652,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
                 readOnly={readOnly}
               />
             )}
-            <ZoomControls cellSize={view.cellSize} onZoom={zoomAtCenter}>
+            <ZoomControls cellSize={view.cellSize} onZoom={zoomAtCenter} onFit={fit}>
               {effectiveGmMode && (
                 <ResizeMapMenu map={map} onResize={handleResize} onClose={focusEditor} />
               )}

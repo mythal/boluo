@@ -139,6 +139,7 @@ interface Props {
   spaceId: string;
   entry: Entry;
   canEdit: boolean;
+  gmMode: boolean;
   map: GridMap;
   readLocalMap: () => GridMap;
   twemojiBaseUrl: string;
@@ -148,6 +149,7 @@ export const GridMapHeaderMore: FC<Props> = ({
   spaceId,
   entry,
   canEdit,
+  gmMode,
   map,
   readLocalMap,
   twemojiBaseUrl,
@@ -157,16 +159,18 @@ export const GridMapHeaderMore: FC<Props> = ({
     downloadBlob(file, gridMapFileName(entry.displayName));
   };
   const exportImage = async () => {
-    const image = await renderGridMapImage(readLocalMap(), { twemojiBaseUrl });
+    const image = await renderGridMapImage(readLocalMap(), { twemojiBaseUrl, gmMode });
     downloadBlob(image, gridMapFileName(entry.displayName, '.png'));
   };
   return (
     <div className="pl-pane flex flex-wrap items-center gap-1 py-2 pr-2">
-      <ExportButton
-        icon={FileDown}
-        label={<FormattedMessage defaultMessage="Export" />}
-        run={exportData}
-      />
+      {gmMode && (
+        <ExportButton
+          icon={FileDown}
+          label={<FormattedMessage defaultMessage="Export" />}
+          run={exportData}
+        />
+      )}
       <ExportButton
         icon={ImageIcon}
         label={<FormattedMessage defaultMessage="Save as image" />}

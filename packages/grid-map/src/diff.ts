@@ -1,5 +1,5 @@
 import { type CellChange, changeKey } from './command';
-import { cellEquals } from './model';
+import { type LayerId, cellEquals } from './model';
 
 /** The net change to each cell, keyed by `changeKey`. Cells that end as they began are absent. */
 export type CellDiff = ReadonlyMap<string, CellChange>;
@@ -22,3 +22,14 @@ export const addChanges = (diff: CellDiff, changes: Iterable<CellChange>): CellD
 
 export const composeDiffs = (first: CellDiff, then: CellDiff): CellDiff =>
   then.size === 0 ? first : addChanges(first, then.values());
+
+export const removeLayerChanges = (diff: CellDiff, layer: LayerId): CellDiff => {
+  let result: Map<string, CellChange> | null = null;
+  for (const [key, change] of diff) {
+    if (change.layer === layer) {
+      result ??= new Map(diff);
+      result.delete(key);
+    }
+  }
+  return result ?? diff;
+};

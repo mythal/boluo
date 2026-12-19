@@ -136,7 +136,6 @@ export const ResizeMapMenu: FC<Props> = ({ map, onResize, onClose }) => {
 
   const title = intl.formatMessage(resizeMessages.title);
   const buttonLabel = `${title} (${map.width}×${map.height})`;
-  const selectedAnchor = ANCHORS.find((item) => item.x === anchor.x && item.y === anchor.y)!;
   const dw = (parsedWidth ?? map.width) - map.width;
   const dh = (parsedHeight ?? map.height) - map.height;
 
@@ -167,7 +166,7 @@ export const ResizeMapMenu: FC<Props> = ({ map, onResize, onClose }) => {
               ref={setFloating}
               style={floatingStyles}
               aria-label={title}
-              className="w-56 max-w-[calc(100vw-16px)] p-3 text-sm"
+              className="w-60 max-w-[calc(100vw-16px)] p-3 text-sm"
               {...getFloatingProps()}
             >
               <form onSubmit={handleSubmit} className="flex flex-col gap-3">
@@ -177,55 +176,11 @@ export const ResizeMapMenu: FC<Props> = ({ map, onResize, onClose }) => {
                     {map.width}×{map.height}
                   </span>
                 </div>
-                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-1.5 gap-y-1">
-                  <label htmlFor={widthId} className="text-text-secondary text-xs">
-                    {intl.formatMessage(resizeMessages.width)}
-                  </label>
-                  <span aria-hidden />
-                  <label htmlFor={heightId} className="text-text-secondary text-xs">
-                    {intl.formatMessage(resizeMessages.height)}
-                  </label>
-                  <TextInput
-                    id={widthId}
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={MAX_MAP_SIZE}
-                    step={1}
-                    value={widthText}
-                    onFocus={(event) => event.currentTarget.select()}
-                    onChange={(event) => setWidthText(event.currentTarget.value)}
-                    className="w-full py-1! text-right text-sm tabular-nums"
-                  />
-                  <span className="text-text-muted text-xs select-none" aria-hidden>
-                    ×
-                  </span>
-                  <TextInput
-                    id={heightId}
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={MAX_MAP_SIZE}
-                    step={1}
-                    value={heightText}
-                    onFocus={(event) => event.currentTarget.select()}
-                    onChange={(event) => setHeightText(event.currentTarget.value)}
-                    className="w-full py-1! text-right text-sm tabular-nums"
-                  />
-                </div>
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex flex-col gap-0.5 pt-0.5">
-                    <span className="text-text-secondary text-xs">
-                      {intl.formatMessage(resizeMessages.anchor)}
-                    </span>
-                    <span className="text-text-muted text-xs">
-                      {intl.formatMessage(resizeMessages[selectedAnchor.label])}
-                    </span>
-                  </div>
+                <div className="flex items-stretch gap-3">
                   <div
                     role="radiogroup"
                     aria-label={intl.formatMessage(resizeMessages.anchor)}
-                    className="grid grid-cols-3 gap-1"
+                    className="grid shrink-0 grid-cols-3 gap-1"
                   >
                     {ANCHORS.map((item) => {
                       const selected = item.x === anchor.x && item.y === anchor.y;
@@ -241,7 +196,7 @@ export const ResizeMapMenu: FC<Props> = ({ map, onResize, onClose }) => {
                           title={itemLabel}
                           onClick={() => setAnchor({ x: item.x, y: item.y })}
                           className={clsx(
-                            'focus-visible:ring-border-focus flex h-6 w-6 cursor-pointer items-center justify-center rounded-sm border focus-visible:ring-2',
+                            'focus-visible:ring-border-focus flex h-8 w-8 cursor-pointer items-center justify-center rounded-sm border focus-visible:ring-2',
                             selected
                               ? 'bg-surface-selectable-selected border-border-strong'
                               : 'border-border-default hover:bg-surface-selectable-hover',
@@ -260,6 +215,49 @@ export const ResizeMapMenu: FC<Props> = ({ map, onResize, onClose }) => {
                       );
                     })}
                   </div>
+                  <div className="flex min-w-0 flex-1 flex-col justify-between gap-1.5">
+                    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1.5">
+                      <label htmlFor={widthId} className="text-text-secondary text-xs">
+                        {intl.formatMessage(resizeMessages.width)}
+                      </label>
+                      <TextInput
+                        id={widthId}
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={MAX_MAP_SIZE}
+                        step={1}
+                        value={widthText}
+                        onFocus={(event) => event.currentTarget.select()}
+                        onChange={(event) => setWidthText(event.currentTarget.value)}
+                        className="w-full py-1! text-right text-sm tabular-nums"
+                      />
+                      <label htmlFor={heightId} className="text-text-secondary text-xs">
+                        {intl.formatMessage(resizeMessages.height)}
+                      </label>
+                      <TextInput
+                        id={heightId}
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={MAX_MAP_SIZE}
+                        step={1}
+                        value={heightText}
+                        onFocus={(event) => event.currentTarget.select()}
+                        onChange={(event) => setHeightText(event.currentTarget.value)}
+                        className="w-full py-1! text-right text-sm tabular-nums"
+                      />
+                    </div>
+                    <Button
+                      type="submit"
+                      small
+                      variant="primary"
+                      disabled={!changed}
+                      className="w-full"
+                    >
+                      {intl.formatMessage(resizeMessages.apply)}
+                    </Button>
+                  </div>
                 </div>
                 {croppedCount > 0 && (
                   <p
@@ -275,11 +273,6 @@ export const ResizeMapMenu: FC<Props> = ({ map, onResize, onClose }) => {
                     )}
                   </p>
                 )}
-                <div className="flex justify-end">
-                  <Button type="submit" small variant="primary" disabled={!changed}>
-                    {intl.formatMessage(resizeMessages.apply)}
-                  </Button>
-                </div>
               </form>
             </FloatingBox>
           </FloatingFocusManager>

@@ -15,6 +15,8 @@ import {
   getCell,
   getVisibleCellParts,
   isInside,
+  isLayerViewable,
+  isMaskedAbove,
   parseCellKey,
 } from '../model';
 import { type GridKind } from '../geometry';
@@ -92,17 +94,22 @@ const strokePatch = (stroke: CellStroke): CellPatch | null => {
  * Patches merge with what others changed in the same cell. Erasing a whole cell cannot, so it
  * skips cells that changed since the stroke touched them.
  */
-export const strokeCommand = (map: GridMap, trace: StrokeTrace): Command | null => {
+export const strokeCommand = (
+  map: GridMap,
+  trace: StrokeTrace,
+  gmMode: boolean,
+): Command | null => {
+  const target = findLayer(map, trace.layer);
+  if (target == null || !isLayerViewable(target, gmMode)) return null;
   if ('path' in trace) {
-    return wallCommand(map, trace.layer, trace.stroke, trace.path.points, trace.selection);
+    return wallCommand(map, trace.layer, trace.stroke, trace.path.points, trace.selection, gmMode);
   }
   const { stroke, layer, touchedAs } = trace;
-  if (findLayer(map, layer) == null) return null;
   const patch = strokePatch(stroke);
   const changes = new ChangeSet(map);
   for (const [key, touchedCell] of touchedAs) {
     const { x, y } = parseCellKey(key);
-    if (!isInside(map, x, y)) continue;
+    if (!isInside(map, x, y) || isMaskedAbove(map.layers, layer, x, y, gmMode)) continue;
     const current = getCell(map, layer, x, y);
     if (patch != null) {
       changes.set(layer, x, y, patchCell(current, patch));
@@ -118,7 +125,9 @@ export const partitionStrokeCells = (
   layer: Layer,
   selection: Selection,
   cells: readonly Point[],
-  grid: GridKind = 'square',
+  grid: GridKind,
+  allLayers: readonly Layer[],
+  gmMode: boolean,
 ) => {
   const allowed: Point[] = [];
   const blocked: Point[] = [];
@@ -128,6 +137,7 @@ export const partitionStrokeCells = (
     const text = layer.cells[key]?.text ?? '';
     if (
       (selection.size > 0 && !selection.has(key)) ||
+      isMaskedAbove(allLayers, layer.id, point.x, point.y, gmMode) ||
       (coloringText && !canColorText(text)) ||
       (stroke.tool === 'wall' && !acceptsWallStroke(stroke, text, grid))
     ) {
@@ -145,15 +155,17 @@ export const previewStroke = (
   stroke: CellStroke,
   layer: LayerId,
   cells: readonly Point[],
+  gmMode: boolean,
 ): GridMap => {
   const trace = traceStroke(map, startTrace(stroke, layer), cells);
-  const command = strokeCommand(map, trace);
+  const command = strokeCommand(map, trace, gmMode);
   if (!command) return map;
   if (stroke.tool !== 'brush' || stroke.patch.bg == null) return applyChanges(map, command.changes);
   const changes = command.changes.map((change) => {
     const { after, x, y } = change;
     if (after?.bg == null) return change;
-    const base = getVisibleCellParts(layers, x, y)?.bg?.value ?? MAP_BACKGROUND;
+    const base =
+      getVisibleCellParts(layers, x, y, { stopAtMask: !gmMode })?.bg?.value ?? MAP_BACKGROUND;
     const bg = mixHexColors(after.bg, base) ?? after.bg;
     return { ...change, after: { ...after, bg } };
   });

@@ -4,6 +4,7 @@ import Cone from '@boluo/icons/Cone';
 import Eraser from '@boluo/icons/Eraser';
 import Hand from '@boluo/icons/Hand';
 import Hexagon from '@boluo/icons/Hexagon';
+import Layers from '@boluo/icons/Layers';
 import LineSquiggle from '@boluo/icons/LineSquiggle';
 import Minus from '@boluo/icons/Minus';
 import Move from '@boluo/icons/Move';
@@ -13,7 +14,7 @@ import Pipette from '@boluo/icons/Pipette';
 import Plus from '@boluo/icons/Plus';
 import Redo2 from '@boluo/icons/Redo2';
 import Ruler from '@boluo/icons/Ruler';
-import Scaling from '@boluo/icons/Scaling';
+import ScrollText from '@boluo/icons/ScrollText';
 import Square from '@boluo/icons/Square';
 import SquareDashed from '@boluo/icons/SquareDashed';
 import SquaresExclude from '@boluo/icons/SquaresExclude';
@@ -21,6 +22,7 @@ import SquaresSubtract from '@boluo/icons/SquaresSubtract';
 import SquaresUnite from '@boluo/icons/SquaresUnite';
 import Type from '@boluo/icons/Type';
 import Undo2 from '@boluo/icons/Undo2';
+import X from '@boluo/icons/X';
 import ZoomIn from '@boluo/icons/ZoomIn';
 import ZoomOut from '@boluo/icons/ZoomOut';
 import PanelLeftClose from '@boluo/icons/PanelLeftClose';
@@ -36,6 +38,7 @@ import {
   useDismiss,
   useFloating,
   useInteractions,
+  useMergeRefs,
   useRole,
   type Placement,
 } from '@floating-ui/react';
@@ -44,7 +47,7 @@ import { FloatingBox } from '@boluo/ui/FloatingBox';
 import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
 import Icon from '@boluo/ui/Icon';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
-import { TextInput } from '@boluo/ui/TextInput';
+import { TextArea, TextInput } from '@boluo/ui/TextInput';
 import clsx from 'clsx';
 import {
   type ComponentType,
@@ -57,24 +60,29 @@ import {
   type SVGProps,
   memo,
   useId,
+  useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
 import { type MessageDescriptor, useIntl } from 'react-intl';
 import type { WallStyle } from '../boxDrawing';
 import { formatCoordinate } from '../coordinates';
-import { type Color, type Layer, type Point, topmostLayerAt } from '../model';
+import { type Color, type Layer, type LayerId, type Point, topmostLayerAt } from '../model';
 import { type SymbolTarget } from '../presets';
-import { nextBadge } from '../text';
+import { MAX_TEXT_GRAPHEMES, MAX_TEXT_INPUT_LENGTH, cellTextLength, nextBadge } from '../text';
 import { isHexGrid } from '../geometry';
 import { type BrushShape, MAX_BRUSH_SIZE, MIN_BRUSH_SIZE } from '../operations';
 import { SELECTION_MODES, type SelectionMode } from '../selection';
 import {
   commandMessages,
   formatLayerName,
+  formatMultilineTextPlaceholder,
   formatToolDescription,
   helpMessages,
   laserMessages,
+  layerManageMessages,
+  noteMessages,
   optionMessages,
   selectionActionMessages,
   toolMessages,
@@ -99,12 +107,17 @@ import {
   effectivePaintTarget,
   effectiveSelectionMode,
   effectiveTool,
+  nextRedoCommand,
+  nextUndoCommand,
   textMode,
 } from './state';
 import { ColorPalette } from './ColorPalette';
 import { KEY, keyCombo } from './keys';
 import { SymbolGrid, SymbolToggle, type SymbolPositions } from './SymbolPicker';
+import { LAYER_KIND_ICONS, layerIconComponent } from './layerIcons';
 import { LayerList, LayerPicker } from './LayerPicker';
+import { GraphemeCounter } from './GraphemeCounter';
+import { syncTextareaHeight } from './textarea';
 import { Tooltip } from './Tooltip';
 import type { WallOperation } from './wall';
 
@@ -126,7 +139,7 @@ const LASER_MODE_ICONS: Record<LaserMode, ComponentType<SVGProps<SVGSVGElement>>
   circle: Circle,
 };
 
-const Card: FC<HTMLAttributes<HTMLDivElement>> = ({ className, ...props }) => (
+export const Card: FC<HTMLAttributes<HTMLDivElement>> = ({ className, ...props }) => (
   <div
     {...props}
     className={clsx(
@@ -136,7 +149,9 @@ const Card: FC<HTMLAttributes<HTMLDivElement>> = ({ className, ...props }) => (
   />
 );
 
-const Separator: FC = () => <span aria-hidden className="bg-border-subtle mx-0.5 h-5 w-px" />;
+export const Separator: FC = () => (
+  <span aria-hidden className="bg-border-subtle mx-0.5 h-5 w-px" />
+);
 
 interface IconButtonProps {
   label: string;
@@ -149,7 +164,7 @@ interface IconButtonProps {
   children: ReactNode;
 }
 
-const IconButton: FC<IconButtonProps> = ({
+export const IconButton: FC<IconButtonProps> = ({
   label,
   shortcut,
   description,
@@ -183,13 +198,24 @@ interface ToolbarProps {
   dispatch: Dispatch<EditorAction>;
   panelOpen: boolean;
   onTogglePanel: () => void;
+  onToggleGmMode: () => void;
+  onDone?: () => void;
   readOnly?: boolean;
 }
 
 export const Toolbar: FC<ToolbarProps> = memo(
-  ({ state, dispatch, panelOpen, onTogglePanel, readOnly = false }) => {
+  ({ state, dispatch, panelOpen, onTogglePanel, onToggleGmMode, onDone, readOnly = false }) => {
     const intl = useIntl();
     const activeTool = effectiveTool(state, readOnly);
+    const { map, history, gmMode } = state;
+    const lastCommand = useMemo(
+      () => (readOnly ? null : nextUndoCommand({ map, history, gmMode })),
+      [readOnly, map, history, gmMode],
+    );
+    const nextCommand = useMemo(
+      () => (readOnly ? null : nextRedoCommand({ map, history, gmMode })),
+      [readOnly, map, history, gmMode],
+    );
     const toolButtons = (tools: readonly Tool[]) =>
       tools.map((tool) => (
         <IconButton
@@ -208,8 +234,6 @@ export const Toolbar: FC<ToolbarProps> = memo(
         <Card className="flex flex-wrap items-center gap-0.5 p-1">{toolButtons(VIEW_TOOLS)}</Card>
       );
     }
-    const lastCommand = state.history.past.at(-1);
-    const nextCommand = state.history.future[0];
     const undoLabel =
       lastCommand == null
         ? intl.formatMessage(uiMessages.undo)
@@ -236,7 +260,12 @@ export const Toolbar: FC<ToolbarProps> = memo(
         {!panelOpen && (
           <>
             <Separator />
-            <LayerPicker state={state} dispatch={dispatch} />
+            <LayerPicker
+              state={state}
+              dispatch={dispatch}
+              onToggleGmMode={onToggleGmMode}
+              onDone={onDone}
+            />
           </>
         )}
         <Separator />
@@ -272,6 +301,11 @@ interface ZoomControlsProps {
 
 export const ZoomControls: FC<ZoomControlsProps> = ({ cellSize, onZoom, onFit, children }) => {
   const intl = useIntl();
+  const fitLabel = intl.formatMessage(uiMessages.fitView);
+  const zoomLabel = intl.formatNumber(cellSize / DEFAULT_CELL_SIZE, {
+    style: 'percent',
+    maximumFractionDigits: 0,
+  });
   return (
     <Card className="flex items-center gap-0.5 p-1">
       <IconButton
@@ -281,26 +315,22 @@ export const ZoomControls: FC<ZoomControlsProps> = ({ cellSize, onZoom, onFit, c
       >
         <Icon icon={ZoomOut} />
       </IconButton>
-      <span className="w-12 text-center text-xs tabular-nums">
-        {intl.formatNumber(cellSize / DEFAULT_CELL_SIZE, {
-          style: 'percent',
-          maximumFractionDigits: 0,
-        })}
-      </span>
+      <Tooltip label={fitLabel} placement="top-end">
+        <PaneHeaderButton
+          aria-label={`${fitLabel} (${zoomLabel})`}
+          aria-pressed={undefined}
+          onClick={onFit}
+          className="w-12 px-1 text-xs tabular-nums"
+        >
+          {zoomLabel}
+        </PaneHeaderButton>
+      </Tooltip>
       <IconButton
         label={intl.formatMessage(uiMessages.zoomIn)}
         tooltipPlacement="top-end"
         onClick={() => onZoom(1.25)}
       >
         <Icon icon={ZoomIn} />
-      </IconButton>
-      <Separator />
-      <IconButton
-        label={intl.formatMessage(uiMessages.fitView)}
-        tooltipPlacement="top-end"
-        onClick={onFit}
-      >
-        <Icon icon={Scaling} />
       </IconButton>
       {children != null && (
         <>
@@ -312,21 +342,53 @@ export const ZoomControls: FC<ZoomControlsProps> = ({ cellSize, onZoom, onFit, c
   );
 };
 
+interface NotesButtonProps {
+  readonly count: number;
+  readonly compact?: boolean;
+  readonly onClick: () => void;
+}
+
+export const NotesButton: FC<NotesButtonProps> = ({ count, compact = false, onClick }) => {
+  const intl = useIntl();
+  const label = intl.formatMessage(noteMessages.notes);
+  return (
+    <Card className="flex shrink-0 items-center p-1">
+      <PaneHeaderButton
+        size="small"
+        aria-label={`${label} (${count})`}
+        aria-pressed={undefined}
+        onClick={onClick}
+        className="focus-visible:ring-border-focus gap-1.5 whitespace-nowrap focus-visible:ring-2"
+      >
+        <Icon icon={ScrollText} />
+        {!compact && <span className="font-medium">{label}</span>}
+        <span className="text-text-muted tabular-nums">{count}</span>
+      </PaneHeaderButton>
+    </Card>
+  );
+};
+
 interface PropertiesPanelProps {
   state: EditorState;
   dispatch: Dispatch<EditorAction>;
   twemojiBaseUrl: string | undefined;
-  textInputRef: Ref<HTMLInputElement>;
+  textInputRef: Ref<HTMLTextAreaElement>;
   onColor: (color: Color, other: boolean) => void;
+  onToggleGmMode: () => void;
   onDone: () => void;
 }
 
 export const PropertiesPanel: FC<PropertiesPanelProps> = memo(
-  ({ state, dispatch, twemojiBaseUrl, textInputRef, onColor, onDone }) => {
+  ({ state, dispatch, twemojiBaseUrl, textInputRef, onColor, onToggleGmMode, onDone }) => {
     const intl = useIntl();
     return (
-      <Card className="flex max-h-full w-56 flex-col gap-4 overflow-y-auto p-3 text-sm">
-        <LayerList state={state} dispatch={dispatch} />
+      <Card className="flex max-h-full w-60 flex-col gap-4 overflow-y-auto p-3 text-sm">
+        <LayerList
+          state={state}
+          dispatch={dispatch}
+          onToggleGmMode={onToggleGmMode}
+          onDone={onDone}
+        />
 
         <Section title={intl.formatMessage(uiMessages.palette)}>
           <PaintTargetPicker state={state} dispatch={dispatch} fill context="palette" />
@@ -358,10 +420,12 @@ interface TextControlsProps {
   state: EditorState;
   dispatch: Dispatch<EditorAction>;
   twemojiBaseUrl: string | undefined;
-  textInputRef: Ref<HTMLInputElement>;
+  textInputRef: Ref<HTMLTextAreaElement>;
   onDone: () => void;
   compact?: boolean;
 }
+
+const MAX_TEXTAREA_HEIGHT = 96;
 
 const TextControls: FC<TextControlsProps> = ({
   state,
@@ -375,8 +439,14 @@ const TextControls: FC<TextControlsProps> = ({
   const [symbolTarget, setSymbolTarget] = useState<SymbolTarget | null>(null);
   const symbolGridId = useId();
   const positionsRef = useRef<SymbolPositions>({});
+  const localTextRef = useRef<HTMLTextAreaElement>(null);
+  const mergedTextRef = useMergeRefs([localTextRef, textInputRef]);
+  useLayoutEffect(() => {
+    syncTextareaHeight(localTextRef.current, MAX_TEXTAREA_HEIGHT);
+  }, [state.text, compact]);
   const symbolToggle = (target: SymbolTarget, label: string) => (
     <SymbolToggle
+      target={target}
       label={label}
       value={state[target]}
       open={symbolTarget === target}
@@ -392,19 +462,56 @@ const TextControls: FC<TextControlsProps> = ({
       onDone();
     }
   };
+  const handleTextKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      onDone();
+    }
+  };
+  const textGraphemeCount = useMemo(() => cellTextLength(state.text), [state.text]);
+  const textOverLimit = textGraphemeCount > MAX_TEXT_GRAPHEMES;
+
   const mainRow = (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-start gap-1.5">
       {symbolToggle('text', intl.formatMessage(uiMessages.chooseSymbol))}
-      <TextInput
-        ref={textInputRef}
-        value={state.text}
-        placeholder="G / BOSS"
-        aria-label={intl.formatMessage(uiMessages.textInput)}
-        className={compact ? 'w-24' : 'min-w-0 flex-1'}
-        onChange={(event) => dispatch({ type: 'setText', text: event.target.value })}
-        onFocus={() => dispatch({ type: 'setTextMode', mode: 'text' })}
-        onKeyDown={handleInputKeyDown}
-      />
+      <div className={clsx('relative', compact ? 'w-40 sm:w-52' : 'min-w-0 flex-1')}>
+        <TextArea
+          ref={mergedTextRef}
+          rows={compact ? 1 : 2}
+          value={state.text}
+          maxLength={MAX_TEXT_INPUT_LENGTH}
+          placeholder={
+            compact
+              ? intl.formatMessage(uiMessages.textPlaceholder)
+              : formatMultilineTextPlaceholder(intl)
+          }
+          aria-label={intl.formatMessage(uiMessages.textInput)}
+          aria-invalid={textOverLimit || undefined}
+          className={clsx(
+            'block w-full resize-none py-2! leading-5',
+            state.text !== '' && 'pr-7!',
+            textOverLimit && 'border-state-danger-border!',
+          )}
+          onChange={(event) => dispatch({ type: 'setText', text: event.target.value })}
+          onFocus={() => dispatch({ type: 'setTextMode', mode: 'text' })}
+          onKeyDown={handleTextKeyDown}
+        />
+        {state.text !== '' && (
+          <button
+            type="button"
+            aria-label={intl.formatMessage(uiMessages.clearText)}
+            onClick={() => {
+              dispatch({ type: 'setText', text: '' });
+              localTextRef.current?.focus();
+            }}
+            className="text-text-muted hover:text-text-primary focus-visible:ring-border-focus absolute top-1.5 right-1 flex h-6 w-6 cursor-pointer items-center justify-center rounded-sm outline-none focus-visible:ring-2"
+          >
+            <Icon icon={X} className="h-3.5 w-3.5" />
+          </button>
+        )}
+        <GraphemeCounter count={textGraphemeCount} className="mt-0.5 block text-right" />
+      </div>
     </div>
   );
   const symbolGrid = symbolTarget != null && (
@@ -789,7 +896,7 @@ interface ToolOptionsProps {
   dispatch: Dispatch<EditorAction>;
   panelOpen: boolean;
   twemojiBaseUrl: string | undefined;
-  textInputRef: Ref<HTMLInputElement>;
+  textInputRef: Ref<HTMLTextAreaElement>;
   onDone: () => void;
 }
 
@@ -1086,11 +1193,92 @@ export const ToolOptions: FC<ToolOptionsProps> = memo(
 interface SelectionActionsProps {
   bgColor: Color;
   fgColor: Color;
+  targetLayers: readonly Layer[];
   onDuplicate: () => void;
   onFill: (target: PaintTarget) => void;
+  onMoveToLayer: (layerId: LayerId) => void;
   onClear: () => void;
   onDeselect: () => void;
 }
+
+const MoveToLayerButton: FC<{
+  layers: readonly Layer[];
+  onMoveToLayer: (layerId: LayerId) => void;
+}> = ({ layers, onMoveToLayer }) => {
+  const intl = useIntl();
+  const [open, setOpen] = useState(false);
+  const { refs, floatingStyles, context } = useFloating({
+    open,
+    onOpenChange: setOpen,
+    placement: 'top-start',
+    middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
+    whileElementsMounted: autoUpdate,
+  });
+  const { setReference, setFloating } = useFloatingSetters(refs);
+  const { getReferenceProps, getFloatingProps } = useInteractions([
+    useClick(context),
+    useDismiss(context),
+    useRole(context, { role: 'dialog' }),
+  ]);
+  const label = intl.formatMessage(selectionActionMessages.moveToLayer);
+
+  return (
+    <>
+      <Button ref={setReference} small on={open} aria-expanded={open} {...getReferenceProps()}>
+        <Icon icon={Layers} />
+        {label}
+      </Button>
+      {open && (
+        <FloatingPortal>
+          <FloatingFocusManager context={context} modal={false}>
+            <FloatingBox
+              ref={setFloating}
+              style={floatingStyles}
+              aria-label={label}
+              className="flex max-h-60 flex-col gap-0.5 overflow-y-auto p-1 text-sm"
+              {...getFloatingProps()}
+            >
+              {[...layers].reverse().map((layer) => (
+                <button
+                  key={layer.id}
+                  type="button"
+                  onClick={() => {
+                    onMoveToLayer(layer.id);
+                    setOpen(false);
+                  }}
+                  className="hover:bg-surface-selectable-hover focus-visible:ring-border-focus flex cursor-pointer items-center gap-2 rounded-sm px-2.5 py-1.5 text-left whitespace-nowrap focus-visible:ring-2"
+                >
+                  <Icon icon={layerIconComponent(layer)} className="shrink-0" />
+                  <span className="min-w-0 flex-1 truncate">
+                    {formatLayerName(intl, layer.name)}
+                  </span>
+                  {layer.kind !== 'normal' && (
+                    <>
+                      <Icon
+                        icon={LAYER_KIND_ICONS[layer.kind]}
+                        className="text-text-muted h-3.5 w-3.5 shrink-0"
+                      />
+                      <span className="sr-only">
+                        {' '}
+                        (
+                        {intl.formatMessage(
+                          layer.kind === 'draft'
+                            ? layerManageMessages.kindDraft
+                            : layerManageMessages.kindMask,
+                        )}
+                        )
+                      </span>
+                    </>
+                  )}
+                </button>
+              ))}
+            </FloatingBox>
+          </FloatingFocusManager>
+        </FloatingPortal>
+      )}
+    </>
+  );
+};
 
 const FillSelectionButton: FC<{
   bgColor: Color;
@@ -1163,8 +1351,10 @@ const FillSelectionButton: FC<{
 export const SelectionActions: FC<SelectionActionsProps> = ({
   bgColor,
   fgColor,
+  targetLayers,
   onDuplicate,
   onFill,
+  onMoveToLayer,
   onClear,
   onDeselect,
 }) => {
@@ -1185,6 +1375,9 @@ export const SelectionActions: FC<SelectionActionsProps> = ({
         </Button>
       </Tooltip>
       <FillSelectionButton bgColor={bgColor} fgColor={fgColor} onFill={onFill} />
+      {targetLayers.length > 0 && (
+        <MoveToLayerButton layers={targetLayers} onMoveToLayer={onMoveToLayer} />
+      )}
       <Tooltip
         label={intl.formatMessage(selectionActionMessages.clear)}
         shortcut="Delete"

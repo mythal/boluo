@@ -10,6 +10,7 @@ import {
   clipCellRange,
   getCell,
   isInside,
+  isMaskedAbove,
   parseCellKey,
 } from './model';
 
@@ -75,10 +76,14 @@ export const selectSimilar = (
   layer: LayerId,
   origin: Point,
   contiguous: boolean,
+  gmMode: boolean,
 ): Selection => {
   if (!isInside(map, origin.x, origin.y)) return emptySelection;
+  if (isMaskedAbove(map.layers, layer, origin.x, origin.y, gmMode)) return emptySelection;
   const target = getCell(map, layer, origin.x, origin.y);
-  const matches = (x: number, y: number) => cellEquals(getCell(map, layer, x, y), target);
+  const matches = (x: number, y: number) =>
+    !isMaskedAbove(map.layers, layer, x, y, gmMode) &&
+    cellEquals(getCell(map, layer, x, y), target);
   const selection = new Set<CellKey>();
   if (!contiguous) {
     for (let y = 0; y < map.height; y++) {

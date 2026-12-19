@@ -40,10 +40,11 @@ describe('hexWall', () => {
     assert.equal(isHexWallText('═N,NE,SE,S,SW,NW'), true);
   });
 
-  test('normalizeText preserves full hex-wall tokens while still truncating normal text', () => {
+  test('normalizeText preserves full hex-wall tokens while capping long normal text', () => {
     const full = '─E,SE,SW,W,NW,NE';
     assert.equal(normalizeText(`  ${full}  `), full);
-    assert.equal(normalizeText('  abcdef  '), 'abcd');
+    assert.equal(normalizeText('  abcdef  '), 'abcdef');
+    assert.equal(normalizeText('a'.repeat(250)).length, 200);
   });
 
   test('hexDirection matches adjacent cells and oppositeHexEdge pairs opposite sides', () => {

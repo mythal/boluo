@@ -38,6 +38,9 @@
   "/Pxx1J": {
     "message": "墙线样式"
   },
+  "/Q2LOn": {
+    "message": "清除文字"
+  },
   "/aDI29": {
     "message": "吸管"
   },
@@ -197,6 +200,9 @@
   "56x7wR": {
     "message": "验证"
   },
+  "57h5X8": {
+    "message": "3D 微缩沙盘"
+  },
   "58VJY/": {
     "message": "每个角色最多可以有 {maxCount} 张肖像。"
   },
@@ -350,8 +356,14 @@
   "8pN86+": {
     "message": "{name} 在撰写…"
   },
+  "8xlYPW": {
+    "message": "🌲 森林"
+  },
   "94Fg25": {
     "message": "全选"
+  },
+  "94eb26": {
+    "message": "重置视角"
   },
   "973Dls": {
     "message": "只有接受邀请的人能够加入此位面"
@@ -692,6 +704,9 @@
   "Jc0JUv": {
     "message": "输入框崩溃了。您最后的输入是："
   },
+  "Jg2YlR": {
+    "message": "没有可见图层"
+  },
   "JkS37H": {
     "message": "撤销"
   },
@@ -805,6 +820,9 @@
   },
   "M8AFCu": {
     "message": "长按垂直拆分"
+  },
+  "MCobqc": {
+    "message": "地图上的原笔记已变动，无法保存。"
   },
   "MOhMJg": {
     "message": "无法加载地图。"
@@ -1154,6 +1172,9 @@
   "VzzYJk": {
     "message": "创建"
   },
+  "W/V6+Y": {
+    "message": "收起"
+  },
   "W14DRL": {
     "message": "使用 {key} 键发送消息"
   },
@@ -1484,6 +1505,9 @@
   "fNCCY7": {
     "message": "基本"
   },
+  "fP1VQf": {
+    "message": "保存 {count, number} 格"
+  },
   "fTHhSB": {
     "message": "新密码"
   },
@@ -1640,6 +1664,9 @@
   "jsy7pk": {
     "message": "重试"
   },
+  "jvo0vs": {
+    "message": "保存"
+  },
   "k1s9UW": {
     "message": "未找到"
   },
@@ -1774,6 +1801,9 @@
   },
   "nUvTYS": {
     "message": "开角"
+  },
+  "ndSTbl": {
+    "message": "返回 2D"
   },
   "nmSKJK": {
     "message": "不能为空。"
@@ -1958,6 +1988,9 @@
   "tLEjBS": {
     "message": "PNG、JPEG、GIF 或 WebP，最大 {sizeLimit} MB。"
   },
+  "tYlFjt": {
+    "message": "G / 🌲 森林…"
+  },
   "taJuye": {
     "message": "为了使用本应用，推荐使用最新版本的 {chromeLink}，{firefoxLink} 或 {edgeLink}。"
   },
@@ -2033,6 +2066,9 @@
   "vnPoZm": {
     "message": "讲述你的冒险"
   },
+  "vvF7WQ": {
+    "message": "要更新的格子"
+  },
   "w00UiA": {
     "message": "您的设备不支持发送通知。"
   },
@@ -2047,6 +2083,9 @@
   },
   "wSL4YI": {
     "message": "悄悄话时始终不会广播。"
+  },
+  "wSqeYk": {
+    "message": "无法打开 3D。请检查网络连接和浏览器对 WebGL 2 的支持。"
   },
   "wV1fJ2": {
     "message": "默认颜色"
@@ -2065,6 +2104,9 @@
   },
   "wuhALE": {
     "message": "尖顶六边形"
+  },
+  "wzayM2": {
+    "message": "困难地形…"
   },
   "x0gJoM": {
     "message": "双击"
@@ -2107,6 +2149,9 @@
   },
   "y1Z3or": {
     "message": "语言"
+  },
+  "y3ckvk": {
+    "message": "向左旋转"
   },
   "y63e7m": {
     "message": "邮箱"
@@ -2390,6 +2435,9 @@
   "QssJ8m": {
     "message": "框选格子以移动、复制、填充或清除。"
   },
+  "TPw1rV": {
+    "message": "正在加载 3D…"
+  },
   "TRLKeg": {
     "message": "放置文字、符号、脚标或自动画墙。"
   },
@@ -2416,5 +2464,155 @@
   },
   "0wwbzu": {
     "message": "设置文字、符号和墙线的颜色。"
+  },
+  "+IZVq/": {
+    "message": "危险"
+  },
+  "+U6ozc": {
+    "message": "类型"
+  },
+  "0+FOzY": {
+    "message": "开启 GM 模式？"
+  },
+  "1q5bsd": {
+    "message": "至少需要保留一个非草稿图层。"
+  },
+  "41BsWa": {
+    "message": "添加图层"
+  },
+  "7+Domh": {
+    "message": "笔记"
+  },
+  "99Xrhi": {
+    "message": "揭开了 {range}（{count} 格）"
+  },
+  "9LW+DD": {
+    "message": "GM 模式会显示草稿图层和遮罩下的内容、解锁图层管理，并在地图日志中记录一条信息。"
+  },
+  "9VRD4q": {
+    "message": "草稿 {number}"
+  },
+  "Br/jeN": {
+    "message": "调整图层顺序"
+  },
+  "CX2w+8": {
+    "message": "遮罩"
+  },
+  "D1leIq": {
+    "message": "已达到最大图层数量。"
+  },
+  "EXvSIW": {
+    "message": "切回玩家视角，预览玩家看到的画面。"
+  },
+  "GFExhi": {
+    "message": "空图层"
+  },
+  "H/r5m6": {
+    "message": "下移"
+  },
+  "I/KeXM": {
+    "message": "删除图层"
+  },
+  "IfraBa": {
+    "message": "地图日志"
+  },
+  "JTy3zU": {
+    "message": "GM 模式"
+  },
+  "KKXHO+": {
+    "message": "遮罩图层"
+  },
+  "LT0kj4": {
+    "message": "暂无日志记录。"
+  },
+  "LVwl69": {
+    "message": "迷雾"
+  },
+  "O4vq3K": {
+    "message": "揭开了 {range}"
+  },
+  "PDUk3J": {
+    "message": "新建图层"
+  },
+  "PTQWtj": {
+    "message": "开启 GM 模式"
+  },
+  "Sd8yI8": {
+    "message": "切换为普通图层前对玩家不可见。"
+  },
+  "VkgzB/": {
+    "message": "图层设置"
+  },
+  "VwHYGO": {
+    "message": "向右旋转"
+  },
+  "VxpDG1": {
+    "message": "显示我的"
+  },
+  "W6nwjo": {
+    "message": "草稿"
+  },
+  "Y6FV3X": {
+    "message": "静音："
+  },
+  "aRXRjQ": {
+    "message": "遮盖下方图层，GM 模式下可透视。"
+  },
+  "b0uyRh": {
+    "message": "更新图层"
+  },
+  "eULKjJ": {
+    "message": "移动到图层"
+  },
+  "fUMkqg": {
+    "message": "显示草稿图层、透视遮罩并管理图层。将记录在地图日志中。"
+  },
+  "in/qBz": {
+    "message": "线索"
+  },
+  "kk4TVW": {
+    "message": "图标"
+  },
+  "myq2ZL": {
+    "message": "普通"
+  },
+  "pRdcb3": {
+    "message": "遮罩 {number}"
+  },
+  "rZ8j6D": {
+    "message": "用迷雾填满地图"
+  },
+  "rihWTl": {
+    "message": "建筑"
+  },
+  "vDNEI3": {
+    "message": "图层 {number}"
+  },
+  "vijGij": {
+    "message": "开启了 GM 模式"
+  },
+  "w1H8r+": {
+    "message": "对所有人可见。"
+  },
+  "wKm0jS": {
+    "message": "遮盖下方图层；玩家可擦除格子以揭开。"
+  },
+  "wmFdws": {
+    "message": "上移"
+  },
+  "xIn1Ux": {
+    "message": "关于此图层的可选备注"
+  },
+  "ycSKl/": {
+    "description": "Layer icon for lighting or sun",
+    "message": "光照"
+  },
+  "CiWjWE": {
+    "description": "3D layer bar",
+    "message": "图层"
+  },
+  "RFLe4+": {
+    "description": "Show all layers in 3D view",
+    "message": "全部"
   }
 }

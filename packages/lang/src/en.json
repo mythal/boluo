@@ -5,11 +5,17 @@
   "+CI3C/": {
     "message": "When you type 1{value}, you can simplify it to 1d."
   },
+  "+IZVq/": {
+    "message": "Hazards"
+  },
   "+OyBM6": {
     "message": "This email is already in use."
   },
   "+PG3ZZ": {
     "message": "Dice Pool"
+  },
+  "+U6ozc": {
+    "message": "Type"
   },
   "+a+2ug": {
     "message": "Members"
@@ -41,6 +47,9 @@
   "/Pxx1J": {
     "message": "Wall style"
   },
+  "/Q2LOn": {
+    "message": "Clear text"
+  },
   "/aDI29": {
     "message": "Eyedropper"
   },
@@ -58,6 +67,9 @@
   },
   "/uQkH6": {
     "message": "Fit to View"
+  },
+  "0+FOzY": {
+    "message": "Enable GM mode?"
   },
   "0+aJ0l": {
     "message": "Unsupported component"
@@ -121,6 +133,9 @@
   },
   "1lwscG": {
     "message": "Color out-of-game messages"
+  },
+  "1q5bsd": {
+    "message": "At least one non-draft layer is required."
   },
   "2/2yg+": {
     "message": "Add"
@@ -196,6 +211,9 @@
   "3v7ncn": {
     "message": "Nudge a copy of the selection"
   },
+  "41BsWa": {
+    "message": "Add Layer"
+  },
   "43MoVI": {
     "description": "Short for the background color, on a button next to its swatch",
     "message": "Back"
@@ -229,6 +247,9 @@
   },
   "56x7wR": {
     "message": "verify it"
+  },
+  "57h5X8": {
+    "message": "3D Diorama"
   },
   "58VJY/": {
     "message": "A character can have up to {maxCount} portraits."
@@ -326,6 +347,9 @@
   "6yXGic": {
     "message": "Set Default"
   },
+  "7+Domh": {
+    "message": "Notes"
+  },
   "70Tngj": {
     "message": "Close the pane"
   },
@@ -395,8 +419,14 @@
   "8pN86+": {
     "message": "{name} is composing…"
   },
+  "8xlYPW": {
+    "message": "🌲 Forest"
+  },
   "94Fg25": {
     "message": "Select all"
+  },
+  "94eb26": {
+    "message": "Reset view"
   },
   "973Dls": {
     "message": "Only invited people can join this space"
@@ -404,11 +434,17 @@
   "98c0D6": {
     "message": "Include out-of-game messages"
   },
+  "99Xrhi": {
+    "message": "unmasked {range} ({count})"
+  },
   "9DYjeh": {
     "message": "Current character"
   },
   "9HsZFp": {
     "message": "Draw a temporary line or ping"
+  },
+  "9LW+DD": {
+    "message": "GM mode reveals draft layers and content beneath masks, unlocks layer management, and records an entry in the map log."
   },
   "9NDg1Z": {
     "message": "(Whisper)"
@@ -424,6 +460,9 @@
   },
   "9UIoz5": {
     "message": "Switched to Tiled View"
+  },
+  "9VRD4q": {
+    "message": "Draft {number}"
   },
   "9WRlF4": {
     "message": "Send"
@@ -510,6 +549,9 @@
   "Bp3LVS": {
     "message": "Space not found"
   },
+  "Br/jeN": {
+    "message": "Reorder Layer"
+  },
   "BrGSW1": {
     "message": "Pick color, text, and layer from a cell."
   },
@@ -534,11 +576,18 @@
   "CW7jWC": {
     "message": "(me)"
   },
+  "CX2w+8": {
+    "message": "Mask"
+  },
   "CcPwxq": {
     "message": "This may be because the application was updated or your network is unstable."
   },
   "CiVKlC": {
     "message": "Move cells across all visible layers together."
+  },
+  "CiWjWE": {
+    "description": "3D layer bar",
+    "message": "Layers"
   },
   "Ciussb": {
     "message": "Secret channels are only accessible by invitation."
@@ -557,6 +606,9 @@
   },
   "CuNepY": {
     "message": "Create Channel"
+  },
+  "D1leIq": {
+    "message": "Maximum number of layers reached."
   },
   "D3idYv": {
     "message": "Settings"
@@ -602,6 +654,9 @@
   },
   "EWw/tK": {
     "message": "Apply"
+  },
+  "EXvSIW": {
+    "message": "Return to player view to preview what players see."
   },
   "Eb2IEl": {
     "message": "Creatures"
@@ -657,6 +712,9 @@
   "GEhexi": {
     "message": "In Dark Mode"
   },
+  "GFExhi": {
+    "message": "Empty layer"
+  },
   "GMPXuF": {
     "message": "Everyone can join this space"
   },
@@ -680,6 +738,9 @@
   },
   "GzZ3jc": {
     "message": "Only game masters can view, edit, and portray it."
+  },
+  "H/r5m6": {
+    "message": "Move down"
   },
   "H1pTIh": {
     "message": "Custom color"
@@ -720,6 +781,9 @@
   "HzfrYu": {
     "message": "Grid"
   },
+  "I/KeXM": {
+    "message": "Delete Layer"
+  },
   "I5NMJ8": {
     "message": "More"
   },
@@ -749,6 +813,9 @@
   },
   "Ibwf8a": {
     "message": "The compose box crashed."
+  },
+  "IfraBa": {
+    "message": "Map log"
   },
   "Igiyjo": {
     "message": "The edit could not be submitted. Your edits have been restored."
@@ -786,6 +853,9 @@
   "JQt0RP": {
     "message": "Pull to Load"
   },
+  "JTy3zU": {
+    "message": "GM mode"
+  },
   "JXdbo8": {
     "message": "Done"
   },
@@ -794,6 +864,9 @@
   },
   "JesxLz": {
     "message": "Counter “{name}” is unsupported."
+  },
+  "Jg2YlR": {
+    "message": "No visible layers"
   },
   "JkS37H": {
     "message": "Undo"
@@ -836,6 +909,9 @@
   },
   "KFfRH2": {
     "message": "Entire space"
+  },
+  "KKXHO+": {
+    "message": "Mask layer"
   },
   "KLiK/x": {
     "message": "Overlay"
@@ -891,8 +967,14 @@
   "LQcfcb": {
     "message": "Email verification failed"
   },
+  "LT0kj4": {
+    "message": "No log entries yet."
+  },
   "LUrJwE": {
     "message": "Channels"
+  },
+  "LVwl69": {
+    "message": "Fog"
   },
   "LXxsbk": {
     "message": "Anonymous"
@@ -911,6 +993,9 @@
   },
   "Lzb4s2": {
     "message": "Move failed"
+  },
+  "MCobqc": {
+    "message": "This note changed on the map and can no longer be saved."
   },
   "MOhMJg": {
     "message": "The map could not be loaded."
@@ -984,6 +1069,9 @@
   "No0obH": {
     "message": "Switch to serif font for In-Game messages."
   },
+  "O4vq3K": {
+    "message": "unmasked {range}"
+  },
   "O5epsB": {
     "message": "take"
   },
@@ -1023,11 +1111,17 @@
   "P6PLpi": {
     "message": "Join"
   },
+  "PDUk3J": {
+    "message": "New layer"
+  },
   "PHZ3YP": {
     "message": "Critical: {critical}, Fumble: {fumble}, Success: {success}, Add: {addition}"
   },
   "PO83gc": {
     "message": "Last seen"
+  },
+  "PTQWtj": {
+    "message": "Enable GM mode"
   },
   "PbDoyX": {
     "message": "Enable overrides"
@@ -1107,6 +1201,10 @@
   "R59CS8": {
     "message": "Remove Avatar"
   },
+  "RFLe4+": {
+    "description": "Show all layers in 3D view",
+    "message": "All"
+  },
   "RIkCNT": {
     "message": "Select a character to use .st commands."
   },
@@ -1162,6 +1260,9 @@
   "SaSNIH": {
     "message": "Messages Display Settings"
   },
+  "Sd8yI8": {
+    "message": "Hidden from players until switched to Normal."
+  },
   "SfxEVz": {
     "message": "{count, plural, one {# cell} other {# cells}}"
   },
@@ -1206,6 +1307,9 @@
   },
   "TJo5E6": {
     "message": "Preview"
+  },
+  "TPw1rV": {
+    "message": "Loading 3D…"
   },
   "TRLKeg": {
     "message": "Place text, symbols, badges, or auto walls."
@@ -1298,6 +1402,9 @@
   "VKjzDV": {
     "message": "As character “{name}”"
   },
+  "VkgzB/": {
+    "message": "Layer settings"
+  },
   "Vl357u": {
     "message": "Time Range"
   },
@@ -1307,14 +1414,26 @@
   "VnXp8Z": {
     "message": "Avatar"
   },
+  "VwHYGO": {
+    "message": "Rotate right"
+  },
+  "VxpDG1": {
+    "message": "Show mine"
+  },
   "VzzYJk": {
     "message": "Create"
+  },
+  "W/V6+Y": {
+    "message": "Collapse"
   },
   "W14DRL": {
     "message": "Use {key} to send messages"
   },
   "W55alU": {
     "message": "Your edits replaced {count, plural, one {# cell} other {# cells}} that someone else changed at the same time."
+  },
+  "W6nwjo": {
+    "message": "Draft"
   },
   "WASph7": {
     "message": "Kick this member"
@@ -1399,6 +1518,9 @@
   },
   "Y5AMsq": {
     "message": "The map could not be exported."
+  },
+  "Y6FV3X": {
+    "message": "Mute:"
   },
   "Y78Gyb": {
     "message": "{minutes} minutes ago"
@@ -1487,6 +1609,9 @@
   "aLncO3": {
     "message": "Secret Channel"
   },
+  "aRXRjQ": {
+    "message": "Covers layers below it. GM mode sees through it."
+  },
   "aSUtuL": {
     "message": "Counter “{name}” does not exist."
   },
@@ -1510,6 +1635,9 @@
   },
   "aw8eqe": {
     "message": "Use {key} to make a line break."
+  },
+  "b0uyRh": {
+    "message": "Update Layer"
   },
   "b2XKbY": {
     "message": "e.g. A group of kobolds tried to attack us"
@@ -1644,6 +1772,9 @@
   "eOqhbq": {
     "message": "Unable to reset your password, invalid reset link."
   },
+  "eULKjJ": {
+    "message": "Move to layer"
+  },
   "eVYdrD": {
     "message": "Last 1 day"
   },
@@ -1683,8 +1814,14 @@
   "fNCCY7": {
     "message": "Basic"
   },
+  "fP1VQf": {
+    "message": "Save {count, plural, one {# cell} other {# cells}}"
+  },
   "fTHhSB": {
     "message": "New password"
+  },
+  "fUMkqg": {
+    "message": "Show draft layers, see through masks, and manage layers. Recorded in map log."
   },
   "fc2iho": {
     "message": "Add File"
@@ -1822,6 +1959,9 @@
   "ihr8Vi": {
     "message": "Select and reorder main portrait"
   },
+  "in/qBz": {
+    "message": "Clues"
+  },
   "itPgxd": {
     "message": "Profile"
   },
@@ -1854,6 +1994,9 @@
   },
   "jsy7pk": {
     "message": "Try Again"
+  },
+  "jvo0vs": {
+    "message": "Save"
   },
   "k1s9UW": {
     "message": "Not Found"
@@ -1906,6 +2049,9 @@
   },
   "kdvHW7": {
     "message": "The map data in this file is damaged."
+  },
+  "kk4TVW": {
+    "message": "Icon"
   },
   "knwSYE": {
     "message": "Use 1–64 letters, numbers, emoji, or supported punctuation, without spaces."
@@ -1988,6 +2134,9 @@
   "muMPUp": {
     "message": "Fumble"
   },
+  "myq2ZL": {
+    "message": "Normal"
+  },
   "n1Whvj": {
     "message": "Switch"
   },
@@ -2011,6 +2160,9 @@
   },
   "nUvTYS": {
     "message": "Cone angle"
+  },
+  "ndSTbl": {
+    "message": "Back to 2D"
   },
   "nmSKJK": {
     "message": "Can't be empty."
@@ -2059,6 +2211,9 @@
   },
   "pJ78jg": {
     "message": "OOC"
+  },
+  "pRdcb3": {
+    "message": "Mask {number}"
   },
   "plSpjt": {
     "message": "Pick a palette color"
@@ -2150,6 +2305,9 @@
   "rYtHKT": {
     "message": "Follow System"
   },
+  "rZ8j6D": {
+    "message": "Fill map with fog"
+  },
   "rZgHVT": {
     "message": "Failed to export the channel"
   },
@@ -2158,6 +2316,9 @@
   },
   "rcHY+I": {
     "message": "Maps (experimental)"
+  },
+  "rihWTl": {
+    "message": "Structure"
   },
   "rl4pg7": {
     "message": "Reorder channel"
@@ -2221,6 +2382,9 @@
   },
   "tVy4/L": {
     "message": "Roll dice"
+  },
+  "tYlFjt": {
+    "message": "G / 🌲 Forest…"
   },
   "taJuye": {
     "message": "We recommend using the latest version of {chromeLink}, {firefoxLink}, or {edgeLink} to use this application."
@@ -2288,6 +2452,9 @@
   "v3aFf1": {
     "message": "Create Space"
   },
+  "vDNEI3": {
+    "message": "Layer {number}"
+  },
   "vH8sCb": {
     "message": "Circle"
   },
@@ -2310,6 +2477,9 @@
   "viXE32": {
     "message": "Private"
   },
+  "vijGij": {
+    "message": "enabled GM mode"
+  },
   "vnAZKt": {
     "message": "No messages matched."
   },
@@ -2319,8 +2489,14 @@
   "vo0B1X": {
     "message": "Paint cell backgrounds."
   },
+  "vvF7WQ": {
+    "message": "Cells to update"
+  },
   "w00UiA": {
     "message": "Your device does not support sending notifications."
+  },
+  "w1H8r+": {
+    "message": "Visible to everyone."
   },
   "wAd2/k": {
     "message": "Mark as an action."
@@ -2328,11 +2504,17 @@
   "wEQDC6": {
     "message": "Edit"
   },
+  "wKm0jS": {
+    "message": "Covers layers below it; players can erase cells to reveal."
+  },
   "wLHlL9": {
     "message": "Alias {number}"
   },
   "wSL4YI": {
     "message": "Will not broadcast when whispering."
+  },
+  "wSqeYk": {
+    "message": "Could not open 3D. Check your connection and WebGL 2 support."
   },
   "wV1fJ2": {
     "message": "Default Color"
@@ -2346,6 +2528,9 @@
   "wlA9XT": {
     "message": "{count, plural, one {# cell} other {# cells}} selected"
   },
+  "wmFdws": {
+    "message": "Move up"
+  },
   "wpyJqJ": {
     "message": "Next Secondary Pane"
   },
@@ -2354,6 +2539,9 @@
   },
   "wuhALE": {
     "message": "Pointy-top hex"
+  },
+  "wzayM2": {
+    "message": "Difficult terrain…"
   },
   "x0gJoM": {
     "message": "Double-click"
@@ -2366,6 +2554,9 @@
   },
   "xHdSK9": {
     "message": "Aliases"
+  },
+  "xIn1Ux": {
+    "message": "Optional note about this layer"
   },
   "xLigG0": {
     "message": "Selection"
@@ -2400,6 +2591,9 @@
   "y1Z3or": {
     "message": "Language"
   },
+  "y3ckvk": {
+    "message": "Rotate left"
+  },
   "y63e7m": {
     "message": "EMail"
   },
@@ -2421,6 +2615,10 @@
   },
   "yRiTuw": {
     "message": "“{name}” is not a valid counter name."
+  },
+  "ycSKl/": {
+    "description": "Layer icon for lighting or sun",
+    "message": "Light"
   },
   "ym8eQe": {
     "message": "Secondary Pane Menu"

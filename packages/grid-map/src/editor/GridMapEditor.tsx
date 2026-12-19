@@ -181,7 +181,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
 }) => {
   const isTouch = useIsTouch();
   const [state, dispatch] = useEditorState(
-    () => createEditorState(mapProp, isTouch),
+    () => createEditorState(mapProp),
     readOnly,
     actor,
     onCommand,

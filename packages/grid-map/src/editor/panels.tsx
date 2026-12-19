@@ -285,11 +285,17 @@ export const Toolbar: FC<ToolbarProps> = memo(
 interface ZoomControlsProps {
   cellSize: number;
   onZoom: (factor: number) => void;
+  onFit: () => void;
   children?: ReactNode;
 }
 
-export const ZoomControls: FC<ZoomControlsProps> = ({ cellSize, onZoom, children }) => {
+export const ZoomControls: FC<ZoomControlsProps> = ({ cellSize, onZoom, onFit, children }) => {
   const intl = useIntl();
+  const fitLabel = intl.formatMessage(uiMessages.fitView);
+  const zoomLabel = intl.formatNumber(cellSize / DEFAULT_CELL_SIZE, {
+    style: 'percent',
+    maximumFractionDigits: 0,
+  });
   return (
     <Card className="flex items-center gap-0.5 p-1">
       <IconButton
@@ -299,12 +305,16 @@ export const ZoomControls: FC<ZoomControlsProps> = ({ cellSize, onZoom, children
       >
         <Icon icon={ZoomOut} />
       </IconButton>
-      <span className="w-12 text-center text-xs tabular-nums">
-        {intl.formatNumber(cellSize / DEFAULT_CELL_SIZE, {
-          style: 'percent',
-          maximumFractionDigits: 0,
-        })}
-      </span>
+      <Tooltip label={fitLabel} placement="top-end">
+        <PaneHeaderButton
+          aria-label={`${fitLabel} (${zoomLabel})`}
+          aria-pressed={undefined}
+          onClick={onFit}
+          className="w-12 px-1 text-xs tabular-nums"
+        >
+          {zoomLabel}
+        </PaneHeaderButton>
+      </Tooltip>
       <IconButton
         label={intl.formatMessage(uiMessages.zoomIn)}
         tooltipPlacement="top-end"

@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createGridMap, type Cell } from '../model';
-import { cardTransition, matchCards, TRANSITION_SECONDS, type PlacedCard } from './cardMotion';
+import {
+  cardFace,
+  cardTransition,
+  matchCards,
+  TRANSITION_SECONDS,
+  type PlacedCard,
+} from './cardMotion';
 import { project } from './projection';
 
 const base = createGridMap(8, 1);
@@ -113,4 +119,12 @@ test('without previous cards everything is in place', () => {
   const { currentStates, isMoving } = cardTransition(next);
   assert.equal(isMoving(), false);
   assert.deepEqual(currentStates[0], next[0]!.state);
+});
+
+test('a badge on a wall has a different face from one on a card showing the same symbol', () => {
+  const [wall, note] = cards({
+    0: { text: '─', badge: '1' },
+    1: { text: '─\nnote', badge: '1' },
+  }).map(({ tile }) => cardFace(tile));
+  assert.notDeepEqual(wall, note);
 });

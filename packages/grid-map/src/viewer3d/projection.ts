@@ -187,6 +187,16 @@ export function project({ width, height, grid }: Board, layers: readonly Layer[]
 export type Projection = ReturnType<typeof project>;
 export type Sheet = Projection['sheets'][number];
 
+export function isHiddenByFog(
+  { gm, board, sheets }: Projection,
+  sheetIndex: number,
+  { x, y }: CellShape,
+): boolean {
+  if (gm) return false;
+  const index = y * board.width + x;
+  return sheets.some(({ kind, tiles }, i) => i > sheetIndex && kind === 'mask' && tiles.has(index));
+}
+
 export function stackSheets(sheets: readonly Sheet[]) {
   const levelTops = new Map<number, number[]>();
   const placements = sheets.map((sheet) =>

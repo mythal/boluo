@@ -795,4 +795,17 @@ describe('LaserTracker lifecycle', () => {
     );
     assert.equal(tracker.snapshot(1000 + LASER_PING_MS + 100).pings.length, 0);
   });
+
+  test('the name on a shape stays on the surface the shape is drawn on', () => {
+    const tracker = new LaserTracker();
+    const points = [
+      { x: 1, y: 1 },
+      { x: 4, y: 1 },
+    ] as const;
+    const stroke: LaserStroke = { id: 1, mode: 'ruler', points, done: false };
+    tracker.reconcilePeers([{ id: 'conn-1', color: '#b91c1c', label: 'Alice', stroke }], 0);
+    const [label] = tracker.snapshot(10).labels;
+    assert.deepEqual(label?.point, points[1]);
+    assert.deepEqual(label?.surfaceAt, points[0]);
+  });
 });

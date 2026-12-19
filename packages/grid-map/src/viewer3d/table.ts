@@ -8,6 +8,7 @@ import { popUpCardBatch, type CardsState, type FocusMode } from './cards';
 import { boardBase, disposeMesh, prismBatch, setMaterialOpacity, type PrismSpec } from './meshes';
 import {
   isCardPiece,
+  isHiddenByFog,
   overlapPinOffset,
   stackSheets,
   unit,
@@ -263,9 +264,12 @@ export function buildTable(data: Projection, emoji: TwemojiCache, previous?: Pre
     }
 
     const previousState = previousStates?.get(sheet.id) ?? LYING_FLAT;
-    const initial = cellsMayHaveShifted
-      ? { ...previousState, visibleCards: undefined }
-      : previousState;
+    const initial = {
+      ...previousState,
+      visibleCards: cellsMayHaveShifted
+        ? undefined
+        : previousState.visibleCards?.filter(({ tile }) => !isHiddenByFog(data, i, tile)),
+    };
     const sheetPieces = piecesBySheet.get(sheet.id) ?? [];
     const cards =
       sheetPieces.length || initial.visibleCards?.length

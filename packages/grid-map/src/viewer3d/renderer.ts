@@ -37,8 +37,6 @@ export function createRenderer(
   controls.maxZoom = 500;
   controls.mouseButtons.wheel = CameraControls.ACTION.ZOOM;
   controls.touches.two = CameraControls.ACTION.TOUCH_ZOOM_TRUCK;
-  controls.smoothTime = smooth ? 0.18 : 0.001;
-  controls.draggingSmoothTime = smooth ? 0.08 : 0.001;
 
   let frame = 0;
   let last = 0;
@@ -48,6 +46,7 @@ export function createRenderer(
   let width = 1;
   let height = 1;
   let fit = true;
+  let zoomTarget: number | null = null;
   let grid: Projection['board']['grid'] = 'square';
   let facing: number | null = null;
   let facingTarget: number | null = null;
@@ -133,11 +132,17 @@ export function createRenderer(
 
   controls.addEventListener('control', () => {
     fit = false;
+    zoomTarget = null;
     invalidate();
   });
 
+  // camera-controls ignores drags after a release until its next update.
+  const releaseEvents = ['pointerup', 'pointercancel'] as const;
+  for (const type of releaseEvents) document.addEventListener(type, invalidate);
+
   function reset(animate = false) {
     fit = true;
+    zoomTarget = null;
     const x = width / 2;
     const z = height / 2;
     const mid = 0.3;
@@ -183,6 +188,9 @@ export function createRenderer(
     controls.fromJSON(pose.current, false);
     fit = false;
   }
+  // Restoring a pose also restores the smoothing it was saved with.
+  controls.smoothTime = smooth ? 0.18 : 0.001;
+  controls.draggingSmoothTime = smooth ? 0.08 : 0.001;
 
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
@@ -236,13 +244,19 @@ export function createRenderer(
     },
     zoom(factor: number) {
       fit = false;
-      void controls.zoomTo(camera.zoom * factor, smooth);
+      zoomTarget = T.MathUtils.clamp(
+        (zoomTarget ?? camera.zoom) * factor,
+        controls.minZoom,
+        controls.maxZoom,
+      );
+      void controls.zoomTo(zoomTarget, smooth);
       invalidate();
     },
     reset: () => reset(smooth),
     dispose() {
       pose.current = fit ? null : controls.toJSON();
       observer.disconnect();
+      for (const type of releaseEvents) document.removeEventListener(type, invalidate);
       canvas.removeEventListener('webglcontextlost', fail);
       controls.dispose();
       cancelAnimationFrame(frame);

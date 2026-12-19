@@ -1,6 +1,6 @@
 import { type Side, type WallStyle, SIDE_NEIGHBORS, boxGlyph, wallCharacter } from '../boxDrawing';
 import { ChangeSet, type Command } from '../command';
-import { type GridKind, isHexGrid, line, neighbors } from '../geometry';
+import { type GridKind, isHexGrid, line, neighbors, samePoint } from '../geometry';
 import {
   type HexEdge,
   hexDirection,
@@ -45,8 +45,6 @@ export interface WallPath {
 }
 
 const otherAxis = (axis: Axis): Axis => (axis === 'x' ? 'y' : 'x');
-
-const samePoint = (a: Point | null | undefined, b: Point) => a?.x === b.x && a.y === b.y;
 
 const breakWallPath = (path: WallPath): WallPath =>
   path.points.at(-1) == null ? path : { points: [...path.points, null], axis: null, hexAxis: null };

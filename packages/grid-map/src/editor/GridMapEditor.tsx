@@ -15,6 +15,7 @@ import {
 import { useIntl } from 'react-intl';
 import { type Command } from '../command';
 import { nudgeTarget } from '../geometry';
+import { type MapNote, collectMapNotes } from '../notes';
 import {
   type AppendedLog,
   type LogActor,
@@ -22,7 +23,14 @@ import {
   appendGmModeLog,
   appendUnmaskLog,
 } from '../log';
-import { type Color, type GridMap, type Point, viewableLayers, withoutMasks } from '../model';
+import {
+  type Color,
+  type GridMap,
+  type LayerId,
+  type Point,
+  viewableLayers,
+  withoutMasks,
+} from '../model';
 import {
   type ResizeAnchor,
   clearSelection,
@@ -32,9 +40,11 @@ import {
   moveSelectionToLayer,
   resizeGridMap,
   resizeOffset,
+  updateCellsText,
 } from '../operations';
 import { PALETTE, PALETTE_DIGITS } from '../presets';
 import { emptySelection, selectAll } from '../selection';
+import { fitAreaForMarginNotes, locateAreaForMarginMode, marginRailMode } from './marginLayout';
 import { GmModeModal } from './GmModeModal';
 import { HelpButton } from './HelpButton';
 import { LayerShiftMenu } from './LayerShiftMenu';
@@ -43,11 +53,13 @@ import { layoutFor } from './layout';
 import { MapCanvas } from './MapCanvas';
 import { MapLogMenu } from './MapLogMenu';
 import { uiMessages } from './messages';
+import { NotesSheet } from './NotesSheet';
 import { type PeerCursor } from './render';
 import { ResizeMapMenu } from './ResizeMapMenu';
 import { rulerHeaderSize } from './rulers';
 import { TooltipGroup } from './Tooltip';
 import {
+  NotesButton,
   PropertiesPanel,
   SelectionActions,
   StatusHint,
@@ -188,6 +200,12 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     onCommand,
     onLog,
   );
+  const [selectedNoteCell, setSelectedNoteCell] = useState<Point | null>(null);
+  const [prevTool, setPrevTool] = useState(state.tool);
+  if (state.tool !== prevTool) {
+    setPrevTool(state.tool);
+    setSelectedNoteCell(null);
+  }
   const [view, setView] = useState<View>(DEFAULT_VIEW);
   const [gmModalOpen, setGmModalOpen] = useState(false);
   const gmConfirmedRef = useRef(false);
@@ -217,10 +235,13 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     const timer = window.setTimeout(() => setMoveCancelledAt(null), NOTICE_MS);
     return () => window.clearTimeout(timer);
   }, [moveCancelledAt]);
-  const changeHover = (cell: Point | null) => {
-    setHover(cell);
-    onHoverChange?.(cell);
-  };
+  const changeHover = useCallback(
+    (cell: Point | null) => {
+      setHover(cell);
+      onHoverChange?.(cell);
+    },
+    [onHoverChange],
+  );
   const [modifiers, setModifiers] = useState<Modifiers>(noModifiers);
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [localLayerShift, setLocalLayerShift] = useState<LayerShiftMode>('editing');
@@ -228,6 +249,14 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   const changeLayerShift = onLayerShiftChange ?? setLocalLayerShift;
   const [panelOpen, setPanelOpen] = useState(!isTouch);
   const [panelSettled, setPanelSettled] = useState(false);
+  const [locateHighlight, setLocateHighlight] = useState<readonly Point[] | null>(null);
+  const [notesSheetOpen, setNotesSheetOpen] = useState(false);
+  const [notesSheetEditing, setNotesSheetEditing] = useState(false);
+  useEffect(() => {
+    if (locateHighlight == null) return;
+    const timer = window.setTimeout(() => setLocateHighlight(null), 2000);
+    return () => window.clearTimeout(timer);
+  }, [locateHighlight]);
   const {
     rulerInsets,
     area,
@@ -239,6 +268,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     setPanel,
     setBottomBar,
   } = useViewportInsets(overlayClassName);
+  const isSmallScreen = viewportWidth != null && marginRailMode(viewportWidth) === 'none';
   const [prevViewportWidth, setPrevViewportWidth] = useState(viewportWidth);
   if (viewportWidth != null && viewportWidth !== prevViewportWidth) {
     setPrevViewportWidth(viewportWidth);
@@ -246,8 +276,13 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
       setPanelSettled(true);
       if (!isTouch && viewportWidth < NARROW_PANEL_BREAKPOINT) setPanelOpen(false);
     }
+    if (!isSmallScreen) {
+      setSelectedNoteCell(null);
+      setNotesSheetOpen(false);
+      setNotesSheetEditing(false);
+    }
   }
-  const textInputRef = useRef<HTMLInputElement | null>(null);
+  const textInputRef = useRef<HTMLTextAreaElement | null>(null);
   const focusTextOnMountRef = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const { map, layer, selection, hiddenLayers, gmMode } = state;
@@ -256,6 +291,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   if (readOnly !== prevReadOnly) {
     setPrevReadOnly(readOnly);
     if (readOnly && gmModalOpen) setGmModalOpen(false);
+    if (readOnly && notesSheetEditing) setNotesSheetEditing(false);
   }
   const gmModalVisible = gmModalOpen && !readOnly;
   const layers = useMemo(
@@ -274,7 +310,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     [switchableLayers, layer, effectiveGmMode],
   );
 
-  const setTextInput = useCallback((input: HTMLInputElement | null) => {
+  const setTextInput = useCallback((input: HTMLTextAreaElement | null) => {
     if (input == null) return;
     textInputRef.current = input;
     if (focusTextOnMountRef.current) {
@@ -319,26 +355,57 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     };
   }, []);
 
+  const viewRef = useRef(view);
+  const flushLiveViewRef = useRef<(() => View | null) | null>(null);
+  useLayoutEffect(() => {
+    viewRef.current = view;
+  }, [view]);
+  const updateView = useCallback((next: View | ((current: View) => View)) => {
+    const live = flushLiveViewRef.current?.();
+    setView((current) => {
+      const base = live ?? current;
+      return typeof next === 'function' ? next(base) : next;
+    });
+  }, []);
+
   const zoomAtCenter = useCallback(
     (factor: number) => {
       const visible = visibleArea();
       if (visible == null) return;
       const x = visible.x + visible.width / 2;
       const y = visible.y + visible.height / 2;
-      setView((current) => zoomView(current, factor, x, y));
+      updateView((current) => zoomView(current, factor, x, y));
     },
-    [visibleArea],
+    [visibleArea, updateView],
   );
+
+  const notes = useMemo(() => collectMapNotes(layers, effectiveGmMode), [layers, effectiveGmMode]);
+  if (notesSheetOpen && notes.length === 0 && !notesSheetEditing) {
+    setNotesSheetOpen(false);
+  }
+
+  const compactNotesButton = viewportWidth != null && viewportWidth < 380;
 
   const fit = useCallback(() => {
     const visible = visibleArea();
     if (visible == null) return;
-    setView(fitView(map, visible, rulerHeaderSize(map)));
-  }, [map, visibleArea]);
+    const header = rulerHeaderSize(map);
+    const targetArea = fitAreaForMarginNotes(visible, map, header, notes.length > 0);
+    updateView(fitView(map, targetArea, header));
+  }, [map, visibleArea, notes.length, updateView]);
 
   const edit = (action: EditAction) => dispatch({ type: 'edit', edit: action });
 
   const focusEditor = useCallback(() => rootRef.current?.focus({ preventScroll: true }), []);
+
+  const prevNotesSheetOpenRef = useRef(false);
+  useEffect(() => {
+    const wasOpen = prevNotesSheetOpenRef.current;
+    prevNotesSheetOpenRef.current = notesSheetOpen;
+    if (wasOpen && !notesSheetOpen) {
+      focusEditor();
+    }
+  }, [notesSheetOpen, focusEditor]);
 
   const enterGmMode = useCallback(() => {
     if (readOnly) return;
@@ -376,7 +443,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
       const { dx, dy } = resizeOffset(map, width, height, anchor);
       if (dx !== 0 || dy !== 0) {
         const layout = layoutFor(map);
-        setView((current) => {
+        updateView((current) => {
           const origin = layout.center(current, { x: 0, y: 0 });
           const shifted = layout.center(current, { x: dx, y: dy });
           return {
@@ -389,7 +456,82 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
       dispatch({ type: 'replaceMap', map: next });
       onReplace?.(next);
     },
-    [dispatch, map, onReplace],
+    [dispatch, map, onReplace, updateView],
+  );
+
+  const highlightCells = locateHighlight ?? undefined;
+
+  const handleLocateNote = useCallback(
+    (note: MapNote): Point => {
+      setLocateHighlight(note.points);
+      const visible = visibleArea();
+      const first = note.points[0];
+      if (visible == null || visible.width <= 0 || visible.height <= 0) {
+        return first;
+      }
+      const canvasWidth = rootRef.current?.clientWidth ?? visible.width;
+      const mode = marginRailMode(canvasWidth);
+      const corridor = locateAreaForMarginMode(visible, mode);
+      const layout = layoutFor(map);
+      const live = flushLiveViewRef.current?.() ?? null;
+      const currentView = live ?? viewRef.current;
+      const inViewPoint = note.points.find((point) => {
+        const center = layout.center(currentView, point);
+        return (
+          center.x >= corridor.x &&
+          center.x <= corridor.x + corridor.width &&
+          center.y >= corridor.y &&
+          center.y <= corridor.y + corridor.height
+        );
+      });
+      if (inViewPoint != null) {
+        if (live != null) {
+          viewRef.current = live;
+          setView(live);
+        }
+        return inViewPoint;
+      }
+      const center = layout.center(currentView, first);
+      const targetX = corridor.x + corridor.width / 2;
+      const targetY = corridor.y + corridor.height / 2;
+      const next = {
+        ...currentView,
+        x: currentView.x + (targetX - center.x),
+        y: currentView.y + (targetY - center.y),
+      };
+      viewRef.current = next;
+      setView(next);
+      return first;
+    },
+    [map, visibleArea],
+  );
+
+  const selectNoteFromSheet = useCallback(
+    (note: MapNote) => {
+      setSelectedNoteCell(handleLocateNote(note));
+      setNotesSheetOpen(false);
+      setNotesSheetEditing(false);
+    },
+    [handleLocateNote],
+  );
+
+  const closeNotesSheet = useCallback(() => {
+    setNotesSheetOpen(false);
+    setNotesSheetEditing(false);
+  }, []);
+
+  const handleEditCellText = useCallback(
+    (layerId: LayerId, text: string, points: readonly Point[]) => {
+      dispatch({
+        type: 'edit',
+        edit: {
+          type: 'execute',
+          revision: state.mapRevision,
+          command: updateCellsText(map, layerId, points, text, effectiveGmMode),
+        },
+      });
+    },
+    [dispatch, state.mapRevision, map, effectiveGmMode],
   );
 
   const clearCurrentSelection = () =>
@@ -494,7 +636,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
           ),
         });
       } else {
-        setView((current) => ({
+        updateView((current) => ({
           ...current,
           x: current.x - dx * current.cellSize,
           y: current.y - dy * current.cellSize,
@@ -577,6 +719,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
             state={state}
             view={view}
             onViewChange={setView}
+            flushLiveViewRef={flushLiveViewRef}
             readOnly={readOnly}
             dispatch={dispatch}
             laserHeld={spaceHeld}
@@ -597,6 +740,13 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
             onFocusText={focusTextInput}
             selectionActions={selectionActions}
             layerShift={readOnly ? 'off' : layerShift}
+            highlightCells={highlightCells}
+            notes={notes}
+            onLocateNote={handleLocateNote}
+            onEditCellText={handleEditCellText}
+            selectedNoteCell={selectedNoteCell}
+            onSelectNoteCell={setSelectedNoteCell}
+            twemojiBaseUrl={twemojiBaseUrl}
           />
         </div>
         <div
@@ -653,6 +803,15 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
               >
                 {intl.formatMessage(uiMessages.moveCancelled)}
               </span>
+            ) : isSmallScreen && notes.length > 0 ? (
+              <NotesButton
+                count={notes.length}
+                compact={compactNotesButton}
+                onClick={() => {
+                  setSelectedNoteCell(null);
+                  setNotesSheetOpen(true);
+                }}
+              />
             ) : isTouch ? (
               <span />
             ) : (
@@ -685,6 +844,20 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
             </ZoomControls>
           </div>
         </div>
+        {notesSheetOpen && (
+          <NotesSheet
+            grid={map.grid}
+            notes={notes}
+            activeLayerId={readOnly ? null : layer}
+            readOnly={readOnly}
+            gmMode={effectiveGmMode}
+            twemojiBaseUrl={twemojiBaseUrl}
+            onSelect={selectNoteFromSheet}
+            onEditCellText={handleEditCellText}
+            onEditingChange={setNotesSheetEditing}
+            onClose={closeNotesSheet}
+          />
+        )}
         <GmModeModal
           open={gmModalVisible}
           className={overlayClassName}

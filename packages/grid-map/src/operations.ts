@@ -28,6 +28,7 @@ import {
 } from './model';
 import { distance, translate, transposeDimensions, transposePoint } from './geometry';
 import { type Selection, selectionBounds } from './selection';
+import { normalizeText } from './text';
 
 export interface CellPatch {
   readonly text?: string;
@@ -142,6 +143,25 @@ export const clearSelection = (
     changes.set(layer, x, y, null);
   }
   return changes.toCommand('clear');
+};
+
+export const updateCellsText = (
+  map: GridMap,
+  layerId: LayerId,
+  points: readonly Point[],
+  text: string,
+  gmMode: boolean,
+): Command | null => {
+  const layer = findLayer(map, layerId);
+  if (layer == null || !isLayerViewable(layer, gmMode)) return null;
+  const changes = new ChangeSet(map);
+  const nextText = normalizeText(text);
+  for (const { x, y } of points) {
+    if (!isInside(map, x, y) || isMaskedAbove(map.layers, layerId, x, y, gmMode)) continue;
+    const current = changes.get(layerId, x, y);
+    changes.set(layerId, x, y, patchCell(current, { text: nextText }));
+  }
+  return changes.toCommand('text');
 };
 
 export interface MoveResult {

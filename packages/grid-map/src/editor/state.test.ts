@@ -102,14 +102,16 @@ describe('layer visibility state', () => {
     let state = createEditorState(createGridMap(3, 3));
     state = editorReducer(state, { type: 'pickSymbol', symbol: '👹', target: 'text' });
     state = editorReducer(state, { type: 'pickSymbol', symbol: '💀', target: 'badge' });
-    assert.equal(state.text, '👹');
+    assert.equal(state.text, '👹 ');
     assert.equal(state.badge, '💀');
     assert.equal(state.tool, 'text');
     assert.equal(state.paintTarget, 'fg');
     assert.deepEqual(state.recentSymbols, []);
-    state = edit(state, commitText(state, 0, 0, textStroke(state.text, state.badge), ['💀', '👹']));
+    state = edit(state, commitText(state, 0, 0, textStroke('👹', state.badge), ['💀', '👹']));
     state = edit(state, commitText(state, 1, 0, textStroke('', state.badge), ['💀']));
     assert.deepEqual(state.recentSymbols, ['💀', '👹']);
+    state = editorReducer(state, { type: 'pickSymbol', symbol: '┌', target: 'text' });
+    assert.equal(state.text, '┌');
   });
 
   test('the badge advances by one on request, starting at 1', () => {

@@ -6,10 +6,12 @@ import { execute, redo, undo, emptyHistory } from './history';
 import {
   type Cell,
   type GridMap,
+  canColorText,
   createGridMap,
   getCell,
   getVisibleCell,
   isMaskedAbove,
+  normalizeCell,
   topmostLayerAt,
   viewableLayers,
 } from './model';
@@ -36,7 +38,15 @@ import {
   selectionBounds,
   selectionModeFromModifiers,
 } from './selection';
-import { graphemes, isSingleEmoji, nextBadge, normalizeBadge, normalizeText } from './text';
+import {
+  MAX_TEXT_GRAPHEMES,
+  graphemes,
+  isSingleEmoji,
+  nextBadge,
+  normalizeBadge,
+  normalizeText,
+  splitCellText,
+} from './text';
 
 const tree: Cell = { text: '🌲', badge: '', fg: null, bg: null };
 const grass: Cell = { text: '', badge: '', fg: null, bg: '#86efac' };
@@ -826,7 +836,66 @@ describe('flat-hex grid', () => {
 describe('text', () => {
   test('graphemes keep emoji sequences together', () => {
     assert.deepEqual(graphemes('🧑‍🚒A🇯🇵'), ['🧑‍🚒', 'A', '🇯🇵']);
-    assert.equal(normalizeText('  abcdef '), 'abcd');
+    assert.equal(normalizeText('  abcdef '), 'abcdef');
+    assert.equal(normalizeText('  a\r\nb  '), 'a\nb');
+    assert.equal(
+      normalizeText('x'.repeat(MAX_TEXT_GRAPHEMES + 20)),
+      'x'.repeat(MAX_TEXT_GRAPHEMES),
+    );
+  });
+
+  test('splitCellText splits on whitespace/newline within 4 graphemes or truncates at 4', () => {
+    assert.deepEqual(splitCellText(''), { inline: '', truncated: false });
+    assert.deepEqual(splitCellText('BOSS'), { inline: 'BOSS', truncated: false });
+    assert.deepEqual(splitCellText('🧙'), { inline: '🧙', truncated: false });
+    assert.deepEqual(splitCellText('┌'), { inline: '┌', truncated: false });
+    assert.deepEqual(splitCellText('─E,SE,SW'), { inline: '─E,SE,SW', truncated: false });
+
+    assert.deepEqual(splitCellText('🌲 密林'), {
+      inline: '🌲',
+      truncated: true,
+      detail: '密林',
+    });
+    assert.deepEqual(splitCellText('1 大厅'), {
+      inline: '1',
+      truncated: true,
+      detail: '大厅',
+    });
+    assert.deepEqual(splitCellText('书房\n橡木书桌\n抽屉上锁'), {
+      inline: '书房',
+      truncated: true,
+      detail: '橡木书桌\n抽屉上锁',
+    });
+    assert.deepEqual(splitCellText('BOSS 终极首领'), {
+      inline: 'BOSS',
+      truncated: true,
+      detail: '终极首领',
+    });
+    assert.deepEqual(splitCellText('二楼大图书馆'), {
+      inline: '二楼大图',
+      truncated: true,
+      detail: '二楼大图书馆',
+    });
+    assert.deepEqual(splitCellText('Goblin Archer'), {
+      inline: 'Gobl',
+      truncated: true,
+      detail: 'Goblin Archer',
+    });
+    assert.equal(
+      splitCellText('🌲 Forest\nDifficult terrain'),
+      splitCellText('🌲 Forest\nDifficult terrain'),
+    );
+  });
+
+  test('canColorText follows the inline display prefix', () => {
+    assert.equal(canColorText('🌲 密林'), false);
+    assert.equal(canColorText('1 大厅'), true);
+    assert.equal(canColorText('二楼大图书馆'), true);
+    assert.equal(normalizeCell({ text: '🌲 密林', badge: '', fg: '#b91c1c', bg: null })?.fg, null);
+    assert.equal(
+      normalizeCell({ text: '1 大厅', badge: '', fg: '#b91c1c', bg: null })?.fg,
+      '#b91c1c',
+    );
   });
 
   test('single emoji detection', () => {

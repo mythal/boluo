@@ -14,6 +14,7 @@ import Pipette from '@boluo/icons/Pipette';
 import Plus from '@boluo/icons/Plus';
 import Redo2 from '@boluo/icons/Redo2';
 import Ruler from '@boluo/icons/Ruler';
+import ScrollText from '@boluo/icons/ScrollText';
 import Square from '@boluo/icons/Square';
 import SquareDashed from '@boluo/icons/SquareDashed';
 import SquaresExclude from '@boluo/icons/SquaresExclude';
@@ -21,6 +22,7 @@ import SquaresSubtract from '@boluo/icons/SquaresSubtract';
 import SquaresUnite from '@boluo/icons/SquaresUnite';
 import Type from '@boluo/icons/Type';
 import Undo2 from '@boluo/icons/Undo2';
+import X from '@boluo/icons/X';
 import ZoomIn from '@boluo/icons/ZoomIn';
 import ZoomOut from '@boluo/icons/ZoomOut';
 import PanelLeftClose from '@boluo/icons/PanelLeftClose';
@@ -36,6 +38,7 @@ import {
   useDismiss,
   useFloating,
   useInteractions,
+  useMergeRefs,
   useRole,
   type Placement,
 } from '@floating-ui/react';
@@ -44,7 +47,7 @@ import { FloatingBox } from '@boluo/ui/FloatingBox';
 import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
 import Icon from '@boluo/ui/Icon';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
-import { TextInput } from '@boluo/ui/TextInput';
+import { TextArea, TextInput } from '@boluo/ui/TextInput';
 import clsx from 'clsx';
 import {
   type ComponentType,
@@ -57,6 +60,7 @@ import {
   type SVGProps,
   memo,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -66,17 +70,19 @@ import type { WallStyle } from '../boxDrawing';
 import { formatCoordinate } from '../coordinates';
 import { type Color, type Layer, type LayerId, type Point, topmostLayerAt } from '../model';
 import { type SymbolTarget } from '../presets';
-import { nextBadge } from '../text';
+import { MAX_TEXT_GRAPHEMES, MAX_TEXT_INPUT_LENGTH, cellTextLength, nextBadge } from '../text';
 import { isHexGrid } from '../geometry';
 import { type BrushShape, MAX_BRUSH_SIZE, MIN_BRUSH_SIZE } from '../operations';
 import { SELECTION_MODES, type SelectionMode } from '../selection';
 import {
   commandMessages,
   formatLayerName,
+  formatMultilineTextPlaceholder,
   formatToolDescription,
   helpMessages,
   laserMessages,
   layerManageMessages,
+  noteMessages,
   optionMessages,
   selectionActionMessages,
   toolMessages,
@@ -110,6 +116,8 @@ import { KEY, keyCombo } from './keys';
 import { SymbolGrid, SymbolToggle, type SymbolPositions } from './SymbolPicker';
 import { LAYER_KIND_ICONS, layerIconComponent } from './layerIcons';
 import { LayerList, LayerPicker } from './LayerPicker';
+import { GraphemeCounter } from './GraphemeCounter';
+import { syncTextareaHeight } from './textarea';
 import { Tooltip } from './Tooltip';
 import type { WallOperation } from './wall';
 
@@ -332,11 +340,37 @@ export const ZoomControls: FC<ZoomControlsProps> = ({ cellSize, onZoom, onFit, c
   );
 };
 
+interface NotesButtonProps {
+  readonly count: number;
+  readonly compact?: boolean;
+  readonly onClick: () => void;
+}
+
+export const NotesButton: FC<NotesButtonProps> = ({ count, compact = false, onClick }) => {
+  const intl = useIntl();
+  const label = intl.formatMessage(noteMessages.notes);
+  return (
+    <Card className="flex shrink-0 items-center p-1">
+      <PaneHeaderButton
+        size="small"
+        aria-label={`${label} (${count})`}
+        aria-pressed={undefined}
+        onClick={onClick}
+        className="focus-visible:ring-border-focus gap-1.5 whitespace-nowrap focus-visible:ring-2"
+      >
+        <Icon icon={ScrollText} />
+        {!compact && <span className="font-medium">{label}</span>}
+        <span className="text-text-muted tabular-nums">{count}</span>
+      </PaneHeaderButton>
+    </Card>
+  );
+};
+
 interface PropertiesPanelProps {
   state: EditorState;
   dispatch: Dispatch<EditorAction>;
   twemojiBaseUrl: string | undefined;
-  textInputRef: Ref<HTMLInputElement>;
+  textInputRef: Ref<HTMLTextAreaElement>;
   onColor: (color: Color, other: boolean) => void;
   onToggleGmMode: () => void;
   onDone: () => void;
@@ -384,10 +418,12 @@ interface TextControlsProps {
   state: EditorState;
   dispatch: Dispatch<EditorAction>;
   twemojiBaseUrl: string | undefined;
-  textInputRef: Ref<HTMLInputElement>;
+  textInputRef: Ref<HTMLTextAreaElement>;
   onDone: () => void;
   compact?: boolean;
 }
+
+const MAX_TEXTAREA_HEIGHT = 96;
 
 const TextControls: FC<TextControlsProps> = ({
   state,
@@ -401,8 +437,14 @@ const TextControls: FC<TextControlsProps> = ({
   const [symbolTarget, setSymbolTarget] = useState<SymbolTarget | null>(null);
   const symbolGridId = useId();
   const positionsRef = useRef<SymbolPositions>({});
+  const localTextRef = useRef<HTMLTextAreaElement>(null);
+  const mergedTextRef = useMergeRefs([localTextRef, textInputRef]);
+  useLayoutEffect(() => {
+    syncTextareaHeight(localTextRef.current, MAX_TEXTAREA_HEIGHT);
+  }, [state.text, compact]);
   const symbolToggle = (target: SymbolTarget, label: string) => (
     <SymbolToggle
+      target={target}
       label={label}
       value={state[target]}
       open={symbolTarget === target}
@@ -418,19 +460,56 @@ const TextControls: FC<TextControlsProps> = ({
       onDone();
     }
   };
+  const handleTextKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      onDone();
+    }
+  };
+  const textGraphemeCount = useMemo(() => cellTextLength(state.text), [state.text]);
+  const textOverLimit = textGraphemeCount > MAX_TEXT_GRAPHEMES;
+
   const mainRow = (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-start gap-1.5">
       {symbolToggle('text', intl.formatMessage(uiMessages.chooseSymbol))}
-      <TextInput
-        ref={textInputRef}
-        value={state.text}
-        placeholder="G / BOSS"
-        aria-label={intl.formatMessage(uiMessages.textInput)}
-        className={compact ? 'w-24' : 'min-w-0 flex-1'}
-        onChange={(event) => dispatch({ type: 'setText', text: event.target.value })}
-        onFocus={() => dispatch({ type: 'setTextMode', mode: 'text' })}
-        onKeyDown={handleInputKeyDown}
-      />
+      <div className={clsx('relative', compact ? 'w-40 sm:w-52' : 'min-w-0 flex-1')}>
+        <TextArea
+          ref={mergedTextRef}
+          rows={compact ? 1 : 2}
+          value={state.text}
+          maxLength={MAX_TEXT_INPUT_LENGTH}
+          placeholder={
+            compact
+              ? intl.formatMessage(uiMessages.textPlaceholder)
+              : formatMultilineTextPlaceholder(intl)
+          }
+          aria-label={intl.formatMessage(uiMessages.textInput)}
+          aria-invalid={textOverLimit || undefined}
+          className={clsx(
+            'block w-full resize-none py-2! leading-5',
+            state.text !== '' && 'pr-7!',
+            textOverLimit && 'border-state-danger-border!',
+          )}
+          onChange={(event) => dispatch({ type: 'setText', text: event.target.value })}
+          onFocus={() => dispatch({ type: 'setTextMode', mode: 'text' })}
+          onKeyDown={handleTextKeyDown}
+        />
+        {state.text !== '' && (
+          <button
+            type="button"
+            aria-label={intl.formatMessage(uiMessages.clearText)}
+            onClick={() => {
+              dispatch({ type: 'setText', text: '' });
+              localTextRef.current?.focus();
+            }}
+            className="text-text-muted hover:text-text-primary focus-visible:ring-border-focus absolute top-1.5 right-1 flex h-6 w-6 cursor-pointer items-center justify-center rounded-sm outline-none focus-visible:ring-2"
+          >
+            <Icon icon={X} className="h-3.5 w-3.5" />
+          </button>
+        )}
+        <GraphemeCounter count={textGraphemeCount} className="mt-0.5 block text-right" />
+      </div>
     </div>
   );
   const symbolGrid = symbolTarget != null && (
@@ -815,7 +894,7 @@ interface ToolOptionsProps {
   dispatch: Dispatch<EditorAction>;
   panelOpen: boolean;
   twemojiBaseUrl: string | undefined;
-  textInputRef: Ref<HTMLInputElement>;
+  textInputRef: Ref<HTMLTextAreaElement>;
   onDone: () => void;
 }
 

@@ -47,6 +47,9 @@
   "/Pxx1J": {
     "message": "Wall style"
   },
+  "/Q2LOn": {
+    "message": "Clear text"
+  },
   "/aDI29": {
     "message": "Eyedropper"
   },
@@ -412,6 +415,9 @@
   },
   "8pN86+": {
     "message": "{name} is composing…"
+  },
+  "8xlYPW": {
+    "message": "🌲 Forest"
   },
   "94Fg25": {
     "message": "Select all"
@@ -975,6 +981,9 @@
   "Lzb4s2": {
     "message": "Move failed"
   },
+  "MCobqc": {
+    "message": "This note changed on the map and can no longer be saved."
+  },
   "MOhMJg": {
     "message": "The map could not be loaded."
   },
@@ -1391,6 +1400,9 @@
   "VzzYJk": {
     "message": "Create"
   },
+  "W/V6+Y": {
+    "message": "Collapse"
+  },
   "W14DRL": {
     "message": "Use {key} to send messages"
   },
@@ -1779,6 +1791,9 @@
   "fNCCY7": {
     "message": "Basic"
   },
+  "fP1VQf": {
+    "message": "Save {count, plural, one {# cell} other {# cells}}"
+  },
   "fTHhSB": {
     "message": "New password"
   },
@@ -1956,6 +1971,9 @@
   },
   "jsy7pk": {
     "message": "Try Again"
+  },
+  "jvo0vs": {
+    "message": "Save"
   },
   "k1s9UW": {
     "message": "Not Found"
@@ -2339,6 +2357,9 @@
   "tVy4/L": {
     "message": "Roll dice"
   },
+  "tYlFjt": {
+    "message": "G / 🌲 Forest…"
+  },
   "taJuye": {
     "message": "We recommend using the latest version of {chromeLink}, {firefoxLink}, or {edgeLink} to use this application."
   },
@@ -2442,6 +2463,9 @@
   "vo0B1X": {
     "message": "Paint cell backgrounds."
   },
+  "vvF7WQ": {
+    "message": "Cells to update"
+  },
   "w00UiA": {
     "message": "Your device does not support sending notifications."
   },
@@ -2486,6 +2510,9 @@
   },
   "wuhALE": {
     "message": "Pointy-top hex"
+  },
+  "wzayM2": {
+    "message": "Difficult terrain…"
   },
   "x0gJoM": {
     "message": "Double-click"

@@ -1,5 +1,8 @@
 import { type MapDimensions, type Point } from './model';
 
+export const samePoint = (a: Point | null | undefined, b: Point): boolean =>
+  a?.x === b.x && a.y === b.y;
+
 export const distanceToSegment = (point: Point, start: Point, end: Point): number => {
   const dx = end.x - start.x;
   const dy = end.y - start.y;

@@ -35,6 +35,9 @@
   "/Pxx1J": {
     "message": "壁の線種"
   },
+  "/Q2LOn": {
+    "message": "テキストをクリア"
+  },
   "/iUStU": {
     "message": "例: 霧雨魔理沙"
   },
@@ -286,6 +289,9 @@
   },
   "8pN86+": {
     "message": "{name}が入力中…"
+  },
+  "8xlYPW": {
+    "message": "🌲 森"
   },
   "94Fg25": {
     "message": "すべて選択"
@@ -620,6 +626,9 @@
   "M8AFCu": {
     "message": "長押しで垂直分割する"
   },
+  "MCobqc": {
+    "message": "マップ上の元のメモが変更されたため保存できません。"
+  },
   "MOhMJg": {
     "message": "マップを読み込めませんでした。"
   },
@@ -883,6 +892,9 @@
   },
   "VzzYJk": {
     "message": "作成する"
+  },
+  "W/V6+Y": {
+    "message": "折りたたむ"
   },
   "W14DRL": {
     "message": "{key} キーを使ってメッセージを送信する"
@@ -1151,6 +1163,9 @@
   "fNCCY7": {
     "message": "ベーシック"
   },
+  "fP1VQf": {
+    "message": "{count, number} マスを保存"
+  },
   "fTHhSB": {
     "message": "新パスワード"
   },
@@ -1249,6 +1264,9 @@
   },
   "jsy7pk": {
     "message": "もう一度試してください"
+  },
+  "jvo0vs": {
+    "message": "保存"
   },
   "k1s9UW": {
     "message": "見つかりませんでした"
@@ -1484,6 +1502,9 @@
   "t5xj3B": {
     "message": "新しい次元"
   },
+  "tYlFjt": {
+    "message": "G / 🌲 森…"
+  },
   "taJuye": {
     "message": "このアプリを使用するには、最新バージョンの {chromeLink}、 {firefoxLink}、または {edgeLink} を使用することをお勧めします。"
   },
@@ -1538,6 +1559,9 @@
   "vnPoZm": {
     "message": "あなたの冒険を語る"
   },
+  "vvF7WQ": {
+    "message": "更新するセル"
+  },
   "w00UiA": {
     "message": "お使いのデバイスは通知に対応していません。"
   },
@@ -1561,6 +1585,9 @@
   },
   "wuhALE": {
     "message": "六角形（頂点が上）"
+  },
+  "wzayM2": {
+    "message": "移動困難な地形…"
   },
   "x82IOl": {
     "message": "ミュート"

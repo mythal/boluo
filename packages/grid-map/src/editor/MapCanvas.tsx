@@ -54,51 +54,16 @@ import {
 import { isSymbol } from '../presets';
 import { normalizeBadge, normalizeText } from '../text';
 import { useMergeRefs } from '@floating-ui/react';
-import { prepareCanvas } from './canvas';
+import { localPosition, prepareCanvas } from './canvas';
 import { useEditorTooltip } from './Tooltip';
+import { useLaserOverlay } from './useLaserOverlay';
 import { useLayerShift } from './useLayerShift';
+import { usePickPopOverlay } from './usePickPopOverlay';
 import { type Layout, type Size, layoutFor, selectionInView } from './layout';
-import {
-  DEFAULT_LASER_COLOR,
-  type LaserMeasurements,
-  type LaserPreview,
-  type LaserShapeOptions,
-  type LaserStroke,
-  LaserTracker,
-  MAX_LASER_POINTS,
-  type PeerCursorAnchor,
-  type PeerLaser,
-  appendLaserPoint,
-  drawLasers,
-  isLaserNearBudget,
-  laserStepFor,
-  screenToMapPoint,
-  simplifyLaserPoints,
-} from './laser';
-import {
-  LASER_MAP_VIEW,
-  type LaserAnchorKind,
-  type LaserEndpoints,
-  snapLaserAnchor,
-} from './laserCoverage';
+import { DEFAULT_LASER_COLOR, type LaserStroke, type PeerLaser, screenToMapPoint } from './laser';
 import { uiMessages } from './messages';
-import {
-  type OverlayRulers,
-  type PeerCursor,
-  type PickPop,
-  PICK_POP_DURATION_MS,
-  drawContent,
-  drawOverlay,
-  drawPickPops,
-} from './render';
-import {
-  type RulerAnchor,
-  computeRulerAnchor,
-  computeRulerLayout,
-  isInsideRulers,
-  rulerBottom,
-  rulerRight,
-} from './rulers';
+import { type OverlayRulers, type PeerCursor, drawContent, drawOverlay } from './render';
+import { type RulerAnchor, computeRulerAnchor, computeRulerLayout, isInsideRulers } from './rulers';
 import {
   partitionStrokeCells,
   previewStroke,
@@ -184,15 +149,6 @@ interface WallStrokeGesture {
   readonly kind: 'stroke';
   readonly trace: WallStrokeTrace;
 }
-
-type DraftLaser = { readonly pointerId: number } & (
-  | { readonly kind: 'freehand'; id: number; points: readonly Point[]; splitReadyAt: number | null }
-  | {
-      readonly kind: 'shape';
-      readonly anchor: LaserAnchorKind;
-      mark: LaserShapeOptions & { id: number; points: LaserEndpoints };
-    }
-);
 
 interface GrabbedCell {
   readonly layer: LayerId;
@@ -295,12 +251,6 @@ interface Props {
   layerShift: LayerShiftMode;
 }
 
-const LASER_CLEAR_DELAY_MS = 200;
-/** Slightly longer than AwarenessPublisher's 100ms throttle so the prior segment flushes before splitting. */
-const LASER_SPLIT_FLUSH_MS = 110;
-/** Margin outside the map edge (in cells) where border vertices still show a snap preview. */
-const LASER_PREVIEW_MARGIN = 0.5;
-
 export const MapCanvas: FC<Props> = ({
   state,
   view,
@@ -329,8 +279,7 @@ export const MapCanvas: FC<Props> = ({
   const intl = useIntl();
   const { map, selection } = state;
   const gmMode = !readOnly && state.gmMode;
-  const { grid, width, height } = map;
-  const laserMap = useMemo(() => ({ grid, width, height }), [grid, width, height]);
+  const { grid } = map;
   const tool = effectiveTool(state, readOnly);
   const activeTool = laserHeld ? 'laser' : tool;
   const { hiddenLayers } = state;
@@ -343,35 +292,17 @@ export const MapCanvas: FC<Props> = ({
   const laserRef = useRef<HTMLCanvasElement>(null);
   const gestureRef = useRef<Gesture | null>(null);
   const pointersRef = useRef(new Map<number, Point>());
-  const [laserTracker] = useState(() => new LaserTracker());
-  const draftLaserRef = useRef<DraftLaser | null>(null);
-  const nextLaserIdRef = useRef(0);
-  const laserRafRef = useRef<number | null>(null);
-  const pickPopsRef = useRef<PickPop[]>([]);
-  const pickPopRafRef = useRef<number | null>(null);
-  const pickHasContentRef = useRef(false);
-  const pickContextRef = useRef<{
-    layout: Layout;
-    grid: GridMap['grid'];
-    emoji: TwemojiCache;
-  }>({ layout, grid, emoji });
-  const clearLaserTimerRef = useRef<number | null>(null);
   const [size, setSize] = useState<Size | null>(null);
   const viewRef = useRef(view);
   const pendingViewRef = useRef<View | null>(null);
   const viewRafRef = useRef<number | null>(null);
-  const laserHasContentRef = useRef(false);
   const cornerButtonRef = useRef<HTMLButtonElement | null>(null);
   const sizeRef = useRef(size);
-  const peerCursorsRef = useRef<readonly PeerCursorAnchor[]>([]);
-  const distanceLabel = (count: number) =>
-    intl.formatMessage(
-      { defaultMessage: '{count, plural, one {# cell} other {# cells}}' },
-      { count },
-    );
-  const laserMeasurementsRef = useRef<LaserMeasurements>({ map: laserMap, distanceLabel });
-  const laserPreviewRef = useRef<LaserPreview | null>(null);
   const pointerPositionRef = useRef<Point | null>(null);
+  useLayoutEffect(() => {
+    viewRef.current = pendingViewRef.current ?? view;
+    sizeRef.current = size;
+  }, [view, size]);
   const [gestureSnapshot, setGestureSnapshot] = useState<Gesture | null>(null);
   const gesture =
     (gestureSnapshot?.kind === 'move' &&
@@ -672,50 +603,41 @@ export const MapCanvas: FC<Props> = ({
     trace != null && 'path' in trace && trace.path.points.length === 1
       ? trace.path.points[0]
       : null;
-  const activePickPops = (now: number): PickPop[] => {
-    const active = pickPopsRef.current.filter((pop) => now - pop.startedAt < PICK_POP_DURATION_MS);
-    pickPopsRef.current = active;
-    return active;
-  };
 
-  const drawPickFrame = (now: number): boolean => {
-    const currentSize = sizeRef.current;
-    if (currentSize == null) return false;
-    const items = activePickPops(now);
-    if (items.length === 0 && !pickHasContentRef.current) return false;
-    const ctx = prepareCanvas(pickRef.current, currentSize);
-    if (ctx == null) return false;
-    const { layout: pickLayout, grid: pickGrid, emoji: pickEmoji } = pickContextRef.current;
-    drawPickPops(
-      ctx,
-      pickLayout,
-      viewRef.current,
-      currentSize.width,
-      currentSize.height,
-      pickGrid,
-      pickEmoji,
-      items,
-      now,
-    );
-    pickHasContentRef.current = items.length > 0;
-    return items.length > 0;
-  };
+  const pickOverlay = usePickPopOverlay({
+    pickRef,
+    layout,
+    view,
+    viewRef,
+    size,
+    sizeRef,
+    grid,
+    emoji,
+    emojiVersion,
+  });
 
-  const tickPickPop = () => {
-    pickPopRafRef.current = drawPickFrame(performance.now())
-      ? window.requestAnimationFrame(tickPickPop)
-      : null;
-  };
-
-  const triggerPickPop = (point: Point, cell: Cell) => {
-    const now = performance.now();
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    pickPopsRef.current = [
-      ...activePickPops(now).filter((pop) => pop.point.x !== point.x || pop.point.y !== point.y),
-      { point, cell, startedAt: now, reducedMotion },
-    ];
-    if (pickPopRafRef.current == null) tickPickPop();
-  };
+  const laserOverlay = useLaserOverlay({
+    laserRef,
+    map,
+    layout,
+    view,
+    viewRef,
+    size,
+    sizeRef,
+    containerRef,
+    axesLayout,
+    visiblePeers,
+    peerLasers,
+    laserColor,
+    onLaserChange,
+    activeTool,
+    laserHeld,
+    laserMode: state.laserMode,
+    laserConeAngle: state.laserConeAngle,
+    gestureActive,
+    gestureRef,
+    pointerPositionRef,
+  });
 
   useLayoutEffect(() => {
     const ctx = prepareCanvas(overlayRef.current, size);
@@ -749,157 +671,9 @@ export const MapCanvas: FC<Props> = ({
     overlayRulers,
   ]);
 
-  const syncPickCanvas = useEffectEvent(
-    (
-      nextLayout: Layout,
-      nextView: View,
-      nextSize: Size | null,
-      nextGrid: GridMap['grid'],
-      nextEmoji: TwemojiCache,
-    ) => {
-      viewRef.current = nextView;
-      sizeRef.current = nextSize;
-      pickContextRef.current = { layout: nextLayout, grid: nextGrid, emoji: nextEmoji };
-      if (drawPickFrame(performance.now()) && pickPopRafRef.current == null) {
-        pickPopRafRef.current = window.requestAnimationFrame(tickPickPop);
-      }
-    },
-  );
-
-  useLayoutEffect(() => {
-    syncPickCanvas(layout, view, size, grid, emoji);
-  }, [layout, view, size, grid, emoji, emojiVersion]);
-
-  const drawLaserFrame = (now: number): boolean => {
-    const currentSize = sizeRef.current;
-    if (currentSize == null) return false;
-    const frame = laserTracker.snapshot(now);
-    const hasActive = frame.lines.length > 0 || frame.pings.length > 0 || frame.shapes.length > 0;
-    const hasAnything = hasActive || laserPreviewRef.current != null;
-    if (!hasAnything && !laserHasContentRef.current) return false;
-    const ctx = prepareCanvas(laserRef.current, currentSize);
-    if (ctx == null) return false;
-    drawLasers(
-      ctx,
-      viewRef.current,
-      currentSize.width,
-      currentSize.height,
-      frame,
-      peerCursorsRef.current,
-      laserMeasurementsRef.current,
-      laserPreviewRef.current,
-    );
-    laserHasContentRef.current = hasAnything;
-    return hasActive;
-  };
-
-  const tickLaser = () => {
-    laserRafRef.current = drawLaserFrame(Date.now())
-      ? window.requestAnimationFrame(tickLaser)
-      : null;
-  };
-  const startLaserLoop = () => {
-    if (laserRafRef.current == null) tickLaser();
-  };
-
-  const syncPeerLasers = useEffectEvent((incoming: readonly PeerLaser[]) => {
-    laserTracker.reconcilePeers(incoming, Date.now());
-    startLaserLoop();
-  });
-  useEffect(() => {
-    syncPeerLasers(peerLasers);
-  }, [peerLasers]);
-
-  const peerCursorAnchors = useMemo((): readonly PeerCursorAnchor[] => {
-    const left = axesLayout == null ? 0 : rulerRight(axesLayout);
-    const top = axesLayout == null ? 0 : rulerBottom(axesLayout);
-    return visiblePeers.flatMap((peer) => {
-      if (peer.label === '') return [];
-      const corners = layout.corners(view, peer);
-      const maxX = Math.max(...corners.map(({ x }) => x));
-      const maxY = Math.max(...corners.map(({ y }) => y));
-      if (maxX <= left || maxY <= top) return [];
-      return [{ id: peer.id, center: layout.center(view, peer) }];
-    });
-  }, [visiblePeers, layout, view, axesLayout]);
-  const laserPreviewAt = (position: Point | null): LaserPreview | null => {
-    if (
-      position == null ||
-      gestureRef.current != null ||
-      activeTool !== 'laser' ||
-      laserHeld ||
-      state.laserMode === 'freehand' ||
-      isInsideRulers(axesLayout, position.x, position.y)
-    ) {
-      return null;
-    }
-    const draft = draftLaserRef.current;
-    if (draft != null && (draft.kind !== 'shape' || draft.mark.mode === 'ruler')) return null;
-    const mapPoint = screenToMapPoint(view, position);
-    const anchorKind: LaserAnchorKind | undefined =
-      draft?.kind === 'shape' ? draft.anchor : state.laserMode === 'ruler' ? 'center' : undefined;
-    const { point } = snapLaserAnchor(layout, map, mapPoint, anchorKind);
-    if (draft == null) {
-      const cell = layout.cellAt(LASER_MAP_VIEW, mapPoint.x, mapPoint.y);
-      if (
-        !isInside(map, cell.x, cell.y) &&
-        Math.hypot(point.x - mapPoint.x, point.y - mapPoint.y) > LASER_PREVIEW_MARGIN
-      ) {
-        return null;
-      }
-    }
-    return { point, color: laserColor };
-  };
-
-  const syncLaserPreview = (position: Point | null) => {
-    const next = laserPreviewAt(position);
-    const prev = laserPreviewRef.current;
-    if (
-      prev?.point.x === next?.point.x &&
-      prev?.point.y === next?.point.y &&
-      prev?.color === next?.color
-    ) {
-      return;
-    }
-    laserPreviewRef.current = next;
-    if (laserRafRef.current == null) drawLaserFrame(Date.now());
-  };
-
-  const redrawLasersOnView = useEffectEvent(
-    (nextView: View, nextSize: Size | null, nextPeerCursors: readonly PeerCursorAnchor[]) => {
-      viewRef.current = nextView;
-      sizeRef.current = nextSize;
-      peerCursorsRef.current = nextPeerCursors;
-      laserMeasurementsRef.current = { map: laserMap, distanceLabel };
-      laserPreviewRef.current = laserPreviewAt(pointerPositionRef.current);
-      // Draw synchronously so lasers stay in step with the content canvas while panning.
-      if (drawLaserFrame(Date.now()) && laserRafRef.current == null) {
-        laserRafRef.current = window.requestAnimationFrame(tickLaser);
-      }
-    },
-  );
-  useLayoutEffect(() => {
-    redrawLasersOnView(view, size, peerCursorAnchors);
-  }, [
-    view,
-    size,
-    peerCursorAnchors,
-    laserMap,
-    intl,
-    activeTool,
-    laserHeld,
-    state.laserMode,
-    laserColor,
-    axesLayout,
-    gesture,
-  ]);
-
   useEffect(
     () => () => {
-      if (laserRafRef.current != null) window.cancelAnimationFrame(laserRafRef.current);
-      if (pickPopRafRef.current != null) window.cancelAnimationFrame(pickPopRafRef.current);
       if (viewRafRef.current != null) window.cancelAnimationFrame(viewRafRef.current);
-      if (clearLaserTimerRef.current != null) window.clearTimeout(clearLaserTimerRef.current);
     },
     [],
   );
@@ -934,7 +708,7 @@ export const MapCanvas: FC<Props> = ({
         peers: visiblePeers,
         rulers: liveRulers,
       });
-      drawPickFrame(performance.now());
+      pickOverlay.drawPickFrame(performance.now());
       const liveCorner = liveAxes ?? liveHoverAnchor;
       const cornerButton = cornerButtonRef.current;
       if (liveCorner != null && cornerButton != null) {
@@ -943,8 +717,8 @@ export const MapCanvas: FC<Props> = ({
         cornerButton.style.top = `${Math.round(liveCorner.colY) - liveCorner.clipTop + inset}px`;
       }
     }
-    if (drawLaserFrame(Date.now()) && laserRafRef.current == null) {
-      laserRafRef.current = window.requestAnimationFrame(tickLaser);
+    if (laserOverlay.drawLaserFrame(Date.now())) {
+      laserOverlay.startLaserLoop();
     }
   };
 
@@ -1037,7 +811,7 @@ export const MapCanvas: FC<Props> = ({
     setOverRuler(position != null && point == null);
     const cell = point != null && isInside(map, point.x, point.y) ? point : null;
     if (hover?.x !== cell?.x || hover?.y !== cell?.y) onHover(cell);
-    syncLaserPreview(position);
+    laserOverlay.syncLaserPreview(position);
   };
   const isPanningOrPinching = () => {
     const kind = gestureRef.current?.kind;
@@ -1128,50 +902,6 @@ export const MapCanvas: FC<Props> = ({
     });
   };
 
-  const laserAnchorAt = (position: Point, kind?: LaserAnchorKind) =>
-    snapLaserAnchor(layout, map, screenToMapPoint(view, position), kind);
-
-  const publishLaserStroke = (stroke: LaserStroke, now: number, immediate = false) => {
-    laserTracker.upsert('self', stroke, laserColor, now);
-    startLaserLoop();
-    onLaserChange?.(stroke, immediate);
-  };
-
-  const finishDraftLaser = (position: Point | null) => {
-    const draft = draftLaserRef.current;
-    if (draft == null) return;
-    draftLaserRef.current = null;
-    const stroke: LaserStroke =
-      draft.kind === 'freehand'
-        ? {
-            id: draft.id,
-            points:
-              position == null
-                ? draft.points
-                : appendLaserPoint(
-                    draft.points,
-                    screenToMapPoint(view, position),
-                    laserStepFor(view.cellSize),
-                  ),
-            done: true,
-          }
-        : {
-            ...draft.mark,
-            points:
-              position == null
-                ? draft.mark.points
-                : ([draft.mark.points[0], laserAnchorAt(position, draft.anchor).point] as const),
-            done: true,
-          };
-    laserPreviewRef.current = laserPreviewAt(pointerPositionRef.current);
-    publishLaserStroke(stroke, Date.now(), true);
-    if (clearLaserTimerRef.current != null) window.clearTimeout(clearLaserTimerRef.current);
-    clearLaserTimerRef.current = window.setTimeout(() => {
-      clearLaserTimerRef.current = null;
-      onLaserChange?.(null);
-    }, LASER_CLEAR_DELAY_MS);
-  };
-
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     onFocusEditor();
     const position = localPosition(event, containerRef.current);
@@ -1183,7 +913,7 @@ export const MapCanvas: FC<Props> = ({
       hoverAt(position);
     }
     if (pointersRef.current.size === 2) {
-      finishDraftLaser(null);
+      laserOverlay.finishDraftLaser(null);
       startPinch();
       return;
     }
@@ -1194,30 +924,7 @@ export const MapCanvas: FC<Props> = ({
     }
     if (event.button !== 0) return;
     if (activeTool === 'laser') {
-      if (isInsideRulers(axesLayout, position.x, position.y)) return;
-      if (clearLaserTimerRef.current != null) {
-        window.clearTimeout(clearLaserTimerRef.current);
-        clearLaserTimerRef.current = null;
-      }
-      const id = ++nextLaserIdRef.current;
-      const pointerId = event.pointerId;
-      const mode = laserHeld ? 'freehand' : state.laserMode;
-      if (mode === 'freehand') {
-        const points = [screenToMapPoint(view, position)];
-        draftLaserRef.current = { kind: 'freehand', id, pointerId, points, splitReadyAt: null };
-        publishLaserStroke({ id, points, done: false }, Date.now());
-      } else {
-        const options: LaserShapeOptions =
-          mode === 'cone' ? { mode, angle: state.laserConeAngle } : { mode };
-        const { point, kind: anchor } = laserAnchorAt(
-          position,
-          mode === 'ruler' ? 'center' : undefined,
-        );
-        const mark = { ...options, id, points: [point, point] as const };
-        draftLaserRef.current = { kind: 'shape', pointerId, anchor, mark };
-        laserPreviewRef.current = laserPreviewAt(position);
-        publishLaserStroke({ ...mark, done: false }, Date.now());
-      }
+      laserOverlay.startDraftLaser(event.pointerId, position);
       return;
     }
     const point = cellAtPointer(position);
@@ -1322,7 +1029,7 @@ export const MapCanvas: FC<Props> = ({
             getVisibleCell(layers, point.x, point.y))
           : getVisibleCell(layers, point.x, point.y, { stopAtMask: true });
         if (cell == null) return;
-        triggerPickPop(point, cell);
+        pickOverlay.triggerPickPop(point, cell);
         const pickedWall = hexWallGlyph(map.grid, cell.text);
         if (pickedWall != null) {
           dispatch({ type: 'setWallStyle', style: pickedWall.style });
@@ -1349,85 +1056,7 @@ export const MapCanvas: FC<Props> = ({
     } else {
       hoverAt(position);
     }
-    const draftLaser = draftLaserRef.current;
-    if (draftLaser?.pointerId === event.pointerId) {
-      if (draftLaser.kind === 'shape') {
-        const {
-          points: [start, end],
-        } = draftLaser.mark;
-        const tip = laserAnchorAt(position, draftLaser.anchor).point;
-        if (Math.hypot(end.x - tip.x, end.y - tip.y) > 1e-9) {
-          draftLaser.mark = { ...draftLaser.mark, points: [start, tip] };
-          publishLaserStroke({ ...draftLaser.mark, done: false }, Date.now());
-        }
-        return;
-      }
-      const coalesced = event.nativeEvent.getCoalescedEvents?.();
-      const samples = coalesced != null && coalesced.length > 0 ? coalesced : [event.nativeEvent];
-      const step = laserStepFor(view.cellSize);
-      const epsilon = Math.max(0.04, 2 / Math.max(1, view.cellSize));
-      const now = Date.now();
-      let changed = false;
-
-      const splitAt = (nextPoint: Point) => {
-        const anchor = draftLaser.points.at(-1)!;
-        if (Math.hypot(nextPoint.x - anchor.x, nextPoint.y - anchor.y) < step) return false;
-        const prevStroke: LaserStroke = {
-          id: draftLaser.id,
-          points: draftLaser.points,
-          done: false,
-        };
-        laserTracker.upsert('self', prevStroke, laserColor, now);
-        onLaserChange?.(prevStroke, true);
-        draftLaser.id = ++nextLaserIdRef.current;
-        draftLaser.points = [anchor, nextPoint];
-        draftLaser.splitReadyAt = null;
-        return true;
-      };
-
-      for (const sample of samples) {
-        const samplePos = localPosition(sample, containerRef.current);
-        const mapPoint = screenToMapPoint(view, samplePos);
-        if (draftLaser.splitReadyAt != null && now >= draftLaser.splitReadyAt) {
-          if (splitAt(mapPoint)) changed = true;
-          continue;
-        }
-        let nextPoints = appendLaserPoint(draftLaser.points, mapPoint, step);
-        if (nextPoints === draftLaser.points && draftLaser.points.length >= MAX_LASER_POINTS) {
-          const simplified = simplifyLaserPoints(draftLaser.points, epsilon);
-          if (simplified.length < MAX_LASER_POINTS - 5) {
-            draftLaser.points = simplified;
-            nextPoints = appendLaserPoint(simplified, mapPoint, step);
-          } else {
-            if (splitAt(mapPoint)) changed = true;
-            continue;
-          }
-        }
-        if (nextPoints !== draftLaser.points) {
-          draftLaser.points = nextPoints;
-          changed = true;
-        }
-      }
-
-      if (changed) {
-        const currentStroke: LaserStroke = {
-          id: draftLaser.id,
-          points: draftLaser.points,
-          done: false,
-        };
-        if (draftLaser.splitReadyAt == null && isLaserNearBudget(currentStroke)) {
-          const simplified = simplifyLaserPoints(draftLaser.points, epsilon);
-          const compacted: LaserStroke = { id: draftLaser.id, points: simplified, done: false };
-          if (!isLaserNearBudget(compacted)) {
-            draftLaser.points = simplified;
-          } else {
-            draftLaser.splitReadyAt = now + LASER_SPLIT_FLUSH_MS;
-          }
-        }
-        publishLaserStroke({ id: draftLaser.id, points: draftLaser.points, done: false }, now);
-      }
-      return;
-    }
+    if (laserOverlay.moveDraftLaser(event, position)) return;
     const gesture = gestureRef.current;
     switch (gesture?.kind) {
       case 'pinch': {
@@ -1504,8 +1133,12 @@ export const MapCanvas: FC<Props> = ({
     const previous = pointersRef.current.get(event.pointerId);
     if (previous == null) return;
     pointersRef.current.delete(event.pointerId);
-    if (draftLaserRef.current?.pointerId === event.pointerId) {
-      finishDraftLaser(cancelled ? null : localPosition(event, containerRef.current));
+    if (
+      laserOverlay.finishDraftLaserForPointer(
+        event.pointerId,
+        cancelled ? null : localPosition(event, containerRef.current),
+      )
+    ) {
       if (event.pointerType === 'touch') hoverAt(null);
       return;
     }
@@ -1745,11 +1378,6 @@ const eventModifiers = (event: ReactMouseEvent): Modifiers => ({
 });
 
 const midpoint = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-
-const localPosition = (event: { clientX: number; clientY: number }, element: Element | null) => {
-  const rect = element?.getBoundingClientRect();
-  return { x: event.clientX - (rect?.left ?? 0), y: event.clientY - (rect?.top ?? 0) };
-};
 
 const selectionRect = (layout: Layout, view: View, selection: Selection) => {
   if (selection.size === 0) return null;

@@ -11,15 +11,12 @@ import {
   line,
   mergeLogs,
   type Point,
-} from '@boluo/grid-map';
-import {
-  GridMapEditor,
   type LaserStroke,
-  type PeerCursor,
   type PeerLaser,
   decodeLaser,
   encodeLaser,
-} from '@boluo/grid-map/editor';
+} from '@boluo/grid-map';
+import { GridMapEditor, type PeerCursor } from '@boluo/grid-map/editor';
 import { IsTouchContext } from '@boluo/ui/hooks/useIsTouch';
 import { useState } from 'react';
 

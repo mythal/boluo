@@ -107,6 +107,7 @@ const NO_PEERS: readonly PeerCursor[] = [];
 const NO_PEER_LASERS: readonly PeerLaser[] = [];
 const DEFAULT_ACTOR: LogActor = { id: 'local', name: 'Editor' };
 const NOTICE_MS = 4000;
+const NARROW_PANEL_BREAKPOINT = 640;
 
 const TOOL_BY_KEY = new Map(TOOLS.map((tool) => [TOOL_SHORTCUTS[tool].toLowerCase(), tool]));
 
@@ -226,9 +227,11 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   const layerShift = layerShiftProp ?? localLayerShift;
   const changeLayerShift = onLayerShiftChange ?? setLocalLayerShift;
   const [panelOpen, setPanelOpen] = useState(!isTouch);
+  const [panelSettled, setPanelSettled] = useState(false);
   const {
     rulerInsets,
     area,
+    viewportWidth,
     visibleArea,
     setViewport,
     setOverlay,
@@ -236,6 +239,14 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     setPanel,
     setBottomBar,
   } = useViewportInsets(overlayClassName);
+  const [prevViewportWidth, setPrevViewportWidth] = useState(viewportWidth);
+  if (viewportWidth != null && viewportWidth !== prevViewportWidth) {
+    setPrevViewportWidth(viewportWidth);
+    if (!panelSettled && viewportWidth > 0) {
+      setPanelSettled(true);
+      if (!isTouch && viewportWidth < NARROW_PANEL_BREAKPOINT) setPanelOpen(false);
+    }
+  }
   const textInputRef = useRef<HTMLInputElement | null>(null);
   const focusTextOnMountRef = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -429,6 +440,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   );
 
   const togglePanel = useCallback(() => {
+    setPanelSettled(true);
     dispatch({ type: 'setHoveredLayer', layer: null });
     setPanelOpen((open) => !open);
   }, [dispatch]);

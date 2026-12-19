@@ -12,6 +12,7 @@ interface ViewportNodes {
 interface MeasuredInsets {
   readonly ruler: SafeInsets;
   readonly area: Area;
+  readonly viewportWidth: number;
 }
 
 const measureViewportInsets = ({
@@ -50,9 +51,10 @@ const measureViewportInsets = ({
     area: {
       x: areaLeft,
       y: areaTop,
-      width: viewportRect.width - areaLeft,
-      height: viewportRect.height - areaTop - bottomBarHeight,
+      width: Math.max(0, viewportRect.width - areaLeft),
+      height: Math.max(0, viewportRect.height - areaTop - bottomBarHeight),
     },
+    viewportWidth: Math.floor(viewportRect.width),
   };
 };
 
@@ -66,7 +68,6 @@ export const useViewportInsets = (overlayClassName: string | undefined) => {
     bottomBar: null,
   });
   const observerRef = useRef<ResizeObserver | null>(null);
-
   const sync = useCallback(() => {
     const measured = measureViewportInsets(nodesRef.current);
     if (measured == null) return;
@@ -77,7 +78,8 @@ export const useViewportInsets = (overlayClassName: string | undefined) => {
       current.area.x === measured.area.x &&
       current.area.y === measured.area.y &&
       current.area.width === measured.area.width &&
-      current.area.height === measured.area.height
+      current.area.height === measured.area.height &&
+      current.viewportWidth === measured.viewportWidth
         ? current
         : measured,
     );
@@ -87,12 +89,10 @@ export const useViewportInsets = (overlayClassName: string | undefined) => {
     (key: 'viewport' | 'topBar' | 'panel' | 'bottomBar', element: HTMLDivElement | null) => {
       nodesRef.current[key] = element;
       if (element == null) return;
-      observerRef.current ??= new ResizeObserver(() => sync());
-      const observer = observerRef.current;
-      observer.observe(element);
+      observerRef.current?.observe(element);
       sync();
       return () => {
-        observer.unobserve(element);
+        observerRef.current?.unobserve(element);
         if (nodesRef.current[key] === element) nodesRef.current[key] = null;
         sync();
       };
@@ -100,13 +100,20 @@ export const useViewportInsets = (overlayClassName: string | undefined) => {
     [sync],
   );
 
-  useEffect(
-    () => () => {
-      observerRef.current?.disconnect();
-      observerRef.current = null;
-    },
-    [],
-  );
+  useEffect(() => {
+    const observer = new ResizeObserver(() => sync());
+    observerRef.current = observer;
+    const nodes = nodesRef.current;
+    for (const key of ['viewport', 'topBar', 'panel', 'bottomBar'] as const) {
+      const node = nodes[key];
+      if (node != null) observer.observe(node);
+    }
+    sync();
+    return () => {
+      observer.disconnect();
+      if (observerRef.current === observer) observerRef.current = null;
+    };
+  }, [sync]);
 
   useLayoutEffect(() => {
     sync();
@@ -144,6 +151,7 @@ export const useViewportInsets = (overlayClassName: string | undefined) => {
   return {
     rulerInsets: insets?.ruler ?? NO_SAFE_INSETS,
     area: insets?.area ?? null,
+    viewportWidth: insets?.viewportWidth ?? null,
     visibleArea,
     setViewport,
     setOverlay,

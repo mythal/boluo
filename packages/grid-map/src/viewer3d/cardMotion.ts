@@ -21,8 +21,8 @@ export const cardFace = (tile: Tile) => [
   tile.parts?.badge?.value,
 ];
 
-function groupBy<T>(items: Iterable<T>, keyOf: (item: T) => string): Map<string, T[]> {
-  const groups = new Map<string, T[]>();
+export function groupBy<T, K>(items: Iterable<T>, keyOf: (item: T) => K): Map<K, T[]> {
+  const groups = new Map<K, T[]>();
   for (const item of items) {
     const key = keyOf(item);
     const group = groups.get(key);
@@ -91,6 +91,9 @@ function hopHeight(start: CardState, end: CardState): number {
   return distance > 0.3 ? Math.min(0.6, 0.2 + distance * 0.06) : 0;
 }
 
+const isSameState = (a: CardState, b: CardState): boolean =>
+  a === b || (Object.keys(a) as (keyof CardState)[]).every((key) => a[key] === b[key]);
+
 function interpolate(start: CardState, end: CardState, t: number, hop: number): CardState {
   const mix = (key: keyof CardState) => start[key] * (1 - t) + end[key] * t;
   return {
@@ -139,12 +142,14 @@ const stayInPlace = ({ tile, state }: PlacedCard): Move => ({
 export function cardTransition(next: readonly PlacedCard[], previous?: readonly PlacedCard[]) {
   const moves = previous ? planMoves(previous, next) : next.map(stayInPlace);
   const states = moves.map(({ start }) => start);
+  const changes = moves.map(({ start, end }) => !isSameState(start, end));
   let progress = previous ? 0 : 1;
   const isMoving = () => progress < 1;
 
   return {
     tiles: moves.map(({ tile }) => tile),
     currentStates: states as readonly CardState[],
+    isChanging: (index: number) => changes[index]!,
     isLeaving: (index: number) => moves[index]!.isLeaving,
     isEverPinned: (index: number) => moves[index]!.start.pinned > 0 || moves[index]!.end.pinned > 0,
     isMoving,
@@ -152,7 +157,8 @@ export function cardTransition(next: readonly PlacedCard[], previous?: readonly 
       progress = Math.min(1, progress + seconds / TRANSITION_SECONDS);
       const eased = progress * progress * (3 - 2 * progress);
       moves.forEach(({ start, end }, i) => {
-        states[i] = interpolate(start, end, eased, hopHeight(start, end) * hopScale);
+        if (changes[i])
+          states[i] = interpolate(start, end, eased, hopHeight(start, end) * hopScale);
       });
     },
     visibleCards: (): PlacedCard[] =>

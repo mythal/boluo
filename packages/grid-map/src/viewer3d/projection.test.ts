@@ -6,11 +6,14 @@ import {
   cardFacing,
   DEFAULT_CAMERA_OFFSET,
   effectiveFocus,
+  edgeMiddles,
+  endpointKey,
   isCardPiece,
   isHiddenByFog,
   layerAccent,
   overlapPinOffset,
   project,
+  sharedEdges,
   stackSheets,
 } from './projection';
 
@@ -221,4 +224,40 @@ test('fog hides what lies below it from players only', () => {
     layers.map((_, i) => isHiddenByFog(project(base, layers, gm), i, tile));
   assert.deepEqual(hidden(false), [true, false, false]);
   assert.deepEqual(hidden(true), [false, false, false]);
+});
+
+test('floor sides are culled only against a tile sharing that exact edge', () => {
+  const floor = layer(0, '', '', '#abcdef');
+  const cell = floor.cells['0,0']!;
+  for (const grid of ['square', 'hex', 'flat-hex'] as const) {
+    const data = project(
+      { ...base, width: 3, height: 3, grid },
+      [
+        {
+          ...floor,
+          cells: { '0,0': cell, '1,0': cell, '1,1': cell, '2,1': cell, '0,2': cell },
+        },
+      ],
+      false,
+    );
+    const tiles = [...data.sheets[0]!.tiles.values()];
+    const shared = sharedEdges(tiles);
+    tiles.forEach((tile, i) => {
+      const { center, corners } = tile;
+      const middles = edgeMiddles(corners);
+      corners.forEach((a, j) => {
+        const b = corners[(j + 1) % corners.length]!;
+        // Reflect the center across the edge to find the neighboring center.
+        const occupied = tiles.some(
+          (t) =>
+            Math.hypot(t.center.x - center.x - a.x - b.x, t.center.y - center.y - a.y - b.y) < 1e-6,
+        );
+        assert.equal(
+          shared.has(endpointKey(tile, middles[j]!)),
+          occupied,
+          grid + ' tile ' + i + ' edge ' + j,
+        );
+      });
+    });
+  }
 });

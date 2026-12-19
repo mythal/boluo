@@ -1,7 +1,7 @@
 import * as T from 'three';
 import type { WallStyle } from '../boxDrawing';
-import type { Pixel } from '../editor/layout';
-import type { Tile } from './projection';
+import { endpointKey, type Tile } from './projection';
+import { standingHeight } from './standing';
 
 const capColor = new T.Color(0xf2e5ca);
 const profiles = {
@@ -25,12 +25,8 @@ interface Part {
   cap: boolean;
 }
 
-const withoutFloatError = (coordinate: number) => Math.round(coordinate * 1000);
-
-const endpointKey = ({ center }: Tile, arm: Pixel) =>
-  `${withoutFloatError(center.x + arm.x)},${withoutFloatError(center.y + arm.y)}`;
-
-export function buildWalls(cells: Tile[], baseYFor: (cell: Tile) => number) {
+export function buildWalls(baseYByCell: ReadonlyMap<Tile, number>, initialUpright: number) {
+  const cells = [...baseYByCell.keys()];
   const blocks: Part[] = [],
     posts: Part[] = [];
   const ends = new Map<string, number>();
@@ -109,27 +105,45 @@ export function buildWalls(cells: Tile[], baseYFor: (cell: Tile) => number) {
     }
   }
   function batch(parts: Part[], geometry: T.BufferGeometry) {
-    const mesh = new T.InstancedMesh(
-      geometry,
-      new T.MeshStandardMaterial({ roughness: 0.86 }),
-      parts.length,
-    );
+    const mesh = new T.InstancedMesh(geometry, new T.MeshLambertMaterial({}), parts.length);
     mesh.frustumCulled = false;
-    const temp = new T.Object3D();
     parts.forEach((part, i) => {
-      temp.position.set(part.x, part.y + baseYFor(part.cell), part.z);
-      temp.rotation.y = part.angle;
-      temp.scale.set(part.length, part.height, part.width);
-      temp.updateMatrix();
-      mesh.setMatrixAt(i, temp.matrix);
       const color = new T.Color(part.cell.parts?.text?.value.fg ?? '#647084');
       if (part.cap) color.lerp(capColor, 0.36);
       mesh.setColorAt(i, color);
     });
     return { mesh, parts };
   }
-  return [
+  const batches = [
     batch(blocks, new T.BoxGeometry()),
     batch(posts, new T.CylinderGeometry(0.5, 0.5, 1, 16)),
   ];
+
+  let placedUpright = initialUpright;
+  const transform = new T.Object3D();
+
+  function place(upright: number) {
+    placedUpright = upright;
+    const heightScale = standingHeight(upright);
+    for (const { mesh, parts } of batches) {
+      parts.forEach((part, i) => {
+        const baseY = baseYByCell.get(part.cell)!;
+        transform.position.set(part.x, baseY + part.y * heightScale, part.z);
+        transform.rotation.y = part.angle;
+        transform.scale.set(part.length, part.height * heightScale, part.width);
+        transform.updateMatrix();
+        mesh.setMatrixAt(i, transform.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.boundingSphere = null;
+    }
+  }
+  place(initialUpright);
+
+  return {
+    batches,
+    update(upright: number) {
+      if (upright !== placedUpright) place(upright);
+    },
+  };
 }

@@ -491,6 +491,18 @@ const watchtower = (): GridMap => {
   put('creature', 9, 3, '👹', null, '1');
   put('creature', 11, 2, '🐺');
   for (const y of [1, 4, 7, 8]) put('object', 12, y, '🌲');
+  for (const [x, y] of [
+    [0, 2],
+    [14, 5],
+    [12, 9],
+  ] as const)
+    put('object', x, y, '🌳');
+  for (const [x, y] of [
+    [0, 7],
+    [14, 1],
+    [12, 5],
+  ] as const)
+    put('object', x, y, '🪨');
   const map = applyCommand(base, changes.toCommand('paint')!);
   const fog = { text: '', bg: '#8796ae', fg: null, badge: '' };
   return {
@@ -532,6 +544,38 @@ const foggedPieces = (): GridMap => {
   };
 };
 export const PiecesOnFog: Story = { args: { map: foggedPieces() } };
+
+const symbolModels = (grid: GridMap['grid']): GridMap => {
+  const map: GridMap = { ...createGridMap(11, 11), grid };
+  const changes = new ChangeSet(map);
+  const rows = [
+    ['🌲', '🌳', '🪨', '📦', '🚪', '🪦', '💰', '🧱', '🔥'],
+    ['树', '樹', '石', '箱', '门', '門', '草', '草', '草'],
+    ['🧱', '🚪', '🧱', '🧱'],
+    ['山', '⛰️', '🕳️', '🪑', '🗝️', '💎', '🕯️', '🍄', '🍄‍🟫'],
+    ['！', '？', '❗', '❓', '❕', '❔', '‼️', '⁉️', '🪧'],
+  ];
+  const put = (x: number, y: number, text: string) =>
+    changes.set('object', x, y, { text, bg: null, fg: null, badge: '' });
+  for (let y = 0; y < map.height; y++)
+    for (let x = 0; x < map.width; x++)
+      changes.set('terrain', x, y, {
+        text: '',
+        bg: (x + y) % 2 ? '#d9cdb0' : '#e0d6bd',
+        fg: null,
+        badge: '',
+      });
+  rows.forEach((row, y) => row.forEach((text, x) => put(x + 1, y * 2 + 1, text)));
+  if (grid === 'square') {
+    ['┏', '━', '🚪', '━', '┓'].forEach((text, x) => put(x + 6, 4, text));
+    put(6, 5, '门');
+    put(10, 5, '門');
+    ['┗', '━', '━', '━', '┛'].forEach((text, x) => put(x + 6, 6, text));
+  }
+  return applyCommand(map, changes.toCommand('paint')!);
+};
+export const SymbolModels: Story = { args: { map: symbolModels('square') } };
+export const HexSymbolModels: Story = { args: { map: symbolModels('hex') } };
 
 const denseMap = (): GridMap => {
   const map = createGridMap(100, 100);

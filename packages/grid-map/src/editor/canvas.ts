@@ -14,6 +14,14 @@ export const tracePolygon = (
   path.closePath();
 };
 
+export const localPosition = (
+  event: { readonly clientX: number; readonly clientY: number },
+  element: Element | null,
+): Pixel => {
+  const rect = element?.getBoundingClientRect();
+  return { x: event.clientX - (rect?.left ?? 0), y: event.clientY - (rect?.top ?? 0) };
+};
+
 /** Sizes the canvas for the device pixel ratio and returns a context drawing in CSS pixels. */
 export const prepareCanvas = (
   canvas: HTMLCanvasElement | null,

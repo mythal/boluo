@@ -15,6 +15,7 @@ import {
   useCallback,
   useEffect,
   useEffectEvent,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -58,7 +59,7 @@ import {
 } from '../selection';
 import { normalizeBadge, normalizeText, splitCellText } from '../text';
 import { canvasEventShield, localPosition, prepareCanvas } from './canvas';
-import { type LaserStroke, type PeerLaser, screenToMapPoint } from './laser';
+import { type LaserStroke, type LaserTracker, type PeerLaser, screenToMapPoint } from './laser';
 import {
   type Layout,
   type Pixel,
@@ -267,6 +268,7 @@ const overlayRulersFor = (
 };
 
 interface Props {
+  cancelOngoingGestureRef: RefObject<(() => void) | null>;
   state: EditorState;
   view: View;
   onViewChange: (view: View) => void;
@@ -282,6 +284,7 @@ interface Props {
   peers: readonly PeerCursor[];
   laserColor: Color | undefined;
   onLaserChange: ((stroke: LaserStroke | null, immediate?: boolean) => void) | undefined;
+  laserTracker: LaserTracker;
   peerLasers: readonly PeerLaser[];
   rulerInsets: SafeInsets;
   viewportArea: Area | null;
@@ -301,6 +304,7 @@ interface Props {
 }
 
 export const MapCanvas: FC<Props> = ({
+  cancelOngoingGestureRef,
   state,
   view,
   onViewChange,
@@ -316,6 +320,7 @@ export const MapCanvas: FC<Props> = ({
   peers,
   laserColor,
   onLaserChange,
+  laserTracker,
   peerLasers,
   rulerInsets,
   viewportArea,
@@ -679,6 +684,7 @@ export const MapCanvas: FC<Props> = ({
   });
 
   const laserOverlay = useLaserOverlay({
+    laserTracker,
     laserRef,
     map,
     layout,
@@ -1011,6 +1017,18 @@ export const MapCanvas: FC<Props> = ({
     }
     updateGesture({ kind: 'move', grabbed, from, to: from, moved: false, copy, ...grab });
   };
+
+  useImperativeHandle(cancelOngoingGestureRef, () => () => {
+    for (const pointerId of pointersRef.current.keys()) {
+      laserOverlay.finishDraftLaserForPointer(pointerId, null);
+      if (containerRef.current?.hasPointerCapture(pointerId))
+        containerRef.current.releasePointerCapture(pointerId);
+    }
+    pointersRef.current.clear();
+    flushView();
+    updateGesture(null);
+    hoverAt(null);
+  });
 
   const cancelStaleGesture = useEffectEvent(() => {
     const current = gestureRef.current;

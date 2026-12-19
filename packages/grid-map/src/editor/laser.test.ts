@@ -422,6 +422,22 @@ test('laserShapeLabel appends the rounded cone angle for cones only', () => {
 });
 
 describe('LaserTracker lifecycle', () => {
+  test('subscribers hear about own and peer strokes until they unsubscribe', () => {
+    const tracker = new LaserTracker();
+    const stroke = { id: 1, points: [{ x: 1, y: 1 }], done: false };
+    let seen = 0;
+    const unsubscribe = tracker.subscribe(() => {
+      seen = tracker.snapshot(0).lines.length;
+    });
+    tracker.upsert('self', stroke, '#1d4ed8', 0);
+    assert.equal(seen, 1);
+    tracker.reconcilePeers([{ id: 'conn-1', color: '#1d4ed8', label: 'Alice', stroke }], 0);
+    assert.equal(seen, 2);
+    unsubscribe();
+    tracker.upsert('self', { ...stroke, id: 2 }, '#1d4ed8', 0);
+    assert.equal(seen, 2);
+  });
+
   const line = [
     { x: 1, y: 1 },
     { x: 3, y: 2 },

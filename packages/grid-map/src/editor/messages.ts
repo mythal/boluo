@@ -44,6 +44,12 @@ export const layerMessages = defineMessages({
 export const formatLayerName = (intl: IntlShape, name: LayerName): string =>
   name.kind === 'preset' ? intl.formatMessage(layerMessages[name.preset]) : name.text;
 
+export const formatLaserDistance = (intl: IntlShape, count: number): string =>
+  intl.formatMessage(
+    { defaultMessage: '{count, plural, one {# cell} other {# cells}}' },
+    { count },
+  );
+
 export const commandMessages = defineMessages({
   paint: { defaultMessage: 'Paint' },
   text: { defaultMessage: 'Place Text' },

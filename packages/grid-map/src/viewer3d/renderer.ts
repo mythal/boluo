@@ -1,0 +1,257 @@
+import * as T from 'three';
+import CameraControls from 'camera-controls';
+import type { LaserProjection } from '../editor/laser';
+import type { Pixel } from '../editor/layout';
+import type { TwemojiCache } from '../editor/twemoji';
+import { cardFacing, DEFAULT_CAMERA_OFFSET, type CellShape, type Projection } from './projection';
+import { buildTable } from './table';
+
+const { Vector2, Vector3, Vector4, Quaternion, Matrix4, Spherical, Box3, Sphere, Raycaster } = T;
+CameraControls.install({
+  THREE: { Vector2, Vector3, Vector4, Quaternion, Matrix4, Spherical, Box3, Sphere, Raycaster },
+});
+
+const OVERLAY_LIFT = 0.015;
+
+export function createRenderer(
+  canvas: HTMLCanvasElement,
+  pose: { current: string | null },
+  fail: () => void,
+  selection: SVGPathElement,
+  onDraw: () => void,
+) {
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const scene = new T.Scene();
+  const sun = new T.DirectionalLight(0xfff4df, 2.3);
+  sun.position.set(-6, 12, 5);
+  scene.add(sun, new T.HemisphereLight(0xffffff, 0x9aa3b2, 1.7));
+
+  const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 800);
+  camera.position.set(0, 200, 200);
+  const controls = new CameraControls(camera, canvas);
+  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  controls.minPolarAngle = 0.12;
+  controls.maxPolarAngle = 1.34;
+  controls.minZoom = 0.2;
+  controls.maxZoom = 500;
+  controls.mouseButtons.wheel = CameraControls.ACTION.ZOOM;
+  controls.touches.two = CameraControls.ACTION.TOUCH_ZOOM_TRUCK;
+  controls.smoothTime = smooth ? 0.18 : 0.001;
+  controls.draggingSmoothTime = smooth ? 0.08 : 0.001;
+
+  let frame = 0;
+  let last = 0;
+  let table: ReturnType<typeof buildTable> | undefined;
+  let focusLayer: string | null = null;
+  let marker: CellShape | null = null;
+  let width = 1;
+  let height = 1;
+  let fit = true;
+  let grid: Projection['board']['grid'] = 'square';
+  let facing: number | null = null;
+  let facingTarget: number | null = null;
+
+  function toScreen(x: number, y: number, z: number): Pixel {
+    const projected = new T.Vector3(x, y, z).project(camera);
+    return {
+      x: ((projected.x + 1) * canvas.clientWidth) / 2,
+      y: ((1 - projected.y) * canvas.clientHeight) / 2,
+    };
+  }
+
+  function laserProjection(): LaserProjection | null {
+    if (!table) return null;
+    const { surfaceYAt } = table;
+    const origin = toScreen(0, 0, 0);
+    const right = toScreen(1, 0, 0);
+    const up = toScreen(0, 1, 0);
+    const down = toScreen(0, 0, 1);
+    return {
+      cellSize: camera.zoom,
+      planeAt(point) {
+        const height = surfaceYAt(point) + OVERLAY_LIFT;
+        return {
+          a: right.x - origin.x,
+          b: right.y - origin.y,
+          c: down.x - origin.x,
+          d: down.y - origin.y,
+          e: origin.x + height * (up.x - origin.x),
+          f: origin.y + height * (up.y - origin.y),
+        };
+      },
+    };
+  }
+
+  function drawSelection() {
+    if (!table || !marker) {
+      selection.setAttribute('d', '');
+      return;
+    }
+    const y = table.surfaceYOf(marker) + OVERLAY_LIFT;
+    const { center, corners } = marker;
+    const pts = corners.map((p) => {
+      const screen = toScreen(center.x + p.x, y, center.y + p.y);
+      return `${screen.x},${screen.y}`;
+    });
+    selection.setAttribute('d', `M${pts.join('L')}Z`);
+  }
+
+  function animateTable(dt: number): boolean {
+    if (!table) return false;
+    facingTarget = cardFacing(grid, controls.azimuthAngle, facingTarget);
+    const turn = facingTarget - (facing ?? facingTarget);
+    const turning = smooth && Math.abs(turn) > 0.002;
+    facing = turning ? facingTarget - turn * (1 - Math.min(1, dt * 11)) : facingTarget;
+    const animating = table.animate(
+      dt,
+      controls.azimuthAngle,
+      facing,
+      controls.polarAngle,
+      camera.zoom,
+      !smooth,
+    );
+    return animating || turning;
+  }
+
+  function draw(now: number) {
+    frame = 0;
+    const dt = last ? Math.min((now - last) / 1000, 0.05) : 0.016;
+    last = now;
+    const moving = controls.update(dt);
+    const animating = animateTable(dt);
+    renderer.render(scene, camera);
+    drawSelection();
+    onDraw();
+    if (moving || animating) invalidate();
+    else last = 0;
+  }
+
+  function invalidate() {
+    if (!frame) frame = requestAnimationFrame(draw);
+  }
+
+  controls.addEventListener('control', () => {
+    fit = false;
+    invalidate();
+  });
+
+  function reset(animate = false) {
+    fit = true;
+    const x = width / 2;
+    const z = height / 2;
+    const mid = 0.3;
+    const elevation = (44 * Math.PI) / 180;
+    const { x: offsetX, z: offsetZ } = DEFAULT_CAMERA_OFFSET;
+    const distance = Math.hypot(offsetX, offsetZ);
+    const sin = offsetX / distance;
+    const cos = offsetZ / distance;
+    void controls.setLookAt(
+      x + offsetX,
+      distance * Math.tan(elevation) + mid,
+      z + offsetZ,
+      x,
+      mid,
+      z,
+      animate,
+    );
+    const spanX = cos * width + sin * height + 1.2;
+    const spanY = (sin * width + cos * height) * Math.sin(elevation) + 2.4;
+    void controls.zoomTo(
+      0.92 * Math.min(canvas.clientWidth / spanX, canvas.clientHeight / spanY),
+      animate,
+    );
+    if (!animate) controls.update(0);
+    invalidate();
+  }
+
+  function resize() {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.left = -w / 2;
+    camera.right = w / 2;
+    camera.top = h / 2;
+    camera.bottom = -h / 2;
+    camera.updateProjectionMatrix();
+    if (fit) reset();
+    invalidate();
+  }
+
+  if (pose.current) {
+    controls.fromJSON(pose.current, false);
+    fit = false;
+  }
+
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas);
+  canvas.addEventListener('webglcontextlost', fail);
+
+  return {
+    laserProjection,
+    highlight(tile: CellShape | null) {
+      marker = tile;
+      drawSelection();
+    },
+    focus(layerId: string | null) {
+      if (focusLayer === layerId) return;
+      focusLayer = layerId;
+      table?.applyFocus(focusLayer);
+      invalidate();
+    },
+    update(data: Projection, emoji: TwemojiCache, nextFocus: string | null) {
+      focusLayer = nextFocus;
+      const previous = table;
+      table = buildTable(data, emoji, previous);
+      if (previous) scene.remove(previous.group);
+      table.applyFocus(focusLayer);
+      if (data.board.grid !== grid) facingTarget = null;
+      grid = data.board.grid;
+      animateTable(0);
+      scene.add(table.group);
+      width = data.width;
+      height = data.height;
+      if (!previous) resize();
+      else if (fit) reset();
+      invalidate();
+    },
+    refreshEmoji() {
+      table?.refreshEmoji();
+      invalidate();
+    },
+    pick(x: number, y: number) {
+      const rect = canvas.getBoundingClientRect();
+      const ray = new Raycaster();
+      ray.setFromCamera(
+        new Vector2((2 * (x - rect.left)) / rect.width - 1, 1 - (2 * (y - rect.top)) / rect.height),
+        camera,
+      );
+      return table?.pick(ray, focusLayer) ?? null;
+    },
+    rotate(direction: number) {
+      fit = false;
+      void controls.rotate((direction * Math.PI) / 2, 0, smooth);
+      invalidate();
+    },
+    zoom(factor: number) {
+      fit = false;
+      void controls.zoomTo(camera.zoom * factor, smooth);
+      invalidate();
+    },
+    reset: () => reset(smooth),
+    dispose() {
+      pose.current = fit ? null : controls.toJSON();
+      observer.disconnect();
+      canvas.removeEventListener('webglcontextlost', fail);
+      controls.dispose();
+      cancelAnimationFrame(frame);
+      table?.dispose();
+      renderer.dispose();
+      // Strict Mode can immediately reattach the same canvas during development.
+      queueMicrotask(() => {
+        if (!canvas.isConnected) renderer.forceContextLoss();
+      });
+    },
+  };
+}

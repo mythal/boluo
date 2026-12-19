@@ -248,6 +248,9 @@
   "56x7wR": {
     "message": "verify it"
   },
+  "57h5X8": {
+    "message": "3D Diorama"
+  },
   "58VJY/": {
     "message": "A character can have up to {maxCount} portraits."
   },
@@ -422,6 +425,9 @@
   "94Fg25": {
     "message": "Select all"
   },
+  "94eb26": {
+    "message": "Reset view"
+  },
   "973Dls": {
     "message": "Only invited people can join this space"
   },
@@ -578,6 +584,10 @@
   },
   "CiVKlC": {
     "message": "Move cells across all visible layers together."
+  },
+  "CiWjWE": {
+    "description": "3D layer bar",
+    "message": "Layers"
   },
   "Ciussb": {
     "message": "Secret channels are only accessible by invitation."
@@ -854,6 +864,9 @@
   },
   "JesxLz": {
     "message": "Counter “{name}” is unsupported."
+  },
+  "Jg2YlR": {
+    "message": "No visible layers"
   },
   "JkS37H": {
     "message": "Undo"
@@ -1188,6 +1201,10 @@
   "R59CS8": {
     "message": "Remove Avatar"
   },
+  "RFLe4+": {
+    "description": "Show all layers in 3D view",
+    "message": "All"
+  },
   "RIkCNT": {
     "message": "Select a character to use .st commands."
   },
@@ -1291,6 +1308,9 @@
   "TJo5E6": {
     "message": "Preview"
   },
+  "TPw1rV": {
+    "message": "Loading 3D…"
+  },
   "TRLKeg": {
     "message": "Place text, symbols, badges, or auto walls."
   },
@@ -1393,6 +1413,9 @@
   },
   "VnXp8Z": {
     "message": "Avatar"
+  },
+  "VwHYGO": {
+    "message": "Rotate right"
   },
   "VxpDG1": {
     "message": "Show mine"
@@ -2138,6 +2161,9 @@
   "nUvTYS": {
     "message": "Cone angle"
   },
+  "ndSTbl": {
+    "message": "Back to 2D"
+  },
   "nmSKJK": {
     "message": "Can't be empty."
   },
@@ -2487,6 +2513,9 @@
   "wSL4YI": {
     "message": "Will not broadcast when whispering."
   },
+  "wSqeYk": {
+    "message": "Could not open 3D. Check your connection and WebGL 2 support."
+  },
   "wV1fJ2": {
     "message": "Default Color"
   },
@@ -2561,6 +2590,9 @@
   },
   "y1Z3or": {
     "message": "Language"
+  },
+  "y3ckvk": {
+    "message": "Rotate left"
   },
   "y63e7m": {
     "message": "EMail"

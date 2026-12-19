@@ -2558,5 +2558,37 @@
   "ycSKl/": {
     "description": "Layer icon for lighting or sun",
     "message": "光源"
+  },
+  "57h5X8": {
+    "message": "3D ジオラマ"
+  },
+  "94eb26": {
+    "message": "視点をリセット"
+  },
+  "CiWjWE": {
+    "description": "3D layer bar",
+    "message": "レイヤー"
+  },
+  "Jg2YlR": {
+    "message": "表示中のレイヤーがありません"
+  },
+  "RFLe4+": {
+    "description": "Show all layers in 3D view",
+    "message": "すべて"
+  },
+  "TPw1rV": {
+    "message": "3D を読み込み中…"
+  },
+  "VwHYGO": {
+    "message": "右に回転"
+  },
+  "ndSTbl": {
+    "message": "2D に戻る"
+  },
+  "wSqeYk": {
+    "message": "3D を開けませんでした。ネットワーク接続と、ブラウザーが WebGL 2 に対応しているかを確認してください。"
+  },
+  "y3ckvk": {
+    "message": "左に回転"
   }
 }

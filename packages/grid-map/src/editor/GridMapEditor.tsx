@@ -1,3 +1,4 @@
+import { Button } from '@boluo/ui/Button';
 import { useIsTouch } from '@boluo/ui/hooks/useIsTouch';
 import clsx from 'clsx';
 import {
@@ -13,6 +14,7 @@ import {
   useState,
 } from 'react';
 import { useIntl } from 'react-intl';
+import type * as ViewerModule from '../viewer3d/GridMap3D';
 import { type Command } from '../command';
 import { nudgeTarget } from '../geometry';
 import { type MapNote, collectMapNotes } from '../notes';
@@ -47,8 +49,7 @@ import { emptySelection, selectAll } from '../selection';
 import { fitAreaForMarginNotes, locateAreaForMarginMode, marginRailMode } from './marginLayout';
 import { GmModeModal } from './GmModeModal';
 import { HelpButton } from './HelpButton';
-import { LayerShiftMenu } from './LayerShiftMenu';
-import { type LaserStroke, type PeerLaser } from './laser';
+import { type LaserStroke, LaserTracker, type PeerLaser } from './laser';
 import { layoutFor } from './layout';
 import { MapCanvas } from './MapCanvas';
 import { MapLogMenu } from './MapLogMenu';
@@ -58,7 +59,9 @@ import { type PeerCursor } from './render';
 import { ResizeMapMenu } from './ResizeMapMenu';
 import { rulerHeaderSize } from './rulers';
 import { TooltipGroup } from './Tooltip';
+import { ViewMenu } from './ViewMenu';
 import {
+  Card,
   NotesButton,
   PropertiesPanel,
   SelectionActions,
@@ -286,6 +289,39 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   const focusTextOnMountRef = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const { map, layer, selection, hiddenLayers, gmMode } = state;
+  const [viewer, setViewer] = useState<typeof ViewerModule | 'loading' | 'failed' | null>(null);
+  const Viewer = typeof viewer === 'object' ? viewer?.GridMap3D : null;
+  const suspended = viewer === 'loading' || Viewer != null;
+  const [viewerFocus, setViewerFocus] = useState<string | null>(null);
+  const [laserTracker] = useState(() => new LaserTracker());
+  const viewMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const viewerPose = useRef<string | null>(null);
+  const cancelOngoingGestureRef = useRef<(() => void) | null>(null);
+  const openViewer = () => {
+    cancelOngoingGestureRef.current?.();
+    setSpaceHeld(false);
+    setViewer('loading');
+  };
+  const failViewer = useCallback(() => setViewer('failed'), []);
+  const exitViewer = () => {
+    setViewer(null);
+    requestAnimationFrame(() => viewMenuButtonRef.current?.focus());
+  };
+  useEffect(() => {
+    if (viewer !== 'loading') return;
+    let cancelled = false;
+    void import('../viewer3d/GridMap3D').then(
+      (module) => {
+        if (!cancelled) setViewer(module);
+      },
+      () => {
+        if (!cancelled) failViewer();
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [viewer, failViewer]);
   const effectiveGmMode = !readOnly && gmMode;
   const [prevReadOnly, setPrevReadOnly] = useState(readOnly);
   if (readOnly !== prevReadOnly) {
@@ -704,8 +740,14 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
       <div
         ref={rootRef}
         tabIndex={0}
-        onKeyDown={handleKeyDown}
-        onKeyUp={handleKeyUp}
+        onKeyDown={
+          suspended
+            ? (event) => {
+                if (event.key === 'Escape') exitViewer();
+              }
+            : handleKeyDown
+        }
+        onKeyUp={suspended ? undefined : handleKeyUp}
         onBlur={(event) => {
           if (event.target === event.currentTarget) setSpaceHeld(false);
         }}
@@ -714,8 +756,9 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
           className,
         )}
       >
-        <div ref={setViewport} className="absolute inset-0">
+        <div inert={suspended} ref={setViewport} className="absolute inset-0">
           <MapCanvas
+            cancelOngoingGestureRef={cancelOngoingGestureRef}
             state={state}
             view={view}
             onViewChange={setView}
@@ -731,6 +774,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
             peers={peers}
             laserColor={laserColor}
             onLaserChange={onLaserChange}
+            laserTracker={laserTracker}
             peerLasers={peerLasers}
             rulerInsets={rulerInsets}
             viewportArea={area}
@@ -750,6 +794,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
           />
         </div>
         <div
+          inert={suspended}
           ref={setOverlay}
           className={clsx(
             'pointer-events-none absolute inset-0 flex flex-col gap-2 p-2',
@@ -757,7 +802,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
           )}
         >
           <div ref={setTopBar} className="flex flex-col gap-2">
-            {banner != null && <div className="pointer-events-auto">{banner}</div>}
+            {!Viewer && banner != null && <div className="pointer-events-auto">{banner}</div>}
             <div className="flex flex-wrap items-stretch gap-2">
               <Toolbar
                 state={state}
@@ -827,13 +872,14 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
               {effectiveGmMode && (
                 <ResizeMapMenu map={map} onResize={handleResize} onClose={focusEditor} />
               )}
-              {!readOnly && (
-                <LayerShiftMenu
-                  mode={layerShift}
-                  onChange={changeLayerShift}
-                  onClose={focusEditor}
-                />
-              )}
+              <ViewMenu
+                buttonRef={viewMenuButtonRef}
+                readOnly={readOnly}
+                layerShift={layerShift}
+                onLayerShiftChange={changeLayerShift}
+                onOpen3D={openViewer}
+                onClose={focusEditor}
+              />
               <MapLogMenu
                 grid={map.grid}
                 log={map.log}
@@ -844,6 +890,49 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
             </ZoomControls>
           </div>
         </div>
+        {Viewer && (
+          <div
+            className={clsx(
+              'bg-surface-canvas absolute inset-0 z-10 flex flex-col',
+              overlayClassName,
+            )}
+          >
+            {banner}
+            <Viewer
+              map={map}
+              layers={layers}
+              gm={effectiveGmMode}
+              emoji={emoji}
+              twemojiBaseUrl={twemojiBaseUrl}
+              laserTracker={laserTracker}
+              pose={viewerPose}
+              focus={viewerFocus}
+              onFocus={setViewerFocus}
+              onExit={exitViewer}
+              onFail={failViewer}
+            />
+          </div>
+        )}
+        {(viewer === 'loading' || viewer === 'failed') && (
+          <Card
+            className="absolute right-2 bottom-2 z-10 flex items-center gap-2 p-2 text-sm"
+            role="status"
+          >
+            {viewer === 'loading'
+              ? intl.formatMessage({ defaultMessage: 'Loading 3D…' })
+              : intl.formatMessage({
+                  defaultMessage: 'Could not open 3D. Check your connection and WebGL 2 support.',
+                })}
+            {viewer === 'failed' && (
+              <Button small onClick={openViewer}>
+                {intl.formatMessage({ defaultMessage: 'Retry' })}
+              </Button>
+            )}
+            <Button small autoFocus onClick={exitViewer}>
+              {intl.formatMessage(viewer === 'loading' ? uiMessages.cancel : uiMessages.close)}
+            </Button>
+          </Card>
+        )}
         {notesSheetOpen && (
           <NotesSheet
             grid={map.grid}

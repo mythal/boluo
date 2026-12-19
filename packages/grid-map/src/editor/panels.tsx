@@ -139,7 +139,7 @@ const LASER_MODE_ICONS: Record<LaserMode, ComponentType<SVGProps<SVGSVGElement>>
   circle: Circle,
 };
 
-const Card: FC<HTMLAttributes<HTMLDivElement>> = ({ className, ...props }) => (
+export const Card: FC<HTMLAttributes<HTMLDivElement>> = ({ className, ...props }) => (
   <div
     {...props}
     className={clsx(
@@ -149,7 +149,9 @@ const Card: FC<HTMLAttributes<HTMLDivElement>> = ({ className, ...props }) => (
   />
 );
 
-const Separator: FC = () => <span aria-hidden className="bg-border-subtle mx-0.5 h-5 w-px" />;
+export const Separator: FC = () => (
+  <span aria-hidden className="bg-border-subtle mx-0.5 h-5 w-px" />
+);
 
 interface IconButtonProps {
   label: string;
@@ -162,7 +164,7 @@ interface IconButtonProps {
   children: ReactNode;
 }
 
-const IconButton: FC<IconButtonProps> = ({
+export const IconButton: FC<IconButtonProps> = ({
   label,
   shortcut,
   description,

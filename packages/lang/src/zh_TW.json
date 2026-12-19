@@ -2558,5 +2558,37 @@
   "ycSKl/": {
     "description": "Layer icon for lighting or sun",
     "message": "光照"
+  },
+  "57h5X8": {
+    "message": "3D 微縮沙盤"
+  },
+  "94eb26": {
+    "message": "重設視角"
+  },
+  "CiWjWE": {
+    "description": "3D layer bar",
+    "message": "圖層"
+  },
+  "Jg2YlR": {
+    "message": "沒有可見圖層"
+  },
+  "RFLe4+": {
+    "description": "Show all layers in 3D view",
+    "message": "全部"
+  },
+  "TPw1rV": {
+    "message": "正在載入 3D…"
+  },
+  "VwHYGO": {
+    "message": "向右旋轉"
+  },
+  "ndSTbl": {
+    "message": "返回 2D"
+  },
+  "wSqeYk": {
+    "message": "無法開啟 3D。請檢查網路連線和瀏覽器對 WebGL 2 的支援。"
+  },
+  "y3ckvk": {
+    "message": "向左旋轉"
   }
 }

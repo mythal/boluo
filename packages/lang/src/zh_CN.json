@@ -200,6 +200,9 @@
   "56x7wR": {
     "message": "验证"
   },
+  "57h5X8": {
+    "message": "3D 微缩沙盘"
+  },
   "58VJY/": {
     "message": "每个角色最多可以有 {maxCount} 张肖像。"
   },
@@ -358,6 +361,9 @@
   },
   "94Fg25": {
     "message": "全选"
+  },
+  "94eb26": {
+    "message": "重置视角"
   },
   "973Dls": {
     "message": "只有接受邀请的人能够加入此位面"
@@ -697,6 +703,9 @@
   },
   "Jc0JUv": {
     "message": "输入框崩溃了。您最后的输入是："
+  },
+  "Jg2YlR": {
+    "message": "没有可见图层"
   },
   "JkS37H": {
     "message": "撤销"
@@ -1793,6 +1802,9 @@
   "nUvTYS": {
     "message": "开角"
   },
+  "ndSTbl": {
+    "message": "返回 2D"
+  },
   "nmSKJK": {
     "message": "不能为空。"
   },
@@ -2072,6 +2084,9 @@
   "wSL4YI": {
     "message": "悄悄话时始终不会广播。"
   },
+  "wSqeYk": {
+    "message": "无法打开 3D。请检查网络连接和浏览器对 WebGL 2 的支持。"
+  },
   "wV1fJ2": {
     "message": "默认颜色"
   },
@@ -2134,6 +2149,9 @@
   },
   "y1Z3or": {
     "message": "语言"
+  },
+  "y3ckvk": {
+    "message": "向左旋转"
   },
   "y63e7m": {
     "message": "邮箱"
@@ -2417,6 +2435,9 @@
   "QssJ8m": {
     "message": "框选格子以移动、复制、填充或清除。"
   },
+  "TPw1rV": {
+    "message": "正在加载 3D…"
+  },
   "TRLKeg": {
     "message": "放置文字、符号、脚标或自动画墙。"
   },
@@ -2522,6 +2543,9 @@
   "VkgzB/": {
     "message": "图层设置"
   },
+  "VwHYGO": {
+    "message": "向右旋转"
+  },
   "VxpDG1": {
     "message": "显示我的"
   },
@@ -2582,5 +2606,13 @@
   "ycSKl/": {
     "description": "Layer icon for lighting or sun",
     "message": "光照"
+  },
+  "CiWjWE": {
+    "description": "3D layer bar",
+    "message": "图层"
+  },
+  "RFLe4+": {
+    "description": "Show all layers in 3D view",
+    "message": "全部"
   }
 }

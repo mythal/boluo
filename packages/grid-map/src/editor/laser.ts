@@ -121,7 +121,10 @@ export interface VisibleLaserLabel extends LaserLabel {
   readonly kind: 'line' | 'ping';
 }
 
-type MeasurementLabel = LaserLabel & { readonly kind: 'measurement' };
+type MeasurementLabel = Omit<LaserLabel, 'point'> & {
+  readonly kind: 'measurement';
+  readonly anchor: Pixel;
+};
 
 export interface PeerCursorAnchor {
   readonly id: string;
@@ -140,10 +143,39 @@ export const screenToMapPoint = (view: View, pixel: Pixel): Point => ({
   y: (pixel.y - view.y) / view.cellSize,
 });
 
-export const mapToScreenPoint = (view: View, point: Point): Pixel => ({
-  x: view.x + point.x * view.cellSize,
-  y: view.y + point.y * view.cellSize,
+/** Affine transform from map to screen coordinates, with its fields named as in `DOMMatrix`. */
+export type MapPlane = Readonly<Record<'a' | 'b' | 'c' | 'd' | 'e' | 'f', number>>;
+
+export interface LaserProjection {
+  readonly cellSize: number;
+  readonly planeAt: (point: Point) => MapPlane;
+}
+
+export const flatProjection = ({ x, y, cellSize }: View): LaserProjection => {
+  const plane = { a: cellSize, b: 0, c: 0, d: cellSize, e: x, f: y };
+  return { cellSize, planeAt: () => plane };
+};
+
+const projectOnto = ({ a, b, c, d, e, f }: MapPlane, { x, y }: Point): Pixel => ({
+  x: a * x + c * y + e,
+  y: b * x + d * y + f,
 });
+
+const projectPoint = (projection: LaserProjection, point: Point): Pixel =>
+  projectOnto(projection.planeAt(point), point);
+
+/** Traces a path in map coordinates, so that stroking it afterwards keeps an even width on screen. */
+const traceOnPlane = (
+  ctx: CanvasRenderingContext2D,
+  { a, b, c, d, e, f }: MapPlane,
+  trace: () => void,
+) => {
+  ctx.save();
+  ctx.transform(a, b, c, d, e, f);
+  ctx.beginPath();
+  trace();
+  ctx.restore();
+};
 
 export const laserStepFor = (cellSize: number): number =>
   Math.max(MIN_LASER_STEP, MIN_LASER_SCREEN_PX / Math.max(1, cellSize));
@@ -340,10 +372,21 @@ export class LaserTracker {
   private readonly chainsBySender = new Map<string, LaserChain[]>();
   private readonly pings: TrackedPing[] = [];
   private readonly lastSeen = new Map<string, LaserStroke>();
+  private readonly listeners = new Set<() => void>();
+
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  private notify(): void {
+    for (const listener of this.listeners) listener();
+  }
 
   upsert(senderKey: string, stroke: LaserStroke, color: Color, now: number): void {
     this.prune(now);
     this.apply(senderKey, stroke, color, now, '');
+    this.notify();
   }
 
   reconcilePeers(peers: readonly PeerLaser[], now: number): void {
@@ -367,6 +410,7 @@ export class LaserTracker {
         this.lastSeen.delete(senderKey);
       }
     }
+    this.notify();
   }
 
   private apply(
@@ -639,8 +683,8 @@ const quadPoint = (a: Pixel, c: Pixel, b: Pixel, u: number): Pixel => {
   };
 };
 
-const buildQuadPieces = (view: View, points: readonly Point[]): QuadPiece[] => {
-  const screen = points.map((pt) => mapToScreenPoint(view, pt));
+const buildQuadPieces = (projection: LaserProjection, points: readonly Point[]): QuadPiece[] => {
+  const screen = points.map((pt) => projectPoint(projection, pt));
   if (screen.length < 2) return [];
   const makePiece = (a: Pixel, c: Pixel, b: Pixel): QuadPiece => ({
     a,
@@ -675,13 +719,13 @@ interface FadingSegment {
 
 const drawFadingLine = (
   ctx: CanvasRenderingContext2D,
-  view: View,
+  projection: LaserProjection,
   line: VisibleLaserLine,
   strokeWidth: number,
   haloWidth: number,
   halo: Color,
 ) => {
-  const pieces = buildQuadPieces(view, line.points);
+  const pieces = buildQuadPieces(projection, line.points);
   if (pieces.length === 0) return;
   const totalLen = pieces.reduce((sum, piece) => sum + piece.length, 0);
   const fracSpan = line.endFrac - line.startFrac;
@@ -744,8 +788,12 @@ const drawFadingLine = (
   ctx.lineCap = 'round';
 };
 
-const traceSmoothLine = (ctx: CanvasRenderingContext2D, view: View, points: readonly Point[]) => {
-  const pieces = buildQuadPieces(view, points);
+const traceSmoothLine = (
+  ctx: CanvasRenderingContext2D,
+  projection: LaserProjection,
+  points: readonly Point[],
+) => {
+  const pieces = buildQuadPieces(projection, points);
   ctx.beginPath();
   ctx.moveTo(pieces[0]!.a.x, pieces[0]!.a.y);
   for (const { c, b } of pieces) ctx.quadraticCurveTo(c.x, c.y, b.x, b.y);
@@ -775,7 +823,7 @@ const isCoveredByPeerCursor = (
 
 const drawLaserLabels = (
   ctx: CanvasRenderingContext2D,
-  view: View,
+  projection: LaserProjection,
   width: number,
   height: number,
   labels: readonly VisibleLaserLabel[],
@@ -791,11 +839,11 @@ const drawLaserLabels = (
   const maxY = Math.max(LABEL_MARGIN, height - pillHeight - LABEL_MARGIN);
 
   for (const item of [...labels, ...measurements]) {
-    const anchor = mapToScreenPoint(view, item.point);
+    const anchor = item.kind === 'measurement' ? item.anchor : projectPoint(projection, item.point);
     const peerCenter = item.kind === 'measurement' ? undefined : cursorById.get(item.id);
     if (
       peerCenter != null &&
-      isCoveredByPeerCursor(anchor, peerCenter, view.cellSize, width, height)
+      isCoveredByPeerCursor(anchor, peerCenter, projection.cellSize, width, height)
     ) {
       continue;
     }
@@ -805,7 +853,8 @@ const drawLaserLabels = (
     let x: number;
     let y: number;
     if (item.kind !== 'line') {
-      const gap = item.kind === 'ping' ? Math.max(12, view.cellSize * 0.45) : LABEL_LINE_OFFSET;
+      const gap =
+        item.kind === 'ping' ? Math.max(12, projection.cellSize * 0.45) : LABEL_LINE_OFFSET;
       x = clamp(anchor.x - pillWidth / 2, LABEL_MARGIN, maxX);
       const above = anchor.y - gap - pillHeight;
       y = above >= LABEL_MARGIN ? above : Math.min(anchor.y + gap, maxY);
@@ -900,31 +949,30 @@ const laserCoveragePath = (map: LaserMap, mark: LaserShapeMark): LaserCoveragePa
 
 const drawLaserShape = (
   ctx: CanvasRenderingContext2D,
-  view: View,
+  projection: LaserProjection,
   { color, alpha }: VisibleLaserShape,
   { mark, endpoints: [from, to], highlight, boundary, cellCount }: LaserCoveragePath,
   strokeWidth: number,
   haloWidth: number,
 ) => {
-  const start = mapToScreenPoint(view, from);
-  const end = mapToScreenPoint(view, to);
-  const dx = end.x - start.x;
-  const dy = end.y - start.y;
+  const plane = projection.planeAt(from);
+  const start = projectOnto(plane, from);
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
   const radius = Math.hypot(dx, dy);
   if (cellCount > 0 || boundary != null) {
     ctx.save();
-    ctx.translate(view.x, view.y);
-    ctx.scale(view.cellSize, view.cellSize);
+    ctx.transform(plane.a, plane.b, plane.c, plane.d, plane.e, plane.f);
     if (cellCount > 0) {
       ctx.globalAlpha = alpha * 0.2;
       ctx.fillStyle = color;
       ctx.fill(highlight);
     }
     if (boundary != null) {
-      const dash = clamp(view.cellSize / 10, 1.5, 4) / view.cellSize;
+      const dash = clamp(projection.cellSize / 10, 1.5, 4) / projection.cellSize;
       ctx.globalAlpha = alpha * 0.55;
       ctx.strokeStyle = color;
-      ctx.lineWidth = clamp(view.cellSize / 32, 0.75, 1.25) / view.cellSize;
+      ctx.lineWidth = clamp(projection.cellSize / 32, 0.75, 1.25) / projection.cellSize;
       ctx.setLineDash([dash, dash]);
       ctx.stroke(boundary);
     }
@@ -935,33 +983,34 @@ const drawLaserShape = (
     return;
   }
 
-  ctx.beginPath();
-  switch (mark.mode) {
-    case 'ruler': {
-      ctx.moveTo(start.x, start.y);
-      ctx.lineTo(end.x, end.y);
-      const tick = Math.max(3, strokeWidth);
-      const tx = (-dy / radius) * tick;
-      const ty = (dx / radius) * tick;
-      for (const { x, y } of [start, end]) {
-        ctx.moveTo(x - tx, y - ty);
-        ctx.lineTo(x + tx, y + ty);
+  traceOnPlane(ctx, plane, () => {
+    switch (mark.mode) {
+      case 'ruler': {
+        ctx.moveTo(from.x, from.y);
+        ctx.lineTo(to.x, to.y);
+        const tick = Math.max(3, strokeWidth) / projection.cellSize;
+        const tx = (-dy / radius) * tick;
+        const ty = (dx / radius) * tick;
+        for (const { x, y } of [from, to]) {
+          ctx.moveTo(x - tx, y - ty);
+          ctx.lineTo(x + tx, y + ty);
+        }
+        break;
       }
-      break;
+      case 'cone': {
+        const angle = Math.atan2(dy, dx);
+        const halfAngle = coneHalfAngle(mark.angle);
+        ctx.moveTo(from.x, from.y);
+        ctx.arc(from.x, from.y, radius, angle - halfAngle, angle + halfAngle);
+        ctx.closePath();
+        break;
+      }
+      case 'circle':
+        ctx.arc(from.x, from.y, radius, 0, Math.PI * 2);
+        ctx.closePath();
+        break;
     }
-    case 'cone': {
-      const angle = Math.atan2(dy, dx);
-      const halfAngle = coneHalfAngle(mark.angle);
-      ctx.moveTo(start.x, start.y);
-      ctx.arc(start.x, start.y, radius, angle - halfAngle, angle + halfAngle);
-      ctx.closePath();
-      break;
-    }
-    case 'circle':
-      ctx.arc(start.x, start.y, radius, 0, Math.PI * 2);
-      ctx.closePath();
-      break;
-  }
+  });
   ctx.globalAlpha = alpha * 0.55;
   ctx.strokeStyle = readableOn(color);
   ctx.lineWidth = haloWidth;
@@ -972,7 +1021,8 @@ const drawLaserShape = (
   ctx.stroke();
 
   if (mark.mode === 'circle') {
-    const dash = clamp(view.cellSize / 8, 3, 6);
+    const end = projectOnto(plane, to);
+    const dash = clamp(projection.cellSize / 8, 3, 6);
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(start.x, start.y);
@@ -1023,9 +1073,12 @@ export interface LaserPreview {
   readonly color: Color;
 }
 
+export const hasVisibleLasers = ({ lines, pings, shapes }: LaserFrame): boolean =>
+  lines.length > 0 || pings.length > 0 || shapes.length > 0;
+
 export const drawLasers = (
   ctx: CanvasRenderingContext2D,
-  view: View,
+  projection: LaserProjection,
   width: number,
   height: number,
   frame: LaserFrame,
@@ -1034,30 +1087,33 @@ export const drawLasers = (
   preview: LaserPreview | null = null,
 ) => {
   ctx.clearRect(0, 0, width, height);
-  if (
-    frame.lines.length === 0 &&
-    frame.pings.length === 0 &&
-    frame.shapes.length === 0 &&
-    preview == null
-  ) {
-    return;
-  }
+  if (!hasVisibleLasers(frame) && preview == null) return;
 
-  const strokeWidth = Math.max(2.5, view.cellSize * 0.1);
-  const haloWidth = strokeWidth + Math.max(2, view.cellSize * 0.08);
+  const strokeWidth = Math.max(2.5, projection.cellSize * 0.1);
+  const haloWidth = strokeWidth + Math.max(2, projection.cellSize * 0.08);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
   const measurements: MeasurementLabel[] = [];
   for (const shape of frame.shapes) {
     const coverage = laserCoveragePath(map, shape.mark);
-    drawLaserShape(ctx, view, shape, coverage, Math.max(1.5, strokeWidth * 0.7), haloWidth * 0.75);
+    drawLaserShape(
+      ctx,
+      projection,
+      shape,
+      coverage,
+      Math.max(1.5, strokeWidth * 0.7),
+      haloWidth * 0.75,
+    );
     const distance = laserShapeDistance(shape.mark.mode, coverage.endpoints, coverage.cellCount);
     if (distance != null) {
       const [start, end] = coverage.endpoints;
       measurements.push({
         kind: 'measurement',
-        point: { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 },
+        anchor: projectOnto(projection.planeAt(start), {
+          x: (start.x + end.x) / 2,
+          y: (start.y + end.y) / 2,
+        }),
         color: shape.color,
         alpha: shape.alpha,
         label: laserShapeLabel(shape.mark, distance, distanceLabel),
@@ -1073,7 +1129,7 @@ export const drawLasers = (
       if (alpha <= 0) continue;
       drawLaserDot(
         ctx,
-        mapToScreenPoint(view, line.points[0]!),
+        projectPoint(projection, line.points[0]!),
         line.color,
         alpha,
         strokeWidth * 0.6,
@@ -1083,7 +1139,7 @@ export const drawLasers = (
     }
 
     if (line.fade <= 0 || laserTailAlpha(line.startFrac, line.fade) >= 1) {
-      traceSmoothLine(ctx, view, line.points);
+      traceSmoothLine(ctx, projection, line.points);
       ctx.globalAlpha = 0.65;
       ctx.strokeStyle = halo;
       ctx.lineWidth = haloWidth;
@@ -1096,19 +1152,21 @@ export const drawLasers = (
       continue;
     }
 
-    drawFadingLine(ctx, view, line, strokeWidth, haloWidth, halo);
+    drawFadingLine(ctx, projection, line, strokeWidth, haloWidth, halo);
   }
 
   for (const ping of frame.pings) {
     const alpha = 1 - ping.progress;
     if (alpha <= 0) continue;
-    const center = mapToScreenPoint(view, ping.point);
+    const plane = projection.planeAt(ping.point);
+    const center = projectOnto(plane, ping.point);
     const eased = 1 - (1 - ping.progress) ** 3;
-    const radius = Math.max(4, view.cellSize * (0.15 + 0.7 * eased));
+    const radius = Math.max(4, projection.cellSize * (0.15 + 0.7 * eased));
     const halo = readableOn(ping.color);
 
-    ctx.beginPath();
-    ctx.arc(center.x, center.y, radius, 0, Math.PI * 2);
+    traceOnPlane(ctx, plane, () =>
+      ctx.arc(ping.point.x, ping.point.y, radius / projection.cellSize, 0, Math.PI * 2),
+    );
     ctx.globalAlpha = 0.65 * alpha;
     ctx.strokeStyle = halo;
     ctx.lineWidth = haloWidth;
@@ -1133,7 +1191,7 @@ export const drawLasers = (
     const radius = Math.max(3, strokeWidth * 0.9);
     drawLaserDot(
       ctx,
-      mapToScreenPoint(view, preview.point),
+      projectPoint(projection, preview.point),
       preview.color,
       0.9,
       radius,
@@ -1142,6 +1200,6 @@ export const drawLasers = (
     );
   }
 
-  drawLaserLabels(ctx, view, width, height, frame.labels, measurements, peerCursors);
+  drawLaserLabels(ctx, projection, width, height, frame.labels, measurements, peerCursors);
   ctx.globalAlpha = 1;
 };

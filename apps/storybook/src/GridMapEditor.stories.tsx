@@ -452,3 +452,248 @@ const sampleManyDetailedNotesMap = (): GridMap => {
 export const ManyDetailedNotes: Story = {
   args: { map: sampleManyDetailedNotesMap() },
 };
+
+const watchtower = (): GridMap => {
+  const base = createGridMap(15, 10);
+  const changes = new ChangeSet(base);
+  const put = (
+    layer: LayerId,
+    x: number,
+    y: number,
+    text: string,
+    bg: string | null = null,
+    badge = '',
+  ) => changes.set(layer, x, y, { text, bg, fg: null, badge });
+  const walls = [
+    '╭━━━━┳━━━━╮',
+    '┃    │    ┃',
+    '┃         ┃',
+    '┃    │    ┃',
+    '┣── ─┻════┫',
+    '┃         ┃',
+    '┃         ┃',
+    '┗━━━━ ━━━━┛',
+  ];
+  for (let y = 0; y < 10; y++) {
+    for (let x = 0; x < 15; x++) {
+      const wall = walls[y - 1]?.[x - 1];
+      const grass = (x + y) % 2 ? '#b7ce96' : '#b1c890';
+      put('terrain', x, y, wall?.trim() ?? '', wall ? '#eadbbc' : x === 13 ? '#77bec6' : grass);
+    }
+  }
+  put('object', 2, 2, '📦');
+  put('object', 4, 3, '💰');
+  put('object', 8, 2, '🔒\n宝箱 · The brass lock bears the seal of the old watch.');
+  put('object', 6, 8, '🚪');
+  put('creature', 3, 6, '🧙', null, 'A');
+  put('creature', 5, 7, '🏹');
+  put('creature', 9, 4, '👹', null, '2');
+  put('creature', 9, 3, '👹', null, '1');
+  put('creature', 11, 2, '🐺');
+  for (const y of [1, 4, 7, 8]) put('object', 12, y, '🌲');
+  const map = applyCommand(base, changes.toCommand('paint')!);
+  const fog = { text: '', bg: '#8796ae', fg: null, badge: '' };
+  return {
+    ...map,
+    layers: [
+      ...map.layers,
+      {
+        ...emptyPresetLayer('overlay'),
+        kind: 'mask',
+        cells: { '10,1': fog, '10,2': fog, '11,1': fog, '11,2': fog },
+      },
+    ],
+  };
+};
+export const Watchtower: Story = { args: { map: watchtower() } };
+
+const foggedPieces = (): GridMap => {
+  const map = watchtower();
+  const fog = map.layers.at(-1)!;
+  const piece = (text: string, badge = '') => ({ text, bg: null, fg: null, badge });
+  return {
+    ...map,
+    layers: [
+      ...map.layers.slice(0, -1),
+      { ...fog, cells: { ...fog.cells, '10,1': { ...fog.cells['10,1']!, text: '?' } } },
+      {
+        ...emptyPresetLayer('overlay'),
+        id: 'party',
+        name: { kind: 'custom', text: 'Party' },
+        cells: { '10,2': piece('🧙', 'A'), '11,2': piece('🏹') },
+      },
+      {
+        ...emptyPresetLayer('overlay'),
+        id: 'turn',
+        name: { kind: 'custom', text: 'Turn' },
+        cells: { '10,2': piece('', '1') },
+      },
+    ],
+  };
+};
+export const PiecesOnFog: Story = { args: { map: foggedPieces() } };
+
+const denseMap = (): GridMap => {
+  const map = createGridMap(100, 100);
+  const changes = new ChangeSet(map);
+  for (let y = 0; y < 100; y++)
+    for (let x = 0; x < 100; x++) {
+      const piece = (x + y) % 7 === 0;
+      changes.set(piece ? 'creature' : 'terrain', x, y, {
+        text: piece ? '🐺' : '草',
+        badge: '',
+        fg: null,
+        bg: (x + y) % 2 ? '#b7ce96' : '#b1c890',
+      });
+    }
+  return applyCommand(map, changes.toCommand('paint')!);
+};
+export const DenseBoard: Story = { args: { map: denseMap(), readOnly: true } };
+
+const courtyard = (): GridMap => {
+  const map = createGridMap(11, 15);
+  const layer = (
+    id: string,
+    text: string,
+    icon: GridMap['layers'][number]['icon'],
+  ): GridMap['layers'][number] => ({
+    ...emptyPresetLayer('overlay'),
+    id,
+    name: { kind: 'custom', text },
+    icon,
+  });
+  const base = {
+    ...map,
+    layers: [
+      layer('yard', '院落', 'mountain'),
+      layer('guard', '巡逻', 'users'),
+      layer('turn', '本轮', 'flag'),
+      { ...layer('draft', '伏兵', 'paw'), kind: 'draft' as const },
+    ],
+  };
+  const changes = new ChangeSet(base);
+  const put = (
+    id: string,
+    x: number,
+    y: number,
+    text: string,
+    bg: string | null = null,
+    badge = '',
+  ) => changes.set(id, x, y, { text, bg, fg: null, badge });
+  for (let y = 1; y < 14; y++) {
+    for (let x = 1; x < 10; x++) {
+      const path = x === 4 || y === 10;
+      put('yard', x, y, '', path ? '#ead4a0' : (x + y) % 2 ? '#b4d29e' : '#c2dba9');
+    }
+  }
+  for (const [x, y] of [
+    [2, 3],
+    [5, 7],
+    [8, 5],
+    [7, 12],
+  ] as const)
+    put('yard', x, y, '树', '#b4d29e');
+  for (let x = 2; x <= 8; x++) put('yard', x, 1, x === 2 ? '┌' : x === 8 ? '┐' : '─', '#d4cabe');
+  put('guard', 5, 7, '甲', null, '2');
+  put('guard', 6, 4, '乙\n向北巡逻');
+  put('guard', 7, 9, '丙');
+  put('guard', 2, 8, '🐺');
+  put('turn', 5, 7, '', null, '3');
+  put('turn', 7, 9, '火', '#f9a78e');
+  put('turn', 3, 11, '树');
+  put('draft', 5, 7, '伏兵');
+  return applyCommand(base, changes.toCommand('paint')!);
+};
+
+function LayerDemo() {
+  const [map, setMap] = useState(courtyard);
+  const [readOnly, setReadOnly] = useState(true);
+  const layers = map.layers;
+  const first = layers[0]!;
+  const replace = (next: GridMap['layers']) => setMap({ ...map, layers: next });
+  return (
+    <div className="flex h-dvh flex-col">
+      <div className="flex flex-wrap items-center gap-3 px-3 py-1 text-xs">
+        <strong>Remote changes</strong>
+        <label>
+          <input
+            type="checkbox"
+            checked={readOnly}
+            onChange={(e) => setReadOnly(e.target.checked)}
+          />{' '}
+          Read only
+        </label>
+        <button type="button" onClick={() => replace([...layers].reverse())}>
+          Reverse order
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            replace([{ ...first, name: { kind: 'custom', text: 'Renamed' } }, ...layers.slice(1)])
+          }
+        >
+          Rename bottom
+        </button>
+        <button
+          type="button"
+          disabled={layers.length >= 20}
+          onClick={() => replace([...layers, { ...first, id: crypto.randomUUID(), cells: {} }])}
+        >
+          Duplicate empty
+        </button>
+        <button
+          type="button"
+          disabled={layers.length <= 1}
+          onClick={() => replace(layers.slice(1))}
+        >
+          Delete bottom
+        </button>
+        <button
+          type="button"
+          disabled={layers.length >= 20}
+          onClick={() =>
+            replace([
+              first,
+              {
+                ...first,
+                id: crypto.randomUUID(),
+                kind: 'mask',
+                icon: 'mask',
+                name: { kind: 'custom', text: 'Fog' },
+                cells: { '5,7': { text: '', bg: null, fg: null, badge: '' } },
+              },
+              ...layers.slice(1),
+            ])
+          }
+        >
+          Mask F8
+        </button>
+        <button type="button" onClick={() => setMap(courtyard())}>
+          Restore
+        </button>
+      </div>
+      <div className="min-h-0 flex-1">
+        <GridMapEditor map={map} readOnly={readOnly} twemojiBaseUrl={TWEMOJI_BASE_URL} />
+      </div>
+    </div>
+  );
+}
+export const LayerStack: Story = { render: () => <LayerDemo /> };
+
+const manySheets = (): GridMap => {
+  const map = denseMap();
+  return {
+    ...map,
+    layers: Array.from({ length: 20 }, (_, i) => ({
+      ...emptyPresetLayer('overlay'),
+      id: 'sheet-' + i,
+      name: { kind: 'custom' as const, text: 'Level ' + (i + 1) },
+      cells: Object.fromEntries(
+        Object.entries(map.layers[i % 2 === 0 ? 0 : 2]!.cells).filter(
+          (_, j) => j % 10 === Math.floor(i / 2),
+        ),
+      ),
+    })),
+  };
+};
+export const TwentyLayers: Story = { args: { map: manySheets(), readOnly: true } };

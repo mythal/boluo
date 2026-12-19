@@ -7,7 +7,6 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
-  useState,
 } from 'react';
 import { useIntl } from 'react-intl';
 import { type Color, type GridMap, type Point, isInside } from '../model';
@@ -19,12 +18,14 @@ import {
   type LaserPreview,
   type LaserShapeOptions,
   type LaserStroke,
-  LaserTracker,
+  type LaserTracker,
   MAX_LASER_POINTS,
   type PeerCursorAnchor,
   type PeerLaser,
   appendLaserPoint,
   drawLasers,
+  flatProjection,
+  hasVisibleLasers,
   isLaserNearBudget,
   laserStepFor,
   screenToMapPoint,
@@ -37,6 +38,7 @@ import {
   snapLaserAnchor,
 } from './laserCoverage';
 import { type Layout, type Size } from './layout';
+import { formatLaserDistance } from './messages';
 import { type PeerCursor } from './render';
 import { type RulerLayout, isInsideRulers, rulerBottom, rulerRight } from './rulers';
 import { type Tool, type View } from './state';
@@ -57,6 +59,7 @@ const LASER_SPLIT_FLUSH_MS = 110;
 const LASER_PREVIEW_MARGIN = 0.5;
 
 interface UseLaserOverlayOptions {
+  readonly laserTracker: LaserTracker;
   readonly laserRef: RefObject<HTMLCanvasElement | null>;
   readonly map: GridMap;
   readonly layout: Layout;
@@ -80,6 +83,7 @@ interface UseLaserOverlayOptions {
 }
 
 export const useLaserOverlay = ({
+  laserTracker,
   laserRef,
   map,
   layout,
@@ -104,18 +108,13 @@ export const useLaserOverlay = ({
   const intl = useIntl();
   const { grid, width, height } = map;
   const laserMap = useMemo(() => ({ grid, width, height }), [grid, width, height]);
-  const [laserTracker] = useState(() => new LaserTracker());
   const draftLaserRef = useRef<DraftLaser | null>(null);
   const nextLaserIdRef = useRef(0);
   const laserRafRef = useRef<number | null>(null);
   const clearLaserTimerRef = useRef<number | null>(null);
   const laserHasContentRef = useRef(false);
   const peerCursorsRef = useRef<readonly PeerCursorAnchor[]>([]);
-  const distanceLabel = (count: number) =>
-    intl.formatMessage(
-      { defaultMessage: '{count, plural, one {# cell} other {# cells}}' },
-      { count },
-    );
+  const distanceLabel = (count: number) => formatLaserDistance(intl, count);
   const laserMeasurementsRef = useRef<LaserMeasurements>({ map: laserMap, distanceLabel });
   const laserPreviewRef = useRef<LaserPreview | null>(null);
 
@@ -124,14 +123,14 @@ export const useLaserOverlay = ({
       const currentSize = sizeRef.current;
       if (currentSize == null) return false;
       const frame = laserTracker.snapshot(now);
-      const hasActive = frame.lines.length > 0 || frame.pings.length > 0 || frame.shapes.length > 0;
+      const hasActive = hasVisibleLasers(frame);
       const hasAnything = hasActive || laserPreviewRef.current != null;
       if (!hasAnything && !laserHasContentRef.current) return false;
       const ctx = prepareCanvas(laserRef.current, currentSize);
       if (ctx == null) return false;
       drawLasers(
         ctx,
-        viewRef.current,
+        flatProjection(viewRef.current),
         currentSize.width,
         currentSize.height,
         frame,

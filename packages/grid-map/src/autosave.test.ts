@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test, { beforeEach, describe, mock } from 'node:test';
 import { type SaveOutcome, GridMapAutosave } from './autosave';
 import { type Command, applyCommand } from './command';
+import { appendGmModeLog, appendUnmaskLog } from './log';
 import { type Cell, createGridMap, getCell } from './model';
 import { type SaveRequest } from './sync';
 
@@ -179,5 +180,34 @@ describe('GridMapAutosave', () => {
     const snapshot = autosave.getSnapshot();
     autosave.receive({ version: 'v1', map: base });
     assert.equal(autosave.getSnapshot(), snapshot);
+  });
+
+  test('saves immediate log entries right away and debounces non-immediate ones', async () => {
+    const { requests, save } = server();
+    const autosave = new GridMapAutosave({ version: 'v1', map: base }, save, timing);
+    autosave.attach();
+
+    const gmLog = appendGmModeLog([], { id: 'gm', name: 'GM' }, 1000).entry;
+    autosave.recordLog(gmLog, true);
+    mock.timers.tick(0);
+    await settle();
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0]!.map.log[0]!.id, gmLog.id);
+
+    const unmaskLog = appendUnmaskLog(
+      [],
+      { id: 'p1', name: 'Alice' },
+      [{ x: 0, y: 0 }],
+      2000,
+    )!.entry;
+    autosave.recordLog(unmaskLog, false);
+    mock.timers.tick(99);
+    await settle();
+    assert.equal(requests.length, 1);
+    mock.timers.tick(1);
+    await settle();
+    assert.equal(requests.length, 2);
+    assert.equal(requests[1]!.map.log.at(-1)!.id, unmaskLog.id);
+    assert.equal(autosave.getSnapshot().status, 'saved');
   });
 });

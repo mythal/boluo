@@ -1,13 +1,28 @@
 import { type Command } from '../command';
 import type { WallStyle } from '../boxDrawing';
-import { type History, emptyHistory, execute, redo, undo } from '../history';
+import {
+  type CommandAllowed,
+  type History,
+  emptyHistory,
+  execute,
+  peekRedo,
+  peekUndo,
+  redo,
+  undo,
+} from '../history';
 import {
   type Color,
   type GridMap,
   type Layer,
   type LayerId,
+  type Point,
+  cellKey,
   findLayer,
   gridMapEquals,
+  highestMaskIndex,
+  isLayerViewable,
+  isMaskedAbove,
+  viewableLayers,
 } from '../model';
 import { type BrushShape, MAX_BRUSH_SIZE, MIN_BRUSH_SIZE } from '../operations';
 import { PALETTE, type SymbolTarget } from '../presets';
@@ -17,7 +32,7 @@ import {
   emptySelection,
   selectionModeFromModifiers,
 } from '../selection';
-import { nextBadge } from '../text';
+import { isSingleEmoji, nextBadge } from '../text';
 import type { LaserMode } from './laser';
 import { DEFAULT_CONE_ANGLE, MAX_CONE_ANGLE, MIN_CONE_ANGLE } from './laserCoverage';
 import { type Size, layoutFor } from './layout';
@@ -72,11 +87,18 @@ export const effectivePaintTarget = (state: EditorState, { shift }: Modifiers): 
 
 const emptyHiddenLayers: ReadonlySet<LayerId> = new Set();
 
+export const canHideLayer = (layer: Layer, gmMode: boolean): boolean =>
+  gmMode || layer.kind !== 'mask';
+
 export const visibleLayers = (
   map: GridMap,
   hiddenLayers: ReadonlySet<LayerId>,
-): readonly Layer[] =>
-  hiddenLayers.size === 0 ? map.layers : map.layers.filter((layer) => !hiddenLayers.has(layer.id));
+  gmMode = false,
+): readonly Layer[] => {
+  const viewable = viewableLayers(map, gmMode);
+  if (hiddenLayers.size === 0) return viewable;
+  return viewable.filter((layer) => !hiddenLayers.has(layer.id) || !canHideLayer(layer, gmMode));
+};
 
 export const effectiveSelectionMode = (
   state: EditorState,
@@ -126,6 +148,7 @@ export interface EditorState {
   readonly history: History;
   readonly mapRevision: MapRevision;
   readonly selection: Selection;
+  readonly gmMode: boolean;
   readonly tool: Tool;
   readonly laserMode: LaserMode;
   readonly laserConeAngle: number;
@@ -159,6 +182,7 @@ export type EditAction =
       readonly revision: MapRevision;
       readonly command: Command | null;
       readonly selection?: Selection;
+      readonly layer?: LayerId;
     }
   | {
       readonly type: 'commitStroke';
@@ -172,6 +196,7 @@ export type EditAction =
 export type EditorAction =
   | { readonly type: 'edit'; readonly edit: EditAction }
   | { readonly type: 'replaceMap'; readonly map: GridMap }
+  | { readonly type: 'setGmMode'; readonly gmMode: boolean }
   | { readonly type: 'setSelection'; readonly selection: Selection }
   | { readonly type: 'setTool'; readonly tool: Tool }
   | { readonly type: 'setLaserMode'; readonly mode: LaserMode }
@@ -196,21 +221,76 @@ export type EditorAction =
   | { readonly type: 'setMoveLayerMode'; readonly mode: MoveLayerMode }
   | { readonly type: 'setCoordinates'; readonly mode: CoordinateDisplay };
 
-const bottomLayer = (map: GridMap): Layer => {
-  const layer = map.layers[0];
+const defaultLayer = (map: GridMap, gmMode: boolean): Layer => {
+  const layer = viewableLayers(map, gmMode)[0] ?? map.layers[0];
   if (layer == null) throw new Error('A map has no layers');
   return layer;
 };
 
-export const createEditorState = (map: GridMap, isTouch: boolean): EditorState => ({
+const ensureValidLayer = (map: GridMap, current: LayerId, gmMode: boolean): LayerId => {
+  const layer = findLayer(map, current);
+  if (layer != null && isLayerViewable(layer, gmMode)) return current;
+  return defaultLayer(map, gmMode).id;
+};
+
+const ensureValidHover = (
+  map: GridMap,
+  hovered: LayerId | null,
+  gmMode: boolean,
+): LayerId | null => {
+  const layer = hovered == null ? null : findLayer(map, hovered);
+  return layer != null && isLayerViewable(layer, gmMode) ? hovered : null;
+};
+
+export const canApplyCommandInView = (map: GridMap, command: Command, gmMode: boolean): boolean => {
+  if (gmMode) return true;
+  if (command.layerOp != null) return false;
+  for (const change of command.changes) {
+    const layer = findLayer(map, change.layer);
+    if (layer == null || !isLayerViewable(layer, false)) return false;
+    if (isMaskedAbove(map.layers, change.layer, change.x, change.y, false)) return false;
+  }
+  return true;
+};
+
+const allowedInView =
+  (gmMode: boolean): CommandAllowed =>
+  (map, command) =>
+    canApplyCommandInView(map, command, gmMode);
+
+export const nextUndoCommand = (
+  state: Pick<EditorState, 'map' | 'history' | 'gmMode'>,
+): Command | null => peekUndo(state.map, state.history, allowedInView(state.gmMode));
+
+export const nextRedoCommand = (
+  state: Pick<EditorState, 'map' | 'history' | 'gmMode'>,
+): Command | null => peekRedo(state.map, state.history, allowedInView(state.gmMode));
+
+const unmaskedPoints = (prev: GridMap, next: GridMap, command: Command): Point[] => {
+  if (command.changes.length === 0) return [];
+  const seen = new Set<string>();
+  const points: Point[] = [];
+  for (const { x, y } of command.changes) {
+    const key = cellKey(x, y);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (highestMaskIndex(next.layers, x, y) < highestMaskIndex(prev.layers, x, y)) {
+      points.push({ x, y });
+    }
+  }
+  return points;
+};
+
+export const createEditorState = (map: GridMap): EditorState => ({
   map,
   history: emptyHistory,
   mapRevision: 0,
   selection: emptySelection,
-  tool: isTouch ? 'pan' : 'brush',
+  gmMode: false,
+  tool: 'pan',
   laserMode: 'freehand',
   laserConeAngle: DEFAULT_CONE_ANGLE,
-  layer: bottomLayer(map).id,
+  layer: defaultLayer(map, false).id,
   hiddenLayers: emptyHiddenLayers,
   hoveredLayer: null,
   colors: { bg: PALETTE[1]!, fg: PALETTE[0]! },
@@ -234,36 +314,60 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 export interface EditResult {
   readonly state: EditorState;
   readonly command: Command | null;
+  readonly unmasked: readonly Point[];
 }
 
+const NO_UNMASKED: readonly Point[] = [];
+
 export const applyEdit = (state: EditorState, edit: EditAction): EditResult => {
-  const unchanged = { state, command: null };
+  const unchanged = { state, command: null, unmasked: NO_UNMASKED };
   switch (edit.type) {
     case 'execute':
     case 'commitStroke': {
       if (edit.type === 'execute' && isStale(edit.revision, state)) return unchanged;
-      const command = edit.type === 'execute' ? edit.command : strokeCommand(state.map, edit.trace);
+      const command =
+        edit.type === 'execute' ? edit.command : strokeCommand(state.map, edit.trace, state.gmMode);
       const selection =
         edit.type === 'execute' ? (edit.selection ?? state.selection) : state.selection;
+      const requestedLayer = edit.type === 'execute' ? edit.layer : undefined;
       if (command == null) {
-        return selection === state.selection
-          ? unchanged
-          : { state: { ...state, selection }, command };
+        if (selection === state.selection && requestedLayer == null) return unchanged;
+        return {
+          state: {
+            ...state,
+            selection,
+            layer:
+              requestedLayer != null
+                ? ensureValidLayer(state.map, requestedLayer, state.gmMode)
+                : state.layer,
+          },
+          command: null,
+          unmasked: NO_UNMASKED,
+        };
       }
+      if (!canApplyCommandInView(state.map, command, state.gmMode)) return unchanged;
+      const edited = execute(state.map, state.history, command);
+      const layer = ensureValidLayer(edited.map, requestedLayer ?? state.layer, state.gmMode);
       let { hiddenLayers } = state;
       if (hiddenLayers.size > 0) {
+        const unhideTarget = requestedLayer != null && hiddenLayers.has(layer);
         const editedHidden = command.changes.some((change) => hiddenLayers.has(change.layer));
-        if (editedHidden) {
-          const next = new Set(hiddenLayers);
-          for (const change of command.changes) next.delete(change.layer);
-          hiddenLayers = next;
+        if (editedHidden || unhideTarget) {
+          const nextHidden = new Set(hiddenLayers);
+          for (const change of command.changes) nextHidden.delete(change.layer);
+          if (unhideTarget) nextHidden.delete(layer);
+          hiddenLayers = nextHidden;
         }
       }
+      const hoveredLayer = ensureValidHover(edited.map, state.hoveredLayer, state.gmMode);
+      const unmasked = state.gmMode ? NO_UNMASKED : unmaskedPoints(state.map, edited.map, command);
       const next: EditorState = {
         ...state,
-        ...execute(state.map, state.history, command),
+        ...edited,
         mapRevision: state.mapRevision + 1,
         selection,
+        layer,
+        hoveredLayer,
         hiddenLayers,
         recentSymbols:
           edit.type === 'commitStroke'
@@ -273,15 +377,33 @@ export const applyEdit = (state: EditorState, edit: EditAction): EditResult => {
               )
             : state.recentSymbols,
       };
-      return { state: next, command };
+      return { state: next, command, unmasked };
     }
     case 'undo':
     case 'redo': {
-      const edited = (edit.type === 'undo' ? undo : redo)(state.map, state.history);
+      const edited = (edit.type === 'undo' ? undo : redo)(
+        state.map,
+        state.history,
+        allowedInView(state.gmMode),
+      );
       if (edited == null) return unchanged;
       const { command, map, history } = edited;
-      if (command == null) return { state: { ...state, history }, command };
-      return { state: { ...state, map, history, mapRevision: state.mapRevision + 1 }, command };
+      if (command == null)
+        return { state: { ...state, history }, command: null, unmasked: NO_UNMASKED };
+      const layer = ensureValidLayer(map, state.layer, state.gmMode);
+      const unmasked = state.gmMode ? NO_UNMASKED : unmaskedPoints(state.map, map, command);
+      return {
+        state: {
+          ...state,
+          map,
+          history,
+          layer,
+          hoveredLayer: null,
+          mapRevision: state.mapRevision + 1,
+        },
+        command,
+        unmasked,
+      };
     }
   }
 };
@@ -303,15 +425,23 @@ export const editorReducer = (
         action.map.grid !== state.map.grid ||
         action.map.width !== state.map.width ||
         action.map.height !== state.map.height;
-      const layer =
-        findLayer(action.map, state.layer) != null ? state.layer : bottomLayer(action.map).id;
+      const layer = ensureValidLayer(action.map, state.layer, state.gmMode);
+      const hoveredLayer = ensureValidHover(action.map, state.hoveredLayer, state.gmMode);
       return {
         ...state,
         map: action.map,
         mapRevision: state.mapRevision + 1,
         layer,
+        hoveredLayer,
         ...(resized ? { history: emptyHistory, selection: emptySelection } : {}),
       };
+    }
+    case 'setGmMode': {
+      if (state.gmMode === action.gmMode) return state;
+      const gmMode = action.gmMode;
+      const layer = ensureValidLayer(state.map, state.layer, gmMode);
+      const hoveredLayer = ensureValidHover(state.map, state.hoveredLayer, gmMode);
+      return { ...state, gmMode, layer, hoveredLayer };
     }
     case 'setSelection':
       return { ...state, selection: action.selection };
@@ -322,12 +452,16 @@ export const editorReducer = (
     case 'setLaserConeAngle':
       return { ...state, laserConeAngle: clamp(action.angle, MIN_CONE_ANGLE, MAX_CONE_ANGLE) };
     case 'setLayer': {
+      const target = findLayer(state.map, action.layer);
+      if (target == null || !isLayerViewable(target, state.gmMode)) return state;
       if (!state.hiddenLayers.has(action.layer)) return { ...state, layer: action.layer };
       const hiddenLayers = new Set(state.hiddenLayers);
       hiddenLayers.delete(action.layer);
       return { ...state, layer: action.layer, hiddenLayers };
     }
     case 'toggleLayerVisibility': {
+      const target = findLayer(state.map, action.layer);
+      if (target != null && !canHideLayer(target, state.gmMode)) return state;
       const hiddenLayers = new Set(state.hiddenLayers);
       if (hiddenLayers.has(action.layer)) hiddenLayers.delete(action.layer);
       else hiddenLayers.add(action.layer);
@@ -359,8 +493,13 @@ export const editorReducer = (
       const badge = nextBadge(state.badge);
       return badge == null ? state : { ...state, badge };
     }
-    case 'pickSymbol':
-      return { ...switchTool(state, 'text'), textMode: 'text', [action.target]: action.symbol };
+    case 'pickSymbol': {
+      const value =
+        action.target === 'text' && isSingleEmoji(action.symbol)
+          ? `${action.symbol} `
+          : action.symbol;
+      return { ...switchTool(state, 'text'), textMode: 'text', [action.target]: value };
+    }
     case 'rememberColor':
       return {
         ...state,

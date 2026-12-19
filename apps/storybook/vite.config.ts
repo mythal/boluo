@@ -10,6 +10,7 @@ export default defineConfig({
     formatjs({
       idInterpolationPattern: '[sha512:contenthash:base64:6]',
       ast: true,
+      flatten: false,
     }),
   ],
 });

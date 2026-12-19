@@ -6,20 +6,29 @@ import { execute, redo, undo, emptyHistory } from './history';
 import {
   type Cell,
   type GridMap,
+  canColorText,
   createGridMap,
   getCell,
   getVisibleCell,
+  isMaskedAbove,
+  normalizeCell,
   topmostLayerAt,
+  viewableLayers,
 } from './model';
 import {
   brushFootprint,
   clearSelection,
   countCroppedCells,
+  createLayerCommand,
   duplicateSelection,
   fillSelection,
   moveSelection,
+  moveSelectionToLayer,
   patchCell,
+  removeLayerCommand,
+  reorderLayerCommand,
   resizeGridMap,
+  updateLayerCommand,
 } from './operations';
 import {
   combineSelection,
@@ -29,7 +38,15 @@ import {
   selectionBounds,
   selectionModeFromModifiers,
 } from './selection';
-import { graphemes, isSingleEmoji, nextBadge, normalizeBadge, normalizeText } from './text';
+import {
+  MAX_TEXT_GRAPHEMES,
+  graphemes,
+  isSingleEmoji,
+  nextBadge,
+  normalizeBadge,
+  normalizeText,
+  splitCellText,
+} from './text';
 
 const tree: Cell = { text: '🌲', badge: '', fg: null, bg: null };
 const grass: Cell = { text: '', badge: '', fg: null, bg: '#86efac' };
@@ -74,9 +91,23 @@ describe('model', () => {
     assert.equal(getVisibleCell(only(map, 'object'), 1, 1), null);
     assert.equal(topmostLayerAt(only(map, 'object'), 1, 1), null);
 
-    const withOverlay = new ChangeSet(map);
+    const mapWithOverlay: GridMap = {
+      ...map,
+      layers: [
+        ...map.layers,
+        {
+          id: 'overlay',
+          name: { kind: 'preset', preset: 'overlay' },
+          kind: 'normal',
+          icon: null,
+          description: '',
+          cells: {},
+        },
+      ],
+    };
+    const withOverlay = new ChangeSet(mapWithOverlay);
     withOverlay.set('overlay', 1, 1, { text: '', badge: '3', fg: null, bg: null });
-    const overlaid = applyCommand(map, withOverlay.toCommand('text')!);
+    const overlaid = applyCommand(mapWithOverlay, withOverlay.toCommand('text')!);
     assert.deepEqual(getVisibleCell(overlaid.layers, 1, 1), {
       text: '🧙',
       badge: '3',
@@ -117,7 +148,7 @@ describe('model', () => {
     const painted = applyCommand(reordered, command);
     assert.deepEqual(
       painted.layers.map(({ id }) => id),
-      ['object', 'effect', 'creature', 'overlay', 'terrain'],
+      ['object', 'creature', 'terrain'],
     );
     assert.equal(getCell(painted, 'terrain', 0, 0)?.bg, '#86efac');
     assert.deepEqual(painted.layers.at(-1)!.name, { kind: 'custom', text: 'Ground' });
@@ -201,8 +232,8 @@ describe('selection', () => {
       [1, 0, tree],
       [3, 0, tree],
     ]);
-    assert.equal(selectSimilar(trees, 'terrain', { x: 0, y: 0 }, true).size, 2);
-    assert.equal(selectSimilar(trees, 'terrain', { x: 0, y: 0 }, false).size, 3);
+    assert.equal(selectSimilar(trees, 'terrain', { x: 0, y: 0 }, true, true).size, 2);
+    assert.equal(selectSimilar(trees, 'terrain', { x: 0, y: 0 }, false, true).size, 3);
   });
 });
 
@@ -275,7 +306,10 @@ describe('operations', () => {
   test('fill and clear selection', () => {
     const map = mapWith([[0, 0, tree]]);
     const selection = rectSelection(map, { x: 0, y: 0 }, { x: 1, y: 0 });
-    const filled = applyCommand(map, fillSelection(map, 'terrain', selection, { bg: '#fff' })!);
+    const filled = applyCommand(
+      map,
+      fillSelection(map, 'terrain', selection, { bg: '#fff' }, true)!,
+    );
     assert.deepEqual(getCell(filled, 'terrain', 0, 0), {
       text: '🌲',
       badge: '',
@@ -288,7 +322,7 @@ describe('operations', () => {
       fg: null,
       bg: '#fff',
     });
-    const cleared = applyCommand(filled, clearSelection(filled, 'terrain', selection)!);
+    const cleared = applyCommand(filled, clearSelection(filled, 'terrain', selection, true)!);
     assert.equal(getVisibleCell(cleared.layers, 0, 0), null);
   });
 
@@ -299,7 +333,7 @@ describe('operations', () => {
     changes.set('terrain', 1, 0, door);
     const map = applyCommand(createGridMap(3, 3), changes.toCommand('paint')!);
     const selection = new Set(['0,0', '1,0']);
-    const cleared = applyCommand(map, clearSelection(map, 'terrain', selection)!);
+    const cleared = applyCommand(map, clearSelection(map, 'terrain', selection, true)!);
     assert.equal(getCell(cleared, 'terrain', 0, 0), null);
     assert.deepEqual(getCell(cleared, 'creature', 0, 0), getCell(map, 'creature', 0, 0));
     assert.equal(getVisibleCell(cleared.layers, 1, 0), null);
@@ -318,6 +352,7 @@ describe('operations', () => {
       { x: 0, y: 0 },
       { x: 1, y: 0 },
       false,
+      true,
     );
     const result = applyCommand(map, command!);
     assert.equal(getCell(result, 'terrain', 3, 0), null);
@@ -338,6 +373,7 @@ describe('operations', () => {
       { x: 0, y: 0 },
       { x: 1, y: 0 },
       false,
+      true,
     );
     const result = applyCommand(map, command!);
     assert.equal(getCell(result, 'terrain', 0, 0), null);
@@ -356,6 +392,7 @@ describe('operations', () => {
       { x: 2, y: 2 },
       { x: 3, y: 2 },
       false,
+      true,
     );
     assert.equal(command, null);
     assert.deepEqual(moved, selection);
@@ -367,7 +404,7 @@ describe('operations', () => {
       [1, 0, door],
     ]);
     const selection = rectSelection(map, { x: 0, y: 0 }, { x: 1, y: 0 });
-    const right = duplicateSelection(map, 'terrain', selection);
+    const right = duplicateSelection(map, 'terrain', selection, true);
     const result = applyCommand(map, right.command!);
     assert.deepEqual(getCell(result, 'terrain', 2, 0), tree);
     assert.deepEqual(getCell(result, 'terrain', 3, 0), door);
@@ -378,7 +415,7 @@ describe('operations', () => {
       [4, 0, door],
     ]);
     const edge = rectSelection(edgeMap, { x: 3, y: 0 }, { x: 4, y: 0 });
-    assert.deepEqual([...duplicateSelection(edgeMap, 'terrain', edge).selection].sort(), [
+    assert.deepEqual([...duplicateSelection(edgeMap, 'terrain', edge, true).selection].sort(), [
       '3,1',
       '4,1',
     ]);
@@ -387,7 +424,7 @@ describe('operations', () => {
   test('duplicate keeps the selection when no complete copy fits', () => {
     const map = mapWith([[0, 0, tree]]);
     const selection = selectAll(map);
-    const result = duplicateSelection(map, 'terrain', selection);
+    const result = duplicateSelection(map, 'terrain', selection, true);
     assert.equal(result.command, null);
     assert.deepEqual(result.selection, selection);
   });
@@ -401,6 +438,7 @@ describe('operations', () => {
       selection,
       { x: 0, y: 0 },
       { x: 0, y: 1 },
+      true,
       true,
     );
     const result = applyCommand(map, command!);
@@ -422,6 +460,7 @@ describe('operations', () => {
       { x: 0, y: 0 },
       { x: 1, y: 0 },
       true,
+      true,
     );
     assert.equal(command, null);
     assert.deepEqual([...moved], ['1,0']);
@@ -442,6 +481,7 @@ describe('operations', () => {
       { x: 0, y: 0 },
       { x: 2, y: 1 },
       false,
+      true,
     );
     const result = applyCommand(map, command!);
     assert.equal(getCell(result, 'terrain', 0, 0), null);
@@ -451,6 +491,220 @@ describe('operations', () => {
     assert.deepEqual(getCell(result, 'creature', 0, 0), { ...tree, text: '🧙' });
     assert.equal(getCell(result, 'creature', 2, 1), null);
     assert.deepEqual([...moved], ['2,1']);
+  });
+
+  test('draft layers are hidden in player view and mask layers fill the map by default', () => {
+    let map = createGridMap(4, 3);
+    assert.deepEqual(
+      map.layers.map((l) => l.id),
+      ['terrain', 'object', 'creature'],
+    );
+
+    const draft = createLayerCommand(map, {
+      kind: 'draft',
+      name: { kind: 'custom', text: 'Ambush' },
+      afterLayerId: 'creature',
+      icon: 'paw',
+      description: 'Hidden wolves',
+    })!;
+    map = applyCommand(map, draft.command);
+    assert.equal(
+      viewableLayers(map, false).some((l) => l.id === draft.layerId),
+      false,
+    );
+    assert.equal(
+      viewableLayers(map, true).some((l) => l.id === draft.layerId),
+      true,
+    );
+
+    const filledMask = createLayerCommand(map, {
+      kind: 'mask',
+      name: { kind: 'custom', text: 'Fog' },
+      afterLayerId: draft.layerId,
+    })!;
+    assert.equal(
+      Object.keys(applyCommand(map, filledMask.command).layers.at(-1)!.cells).length,
+      4 * 3,
+    );
+
+    const emptyMask = createLayerCommand(map, {
+      kind: 'mask',
+      name: { kind: 'custom', text: 'Room Fog' },
+      fillMask: false,
+    })!;
+    assert.equal(Object.keys(applyCommand(map, emptyMask.command).layers.at(-1)!.cells).length, 0);
+  });
+
+  test('mask layers occlude cells and block edits below them in player view', () => {
+    let map = createGridMap(4, 3);
+    const mask = createLayerCommand(map, {
+      kind: 'mask',
+      name: { kind: 'custom', text: 'Fog' },
+    })!;
+    map = applyCommand(map, mask.command);
+
+    const setup = new ChangeSet(map);
+    setup.set('creature', 1, 1, { text: '👹', badge: '1', fg: null, bg: '#b91c1c' });
+    map = applyCommand(map, setup.toCommand('paint')!);
+
+    assert.equal(isMaskedAbove(map.layers, 'creature', 1, 1, false), true);
+    assert.equal(isMaskedAbove(map.layers, 'creature', 1, 1, true), false);
+    assert.equal(isMaskedAbove(map.layers, mask.layerId, 1, 1, false), false);
+    const playerCell = getVisibleCell(viewableLayers(map, false), 1, 1, { stopAtMask: true });
+    assert.equal(playerCell?.text, '');
+    assert.equal(playerCell?.badge, '');
+
+    assert.equal(clearSelection(map, 'creature', new Set(['1,1']), false), null);
+    assert.equal(fillSelection(map, 'creature', new Set(['1,1']), { bg: '#ffffff' }, false), null);
+    assert.equal(selectSimilar(map, 'creature', { x: 1, y: 1 }, false, false).size, 0);
+  });
+
+  test('GM mode can partially reveal draft cells, reorder layers, and update metadata', () => {
+    let map = createGridMap(4, 3);
+    const draft = createLayerCommand(map, {
+      kind: 'draft',
+      name: { kind: 'custom', text: 'Ambush' },
+    })!;
+    map = applyCommand(map, draft.command);
+
+    const draftFill = new ChangeSet(map);
+    draftFill.set(draft.layerId, 2, 1, { text: '🐺', badge: '', fg: null, bg: null });
+    map = applyCommand(map, draftFill.toCommand('text')!);
+
+    const revealed = applyCommand(
+      map,
+      moveSelectionToLayer(map, draft.layerId, 'creature', new Set(['2,1']), true)!,
+    );
+    assert.equal(getCell(revealed, draft.layerId, 2, 1), null);
+    assert.equal(getCell(revealed, 'creature', 2, 1)?.text, '🐺');
+
+    const reordered = applyCommand(revealed, reorderLayerCommand(revealed, 'terrain', 2)!);
+    assert.equal(reordered.layers[2]!.id, 'terrain');
+    const updated = applyCommand(
+      reordered,
+      updateLayerCommand(reordered, draft.layerId, { kind: 'normal', description: 'Revealed' })!,
+    );
+    assert.equal(
+      viewableLayers(updated, false).some((l) => l.id === draft.layerId),
+      true,
+    );
+  });
+
+  test('the last non-draft layer cannot be deleted or turned into a draft', () => {
+    let single = createGridMap(2, 2);
+    single = applyCommand(single, removeLayerCommand(single, 'object')!);
+    single = applyCommand(single, removeLayerCommand(single, 'creature')!);
+    assert.equal(removeLayerCommand(single, 'terrain'), null);
+    assert.equal(updateLayerCommand(single, 'terrain', { kind: 'draft' }), null);
+  });
+
+  test('moving a multi-cell selection into fog blocks the whole move in player view', () => {
+    let map = createGridMap(4, 2);
+    const mask = createLayerCommand(map, {
+      kind: 'mask',
+      name: { kind: 'custom', text: 'Fog' },
+      fillMask: false,
+    })!;
+    map = applyCommand(map, mask.command);
+
+    const setup = new ChangeSet(map);
+    setup.set('creature', 0, 0, { text: 'A', badge: '', fg: null, bg: null });
+    setup.set('creature', 1, 0, { text: 'B', badge: '', fg: null, bg: null });
+    setup.set(mask.layerId, 2, 0, { text: '', badge: '', fg: null, bg: '#334155' });
+    map = applyCommand(map, setup.toCommand('paint')!);
+
+    const selection = new Set(['0,0', '1,0']);
+    const blocked = moveSelection(
+      map,
+      'creature',
+      selection,
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+      false,
+      false,
+    );
+    assert.equal(blocked.command, null);
+    assert.equal(blocked.selection, selection);
+    assert.equal(getCell(map, 'creature', 0, 0)?.text, 'A');
+    assert.equal(getCell(map, 'creature', 1, 0)?.text, 'B');
+
+    const allowed = moveSelection(
+      map,
+      'creature',
+      selection,
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+      false,
+      true,
+    );
+    assert.ok(allowed.command);
+    const moved = applyCommand(map, allowed.command);
+    assert.equal(getCell(moved, 'creature', 0, 0), null);
+    assert.equal(getCell(moved, 'creature', 1, 0)?.text, 'A');
+    assert.equal(getCell(moved, 'creature', 2, 0)?.text, 'B');
+  });
+
+  test('duplicateSelection tries other open directions when fog blocks the first choice', () => {
+    let map = createGridMap(3, 3);
+    const mask = createLayerCommand(map, {
+      kind: 'mask',
+      name: { kind: 'custom', text: 'Fog' },
+      fillMask: false,
+    })!;
+    map = applyCommand(map, mask.command);
+
+    const setup = new ChangeSet(map);
+    setup.set('creature', 0, 0, { text: '🧙', badge: '', fg: null, bg: null });
+    setup.set(mask.layerId, 1, 0, { text: '', badge: '', fg: null, bg: '#334155' });
+    map = applyCommand(map, setup.toCommand('paint')!);
+
+    const dup = duplicateSelection(map, 'creature', new Set(['0,0']), false);
+    assert.ok(dup.command);
+    const applied = applyCommand(map, dup.command);
+    assert.equal(getCell(applied, 'creature', 0, 1)?.text, '🧙');
+    assert.deepEqual([...dup.selection], ['0,1']);
+
+    const blockDown = new ChangeSet(map);
+    blockDown.set(mask.layerId, 0, 1, { text: '', badge: '', fg: null, bg: '#334155' });
+    const boxedIn = applyCommand(map, blockDown.toCommand('paint')!);
+    const selection = new Set(['0,0']);
+    const blocked = duplicateSelection(boxedIn, 'creature', selection, false);
+    assert.equal(blocked.command, null);
+    assert.equal(blocked.selection, selection);
+  });
+
+  test('duplicateSelection stops at the first matching placement instead of overwriting another direction', () => {
+    const setup = new ChangeSet(createGridMap(2, 2));
+    setup.set('creature', 0, 0, { text: 'A', badge: '', fg: null, bg: null });
+    setup.set('creature', 1, 0, { text: 'A', badge: '', fg: null, bg: null });
+    setup.set('creature', 0, 1, { text: 'B', badge: '', fg: null, bg: null });
+    const map = applyCommand(createGridMap(2, 2), setup.toCommand('paint')!);
+
+    const dup = duplicateSelection(map, 'creature', new Set(['0,0']), false);
+    assert.equal(dup.command, null);
+    assert.deepEqual([...dup.selection], ['1,0']);
+  });
+
+  test('moveSelectionToLayer only allows moving into a mask layer in GM mode', () => {
+    let map = createGridMap(2, 2);
+    const mask = createLayerCommand(map, {
+      kind: 'mask',
+      name: { kind: 'custom', text: 'Fog' },
+      fillMask: false,
+    })!;
+    map = applyCommand(map, mask.command);
+    const paint = new ChangeSet(map);
+    paint.set('terrain', 0, 0, tree);
+    map = applyCommand(map, paint.toCommand('paint')!);
+
+    const selection = new Set(['0,0']);
+    assert.equal(moveSelectionToLayer(map, 'terrain', mask.layerId, selection, false), null);
+
+    const gmMove = moveSelectionToLayer(map, 'terrain', mask.layerId, selection, true);
+    assert.ok(gmMove);
+    const moved = applyCommand(map, gmMove);
+    assert.equal(getCell(moved, 'terrain', 0, 0), null);
+    assert.deepEqual(getCell(moved, mask.layerId, 0, 0), tree);
   });
 });
 
@@ -520,12 +774,12 @@ describe('hex grid', () => {
     changes.set('terrain', 2, 1, tree);
     changes.set('terrain', 3, 2, tree);
     const map = applyCommand(createGridMap(5, 5, 'hex'), changes.toCommand('paint')!);
-    assert.equal(selectSimilar(map, 'terrain', { x: 2, y: 1 }, true).size, 2);
+    assert.equal(selectSimilar(map, 'terrain', { x: 2, y: 1 }, true, true).size, 2);
     const squareChanges = new ChangeSet(createGridMap(5, 5));
     squareChanges.set('terrain', 2, 1, tree);
     squareChanges.set('terrain', 3, 2, tree);
     const square = applyCommand(createGridMap(5, 5), squareChanges.toCommand('paint')!);
-    assert.equal(selectSimilar(square, 'terrain', { x: 2, y: 1 }, true).size, 1);
+    assert.equal(selectSimilar(square, 'terrain', { x: 2, y: 1 }, true, true).size, 1);
   });
 });
 
@@ -582,7 +836,66 @@ describe('flat-hex grid', () => {
 describe('text', () => {
   test('graphemes keep emoji sequences together', () => {
     assert.deepEqual(graphemes('🧑‍🚒A🇯🇵'), ['🧑‍🚒', 'A', '🇯🇵']);
-    assert.equal(normalizeText('  abcdef '), 'abcd');
+    assert.equal(normalizeText('  abcdef '), 'abcdef');
+    assert.equal(normalizeText('  a\r\nb  '), 'a\nb');
+    assert.equal(
+      normalizeText('x'.repeat(MAX_TEXT_GRAPHEMES + 20)),
+      'x'.repeat(MAX_TEXT_GRAPHEMES),
+    );
+  });
+
+  test('splitCellText splits on whitespace/newline within 4 graphemes or truncates at 4', () => {
+    assert.deepEqual(splitCellText(''), { inline: '', truncated: false });
+    assert.deepEqual(splitCellText('BOSS'), { inline: 'BOSS', truncated: false });
+    assert.deepEqual(splitCellText('🧙'), { inline: '🧙', truncated: false });
+    assert.deepEqual(splitCellText('┌'), { inline: '┌', truncated: false });
+    assert.deepEqual(splitCellText('─E,SE,SW'), { inline: '─E,SE,SW', truncated: false });
+
+    assert.deepEqual(splitCellText('🌲 密林'), {
+      inline: '🌲',
+      truncated: true,
+      detail: '密林',
+    });
+    assert.deepEqual(splitCellText('1 大厅'), {
+      inline: '1',
+      truncated: true,
+      detail: '大厅',
+    });
+    assert.deepEqual(splitCellText('书房\n橡木书桌\n抽屉上锁'), {
+      inline: '书房',
+      truncated: true,
+      detail: '橡木书桌\n抽屉上锁',
+    });
+    assert.deepEqual(splitCellText('BOSS 终极首领'), {
+      inline: 'BOSS',
+      truncated: true,
+      detail: '终极首领',
+    });
+    assert.deepEqual(splitCellText('二楼大图书馆'), {
+      inline: '二楼大图',
+      truncated: true,
+      detail: '二楼大图书馆',
+    });
+    assert.deepEqual(splitCellText('Goblin Archer'), {
+      inline: 'Gobl',
+      truncated: true,
+      detail: 'Goblin Archer',
+    });
+    assert.equal(
+      splitCellText('🌲 Forest\nDifficult terrain'),
+      splitCellText('🌲 Forest\nDifficult terrain'),
+    );
+  });
+
+  test('canColorText follows the inline display prefix', () => {
+    assert.equal(canColorText('🌲 密林'), false);
+    assert.equal(canColorText('1 大厅'), true);
+    assert.equal(canColorText('二楼大图书馆'), true);
+    assert.equal(normalizeCell({ text: '🌲 密林', badge: '', fg: '#b91c1c', bg: null })?.fg, null);
+    assert.equal(
+      normalizeCell({ text: '1 大厅', badge: '', fg: '#b91c1c', bg: null })?.fg,
+      '#b91c1c',
+    );
   });
 
   test('single emoji detection', () => {

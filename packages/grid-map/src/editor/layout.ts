@@ -189,6 +189,22 @@ export const layoutFor = (map: Pick<GridMap, 'grid'>): Layout => {
   }
 };
 
+export const cssTranslate = (x: number, y: number): string => `translate3d(${x}px, ${y}px, 0)`;
+
+export const boundsOfPoints = (points: Iterable<Pixel>): Area => {
+  let left = Infinity;
+  let right = -Infinity;
+  let top = Infinity;
+  let bottom = -Infinity;
+  for (const { x, y } of points) {
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+    top = Math.min(top, y);
+    bottom = Math.max(bottom, y);
+  }
+  return { x: left, y: top, width: right - left, height: bottom - top };
+};
+
 export const selectionInView = (
   layout: Layout,
   view: View,

@@ -1,9 +1,40 @@
 import { type GridKind } from './geometry';
-import { isSingleEmoji } from './text';
+import { type MapLogEntry, logEquals } from './log';
+import { isSingleEmoji, splitCellText } from './text';
 
 export const PRESET_LAYERS = ['terrain', 'object', 'effect', 'creature', 'overlay'] as const;
 
 export type PresetLayer = (typeof PRESET_LAYERS)[number];
+
+export const DEFAULT_PRESET_LAYERS: readonly PresetLayer[] = ['terrain', 'object', 'creature'];
+
+export const LAYER_KINDS = ['normal', 'draft', 'mask'] as const;
+
+export type LayerKind = (typeof LAYER_KINDS)[number];
+
+export const LAYER_ICONS = [
+  'layers',
+  'mountain',
+  'wall',
+  'package',
+  'sparkles',
+  'paw',
+  'users',
+  'flag',
+  'cloud',
+  'mask',
+  'scroll',
+  'key',
+  'alert',
+  'sun',
+] as const;
+
+export type LayerIcon = (typeof LAYER_ICONS)[number];
+
+export const MAX_LAYERS = 20;
+export const MAX_CUSTOM_LAYER_NAME_LENGTH = 32;
+export const MAX_LAYER_DESCRIPTION_LENGTH = 200;
+export const DEFAULT_MASK_COLOR: Color = '#9ca3af';
 
 export type LayerId = string;
 
@@ -29,6 +60,9 @@ export type LayerCells = Readonly<Record<CellKey, Cell>>;
 export interface Layer {
   readonly id: LayerId;
   readonly name: LayerName;
+  readonly kind: LayerKind;
+  readonly icon: LayerIcon | null;
+  readonly description: string;
   readonly cells: LayerCells;
 }
 
@@ -36,8 +70,9 @@ export interface GridMap {
   readonly grid: GridKind;
   readonly width: number;
   readonly height: number;
-  /** Bottom to top. Ids are unique, and there is at least one layer. */
+  /** Bottom to top. Ids are unique, and there is at least one non-draft layer. */
   readonly layers: readonly Layer[];
+  readonly log: readonly MapLogEntry[];
 }
 
 export type MapDimensions = Pick<GridMap, 'width' | 'height'>;
@@ -66,6 +101,9 @@ export const parseCellKey = (key: CellKey): Point => {
   return { x: Number(key.slice(0, comma)), y: Number(key.slice(comma + 1)) };
 };
 
+export const hasNonDraftLayer = (layers: readonly Layer[]): boolean =>
+  layers.some((layer) => layer.kind !== 'draft');
+
 export const createGridMap = (
   width: number,
   height: number,
@@ -74,12 +112,15 @@ export const createGridMap = (
   if (!isValidMapDimension(width) || !isValidMapDimension(height)) {
     throw new RangeError(`Invalid map size: ${width}x${height}`);
   }
-  const layers = PRESET_LAYERS.map((preset): Layer => ({
+  const layers = DEFAULT_PRESET_LAYERS.map((preset): Layer => ({
     id: preset,
     name: { kind: 'preset', preset },
+    kind: 'normal',
+    icon: null,
+    description: '',
     cells: {},
   }));
-  return { grid, width, height, layers };
+  return { grid, width, height, layers, log: [] };
 };
 
 export const isInside = (map: MapDimensions, x: number, y: number): boolean =>
@@ -92,7 +133,10 @@ export const clipCellRange = (map: MapDimensions, range: CellRange): CellRange =
   y1: Math.min(map.height - 1, range.y1),
 });
 
-export const canColorText = (text: string): boolean => text !== '' && !isSingleEmoji(text);
+export const canColorText = (text: string): boolean => {
+  const { inline } = splitCellText(text);
+  return inline !== '' && !isSingleEmoji(inline);
+};
 
 export const normalizeCell = (cell: Cell | null): Cell | null => {
   if (cell == null) return null;
@@ -108,14 +152,56 @@ export const cellEquals = (a: Cell | null, b: Cell | null): boolean =>
     ? a === b
     : a.text === b.text && a.badge === b.badge && a.fg === b.fg && a.bg === b.bg;
 
-const layerNameEquals = (a: LayerName, b: LayerName): boolean =>
+export const layerNameEquals = (a: LayerName, b: LayerName): boolean =>
   a.kind === 'preset'
     ? b.kind === 'preset' && a.preset === b.preset
     : b.kind === 'custom' && a.text === b.text;
 
-const layerEquals = (a: Layer, b: Layer): boolean => {
+export type LayerMeta = Pick<Layer, 'name' | 'kind' | 'icon' | 'description'>;
+
+export type LayerMetaPatch = Partial<LayerMeta>;
+
+export const layerMetaMatches = (layer: LayerMeta, patch: LayerMetaPatch): boolean =>
+  (patch.name === undefined || layerNameEquals(layer.name, patch.name)) &&
+  (patch.kind === undefined || layer.kind === patch.kind) &&
+  (patch.icon === undefined || layer.icon === patch.icon) &&
+  (patch.description === undefined || layer.description === patch.description);
+
+export const layerMetaPatchEquals = (a: LayerMetaPatch, b: LayerMetaPatch): boolean =>
+  (a.name === undefined
+    ? b.name === undefined
+    : b.name !== undefined && layerNameEquals(a.name, b.name)) &&
+  a.kind === b.kind &&
+  a.icon === b.icon &&
+  a.description === b.description;
+
+export const applyLayerMetaPatch = (layer: Layer, patch: LayerMetaPatch): Layer => ({
+  ...layer,
+  ...(patch.name !== undefined && { name: patch.name }),
+  ...(patch.kind !== undefined && { kind: patch.kind }),
+  ...(patch.icon !== undefined && { icon: patch.icon }),
+  ...(patch.description !== undefined && { description: patch.description }),
+});
+
+export const snapshotLayerMeta = (layer: LayerMeta, patch: LayerMetaPatch): LayerMetaPatch => ({
+  ...(patch.name !== undefined && { name: layer.name }),
+  ...(patch.kind !== undefined && { kind: layer.kind }),
+  ...(patch.icon !== undefined && { icon: layer.icon }),
+  ...(patch.description !== undefined && { description: layer.description }),
+});
+
+export const normalizeLayerName = (name: LayerName): LayerName | null => {
+  if (name.kind !== 'custom') return name;
+  const text = name.text.trim().slice(0, MAX_CUSTOM_LAYER_NAME_LENGTH);
+  return text === '' ? null : { kind: 'custom', text };
+};
+
+export const normalizeLayerDescription = (description: string): string =>
+  description.trim().slice(0, MAX_LAYER_DESCRIPTION_LENGTH);
+
+export const layerEquals = (a: Layer, b: Layer): boolean => {
   if (a === b) return true;
-  if (a.id !== b.id || !layerNameEquals(a.name, b.name)) return false;
+  if (a.id !== b.id || !layerMetaMatches(a, b)) return false;
   if (a.cells === b.cells) return true;
   const cells = Object.entries(a.cells);
   return (
@@ -133,7 +219,8 @@ export const gridMapEquals = (a: GridMap, b: GridMap): boolean =>
     a.layers.every((layer, index) => {
       const other = b.layers[index];
       return other != null && layerEquals(layer, other);
-    }));
+    }) &&
+    logEquals(a.log, b.log));
 
 export const findLayer = (map: GridMap, id: LayerId): Layer | undefined =>
   map.layers.find((layer) => layer.id === id);
@@ -146,6 +233,36 @@ export const getLayer = (map: GridMap, id: LayerId): Layer => {
 
 export const getCell = (map: GridMap, layer: LayerId, x: number, y: number): Cell | null =>
   getLayer(map, layer).cells[cellKey(x, y)] ?? null;
+
+export const isLayerViewable = (layer: Layer, gmMode: boolean): boolean =>
+  gmMode || layer.kind !== 'draft';
+
+export const viewableLayers = (map: GridMap, gmMode: boolean): readonly Layer[] =>
+  gmMode ? map.layers : map.layers.filter((layer) => isLayerViewable(layer, gmMode));
+
+export const withoutMasks = (layers: readonly Layer[]): readonly Layer[] =>
+  layers.filter((layer) => layer.kind !== 'mask');
+
+export const highestMaskIndex = (layers: readonly Layer[], x: number, y: number): number => {
+  const key = cellKey(x, y);
+  for (let i = layers.length - 1; i >= 0; i--) {
+    const layer = layers[i]!;
+    if (layer.kind === 'mask' && layer.cells[key] != null) return i;
+  }
+  return -1;
+};
+
+export const isMaskedAbove = (
+  layers: readonly Layer[],
+  layerId: LayerId,
+  x: number,
+  y: number,
+  gmMode: boolean,
+): boolean => {
+  if (gmMode) return false;
+  const index = layers.findIndex((layer) => layer.id === layerId);
+  return index >= 0 && highestMaskIndex(layers, x, y) > index;
+};
 
 export const topmostLayerAt = (layers: readonly Layer[], x: number, y: number): Layer | null => {
   const key = cellKey(x, y);
@@ -165,19 +282,27 @@ export interface VisibleCellParts {
   readonly text: VisiblePart<Pick<Cell, 'text' | 'fg'>> | null;
   readonly badge: VisiblePart<string> | null;
   readonly bg: VisiblePart<Color> | null;
+  readonly mask: LayerId | null;
+}
+
+export interface VisibleCellOptions {
+  readonly stopAtMask?: boolean;
 }
 
 export const getVisibleCellParts = (
   layers: readonly Layer[],
   x: number,
   y: number,
+  options: VisibleCellOptions = {},
 ): VisibleCellParts | null => {
+  const { stopAtMask = false } = options;
   const key = cellKey(x, y);
   let text: VisibleCellParts['text'] = null;
   let badge: VisibleCellParts['badge'] = null;
   let bg: VisibleCellParts['bg'] = null;
+  let mask: LayerId | null = null;
   for (let i = layers.length - 1; i >= 0; i--) {
-    const { id: layer, cells } = layers[i]!;
+    const { id: layer, kind, cells } = layers[i]!;
     const cell = cells[key];
     if (cell == null) continue;
     if (text == null) {
@@ -186,13 +311,25 @@ export const getVisibleCellParts = (
       if (cell.text !== '') text = { value: cell, layer };
     }
     if (bg == null && cell.bg != null) bg = { value: cell.bg, layer };
+    if (stopAtMask && kind === 'mask') {
+      mask = layer;
+      if (bg == null) bg = { value: DEFAULT_MASK_COLOR, layer };
+      break;
+    }
     if (text != null && bg != null) break;
   }
-  return text == null && badge == null && bg == null ? null : { text, badge, bg };
+  return text == null && badge == null && bg == null && mask == null
+    ? null
+    : { text, badge, bg, mask };
 };
 
-export const getVisibleCell = (layers: readonly Layer[], x: number, y: number): Cell | null => {
-  const parts = getVisibleCellParts(layers, x, y);
+export const getVisibleCell = (
+  layers: readonly Layer[],
+  x: number,
+  y: number,
+  options?: VisibleCellOptions,
+): Cell | null => {
+  const parts = getVisibleCellParts(layers, x, y, options);
   if (parts == null) return null;
   return {
     text: parts.text?.value.text ?? '',

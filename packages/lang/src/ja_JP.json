@@ -35,6 +35,9 @@
   "/Pxx1J": {
     "message": "壁の線種"
   },
+  "/Q2LOn": {
+    "message": "テキストをクリア"
+  },
   "/iUStU": {
     "message": "例: 霧雨魔理沙"
   },
@@ -46,6 +49,9 @@
   },
   "/jxJyw": {
     "message": "メッセージを配置しようとしている位置が変更されました。"
+  },
+  "/uQkH6": {
+    "message": "全体を表示"
   },
   "03KVTC": {
     "message": "肖像画像を選択"
@@ -283,6 +289,9 @@
   },
   "8pN86+": {
     "message": "{name}が入力中…"
+  },
+  "8xlYPW": {
+    "message": "🌲 森"
   },
   "94Fg25": {
     "message": "すべて選択"
@@ -617,6 +626,9 @@
   "M8AFCu": {
     "message": "長押しで垂直分割する"
   },
+  "MCobqc": {
+    "message": "マップ上の元のメモが変更されたため保存できません。"
+  },
   "MOhMJg": {
     "message": "マップを読み込めませんでした。"
   },
@@ -880,6 +892,9 @@
   },
   "VzzYJk": {
     "message": "作成する"
+  },
+  "W/V6+Y": {
+    "message": "折りたたむ"
   },
   "W14DRL": {
     "message": "{key} キーを使ってメッセージを送信する"
@@ -1148,6 +1163,9 @@
   "fNCCY7": {
     "message": "ベーシック"
   },
+  "fP1VQf": {
+    "message": "{count, number} マスを保存"
+  },
   "fTHhSB": {
     "message": "新パスワード"
   },
@@ -1246,6 +1264,9 @@
   },
   "jsy7pk": {
     "message": "もう一度試してください"
+  },
+  "jvo0vs": {
+    "message": "保存"
   },
   "k1s9UW": {
     "message": "見つかりませんでした"
@@ -1481,6 +1502,9 @@
   "t5xj3B": {
     "message": "新しい次元"
   },
+  "tYlFjt": {
+    "message": "G / 🌲 森…"
+  },
   "taJuye": {
     "message": "このアプリを使用するには、最新バージョンの {chromeLink}、 {firefoxLink}、または {edgeLink} を使用することをお勧めします。"
   },
@@ -1535,6 +1559,9 @@
   "vnPoZm": {
     "message": "あなたの冒険を語る"
   },
+  "vvF7WQ": {
+    "message": "更新するセル"
+  },
   "w00UiA": {
     "message": "お使いのデバイスは通知に対応していません。"
   },
@@ -1558,6 +1585,9 @@
   },
   "wuhALE": {
     "message": "六角形（頂点が上）"
+  },
+  "wzayM2": {
+    "message": "移動困難な地形…"
   },
   "x82IOl": {
     "message": "ミュート"
@@ -2000,9 +2030,6 @@
   "/aDI29": {
     "message": "スポイト"
   },
-  "/uQkH6": {
-    "message": "全体を表示"
-  },
   "0g2Anc": {
     "message": "ブラシ"
   },
@@ -2389,5 +2416,147 @@
   },
   "0wwbzu": {
     "message": "文字・記号・壁の色を選びます。"
+  },
+  "+IZVq/": {
+    "message": "危険"
+  },
+  "+U6ozc": {
+    "message": "種類"
+  },
+  "0+FOzY": {
+    "message": "GM モードを有効にしますか？"
+  },
+  "1q5bsd": {
+    "message": "下書き以外のレイヤーが少なくとも 1 つ必要です。"
+  },
+  "41BsWa": {
+    "message": "レイヤーを追加"
+  },
+  "7+Domh": {
+    "message": "メモ"
+  },
+  "99Xrhi": {
+    "message": "{range}（{count} マス）のマスクを解除しました"
+  },
+  "9LW+DD": {
+    "message": "GM モードでは下書きレイヤーやマスク下の内容が表示され、レイヤー管理が有効になり、マップログに記録されます。"
+  },
+  "9VRD4q": {
+    "message": "下書き {number}"
+  },
+  "Br/jeN": {
+    "message": "レイヤーを並び替え"
+  },
+  "CX2w+8": {
+    "message": "マスク"
+  },
+  "D1leIq": {
+    "message": "レイヤー数の上限に達しています。"
+  },
+  "EXvSIW": {
+    "message": "プレイヤー視点に戻り、プレイヤーから見える状態を確認します。"
+  },
+  "GFExhi": {
+    "message": "空のレイヤー"
+  },
+  "H/r5m6": {
+    "message": "下へ移動"
+  },
+  "I/KeXM": {
+    "message": "レイヤーを削除"
+  },
+  "IfraBa": {
+    "message": "マップログ"
+  },
+  "JTy3zU": {
+    "message": "GM モード"
+  },
+  "KKXHO+": {
+    "message": "マスクレイヤー"
+  },
+  "LT0kj4": {
+    "message": "ログはまだありません。"
+  },
+  "LVwl69": {
+    "message": "霧"
+  },
+  "O4vq3K": {
+    "message": "{range} のマスクを解除しました"
+  },
+  "PDUk3J": {
+    "message": "新しいレイヤー"
+  },
+  "PTQWtj": {
+    "message": "GM モードを有効にする"
+  },
+  "Sd8yI8": {
+    "message": "通常に切り替えるまでプレイヤーには非表示です。"
+  },
+  "TjcsAk": {
+    "message": "キャラクター"
+  },
+  "VkgzB/": {
+    "message": "レイヤー設定"
+  },
+  "VxpDG1": {
+    "message": "自分を表示"
+  },
+  "W6nwjo": {
+    "message": "下書き"
+  },
+  "Y6FV3X": {
+    "message": "ミュート："
+  },
+  "aRXRjQ": {
+    "message": "下のレイヤーを覆います。GM モードでは透けて見えます。"
+  },
+  "b0uyRh": {
+    "message": "レイヤーを更新"
+  },
+  "eULKjJ": {
+    "message": "レイヤーへ移動"
+  },
+  "fUMkqg": {
+    "message": "下書きレイヤーの表示・マスクの透過・レイヤー管理を行います。マップログに記録されます。"
+  },
+  "in/qBz": {
+    "message": "手がかり"
+  },
+  "kk4TVW": {
+    "message": "アイコン"
+  },
+  "myq2ZL": {
+    "message": "通常"
+  },
+  "pRdcb3": {
+    "message": "マスク {number}"
+  },
+  "rZ8j6D": {
+    "message": "マップ全体を霧で覆う"
+  },
+  "rihWTl": {
+    "message": "構造物"
+  },
+  "vDNEI3": {
+    "message": "レイヤー {number}"
+  },
+  "vijGij": {
+    "message": "GM モードを有効にしました"
+  },
+  "w1H8r+": {
+    "message": "全員に表示されます。"
+  },
+  "wKm0jS": {
+    "message": "下のレイヤーを覆います。プレイヤーはマスを消去して開示できます。"
+  },
+  "wmFdws": {
+    "message": "上へ移動"
+  },
+  "xIn1Ux": {
+    "message": "このレイヤーについてのメモ（任意）"
+  },
+  "ycSKl/": {
+    "description": "Layer icon for lighting or sun",
+    "message": "光源"
   }
 }

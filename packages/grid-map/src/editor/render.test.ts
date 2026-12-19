@@ -1,11 +1,27 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { boxGlyph } from '../boxDrawing';
 import { createGridMap, getVisibleCellParts } from '../model';
 import { ChangeSet, applyCommand } from '../command';
-import { PICK_POP_DURATION_MS, layerAppearances, pickPopPose } from './render';
+import { createLayerCommand } from '../operations';
+import { PICK_POP_DURATION_MS, layerAppearances, pickPopPose, singleLineJoins } from './render';
 
 test('a covered badge stays hidden while visible text and background shift independently', () => {
-  const map = createGridMap(3, 3);
+  const base = createGridMap(3, 3);
+  const map = {
+    ...base,
+    layers: [
+      ...base.layers,
+      {
+        id: 'overlay',
+        name: { kind: 'preset', preset: 'overlay' } as const,
+        kind: 'normal' as const,
+        icon: null,
+        description: '',
+        cells: {},
+      },
+    ],
+  };
   const changes = new ChangeSet(map);
   changes.set('terrain', 1, 1, { text: 'A', badge: '1', fg: null, bg: null });
   changes.set('object', 1, 1, { text: 'B', badge: '', fg: null, bg: null });
@@ -84,4 +100,30 @@ test('pickPopPose keeps the cell stationary when reduced motion is preferred', (
   assert.equal(fading.offsetY, 0);
   assert.equal(fading.rotation, 0);
   assert.ok(fading.opacity > 0 && fading.opacity < 1);
+});
+
+test('singleLineJoins stops at fog in player view so hidden walls do not leak', () => {
+  let map = createGridMap(3, 1);
+  const mask = createLayerCommand(map, {
+    kind: 'mask',
+    name: { kind: 'custom', text: 'Fog' },
+    fillMask: false,
+  })!;
+  map = applyCommand(map, mask.command);
+
+  const changes = new ChangeSet(map);
+  changes.set('terrain', 0, 0, { text: '═', badge: '', fg: null, bg: null });
+  changes.set('terrain', 1, 0, { text: '─', badge: '', fg: null, bg: null });
+  changes.set(mask.layerId, 1, 0, { text: '', badge: '', fg: null, bg: '#334155' });
+  map = applyCommand(map, changes.toCommand('paint')!);
+
+  const doubleHorizontal = boxGlyph('═')!;
+  assert.deepEqual(
+    singleLineJoins(doubleHorizontal, map.layers, 'terrain', { x: 0, y: 0 }, true),
+    [],
+  );
+  assert.deepEqual(
+    singleLineJoins(doubleHorizontal, map.layers, 'terrain', { x: 0, y: 0 }, false),
+    ['right'],
+  );
 });

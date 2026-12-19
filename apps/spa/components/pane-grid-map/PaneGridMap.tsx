@@ -4,8 +4,10 @@ import {
   GridMapEditor,
   type LaserStroke,
   type LayerShiftMode,
+  type LogActor,
   encodeLaser,
 } from '@boluo/grid-map/editor';
+import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { useQueryEntry } from '@boluo/hooks/useQueryEntry';
 import Mountain from '@boluo/icons/Mountain';
 import { Failed } from '@boluo/ui/Failed';
@@ -85,8 +87,25 @@ interface GridMapViewProps {
 }
 
 const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, refreshFailed }) => {
-  const { map, onCommand, onReplace, status, overwritten, dismissOverwritten, readLocalMap } =
-    useGridMapAutosave({ spaceId, scopeId: entry.scopeId, entryId: entry.id }, saved);
+  const {
+    map,
+    onCommand,
+    onLog,
+    onReplace,
+    status,
+    overwritten,
+    dismissOverwritten,
+    readLocalMap,
+  } = useGridMapAutosave({ spaceId, scopeId: entry.scopeId, entryId: entry.id }, saved);
+  const { data: currentUser } = useQueryCurrentUser();
+  const actor = useMemo<LogActor | undefined>(
+    () =>
+      currentUser == null
+        ? undefined
+        : { id: currentUser.id, name: currentUser.nickname || currentUser.username },
+    [currentUser],
+  );
+  const [gmMode, setGmMode] = useState(false);
   const [noticeDismissed, setNoticeDismissed] = useAtom(noticeDismissedAtom);
   const [layerShift, setLayerShift] = useAtom(layerShiftAtom);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -113,6 +132,7 @@ const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, ref
                 spaceId={spaceId}
                 entry={entry}
                 canEdit={canEdit}
+                gmMode={gmMode}
                 map={map}
                 readLocalMap={readLocalMap}
                 twemojiBaseUrl={TWEMOJI_BASE_URL}
@@ -136,9 +156,12 @@ const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, ref
     >
       <GridMapEditor
         map={map}
-        readOnly={!canEdit}
+        readOnly={!canEdit || actor == null}
+        actor={actor}
         onCommand={onCommand}
+        onLog={onLog}
         onReplace={onReplace}
+        onGmModeChange={setGmMode}
         onHoverChange={publishPointer}
         peers={peers}
         laserColor={laserColor}
@@ -228,6 +251,7 @@ export const PaneGridMap: FC<Props> = ({ spaceId, scopeId, entryId }) => {
   }
   return (
     <GridMapView
+      key={entry.id}
       spaceId={spaceId}
       entry={entry}
       saved={read.some}

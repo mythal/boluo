@@ -25,10 +25,22 @@ const rejectsWith = (blob: Blob, kind: GridMapFileProblem['kind']) =>
     (error) => error instanceof GridMapFileError && error.problem.kind === kind,
   );
 
-test('a written file reads back as the same map and name', async () => {
-  const map = sampleMap();
-  const file = writeGridMapFile({ name: 'Lair', map });
-  assert.deepEqual(await readGridMapFile(file), { name: 'Lair', map });
+test('a written file reads back as the same map and name, stripping session logs', async () => {
+  const base = sampleMap();
+  const withLog = {
+    ...base,
+    log: [
+      {
+        id: 'log-1',
+        at: 1000,
+        actorId: 'u1',
+        actorName: 'GM',
+        action: { kind: 'gm-mode' as const },
+      },
+    ],
+  };
+  const file = writeGridMapFile({ name: 'Lair', map: withLog });
+  assert.deepEqual(await readGridMapFile(file), { name: 'Lair', map: base });
 });
 
 test('files that are not maps or come from a newer version are rejected', async () => {

@@ -38,8 +38,13 @@ const commitText = (
   symbols,
 });
 
+test('new maps always open with the pan tool by default', () => {
+  const state = createEditorState(createGridMap(3, 3));
+  assert.equal(state.tool, 'pan');
+});
+
 test('switching tools selects the matching color without resetting a manual choice on refocus', () => {
-  let state = createEditorState(createGridMap(3, 3), false);
+  let state = createEditorState(createGridMap(3, 3));
   state = editorReducer(state, { type: 'setTool', tool: 'text' });
   assert.equal(state.paintTarget, 'fg');
   state = editorReducer(state, { type: 'setTool', tool: 'brush' });
@@ -61,7 +66,7 @@ describe('layer visibility state', () => {
       description: '',
       cells: {},
     };
-    let state = createEditorState({ ...map, layers: [...rest, custom, terrain!] }, false);
+    let state = createEditorState({ ...map, layers: [...rest, custom, terrain!] });
     state = editorReducer(state, { type: 'toggleLayerVisibility', layer: 'creature' });
     state = editorReducer(state, { type: 'setLayer', layer: 'terrain' });
     assert.deepEqual(
@@ -73,7 +78,7 @@ describe('layer visibility state', () => {
   });
 
   test('switching to or editing a hidden layer reveals it', () => {
-    let state = createEditorState(createGridMap(3, 3), false);
+    let state = createEditorState(createGridMap(3, 3));
     state = editorReducer(state, { type: 'toggleLayerVisibility', layer: 'object' });
     assert.equal(state.hiddenLayers.has('object'), true);
 
@@ -94,7 +99,7 @@ describe('layer visibility state', () => {
   });
 
   test('a picked symbol goes to the text or the badge', () => {
-    let state = createEditorState(createGridMap(3, 3), false);
+    let state = createEditorState(createGridMap(3, 3));
     state = editorReducer(state, { type: 'pickSymbol', symbol: '👹', target: 'text' });
     state = editorReducer(state, { type: 'pickSymbol', symbol: '💀', target: 'badge' });
     assert.equal(state.text, '👹');
@@ -108,7 +113,7 @@ describe('layer visibility state', () => {
   });
 
   test('the badge advances by one on request, starting at 1', () => {
-    let state = createEditorState(createGridMap(3, 3), false);
+    let state = createEditorState(createGridMap(3, 3));
     state = editorReducer(state, { type: 'incrementBadge' });
     assert.equal(state.badge, '1');
     state = editorReducer(state, { type: 'incrementBadge' });
@@ -120,7 +125,7 @@ describe('layer visibility state', () => {
 });
 
 test('a change on a previous map cannot change the current map or history', () => {
-  const initial = createEditorState(createGridMap(2, 2), false);
+  const initial = createEditorState(createGridMap(2, 2));
   const first = new ChangeSet(initial.map);
   first.set(initial.layer, 0, 0, { text: 'A', badge: '', fg: null, bg: null });
   const painted = edit(initial, {
@@ -145,7 +150,7 @@ describe('external sync', () => {
 
   test('reported commands keep another map in sync through edit, undo, and redo', () => {
     let replica = createGridMap(2, 1);
-    let state = createEditorState(createGridMap(2, 1), false);
+    let state = createEditorState(createGridMap(2, 1));
     const changes = new ChangeSet(state.map);
     changes.set('terrain', 0, 0, text('A'));
     const command = changes.toCommand('paint')!;
@@ -165,7 +170,7 @@ describe('external sync', () => {
   });
 
   test('replacing the map falls back to an existing layer', () => {
-    let state = createEditorState(createGridMap(2, 1), false);
+    let state = createEditorState(createGridMap(2, 1));
     state = editorReducer(state, { type: 'setLayer', layer: 'object' });
     const remote = { ...createGridMap(2, 1), layers: createGridMap(2, 1).layers.slice(2) };
     const next = editorReducer(state, { type: 'replaceMap', map: remote });
@@ -174,7 +179,7 @@ describe('external sync', () => {
   });
 
   test('a stroke lands on a remote update, which keeps undo for untouched cells', () => {
-    const state = createEditorState(createGridMap(2, 1), false);
+    const state = createEditorState(createGridMap(2, 1));
     const first = new ChangeSet(state.map);
     first.set('terrain', 0, 0, text('A'));
     const edited = edit(state, {
@@ -218,7 +223,7 @@ describe('external sync', () => {
   });
 
   test('a separately decoded copy of the working map preserves undo history', () => {
-    const state = createEditorState(createGridMap(1, 1), false);
+    const state = createEditorState(createGridMap(1, 1));
     const changes = new ChangeSet(state.map);
     changes.set('terrain', 0, 0, text('A'));
     const command = changes.toCommand('paint')!;
@@ -234,7 +239,7 @@ describe('external sync', () => {
   });
 
   test('replacing with a resized map clears undo history and selection', () => {
-    const state = createEditorState(createGridMap(2, 2), false);
+    const state = createEditorState(createGridMap(2, 2));
     const changes = new ChangeSet(state.map);
     changes.set('terrain', 0, 0, text('A'));
     const edited = edit(state, {
@@ -252,7 +257,7 @@ describe('external sync', () => {
 
 describe('coordinates state and fitView', () => {
   test('switches coordinate display modes starting from hover by default', () => {
-    let state = createEditorState(createGridMap(4, 4), false);
+    let state = createEditorState(createGridMap(4, 4));
     assert.equal(state.coordinates, 'hover');
     state = editorReducer(state, { type: 'setCoordinates', mode: 'axes' });
     assert.equal(state.coordinates, 'axes');
@@ -274,7 +279,8 @@ describe('coordinates state and fitView', () => {
 
 describe('read-only effective tool', () => {
   test('allows switching between pan and laser in read-only mode, falling back to pan for edit tools', () => {
-    let state = createEditorState(createGridMap(4, 4), false);
+    let state = createEditorState(createGridMap(4, 4));
+    state = editorReducer(state, { type: 'setTool', tool: 'brush' });
     assert.equal(effectiveTool(state, false), 'brush');
     assert.equal(effectiveTool(state, true), 'pan');
 
@@ -304,7 +310,7 @@ describe('GM mode and unmask detection', () => {
 
   test('hides draft layers and locks mask visibility in player view', () => {
     const { map, draftId, maskId } = mapWithDraftAndMask();
-    let state = createEditorState(map, false);
+    let state = createEditorState(map);
     assert.equal(state.gmMode, false);
     assert.equal(
       visibleLayers(state.map, state.hiddenLayers, false).some((l) => l.id === draftId),
@@ -320,7 +326,7 @@ describe('GM mode and unmask detection', () => {
 
   test('reports unmasked cells when erasing a mask in player view', () => {
     const { map, maskId } = mapWithDraftAndMask();
-    let state = createEditorState(map, false);
+    let state = createEditorState(map);
     state = editorReducer(state, { type: 'setLayer', layer: maskId });
     const eraseMask = new ChangeSet(state.map);
     eraseMask.set(maskId, 1, 1, null);
@@ -334,7 +340,7 @@ describe('GM mode and unmask detection', () => {
 
   test('exiting GM mode falls back from a draft layer', () => {
     const { map, draftId } = mapWithDraftAndMask();
-    let state = createEditorState(map, false);
+    let state = createEditorState(map);
     state = editorReducer(state, { type: 'setGmMode', gmMode: true });
     state = editorReducer(state, { type: 'setLayer', layer: draftId });
     assert.equal(state.layer, draftId);
@@ -343,7 +349,7 @@ describe('GM mode and unmask detection', () => {
   });
 
   const buildGmHistory = () => {
-    let state = createEditorState(createGridMap(3, 3), false);
+    let state = createEditorState(createGridMap(3, 3));
     state = editorReducer(state, { type: 'setGmMode', gmMode: true });
 
     const draft = createLayerCommand(state.map, {
@@ -448,7 +454,7 @@ describe('GM mode and unmask detection', () => {
   });
 
   test('nextUndoCommand and nextRedoCommand skip stale GM entries after remote deletion', () => {
-    let state = createEditorState(createGridMap(3, 3), false);
+    let state = createEditorState(createGridMap(3, 3));
     const playerPaint = new ChangeSet(state.map);
     playerPaint.set('terrain', 0, 0, { text: 'P', badge: '', fg: null, bg: null });
     state = edit(state, {
@@ -487,7 +493,7 @@ describe('GM mode and unmask detection', () => {
   });
 
   test('applyEdit rejects player execute commands targeting a draft layer', () => {
-    let state = editorReducer(createEditorState(createGridMap(3, 3), false), {
+    let state = editorReducer(createEditorState(createGridMap(3, 3)), {
       type: 'setGmMode',
       gmMode: true,
     });
@@ -517,7 +523,7 @@ describe('GM mode and unmask detection', () => {
     setup.set('object', 0, 0, cell);
     map = applyCommand(map, setup.toCommand('paint')!);
 
-    let state = createEditorState(map, false);
+    let state = createEditorState(map);
     state = editorReducer(state, { type: 'toggleLayerVisibility', layer: 'object' });
     assert.equal(state.hiddenLayers.has('object'), true);
 

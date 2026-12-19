@@ -281,13 +281,13 @@ const unmaskedPoints = (prev: GridMap, next: GridMap, command: Command): Point[]
   return points;
 };
 
-export const createEditorState = (map: GridMap, isTouch: boolean): EditorState => ({
+export const createEditorState = (map: GridMap): EditorState => ({
   map,
   history: emptyHistory,
   mapRevision: 0,
   selection: emptySelection,
   gmMode: false,
-  tool: isTouch ? 'pan' : 'brush',
+  tool: 'pan',
   laserMode: 'freehand',
   laserConeAngle: DEFAULT_CONE_ANGLE,
   layer: defaultLayer(map, false).id,

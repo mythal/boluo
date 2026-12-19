@@ -290,7 +290,11 @@ export function GridMap3D({
                         </span>
                       )}
                     </span>
-                    {text.truncated && <NoteDetailText text={text.detail} />}
+                    {text.truncated ? (
+                      <NoteDetailText text={text.detail} />
+                    ) : (
+                      <span className="sr-only">{text.inline}</span>
+                    )}
                   </span>
                 </button>
               );

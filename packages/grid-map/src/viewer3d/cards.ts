@@ -4,7 +4,7 @@ import { FONT_FAMILY } from '../editor/layout';
 import { BADGE_BG, BADGE_BORDER, BADGE_TEXT } from '../editor/render';
 import type { TwemojiCache } from '../editor/twemoji';
 import { isSingleEmoji } from '../text';
-import { cardFace, cardTransition, type PlacedCard } from './cardMotion';
+import { cardFace, cardText, cardTransition, type PlacedCard } from './cardMotion';
 import { atlas, disposeMesh, setMaterialOpacity } from './meshes';
 import type { Tile } from './projection';
 
@@ -43,7 +43,7 @@ function measureEm(ctx: CanvasRenderingContext2D, text: string, weight: string) 
 }
 
 function drawLabel(ctx: CanvasRenderingContext2D, cell: Tile, emoji: TwemojiCache, paper: string) {
-  const inline = cell.arms.length ? '' : cell.inline;
+  const inline = cardText(cell);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
@@ -146,7 +146,7 @@ export function popUpCardBatch(
   const missingEmojiBySlot = new Map<number, string[]>();
   const isMissing = (text: string) => isSingleEmoji(text) && !emoji.get(text);
   tiles.forEach((tile, i) => {
-    const missing = [tile.inline, tile.parts?.badge?.value ?? ''].filter(isMissing);
+    const missing = [cardText(tile), tile.parts?.badge?.value ?? ''].filter(isMissing);
     if (missing.length) missingEmojiBySlot.set(slots[i]!, missing);
   });
 

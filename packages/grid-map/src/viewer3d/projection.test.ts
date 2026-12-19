@@ -7,6 +7,7 @@ import {
   DEFAULT_CAMERA_OFFSET,
   effectiveFocus,
   isCardPiece,
+  isHiddenByFog,
   layerAccent,
   overlapPinOffset,
   project,
@@ -210,4 +211,14 @@ test('every grid gives tiles clockwise corners, so prisms face outwards', () => 
     }, 0);
     assert.ok(area > 0, grid);
   }
+});
+
+test('fog hides what lies below it from players only', () => {
+  const fog: Layer = { ...layer(1, '', '', '#8796ae'), kind: 'mask' };
+  const layers = [layer(0, 'A'), fog, layer(2, 'B')];
+  const tile = project(base, [layer(0, 'A')], false).sheets[0]!.tiles.get(0)!;
+  const hidden = (gm: boolean) =>
+    layers.map((_, i) => isHiddenByFog(project(base, layers, gm), i, tile));
+  assert.deepEqual(hidden(false), [true, false, false]);
+  assert.deepEqual(hidden(true), [false, false, false]);
 });

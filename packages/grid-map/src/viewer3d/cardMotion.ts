@@ -13,10 +13,12 @@ export interface PlacedCard {
   readonly state: CardState;
 }
 
-export const cardFace = ({ inline, parts }: Tile) => [
-  inline,
-  parts?.text?.value.fg,
-  parts?.badge?.value,
+export const cardText = ({ arms, inline }: Tile): string => (arms.length ? '' : inline);
+
+export const cardFace = (tile: Tile) => [
+  cardText(tile),
+  tile.parts?.text?.value.fg,
+  tile.parts?.badge?.value,
 ];
 
 function groupBy<T>(items: Iterable<T>, keyOf: (item: T) => string): Map<string, T[]> {

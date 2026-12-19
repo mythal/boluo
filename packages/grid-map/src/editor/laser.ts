@@ -119,6 +119,8 @@ export interface VisibleLaserLabel extends LaserLabel {
   /** Connection id of the peer, matching `PeerCursor.id`. */
   readonly id: string;
   readonly kind: 'line' | 'ping';
+  /** Shapes are drawn flat, on the surface they start from. */
+  readonly surfaceAt?: Point;
 }
 
 type MeasurementLabel = Omit<LaserLabel, 'point'> & {
@@ -530,13 +532,17 @@ export class LaserTracker {
         if (fade >= 1) continue;
         const totalLength = chain.strokes.reduce((sum, stroke) => sum + stroke.length, 0);
         let acc = 0;
-        let lastVisibleHead: { point: Point; color: Color; alpha: number } | null = null;
+        let lastVisibleHead: Pick<
+          VisibleLaserLabel,
+          'point' | 'color' | 'alpha' | 'surfaceAt'
+        > | null = null;
         for (let i = 0; i < chain.strokes.length; i++) {
           const { stroke, length, color } = chain.strokes[i]!;
           if (stroke.mode != null) {
             const alpha = 1 - fade;
             shapes.push({ mark: stroke, color, alpha });
-            lastVisibleHead = { point: stroke.points[1], color, alpha };
+            const [surfaceAt, point] = stroke.points;
+            lastVisibleHead = { point, color, alpha, surfaceAt };
             continue;
           }
           const startFrac = totalLength > 0 ? acc / totalLength : i / chain.strokes.length;
@@ -839,7 +845,10 @@ const drawLaserLabels = (
   const maxY = Math.max(LABEL_MARGIN, height - pillHeight - LABEL_MARGIN);
 
   for (const item of [...labels, ...measurements]) {
-    const anchor = item.kind === 'measurement' ? item.anchor : projectPoint(projection, item.point);
+    const anchor =
+      item.kind === 'measurement'
+        ? item.anchor
+        : projectOnto(projection.planeAt(item.surfaceAt ?? item.point), item.point);
     const peerCenter = item.kind === 'measurement' ? undefined : cursorById.get(item.id);
     if (
       peerCenter != null &&

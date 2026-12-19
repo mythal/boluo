@@ -5,8 +5,9 @@ import { BADGE_BG, BADGE_BORDER, BADGE_TEXT } from '../editor/render';
 import type { TwemojiCache } from '../editor/twemoji';
 import { isSingleEmoji } from '../text';
 import { cardFace, cardText, cardTransition, type PlacedCard } from './cardMotion';
-import { atlas, disposeMesh, setMaterialOpacity } from './meshes';
+import { atlas, contactShadows, disposeMesh, setMaterialOpacity } from './meshes';
 import type { Tile } from './projection';
+import { approach, DETAIL_ZOOM, type FocusMode, type FrameView } from './standing';
 
 const CARD_PAPER = '#fffcf0';
 const DRAFT_CARD_PAPER = '#e0f2fe';
@@ -94,15 +95,14 @@ function drawLabel(ctx: CanvasRenderingContext2D, cell: Tile, emoji: TwemojiCach
   ctx.fillText(badge, x, y + fontSize * 0.04);
 }
 
-export type FocusMode = 'all' | 'focused' | 'dimmed';
-
 export interface CardsState {
-  readonly upright: number;
   readonly fanned: number;
   readonly visibleCards?: readonly PlacedCard[];
 }
 
 const UP = new T.Vector3(0, 1, 0);
+// Grounded cards stand fully tilted from here on.
+const FULL_TILT_POLAR = 0.75;
 const ZERO_MATRIX = new T.Matrix4().makeScale(0, 0, 0);
 
 export function popUpCardBatch(
@@ -201,15 +201,15 @@ export function popUpCardBatch(
   cards.frustumCulled = false;
 
   const baseBaseOpacity = isDraft ? 0.55 : 1;
-  const baseMat = new T.MeshStandardMaterial({
+  const baseMat = new T.MeshLambertMaterial({
     color: isDraft ? 0x0284c7 : 0x364459,
-    roughness: 0.65,
   });
   const bases = new T.InstancedMesh(
     new T.CylinderGeometry(0.28, 0.34, 0.11, tiles.length > 500 ? 8 : 20),
     baseMat,
     tiles.length,
   );
+  const shadows = contactShadows(tiles.length);
   bases.frustumCulled = false;
 
   const everPinned = [...tiles.keys()].filter(transition.isEverPinned);
@@ -222,7 +222,8 @@ export function popUpCardBatch(
     : null;
   if (pins) pins.frustumCulled = false;
 
-  let { upright, fanned } = initial;
+  let { fanned } = initial;
+  let lastUpright = NaN;
 
   let lastAzimuth = NaN;
   let lastFacing = NaN;
@@ -234,48 +235,37 @@ export function popUpCardBatch(
   const scaleVec = new T.Vector3();
   const dirVec = new T.Vector3();
 
-  function update(
-    dt: number,
-    azimuth: number,
-    gridFacing: number,
-    polar: number,
-    focusMode: FocusMode,
-    zoom: number,
-    instant: boolean,
-  ): boolean {
-    const speed = Math.min(1, dt * 13);
-    let animating = false;
-    let dirty =
-      lastAzimuth !== azimuth ||
+  function update(frame: FrameView, focusMode: FocusMode, upright: number): boolean {
+    const { dt, azimuth, facing: gridFacing, polar, zoom, instant } = frame;
+    // Only pinned cards continuously turn with the camera between grid-facing changes.
+    const tiltPolar = pins ? polar : Math.min(polar, FULL_TILT_POLAR);
+    const fannedTarget = focusMode === 'all' ? 1 : 0;
+    const lastFanned = fanned;
+    fanned = approach(fanned, fannedTarget, frame);
+    const isMoving = transition.isMoving();
+    const dirty =
+      isMoving ||
+      lastUpright !== upright ||
+      lastFanned !== fanned ||
+      (pins !== null && lastAzimuth !== azimuth) ||
       lastFacing !== gridFacing ||
-      lastPolar !== polar ||
+      lastPolar !== tiltPolar ||
       lastFocusMode !== focusMode;
     lastFocusMode = focusMode;
+    lastUpright = upright;
+    if (isMoving) transition.advance(instant ? Infinity : dt, upright);
+    const animating = fanned !== fannedTarget || transition.isMoving();
 
-    const approach = (current: number, target: number) => {
-      if (current === target) return current;
-      dirty = true;
-      if (instant || Math.abs(current - target) <= 0.004) return target;
-      animating = true;
-      return current + (target - current) * speed;
-    };
-    upright = approach(upright, focusMode === 'dimmed' ? 0 : 1);
-    fanned = approach(fanned, focusMode === 'all' ? 1 : 0);
-    if (transition.isMoving()) {
-      dirty = true;
-      transition.advance(instant ? Infinity : dt, upright);
-      animating ||= transition.isMoving();
-    }
-
-    bases.visible = zoom >= 12;
+    bases.visible = zoom >= DETAIL_ZOOM;
+    shadows.visible = bases.visible && focusMode !== 'dimmed';
     if (!dirty) return animating;
     lastAzimuth = azimuth;
     lastFacing = gridFacing;
-    lastPolar = polar;
+    lastPolar = tiltPolar;
 
     const camRightX = Math.cos(azimuth);
     const camRightZ = -Math.sin(azimuth);
-    const overhead = 1 - T.MathUtils.smoothstep(polar, 0.16, 0.75);
+    const overhead = 1 - T.MathUtils.smoothstep(polar, 0.16, FULL_TILT_POLAR);
     const groundedTilt = (1 - overhead) * (Math.PI / 2);
     const cameraFacingTilt = Math.min(Math.PI / 2, polar);
 
@@ -317,8 +307,11 @@ export function popUpCardBatch(
       if (baseScale > 0.03) {
         mat4.makeScale(baseScale, baseScale, baseScale).setPosition(px, py + 0.055 * baseScale, pz);
         bases.setMatrixAt(i, mat4);
+        mat4.makeScale(baseScale, 1, baseScale).setPosition(px, py + 0.003, pz);
+        shadows.setMatrixAt(i, mat4);
       } else {
         bases.setMatrixAt(i, ZERO_MATRIX);
+        shadows.setMatrixAt(i, ZERO_MATRIX);
       }
     });
 
@@ -346,6 +339,7 @@ export function popUpCardBatch(
       pins.instanceMatrix.needsUpdate = true;
     }
 
+    shadows.instanceMatrix.needsUpdate = true;
     bases.instanceMatrix.needsUpdate = true;
     bases.boundingSphere = null;
     vertices.needsUpdate = true;
@@ -373,19 +367,16 @@ export function popUpCardBatch(
   }
 
   function dispose() {
-    for (const mesh of [cards, bases, pins]) if (mesh) disposeMesh(mesh);
+    for (const mesh of [cards, bases, pins, shadows]) if (mesh) disposeMesh(mesh);
   }
 
   const currentState = (): CardsState => ({
-    upright,
     fanned,
     visibleCards: transition.visibleCards(),
   });
 
   return {
-    cards,
-    bases,
-    pins,
+    meshes: { shadows: [shadows], pins: pins ? [pins] : [], pieces: [cards, bases] },
     update,
     currentState,
     refreshEmoji,

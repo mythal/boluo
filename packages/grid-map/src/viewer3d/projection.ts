@@ -68,6 +68,17 @@ export function cardFacing(
   return Math.abs(offset) <= sideRange ? side : side + (Math.sign(offset) * step) / 2;
 }
 
+export const edgeMiddles = (corners: readonly Pixel[]): Pixel[] =>
+  corners.map((a, i) => {
+    const b = corners[(i + 1) % corners.length]!;
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  });
+
+const withoutFloatError = (coordinate: number) => Math.round(coordinate * 1000);
+
+export const endpointKey = ({ center }: Pick<CellShape, 'center'>, arm: Pixel): string =>
+  `${withoutFloatError(center.x + arm.x)},${withoutFloatError(center.y + arm.y)}`;
+
 function wallShape(
   grid: Board['grid'],
   text: string,
@@ -76,14 +87,8 @@ function wallShape(
   if (grid !== 'square') {
     const glyph = hexWallGlyph(grid, text);
     if (!glyph) return null;
-    return {
-      style: glyph.style,
-      arms: glyph.edges.map((i) => {
-        const a = corners[i]!,
-          b = corners[(i + 1) % 6]!;
-        return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-      }),
-    };
+    const middles = edgeMiddles(corners);
+    return { style: glyph.style, arms: glyph.edges.map((i) => middles[i]!) };
   }
   const glyph = boxGlyph(text);
   if (!glyph) return null;
@@ -195,6 +200,18 @@ export function isHiddenByFog(
   if (gm) return false;
   const index = y * board.width + x;
   return sheets.some(({ kind, tiles }, i) => i > sheetIndex && kind === 'mask' && tiles.has(index));
+}
+
+export function sharedEdges(tiles: readonly Tile[]): ReadonlySet<string> {
+  const seen = new Set<string>();
+  const shared = new Set<string>();
+  for (const tile of tiles)
+    for (const middle of edgeMiddles(tile.corners)) {
+      const key = endpointKey(tile, middle);
+      if (seen.has(key)) shared.add(key);
+      else seen.add(key);
+    }
+  return shared;
 }
 
 export function stackSheets(sheets: readonly Sheet[]) {

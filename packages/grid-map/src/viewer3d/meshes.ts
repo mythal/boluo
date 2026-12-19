@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { tracePolygon } from '../editor/canvas';
-import type { Projection, Tile } from './projection';
+import { edgeMiddles, endpointKey, sharedEdges, type Projection, type Tile } from './projection';
 
 function surface(width: number, height: number) {
   const canvas = document.createElement('canvas');
@@ -46,7 +46,7 @@ export function boardBase(data: Projection) {
   mesh.position.set(width / 2, 0, height / 2);
   const rim = new T.Mesh(
     new RoundedBoxGeometry(width + 0.34, 0.36, height + 0.34, 2, 0.09),
-    new T.MeshStandardMaterial({ color: 0x7d5136, roughness: 0.85 }),
+    new T.MeshLambertMaterial({ color: 0x7d5136 }),
   );
   rim.position.set(width / 2, -0.2, height / 2);
 
@@ -66,6 +66,24 @@ export function boardBase(data: Projection) {
   }
 
   return [rim, mesh];
+}
+
+// One soft, instanced footprint per piece. It follows movement without a shadow map.
+export function contactShadows(count: number) {
+  const { ctx, texture } = surface(64, 64);
+  const fade = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  fade.addColorStop(0, '#301e2070');
+  fade.addColorStop(0.48, '#301e202a');
+  fade.addColorStop(1, '#301e2000');
+  ctx.fillStyle = fade;
+  ctx.fillRect(0, 0, 64, 64);
+  const mesh = new T.InstancedMesh(
+    new T.PlaneGeometry().rotateX(-Math.PI / 2),
+    new T.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }),
+    count,
+  );
+  mesh.frustumCulled = false;
+  return mesh;
 }
 
 export function atlas<Item>(
@@ -116,16 +134,12 @@ export interface PrismSpec {
   readonly hatched?: boolean;
 }
 
-export interface PrismBatchOptions {
-  readonly limit: number;
-  readonly roughness: number;
-}
-
-export function prismBatch(items: readonly PrismSpec[], options: PrismBatchOptions) {
+export function prismBatch(items: readonly PrismSpec[], limit: number, hideSharedSides: boolean) {
+  const hiddenSides = hideSharedSides ? sharedEdges(items.map(({ tile }) => tile)) : null;
   const span = 1.24;
   const { slots, cols, texture } = atlas(
     items,
-    options.limit,
+    limit,
     span,
     (item) => [item.bg, !!item.hatched, item.tile.arms.length ? item.tile.text : ''],
     (ctx, item) => {
@@ -184,6 +198,7 @@ export function prismBatch(items: readonly PrismSpec[], options: PrismBatchOptio
     const yBot = item.y0;
     const yTop = item.y0 + item.height;
     const n = corners.length;
+    const sideMiddles = hiddenSides ? edgeMiddles(corners) : [];
 
     const topStart = positions.length / 3;
     for (let j = 0; j < n; j++) {
@@ -201,6 +216,7 @@ export function prismBatch(items: readonly PrismSpec[], options: PrismBatchOptio
     }
 
     for (let j = 0; j < n; j++) {
+      if (hiddenSides?.has(endpointKey(item.tile, sideMiddles[j]!))) continue;
       const a = corners[j]!;
       const b = corners[(j + 1) % n]!;
       const ax = center.x + a.x * inset;
@@ -234,10 +250,9 @@ export function prismBatch(items: readonly PrismSpec[], options: PrismBatchOptio
   geometry.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
   geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
 
-  const material = new T.MeshStandardMaterial({
+  const material = new T.MeshLambertMaterial({
     map: texture,
     vertexColors: true,
-    roughness: options.roughness,
   });
   return { mesh: new T.Mesh(geometry, material), faceOwner };
 }

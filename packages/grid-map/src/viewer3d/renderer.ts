@@ -102,23 +102,23 @@ export function createRenderer(
     const turn = facingTarget - (facing ?? facingTarget);
     const turning = smooth && Math.abs(turn) > 0.002;
     facing = turning ? facingTarget - turn * (1 - Math.min(1, dt * 11)) : facingTarget;
-    const animating = table.animate(
+    const animating = table.animate({
       dt,
-      controls.azimuthAngle,
+      azimuth: controls.azimuthAngle,
       facing,
-      controls.polarAngle,
-      camera.zoom,
-      !smooth,
-    );
+      polar: controls.polarAngle,
+      zoom: camera.zoom,
+      instant: !smooth,
+    });
     return animating || turning;
   }
 
   function draw(now: number) {
     frame = 0;
-    const dt = last ? Math.min((now - last) / 1000, 0.05) : 0.016;
+    const dt = last ? Math.min((now - last) / 1000, 0.1) : 0.016;
     last = now;
     const moving = controls.update(dt);
-    const animating = animateTable(dt);
+    const animating = animateTable(Math.min(dt, 0.05));
     renderer.render(scene, camera);
     drawSelection();
     onDraw();
@@ -190,7 +190,7 @@ export function createRenderer(
   }
   // Restoring a pose also restores the smoothing it was saved with.
   controls.smoothTime = smooth ? 0.18 : 0.001;
-  controls.draggingSmoothTime = smooth ? 0.08 : 0.001;
+  controls.draggingSmoothTime = smooth ? 0.035 : 0.001;
 
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);

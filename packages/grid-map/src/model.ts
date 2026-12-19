@@ -1,6 +1,6 @@
 import { type GridKind } from './geometry';
 import { type MapLogEntry, logEquals } from './log';
-import { isSingleEmoji } from './text';
+import { isSingleEmoji, splitCellText } from './text';
 
 export const PRESET_LAYERS = ['terrain', 'object', 'effect', 'creature', 'overlay'] as const;
 
@@ -133,7 +133,10 @@ export const clipCellRange = (map: MapDimensions, range: CellRange): CellRange =
   y1: Math.min(map.height - 1, range.y1),
 });
 
-export const canColorText = (text: string): boolean => text !== '' && !isSingleEmoji(text);
+export const canColorText = (text: string): boolean => {
+  const { inline } = splitCellText(text);
+  return inline !== '' && !isSingleEmoji(inline);
+};
 
 export const normalizeCell = (cell: Cell | null): Cell | null => {
   if (cell == null) return null;

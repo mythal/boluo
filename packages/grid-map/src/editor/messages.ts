@@ -193,6 +193,13 @@ export const uiMessages = defineMessages({
   smallerBrush: { defaultMessage: 'Smaller brush' },
   largerBrush: { defaultMessage: 'Larger brush' },
   textInput: { defaultMessage: 'Text or symbol' },
+  textPlaceholder: { defaultMessage: 'G / 🌲 Forest…' },
+  textPlaceholderLine1: { defaultMessage: '🌲 Forest' },
+  textPlaceholderLine2: { defaultMessage: 'Difficult terrain…' },
+  clearText: { defaultMessage: 'Clear text' },
+  save: { defaultMessage: 'Save' },
+  cancel: { defaultMessage: 'Cancel' },
+  close: { defaultMessage: 'Close' },
   badge: { defaultMessage: 'Badge' },
   incrementBadge: { defaultMessage: 'Next badge' },
   incrementBadgeTip: { defaultMessage: 'Advance the badge by one (1 → 2, A → B).' },
@@ -205,6 +212,9 @@ export const uiMessages = defineMessages({
     defaultMessage: 'Someone else changed what you were moving, so the move was cancelled.',
   },
 });
+
+export const formatMultilineTextPlaceholder = (intl: IntlShape): string =>
+  `${intl.formatMessage(uiMessages.textPlaceholderLine1)}\n${intl.formatMessage(uiMessages.textPlaceholderLine2)}`;
 
 export const layerShiftMessages = defineMessages({
   title: {
@@ -307,4 +317,13 @@ export const logMessages = defineMessages({
   enabledGmMode: { defaultMessage: 'enabled GM mode' },
   muteSection: { defaultMessage: 'Mute:' },
   showOwn: { defaultMessage: 'Show mine' },
+});
+
+export const noteMessages = defineMessages({
+  notes: { defaultMessage: 'Notes' },
+  editNote: { defaultMessage: 'Edit text' },
+  targetCells: { defaultMessage: 'Cells to update' },
+  allCells: { defaultMessage: 'All' },
+  collapse: { defaultMessage: 'Collapse' },
+  staleNote: { defaultMessage: 'This note changed on the map and can no longer be saved.' },
 });

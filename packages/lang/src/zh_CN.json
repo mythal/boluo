@@ -38,6 +38,9 @@
   "/Pxx1J": {
     "message": "墙线样式"
   },
+  "/Q2LOn": {
+    "message": "清除文字"
+  },
   "/aDI29": {
     "message": "吸管"
   },
@@ -349,6 +352,9 @@
   },
   "8pN86+": {
     "message": "{name} 在撰写…"
+  },
+  "8xlYPW": {
+    "message": "🌲 森林"
   },
   "94Fg25": {
     "message": "全选"
@@ -806,6 +812,9 @@
   "M8AFCu": {
     "message": "长按垂直拆分"
   },
+  "MCobqc": {
+    "message": "地图上的原笔记已变动，无法保存。"
+  },
   "MOhMJg": {
     "message": "无法加载地图。"
   },
@@ -1154,6 +1163,9 @@
   "VzzYJk": {
     "message": "创建"
   },
+  "W/V6+Y": {
+    "message": "收起"
+  },
   "W14DRL": {
     "message": "使用 {key} 键发送消息"
   },
@@ -1484,6 +1496,9 @@
   "fNCCY7": {
     "message": "基本"
   },
+  "fP1VQf": {
+    "message": "保存 {count, number} 格"
+  },
   "fTHhSB": {
     "message": "新密码"
   },
@@ -1639,6 +1654,9 @@
   },
   "jsy7pk": {
     "message": "重试"
+  },
+  "jvo0vs": {
+    "message": "保存"
   },
   "k1s9UW": {
     "message": "未找到"
@@ -1958,6 +1976,9 @@
   "tLEjBS": {
     "message": "PNG、JPEG、GIF 或 WebP，最大 {sizeLimit} MB。"
   },
+  "tYlFjt": {
+    "message": "G / 🌲 森林…"
+  },
   "taJuye": {
     "message": "为了使用本应用，推荐使用最新版本的 {chromeLink}，{firefoxLink} 或 {edgeLink}。"
   },
@@ -2033,6 +2054,9 @@
   "vnPoZm": {
     "message": "讲述你的冒险"
   },
+  "vvF7WQ": {
+    "message": "要更新的格子"
+  },
   "w00UiA": {
     "message": "您的设备不支持发送通知。"
   },
@@ -2065,6 +2089,9 @@
   },
   "wuhALE": {
     "message": "尖顶六边形"
+  },
+  "wzayM2": {
+    "message": "困难地形…"
   },
   "x0gJoM": {
     "message": "双击"

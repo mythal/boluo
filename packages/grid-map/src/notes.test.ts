@@ -1,0 +1,194 @@
+import assert from 'node:assert/strict';
+import test, { describe } from 'node:test';
+import { ChangeSet, applyCommand } from './command';
+import { createGridMap, getCell, viewableLayers } from './model';
+import { collectMapNotes, isNoteEditable, isNoteTargetStale, overlapsNoteTarget } from './notes';
+import { createLayerCommand, updateCellsText } from './operations';
+
+describe('notes', () => {
+  test('aggregates truncated text across visible layers even when topped by a short token', () => {
+    let map = createGridMap(6, 4);
+    const changes = new ChangeSet(map);
+    changes.set('terrain', 2, 1, {
+      text: '🌲 密林：移动消耗×2',
+      badge: '',
+      fg: null,
+      bg: '#86efac',
+    });
+    changes.set('object', 2, 1, { text: '🪤 捕兽夹 DC 13', badge: '', fg: null, bg: null });
+    changes.set('creature', 2, 1, { text: '🧙', badge: '', fg: null, bg: null });
+    map = applyCommand(map, changes.toCommand('paint')!);
+
+    const notes = collectMapNotes(viewableLayers(map, false), false);
+    assert.deepEqual(
+      notes.map((note) => [note.layer.id, note.text.inline, note.text.detail]),
+      [
+        ['object', '🪤', '捕兽夹 DC 13'],
+        ['terrain', '🌲', '密林：移动消耗×2'],
+      ],
+    );
+  });
+
+  test('hides truncated entries under fog in player view and reveals them in GM mode', () => {
+    let map = createGridMap(4, 4);
+    const fog = createLayerCommand(map, {
+      kind: 'mask',
+      name: { kind: 'custom', text: 'Fog' },
+      fillMask: false,
+    })!;
+    map = applyCommand(map, fog.command);
+    const changes = new ChangeSet(map);
+    changes.set('object', 1, 1, { text: '📜 隐藏线索', badge: '1', fg: null, bg: null });
+    changes.set('object', 2, 1, { text: '🚪 已知大门', badge: '2', fg: null, bg: null });
+    changes.set(fog.layerId, 1, 1, { text: '', badge: '', fg: null, bg: '#9ca3af' });
+    map = applyCommand(map, changes.toCommand('paint')!);
+
+    assert.deepEqual(
+      collectMapNotes(viewableLayers(map, false), false).map((note) => note.text.detail),
+      ['已知大门'],
+    );
+    assert.deepEqual(
+      collectMapNotes(viewableLayers(map, true), true).map((note) => note.text.detail),
+      ['隐藏线索', '已知大门'],
+    );
+  });
+
+  test('groups identical truncated cells per layer and sorts naturally by badge or prefix', () => {
+    let map = createGridMap(6, 4);
+    const changes = new ChangeSet(map);
+    const forest = { text: '🌲 密林：困难地形', badge: '', fg: null, bg: '#86efac' };
+    changes.set('terrain', 4, 2, forest);
+    changes.set('terrain', 1, 0, forest);
+    changes.set('terrain', 3, 0, forest);
+    changes.set('object', 0, 0, { text: '🚪 密室', badge: '10', fg: null, bg: null });
+    changes.set('object', 1, 0, { text: '🚪 走廊', badge: '2', fg: null, bg: null });
+    changes.set('object', 2, 0, { text: '🚪 大厅', badge: '1', fg: null, bg: null });
+    changes.set('creature', 0, 1, { text: 'BOSS', badge: '', fg: null, bg: null });
+    map = applyCommand(map, changes.toCommand('paint')!);
+
+    const notes = collectMapNotes(viewableLayers(map, false), false);
+    assert.deepEqual(
+      notes.map((note) => [note.layer.id, note.cell.badge, note.text.detail]),
+      [
+        ['object', '1', '大厅'],
+        ['object', '2', '走廊'],
+        ['object', '10', '密室'],
+        ['terrain', '', '密林：困难地形'],
+      ],
+    );
+    assert.deepEqual(notes[3]!.points, [
+      { x: 1, y: 0 },
+      { x: 3, y: 0 },
+      { x: 4, y: 2 },
+    ]);
+  });
+
+  test('updateCellsText updates single or grouped cells and skips fogged cells in player view', () => {
+    let map = createGridMap(4, 2);
+    const fog = createLayerCommand(map, {
+      kind: 'mask',
+      name: { kind: 'custom', text: 'Fog' },
+      fillMask: false,
+    })!;
+    map = applyCommand(map, fog.command);
+    const changes = new ChangeSet(map);
+    changes.set('terrain', 0, 0, { text: '🌲 密林', badge: '', fg: null, bg: '#86efac' });
+    changes.set('terrain', 1, 0, { text: '🌲 密林', badge: '', fg: null, bg: '#86efac' });
+    changes.set(fog.layerId, 1, 0, { text: '', badge: '', fg: null, bg: '#9ca3af' });
+    map = applyCommand(map, changes.toCommand('paint')!);
+
+    const cmd = updateCellsText(
+      map,
+      'terrain',
+      [
+        { x: 0, y: 0 },
+        { x: 1, y: 0 },
+      ],
+      '🌲 密林：半身掩护',
+      false,
+    );
+    assert.ok(cmd);
+    const next = applyCommand(map, cmd);
+    assert.equal(getCell(next, 'terrain', 0, 0)?.text, '🌲 密林：半身掩护');
+    assert.equal(getCell(next, 'terrain', 0, 0)?.bg, '#86efac');
+    assert.equal(getCell(next, 'terrain', 1, 0)?.text, '🌲 密林');
+  });
+
+  test('isNoteTargetStale tolerates recolors/re-badges and flags moved or changed cells', () => {
+    let map = createGridMap(4, 2);
+    const setup = new ChangeSet(map);
+    setup.set('terrain', 0, 0, { text: '🌲 密林', badge: '', fg: null, bg: '#86efac' });
+    setup.set('terrain', 1, 0, { text: '🌲 密林', badge: '', fg: null, bg: '#86efac' });
+    map = applyCommand(map, setup.toCommand('paint')!);
+
+    const [snapshot] = collectMapNotes(viewableLayers(map, false), false);
+    assert.ok(snapshot);
+
+    // Recoloring one cell splits the group but keeps the same text at both original coordinates.
+    const recolor = new ChangeSet(map);
+    recolor.set('terrain', 0, 0, { text: '🌲 密林', badge: '1', fg: null, bg: '#fde047' });
+    const recoloredMap = applyCommand(map, recolor.toCommand('paint')!);
+    assert.equal(
+      isNoteTargetStale(snapshot, collectMapNotes(viewableLayers(recoloredMap, false), false)),
+      false,
+    );
+
+    // Painting the same note elsewhere keeps the original snapshot valid without expanding it.
+    const extra = new ChangeSet(map);
+    extra.set('terrain', 2, 0, { text: '🌲 密林', badge: '', fg: null, bg: '#86efac' });
+    const expandedMap = applyCommand(map, extra.toCommand('paint')!);
+    assert.equal(
+      isNoteTargetStale(snapshot, collectMapNotes(viewableLayers(expandedMap, false), false)),
+      false,
+    );
+
+    // Removing one of the snapshot's cells marks the edit stale.
+    const remove = new ChangeSet(map);
+    remove.set('terrain', 1, 0, null);
+    const removedMap = applyCommand(map, remove.toCommand('clear')!);
+    assert.equal(
+      isNoteTargetStale(snapshot, collectMapNotes(viewableLayers(removedMap, false), false)),
+      true,
+    );
+  });
+
+  test('isNoteEditable blocks read-only mode and hides draft notes outside GM mode', () => {
+    let map = createGridMap(2, 2);
+    const draft = createLayerCommand(map, {
+      kind: 'draft',
+      name: { kind: 'custom', text: 'Secret' },
+    })!;
+    map = applyCommand(map, draft.command);
+    const setup = new ChangeSet(map);
+    setup.set('terrain', 0, 0, { text: '🌲 密林', badge: '', fg: null, bg: null });
+    setup.set(draft.layerId, 1, 0, { text: '🗝️ 密道', badge: '', fg: null, bg: null });
+    map = applyCommand(map, setup.toCommand('paint')!);
+
+    const notes = collectMapNotes(viewableLayers(map, true), true);
+    const draftNote = notes.find((note) => note.layer.id === draft.layerId)!;
+    const normalNote = notes.find((note) => note.layer.id === 'terrain')!;
+
+    assert.equal(isNoteEditable(normalNote, false, false), true);
+    assert.equal(isNoteEditable(normalNote, true, true), false);
+    assert.equal(isNoteEditable(draftNote, false, true), true);
+    assert.equal(isNoteEditable(draftNote, false, false), false);
+  });
+
+  test('overlapsNoteTarget requires a shared coordinate even when text and style match', () => {
+    let map = createGridMap(4, 1);
+    const setup = new ChangeSet(map);
+    setup.set('terrain', 0, 0, { text: '🌲 密林', badge: '', fg: null, bg: '#86efac' });
+    map = applyCommand(map, setup.toCommand('paint')!);
+    const [snapshot] = collectMapNotes(viewableLayers(map, false), false);
+    assert.ok(snapshot);
+
+    const moved = new ChangeSet(map);
+    moved.set('terrain', 0, 0, null);
+    moved.set('terrain', 2, 0, { text: '🌲 密林', badge: '', fg: null, bg: '#86efac' });
+    const movedMap = applyCommand(map, moved.toCommand('paint')!);
+    const [movedNote] = collectMapNotes(viewableLayers(movedMap, false), false);
+    assert.ok(movedNote);
+    assert.equal(movedNote.key, snapshot.key);
+    assert.equal(overlapsNoteTarget(movedNote, snapshot), false);
+  });
+});

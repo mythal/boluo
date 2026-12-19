@@ -32,7 +32,7 @@ import {
   emptySelection,
   selectionModeFromModifiers,
 } from '../selection';
-import { nextBadge } from '../text';
+import { isSingleEmoji, nextBadge } from '../text';
 import type { LaserMode } from './laser';
 import { DEFAULT_CONE_ANGLE, MAX_CONE_ANGLE, MIN_CONE_ANGLE } from './laserCoverage';
 import { type Size, layoutFor } from './layout';
@@ -493,8 +493,13 @@ export const editorReducer = (
       const badge = nextBadge(state.badge);
       return badge == null ? state : { ...state, badge };
     }
-    case 'pickSymbol':
-      return { ...switchTool(state, 'text'), textMode: 'text', [action.target]: action.symbol };
+    case 'pickSymbol': {
+      const value =
+        action.target === 'text' && isSingleEmoji(action.symbol)
+          ? `${action.symbol} `
+          : action.symbol;
+      return { ...switchTool(state, 'text'), textMode: 'text', [action.target]: value };
+    }
     case 'rememberColor':
       return {
         ...state,

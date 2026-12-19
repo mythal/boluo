@@ -30,12 +30,13 @@ import {
   isSymbol,
   symbolGroupsFor,
 } from '../presets';
-import { isSingleEmoji } from '../text';
+import { isSingleEmoji, splitCellText } from '../text';
 import { symbolGroupMessages, uiMessages } from './messages';
 import { twemojiUrl } from './twemoji';
 import { Tooltip } from './Tooltip';
 
 interface ToggleProps {
+  target: SymbolTarget;
   label: string;
   value: string;
   open: boolean;
@@ -45,6 +46,7 @@ interface ToggleProps {
 }
 
 export const SymbolToggle: FC<ToggleProps> = ({
+  target,
   label,
   value,
   open,
@@ -52,6 +54,7 @@ export const SymbolToggle: FC<ToggleProps> = ({
   twemojiBaseUrl,
   onToggle,
 }) => {
+  const preview = target === 'text' ? splitCellText(value).inline : value;
   return (
     <Tooltip label={label} disabled={open}>
       <button
@@ -66,8 +69,8 @@ export const SymbolToggle: FC<ToggleProps> = ({
         )}
       >
         <span className="flex h-5 w-5 items-center justify-center">
-          {isSymbol(value) ? (
-            <SymbolImage symbol={value} baseUrl={twemojiBaseUrl} />
+          {isSymbol(preview, target) ? (
+            <SymbolImage symbol={preview} baseUrl={twemojiBaseUrl} />
           ) : (
             <Icon icon={SmilePlus} />
           )}
@@ -116,6 +119,7 @@ export const SymbolGrid: FC<GridProps> = ({
   className,
 }) => {
   const intl = useIntl();
+  const currentSymbol = target === 'text' ? splitCellText(current).inline : current;
   const list = useRef<HTMLDivElement>(null);
   const nav = useRef<HTMLDivElement>(null);
   const sections = useRef(new Map<Category, HTMLElement>());
@@ -233,7 +237,7 @@ export const SymbolGrid: FC<GridProps> = ({
                     <SymbolOption
                       key={symbol}
                       symbol={symbol}
-                      current={current === symbol}
+                      current={currentSymbol === symbol}
                       baseUrl={twemojiBaseUrl}
                       onPick={onPick}
                       startRow={category === 'line' && symbol === '┏'}

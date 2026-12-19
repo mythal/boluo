@@ -1,3 +1,4 @@
+import { stopPropagation } from '@boluo/utils/browser';
 import { type Pixel, type Size } from './layout';
 
 export const tracePolygon = (
@@ -12,6 +13,14 @@ export const tracePolygon = (
     path.lineTo(corner.x, corner.y);
   }
   path.closePath();
+};
+
+/** Keeps pointer input on an overlay from reaching the canvas gestures below it. */
+export const canvasEventShield = {
+  onPointerDown: stopPropagation,
+  onPointerMove: stopPropagation,
+  onPointerUp: stopPropagation,
+  onClick: stopPropagation,
 };
 
 export const localPosition = (

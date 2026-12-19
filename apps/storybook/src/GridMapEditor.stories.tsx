@@ -135,7 +135,7 @@ const meta: Meta<typeof GridMapEditor> = {
   parameters: { layout: 'fullscreen' },
   args: { twemojiBaseUrl: TWEMOJI_BASE_URL },
   render: (args) => (
-    <div className="h-screen">
+    <div className="h-dvh">
       <GridMapEditor {...args} />
     </div>
   ),
@@ -324,4 +324,134 @@ const CollaborativeFogDemo = () => {
 
 export const FogAndDrafts: Story = {
   render: () => <CollaborativeFogDemo />,
+};
+
+const sampleDetailedTextMap = (): GridMap => {
+  const base = sampleDungeon();
+  const changes = new ChangeSet(base);
+  const put = (
+    layer: LayerId,
+    x: number,
+    y: number,
+    text: string,
+    bg: string | null = null,
+    badge = '',
+  ) => changes.set(layer, x, y, { text, badge, fg: null, bg });
+
+  for (const [x, y] of [
+    [19, 3],
+    [21, 4],
+    [20, 8],
+    [22, 10],
+    [19, 12],
+  ] as const) {
+    put('terrain', x, y, '🌲 Dense woods\nDifficult terrain · Half cover', '#86efac');
+  }
+  put(
+    'object',
+    13,
+    6,
+    '🚪 Oak Guardhouse Door\nLocked (DC 15). Faint green light under the sill.',
+    '#78350f',
+    'A',
+  );
+  put('object', 4, 4, '📦 Supply Crates\nContains 3 oil flasks and a crowbar.', null, 'B');
+  put('effect', 9, 8, '🪤 Hidden Bear Trap\nPerception DC 13 · 1d6 piercing + restrained');
+  put(
+    'creature',
+    9,
+    8,
+    '👹 Goblin Scout\nHP 7/7 · AC 15 · Standing right over the trap',
+    null,
+    '1',
+  );
+  put('creature', 11, 5, '👹 Goblin Archer\nHP 4/7 · Prone', null, '2');
+  put('creature', 5, 7, '🧙 Cultist Leader\nHP 28/28 · Concentrating on Bless');
+  put('overlay', 7, 6, 'GrandLibrary');
+
+  return applyCommand(base, changes.toCommand('paint')!);
+};
+
+export const DetailedTextAndNotes: Story = {
+  args: { map: sampleDetailedTextMap() },
+};
+
+const sampleManyDetailedNotesMap = (): GridMap => {
+  const base = sampleDetailedTextMap();
+  const changes = new ChangeSet(base);
+  const put = (
+    layer: LayerId,
+    x: number,
+    y: number,
+    text: string,
+    bg: string | null = null,
+    badge = '',
+  ) => changes.set(layer, x, y, { text, badge, fg: null, bg });
+
+  // Left half additions (total ~13 on left)
+  put('object', 3, 3, '🕯️ Wall Sconce\nFlickers with blue flame; dims when undead approach.');
+  put('object', 6, 3, '📚 Arcane Bookshelf\nInvestigation DC 14 reveals a hollow ledger.');
+  put('effect', 8, 3, '❄️ Frost Rune\nTriggers on touch · 2d6 cold (CON DC 13 half).');
+  put('creature', 4, 5, '🛡️ Armored Guard\nHP 22/22 · AC 18 · Holding choke point.', null, '3');
+  put('object', 6, 5, '🪑 Council Table\nCovered in troop movement maps and wax seals.');
+  put(
+    'effect',
+    3,
+    6,
+    '💨 Drafty Vent\nConnects to the cistern below; Small creatures can squeeze through.',
+  );
+  put(
+    'object',
+    10,
+    4,
+    '🗝️ Iron Key Rack\nMissing cell key #4; guardhouse master key hangs at the back.',
+  );
+  put('creature', 8, 6, '🐺 Guard Hound\nHP 11/11 · Keen hearing and smell.', null, '4');
+  put('object', 3, 9, '⛓️ Rusty Shackles\nBolted to the masonry; Athletics DC 16 to wrench free.');
+  put(
+    'effect',
+    6,
+    9,
+    '🛢️ Spilled Pitch\nFlammable surface · Ignites for 1d4 fire per turn.',
+    '#71717a',
+  );
+  put('object', 11, 9, '💰 Locked Coffer\nThieves’ Tools DC 14 · 85 gp and a silver signet ring.');
+  put('overlay', 4, 12, '1 South Watchpost\nLow stone parapet overlooking the ravine.');
+  put(
+    'terrain',
+    8,
+    13,
+    '🌊 Flooded Ditch\nWaist-deep freezing runoff · Difficult terrain.',
+    '#93c5fd',
+  );
+
+  // Right half additions (total ~11 on right)
+  put('terrain', 15, 2, '🪨 Loose Scree\nAcrobatics DC 12 or slide 10 ft downslope.', '#d6d3d1');
+  put('object', 17, 4, '⛺ Campfire Pit\nStill warm; footprints head east into the trees.');
+  put('creature', 16, 6, '🏹 Bandit Lookout\nHP 16/16 · AC 14 · Perched with longbow.', null, '5');
+  put('effect', 15, 7, '🕸️ Tripwire Bell\nPerception DC 14 · Alerts guards inside the keep.');
+  put('object', 21, 6, '🪧 Weathered Signpost\nPoints north to Old Mill, east to Blackwood.');
+  put(
+    'creature',
+    18,
+    9,
+    '🐗 Wild Boar\nHP 11/11 · Charges anyone disturbing the underbrush.',
+    null,
+    '6',
+  );
+  put('object', 14, 11, '🪦 Mossy Cairn\nInscribed with a warning in Dwarvish.');
+  put(
+    'terrain',
+    16,
+    13,
+    '🍄 Glowing Spores\nDim light 10 ft · Poisoned on failed CON DC 12.',
+    '#c4b5fd',
+  );
+  put('object', 22, 13, '🚣 Moored Skiff\nLeaks slowly; fits up to three Medium travelers.');
+
+  return applyCommand(base, changes.toCommand('paint')!);
+};
+
+export const ManyDetailedNotes: Story = {
+  args: { map: sampleManyDetailedNotesMap() },
 };

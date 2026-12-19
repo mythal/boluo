@@ -17,14 +17,6 @@ export {
   type Point,
 } from './model';
 export { type MapLogEntry, mergeLogs } from './log';
-export {
-  DEFAULT_RESIZE_ANCHOR,
-  countCroppedCells,
-  resizeGridMap,
-  type ResizeAnchor,
-  type ResizeAnchorX,
-  type ResizeAnchorY,
-} from './operations';
 export type { SaveRequest, Saved } from './sync';
 export {
   GRID_MAP_FILE_EXTENSION,

@@ -1,12 +1,6 @@
 import type { Entry } from '@boluo/api';
-import { type AutosaveStatus, type Saved } from '@boluo/grid-map';
-import {
-  GridMapEditor,
-  type LaserStroke,
-  type LayerShiftMode,
-  type LogActor,
-  encodeLaser,
-} from '@boluo/grid-map/editor';
+import { type AutosaveStatus, type Saved, type LaserStroke, encodeLaser } from '@boluo/grid-map';
+import { GridMapEditor, type LayerShiftMode, type LogActor } from '@boluo/grid-map/editor';
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { useQueryEntry } from '@boluo/hooks/useQueryEntry';
 import Mountain from '@boluo/icons/Mountain';

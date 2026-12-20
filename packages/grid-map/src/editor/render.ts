@@ -1250,7 +1250,7 @@ export const drawOverlay = (
   }
 };
 
-const drawNoteLeader = (ctx: CanvasRenderingContext2D, leader: NoteLeader) => {
+export const drawNoteLeader = (ctx: CanvasRenderingContext2D, leader: NoteLeader) => {
   if (leader.starts.length === 0) return;
   ctx.save();
   ctx.lineCap = 'round';

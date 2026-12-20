@@ -8,19 +8,22 @@ import {
   Fragment,
   type PointerEvent as ReactPointerEvent,
   memo,
+  useLayoutEffect,
   useRef,
 } from 'react';
 import { useIntl } from 'react-intl';
 import { type GridKind } from '../geometry';
 import { type LayerId, type Point } from '../model';
 import { type MapNote, formatNoteMeta, splitNoteDetail } from '../notes';
-import { canvasEventShield } from './canvas';
+import { canvasEventShield, prepareCanvas } from './canvas';
 import { CellSwatch } from './CellSwatch';
 import { CellTextEditor } from './CellTextEditor';
+import { boundsOfPoints } from './layout';
 import {
   type MarginRail,
   NOTE_SLOT_HEIGHT,
   NOTE_SWATCH_SIZE,
+  type NoteLeader,
   PILL_SLOT_HEIGHT,
   type RailSide,
   railTransform,
@@ -34,7 +37,9 @@ import {
   NoteMeta,
   useObservedHeight,
 } from './NoteCard';
+import { drawNoteLeader } from './render';
 import { Tooltip } from './Tooltip';
+import { type LiftedNote } from './useMapNotesOverlay';
 
 type NotePresentation = 'note' | 'pill' | 'expanded';
 
@@ -515,3 +520,69 @@ export const MarginNotes: FC<MarginNotesProps> = memo(
   },
 );
 MarginNotes.displayName = 'MarginNotes';
+
+const LEADER_STROKE_MARGIN = 4;
+
+const LeaderCanvas: FC<{ leader: NoteLeader }> = ({ leader }) => {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const { starts, elbow, end } = leader;
+  const bounds = boundsOfPoints([...starts, elbow ?? end, end]);
+  const left = Math.floor(bounds.x) - LEADER_STROKE_MARGIN;
+  const top = Math.floor(bounds.y) - LEADER_STROKE_MARGIN;
+  const width = Math.ceil(bounds.width) + LEADER_STROKE_MARGIN * 2 + 1;
+  const height = Math.ceil(bounds.height) + LEADER_STROKE_MARGIN * 2 + 1;
+  useLayoutEffect(() => {
+    const ctx = prepareCanvas(ref.current, { width, height });
+    if (ctx == null) return;
+    ctx.clearRect(0, 0, width, height);
+    ctx.translate(-left, -top);
+    drawNoteLeader(ctx, leader);
+  }, [leader, left, top, width, height]);
+  return <canvas ref={ref} className="absolute" style={{ left, top }} />;
+};
+
+interface LiftedMarginNotesProps {
+  readonly grid: GridKind;
+  readonly notes: readonly LiftedNote[];
+  readonly twemojiBaseUrl?: string;
+}
+
+const ignore = () => {};
+
+/**
+ * Copies of the hovered cell's cards, with their leaders, above the panels that may cover the rails.
+ * The originals stay mounted so that they keep their focus.
+ */
+export const LiftedMarginNotes: FC<LiftedMarginNotesProps> = memo(
+  ({ grid, notes, twemojiBaseUrl }) => {
+    return (
+      <div inert className="pointer-events-none absolute inset-0 z-10">
+        {notes.map(
+          ({ note, leader }) => leader != null && <LeaderCanvas key={note.key} leader={leader} />,
+        )}
+        {notes.map(({ note, side, showLayerIcon, rect }) => (
+          <MarginNoteCard
+            key={note.key}
+            grid={grid}
+            note={note}
+            side={side}
+            presentation="note"
+            active
+            showLayerIcon={showLayerIcon}
+            readOnly
+            isTouch={false}
+            left={rect.x}
+            top={rect.y}
+            width={rect.width}
+            twemojiBaseUrl={twemojiBaseUrl}
+            onHoverChange={ignore}
+            onLocate={ignore}
+            onToggleExpanded={ignore}
+            onStartEdit={ignore}
+          />
+        ))}
+      </div>
+    );
+  },
+);
+LiftedMarginNotes.displayName = 'LiftedMarginNotes';

@@ -10,11 +10,13 @@ import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
 import clsx from 'clsx';
 import {
   useEffectEvent,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
   useSyncExternalStore,
+  type Ref,
   type RefObject,
 } from 'react';
 import { useIntl } from 'react-intl';
@@ -28,12 +30,18 @@ import { Card, IconButton, Separator } from '../editor/panels';
 import type { TwemojiCache } from '../editor/twemoji';
 import { isInside, type Layer, type Point } from '../model';
 import { splitCellText } from '../text';
+import { BACKDROP_CSS } from './backdrop';
 import { effectiveFocus, project, type Board, type Sheet } from './projection';
 import { createLaserLayer } from './laserLayer';
 import { createRenderer } from './renderer';
 import type { Hit } from './table';
 
+export interface GridMap3DHandle {
+  capture: () => Promise<Blob> | null;
+}
+
 interface Props {
+  ref?: Ref<GridMap3DHandle>;
   map: Board;
   layers: readonly Layer[];
   gm: boolean;
@@ -68,6 +76,7 @@ function LayerLabel({ sheet, className }: { sheet: Sheet; className?: string }) 
 }
 
 export function GridMap3D({
+  ref,
   map,
   layers,
   gm,
@@ -86,6 +95,7 @@ export function GridMap3D({
   const laserLayer = useRef<ReturnType<typeof createLaserLayer> | null>(null);
   const selection = useRef<SVGPathElement>(null);
   const renderer = useRef<ReturnType<typeof createRenderer> | null>(null);
+  useImperativeHandle(ref, () => ({ capture: () => renderer.current?.capture() ?? null }), []);
   const start = useRef<Point | null>(null);
   const version = useSyncExternalStore(emoji.subscribe, emoji.getVersion);
   const data = useMemo(() => project(map, layers, gm), [map, layers, gm]);
@@ -199,7 +209,7 @@ export function GridMap3D({
         ref={canvas}
         tabIndex={0}
         className="absolute inset-0 h-full w-full touch-none outline-none"
-        style={{ background: 'radial-gradient(ellipse at 50% 40%, #748990, #31444e 85%)' }}
+        style={{ background: BACKDROP_CSS }}
         onPointerDown={(e) => {
           e.currentTarget.focus();
           setHover(null);

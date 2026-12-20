@@ -52,3 +52,11 @@ export const prepareCanvas = (
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   return ctx;
 };
+
+export const canvasToPng = (canvas: HTMLCanvasElement): Promise<Blob> =>
+  new Promise((resolve, reject) =>
+    canvas.toBlob(
+      (blob) => (blob == null ? reject(new Error('Could not encode the image')) : resolve(blob)),
+      'image/png',
+    ),
+  );

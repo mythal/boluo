@@ -1,8 +1,11 @@
 import * as T from 'three';
 import CameraControls from 'camera-controls';
+import { canvasToPng } from '../editor/canvas';
 import type { LaserProjection } from '../editor/laser';
 import type { Pixel } from '../editor/layout';
 import type { TwemojiCache } from '../editor/twemoji';
+import { paintBackdrop } from './backdrop';
+import { captureCamera } from './captureCamera';
 import { cardFacing, DEFAULT_CAMERA_OFFSET, type CellShape, type Projection } from './projection';
 import { buildTable } from './table';
 
@@ -12,6 +15,9 @@ CameraControls.install({
 });
 
 const OVERLAY_LIFT = 0.015;
+const CAPTURE_PIXEL_RATIO = 3;
+const MIN_CAPTURE_SIDE = 1024;
+const MAX_CAPTURE_PIXELS = 12_000_000;
 
 export function createRenderer(
   canvas: HTMLCanvasElement,
@@ -253,6 +259,33 @@ export function createRenderer(
       invalidate();
     },
     reset: () => reset(smooth),
+    capture(): Promise<Blob> | null {
+      if (!table) return null;
+      const image = document.createElement('canvas');
+      const ctx = image.getContext('2d');
+      if (ctx == null) throw new Error('Canvas is not available');
+      const screenRatio = renderer.getPixelRatio();
+      const view = captureCamera(camera, table.group);
+      const longestSide = Math.max(view.width, view.height);
+      const captureRatio = Math.min(
+        Math.max(CAPTURE_PIXEL_RATIO, MIN_CAPTURE_SIDE / longestSide),
+        Math.sqrt(MAX_CAPTURE_PIXELS / (view.width * view.height)),
+        renderer.capabilities.maxTextureSize / longestSide,
+      );
+      renderer.setDrawingBufferSize(view.width, view.height, captureRatio);
+      try {
+        renderer.render(scene, view.camera);
+        image.width = canvas.width;
+        image.height = canvas.height;
+        paintBackdrop(ctx, image.width, image.height);
+        // The drawing buffer is only readable in the task that rendered it.
+        ctx.drawImage(canvas, 0, 0);
+      } finally {
+        renderer.setDrawingBufferSize(canvas.clientWidth, canvas.clientHeight, screenRatio);
+        renderer.render(scene, camera);
+      }
+      return canvasToPng(image);
+    },
     dispose() {
       pose.current = fit ? null : controls.toJSON();
       observer.disconnect();

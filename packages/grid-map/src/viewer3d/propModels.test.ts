@@ -102,9 +102,26 @@ test('a door lines up with the walls it interrupts', () => {
   assert.equal(doorYaw('square', { '1,1': '🚪' }), 0);
   assert.equal(doorYaw('square', { '0,1': '━', '1,1': '🚪', '2,1': '━' }), 0);
   assert.equal(doorYaw('square', { '1,0': '┃', '1,1': '🚪', '1,2': '┃' }), 90);
+  assert.equal(doorYaw('square', { '1,0': '╵', '1,1': '🚪', '1,2': '╷' }), 90);
   assert.equal(doorYaw('square', { '1,0': '🧱', '1,1': '🚪', '1,2': '🧱' }), 90);
   assert.equal(doorYaw('square', { '1,0': '━', '1,1': '🚪', '1,2': '━' }), 0);
   assert.equal(doorYaw('hex', { '1,0': '🧱', '1,1': '🚪' }), 60);
+});
+
+test('models with a front face the viewer unless walls hold them', () => {
+  const facesViewer = (texts: Record<string, string>) => {
+    const sheets = sheetsOf('square', texts);
+    const tile = [...sheets[0]!.tiles.values()].find(({ x, y }) => x === 1 && y === 1)!;
+    return propPlacer(sheets)(tile).facesViewer;
+  };
+  for (const symbol of ['🪧', '📦', '💰', '🚪', '🔥', '🕯️'])
+    assert.ok(facesViewer({ '1,1': symbol }), symbol);
+  for (const symbol of ['🌳', '💎', '🧱']) assert.ok(!facesViewer({ '1,1': symbol }), symbol);
+  assert.ok(!facesViewer({ '0,1': '━', '1,1': '🚪' }));
+  assert.ok(!facesViewer({ '0,1': '╴', '1,1': '🚪', '2,1': '╶' }));
+  assert.ok(facesViewer({ '1,0': '━', '1,1': '🚪', '1,2': '━' }));
+  assert.ok(facesViewer({ '1,0': '╴', '1,1': '🚪', '1,2': '╶' }));
+  assert.ok(facesViewer({ '0,1': '━', '1,1': '📦' }));
 });
 
 test('overview silhouettes are smaller meshes with vertex colors', () => {

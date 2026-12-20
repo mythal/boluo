@@ -6,7 +6,15 @@ import type { Pixel } from '../editor/layout';
 import type { TwemojiCache } from '../editor/twemoji';
 import { paintBackdrop } from './backdrop';
 import { captureCamera } from './captureCamera';
-import { cardFacing, DEFAULT_CAMERA_OFFSET, type CellShape, type Projection } from './projection';
+import {
+  cardFacing,
+  DEFAULT_CAMERA_OFFSET,
+  sideFacing,
+  type CellShape,
+  type Projection,
+} from './projection';
+import { hopTurn } from './hopTurn';
+import { MIN_POLAR } from './standing';
 import { buildTable } from './table';
 
 const { Vector2, Vector3, Vector4, Quaternion, Matrix4, Spherical, Box3, Sphere, Raycaster } = T;
@@ -37,7 +45,7 @@ export function createRenderer(
   camera.position.set(0, 200, 200);
   const controls = new CameraControls(camera, canvas);
   const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  controls.minPolarAngle = 0.12;
+  controls.minPolarAngle = MIN_POLAR;
   controls.maxPolarAngle = 1.34;
   controls.minZoom = 0.2;
   controls.maxZoom = 500;
@@ -54,8 +62,8 @@ export function createRenderer(
   let fit = true;
   let zoomTarget: number | null = null;
   let grid: Projection['board']['grid'] = 'square';
-  let facing: number | null = null;
-  let facingTarget: number | null = null;
+  let facing: ReturnType<typeof hopTurn> | null = null;
+  let side: ReturnType<typeof hopTurn> | null = null;
 
   function toScreen(x: number, y: number, z: number): Pixel {
     const projected = new T.Vector3(x, y, z).project(camera);
@@ -104,19 +112,21 @@ export function createRenderer(
 
   function animateTable(dt: number): boolean {
     if (!table) return false;
-    facingTarget = cardFacing(grid, controls.azimuthAngle, facingTarget);
-    const turn = facingTarget - (facing ?? facingTarget);
-    const turning = smooth && Math.abs(turn) > 0.002;
-    facing = turning ? facingTarget - turn * (1 - Math.min(1, dt * 11)) : facingTarget;
+    const turnSeconds = smooth ? dt : Infinity;
+    const facingTarget = cardFacing(grid, controls.azimuthAngle, facing?.target() ?? null);
+    facing ??= hopTurn(facingTarget);
+    const sideTarget = sideFacing(grid, controls.azimuthAngle, side?.target() ?? null);
+    side ??= hopTurn(sideTarget);
     const animating = table.animate({
       dt,
       azimuth: controls.azimuthAngle,
-      facing,
+      facing: facing.advance(facingTarget, turnSeconds),
+      side: side.advance(sideTarget, turnSeconds),
       polar: controls.polarAngle,
       zoom: camera.zoom,
       instant: !smooth,
     });
-    return animating || turning;
+    return animating || facing.isTurning() || side.isTurning();
   }
 
   function draw(now: number) {
@@ -220,7 +230,10 @@ export function createRenderer(
       table = buildTable(data, emoji, previous);
       if (previous) scene.remove(previous.group);
       table.applyFocus(focusLayer);
-      if (data.board.grid !== grid) facingTarget = null;
+      if (data.board.grid !== grid) {
+        facing = null;
+        side = null;
+      }
       grid = data.board.grid;
       animateTable(0);
       scene.add(table.group);

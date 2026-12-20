@@ -50,22 +50,38 @@ const DEFAULT_AZIMUTH = Math.atan2(DEFAULT_CAMERA_OFFSET.x, DEFAULT_CAMERA_OFFSE
 const SQUARE_SIDE_RANGE = DEFAULT_AZIMUTH + 6 * DEGREE;
 const FACING_HYSTERESIS = 4 * DEGREE;
 
+const sideStep = (grid: Board['grid']) => (grid === 'square' ? 90 : 60) * DEGREE;
+
+export function nearestSide(grid: Board['grid'], unwrappedAzimuth: number): number {
+  const step = sideStep(grid);
+  return Math.round(unwrappedAzimuth / step) * step;
+}
+
+export function sideFacing(
+  grid: Board['grid'],
+  unwrappedAzimuth: number,
+  current: number | null,
+): number {
+  const holdRange = sideStep(grid) / 2 + FACING_HYSTERESIS;
+  if (current != null && Math.abs(unwrappedAzimuth - current) <= holdRange) return current;
+  return nearestSide(grid, unwrappedAzimuth);
+}
+
 export function cardFacing(
   grid: Board['grid'],
   unwrappedAzimuth: number,
   current: number | null,
 ): number {
-  const square = grid === 'square';
-  const step = (square ? 90 : 60) * DEGREE;
-  const sideRange = square ? SQUARE_SIDE_RANGE : step / 2;
+  if (grid !== 'square') return sideFacing(grid, unwrappedAzimuth, current);
+  const step = 90 * DEGREE;
   if (current != null) {
     const onSide = Math.abs(current / step - Math.round(current / step)) < 0.01;
-    const range = onSide ? sideRange : step / 2 - sideRange;
+    const range = onSide ? SQUARE_SIDE_RANGE : step / 2 - SQUARE_SIDE_RANGE;
     if (Math.abs(unwrappedAzimuth - current) <= range + FACING_HYSTERESIS) return current;
   }
-  const side = Math.round(unwrappedAzimuth / step) * step;
+  const side = nearestSide(grid, unwrappedAzimuth);
   const offset = unwrappedAzimuth - side;
-  return Math.abs(offset) <= sideRange ? side : side + (Math.sign(offset) * step) / 2;
+  return Math.abs(offset) <= SQUARE_SIDE_RANGE ? side : side + (Math.sign(offset) * step) / 2;
 }
 
 export const edgeMiddles = (corners: readonly Pixel[]): Pixel[] =>

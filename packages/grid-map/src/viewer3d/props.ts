@@ -2,13 +2,27 @@ import * as T from 'three';
 import { cellKey } from '../model';
 import { cardTransition, groupBy, type PlacedCard } from './cardMotion';
 import { contactShadows, disposeMesh, setMaterialOpacity } from './meshes';
-import { propGeometry, propModelOf, type PropPlacement } from './propModels';
+import { noise, propGeometry, propModelOf, type PropPlacement } from './propModels';
 import type { Tile } from './projection';
-import { DETAIL_ZOOM, standingHeight, type FocusMode, type FrameView } from './standing';
+import type { TurnPose } from './hopTurn';
+import { springStanding, STANDING_GROUPS, type Spring } from './springStanding';
+import {
+  DETAIL_ZOOM,
+  overheadness,
+  standingHeight,
+  type FocusMode,
+  type FrameView,
+} from './standing';
 
 export interface PropsState {
   readonly visibleProps?: readonly PlacedCard[];
+  readonly propSprings?: readonly Spring[];
 }
+
+const MAX_LEAN = 1.15;
+// A leaning model shifts towards the viewer and up to stay in its cell and above the floor.
+const LEAN_SHIFT = 0.42;
+const LEAN_LIFT = 0.1;
 
 const CHUNK_SIZE = 25;
 const CHUNK_THRESHOLD = 512;
@@ -40,6 +54,8 @@ export function propBatch(
   const { tiles } = transition;
   const shadows = contactShadows(tiles.length);
   const placements = tiles.map(placementOf);
+  const groups = tiles.map((tile) => Math.floor(noise(tile, 2) * STANDING_GROUPS));
+  const standing = springStanding(initialUpright, initial.propSprings);
   const indicesByModel = groupBy(tiles.keys(), (i) => propModelOf(tiles[i]!)!);
 
   const models = Array.from(indicesByModel, ([model, modelIndices]) => {
@@ -55,6 +71,9 @@ export function propBatch(
         mesh,
         indices,
         marker: model.stance === 'marker',
+        rigid: model.rigid === true,
+        leans: model.front === 'turns and leans',
+        turns: indices.some((i) => placements[i]!.facesViewer),
         shadowDepth: model.stance === 'between walls' ? 0.55 : 0.88,
       };
     });
@@ -62,41 +81,60 @@ export function propBatch(
   });
   const instances = models.flatMap(({ meshes }) => meshes);
   const markers = instances.filter(({ marker }) => marker);
+  const turning = instances.filter(({ turns }) => turns);
+  const leaning = instances.filter(({ leans }) => leans);
   let lastAzimuth = 0;
   let lastPolar = 0;
+  let lastOverhead = 0;
+  let lastSide: TurnPose = { yaw: 0, lift: 0 };
   const meshes = instances.map(({ mesh }) => mesh);
   let distant = false;
-  let placedUpright = initialUpright;
   const transform = new T.Object3D();
 
   function place(
     batches: typeof instances,
     { onlyChanging = false, updateShadows = false }: PlaceOptions,
   ) {
-    const heightScale = standingHeight(placedUpright);
-    for (const { mesh, indices, marker, shadowDepth } of batches) {
+    const poses = standing.poses().map(({ upright, width }) => ({
+      heightScale: standingHeight(upright),
+      width,
+      lean: T.MathUtils.clamp(upright, 0, 1) * lastOverhead * MAX_LEAN,
+    }));
+    for (const { mesh, indices, marker, rigid, leans, shadowDepth } of batches) {
       let touched = false;
       indices.forEach((i, instance) => {
         if (onlyChanging && !transition.isChanging(i)) return;
         touched = true;
         const { x, y, z, scale } = transition.currentStates[i]!;
-        const { yaw, size } = placements[i]!;
+        const pose = poses[groups[i]!]!;
+        const { heightScale } = pose;
+        const lean = leans ? pose.lean : 0;
+        const width = rigid ? 1 : pose.width;
+        const { yaw: ownYaw, size, facesViewer } = placements[i]!;
+        const sideYaw = facesViewer ? lastSide.yaw : 0;
         transform.position.set(x, y, z);
         if (marker) {
           // Keep the punctuation legible from the back and from overhead.
           transform.position.y += 0.6 * scale * heightScale;
           transform.rotation.set(lastPolar - Math.PI / 2 + 0.18, lastAzimuth, 0, 'YXZ');
-        } else transform.rotation.set(0, yaw, 0);
-        transform.scale.setScalar(size * scale);
-        transform.scale.y *= heightScale;
-        if (marker) transform.scale.z *= heightScale;
+        } else {
+          if (facesViewer) transform.position.y += lastSide.lift * scale * heightScale;
+          const shift = LEAN_SHIFT * Math.sin(lean) * size * scale;
+          transform.position.x += Math.sin(sideYaw) * shift;
+          transform.position.y += LEAN_LIFT * Math.sin(lean) * size * scale;
+          transform.position.z += Math.cos(sideYaw) * shift;
+          transform.rotation.set(-lean, sideYaw, 0, 'YXZ');
+          transform.rotateY(ownYaw);
+        }
+        transform.scale.set(width, heightScale, marker ? heightScale : width);
+        transform.scale.multiplyScalar(size * scale);
         transform.updateMatrix();
         mesh.setMatrixAt(instance, transform.matrix);
 
         if (!updateShadows) return;
         const diameter = scale * size;
         transform.position.set(x + 0.04 * diameter, y + 0.003, z - 0.025 * diameter);
-        transform.rotation.set(0, yaw, 0);
+        transform.rotation.set(0, sideYaw + ownYaw, 0);
         transform.scale.set(diameter, 1, diameter * shadowDepth);
         transform.updateMatrix();
         shadows.setMatrixAt(i, transform.matrix);
@@ -110,7 +148,7 @@ export function propBatch(
   place(instances, { updateShadows: true });
 
   function update(
-    { dt, azimuth, polar, zoom, instant }: FrameView,
+    { dt, azimuth, side, polar, zoom, instant }: FrameView,
     focusMode: FocusMode,
     upright: number,
   ): boolean {
@@ -126,20 +164,26 @@ export function propBatch(
         }
       }
     }
+    const sideChanged = lastSide.yaw !== side.yaw || lastSide.lift !== side.lift;
+    lastSide = side;
+    const overhead = overheadness(polar);
+    const leanChanged = lastOverhead !== overhead;
+    lastOverhead = overhead;
     const turned = lastAzimuth !== azimuth || lastPolar !== polar;
     lastAzimuth = azimuth;
     lastPolar = polar;
     const isMoving = transition.isMoving();
     if (isMoving) transition.advance(instant ? Infinity : dt, upright);
 
-    if (upright !== placedUpright) {
-      placedUpright = upright;
-      place(instances, { updateShadows: isMoving });
+    if (standing.advance(focusMode === 'dimmed' ? 0 : 1, { dt, instant })) {
+      place(instances, { updateShadows: isMoving || sideChanged });
     } else {
       if (isMoving) place(instances, { onlyChanging: true, updateShadows: true });
       if (turned) place(markers, {});
+      if (sideChanged) place(turning, { updateShadows: true });
+      else if (leanChanged) place(leaning, {});
     }
-    return transition.isMoving();
+    return transition.isMoving() || standing.isMoving();
   }
 
   function applyFocusStyle(focusMode: FocusMode) {
@@ -168,7 +212,10 @@ export function propBatch(
     update,
     applyFocusStyle,
     pick,
-    currentState: (): PropsState => ({ visibleProps: transition.visibleCards() }),
+    currentState: (): PropsState => ({
+      visibleProps: transition.visibleCards(),
+      propSprings: standing.springs(),
+    }),
     dispose: () => {
       disposeMesh(shadows);
       for (const { geometry, overview, meshes, material } of models) {

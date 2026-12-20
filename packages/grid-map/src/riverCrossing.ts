@@ -108,7 +108,8 @@ export const riverCrossing = (intl: SceneIntl): GridMap => {
     5,
     '🚪 ' +
       intl.formatMessage({
-        defaultMessage: 'Locked from outside. Three knocks, a pause, then three more.',
+        defaultMessage:
+          'Padlocked outside. Muffled kicking and angry yelling about “unlicensed tolls.”',
       }),
   );
   for (const x of [15, 16]) {
@@ -121,7 +122,8 @@ export const riverCrossing = (intl: SceneIntl): GridMap => {
     9,
     '🪧 ' +
       intl.formatMessage({
-        defaultMessage: 'Graystone, 3 miles east. Bridge toll: two coppers per traveler.',
+        defaultMessage:
+          '“Toll: 2 coppers” crossed out in charcoal; underneath: “5 gold. Wizards double.”',
       }),
   );
   place(
@@ -129,14 +131,17 @@ export const riverCrossing = (intl: SceneIntl): GridMap => {
     11,
     '🛶 ' +
       intl.formatMessage({
-        defaultMessage: 'Seats three. There’s water in the bottom, but the oars are dry.',
+        defaultMessage: 'Leaks a bit, seats three. Mooring rope is knotted solid.',
       }),
   );
   place(
     8,
     7,
     '🔥 ' +
-      intl.formatMessage({ defaultMessage: 'The center of the bridge collapses in three rounds.' }),
+      intl.formatMessage({
+        defaultMessage:
+          'Flames have caught the tarred planks. The middle won’t hold past two rounds.',
+      }),
     'effect',
   );
   place(9, 7, '🔥', 'effect');
@@ -155,7 +160,8 @@ export const riverCrossing = (intl: SceneIntl): GridMap => {
     intl.formatMessage({ defaultMessage: 'Boss' }) +
       ' ' +
       intl.formatMessage({
-        defaultMessage: 'A key hangs from her belt. She keeps glancing at the ferry.',
+        defaultMessage:
+          'Oversized toll cap slipping down, iron key on her belt. Yelling at #1 for burning their livelihood.',
       }),
     'creature',
     '',
@@ -164,7 +170,11 @@ export const riverCrossing = (intl: SceneIntl): GridMap => {
   place(
     15,
     4,
-    '🪢 ' + intl.formatMessage({ defaultMessage: 'The missing guard, bound and gagged.' }),
+    '🪢 ' +
+      intl.formatMessage({
+        defaultMessage:
+          'The real tollkeeper, tied beside his cashbox. Still clutching his receipt book.',
+      }),
     'creature',
   );
   place(
@@ -172,7 +182,9 @@ export const riverCrossing = (intl: SceneIntl): GridMap => {
     1,
     intl.formatMessage({ defaultMessage: 'Ford' }) +
       ' ' +
-      intl.formatMessage({ defaultMessage: 'Knee-deep. You can wade across here.' }),
+      intl.formatMessage({
+        defaultMessage: 'Knee-deep. Locals wade here to dodge the toll.',
+      }),
     'secrets',
     '',
     '#422270',
@@ -182,7 +194,9 @@ export const riverCrossing = (intl: SceneIntl): GridMap => {
     2,
     thug +
       ' ' +
-      intl.formatMessage({ defaultMessage: 'On round three, the lookout shoots from the trees.' }),
+      intl.formatMessage({
+        defaultMessage: 'On lookout. Debating whether the mushroom next to him is edible.',
+      }),
     'secrets',
     '3',
     '#922c24',

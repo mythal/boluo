@@ -1,11 +1,11 @@
 import { type GridMap, riverCrossing } from '@boluo/grid-map';
-import { GridMapEditor } from '@boluo/grid-map/editor';
+import { GridMapEditor, type GridMapEditorHandle } from '@boluo/grid-map/editor';
 import Flag from '@boluo/icons/Flag';
 import RotateCcw from '@boluo/icons/RotateCcw';
 import X from '@boluo/icons/X';
 import { Button } from '@boluo/ui/Button';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
-import { type FC, useCallback, useState } from 'react';
+import { type FC, useCallback, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { TWEMOJI_BASE_URL } from '../../grid-maps/download';
 import type { GridMapSandboxPane } from '../../state/pane-specs';
@@ -19,12 +19,13 @@ const sessions = new WeakMap<GridMapSandboxPane, GridMap>();
 
 const PaneGridMapSandbox: FC<{ pane: GridMapSandboxPane }> = ({ pane }) => {
   const intl = useIntl();
-  const name = intl.formatMessage({ defaultMessage: 'Night at the Crossing' });
+  const name = intl.formatMessage({ defaultMessage: 'Two-Copper Crossing' });
   const [map, setMap] = useState(() => sessions.get(pane) ?? riverCrossing(intl));
   const [generation, setGeneration] = useState(0);
   const [gmMode, setGmMode] = useState(false);
   const [menu, setMenu] = useState<'reset' | 'more' | null>(null);
   const [showHint, setShowHint] = useState(true);
+  const editorRef = useRef<GridMapEditorHandle>(null);
   const update = useCallback(
     (next: GridMap) => {
       sessions.set(pane, next);
@@ -78,7 +79,13 @@ const PaneGridMapSandbox: FC<{ pane: GridMapSandboxPane }> = ({ pane }) => {
               </div>
             ) : (
               menu === 'more' && (
-                <GridMapHeaderMore name={name} gmMode={gmMode} map={map} readLocalMap={() => map} />
+                <GridMapHeaderMore
+                  name={name}
+                  gmMode={gmMode}
+                  map={map}
+                  readLocalMap={() => map}
+                  editorRef={editorRef}
+                />
               )
             )
           }
@@ -92,6 +99,7 @@ const PaneGridMapSandbox: FC<{ pane: GridMapSandboxPane }> = ({ pane }) => {
       }
     >
       <GridMapEditor
+        ref={editorRef}
         key={generation}
         map={map}
         initialLayer="creature"
@@ -104,7 +112,7 @@ const PaneGridMapSandbox: FC<{ pane: GridMapSandboxPane }> = ({ pane }) => {
             <div className="bg-surface-default border-border-default flex items-center gap-2 rounded-sm border py-1.5 pr-1.5 pl-3 text-xs">
               <span className="flex-1">
                 <strong className="@lg:hidden">{name} · </strong>
-                <FormattedMessage defaultMessage="The bridge is burning. Move a hero, scout the crossing in 3D or switch to GM mode to see who’s behind the locked door." />
+                <FormattedMessage defaultMessage="The bridge is burning and the toll went up. Drag tokens, switch to 3D, or toggle GM mode to see behind the locked door." />
               </span>
               <button
                 type="button"

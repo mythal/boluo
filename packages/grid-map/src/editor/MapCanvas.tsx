@@ -69,7 +69,7 @@ import {
   layoutFor,
   selectionInView,
 } from './layout';
-import { MarginNoteEditor, MarginNotes } from './MarginNotes';
+import { LiftedMarginNotes, MarginNoteEditor, MarginNotes } from './MarginNotes';
 import { uiMessages } from './messages';
 import { BottomNoteCard } from './NoteCard';
 import { type OverlayRulers, type PeerCursor, drawContent, drawOverlay } from './render';
@@ -1482,6 +1482,14 @@ export const MapCanvas: FC<Props> = ({
             onStartEdit={notesOverlay.handleStartEditNote}
           />
         </div>
+      )}
+      {size != null && notesOverlay.liftedNotes.length > 0 && (
+        <LiftedMarginNotes
+          grid={grid}
+          notes={notesOverlay.liftedNotes}
+          viewport={size}
+          twemojiBaseUrl={twemojiBaseUrl}
+        />
       )}
       {notesOverlay.activeEditingNote != null && (
         <MarginNoteEditor

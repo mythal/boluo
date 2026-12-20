@@ -264,6 +264,23 @@ export const isMaskedAbove = (
   return index >= 0 && highestMaskIndex(layers, x, y) > index;
 };
 
+/** Removes what players cannot see: draft layers and cells beneath masks. */
+export const withoutHiddenContent = (map: GridMap): GridMap => {
+  const layers = viewableLayers(map, false);
+  return {
+    ...map,
+    layers: layers.map((layer, index) => ({
+      ...layer,
+      cells: Object.fromEntries(
+        Object.entries(layer.cells).filter(([key]) => {
+          const { x, y } = parseCellKey(key);
+          return highestMaskIndex(layers, x, y) <= index;
+        }),
+      ),
+    })),
+  };
+};
+
 export const topmostLayerAt = (layers: readonly Layer[], x: number, y: number): Layer | null => {
   const key = cellKey(x, y);
   for (let i = layers.length - 1; i >= 0; i--) {

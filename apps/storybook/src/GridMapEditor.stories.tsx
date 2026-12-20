@@ -174,6 +174,21 @@ export const TouchScreen: Story = {
   ],
 };
 
+const sized = (width: number, height: number): Story => ({
+  args: { map: sampleDungeon() },
+  render: (args) => (
+    <div style={{ width, height }}>
+      <GridMapEditor {...args} />
+    </div>
+  ),
+});
+
+export const FloatingWindow = sized(718, 600);
+export const NarrowPane = sized(378, 700);
+export const SmallWindow = sized(300, 320);
+
+export const Phone: Story = { ...sized(390, 620), decorators: TouchScreen.decorators };
+
 const samplePeers: readonly PeerCursor[] = [
   { id: 'a', x: 5, y: 6, color: '#b91c1c', label: 'Alice' },
   { id: 'g', x: 5, y: 6, color: '#b45309', label: 'Carol' },
@@ -547,18 +562,19 @@ const foggedPieces = (): GridMap => {
 };
 export const PiecesOnFog: Story = { args: { map: foggedPieces() } };
 
-const symbolModels = (grid: GridMap['grid']): GridMap => {
+const symbolModels = (grid: GridMap['grid'], badges = false): GridMap => {
   const map: GridMap = { ...createGridMap(11, 11), grid };
   const changes = new ChangeSet(map);
   const rows = [
     ['🌲', '🌳', '🪨', '📦', '🚪', '🪦', '💰', '🧱', '🔥'],
-    ['树', '樹', '石', '箱', '门', '門', '草', '草', '草'],
-    ['🧱', '🚪', '🧱', '🧱'],
+    ['树', '⚰️', '📚', '📜', '🛏️', '🌾', '草', '草', '草'],
+    ['🧱', '🚪', '🧱', '🧱', '🪜'],
     ['山', '⛰️', '🕳️', '🪑', '🗝️', '💎', '🕯️', '🍄', '🍄‍🟫'],
     ['！', '？', '❗', '❓', '❕', '❔', '‼️', '⁉️', '🪧'],
   ];
-  const put = (x: number, y: number, text: string) =>
-    changes.set('object', x, y, { text, bg: null, fg: null, badge: '' });
+  const labels = ['1', '2', '12', 'A', '甲', '★', '🔥', '3', '4'];
+  const put = (x: number, y: number, text: string, badge = '') =>
+    changes.set('object', x, y, { text, bg: null, fg: null, badge });
   for (let y = 0; y < map.height; y++)
     for (let x = 0; x < map.width; x++)
       changes.set('terrain', x, y, {
@@ -567,7 +583,9 @@ const symbolModels = (grid: GridMap['grid']): GridMap => {
         fg: null,
         badge: '',
       });
-  rows.forEach((row, y) => row.forEach((text, x) => put(x + 1, y * 2 + 1, text)));
+  rows.forEach((row, y) =>
+    row.forEach((text, x) => put(x + 1, y * 2 + 1, text, badges ? labels[x] : '')),
+  );
   if (grid === 'square') {
     ['┏', '━', '🚪', '━', '┓'].forEach((text, x) => put(x + 6, 4, text));
     put(6, 5, '门');
@@ -577,6 +595,7 @@ const symbolModels = (grid: GridMap['grid']): GridMap => {
   return applyCommand(map, changes.toCommand('paint')!);
 };
 export const SymbolModels: Story = { args: { map: symbolModels('square') } };
+export const ModelBadges: Story = { args: { map: symbolModels('square', true) } };
 export const HexSymbolModels: Story = { args: { map: symbolModels('hex') } };
 
 const denseMap = (): GridMap => {

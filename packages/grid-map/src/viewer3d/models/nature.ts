@@ -1,6 +1,90 @@
 import * as T from 'three';
 import { stone, wood } from '../finishes';
+import { animateVertices } from './animateVertices';
 import { facets, part, ringPoint } from './geometry';
+
+// Rotate each blade or stalk as a rigid piece around its root at (x, 0).
+export function hinged(g: T.BufferGeometry, x: number, angle: number, delay = 0) {
+  const count = g.getAttribute('position').count;
+  const hinge = new T.BufferAttribute(new Float32Array(count * 3), 3);
+  for (let i = 0; i < count; i++) hinge.setXYZ(i, x, angle, delay);
+  return g.setAttribute('hinge', hinge);
+}
+
+const animateHinges = (pose: string) =>
+  animateVertices(
+    'vec3 hinge',
+    `
+    if (time > 0.0) {
+      float seed = dot(instanceMatrix[3].xz, vec2(5.3, 8.7));
+      float pose;
+      ${pose}
+      float angle = (1.0 - rest) * hinge.y * pose;
+      float c = cos(angle), s = sin(angle);
+      vec2 root = vec2(hinge.x, 0.0);
+      transformed.xy = root + mat2(c, s, -s, c) * (position.xy - root);
+    }
+    `,
+  );
+
+export const animateGrass = animateHinges(`
+  const float poses[14] = float[14](
+    1.0, 1.0, -0.5, 0.0, 0.0, 0.0, 0.0,
+    -0.75, -0.75, 0.35, 0.0, 0.0, 0.0, 0.0
+  );
+  pose = poses[int(mod(frame + floor(seed) - hinge.z, 14.0))];
+`);
+
+// A slow lean and return, with all three ears moving together.
+export const animateGrain = animateHinges(`
+  float speed = 3.4 + 0.8 * fract(seed);
+  pose = 0.5 - 0.5 * cos(time * speed);
+`);
+export const GRAIN_TILT = 0.095;
+
+const LEAF_REST_HEIGHT = 0.36;
+const LEAF_FALL_SECONDS = 1.08;
+const LEAF_CYCLE_SECONDS = 2.25;
+
+// Batch one folded leaf with each detailed tree.
+function leaf(color: string) {
+  const g = part(new T.OctahedronGeometry(1), color, (g) =>
+    g.scale(0.107, 0.027, 0.064).translate(0, LEAF_REST_HEIGHT, 0),
+  );
+  const { count } = g.getAttribute('position');
+  return g.setAttribute('fallingLeaf', new T.BufferAttribute(new Float32Array(count).fill(1), 1));
+}
+
+export const animateLeaves = animateVertices(
+  'float fallingLeaf',
+  `
+  if (fallingLeaf > 0.0) {
+    // Start each fall at the canopy, even on the first camera movement.
+    float seed = fract(dot(instanceMatrix[3].xz, vec2(0.37, 0.61)));
+    float delay = seed * 0.85;
+    // Finish only the current fall as the camera settles.
+    float t = time + settled * ${LEAF_FALL_SECONDS} - delay;
+    float age = mod(t, ${LEAF_CYCLE_SECONDS}) / ${LEAF_FALL_SECONDS};
+    if (t <= 0.0 || age < rest || age >= 1.0) {
+      transformed = vec3(0.0);
+    } else {
+      float flutter = 0.95 * sin(age * 10.0);
+      float c = cos(flutter), s = sin(flutter);
+      transformed.y -= ${LEAF_REST_HEIGHT};
+      transformed.xy = mat2(c, s, -s, c) * transformed.xy;
+      transformed *= smoothstep(0.0, 0.14, age) * (1.0 - smoothstep(0.78, 1.0, age));
+      // Keep the fall on the visible side of the crown despite the tree's random yaw.
+      mat4 view = modelViewMatrix * instanceMatrix;
+      vec2 right = vec2(view[0].x, view[2].x);
+      right /= max(length(right), 0.0001);
+      float side = mod(floor(t / ${LEAF_CYCLE_SECONDS}) + floor(seed * 5.0), 2.0) * 2.0 - 1.0;
+      transformed += vec3(side * (0.28 + 0.115 * sin(age * 7.0)),
+                          0.79 - 0.75 * age, 0.14 + 0.08 * sin(age * 4.0));
+      transformed.xz = mat2(right, vec2(-right.y, right.x)) * transformed.xz;
+    }
+  }
+  `,
+);
 
 const trunk = (radius: number, height: number) =>
   part(new T.CylinderGeometry(radius * 0.75, radius * 1.25, height, 7), wood.oak, (g) =>
@@ -24,13 +108,15 @@ function boughs(radius: number, height: number) {
 }
 
 export const conifer = () => {
+  const needleColor = '#347e63';
   const tier = (color: string, radius: number, height: number, bottom: number, turn: number) =>
     facets(boughs(radius, height), color, (g) => g.rotateY(turn).translate(0, bottom, 0));
   return [
     trunk(0.075, 0.5),
     tier('#23615a', 0.36, 0.4, 0.3, 0),
-    tier('#347e63', 0.29, 0.36, 0.54, 0.5),
+    tier(needleColor, 0.29, 0.36, 0.54, 0.5),
     tier('#68a56a', 0.21, 0.34, 0.77, 1.1),
+    leaf(needleColor),
   ];
 };
 
@@ -49,6 +135,7 @@ export const broadleaf = () => {
     foliage('#80ab4c', 0.212, 0.185, 0.665, 0.06),
     foliage('#548948', 0.205, 0.06, 0.7, -0.18),
     foliage('#94b950', 0.255, -0.055, 0.855, -0.005),
+    leaf('#bfac35'),
   ];
 };
 
@@ -149,13 +236,46 @@ export const grass = () => {
     const angle = i * 2.4;
     const distance = 0.03 + 0.026 * i;
     const height = 0.4 - 0.04 * (i % 4);
-    return part(new T.ConeGeometry(0.079, height, 3, 1, true), i % 2 ? '#46835a' : '#94b950', (g) =>
-      g
-        .translate(0, height / 2, 0)
-        .rotateX(0.2 + 0.04 * i)
-        .rotateY(angle)
-        .translate(Math.sin(angle) * distance, 0, Math.cos(angle) * distance),
+    const x = Math.sin(angle) * distance;
+    const geometry = part(
+      new T.ConeGeometry(0.079, height, 3, 1, true),
+      i % 2 ? '#46835a' : '#94b950',
+      (g) =>
+        g
+          .translate(0, height / 2, 0)
+          .rotateX(0.2 + 0.04 * i)
+          .rotateY(angle)
+          .translate(x, 0, Math.cos(angle) * distance),
     );
+    return hinged(geometry, x, 0.42 - 0.025 * i, i % 3);
   };
   return Array.from({ length: 8 }, (_, i) => blade(i));
+};
+
+export const grain = () => {
+  const stalk = (x: number, z: number, height: number, tilt: number) => {
+    const parts = [
+      part(new T.CylinderGeometry(0.017, 0.025, height, 5), '#ad9030', (g) =>
+        g.translate(0, height / 2, 0),
+      ),
+      ...Array.from({ length: 6 }, (_, i) => {
+        const side = i % 2 ? 1 : -1;
+        return part(new T.OctahedronGeometry(0.062), i % 2 ? '#ffcd43' : '#e9a226', (g) =>
+          g
+            .scale(1, 1.65, 0.86)
+            .rotateZ(-side * 0.58)
+            .translate(side * 0.042, height - 0.25 + i * 0.05, 0),
+        );
+      }),
+      part(new T.OctahedronGeometry(0.068), '#92a039', (g) =>
+        g.scale(0.62, 3.3, 1).rotateZ(-0.65).translate(0.125, 0.28, 0),
+      ),
+    ];
+    return parts.map((g) => hinged(g.rotateZ(tilt).translate(x, 0, z), x, GRAIN_TILT));
+  };
+  return [
+    ...stalk(-0.13, 0.05, 0.7, 0.21),
+    ...stalk(0, -0.12, 0.91, 0.02),
+    ...stalk(0.12, 0.09, 0.65, -0.23),
+  ];
 };

@@ -18,17 +18,19 @@ import {
 } from '../model';
 import { noteLayerFinder } from '../notes';
 import { type Selection } from '../selection';
-import { BoundedCache } from '../boundedCache';
 import { isSingleEmoji, splitCellText } from '../text';
 import { type NoteLeader } from './marginLayout';
 import { tracePolygon } from './canvas';
-import { DEFAULT_TEXT, MAP_BACKGROUND, emojiHalo, labelTextOn, readableOn, textHalo } from './halo';
+import { type TextStyle, drawTextBlock, textWidthEm } from './cellText';
+import { DEFAULT_TEXT, MAP_BACKGROUND, emojiHalo, labelTextOn, readableOn } from './halo';
 import {
   type CellBox,
   FONT_FAMILY,
   type Layout,
   MIN_GRID_LINE_CELL_SIZE,
   type Pixel,
+  type Size,
+  layoutFor,
 } from './layout';
 import {
   type HoverMarker,
@@ -458,14 +460,13 @@ export const drawContent = (
     hatchCells(masked, 1);
   }
 
-  const contentSize = layout.contentSize(view.cellSize);
+  const textArea = layout.textArea(view.cellSize);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const drawTextPart = (
     layerId: LayerId,
     text: string,
-    fg: string | null,
-    background: string | null,
+    style: TextStyle,
     point: Point,
     alphaScale = 1,
     joinLayers: readonly Layer[] = contentLayers,
@@ -479,7 +480,7 @@ export const drawContent = (
         const glyph = box == null ? null : boxGlyph(text);
         if (glyph != null && box != null) {
           const singleJoins = singleLineJoins(glyph, joinLayers, layerId, point, !gmMode);
-          drawBoxGlyph(ctx, glyph, box, fg ?? DEFAULT_TEXT, singleJoins);
+          drawBoxGlyph(ctx, glyph, box, style.fg ?? DEFAULT_TEXT, singleJoins);
           return;
         }
         if (box == null) {
@@ -491,12 +492,12 @@ export const drawContent = (
               center,
               layout.corners(view, point),
               view.cellSize,
-              fg ?? DEFAULT_TEXT,
+              style.fg ?? DEFAULT_TEXT,
             );
             return;
           }
         }
-        drawCellText(ctx, text, fg, background, center, contentSize, emoji);
+        drawCellText(ctx, text, style, center, textArea, emoji);
       },
       alphaScale,
     );
@@ -543,6 +544,7 @@ export const drawContent = (
       const raised =
         (bg != null && isAboveMask(frame, bg.layer)) ||
         (focusLayer != null && focusCell?.bg != null && isAboveMask(frame, focusLayer.id));
+      const hasBadge = badge != null;
       const inPass = (id: LayerId) => (raised || isAboveMask(frame, id)) === aboveMask;
       const opacity = bg == null ? 1 : appearance(bg.layer).opacity;
       const background =
@@ -552,14 +554,24 @@ export const drawContent = (
       if (focusLayer != null && focusCell != null && inPass(focusLayer.id)) {
         const { id } = focusLayer;
         if (focusCell.text !== '' && text?.layer !== id) {
-          drawTextPart(id, focusCell.text, focusCell.fg, focusCell.bg ?? background, point);
+          drawTextPart(
+            id,
+            focusCell.text,
+            { fg: focusCell.fg, bg: focusCell.bg ?? background, hasBadge },
+            point,
+          );
         }
         if (focusCell.badge !== '' && badge?.layer !== id) {
           drawBadgePart(id, focusCell.badge, point);
         }
       }
       if (text != null && inPass(text.layer)) {
-        drawTextPart(text.layer, text.value.text, text.value.fg, background, point);
+        drawTextPart(
+          text.layer,
+          text.value.text,
+          { fg: text.value.fg, bg: background, hasBadge },
+          point,
+        );
       }
       if (badge != null && inPass(badge.layer)) drawBadgePart(badge.layer, badge.value, point);
       if (truncatedLayer != null && inPass(truncatedLayer)) {
@@ -587,7 +599,14 @@ export const drawContent = (
     for (const { point, layerId, cell } of gmMasks) {
       const bg = cell.bg ?? DEFAULT_MASK_COLOR;
       if (cell.text !== '') {
-        drawTextPart(layerId, cell.text, cell.fg, bg, point, MASK_GM_CONTENT_ALPHA, layers);
+        drawTextPart(
+          layerId,
+          cell.text,
+          { fg: cell.fg, bg, hasBadge: cell.badge !== '' },
+          point,
+          MASK_GM_CONTENT_ALPHA,
+          layers,
+        );
       }
       if (cell.badge !== '') {
         drawBadgePart(layerId, cell.badge, point, MASK_GM_CONTENT_ALPHA);
@@ -832,29 +851,21 @@ const drawTruncatedMark = (
     return;
   }
   const center = layout.center(view, point);
-  const dx = grid === 'flat-hex' ? view.cellSize * 0.22 : view.cellSize * 0.26;
-  const dy = grid === 'flat-hex' ? -view.cellSize * 0.26 : -view.cellSize * 0.22;
+  // As far right as the cell allows, to stay clear of two-line text.
+  const dx = view.cellSize * (grid === 'flat-hex' ? 0.41 : 0.39);
+  const dy = -view.cellSize * (grid === 'flat-hex' ? 0.12 : 0.22);
   const radius = Math.max(2, Math.min(3.5, view.cellSize * 0.085));
   ctx.beginPath();
   ctx.arc(center.x + dx, center.y + dy, radius, 0, Math.PI * 2);
   ctx.fill();
 };
 
-const textWidthCache = new BoundedCache<number>(512);
-
-const measureTextWidth = (ctx: CanvasRenderingContext2D, font: string, text: string): number =>
-  textWidthCache.getOrCompute(`${font}\0${text}`, () => {
-    ctx.font = font;
-    return ctx.measureText(text).width;
-  });
-
 const drawCellText = (
   ctx: CanvasRenderingContext2D,
   text: string,
-  fg: string | null,
-  bg: string | null,
+  style: TextStyle,
   center: Pixel,
-  size: number,
+  area: Size,
   emoji: TwemojiCache,
 ) => {
   const display = splitCellText(text).inline;
@@ -862,9 +873,10 @@ const drawCellText = (
   if (isSingleEmoji(display)) {
     const image = emoji.get(display);
     if (image != null) {
+      const size = area.height;
       const left = center.x - size / 2;
       const top = center.y - size / 2;
-      const halo = emojiHalo(bg);
+      const halo = emojiHalo(style.bg);
       if (halo != null) {
         const pad = (size * OUTLINE_PAD) / SILHOUETTE_SIZE;
         ctx.drawImage(
@@ -880,25 +892,7 @@ const drawCellText = (
       return;
     }
   }
-  let fontSize = size;
-  let font = `${fontSize}px ${FONT_FAMILY}`;
-  const measured = measureTextWidth(ctx, font, display);
-  if (measured > size) {
-    fontSize = Math.max(6, (fontSize * size) / measured);
-    font = `${fontSize}px ${FONT_FAMILY}`;
-  }
-  ctx.font = font;
-  const y = center.y + fontSize * 0.05;
-  const halo = textHalo(fg, bg);
-  if (halo != null) {
-    ctx.strokeStyle = halo;
-    ctx.lineWidth = Math.max(2, fontSize * 0.16);
-    ctx.lineJoin = 'round';
-    ctx.strokeText(display, center.x, y);
-    ctx.lineWidth = 1;
-  }
-  ctx.fillStyle = fg ?? DEFAULT_TEXT;
-  ctx.fillText(display, center.x, y);
+  drawTextBlock(ctx, display, center, area, style);
 };
 
 export const drawNoteSwatch = (
@@ -938,10 +932,9 @@ export const drawNoteSwatch = (
     drawCellText(
       ctx,
       cell.text,
-      cell.fg,
-      cell.bg,
+      { fg: cell.fg, bg: cell.bg, hasBadge: cell.badge !== '' },
       center,
-      grid === 'square' ? size * 0.66 : size * 0.56,
+      layoutFor({ grid }).textArea(size),
       emoji,
     );
   }
@@ -1004,16 +997,11 @@ const drawCellBadge = (
     ctx.drawImage(image, left + (diameter - size) / 2, top + (diameter - size) / 2, size, size);
     return;
   }
-  let font = `600 ${fontSize}px ${FONT_FAMILY}`;
-  let textWidth = measureTextWidth(ctx, font, badge);
+  const widthEm = textWidthEm(badge, 600);
   const maxTextWidth = Math.max(4, maxWidth - padX * 2);
-  if (textWidth > maxTextWidth) {
-    fontSize = Math.max(6, (fontSize * maxTextWidth) / textWidth);
-    font = `600 ${fontSize}px ${FONT_FAMILY}`;
-    textWidth = measureTextWidth(ctx, font, badge);
-  }
+  if (widthEm * fontSize > maxTextWidth) fontSize = Math.max(6, maxTextWidth / widthEm);
   const height = Math.round(fontSize + padY * 2);
-  const width = Math.max(height, Math.round(textWidth + padX * 2));
+  const width = Math.max(height, Math.round(widthEm * fontSize + padX * 2));
   const left = anchor.x - width;
   const top = anchor.y - height;
   tracePill(ctx, left, top, width, height, height / 2);
@@ -1022,7 +1010,7 @@ const drawCellBadge = (
   ctx.strokeStyle = BADGE_BORDER;
   ctx.lineWidth = 1;
   ctx.stroke();
-  ctx.font = font;
+  ctx.font = `600 ${fontSize}px ${FONT_FAMILY}`;
   ctx.fillStyle = BADGE_TEXT;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -1250,7 +1238,7 @@ export const drawOverlay = (
   }
 };
 
-const drawNoteLeader = (ctx: CanvasRenderingContext2D, leader: NoteLeader) => {
+export const drawNoteLeader = (ctx: CanvasRenderingContext2D, leader: NoteLeader) => {
   if (leader.starts.length === 0) return;
   ctx.save();
   ctx.lineCap = 'round';
@@ -1402,10 +1390,9 @@ const drawPickPop = (
         drawCellText(
           ctx,
           cell.text,
-          cell.fg,
-          cell.bg,
+          { fg: cell.fg, bg: cell.bg, hasBadge: cell.badge !== '' },
           center,
-          layout.contentSize(poppedCellSize),
+          layout.textArea(poppedCellSize),
           emoji,
         );
       }

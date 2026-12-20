@@ -13,6 +13,7 @@ interface MeasuredInsets {
   readonly ruler: SafeInsets;
   readonly area: Area;
   readonly viewportWidth: number;
+  readonly viewportHeight: number;
 }
 
 const measureViewportInsets = ({
@@ -55,6 +56,7 @@ const measureViewportInsets = ({
       height: Math.max(0, viewportRect.height - areaTop - bottomBarHeight),
     },
     viewportWidth: Math.floor(viewportRect.width),
+    viewportHeight: Math.floor(viewportRect.height),
   };
 };
 
@@ -79,14 +81,15 @@ export const useViewportInsets = (overlayClassName: string | undefined) => {
       current.area.y === measured.area.y &&
       current.area.width === measured.area.width &&
       current.area.height === measured.area.height &&
-      current.viewportWidth === measured.viewportWidth
+      current.viewportWidth === measured.viewportWidth &&
+      current.viewportHeight === measured.viewportHeight
         ? current
         : measured,
     );
   }, []);
 
   const observeNode = useCallback(
-    (key: 'viewport' | 'topBar' | 'panel' | 'bottomBar', element: HTMLDivElement | null) => {
+    (key: Exclude<keyof ViewportNodes, 'overlay'>, element: HTMLDivElement | null) => {
       nodesRef.current[key] = element;
       if (element == null) return;
       observerRef.current?.observe(element);
@@ -152,6 +155,7 @@ export const useViewportInsets = (overlayClassName: string | undefined) => {
     rulerInsets: insets?.ruler ?? NO_SAFE_INSETS,
     area: insets?.area ?? null,
     viewportWidth: insets?.viewportWidth ?? null,
+    viewportHeight: insets?.viewportHeight ?? null,
     visibleArea,
     setViewport,
     setOverlay,

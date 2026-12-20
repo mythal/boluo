@@ -1,10 +1,23 @@
 import * as T from 'three';
 import CameraControls from 'camera-controls';
+import { canvasToPng } from '../editor/canvas';
 import type { LaserProjection } from '../editor/laser';
 import type { Pixel } from '../editor/layout';
 import type { TwemojiCache } from '../editor/twemoji';
-import { cardFacing, DEFAULT_CAMERA_OFFSET, type CellShape, type Projection } from './projection';
+import { paintBackdrop } from './backdrop';
+import { cameraMotionClock } from './cameraMotion';
+import { captureCamera } from './captureCamera';
+import {
+  cardFacing,
+  DEFAULT_CAMERA_OFFSET,
+  sideFacing,
+  type CellShape,
+  type Projection,
+} from './projection';
+import { hopTurn } from './hopTurn';
+import { DETAIL_ZOOM, MIN_POLAR } from './standing';
 import { buildTable } from './table';
+import { snapView, type ViewAngles } from './viewSnap';
 
 const { Vector2, Vector3, Vector4, Quaternion, Matrix4, Spherical, Box3, Sphere, Raycaster } = T;
 CameraControls.install({
@@ -12,6 +25,9 @@ CameraControls.install({
 });
 
 const OVERLAY_LIFT = 0.015;
+const CAPTURE_PIXEL_RATIO = 3;
+const MIN_CAPTURE_SIDE = 1024;
+const MAX_CAPTURE_PIXELS = 12_000_000;
 
 export function createRenderer(
   canvas: HTMLCanvasElement,
@@ -31,13 +47,15 @@ export function createRenderer(
   camera.position.set(0, 200, 200);
   const controls = new CameraControls(camera, canvas);
   const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  controls.minPolarAngle = 0.12;
+  controls.minPolarAngle = MIN_POLAR;
   controls.maxPolarAngle = 1.34;
   controls.minZoom = 0.2;
   controls.maxZoom = 500;
   controls.mouseButtons.wheel = CameraControls.ACTION.ZOOM;
   controls.touches.two = CameraControls.ACTION.TOUCH_ZOOM_TRUCK;
 
+  const motion = cameraMotionClock();
+  const target = new Vector3();
   let frame = 0;
   let last = 0;
   let table: ReturnType<typeof buildTable> | undefined;
@@ -48,8 +66,8 @@ export function createRenderer(
   let fit = true;
   let zoomTarget: number | null = null;
   let grid: Projection['board']['grid'] = 'square';
-  let facing: number | null = null;
-  let facingTarget: number | null = null;
+  let facing: ReturnType<typeof hopTurn> | null = null;
+  let side: ReturnType<typeof hopTurn> | null = null;
 
   function toScreen(x: number, y: number, z: number): Pixel {
     const projected = new T.Vector3(x, y, z).project(camera);
@@ -96,21 +114,24 @@ export function createRenderer(
     selection.setAttribute('d', `M${pts.join('L')}Z`);
   }
 
-  function animateTable(dt: number): boolean {
+  function animateTable(dt: number, zoom = camera.zoom): boolean {
     if (!table) return false;
-    facingTarget = cardFacing(grid, controls.azimuthAngle, facingTarget);
-    const turn = facingTarget - (facing ?? facingTarget);
-    const turning = smooth && Math.abs(turn) > 0.002;
-    facing = turning ? facingTarget - turn * (1 - Math.min(1, dt * 11)) : facingTarget;
+    const turnSeconds = smooth ? dt : Infinity;
+    const facingTarget = cardFacing(grid, controls.azimuthAngle, facing?.target() ?? null);
+    facing ??= hopTurn(facingTarget);
+    const sideTarget = sideFacing(grid, controls.azimuthAngle, side?.target() ?? null);
+    side ??= hopTurn(sideTarget);
     const animating = table.animate({
       dt,
+      motion,
       azimuth: controls.azimuthAngle,
-      facing,
+      facing: facing.advance(facingTarget, turnSeconds),
+      side: side.advance(sideTarget, turnSeconds),
       polar: controls.polarAngle,
-      zoom: camera.zoom,
+      zoom,
       instant: !smooth,
     });
-    return animating || turning;
+    return animating || facing.isTurning() || side.isTurning();
   }
 
   function draw(now: number) {
@@ -118,6 +139,7 @@ export function createRenderer(
     const dt = last ? Math.min((now - last) / 1000, 0.1) : 0.016;
     last = now;
     const moving = controls.update(dt);
+    if (smooth) motion.update(camera, controls.getTarget(target, false), moving, dt);
     const animating = animateTable(Math.min(dt, 0.05));
     renderer.render(scene, camera);
     drawSelection();
@@ -133,6 +155,26 @@ export function createRenderer(
   controls.addEventListener('control', () => {
     fit = false;
     zoomTarget = null;
+    invalidate();
+  });
+
+  function targetAngles(): ViewAngles {
+    const { theta, phi } = controls.getSpherical(new Spherical());
+    return { azimuth: theta, polar: phi };
+  }
+
+  let dragStart: ViewAngles | null = null;
+  controls.addEventListener('controlstart', () => {
+    // Every added finger starts again, but only lifting the last one ends.
+    dragStart ??= targetAngles();
+  });
+  controls.addEventListener('controlend', () => {
+    const view = targetAngles();
+    const rotated = dragStart?.azimuth !== view.azimuth || dragStart.polar !== view.polar;
+    dragStart = null;
+    if (!rotated) return;
+    const snapped = snapView(grid, view);
+    void controls.rotateTo(snapped.azimuth, snapped.polar, smooth);
     invalidate();
   });
 
@@ -214,7 +256,10 @@ export function createRenderer(
       table = buildTable(data, emoji, previous);
       if (previous) scene.remove(previous.group);
       table.applyFocus(focusLayer);
-      if (data.board.grid !== grid) facingTarget = null;
+      if (data.board.grid !== grid) {
+        facing = null;
+        side = null;
+      }
       grid = data.board.grid;
       animateTable(0);
       scene.add(table.group);
@@ -253,6 +298,35 @@ export function createRenderer(
       invalidate();
     },
     reset: () => reset(smooth),
+    capture(): Promise<Blob> | null {
+      if (!table) return null;
+      const image = document.createElement('canvas');
+      const ctx = image.getContext('2d');
+      if (ctx == null) throw new Error('Canvas is not available');
+      const screenRatio = renderer.getPixelRatio();
+      animateTable(0, Math.max(camera.zoom, DETAIL_ZOOM));
+      const view = captureCamera(camera, table.group);
+      const longestSide = Math.max(view.width, view.height);
+      const captureRatio = Math.min(
+        Math.max(CAPTURE_PIXEL_RATIO, MIN_CAPTURE_SIDE / longestSide),
+        Math.sqrt(MAX_CAPTURE_PIXELS / (view.width * view.height)),
+        renderer.capabilities.maxTextureSize / longestSide,
+      );
+      renderer.setDrawingBufferSize(view.width, view.height, captureRatio);
+      try {
+        renderer.render(scene, view.camera);
+        image.width = canvas.width;
+        image.height = canvas.height;
+        paintBackdrop(ctx, image.width, image.height);
+        // The drawing buffer is only readable in the task that rendered it.
+        ctx.drawImage(canvas, 0, 0);
+      } finally {
+        renderer.setDrawingBufferSize(canvas.clientWidth, canvas.clientHeight, screenRatio);
+        animateTable(0);
+        renderer.render(scene, camera);
+      }
+      return canvasToPng(image);
+    },
     dispose() {
       pose.current = fit ? null : controls.toJSON();
       observer.disconnect();

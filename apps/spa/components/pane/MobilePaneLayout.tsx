@@ -20,6 +20,7 @@ import {
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useGetPaneCanvasSize, usePaneSplitActions } from '../../hooks/useOpenPane';
 import { getSplitBottom, getSplitTop, getTopExpandedFloat, isSamePane } from '../../state/panes';
+import { getPaneDescriptor } from '../../state/pane-specs';
 import { floatingPanesAtom, paneWorkspaceAtom } from '../../state/view.atoms';
 import { PaneProvider } from '../../state/view.context';
 import type {
@@ -164,7 +165,12 @@ const BottomSheetFrame: FC<BottomSheetFrameProps> = ({
   onClose,
 }) => {
   const intl = useIntl();
-  const [tall, setTall] = useState(false);
+  // Maps and the like need the room, while other panes leave some for the chat behind.
+  const isCanvas = getPaneDescriptor(node.data.type).role === 'canvas';
+  const [canvasTall, setCanvasTall] = useState(true);
+  const [panelTall, setPanelTall] = useState(false);
+  const tall = isCanvas ? canvasTall : panelTall;
+  const setTall = isCanvas ? setCanvasTall : setPanelTall;
   const [dragHeightPx, setDragHeightPx] = useState<number | null>(null);
   const startPointerSession = useWindowPointerSession();
 
@@ -201,7 +207,7 @@ const BottomSheetFrame: FC<BottomSheetFrameProps> = ({
         },
       });
     },
-    [canvasHeight, onClose, startPointerSession, tall, targetRatio],
+    [canvasHeight, onClose, setTall, startPointerSession, tall, targetRatio],
   );
 
   const canSubBack = (subHistory?.back.length ?? 0) > 0;

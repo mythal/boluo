@@ -9,17 +9,31 @@ import { PALETTE, PALETTE_DIGITS } from '../presets';
 import { readableOn } from './halo';
 import { uiMessages } from './messages';
 
+export type SwatchSize = 'regular' | 'touch';
+
+const SWATCH_GRID_CLASSES: Record<SwatchSize, string> = {
+  regular: 'auto-rows-[1.25rem] gap-1',
+  touch: 'auto-rows-[2rem] gap-1.5',
+};
+
 interface Props {
   current: Color;
   recent: readonly Color[];
   onColor: (color: Color, other: boolean) => void;
   onCustomColor: (color: Color) => void;
+  swatchSize?: SwatchSize;
 }
 
-export const ColorPalette: FC<Props> = ({ current, recent, onColor, onCustomColor }) => {
+export const ColorPalette: FC<Props> = ({
+  current,
+  recent,
+  onColor,
+  onCustomColor,
+  swatchSize = 'regular',
+}) => {
   const known = PALETTE.includes(current) || recent.includes(current);
   return (
-    <div className="grid grid-cols-8 gap-1">
+    <div className={clsx('grid grid-cols-8', SWATCH_GRID_CLASSES[swatchSize])}>
       {PALETTE.map((color, index) => (
         <Swatch
           key={color}
@@ -39,7 +53,7 @@ export const ColorPalette: FC<Props> = ({ current, recent, onColor, onCustomColo
 
 const swatchClassName = (current: boolean) =>
   clsx(
-    'border-border-strong relative h-5 rounded-sm border',
+    'border-border-strong relative rounded-sm border',
     current && 'ring-border-focus ring-2 ring-offset-1',
   );
 

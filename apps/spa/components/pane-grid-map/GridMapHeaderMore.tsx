@@ -8,8 +8,13 @@ import {
 } from '@floating-ui/react';
 import type { Entry } from '@boluo/api';
 import { post } from '@boluo/api-browser';
-import { type GridMap, gridMapFileName, writeGridMapFile } from '@boluo/grid-map';
-import { renderGridMapImage } from '@boluo/grid-map/editor';
+import {
+  type GridMap,
+  gridMapFileName,
+  withoutHiddenContent,
+  writeGridMapFile,
+} from '@boluo/grid-map';
+import { type GridMapEditorHandle } from '@boluo/grid-map/editor';
 import { matchesEntryComponentQueries } from '@boluo/hooks/entryQueryKeys';
 import FileDown from '@boluo/icons/FileDown';
 import ImageIcon from '@boluo/icons/Image';
@@ -17,13 +22,15 @@ import Trash from '@boluo/icons/Trash';
 import { Button } from '@boluo/ui/Button';
 import { FloatingBox } from '@boluo/ui/FloatingBox';
 import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
+import { useTooltip } from '@boluo/ui/hooks/useTooltip';
 import Icon from '@boluo/ui/Icon';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
-import { type FC, type ReactNode, useState } from 'react';
+import { TooltipBox } from '@boluo/ui/TooltipBox';
+import { type FC, type ReactNode, type RefObject, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useSWRConfig } from 'swr';
 import { captureException } from '../../error';
-import { TWEMOJI_BASE_URL, downloadBlob } from '../../grid-maps/download';
+import { downloadBlob } from '../../grid-maps/download';
 import { useSetBanner } from '../../hooks/useBanner';
 import { usePaneClose } from '../../hooks/usePaneClose';
 import { GridMapSize } from './GridMapSize';
@@ -32,9 +39,18 @@ const ExportButton: FC<{
   icon: typeof FileDown;
   label: ReactNode;
   run: () => Promise<void> | void;
-}> = ({ icon, label, run }) => {
+  tooltip?: ReactNode;
+}> = ({ icon, label, run, tooltip }) => {
   const [running, setRunning] = useState(false);
   const setBanner = useSetBanner();
+  const {
+    showTooltip,
+    floatingStyles,
+    getReferenceProps,
+    getFloatingProps,
+    setReference,
+    setFloating,
+  } = useTooltip('bottom-start');
   const handleClick = async () => {
     setRunning(true);
     try {
@@ -50,10 +66,21 @@ const ExportButton: FC<{
     }
   };
   return (
-    <Button small disabled={running} onClick={() => void handleClick()}>
-      <Icon icon={icon} />
-      {label}
-    </Button>
+    <span ref={setReference} {...getReferenceProps()} className="inline-flex">
+      <Button small disabled={running} onClick={() => void handleClick()}>
+        <Icon icon={icon} />
+        {label}
+      </Button>
+      <TooltipBox
+        show={showTooltip && tooltip != null}
+        ref={setFloating}
+        style={floatingStyles}
+        {...getFloatingProps()}
+        defaultStyle
+      >
+        {tooltip}
+      </TooltipBox>
+    </span>
   );
 };
 
@@ -140,30 +167,46 @@ interface Props {
   gmMode: boolean;
   map: GridMap;
   readLocalMap: () => GridMap;
+  editorRef: RefObject<GridMapEditorHandle | null>;
   children?: ReactNode;
 }
 
-export const GridMapHeaderMore: FC<Props> = ({ name, gmMode, map, readLocalMap, children }) => {
+export const GridMapHeaderMore: FC<Props> = ({
+  name,
+  gmMode,
+  map,
+  readLocalMap,
+  editorRef,
+  children,
+}) => {
+  const intl = useIntl();
   const exportData = () => {
-    const file = writeGridMapFile({ name, map: readLocalMap() });
-    downloadBlob(file, gridMapFileName(name));
+    const localMap = readLocalMap();
+    const file = writeGridMapFile({
+      name,
+      map: gmMode ? localMap : withoutHiddenContent(localMap),
+    });
+    const fileName = gmMode
+      ? name
+      : intl.formatMessage({ defaultMessage: '{mapName} (player version)' }, { mapName: name });
+    downloadBlob(file, gridMapFileName(fileName));
   };
   const exportImage = async () => {
-    const image = await renderGridMapImage(readLocalMap(), {
-      twemojiBaseUrl: TWEMOJI_BASE_URL,
-      gmMode,
-    });
-    downloadBlob(image, gridMapFileName(name, '.png'));
+    const image = await editorRef.current?.renderImage();
+    if (image != null) downloadBlob(image, gridMapFileName(name, '.png'));
   };
   return (
     <div className="pl-pane flex flex-wrap items-center gap-1 py-2 pr-2">
-      {gmMode && (
-        <ExportButton
-          icon={FileDown}
-          label={<FormattedMessage defaultMessage="Export" />}
-          run={exportData}
-        />
-      )}
+      <ExportButton
+        icon={FileDown}
+        label={<FormattedMessage defaultMessage="Export" />}
+        run={exportData}
+        tooltip={
+          gmMode ? undefined : (
+            <FormattedMessage defaultMessage="GM mode is off. The export won’t include hidden content." />
+          )
+        }
+      />
       <ExportButton
         icon={ImageIcon}
         label={<FormattedMessage defaultMessage="Save as image" />}

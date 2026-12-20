@@ -1,98 +1,93 @@
 import * as T from 'three';
-import { DEFAULT_TEXT, textHalo } from '../editor/halo';
-import { FONT_FAMILY } from '../editor/layout';
-import { BADGE_BG, BADGE_BORDER, BADGE_TEXT } from '../editor/render';
+import { drawTextBlock } from '../editor/cellText';
 import type { TwemojiCache } from '../editor/twemoji';
 import { isSingleEmoji } from '../text';
+import { BADGE_BORDER_WIDTH, CORNER_BADGE, TEXT_UNITS, badgeBox, drawBadge } from './badges';
 import { cardFace, cardText, cardTransition, type PlacedCard } from './cardMotion';
-import { atlas, contactShadows, disposeMesh, setMaterialOpacity } from './meshes';
+import { atlas, atlasQuads, contactShadows, disposeMesh, setMaterialOpacity } from './meshes';
 import type { Tile } from './projection';
-import { approach, DETAIL_ZOOM, type FocusMode, type FrameView } from './standing';
+import type { TurnPose } from './hopTurn';
+import {
+  approach,
+  DETAIL_ZOOM,
+  overheadness,
+  UPRIGHT_POLAR,
+  type FocusMode,
+  type FrameView,
+} from './standing';
 
 const CARD_PAPER = '#fffcf0';
 const DRAFT_CARD_PAPER = '#e0f2fe';
 
 const CARD_OUTLINE = { halfW: 0.45, halfH: 0.47, radius: 0.13, border: 0.048 };
 
-const smoothRoundedEdge: T.Material['onBeforeCompile'] = (shader) => {
+// A badge straddles the border, so each face leaves a transparent margin around the card.
+const FACE_SPAN = 1.1;
+const FACE_MARGIN = (FACE_SPAN - 1) / 2;
+const FACE_CORNERS = [
+  [0, 1],
+  [1, 1],
+  [1, 0],
+  [0, 0],
+] as const;
+
+const smoothEdges: T.Material['onBeforeCompile'] = (shader) => {
   const grow = CARD_OUTLINE.border / 2;
   const radius = CARD_OUTLINE.radius + grow;
   const inner = [CARD_OUTLINE.halfW + grow - radius, CARD_OUTLINE.halfH + grow - radius];
   shader.vertexShader = shader.vertexShader
     .replace(
       '#include <common>',
-      '#include <common>\nattribute vec2 cardPosition;\nvarying vec2 vCardPosition;',
+      '#include <common>\nattribute vec2 cardPosition;\nattribute float badgeWidth;\nvarying vec2 vCardPosition;\nvarying float vBadgeWidth;',
     )
-    .replace('#include <uv_vertex>', '#include <uv_vertex>\nvCardPosition = cardPosition;');
+    .replace(
+      '#include <uv_vertex>',
+      '#include <uv_vertex>\nvCardPosition = cardPosition;\nvBadgeWidth = badgeWidth;',
+    );
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying vec2 vCardPosition;')
+    .replace(
+      '#include <common>',
+      '#include <common>\nvarying vec2 vCardPosition;\nvarying float vBadgeWidth;',
+    )
     .replace(
       '#include <alphamap_fragment>',
       `vec2 corner = abs(vCardPosition) - vec2(${inner.map((n) => n.toFixed(4)).join(', ')});
       float signedDistance =
         length(max(corner, 0.0)) + min(max(corner.x, corner.y), 0.0) - ${radius.toFixed(4)};
+      if (vBadgeWidth > 0.0) {
+        float badgeRadius = ${(CORNER_BADGE.height / 2).toFixed(4)};
+        vec2 fromBadge = vCardPosition -
+          vec2(${CORNER_BADGE.right.toFixed(4)} - vBadgeWidth / 2.0, ${CORNER_BADGE.bottom.toFixed(4)} - badgeRadius);
+        fromBadge.x = max(abs(fromBadge.x) - (vBadgeWidth / 2.0 - badgeRadius), 0.0);
+        float badgeDistance = length(fromBadge) - badgeRadius - ${(BADGE_BORDER_WIDTH / 2).toFixed(4)};
+        signedDistance = min(signedDistance, badgeDistance);
+      }
       diffuseColor.a *= clamp(0.5 - signedDistance / fwidth(signedDistance), 0.0, 1.0);
       if (diffuseColor.a == 0.0) discard;`,
     );
 };
 
-function measureEm(ctx: CanvasRenderingContext2D, text: string, weight: string) {
-  // Canvas rounds metrics at sub-pixel font sizes.
-  const measuringPx = 100;
-  ctx.font = `${weight} ${measuringPx}px ${FONT_FAMILY}`;
-  return ctx.measureText(text).width / measuringPx;
-}
+const TEXT_AREA = { width: 0.76, height: 0.62 };
 
-function drawLabel(ctx: CanvasRenderingContext2D, cell: Tile, emoji: TwemojiCache, paper: string) {
+function drawText(ctx: CanvasRenderingContext2D, cell: Tile, emoji: TwemojiCache, paper: string) {
   const inline = cardText(cell);
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineJoin = 'round';
-  const size = 0.62;
-  if (inline) {
-    const image = isSingleEmoji(inline) ? emoji.get(inline) : null;
-    if (image) ctx.drawImage(image, -size / 2, -size / 2, size, size);
-    else {
-      const fg = cell.parts?.text?.value.fg ?? null;
-      const fontSize = Math.min(size, size / measureEm(ctx, inline, '400'));
-      ctx.font = `${fontSize}px ${FONT_FAMILY}`;
-      const halo = textHalo(fg, paper);
-      if (halo) {
-        ctx.strokeStyle = halo;
-        ctx.lineWidth = fontSize * 0.16;
-        ctx.strokeText(inline, 0, fontSize * 0.05);
-      }
-      ctx.fillStyle = fg ?? DEFAULT_TEXT;
-      ctx.fillText(inline, 0, fontSize * 0.05);
-    }
-  }
-  const badge = cell.parts?.badge?.value;
-  if (!badge) return;
-  const image = isSingleEmoji(badge) ? emoji.get(badge) : null;
-  const fillsCard = !inline;
-  const height = fillsCard ? 0.56 : 0.34;
-  const maxWidth = fillsCard ? 0.8 : 0.6;
-  const padding = height * 0.25;
-  const textWidth = measureEm(ctx, badge, '600');
-  const fontSize = Math.min(height * 0.78, (maxWidth - padding * 2) / textWidth);
-  const width = image ? height : Math.max(height, textWidth * fontSize + padding * 2);
-  const x = fillsCard ? 0 : 0.41 - width / 2;
-  const y = fillsCard ? 0 : 0.43 - height / 2;
-  ctx.beginPath();
-  ctx.roundRect(x - width / 2, y - height / 2, width, height, height / 2);
-  ctx.fillStyle = image ? BADGE_TEXT : BADGE_BG;
-  ctx.fill();
-  ctx.strokeStyle = image ? BADGE_BG : BADGE_BORDER;
-  ctx.lineWidth = 0.022;
-  ctx.stroke();
+  if (!inline) return;
+  const image = isSingleEmoji(inline) ? emoji.get(inline) : null;
   if (image) {
-    const inner = height * 0.72;
-    ctx.drawImage(image, x - inner / 2, y - inner / 2, inner, inner);
+    const size = TEXT_AREA.height;
+    ctx.drawImage(image, -size / 2, -size / 2, size, size);
     return;
   }
-  ctx.font = `600 ${fontSize}px ${FONT_FAMILY}`;
-  ctx.fillStyle = BADGE_TEXT;
-  ctx.fillText(badge, x, y + fontSize * 0.04);
+  ctx.save();
+  ctx.scale(1 / TEXT_UNITS, 1 / TEXT_UNITS);
+  drawTextBlock(
+    ctx,
+    inline,
+    { x: 0, y: 0 },
+    { width: TEXT_AREA.width * TEXT_UNITS, height: TEXT_AREA.height * TEXT_UNITS },
+    { fg: cell.parts?.text?.value.fg ?? null, bg: paper, hasBadge: cell.parts?.badge != null },
+  );
+  ctx.restore();
 }
 
 export interface CardsState {
@@ -101,8 +96,6 @@ export interface CardsState {
 }
 
 const UP = new T.Vector3(0, 1, 0);
-// Grounded cards stand fully tilted from here on.
-const FULL_TILT_POLAR = 0.75;
 const ZERO_MATRIX = new T.Matrix4().makeScale(0, 0, 0);
 
 export function popUpCardBatch(
@@ -117,75 +110,55 @@ export function popUpCardBatch(
   const { tiles } = transition;
 
   const paper = isDraft ? DRAFT_CARD_PAPER : CARD_PAPER;
-  const { slots, cols, texture, repaint } = atlas(tiles, limit, 1, cardFace, (ctx, tile) => {
-    const edgeBleed = isDraft ? paper : accent;
-    ctx.fillStyle = edgeBleed;
-    ctx.fillRect(-0.5, -0.5, 1, 1);
-    ctx.beginPath();
-    ctx.roundRect(
-      -CARD_OUTLINE.halfW,
-      -CARD_OUTLINE.halfH,
-      CARD_OUTLINE.halfW * 2,
-      CARD_OUTLINE.halfH * 2,
-      CARD_OUTLINE.radius,
-    );
-    ctx.fillStyle = paper;
-    ctx.fill();
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = CARD_OUTLINE.border;
-    if (isDraft) ctx.setLineDash([0.09, 0.06]);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = accent;
-    ctx.beginPath();
-    ctx.roundRect(-0.24, -0.47, 0.48, 0.055, 0.025);
-    ctx.fill();
-    drawLabel(ctx, tile, emoji, paper);
-  });
+  const { slots, cols, texture, refreshEmoji } = atlas(
+    tiles,
+    limit,
+    FACE_SPAN,
+    cardFace,
+    (ctx, tile) => {
+      const edgeBleed = isDraft ? paper : accent;
+      ctx.fillStyle = edgeBleed;
+      ctx.fillRect(-FACE_SPAN / 2, -FACE_SPAN / 2, FACE_SPAN, FACE_SPAN);
+      ctx.beginPath();
+      ctx.roundRect(
+        -CARD_OUTLINE.halfW,
+        -CARD_OUTLINE.halfH,
+        CARD_OUTLINE.halfW * 2,
+        CARD_OUTLINE.halfH * 2,
+        CARD_OUTLINE.radius,
+      );
+      ctx.fillStyle = paper;
+      ctx.fill();
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = CARD_OUTLINE.border;
+      if (isDraft) ctx.setLineDash([0.09, 0.06]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.roundRect(-0.24, -0.47, 0.48, 0.055, 0.025);
+      ctx.fill();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      drawText(ctx, tile, emoji, paper);
+      drawBadge(ctx, badgeBox(tile), emoji);
+    },
+    { emoji, textsOf: (tile) => [cardText(tile), tile.parts?.badge?.value ?? ''] },
+  );
 
-  const missingEmojiBySlot = new Map<number, string[]>();
-  const isMissing = (text: string) => isSingleEmoji(text) && !emoji.get(text);
-  tiles.forEach((tile, i) => {
-    const missing = [cardText(tile), tile.parts?.badge?.value ?? ''].filter(isMissing);
-    if (missing.length) missingEmojiBySlot.set(slots[i]!, missing);
-  });
-
-  function refreshEmoji() {
-    const changed: number[] = [];
-    for (const [slot, wasMissing] of missingEmojiBySlot) {
-      const missing = wasMissing.filter(isMissing);
-      if (missing.length === wasMissing.length) continue;
-      changed.push(slot);
-      if (missing.length) missingEmojiBySlot.set(slot, missing);
-      else missingEmojiBySlot.delete(slot);
-    }
-    repaint(changed);
-  }
-
-  const geometry = new T.BufferGeometry();
-  const vertices = new T.BufferAttribute(new Float32Array(tiles.length * 12), 3);
-  const indices: number[] = [];
-  const uv: number[] = [];
+  const { geometry, positions: vertices } = atlasQuads({ slots, cols }, () => FACE_CORNERS);
   const cardPosition: number[] = [];
-  slots.forEach((slot, i) => {
-    const col = slot % cols;
-    const row = Math.floor(slot / cols);
-    for (const [u, v] of [
-      [0, 1],
-      [1, 1],
-      [1, 0],
-      [0, 0],
-    ] as const) {
-      uv.push((col + u) / cols, 1 - (row + v) / cols);
-      cardPosition.push(u - 0.5, v - 0.5);
+  const badgeWidth: number[] = [];
+  for (const tile of tiles) {
+    const badge = badgeBox(tile);
+    const cornerBadgeWidth = badge?.inCorner ? badge.width : 0;
+    for (const [u, v] of FACE_CORNERS) {
+      cardPosition.push((u - 0.5) * FACE_SPAN, (v - 0.5) * FACE_SPAN);
+      badgeWidth.push(cornerBadgeWidth);
     }
-    const j = i * 4;
-    indices.push(j, j + 1, j + 2, j, j + 2, j + 3);
-  });
-  geometry.setIndex(indices);
-  geometry.setAttribute('position', vertices);
-  geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  }
   geometry.setAttribute('cardPosition', new T.Float32BufferAttribute(cardPosition, 2));
+  geometry.setAttribute('badgeWidth', new T.Float32BufferAttribute(badgeWidth, 1));
 
   const cardBaseOpacity = isDraft ? 0.68 : 1;
   const cardMat = new T.MeshBasicMaterial({
@@ -196,7 +169,7 @@ export function popUpCardBatch(
     blendSrcAlpha: T.OneFactor,
   });
   cardMat.forceSinglePass = true;
-  cardMat.onBeforeCompile = smoothRoundedEdge;
+  cardMat.onBeforeCompile = smoothEdges;
   const cards = new T.Mesh(geometry, cardMat);
   cards.frustumCulled = false;
 
@@ -226,7 +199,7 @@ export function popUpCardBatch(
   let lastUpright = NaN;
 
   let lastAzimuth = NaN;
-  let lastFacing = NaN;
+  let lastFacing: TurnPose = { yaw: NaN, lift: 0 };
   let lastPolar = NaN;
   let lastFocusMode: FocusMode | null = null;
   const mat4 = new T.Matrix4();
@@ -238,7 +211,7 @@ export function popUpCardBatch(
   function update(frame: FrameView, focusMode: FocusMode, upright: number): boolean {
     const { dt, azimuth, facing: gridFacing, polar, zoom, instant } = frame;
     // Only pinned cards continuously turn with the camera between grid-facing changes.
-    const tiltPolar = pins ? polar : Math.min(polar, FULL_TILT_POLAR);
+    const tiltPolar = pins ? polar : Math.min(polar, UPRIGHT_POLAR);
     const fannedTarget = focusMode === 'all' ? 1 : 0;
     const lastFanned = fanned;
     fanned = approach(fanned, fannedTarget, frame);
@@ -248,7 +221,8 @@ export function popUpCardBatch(
       lastUpright !== upright ||
       lastFanned !== fanned ||
       (pins !== null && lastAzimuth !== azimuth) ||
-      lastFacing !== gridFacing ||
+      lastFacing.yaw !== gridFacing.yaw ||
+      lastFacing.lift !== gridFacing.lift ||
       lastPolar !== tiltPolar ||
       lastFocusMode !== focusMode;
     lastFocusMode = focusMode;
@@ -265,24 +239,24 @@ export function popUpCardBatch(
 
     const camRightX = Math.cos(azimuth);
     const camRightZ = -Math.sin(azimuth);
-    const overhead = 1 - T.MathUtils.smoothstep(polar, 0.16, FULL_TILT_POLAR);
-    const groundedTilt = (1 - overhead) * (Math.PI / 2);
+    const groundedTilt = (1 - overheadness(polar)) * (Math.PI / 2);
     const cameraFacingTilt = Math.min(Math.PI / 2, polar);
 
     transition.currentStates.forEach(({ x, y, z, towardCameraRight, lift, pinned, scale }, i) => {
       const floating = pinned * fanned;
       const tilt = upright * T.MathUtils.lerp(groundedTilt, cameraFacingTilt, floating);
-      const yaw = T.MathUtils.lerp(gridFacing, azimuth, floating);
+      const yaw = T.MathUtils.lerp(gridFacing.yaw, azimuth, floating);
       const cos = Math.cos(yaw);
       const sin = Math.sin(yaw);
       const cosTilt = Math.cos(tilt);
       const sinTilt = Math.sin(tilt);
 
-      const halfWidth = (0.39 + 0.05 * sinTilt) * scale;
+      const halfWidth = (0.39 + 0.05 * sinTilt) * FACE_SPAN * scale;
       const height = (0.78 + 0.22 * sinTilt) * scale;
 
       const px = x + towardCameraRight * camRightX * floating;
-      const py = y + lift * floating;
+      const hop = gridFacing.lift * upright * (1 - floating) * scale;
+      const py = y + lift * floating + hop;
       const pz = z + towardCameraRight * camRightZ * floating;
 
       const grounded = Math.max(0, 1 - floating * 5);
@@ -297,17 +271,25 @@ export function popUpCardBatch(
       const upY = height * sinTilt;
       const upZ = -height * cos * cosTilt;
 
-      const vertex = i * 4;
-      vertices.setXYZ(vertex, hingeX - rightX, hingeY, hingeZ - rightZ);
-      vertices.setXYZ(vertex + 1, hingeX + rightX, hingeY, hingeZ + rightZ);
-      vertices.setXYZ(vertex + 2, hingeX + rightX + upX, hingeY + upY, hingeZ + rightZ + upZ);
-      vertices.setXYZ(vertex + 3, hingeX - rightX + upX, hingeY + upY, hingeZ - rightZ + upZ);
+      const below = -FACE_MARGIN;
+      const above = 1 + FACE_MARGIN;
+      const corner = (index: number, side: number, along: number) =>
+        vertices.setXYZ(
+          i * 4 + index,
+          hingeX + rightX * side + upX * along,
+          hingeY + upY * along,
+          hingeZ + rightZ * side + upZ * along,
+        );
+      corner(0, -1, below);
+      corner(1, 1, below);
+      corner(2, 1, above);
+      corner(3, -1, above);
 
       const baseScale = sinTilt * grounded * scale;
       if (baseScale > 0.03) {
         mat4.makeScale(baseScale, baseScale, baseScale).setPosition(px, py + 0.055 * baseScale, pz);
         bases.setMatrixAt(i, mat4);
-        mat4.makeScale(baseScale, 1, baseScale).setPosition(px, py + 0.003, pz);
+        mat4.makeScale(baseScale, 1, baseScale).setPosition(px, py - hop + 0.003, pz);
         shadows.setMatrixAt(i, mat4);
       } else {
         bases.setMatrixAt(i, ZERO_MATRIX);
@@ -344,6 +326,7 @@ export function popUpCardBatch(
     bases.boundingSphere = null;
     vertices.needsUpdate = true;
     geometry.boundingSphere = null;
+    geometry.boundingBox = null;
     return animating;
   }
 

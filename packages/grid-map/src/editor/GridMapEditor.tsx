@@ -5,9 +5,11 @@ import {
   type FC,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
+  type Ref,
   useCallback,
   useEffect,
   useEffectEvent,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -49,12 +51,14 @@ import { emptySelection, selectAll } from '../selection';
 import { fitAreaForMarginNotes, locateAreaForMarginMode, marginRailMode } from './marginLayout';
 import { GmModeModal } from './GmModeModal';
 import { HelpButton } from './HelpButton';
+import { renderGridMapImage } from './image';
 import { type LaserStroke, LaserTracker, type PeerLaser } from './laser';
 import { layoutFor } from './layout';
 import { MapCanvas } from './MapCanvas';
 import { MapLogMenu } from './MapLogMenu';
 import { uiMessages } from './messages';
 import { NotesSheet } from './NotesSheet';
+import { PanelTabs } from './PanelTabs';
 import { type PeerCursor } from './render';
 import { ResizeMapMenu } from './ResizeMapMenu';
 import { rulerHeaderSize } from './rulers';
@@ -63,6 +67,7 @@ import { ViewMenu } from './ViewMenu';
 import {
   Card,
   NotesButton,
+  type PanelMode,
   PropertiesPanel,
   SelectionActions,
   StatusHint,
@@ -91,13 +96,20 @@ import {
   zoomView,
 } from './state';
 import { TwemojiCache } from './twemoji';
+import { usePanelTabs } from './usePanelTabs';
 import { useViewportInsets } from './useViewportInsets';
 
 type LayerShiftProps =
   | { layerShift: LayerShiftMode; onLayerShiftChange: (mode: LayerShiftMode) => void }
   | { layerShift?: never; onLayerShiftChange?: never };
 
+export interface GridMapEditorHandle {
+  /** An image of the whole map, in 2D or from the angle of the open 3D view. */
+  renderImage: () => Promise<Blob>;
+}
+
 export type GridMapEditorProps = LayerShiftProps & {
+  ref?: Ref<GridMapEditorHandle>;
   /** Changing its contents replaces the working map. Undo then skips cells changed since. */
   map: GridMap;
   initialLayer?: LayerId;
@@ -125,7 +137,10 @@ const NO_PEERS: readonly PeerCursor[] = [];
 const NO_PEER_LASERS: readonly PeerLaser[] = [];
 const DEFAULT_ACTOR: LogActor = { id: 'local', name: 'Editor' };
 const NOTICE_MS = 4000;
-const NARROW_PANEL_BREAKPOINT = 640;
+const MIN_SIDE_PANEL_WIDTH = 560;
+const MIN_TOUCH_HEIGHT_TO_OPEN_SIDE_PANEL = 480;
+const MAX_TAB_PANEL_HEIGHT = 320;
+const TAB_PANEL_VERTICAL_CLEARANCE = 16;
 
 const TOOL_BY_KEY = new Map(TOOLS.map((tool) => [TOOL_SHORTCUTS[tool].toLowerCase(), tool]));
 
@@ -179,6 +194,7 @@ const useEditorState = (
 };
 
 export const GridMapEditor: FC<GridMapEditorProps> = ({
+  ref,
   map: mapProp,
   initialLayer,
   onMapChange,
@@ -258,8 +274,8 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   const [localLayerShift, setLocalLayerShift] = useState<LayerShiftMode>('editing');
   const layerShift = layerShiftProp ?? localLayerShift;
   const changeLayerShift = onLayerShiftChange ?? setLocalLayerShift;
-  const [panelOpen, setPanelOpen] = useState(!isTouch);
-  const [panelSettled, setPanelSettled] = useState(false);
+  const [sidePanelOverride, setSidePanelOverride] = useState<boolean | null>(null);
+  const [sidePanelOpenByDefault, setSidePanelOpenByDefault] = useState(true);
   const [locateHighlight, setLocateHighlight] = useState<readonly Point[] | null>(null);
   const [notesSheetOpen, setNotesSheetOpen] = useState(false);
   const [notesSheetEditing, setNotesSheetEditing] = useState(false);
@@ -272,6 +288,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     rulerInsets,
     area,
     viewportWidth,
+    viewportHeight,
     visibleArea,
     setViewport,
     setOverlay,
@@ -279,14 +296,34 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     setPanel,
     setBottomBar,
   } = useViewportInsets(overlayClassName);
+  const narrow = viewportWidth != null && viewportWidth < MIN_SIDE_PANEL_WIDTH;
+  const toolbarAtBottom = narrow;
+  const sidePanelOpen = viewportWidth != null && (sidePanelOverride ?? sidePanelOpenByDefault);
+  const panelMode: PanelMode = readOnly
+    ? 'none'
+    : narrow
+      ? 'tabs'
+      : sidePanelOpen
+        ? 'side-open'
+        : 'side-closed';
+  const { tab: panelTab, changeTab: changePanelTab } = usePanelTabs(
+    state,
+    dispatch,
+    panelMode === 'tabs',
+  );
+  const tabPanelMaxHeight = Math.min(
+    MAX_TAB_PANEL_HEIGHT,
+    Math.max(0, (viewportHeight ?? 0) - (area?.y ?? 0) - TAB_PANEL_VERTICAL_CLEARANCE),
+  );
   const isSmallScreen = viewportWidth != null && marginRailMode(viewportWidth) === 'none';
   const [prevViewportWidth, setPrevViewportWidth] = useState(viewportWidth);
   if (viewportWidth != null && viewportWidth !== prevViewportWidth) {
     setPrevViewportWidth(viewportWidth);
-    if (!panelSettled && viewportWidth > 0) {
-      setPanelSettled(true);
-      if (!isTouch && viewportWidth < NARROW_PANEL_BREAKPOINT) setPanelOpen(false);
-    }
+    // Only when the width changes: an on-screen keyboard changes the height alone, and closing the
+    // panel then would remove the input being typed in.
+    setSidePanelOpenByDefault(
+      !isTouch || (viewportHeight ?? 0) >= MIN_TOUCH_HEIGHT_TO_OPEN_SIDE_PANEL,
+    );
     if (!isSmallScreen) {
       setSelectedNoteCell(null);
       setNotesSheetOpen(false);
@@ -304,6 +341,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   const [laserTracker] = useState(() => new LaserTracker());
   const viewMenuButtonRef = useRef<HTMLButtonElement>(null);
   const viewerPose = useRef<string | null>(null);
+  const viewerRef = useRef<ViewerModule.GridMap3DHandle>(null);
   const cancelOngoingGestureRef = useRef<(() => void) | null>(null);
   const openViewer = () => {
     cancelOngoingGestureRef.current?.();
@@ -331,6 +369,15 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     };
   }, [viewer, failViewer]);
   const effectiveGmMode = !readOnly && gmMode;
+  useImperativeHandle(
+    ref,
+    () => ({
+      renderImage: () =>
+        viewerRef.current?.capture() ??
+        renderGridMapImage(map, { twemojiBaseUrl, gmMode: effectiveGmMode }),
+    }),
+    [map, twemojiBaseUrl, effectiveGmMode],
+  );
   const [prevReadOnly, setPrevReadOnly] = useState(readOnly);
   if (readOnly !== prevReadOnly) {
     setPrevReadOnly(readOnly);
@@ -374,6 +421,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
       input.select();
     } else {
       focusTextOnMountRef.current = true;
+      changePanelTab('text');
       dispatch({ type: 'setTextMode', mode: 'text' });
     }
   };
@@ -626,10 +674,8 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   );
 
   const togglePanel = useCallback(() => {
-    setPanelSettled(true);
-    dispatch({ type: 'setHoveredLayer', layer: null });
-    setPanelOpen((open) => !open);
-  }, [dispatch]);
+    setSidePanelOverride(!sidePanelOpen);
+  }, [sidePanelOpen]);
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (gmModalVisible || event.target !== event.currentTarget || event.defaultPrevented) return;
@@ -697,6 +743,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
       return;
     }
     if (key === 'Escape') {
+      if (selection.size === 0) changePanelTab(null);
       dispatch({ type: 'setSelection', selection: emptySelection });
       return handled();
     }
@@ -742,6 +789,35 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     // On Windows, releasing Alt alone moves focus to the browser menu.
     if (event.key === 'Alt') event.preventDefault();
   };
+
+  const tools = (
+    <div
+      className={clsx(
+        'flex items-stretch gap-2',
+        toolbarAtBottom ? 'flex-wrap-reverse' : 'flex-wrap',
+      )}
+    >
+      <Toolbar
+        state={state}
+        dispatch={dispatch}
+        panelMode={panelMode}
+        readOnly={readOnly}
+        onTogglePanel={togglePanel}
+        onToggleGmMode={handleToggleGmMode}
+        onDone={focusEditor}
+      />
+      {(!readOnly || state.tool === 'laser') && (
+        <ToolOptions
+          state={state}
+          dispatch={dispatch}
+          panelMode={panelMode}
+          twemojiBaseUrl={twemojiBaseUrl}
+          textInputRef={setTextInput}
+          onDone={focusEditor}
+        />
+      )}
+    </div>
+  );
 
   return (
     <TooltipGroup>
@@ -811,30 +887,24 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
         >
           <div ref={setTopBar} className="flex flex-col gap-2">
             {!Viewer && banner != null && <div className="pointer-events-auto">{banner}</div>}
-            <div className="flex flex-wrap items-stretch gap-2">
-              <Toolbar
+            {!toolbarAtBottom && tools}
+            {panelMode === 'tabs' && (
+              <PanelTabs
                 state={state}
                 dispatch={dispatch}
-                panelOpen={panelOpen}
-                readOnly={readOnly}
-                onTogglePanel={togglePanel}
+                tab={panelTab}
+                onTabChange={changePanelTab}
+                maxHeight={tabPanelMaxHeight}
+                twemojiBaseUrl={twemojiBaseUrl}
+                textInputRef={setTextInput}
+                onColor={setColor}
                 onToggleGmMode={handleToggleGmMode}
                 onDone={focusEditor}
               />
-              {(!readOnly || state.tool === 'laser') && (
-                <ToolOptions
-                  state={state}
-                  dispatch={dispatch}
-                  panelOpen={panelOpen}
-                  twemojiBaseUrl={twemojiBaseUrl}
-                  textInputRef={setTextInput}
-                  onDone={focusEditor}
-                />
-              )}
-            </div>
+            )}
           </div>
           <div className="flex min-h-0 flex-1 items-start">
-            {panelOpen && !readOnly && (
+            {panelMode === 'side-open' && (
               <div ref={setPanel} className="flex max-h-full min-h-0">
                 <PropertiesPanel
                   state={state}
@@ -848,54 +918,58 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
               </div>
             )}
           </div>
-          <div ref={setBottomBar} className="flex items-end justify-between gap-2">
-            {moveCancelledAt != null ? (
-              <span
-                role="status"
-                className="bg-state-warning-bg text-state-warning-text border-state-warning-border pointer-events-auto rounded-md border px-2 py-1 text-xs"
-              >
-                {intl.formatMessage(uiMessages.moveCancelled)}
-              </span>
-            ) : isSmallScreen && notes.length > 0 ? (
-              <NotesButton
-                count={notes.length}
-                compact={compactNotesButton}
-                onClick={() => {
-                  setSelectedNoteCell(null);
-                  setNotesSheetOpen(true);
-                }}
-              />
-            ) : isTouch ? (
-              <span />
-            ) : (
-              <StatusHint
-                state={state}
-                layers={layers}
-                hover={hover}
-                modifiers={modifiers}
-                readOnly={readOnly}
-              />
-            )}
-            <ZoomControls cellSize={view.cellSize} onZoom={zoomAtCenter} onFit={fit}>
-              {effectiveGmMode && (
-                <ResizeMapMenu map={map} onResize={handleResize} onClose={focusEditor} />
+          <div ref={setBottomBar} className="flex flex-col gap-2">
+            <div className="flex items-end justify-between gap-2">
+              {moveCancelledAt != null ? (
+                <span
+                  role="status"
+                  className="bg-state-warning-bg text-state-warning-text border-state-warning-border pointer-events-auto rounded-md border px-2 py-1 text-xs"
+                >
+                  {intl.formatMessage(uiMessages.moveCancelled)}
+                </span>
+              ) : isSmallScreen && notes.length > 0 ? (
+                <NotesButton
+                  count={notes.length}
+                  compact={compactNotesButton}
+                  onClick={() => {
+                    setSelectedNoteCell(null);
+                    changePanelTab(null);
+                    setNotesSheetOpen(true);
+                  }}
+                />
+              ) : isTouch ? (
+                <span />
+              ) : (
+                <StatusHint
+                  state={state}
+                  layers={layers}
+                  hover={hover}
+                  modifiers={modifiers}
+                  readOnly={readOnly}
+                />
               )}
-              <ViewMenu
-                buttonRef={viewMenuButtonRef}
-                readOnly={readOnly}
-                layerShift={layerShift}
-                onLayerShiftChange={changeLayerShift}
-                onOpen3D={openViewer}
-                onClose={focusEditor}
-              />
-              <MapLogMenu
-                grid={map.grid}
-                log={map.log}
-                currentActorId={actor.id}
-                onClose={focusEditor}
-              />
-              <HelpButton isTouch={isTouch} readOnly={readOnly} onClose={focusEditor} />
-            </ZoomControls>
+              <ZoomControls cellSize={view.cellSize} onZoom={zoomAtCenter} onFit={fit}>
+                {effectiveGmMode && (
+                  <ResizeMapMenu map={map} onResize={handleResize} onClose={focusEditor} />
+                )}
+                <ViewMenu
+                  buttonRef={viewMenuButtonRef}
+                  readOnly={readOnly}
+                  layerShift={layerShift}
+                  onLayerShiftChange={changeLayerShift}
+                  onOpen3D={openViewer}
+                  onClose={focusEditor}
+                />
+                <MapLogMenu
+                  grid={map.grid}
+                  log={map.log}
+                  currentActorId={actor.id}
+                  onClose={focusEditor}
+                />
+                <HelpButton isTouch={isTouch} readOnly={readOnly} onClose={focusEditor} />
+              </ZoomControls>
+            </div>
+            {toolbarAtBottom && tools}
           </div>
         </div>
         {Viewer && (
@@ -907,6 +981,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
           >
             {banner}
             <Viewer
+              ref={viewerRef}
               map={map}
               layers={layers}
               gm={effectiveGmMode}

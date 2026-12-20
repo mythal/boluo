@@ -1,6 +1,11 @@
 import type { Entry } from '@boluo/api';
 import { type AutosaveStatus, type Saved, type LaserStroke, encodeLaser } from '@boluo/grid-map';
-import { GridMapEditor, type LayerShiftMode, type LogActor } from '@boluo/grid-map/editor';
+import {
+  GridMapEditor,
+  type GridMapEditorHandle,
+  type LayerShiftMode,
+  type LogActor,
+} from '@boluo/grid-map/editor';
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { useQueryEntry } from '@boluo/hooks/useQueryEntry';
 import Mountain from '@boluo/icons/Mountain';
@@ -8,7 +13,7 @@ import { Failed } from '@boluo/ui/Failed';
 import { Loading } from '@boluo/ui/Loading';
 import { useAtom } from 'jotai';
 import { atomWithStorage, createJSONStorage } from 'jotai/utils';
-import { type FC, useCallback, useMemo, useState } from 'react';
+import { type FC, useCallback, useMemo, useRef, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { useGridMapAccess } from '../../grid-maps/access';
 import { GRID_MAP_COMPONENT_TYPE, readGridMap } from '../../grid-maps/payload';
@@ -112,6 +117,7 @@ const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, ref
   );
   const peerLasers = useGridMapPeerLasers(spaceId, entry.id);
   const laserColor = useCurrentUserMapColor();
+  const editorRef = useRef<GridMapEditorHandle>(null);
   return (
     <PaneBox
       scroll="children"
@@ -126,6 +132,7 @@ const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, ref
                 gmMode={gmMode}
                 map={map}
                 readLocalMap={readLocalMap}
+                editorRef={editorRef}
               >
                 {canEdit && <DeleteMapButton entry={entry} spaceId={spaceId} />}
               </GridMapHeaderMore>
@@ -147,6 +154,7 @@ const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, ref
       }
     >
       <GridMapEditor
+        ref={editorRef}
         map={map}
         readOnly={!canEdit || actor == null}
         actor={actor}

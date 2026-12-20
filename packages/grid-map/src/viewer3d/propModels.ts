@@ -2,12 +2,37 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Pixel } from '../editor/layout';
 import { stone } from './finishes';
-import { candle, fire, flame } from './models/fire';
+import type { PropMotion } from './models/animateVertices';
+import { animateFlames, candle, fire, flame } from './models/fire';
 import { crown, part } from './models/geometry';
 import { markers } from './models/markers';
-import { broadleaf, conifer, grass, hole, mountain, mushroom, rocks } from './models/nature';
-import { diamond, key, moneyBag, parcel } from './models/objects';
-import { brickSilhouette, brickwork, chair, door, signpost, tombstone } from './models/structures';
+import {
+  animateGrain,
+  animateGrass,
+  GRAIN_TILT,
+  animateLeaves,
+  broadleaf,
+  conifer,
+  grain,
+  grass,
+  hole,
+  mountain,
+  mushroom,
+  rocks,
+  hinged,
+} from './models/nature';
+import { books, diamond, key, moneyBag, parcel, scroll } from './models/objects';
+import {
+  bed,
+  brickSilhouette,
+  brickwork,
+  chair,
+  coffin,
+  door,
+  ladder,
+  signpost,
+  tombstone,
+} from './models/structures';
 import { edgeMiddles, endpointKey, type Sheet, type Tile } from './projection';
 
 type Stance = 'marker' | 'natural' | 'upfront' | 'casual' | 'between walls';
@@ -16,21 +41,36 @@ export interface PropModel {
   readonly symbols: readonly string[];
   readonly stance: Stance;
   readonly glows?: boolean;
+  readonly animate?: (material: T.Material, motion: PropMotion) => void;
+  /**
+   * Turns its front to the viewer unless walls hold it in place. A leaning model also
+   * tips back as the camera rises, because it is hard to recognize from above.
+   */
+  readonly front?: 'turns' | 'turns and leans';
   /** Silhouette at overview scale, where separate leaves and blades are subpixel. */
   readonly overview?: (corners: readonly Pixel[]) => T.BufferGeometry;
+  /** Fills its cell or touches walls, so it must not spread sideways. */
+  readonly rigid?: boolean;
   readonly parts: (corners: readonly Pixel[]) => T.BufferGeometry[];
 }
 
 const BRICKS: PropModel = {
   symbols: ['🧱'],
   stance: 'upfront',
+  rigid: true,
   parts: brickwork,
   overview: brickSilhouette,
 };
 
 export const PROP_MODELS: readonly PropModel[] = [
   ...markers,
-  { symbols: ['🕯️', '蜡烛', '蠟燭'], stance: 'upfront', parts: candle },
+  {
+    symbols: ['🕯️', '蜡烛', '蠟燭'],
+    stance: 'upfront',
+    front: 'turns and leans',
+    parts: candle,
+    animate: animateFlames,
+  },
   {
     symbols: ['🍄', '蘑菇'],
     stance: 'natural',
@@ -48,12 +88,14 @@ export const PROP_MODELS: readonly PropModel[] = [
     symbols: ['🌲'],
     stance: 'natural',
     parts: conifer,
+    animate: animateLeaves,
     overview: () => crown('#37794c', 0.37, 0.97, 0.1),
   },
   {
     symbols: ['🌳', '树', '樹'],
     stance: 'natural',
     parts: broadleaf,
+    animate: animateLeaves,
     overview: () =>
       part(new T.IcosahedronGeometry(0.39), '#80ab4c', (g) => g.translate(0, 0.66, 0)),
   },
@@ -61,7 +103,8 @@ export const PROP_MODELS: readonly PropModel[] = [
     symbols: ['草'],
     stance: 'natural',
     parts: grass,
-    overview: () => crown('#71a350', 0.27, 0.37, 0),
+    animate: animateGrass,
+    overview: () => hinged(crown('#71a350', 0.27, 0.37, 0), 0, 0.34),
   },
   {
     symbols: ['🪨', '石'],
@@ -76,19 +119,44 @@ export const PROP_MODELS: readonly PropModel[] = [
     symbols: ['🔥'],
     stance: 'natural',
     glows: true,
+    front: 'turns and leans',
     parts: fire,
+    animate: animateFlames,
     overview: () => flame(0.88, 0.35, 0, 0.4),
   },
   { symbols: ['山', '⛰️'], stance: 'natural', parts: mountain },
   { symbols: ['🕳️'], stance: 'upfront', parts: hole },
-  { symbols: ['🪧'], stance: 'upfront', parts: signpost },
-  { symbols: ['🪑'], stance: 'upfront', parts: chair },
-  { symbols: ['🗝️'], stance: 'upfront', parts: key },
+  { symbols: ['🪧'], stance: 'upfront', front: 'turns and leans', parts: signpost },
+  {
+    symbols: ['🪜', '梯', '梯子', '木梯'],
+    stance: 'upfront',
+    front: 'turns and leans',
+    parts: ladder,
+  },
+  { symbols: ['⚰️', '棺材'], stance: 'upfront', parts: coffin },
+  { symbols: ['📚', '书堆', '書堆'], stance: 'upfront', front: 'turns', parts: books },
+  { symbols: ['📜', '卷轴', '卷軸'], stance: 'upfront', front: 'turns and leans', parts: scroll },
+  { symbols: ['🛏️', '床'], stance: 'upfront', front: 'turns', parts: bed },
+  {
+    symbols: ['🌾', '稻穗'],
+    stance: 'natural',
+    parts: grain,
+    animate: animateGrain,
+    overview: () => hinged(crown('#e8b331', 0.29, 0.88, 0), 0, GRAIN_TILT),
+  },
+  { symbols: ['🪑'], stance: 'upfront', front: 'turns', parts: chair },
+  { symbols: ['🗝️'], stance: 'upfront', front: 'turns', parts: key },
   { symbols: ['💎'], stance: 'casual', parts: diamond },
-  { symbols: ['📦', '箱'], stance: 'upfront', parts: parcel },
-  { symbols: ['💰'], stance: 'casual', parts: moneyBag },
-  { symbols: ['🪦'], stance: 'upfront', parts: tombstone },
-  { symbols: ['🚪', '门', '門'], stance: 'between walls', parts: door },
+  { symbols: ['📦', '箱'], stance: 'upfront', front: 'turns', parts: parcel },
+  { symbols: ['💰'], stance: 'casual', front: 'turns', parts: moneyBag },
+  { symbols: ['🪦'], stance: 'upfront', front: 'turns and leans', parts: tombstone },
+  {
+    symbols: ['🚪', '门', '門'],
+    stance: 'between walls',
+    front: 'turns',
+    rigid: true,
+    parts: door,
+  },
 ];
 
 const withoutEmojiSelector = (text: string) => text.replaceAll('\uFE0F', '');
@@ -99,32 +167,52 @@ const MODEL_BY_SYMBOL = new Map(
   ),
 );
 
-export const propModelOf = ({ inline, parts }: Tile): PropModel | undefined =>
-  parts?.badge ? undefined : MODEL_BY_SYMBOL.get(withoutEmojiSelector(inline));
+export const propModelOf = ({ inline }: Tile): PropModel | undefined =>
+  MODEL_BY_SYMBOL.get(withoutEmojiSelector(inline));
 
-export function propGeometry(model: PropModel, corners: readonly Pixel[]) {
+/** Parts without an animation attribute that others have stay still, with zeros in its place. */
+function fillMissingAttributes(geometries: readonly T.BufferGeometry[]) {
+  const itemSizes = new Map(
+    geometries.flatMap(({ attributes }) =>
+      Object.entries(attributes).map(([name, { itemSize }]) => [name, itemSize] as const),
+    ),
+  );
+  for (const geometry of geometries) {
+    const { count } = geometry.getAttribute('position');
+    for (const [name, itemSize] of itemSizes) {
+      if (geometry.hasAttribute(name)) continue;
+      const zeros = new Float32Array(count * itemSize);
+      geometry.setAttribute(name, new T.BufferAttribute(zeros, itemSize));
+    }
+  }
+}
+
+export function propGeometries(model: PropModel, corners: readonly Pixel[]) {
   const parts = model.parts(corners);
-  const merged = mergeGeometries(parts);
+  const overview = model.overview?.(corners);
+  fillMissingAttributes(overview ? [...parts, overview] : parts);
+  const detailed = mergeGeometries(parts);
   parts.forEach((geometry) => geometry.dispose());
-  return merged;
+  return { detailed, overview };
 }
 
 export interface PropPlacement {
   readonly yaw: number;
   readonly size: number;
+  readonly facesViewer: boolean;
 }
 
-function noise({ x, y }: Tile, seed: number): number {
+export function noise({ x, y }: Tile, seed: number): number {
   const value = Math.sin(x * 127.1 + y * 311.7 + seed) * 43758.5453;
   return value - Math.floor(value);
 }
 
-const naturalPlacement = (tile: Tile): PropPlacement => ({
+const naturalPlacement = (tile: Tile) => ({
   yaw: noise(tile, 0) * Math.PI * 2,
   size: 0.88 + noise(tile, 1) * 0.2,
 });
 
-const casualPlacement = (tile: Tile): PropPlacement => ({
+const casualPlacement = (tile: Tile) => ({
   yaw: (noise(tile, 0) - 0.5) * 0.8,
   size: 1,
 });
@@ -135,6 +223,8 @@ function findWallEnds(sheets: readonly Pick<Sheet, 'tiles'>[]): ReadonlySet<stri
     for (const tile of tiles.values()) {
       const arms = propModelOf(tile) === BRICKS ? edgeMiddles(tile.corners) : tile.arms;
       for (const arm of arms) ends.add(endpointKey(tile, arm));
+      // A stub such as ╴ stops mid-cell to leave a wider doorway, but still frames the door.
+      if (arms.length === 1) ends.add(endpointKey(tile, { x: -arms[0]!.x, y: -arms[0]!.y }));
     }
   return ends;
 }
@@ -142,11 +232,11 @@ function findWallEnds(sheets: readonly Pick<Sheet, 'tiles'>[]): ReadonlySet<stri
 export function propPlacer(sheets: readonly Pick<Sheet, 'tiles'>[]): (tile: Tile) => PropPlacement {
   let wallEnds: ReadonlySet<string> | undefined;
 
-  function yawAlongWall(tile: Tile): number {
+  function yawAlongWall(tile: Tile): number | null {
     const ends = (wallEnds ??= findWallEnds(sheets));
     const sides = edgeMiddles(tile.corners);
     let mostWalls = 0;
-    let yaw = 0;
+    let yaw: number | null = null;
     sides.slice(0, sides.length / 2).forEach((side, i) => {
       const opposite = sides[i + sides.length / 2]!;
       const walls = [side, opposite].filter((s) => ends.has(endpointKey(tile, s))).length;
@@ -159,9 +249,11 @@ export function propPlacer(sheets: readonly Pick<Sheet, 'tiles'>[]): (tile: Tile
   }
 
   return (tile) => {
-    const stance = propModelOf(tile)?.stance;
-    if (stance === 'natural') return naturalPlacement(tile);
-    if (stance === 'casual') return casualPlacement(tile);
-    return { yaw: stance === 'between walls' ? yawAlongWall(tile) : 0, size: 1 };
+    const { stance, front } = propModelOf(tile) ?? {};
+    const hasFront = front != null;
+    if (stance === 'natural') return { ...naturalPlacement(tile), facesViewer: hasFront };
+    if (stance === 'casual') return { ...casualPlacement(tile), facesViewer: hasFront };
+    const wallYaw = stance === 'between walls' ? yawAlongWall(tile) : null;
+    return { yaw: wallYaw ?? 0, size: 1, facesViewer: hasFront && wallYaw == null };
   };
 }

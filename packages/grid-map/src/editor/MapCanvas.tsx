@@ -1483,10 +1483,11 @@ export const MapCanvas: FC<Props> = ({
           />
         </div>
       )}
-      {notesOverlay.liftedNotes.length > 0 && (
+      {size != null && notesOverlay.liftedNotes.length > 0 && (
         <LiftedMarginNotes
           grid={grid}
           notes={notesOverlay.liftedNotes}
+          viewport={size}
           twemojiBaseUrl={twemojiBaseUrl}
         />
       )}

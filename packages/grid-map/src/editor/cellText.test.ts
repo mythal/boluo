@@ -32,6 +32,16 @@ test('words, numbers and punctuation stay together', () => {
   assert.equal(narrow('大（王伪'), '大（王伪');
 });
 
+test('lines are measured like the whole text', () => {
+  const calls: unknown[][] = [];
+  fitText('四个字符', AREA, (...args) => {
+    calls.push(args);
+    return 1;
+  });
+  assert.ok(calls.length > 1);
+  for (const args of calls) assert.equal(args.length, 1);
+});
+
 test('every layout fits its area', () => {
   for (const text of ['狼', '地精', '哥布林', '四个字符', 'Thug', 'WWWW', '第2仓库']) {
     const { lines, fontSize } = layout(text);

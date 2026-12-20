@@ -76,7 +76,7 @@ export const PanelTabs: FC<Props> = memo(
     const layerName = formatLayerName(intl, activeLayer.name);
 
     return (
-      <div className="relative z-10" onKeyDown={handleKeyDown}>
+      <div className="relative z-1" onKeyDown={handleKeyDown}>
         <Card className="@container flex items-center gap-0.5 p-1">
           {tabButton(
             'layer',

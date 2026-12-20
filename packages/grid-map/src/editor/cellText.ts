@@ -37,7 +37,7 @@ function narrowestTwoLines(text: string, widthOf: MeasureWidth) {
   for (let i = 1; i < parts.length; i++) {
     if (!canBreakBetween(parts[i - 1]!, parts[i]!)) continue;
     const lines = [parts.slice(0, i).join(''), parts.slice(i).join('')];
-    const width = Math.max(...lines.map(widthOf));
+    const width = Math.max(...lines.map((line) => widthOf(line)));
     if (narrowest == null || width < narrowest.width) narrowest = { lines, width };
   }
   return narrowest;

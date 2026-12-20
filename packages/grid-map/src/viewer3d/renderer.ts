@@ -14,7 +14,7 @@ import {
   type Projection,
 } from './projection';
 import { hopTurn } from './hopTurn';
-import { MIN_POLAR } from './standing';
+import { DETAIL_ZOOM, MIN_POLAR } from './standing';
 import { buildTable } from './table';
 import { snapView, type ViewAngles } from './viewSnap';
 
@@ -111,7 +111,7 @@ export function createRenderer(
     selection.setAttribute('d', `M${pts.join('L')}Z`);
   }
 
-  function animateTable(dt: number): boolean {
+  function animateTable(dt: number, zoom = camera.zoom): boolean {
     if (!table) return false;
     const turnSeconds = smooth ? dt : Infinity;
     const facingTarget = cardFacing(grid, controls.azimuthAngle, facing?.target() ?? null);
@@ -124,7 +124,7 @@ export function createRenderer(
       facing: facing.advance(facingTarget, turnSeconds),
       side: side.advance(sideTarget, turnSeconds),
       polar: controls.polarAngle,
-      zoom: camera.zoom,
+      zoom,
       instant: !smooth,
     });
     return animating || facing.isTurning() || side.isTurning();
@@ -160,11 +160,13 @@ export function createRenderer(
 
   let dragStart: ViewAngles | null = null;
   controls.addEventListener('controlstart', () => {
-    dragStart = targetAngles();
+    // Every added finger starts again, but only lifting the last one ends.
+    dragStart ??= targetAngles();
   });
   controls.addEventListener('controlend', () => {
     const view = targetAngles();
     const rotated = dragStart?.azimuth !== view.azimuth || dragStart.polar !== view.polar;
+    dragStart = null;
     if (!rotated) return;
     const snapped = snapView(grid, view);
     void controls.rotateTo(snapped.azimuth, snapped.polar, smooth);
@@ -297,6 +299,7 @@ export function createRenderer(
       const ctx = image.getContext('2d');
       if (ctx == null) throw new Error('Canvas is not available');
       const screenRatio = renderer.getPixelRatio();
+      animateTable(0, Math.max(camera.zoom, DETAIL_ZOOM));
       const view = captureCamera(camera, table.group);
       const longestSide = Math.max(view.width, view.height);
       const captureRatio = Math.min(
@@ -314,6 +317,7 @@ export function createRenderer(
         ctx.drawImage(canvas, 0, 0);
       } finally {
         renderer.setDrawingBufferSize(canvas.clientWidth, canvas.clientHeight, screenRatio);
+        animateTable(0);
         renderer.render(scene, camera);
       }
       return canvasToPng(image);

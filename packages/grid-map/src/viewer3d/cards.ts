@@ -401,6 +401,7 @@ export function popUpCardBatch(
     bases.boundingSphere = null;
     vertices.needsUpdate = true;
     geometry.boundingSphere = null;
+    geometry.boundingBox = null;
     return animating;
   }
 

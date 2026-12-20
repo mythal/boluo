@@ -41,12 +41,15 @@ export interface Layout {
   edgeNeighbors(cell: Point): Point[];
   mapSize(map: MapDimensions, cellSize: number): Size;
   visibleRange(map: MapDimensions, view: View, width: number, height: number): CellRange;
-  contentSize(cellSize: number): number;
+  textArea(cellSize: number): Size;
   badgeAnchor(view: View, cell: Point): Pixel;
   maxBadgeWidth(cellSize: number): number;
   /** Whether a non-negative offset from the center is inside the cell. */
   containsOffset(cellSize: number, dx: number, dy: number): boolean;
 }
+
+const BADGE_INSET_PX = 1;
+const HEX_BADGE_OFFSET = 0.46;
 
 const squareLayout: Layout = {
   cellAt: (view, px, py) => ({
@@ -85,11 +88,13 @@ const squareLayout: Layout = {
     const end = squareLayout.cellAt(view, width, height);
     return clipCellRange(map, { x0: start.x, y0: start.y, x1: end.x, y1: end.y });
   },
-  contentSize: (cellSize) => cellSize * 0.66,
+  textArea: (cellSize) => ({ width: cellSize * 0.8, height: cellSize * 0.66 }),
   badgeAnchor: (view, { x, y }) => {
     const size = view.cellSize;
-    const inset = Math.max(1.5, size * 0.06);
-    return { x: view.x + (x + 1) * size - inset, y: view.y + (y + 1) * size - inset };
+    return {
+      x: view.x + (x + 1) * size - BADGE_INSET_PX,
+      y: view.y + (y + 1) * size - BADGE_INSET_PX,
+    };
   },
   maxBadgeWidth: (cellSize) => cellSize * 0.72,
   containsOffset: (cellSize, dx, dy) => dx < cellSize / 2 && dy < cellSize / 2,
@@ -137,10 +142,13 @@ const hexLayout: Layout = {
       y1: Math.ceil((height - view.y) / rowHeight) + 1,
     });
   },
-  contentSize: (cellSize) => cellSize * 0.6,
+  textArea: (cellSize) => ({ width: cellSize * 0.74, height: cellSize * 0.6 }),
   badgeAnchor: (view, cell) => {
     const center = hexLayout.center(view, cell);
-    return { x: center.x + view.cellSize * 0.35, y: center.y + view.cellSize * 0.35 };
+    return {
+      x: center.x + view.cellSize * HEX_BADGE_OFFSET,
+      y: center.y + view.cellSize * HEX_BADGE_OFFSET,
+    };
   },
   maxBadgeWidth: (cellSize) => cellSize * 0.56,
   containsOffset: (cellSize, dx, dy) => dx < cellSize / 2 && dx + SQRT3 * dy < cellSize,
@@ -169,10 +177,13 @@ const flatHexLayout: Layout = {
     );
     return { x0: y0, y0: x0, x1: y1, y1: x1 };
   },
-  contentSize: (cellSize) => hexLayout.contentSize(cellSize),
+  textArea: (cellSize) => hexLayout.textArea(cellSize),
   badgeAnchor: (view, cell) => {
     const center = flatHexLayout.center(view, cell);
-    return { x: center.x + view.cellSize * 0.35, y: center.y + view.cellSize * 0.35 };
+    return {
+      x: center.x + view.cellSize * HEX_BADGE_OFFSET,
+      y: center.y + view.cellSize * HEX_BADGE_OFFSET,
+    };
   },
   maxBadgeWidth: (cellSize) => hexLayout.maxBadgeWidth(cellSize),
   containsOffset: (cellSize, dx, dy) => hexLayout.containsOffset(cellSize, dy, dx),

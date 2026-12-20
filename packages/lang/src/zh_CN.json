@@ -2614,5 +2614,65 @@
   "RFLe4+": {
     "description": "Show all layers in 3D view",
     "message": "全部"
+  },
+  "/bl2zA": {
+    "message": "重置沙盘"
+  },
+  "78Xtja": {
+    "message": "门从外面锁住了。里面传来三声敲击，停了一会儿，又是三声。"
+  },
+  "8/Apbf": {
+    "message": "修改不会保存"
+  },
+  "8RFt33": {
+    "message": "水深及膝，可以徒步过河。"
+  },
+  "95PcZW": {
+    "message": "重置沙盘并丢弃所有修改？"
+  },
+  "CaHQG1": {
+    "message": "匪首"
+  },
+  "ESsJuV": {
+    "message": "浅滩"
+  },
+  "HNAINW": {
+    "message": "渡口之夜"
+  },
+  "Mj8Fsx": {
+    "message": "未探索区域"
+  },
+  "Oml0AR": {
+    "message": "向东三英里，灰石镇。过桥每人两枚铜币。"
+  },
+  "P9hFCf": {
+    "message": "匪"
+  },
+  "Q+W9u9": {
+    "message": "她腰间挂着一把钥匙，目光不时瞟向渡船。"
+  },
+  "QZkSPj": {
+    "message": "能坐三人。船底积了些水，桨却是干的。"
+  },
+  "VCc5R6": {
+    "message": "失踪的守卫被捆住手脚，嘴里塞着布。"
+  },
+  "bEuJDI": {
+    "message": "第三轮，放哨的强盗从林中放箭。"
+  },
+  "bQjlzg": {
+    "message": "GM 备注"
+  },
+  "eiFdmY": {
+    "message": "沙盘"
+  },
+  "fSwKar": {
+    "message": "桥着火了！试着移动冒险者，切到 3D 观察渡口，或开启 GM 模式看看锁着的门后有谁。"
+  },
+  "rtHotP": {
+    "message": "可以先试试沙盘，修改不会保存。"
+  },
+  "zW78AU": {
+    "message": "三轮后，桥中央的木板会塌落。"
   }
 }

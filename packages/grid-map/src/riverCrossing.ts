@@ -1,0 +1,192 @@
+import { ChangeSet, applyCommand } from './command';
+import { type GridMap, type Layer, createGridMap } from './model';
+
+const ground = {
+  '.': '#b9d29f', // grass
+  '+': '#96bb89', // woodland
+  ':': '#e7cf9e', // road
+  ',': '#d6c59b', // riverbank
+  '~': '#70accc', // river
+  '=': '#a0cfda', // shallows
+  '#': '#be8c59', // planks
+  _: '#dfbb89', // floor
+};
+
+// The river bends around the tollhouse. The ferry is moored below the bridge.
+const terrain = [
+  '+++.,~~~~,...+++++',
+  '++++.,===,..++..++',
+  '++....,~~~________',
+  '+.....,~~~________',
+  '...+.,~~~~________',
+  '..++.,~~~~________',
+  '::....,~~~,:::::..',
+  '::::::#####:::::::',
+  '..::::#####:::::::',
+  '....::,~~~~,.::...',
+  '++...,~~~~,..:..++',
+  '+++..,~~~####:..++',
+  '++..,~~~~,...+++++',
+  '+...,~~~,....+++++',
+] as const;
+
+interface SceneIntl {
+  formatMessage(message: { defaultMessage: string; description?: string }): string;
+}
+
+export const riverCrossing = (intl: SceneIntl): GridMap => {
+  const base = createGridMap(terrain[0].length, terrain.length);
+  const [terrainLayer, objects, creatures] = base.layers;
+  const extra = (
+    id: string,
+    kind: Layer['kind'],
+    name: Layer['name'],
+    icon: Layer['icon'],
+  ): Layer => ({ id, kind, name, icon, description: '', cells: {} });
+  const map = {
+    ...base,
+    layers: [
+      terrainLayer!,
+      objects!,
+      extra('effect', 'normal', { kind: 'preset', preset: 'effect' }, null),
+      creatures!,
+      extra(
+        'fog',
+        'mask',
+        { kind: 'custom', text: intl.formatMessage({ defaultMessage: 'Unexplored' }) },
+        'cloud',
+      ),
+      extra(
+        'secrets',
+        'draft',
+        { kind: 'custom', text: intl.formatMessage({ defaultMessage: 'GM notes' }) },
+        'scroll',
+      ),
+    ],
+  };
+  const changes = new ChangeSet(map);
+  const place = (
+    x: number,
+    y: number,
+    text: string,
+    layer = 'object',
+    badge = '',
+    fg: string | null = null,
+  ) => changes.set(layer, x, y, { text, badge, fg, bg: null });
+  terrain.forEach((row, y) => {
+    Array.from(row).forEach((tile, x) => {
+      changes.set('terrain', x, y, {
+        text: '',
+        badge: '',
+        fg: null,
+        bg: ground[tile as keyof typeof ground],
+      });
+    });
+  });
+
+  // prettier-ignore
+  for (const [symbol, points] of [
+    ['🌲', [[0, 0], [1, 1], [3, 1], [0, 3], [2, 5], [1, 11], [2, 12], [14, 0], [16, 1], [17, 10], [15, 12]]],
+    ['🌳', [[3, 4], [0, 10], [16, 12]]],
+    ['🪨', [[5, 1], [5, 5], [4, 11], [10, 9], [13, 13]]],
+    ['📦', [[11, 6], [14, 8], [15, 8], [16, 3]]],
+    ['🍄', [[1, 2], [3, 12], [16, 11]]],
+    ['🪑', [[11, 3]]], ['🕯️', [[13, 3]]], ['💰', [[15, 3]]], ['⚓', [[11, 11]]],
+  ] as const) {
+    for (const [x, y] of points) place(x, y, symbol);
+  }
+
+  // Both doors face the road. Only the smaller room is masked.
+  ['┌───┬──┐', '│   │  │', '│   │  │', '└╴ ╶┴╴ ╵'].forEach((row, y) => {
+    Array.from(row).forEach((glyph, x) => {
+      if (glyph !== ' ') place(x + 10, y + 2, glyph, 'object', '', '#593c2c');
+    });
+  });
+  place(12, 5, '🚪');
+  place(
+    16,
+    5,
+    '🚪 ' +
+      intl.formatMessage({
+        defaultMessage: 'Locked from outside. Three knocks, a pause, then three more.',
+      }),
+  );
+  for (const x of [15, 16]) {
+    for (const y of [3, 4]) {
+      changes.set('fog', x, y, { text: '', badge: '', fg: null, bg: '#64748b' });
+    }
+  }
+  place(
+    5,
+    9,
+    '🪧 ' +
+      intl.formatMessage({
+        defaultMessage: 'Graystone, 3 miles east. Bridge toll: two coppers per traveler.',
+      }),
+  );
+  place(
+    8,
+    11,
+    '🛶 ' +
+      intl.formatMessage({
+        defaultMessage: 'Seats three. There’s water in the bottom, but the oars are dry.',
+      }),
+  );
+  place(
+    8,
+    7,
+    '🔥 ' +
+      intl.formatMessage({ defaultMessage: 'The center of the bridge collapses in three rounds.' }),
+    'effect',
+  );
+  place(9, 7, '🔥', 'effect');
+
+  place(3, 7, '🧙', 'creature');
+  place(4, 8, '🛡️', 'creature');
+  const thug = intl.formatMessage({
+    defaultMessage: 'Thug',
+    description: 'Bandit token, at most four characters',
+  });
+  place(11, 7, thug, 'creature', '1', '#922c24');
+  place(13, 4, thug, 'creature', '2', '#922c24');
+  place(
+    13,
+    9,
+    intl.formatMessage({ defaultMessage: 'Boss' }) +
+      ' ' +
+      intl.formatMessage({
+        defaultMessage: 'A key hangs from her belt. She keeps glancing at the ferry.',
+      }),
+    'creature',
+    '',
+    '#922c24',
+  );
+  place(
+    15,
+    4,
+    '🪢 ' + intl.formatMessage({ defaultMessage: 'The missing guard, bound and gagged.' }),
+    'creature',
+  );
+  place(
+    7,
+    1,
+    intl.formatMessage({ defaultMessage: 'Ford' }) +
+      ' ' +
+      intl.formatMessage({ defaultMessage: 'Knee-deep. You can wade across here.' }),
+    'secrets',
+    '',
+    '#422270',
+  );
+  place(
+    2,
+    2,
+    thug +
+      ' ' +
+      intl.formatMessage({ defaultMessage: 'On round three, the lookout shoots from the trees.' }),
+    'secrets',
+    '3',
+    '#922c24',
+  );
+
+  return applyCommand(map, changes.toCommand('paint')!);
+};

@@ -20,10 +20,9 @@ import { useAwarenessPublisher } from '../../awareness/hooks';
 import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
 import { PaneHeaderMoreButton } from '../PaneHeaderMoreButton';
-import { GridMapHeaderMore } from './GridMapHeaderMore';
+import { TWEMOJI_BASE_URL } from '../../grid-maps/download';
+import { DeleteMapButton, GridMapHeaderMore } from './GridMapHeaderMore';
 import { ExperimentalNotice } from '../pane-grid-maps/ExperimentalNotice';
-
-const TWEMOJI_BASE_URL = 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@v17.0.2/assets/svg/';
 
 const noticeDismissedAtom = atomWithStorage(
   'boluo:grid-map-experimental-notice-dismissed',
@@ -123,14 +122,13 @@ const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, ref
           subheader={
             moreOpen && (
               <GridMapHeaderMore
-                spaceId={spaceId}
-                entry={entry}
-                canEdit={canEdit}
+                name={entry.displayName}
                 gmMode={gmMode}
                 map={map}
                 readLocalMap={readLocalMap}
-                twemojiBaseUrl={TWEMOJI_BASE_URL}
-              />
+              >
+                {canEdit && <DeleteMapButton entry={entry} spaceId={spaceId} />}
+              </GridMapHeaderMore>
             )
           }
         >

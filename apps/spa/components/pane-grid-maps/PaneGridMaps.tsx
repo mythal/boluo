@@ -1,6 +1,7 @@
 import type { Entry, EntryComponentMatch } from '@boluo/api';
 import { type GridMapFile } from '@boluo/grid-map';
 import { useQueryEntriesByComponent } from '@boluo/hooks/useQueryEntriesByComponent';
+import Flag from '@boluo/icons/Flag';
 import Mountain from '@boluo/icons/Mountain';
 import Plus from '@boluo/icons/Plus';
 import { Button } from '@boluo/ui/Button';
@@ -108,6 +109,8 @@ export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
       toggle: allowToggle && canToggle,
     });
 
+  const openSandbox = () => openPane({ type: 'GRID_MAP_SANDBOX', spaceId });
+
   const handleCreated = (entry: Entry) => {
     setCreating(null);
     void mutate(spaceScopesKey(spaceId));
@@ -125,33 +128,39 @@ export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
     >
       <div className="p-pane flex max-w-md flex-col gap-4">
         <ExperimentalNotice />
-        {access != null &&
-          access.createTargets.length > 0 &&
-          (creating != null ? (
-            <CreateGridMapForm
-              spaceId={spaceId}
-              access={access}
-              imported={creating.kind === 'import' ? creating.file : undefined}
-              onCreated={handleCreated}
-              onCancel={() => setCreating(null)}
-            />
-          ) : (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Button small onClick={() => setCreating({ kind: 'new' })}>
-                <Plus />
-                <FormattedMessage defaultMessage="New map" />
-              </Button>
-              <ImportGridMapButton
-                onRead={(file) => {
-                  const name = unusedName(
-                    file.name,
-                    maps.map((map) => map.entry.displayName),
-                  );
-                  setCreating({ kind: 'import', file: { ...file, name } });
-                }}
-              />
-            </div>
-          ))}
+        {access != null && access.createTargets.length > 0 && creating != null ? (
+          <CreateGridMapForm
+            spaceId={spaceId}
+            access={access}
+            imported={creating.kind === 'import' ? creating.file : undefined}
+            onCreated={handleCreated}
+            onCancel={() => setCreating(null)}
+          />
+        ) : (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {access != null && access.createTargets.length > 0 && (
+              <>
+                <Button small onClick={() => setCreating({ kind: 'new' })}>
+                  <Plus />
+                  <FormattedMessage defaultMessage="New map" />
+                </Button>
+                <ImportGridMapButton
+                  onRead={(file) => {
+                    const name = unusedName(
+                      file.name,
+                      maps.map((map) => map.entry.displayName),
+                    );
+                    setCreating({ kind: 'import', file: { ...file, name } });
+                  }}
+                />
+              </>
+            )}
+            <Button small onClick={openSandbox}>
+              <Flag />
+              <FormattedMessage defaultMessage="Sandbox" />
+            </Button>
+          </div>
+        )}
         {error != null && (
           <Failed
             code={error.code}
@@ -164,6 +173,9 @@ export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
           error == null && (
             <div className="text-text-muted py-6 text-center text-sm">
               <FormattedMessage defaultMessage="No maps yet." />
+              <p className="mt-1">
+                <FormattedMessage defaultMessage="Try the sandbox. Your edits won’t be saved." />
+              </p>
             </div>
           )
         ) : (

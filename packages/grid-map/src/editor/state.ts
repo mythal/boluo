@@ -281,7 +281,7 @@ const unmaskedPoints = (prev: GridMap, next: GridMap, command: Command): Point[]
   return points;
 };
 
-export const createEditorState = (map: GridMap): EditorState => ({
+export const createEditorState = (map: GridMap, initialLayer?: LayerId): EditorState => ({
   map,
   history: emptyHistory,
   mapRevision: 0,
@@ -290,7 +290,8 @@ export const createEditorState = (map: GridMap): EditorState => ({
   tool: 'pan',
   laserMode: 'freehand',
   laserConeAngle: DEFAULT_CONE_ANGLE,
-  layer: defaultLayer(map, false).id,
+  layer:
+    initialLayer == null ? defaultLayer(map, false).id : ensureValidLayer(map, initialLayer, false),
   hiddenLayers: emptyHiddenLayers,
   hoveredLayer: null,
   colors: { bg: PALETTE[1]!, fg: PALETTE[0]! },

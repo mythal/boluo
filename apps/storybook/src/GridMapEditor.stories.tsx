@@ -6,6 +6,7 @@ import {
   type MapLogEntry,
   applyCommand,
   createGridMap,
+  riverCrossing,
   decodeGridMap,
   encodeGridMap,
   line,
@@ -18,7 +19,8 @@ import {
 } from '@boluo/grid-map';
 import { GridMapEditor, type PeerCursor } from '@boluo/grid-map/editor';
 import { IsTouchContext } from '@boluo/ui/hooks/useIsTouch';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useIntl } from 'react-intl';
 
 const TWEMOJI_BASE_URL = 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@v17.0.2/assets/svg/';
 
@@ -741,3 +743,15 @@ const manySheets = (): GridMap => {
   };
 };
 export const TwentyLayers: Story = { args: { map: manySheets(), readOnly: true } };
+
+export const Sandbox: Story = {
+  render: function SandboxEditor(args) {
+    const intl = useIntl();
+    const map = useMemo(() => riverCrossing(intl), [intl]);
+    return (
+      <div className="h-dvh">
+        <GridMapEditor {...args} map={map} initialLayer="creature" />
+      </div>
+    );
+  },
+};

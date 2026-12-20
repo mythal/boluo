@@ -102,6 +102,18 @@ const squareLayout: Layout = {
 
 const SQRT3 = Math.sqrt(3);
 
+// Edge order is shared with wall glyphs. Transpose the offsets for flat hexes.
+const hexOffsets = Array.from({ length: 6 }, (_, i) => {
+  const angle = (Math.PI / 180) * (60 * i - 30);
+  return { x: Math.cos(angle), y: Math.sin(angle) };
+});
+const flatHexOffsets = hexOffsets.map(transposePoint);
+
+const hexCorners = (center: Pixel, size: number, offsets: readonly Pixel[]) => {
+  const radius = size / SQRT3;
+  return offsets.map(({ x, y }) => ({ x: center.x + radius * x, y: center.y + radius * y }));
+};
+
 const hexLayout: Layout = {
   cellAt: (view, px, py) => {
     const radius = view.cellSize / SQRT3;
@@ -116,14 +128,7 @@ const hexLayout: Layout = {
       y: view.y + radius + y * 1.5 * radius,
     };
   },
-  corners: (view, cell) => {
-    const radius = view.cellSize / SQRT3;
-    const center = hexLayout.center(view, cell);
-    return Array.from({ length: 6 }, (_, i) => {
-      const angle = (Math.PI / 180) * (60 * i - 30);
-      return { x: center.x + radius * Math.cos(angle), y: center.y + radius * Math.sin(angle) };
-    });
-  },
+  corners: (view, cell) => hexCorners(hexLayout.center(view, cell), view.cellSize, hexOffsets),
   lineBox: () => null,
   edgeNeighbors: (cell) => neighbors('hex', cell),
   mapSize: (map, cellSize) => {
@@ -161,7 +166,7 @@ const flatHexLayout: Layout = {
   center: (view, cell) =>
     transposePoint(hexLayout.center(transposeView(view), transposePoint(cell))),
   corners: (view, cell) =>
-    hexLayout.corners(transposeView(view), transposePoint(cell)).map(transposePoint),
+    hexCorners(flatHexLayout.center(view, cell), view.cellSize, flatHexOffsets),
   lineBox: () => null,
   edgeNeighbors: (cell) => neighbors('flat-hex', cell),
   mapSize: (map, cellSize) => {

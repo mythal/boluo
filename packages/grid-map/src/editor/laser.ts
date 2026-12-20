@@ -1,7 +1,7 @@
 import { clamp } from '@boluo/utils/number';
 import { distanceToSegment } from '../geometry';
 import { type Color, type Point } from '../model';
-import { tracePolygon } from './canvas';
+import { traceCells, tracePolygon } from './canvas';
 import { labelTextOn, readableOn } from './halo';
 import {
   type LaserEndpoints,
@@ -939,7 +939,7 @@ const laserCoveragePath = (map: LaserMap, mark: LaserShapeMark): LaserCoveragePa
   const { endpoints, cells, boundaryCells } = laserCoverage(map, mark, points);
   const layout = layoutFor(map);
   const highlight = new Path2D();
-  for (const cell of cells) tracePolygon(highlight, layout.corners(LASER_MAP_VIEW, cell));
+  traceCells(highlight, layout, LASER_MAP_VIEW, cells);
   const boundary = boundaryCells.length === 0 ? null : new Path2D();
   if (boundary != null) {
     for (const cell of boundaryCells) {

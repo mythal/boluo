@@ -23,7 +23,8 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { useIntl } from 'react-intl';
-import { applyCommand } from '../command';
+import { type CellChange } from '../command';
+import { ContentRenderer } from './content';
 import { isHexGrid, line, samePoint } from '../geometry';
 import { hexWallGlyph } from '../hexWall';
 import {
@@ -72,7 +73,7 @@ import {
 import { LiftedMarginNotes, MarginNoteEditor, MarginNotes } from './MarginNotes';
 import { uiMessages } from './messages';
 import { BottomNoteCard } from './NoteCard';
-import { type OverlayRulers, type PeerCursor, drawContent, drawOverlay } from './render';
+import { type OverlayRulers, type PeerCursor, drawOverlay } from './render';
 import { type RulerAnchor, computeRulerAnchor, computeRulerLayout, isInsideRulers } from './rulers';
 import {
   type Area,
@@ -86,7 +87,6 @@ import {
   effectiveSelectionMode,
   effectiveTool,
   textMode,
-  visibleLayers,
   zoomView,
 } from './state';
 import {
@@ -95,7 +95,7 @@ import {
   type Stroke,
   type WallStrokeTrace,
   partitionStrokeCells,
-  previewStroke,
+  hoverChanges,
   startTrace,
   strokeCommand,
   traceStroke,
@@ -108,6 +108,7 @@ import { useMapNotesOverlay } from './useMapNotesOverlay';
 import { usePickPopOverlay } from './usePickPopOverlay';
 import { extendHexWallPath, extendWallPath } from './wall';
 
+const NO_CHANGES: readonly CellChange[] = [];
 const WHEEL_FLUSH_MS = 80;
 
 const overlapsSelection = (selection: Selection, cells: readonly Point[]) =>
@@ -349,7 +350,9 @@ export const MapCanvas: FC<Props> = ({
   const hoveredLayer = layers.find(({ id }) => id === state.hoveredLayer);
   const layout = layoutFor(map);
   const containerRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLCanvasElement>(null);
+  const [contentRenderer] = useState(() => new ContentRenderer());
+  const contentRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => () => contentRenderer.dispose(), [contentRenderer]);
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const pickRef = useRef<HTMLCanvasElement>(null);
   const laserRef = useRef<HTMLCanvasElement>(null);
@@ -401,13 +404,16 @@ export const MapCanvas: FC<Props> = ({
     sizeRef.current = size;
   }, [view, size]);
 
-  const takeLiveView = useEffectEvent((): View | null => {
+  const takePendingView = (): View | null => {
     cancelPendingView();
     const pending = pendingViewRef.current;
     pendingViewRef.current = null;
-    if (pending != null) viewRef.current = pending;
-    return pending;
-  });
+    if (pending == null) return null;
+    viewRef.current = pending;
+    // React skips a view that is already published, and with it the final native-resolution paint.
+    return pending === lastCommittedByCanvasRef.current ? { ...pending } : pending;
+  };
+  const takeLiveView = useEffectEvent(takePendingView);
   useLayoutEffect(() => {
     if (flushLiveViewRef == null) return;
     const flush = () => takeLiveView();
@@ -569,11 +575,11 @@ export const MapCanvas: FC<Props> = ({
       stroke.tool === 'eraser' ||
       allowed.length === 0
     ) {
-      return { blockedBrush, map };
+      return { blockedBrush, changes: NO_CHANGES };
     }
     return {
       blockedBrush,
-      map: previewStroke(map, layers, stroke, layer.id, allowed, gmMode),
+      changes: hoverChanges(map, layers, stroke, layer.id, allowed, gmMode),
     };
   }, [
     hover,
@@ -589,7 +595,7 @@ export const MapCanvas: FC<Props> = ({
     layers,
   ]);
   const blockedBrush = brushPreview?.blockedBrush ?? null;
-  const hoverMap = brushPreview?.map ?? map;
+  const hoverPreview = brushPreview?.changes ?? NO_CHANGES;
 
   const moveGesture = gesture?.kind === 'move' ? gesture : null;
   const move = useMemo(
@@ -597,37 +603,36 @@ export const MapCanvas: FC<Props> = ({
     [map, moveGesture, gmMode],
   );
   const trace = gesture?.kind === 'stroke' ? gesture.trace : null;
-  const displayMap = useMemo(() => {
-    const preview = trace != null ? strokeCommand(map, trace, gmMode) : (move?.command ?? null);
-    return preview == null ? hoverMap : applyCommand(map, preview);
-  }, [map, trace, move, hoverMap, gmMode]);
-  const displayLayers = useMemo(
-    () => (displayMap === map ? layers : visibleLayers(displayMap, hiddenLayers, gmMode)),
-    [displayMap, map, hiddenLayers, layers, gmMode],
-  );
+  const preview = useMemo(() => {
+    const command = trace != null ? strokeCommand(map, trace, gmMode) : move?.command;
+    return command?.changes ?? hoverPreview;
+  }, [map, trace, move, hoverPreview, gmMode]);
 
   const editing =
     gesture?.kind === 'stroke' || (gesture?.kind === 'move' && gesture.layers.length === 1);
   const focus = hoveredLayer?.id ?? state.layer;
   const progressRef = useLayerShift(layerShift, state.layer, hoveredLayer != null || editing, draw);
   function draw(progress: number, activeView: View = viewRef.current) {
-    const ctx = prepareCanvas(contentRef.current, size);
-    if (ctx == null || size == null) return;
-    drawContent(
-      ctx,
-      layout,
-      displayMap,
-      activeView,
-      size.width,
-      size.height,
-      emoji,
-      displayLayers,
-      layerShift === 'off' && hoveredLayer != null
-        ? { kind: 'dim', focus }
-        : progress > 0
-          ? { kind: 'shift', focus, progress }
-          : { kind: 'normal' },
-      gmMode,
+    const container = contentRef.current;
+    if (container == null || size == null) return;
+    const dimmed = layerShift === 'off' && hoveredLayer != null;
+    contentRenderer.draw(
+      container,
+      {
+        layout,
+        map,
+        view: activeView,
+        ...size,
+        emoji,
+        emojiVersion,
+        layers,
+        preview,
+        presentation: dimmed ? { kind: 'dim', focus } : { kind: 'normal' },
+        gmMode,
+        ratio: window.devicePixelRatio || 1,
+      },
+      { focus, progress: dimmed ? 0 : progress },
+      pendingViewRef.current != null,
     );
   }
   const repaint = useEffectEvent(() => draw(progressRef.current, pendingViewRef.current ?? view));
@@ -636,12 +641,13 @@ export const MapCanvas: FC<Props> = ({
   }, [
     progressRef,
     layout,
-    displayMap,
+    map,
+    preview,
     view,
     size,
     emoji,
     emojiVersion,
-    displayLayers,
+    layers,
     focus,
     layerShift,
     hoveredLayer,
@@ -775,7 +781,8 @@ export const MapCanvas: FC<Props> = ({
   };
   const repaintOverlay = useEffectEvent(() => {
     const pending = pendingViewRef.current;
-    if (pending != null && size != null) {
+    // Once React has rendered the pending view, the full overlay matches it.
+    if (pending != null && pending !== view && size != null) {
       const liveRulers = computeRulers(state.coordinates, map, pending, size, rulerInsets);
       paintOverlay(pending, overlayRulersFor(liveRulers, null), true);
     } else {
@@ -824,8 +831,7 @@ export const MapCanvas: FC<Props> = ({
     [gestureActive, highlightSelection, activeTool, layout, view, selection],
   );
 
-  const commitView = (nextView: View) => {
-    pendingViewRef.current = null;
+  const publishView = (nextView: View) => {
     viewRef.current = nextView;
     lastCommittedByCanvasRef.current = nextView;
     onViewChange(nextView);
@@ -838,7 +844,9 @@ export const MapCanvas: FC<Props> = ({
 
     // Anchored React overlays cannot follow the canvas without a render.
     if (actionsAnchor != null || !notesOverlay.trySyncLiveView(nextView, liveRulers.axesLayout)) {
-      commitView(nextView);
+      // React needs this position for the rails, but the gesture is still live.
+      // Keep the pending view so the content cache survives this render.
+      publishView(nextView);
       return;
     }
 
@@ -858,11 +866,15 @@ export const MapCanvas: FC<Props> = ({
     }
   };
 
+  // A queued frame can outlive a layer, visibility or permission change.
+  const liveDrawRef = useRef(drawLiveView);
+  useLayoutEffect(() => {
+    liveDrawRef.current = drawLiveView;
+  });
+
   const flushView = () => {
-    cancelPendingView();
-    const pending = pendingViewRef.current;
-    if (pending == null) return;
-    commitView(pending);
+    const pending = takePendingView();
+    if (pending != null) publishView(pending);
   };
 
   const scheduleView = (next: View) => {
@@ -871,7 +883,7 @@ export const MapCanvas: FC<Props> = ({
     viewRafRef.current = window.requestAnimationFrame(() => {
       viewRafRef.current = null;
       const pending = pendingViewRef.current;
-      if (pending != null) drawLiveView(pending);
+      if (pending != null) liveDrawRef.current(pending);
     });
   };
 
@@ -1444,7 +1456,10 @@ export const MapCanvas: FC<Props> = ({
       onClick={handleClick}
       onContextMenu={(event) => event.preventDefault()}
     >
-      <canvas ref={contentRef} className="pointer-events-none absolute inset-0" />
+      <div
+        ref={contentRef}
+        className="pointer-events-none absolute inset-0 isolate overflow-clip"
+      />
       <canvas ref={overlayRef} className="pointer-events-none absolute inset-0" />
       <canvas ref={pickRef} className="pointer-events-none absolute inset-0" />
       <canvas ref={laserRef} className="pointer-events-none absolute inset-0" />

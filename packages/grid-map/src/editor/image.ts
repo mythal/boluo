@@ -226,18 +226,17 @@ export const renderGridMapImage = async (
   const draw = () => {
     ctx.fillStyle = MAP_BACKGROUND;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    drawContent(
-      ctx,
+    drawContent(ctx, {
       layout,
       map,
       view,
-      dims.gridWidth,
-      dims.gridHeight,
+      width: dims.gridWidth,
+      height: dims.gridHeight,
       emoji,
       layers,
-      { kind: 'normal' },
+      presentation: { kind: 'normal' },
       gmMode,
-    );
+    });
     if (rulers != null) {
       drawRulers(ctx, view, dims.gridWidth, dims.gridHeight, rulers, {
         hover: null,

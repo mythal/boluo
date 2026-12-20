@@ -50,10 +50,10 @@ import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
 import { TextArea, TextInput } from '@boluo/ui/TextInput';
 import clsx from 'clsx';
 import {
+  type ComponentPropsWithRef,
   type ComponentType,
   type Dispatch,
   type FC,
-  type HTMLAttributes,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   type Ref,
@@ -111,7 +111,7 @@ import {
   nextUndoCommand,
   textMode,
 } from './state';
-import { ColorPalette } from './ColorPalette';
+import { ColorPalette, type SwatchSize } from './ColorPalette';
 import { KEY, keyCombo } from './keys';
 import { SymbolGrid, SymbolToggle, type SymbolPositions } from './SymbolPicker';
 import { LAYER_KIND_ICONS, layerIconComponent } from './layerIcons';
@@ -139,7 +139,7 @@ const LASER_MODE_ICONS: Record<LaserMode, ComponentType<SVGProps<SVGSVGElement>>
   circle: Circle,
 };
 
-export const Card: FC<HTMLAttributes<HTMLDivElement>> = ({ className, ...props }) => (
+export const Card: FC<ComponentPropsWithRef<'div'>> = ({ className, ...props }) => (
   <div
     {...props}
     className={clsx(
@@ -193,10 +193,12 @@ export const IconButton: FC<IconButtonProps> = ({
   </Tooltip>
 );
 
+export type PanelMode = 'none' | 'tabs' | 'side-open' | 'side-closed';
+
 interface ToolbarProps {
   state: EditorState;
   dispatch: Dispatch<EditorAction>;
-  panelOpen: boolean;
+  panelMode: PanelMode;
   onTogglePanel: () => void;
   onToggleGmMode: () => void;
   onDone?: () => void;
@@ -204,7 +206,7 @@ interface ToolbarProps {
 }
 
 export const Toolbar: FC<ToolbarProps> = memo(
-  ({ state, dispatch, panelOpen, onTogglePanel, onToggleGmMode, onDone, readOnly = false }) => {
+  ({ state, dispatch, panelMode, onTogglePanel, onToggleGmMode, onDone, readOnly = false }) => {
     const intl = useIntl();
     const activeTool = effectiveTool(state, readOnly);
     const { map, history, gmMode } = state;
@@ -248,16 +250,20 @@ export const Toolbar: FC<ToolbarProps> = memo(
             { defaultMessage: 'Redo {command}' },
             { command: intl.formatMessage(commandMessages[nextCommand.kind]) },
           );
+    const hasSidePanel = panelMode === 'side-open' || panelMode === 'side-closed';
+    const sidePanelOpen = panelMode === 'side-open';
     return (
       <Card className="flex flex-wrap items-center gap-0.5 p-1">
-        <IconButton
-          label={intl.formatMessage(panelOpen ? uiMessages.hidePanel : uiMessages.showPanel)}
-          on={panelOpen}
-          onClick={onTogglePanel}
-        >
-          <Icon icon={panelOpen ? PanelLeftClose : PanelLeftOpen} />
-        </IconButton>
-        {!panelOpen && (
+        {hasSidePanel && (
+          <IconButton
+            label={intl.formatMessage(sidePanelOpen ? uiMessages.hidePanel : uiMessages.showPanel)}
+            on={sidePanelOpen}
+            onClick={onTogglePanel}
+          >
+            <Icon icon={sidePanelOpen ? PanelLeftClose : PanelLeftOpen} />
+          </IconButton>
+        )}
+        {panelMode === 'side-closed' && (
           <>
             <Separator />
             <LayerPicker
@@ -268,7 +274,7 @@ export const Toolbar: FC<ToolbarProps> = memo(
             />
           </>
         )}
-        <Separator />
+        {hasSidePanel && <Separator />}
         {toolButtons(TOOLS)}
         <Separator />
         <IconButton
@@ -368,6 +374,31 @@ export const NotesButton: FC<NotesButtonProps> = ({ count, compact = false, onCl
   );
 };
 
+interface PaletteControlsProps {
+  state: EditorState;
+  dispatch: Dispatch<EditorAction>;
+  onColor: (color: Color, other: boolean) => void;
+  swatchSize?: SwatchSize;
+}
+
+export const PaletteControls: FC<PaletteControlsProps> = ({
+  state,
+  dispatch,
+  onColor,
+  swatchSize,
+}) => (
+  <>
+    <PaintTargetPicker state={state} dispatch={dispatch} fill context="palette" />
+    <ColorPalette
+      current={state.colors[state.paintTarget]}
+      recent={state.recentColors}
+      onColor={onColor}
+      onCustomColor={(color) => dispatch({ type: 'rememberColor', color })}
+      swatchSize={swatchSize}
+    />
+  </>
+);
+
 interface PropertiesPanelProps {
   state: EditorState;
   dispatch: Dispatch<EditorAction>;
@@ -391,13 +422,7 @@ export const PropertiesPanel: FC<PropertiesPanelProps> = memo(
         />
 
         <Section title={intl.formatMessage(uiMessages.palette)}>
-          <PaintTargetPicker state={state} dispatch={dispatch} fill context="palette" />
-          <ColorPalette
-            current={state.colors[state.paintTarget]}
-            recent={state.recentColors}
-            onColor={onColor}
-            onCustomColor={(color) => dispatch({ type: 'rememberColor', color })}
-          />
+          <PaletteControls state={state} dispatch={dispatch} onColor={onColor} />
         </Section>
 
         {(state.tool !== 'text' || textMode(state) === 'text') && (
@@ -422,21 +447,25 @@ interface TextControlsProps {
   twemojiBaseUrl: string | undefined;
   textInputRef: Ref<HTMLTextAreaElement>;
   onDone: () => void;
-  compact?: boolean;
+  layout?: 'toolbar' | 'panel' | 'tab';
 }
 
 const MAX_TEXTAREA_HEIGHT = 96;
 
-const TextControls: FC<TextControlsProps> = ({
+export const TextControls: FC<TextControlsProps> = ({
   state,
   dispatch,
   twemojiBaseUrl,
   textInputRef,
   onDone,
-  compact = false,
+  layout = 'panel',
 }) => {
   const intl = useIntl();
+  const compact = layout === 'toolbar';
   const [symbolTarget, setSymbolTarget] = useState<SymbolTarget | null>(null);
+  const showsOnlyPickedRow = layout === 'tab' && symbolTarget != null;
+  const showsTextRow = !showsOnlyPickedRow || symbolTarget === 'text';
+  const showsBadgeRow = !showsOnlyPickedRow || symbolTarget === 'badge';
   const symbolGridId = useId();
   const positionsRef = useRef<SymbolPositions>({});
   const localTextRef = useRef<HTMLTextAreaElement>(null);
@@ -473,7 +502,10 @@ const TextControls: FC<TextControlsProps> = ({
   const textOverLimit = textGraphemeCount > MAX_TEXT_GRAPHEMES;
 
   const mainRow = (
-    <div className="flex items-start gap-1.5">
+    <div
+      className={showsTextRow ? 'flex items-start gap-1.5' : 'sr-only'}
+      onFocus={showsTextRow ? undefined : () => setSymbolTarget(null)}
+    >
       {symbolToggle('text', intl.formatMessage(uiMessages.chooseSymbol))}
       <div className={clsx('relative', compact ? 'w-40 sm:w-52' : 'min-w-0 flex-1')}>
         <TextArea
@@ -524,7 +556,7 @@ const TextControls: FC<TextControlsProps> = ({
       positionsRef={positionsRef}
       twemojiBaseUrl={twemojiBaseUrl}
       onPick={(symbol) => dispatch({ type: 'pickSymbol', symbol, target: symbolTarget })}
-      className={compact ? 'w-56 max-w-full' : undefined}
+      className={compact ? 'w-56 max-w-full' : layout === 'tab' ? 'min-h-0' : undefined}
     />
   );
   const badgeLabel = intl.formatMessage(uiMessages.badge);
@@ -573,10 +605,14 @@ const TextControls: FC<TextControlsProps> = ({
     );
   }
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className={clsx('flex flex-col gap-1.5', layout === 'tab' && 'min-h-0')}>
       {mainRow}
-      <span className="text-text-secondary mt-1 text-xs font-semibold">{badgeLabel}</span>
-      {badgeInput}
+      {showsBadgeRow && (
+        <>
+          <span className="text-text-secondary mt-1 text-xs font-semibold">{badgeLabel}</span>
+          {badgeInput}
+        </>
+      )}
       {symbolGrid}
     </div>
   );
@@ -739,7 +775,7 @@ const Segmented = <T extends string>({
   </div>
 );
 
-const ColorChip: FC<{ color: string }> = ({ color }) => (
+export const ColorChip: FC<{ color: string }> = ({ color }) => (
   <span
     className="border-border-strong inline-block h-3.5 w-3.5 shrink-0 rounded-xs border"
     style={{ backgroundColor: color }}
@@ -894,7 +930,7 @@ const SELECTION_MODE_INFO: Readonly<Record<SelectionMode, SelectionModeInfo>> = 
 interface ToolOptionsProps {
   state: EditorState;
   dispatch: Dispatch<EditorAction>;
-  panelOpen: boolean;
+  panelMode: PanelMode;
   twemojiBaseUrl: string | undefined;
   textInputRef: Ref<HTMLTextAreaElement>;
   onDone: () => void;
@@ -1083,7 +1119,7 @@ const LaserOptions: FC<Pick<ToolOptionsProps, 'state' | 'dispatch' | 'onDone'>> 
 };
 
 export const ToolOptions: FC<ToolOptionsProps> = memo(
-  ({ state, dispatch, panelOpen, twemojiBaseUrl, textInputRef, onDone }) => {
+  ({ state, dispatch, panelMode, twemojiBaseUrl, textInputRef, onDone }) => {
     const intl = useIntl();
     let options: ReactNode = null;
     switch (state.tool) {
@@ -1121,14 +1157,14 @@ export const ToolOptions: FC<ToolOptionsProps> = memo(
             />
             {textMode(state) === 'wall' ? (
               <WallOptions state={state} dispatch={dispatch} />
-            ) : !panelOpen ? (
+            ) : panelMode === 'side-closed' ? (
               <TextControls
                 state={state}
                 dispatch={dispatch}
                 twemojiBaseUrl={twemojiBaseUrl}
                 textInputRef={textInputRef}
                 onDone={onDone}
-                compact
+                layout="toolbar"
               />
             ) : null}
           </>

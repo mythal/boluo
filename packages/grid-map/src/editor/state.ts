@@ -90,6 +90,11 @@ const emptyHiddenLayers: ReadonlySet<LayerId> = new Set();
 export const canHideLayer = (layer: Layer, gmMode: boolean): boolean =>
   gmMode || layer.kind !== 'mask';
 
+export const isLayerHidden = (
+  { hiddenLayers, gmMode }: Pick<EditorState, 'hiddenLayers' | 'gmMode'>,
+  layer: Layer,
+): boolean => hiddenLayers.has(layer.id) && canHideLayer(layer, gmMode);
+
 export const visibleLayers = (
   map: GridMap,
   hiddenLayers: ReadonlySet<LayerId>,
@@ -97,7 +102,7 @@ export const visibleLayers = (
 ): readonly Layer[] => {
   const viewable = viewableLayers(map, gmMode);
   if (hiddenLayers.size === 0) return viewable;
-  return viewable.filter((layer) => !hiddenLayers.has(layer.id) || !canHideLayer(layer, gmMode));
+  return viewable.filter((layer) => !isLayerHidden({ hiddenLayers, gmMode }, layer));
 };
 
 export const effectiveSelectionMode = (

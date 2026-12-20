@@ -175,7 +175,7 @@ const CHANNEL_SIZE_SPEC: PaneSizeSpec = {
 
 const CANVAS_SIZE_SPEC: PaneSizeSpec = {
   minWidth: 380,
-  preferredWidth: 640,
+  preferredWidth: 720,
   maxWidth: null,
   preferredHeightRatio: 0.75,
 };

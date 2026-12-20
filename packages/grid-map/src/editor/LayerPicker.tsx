@@ -37,6 +37,7 @@ import {
   type FormEvent,
   type ReactNode,
   useCallback,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -79,7 +80,7 @@ import {
   layerManageMessages,
   uiMessages,
 } from './messages';
-import { type EditorAction, type EditorState, canHideLayer } from './state';
+import { type EditorAction, type EditorState, canHideLayer, isLayerHidden } from './state';
 import { Tooltip } from './Tooltip';
 
 const executorFor =
@@ -740,9 +741,7 @@ export const LayerList: FC<LayerListProps> = ({
   const listed = viewableLayers(state.map, state.gmMode);
   const layerOrderKey = listed.map((layer) => layer.id).join(',');
   const activeLayer = getLayer(state.map, state.layer);
-  const hiddenVisibleCount = listed.filter(
-    (layer) => state.hiddenLayers.has(layer.id) && canHideLayer(layer, state.gmMode),
-  ).length;
+  const hiddenVisibleCount = listed.filter((layer) => isLayerHidden(state, layer)).length;
 
   useLayoutEffect(() => {
     const container = rowsRef.current;
@@ -781,6 +780,9 @@ export const LayerList: FC<LayerListProps> = ({
 
     prevRowTopsRef.current = nextTops;
   }, [layerOrderKey]);
+
+  // Closing the list under the pointer fires no leave event.
+  useEffect(() => () => dispatch({ type: 'setHoveredLayer', layer: null }), [dispatch]);
 
   const commitInlineRename = (layer: Layer) => {
     if (renameClosedRef.current) return;
@@ -860,7 +862,7 @@ export const LayerList: FC<LayerListProps> = ({
             const name = formatLayerName(intl, layer.name);
             const active = state.layer === layer.id;
             const canToggleVisibility = canHideLayer(layer, state.gmMode);
-            const hidden = canToggleVisibility && state.hiddenLayers.has(layer.id);
+            const hidden = isLayerHidden(state, layer);
             const isEmpty = !hasAnyCell(layer.cells);
             const kindTag =
               state.gmMode && layer.kind !== 'normal' ? kindLabel(intl, layer.kind) : undefined;
@@ -1019,6 +1021,28 @@ export const LayerList: FC<LayerListProps> = ({
   );
 };
 
+export const LayerStatusMarks: FC<{ state: EditorState }> = ({ state }) => {
+  const anyHidden =
+    state.hiddenLayers.size > 0 &&
+    viewableLayers(state.map, state.gmMode).some((layer) => isLayerHidden(state, layer));
+  return (
+    <>
+      {state.gmMode && (
+        <span className="bg-action-primary-bg text-action-primary-text shrink-0 rounded-sm px-1 text-[10px] leading-4 font-semibold">
+          GM
+        </span>
+      )}
+      {isLayerHidden(state, getLayer(state.map, state.layer)) ? (
+        <Icon icon={EyeOff} className="text-text-secondary shrink-0" />
+      ) : (
+        anyHidden && (
+          <span aria-hidden className="bg-action-primary-bg h-1.5 w-1.5 shrink-0 rounded-full" />
+        )
+      )}
+    </>
+  );
+};
+
 interface PickerProps {
   readonly state: EditorState;
   readonly dispatch: Dispatch<EditorAction>;
@@ -1030,14 +1054,10 @@ const LayerPickerInner: FC<PickerProps> = ({ state, dispatch, onToggleGmMode, on
   const intl = useIntl();
   const [open, setOpen] = useState(false);
   const nodeId = useFloatingNodeId();
-  const changeOpen = (next: boolean) => {
-    if (!next) dispatch({ type: 'setHoveredLayer', layer: null });
-    setOpen(next);
-  };
   const { refs, floatingStyles, context } = useFloating({
     nodeId,
     open,
-    onOpenChange: changeOpen,
+    onOpenChange: setOpen,
     placement: 'bottom-start',
     middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
     whileElementsMounted: autoUpdate,
@@ -1051,13 +1071,6 @@ const LayerPickerInner: FC<PickerProps> = ({ state, dispatch, onToggleGmMode, on
 
   const activeLayer = getLayer(state.map, state.layer);
   const activeName = formatLayerName(intl, activeLayer.name);
-  const activeHidden =
-    canHideLayer(activeLayer, state.gmMode) && state.hiddenLayers.has(state.layer);
-  const hasHiddenLayer =
-    state.hiddenLayers.size > 0 &&
-    viewableLayers(state.map, state.gmMode).some(
-      (layer) => canHideLayer(layer, state.gmMode) && state.hiddenLayers.has(layer.id),
-    );
   const triggerLabel = `${intl.formatMessage(uiMessages.layer)}: ${activeName}`;
 
   return (
@@ -1075,25 +1088,16 @@ const LayerPickerInner: FC<PickerProps> = ({ state, dispatch, onToggleGmMode, on
           className="gap-1.5"
           {...getReferenceProps()}
         >
-          <Icon icon={layerIconComponent(activeLayer)} />
-          <span className={clsx('max-w-24 truncate', activeHidden && 'line-through opacity-60')}>
+          <Icon icon={layerIconComponent(activeLayer)} className="shrink-0" />
+          <span
+            className={clsx(
+              'max-w-24 truncate',
+              isLayerHidden(state, activeLayer) && 'line-through opacity-60',
+            )}
+          >
             {activeName}
           </span>
-          {state.gmMode && (
-            <span className="bg-action-primary-bg text-action-primary-text rounded-sm px-1 text-[10px] leading-4 font-semibold">
-              GM
-            </span>
-          )}
-          {activeHidden ? (
-            <Icon icon={EyeOff} className="text-text-secondary" />
-          ) : (
-            hasHiddenLayer && (
-              <span
-                aria-hidden
-                className="bg-action-primary-bg h-1.5 w-1.5 shrink-0 rounded-full"
-              />
-            )
-          )}
+          <LayerStatusMarks state={state} />
           <Icon icon={ChevronDown} className="text-text-secondary" />
         </PaneHeaderButton>
       </Tooltip>
@@ -1110,10 +1114,10 @@ const LayerPickerInner: FC<PickerProps> = ({ state, dispatch, onToggleGmMode, on
                 state={state}
                 dispatch={dispatch}
                 onToggleGmMode={() => {
-                  if (!state.gmMode) changeOpen(false);
+                  if (!state.gmMode) setOpen(false);
                   onToggleGmMode();
                 }}
-                onSelect={() => changeOpen(false)}
+                onSelect={() => setOpen(false)}
                 onDone={onDone}
               />
             </FloatingBox>

@@ -563,14 +563,15 @@ const foggedPieces = (): GridMap => {
 export const PiecesOnFog: Story = { args: { map: foggedPieces() } };
 
 const symbolModels = (grid: GridMap['grid'], badges = false): GridMap => {
-  const map: GridMap = { ...createGridMap(11, 11), grid };
+  const map: GridMap = { ...createGridMap(11, 13), grid };
   const changes = new ChangeSet(map);
   const rows = [
     ['🌲', '🌳', '🪨', '📦', '🚪', '🪦', '💰', '🧱', '🔥'],
-    ['树', '⚰️', '📚', '📜', '🛏️', '🌾', '草', '草', '草'],
+    ['树', '⚰️', '📚', '📜', '🛏️', '🌾', '🪟', '草', '🌫️'],
     ['🧱', '🚪', '🧱', '🧱', '🪜'],
-    ['山', '⛰️', '🕳️', '🪑', '🗝️', '💎', '🕯️', '🍄', '🍄‍🟫'],
+    ['🏔️', '⛰️', '🕳️', '🪑', '🗝️', '💎', '🕯️', '🍄', '🍄‍🟫'],
     ['！', '？', '❗', '❓', '❕', '❔', '‼️', '⁉️', '🪧'],
+    ['🌿', '🪵', '🛋️', '🛢️', '🍺', '🍷', '⛺', '⛩️'],
   ];
   const labels = ['1', '2', '12', 'A', '甲', '★', '🔥', '3', '4'];
   const put = (x: number, y: number, text: string, badge = '') =>
@@ -589,8 +590,9 @@ const symbolModels = (grid: GridMap['grid'], badges = false): GridMap => {
   if (grid === 'square') {
     ['┏', '━', '🚪', '━', '┓'].forEach((text, x) => put(x + 6, 4, text));
     put(6, 5, '门');
-    put(10, 5, '門');
-    ['┗', '━', '━', '━', '┛'].forEach((text, x) => put(x + 6, 6, text));
+    for (const x of [7, 8, 9]) put(x, 5, '🌫️');
+    put(10, 5, '窗');
+    ['┗', '━', '🪟', '━', '┛'].forEach((text, x) => put(x + 6, 6, text));
   }
   return applyCommand(map, changes.toCommand('paint')!);
 };

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { brass, wood } from '../finishes';
 import { DEFAULT_CAMERA_OFFSET } from '../projection';
-import { box, facets, moveVertices, part, ringPoint } from './geometry';
+import { box, cylinder, facets, moveVertices, part, ringPoint } from './geometry';
 
 export const key = () =>
   [
@@ -165,3 +165,67 @@ export const scroll = () => {
     ),
   ].map((g) => g.rotateX(-0.18).translate(0, -0.006, 0.05));
 };
+
+export const barrel = () => {
+  const staves = [new T.Color(wood.oak), new T.Color('#b97a45')];
+  const body = part(
+    new T.CylinderGeometry(0.27, 0.27, 0.72, 12, 4),
+    (_, face) => staves[face % 2]!,
+    (g) =>
+      moveVertices(g, (v) => {
+        const bulge = 1 + 0.2 * (1 - (v.y / 0.36) ** 2);
+        v.set(v.x * bulge, v.y + 0.36, v.z * bulge);
+      }),
+  );
+  return [
+    body,
+    ...[0.1175, 0.5375].map((bottom) => cylinder('#51545b', [0.327, 0.327, 0.065], bottom)),
+    cylinder(wood.walnut, [0.265, 0.265, 0.025], 0.7185),
+    cylinder(wood.honey, [0.23, 0.23, 0.02], 0.73),
+    ...[-0.08, 0.08].map((x) => box(wood.oak, [0.014, 0.005, 0.415], [x, 0.75, 0])),
+  ];
+};
+
+const glass = '#c4e5ed';
+export const MUG_BASE_RADIUS = 0.245;
+export const WINE_GLASS_BASE_RADIUS = 0.195;
+
+export const beerMug = () => {
+  const foam = '#fff6d9';
+  const bubble = (x: number, y: number, z: number, radius: number) =>
+    part(new T.IcosahedronGeometry(radius), foam, (g) => g.translate(x, y, z));
+  const handle = part(new T.TorusGeometry(0.155, 0.043, 6, 8, Math.PI), glass, (g) =>
+    g.rotateZ(-Math.PI / 2).translate(0.215, 0.288, 0),
+  );
+  return [
+    cylinder(glass, [0.235, MUG_BASE_RADIUS, 0.065], 0),
+    cylinder('#f2a51e', [0.23, 0.215, 0.45], 0.06),
+    handle,
+    cylinder(foam, [0.245, 0.237, 0.075], 0.5025),
+    bubble(-0.14, 0.575, 0.045, 0.115),
+    bubble(0.02, 0.595, -0.085, 0.145),
+    bubble(0.135, 0.57, 0.075, 0.11),
+    bubble(-0.025, 0.555, 0.155, 0.108),
+    bubble(-0.04, 0.47, 0.215, 0.065),
+  ].map((g) => g.translate(-0.065, 0, 0));
+};
+
+export const wineGlass = () => [
+  cylinder(glass, [0.165, WINE_GLASS_BASE_RADIUS, 0.045], 0),
+  cylinder(glass, [0.033, 0.045, 0.33], 0.04, 8),
+  cylinder(glass, [0.16, 0.032, 0.085], 0.3225),
+  cylinder('#a32449', [0.245, 0.16, 0.185], 0.4075),
+  cylinder('#cc3455', [0.24, 0.245, 0.04], 0.5925),
+  part(
+    new T.LatheGeometry(
+      [
+        new T.Vector2(0.24, 0.6325),
+        new T.Vector2(0.224, 0.717),
+        new T.Vector2(0.203, 0.717),
+        new T.Vector2(0.22, 0.6325),
+      ],
+      12,
+    ),
+    glass,
+  ),
+];

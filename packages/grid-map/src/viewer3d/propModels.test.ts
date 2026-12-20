@@ -43,15 +43,26 @@ test('simplified, traditional and emoji symbols share a model', () => {
   for (const [symbol, ...others] of [
     ['🌳', '树', '樹'],
     ['🚪', '门', '門'],
+    ['⛩️', '⛩', '鸟居', '鳥居'],
+    ['🪟', '窗', '窗户', '窗戶'],
     ['📦', '箱'],
     ['⚰️', '⚰', '棺材'],
     ['📚', '书堆', '書堆'],
     ['📜', '卷轴', '卷軸'],
     ['🛏️', '🛏', '床'],
+    ['🌫️', '🌫', '雾', '霧', '雾气', '霧氣'],
     ['🌾', '稻穗'],
+    ['🌿', '草药', '草藥'],
+    ['🪵', '原木', '木柴'],
+    ['🛋️', '🛋', '沙发', '沙發'],
+    ['🍺', '啤酒'],
+    ['🍷', '红酒', '紅酒', '葡萄酒'],
+    ['🛢️', '🛢', '桶', '木桶', '油桶'],
     ['🪜', '梯', '梯子', '木梯'],
     ['🪨', '石'],
+    ['⛺', '⛺️', '帐篷', '帳篷'],
     ['山', '⛰️', '⛰'],
+    ['🏔️', '🏔', '雪山'],
     ['🕳️', '🕳'],
     ['🗝️', '🗝'],
     ['蜡烛', '蠟燭', '🕯️', '🕯'],
@@ -98,22 +109,21 @@ test('scenery stays inside its cell and only the key floats above the ground', (
   }
 });
 
-const doorYaw = (grid: GridMap['grid'], texts: Record<string, string>) => {
-  const sheets = sheetsOf(grid, texts);
-  const { yaw } = propPlacer(sheets)(
-    [...sheets[0]!.tiles.values()].find(({ inline }) => inline === '🚪')!,
-  );
-  return Math.round(Math.abs((yaw * 180) / Math.PI));
-};
-
-test('a door lines up with the walls it interrupts', () => {
-  assert.equal(doorYaw('square', { '1,1': '🚪' }), 0);
-  assert.equal(doorYaw('square', { '0,1': '━', '1,1': '🚪', '2,1': '━' }), 0);
-  assert.equal(doorYaw('square', { '1,0': '┃', '1,1': '🚪', '1,2': '┃' }), 90);
-  assert.equal(doorYaw('square', { '1,0': '╵', '1,1': '🚪', '1,2': '╷' }), 90);
-  assert.equal(doorYaw('square', { '1,0': '🧱', '1,1': '🚪', '1,2': '🧱' }), 90);
-  assert.equal(doorYaw('square', { '1,0': '━', '1,1': '🚪', '1,2': '━' }), 0);
-  assert.equal(doorYaw('hex', { '1,0': '🧱', '1,1': '🚪' }), 60);
+test('doors, windows and torii line up with the walls they interrupt', () => {
+  for (const symbol of ['🚪', '🪟', '⛩️']) {
+    const yaw = (grid: GridMap['grid'], neighbors: Record<string, string>) => {
+      const sheets = sheetsOf(grid, { ...neighbors, '1,1': symbol });
+      const tile = [...sheets[0]!.tiles.values()].find(({ inline }) => inline === symbol)!;
+      return Math.round(Math.abs((propPlacer(sheets)(tile).yaw * 180) / Math.PI));
+    };
+    assert.equal(yaw('square', {}), 0);
+    assert.equal(yaw('square', { '0,1': '━', '2,1': '━' }), 0);
+    assert.equal(yaw('square', { '1,0': '┃', '1,2': '┃' }), 90);
+    assert.equal(yaw('square', { '1,0': '╵', '1,2': '╷' }), 90);
+    assert.equal(yaw('square', { '1,0': '🧱', '1,2': '🧱' }), 90);
+    assert.equal(yaw('square', { '1,0': '━', '1,2': '━' }), 0);
+    assert.equal(yaw('hex', { '1,0': '🧱' }), 60);
+  }
 });
 
 test('models with a front face the viewer unless walls hold them', () => {
@@ -122,14 +132,31 @@ test('models with a front face the viewer unless walls hold them', () => {
     const tile = [...sheets[0]!.tiles.values()].find(({ x, y }) => x === 1 && y === 1)!;
     return propPlacer(sheets)(tile).facesViewer;
   };
-  for (const symbol of ['🪧', '🪜', '📚', '📜', '🛏️', '📦', '💰', '🚪', '🔥', '🕯️'])
+  for (const symbol of [
+    '🪧',
+    '🪜',
+    '📚',
+    '📜',
+    '🛏️',
+    '🛋️',
+    '🍺',
+    '🍷',
+    '⛺',
+    '📦',
+    '💰',
+    '🔥',
+    '🕯️',
+  ])
     assert.ok(facesViewer({ '1,1': symbol }), symbol);
   for (const symbol of ['🌳', '💎', '🧱', '⚰️', '🌾'])
     assert.ok(!facesViewer({ '1,1': symbol }), symbol);
-  assert.ok(!facesViewer({ '0,1': '━', '1,1': '🚪' }));
-  assert.ok(!facesViewer({ '0,1': '╴', '1,1': '🚪', '2,1': '╶' }));
-  assert.ok(facesViewer({ '1,0': '━', '1,1': '🚪', '1,2': '━' }));
-  assert.ok(facesViewer({ '1,0': '╴', '1,1': '🚪', '1,2': '╶' }));
+  for (const symbol of ['🚪', '🪟', '⛩️']) {
+    assert.ok(facesViewer({ '1,1': symbol }));
+    assert.ok(!facesViewer({ '0,1': '━', '1,1': symbol }));
+    assert.ok(!facesViewer({ '0,1': '╴', '1,1': symbol, '2,1': '╶' }));
+    assert.ok(facesViewer({ '1,0': '━', '1,1': symbol, '1,2': '━' }));
+    assert.ok(facesViewer({ '1,0': '╴', '1,1': symbol, '1,2': '╶' }));
+  }
   assert.ok(facesViewer({ '0,1': '━', '1,1': '📦' }));
 });
 
@@ -145,6 +172,24 @@ test('overview silhouettes are smaller meshes with vertex colors', () => {
     assert.equal(simple.getAttribute('color').count, vertices);
     simple.dispose();
     full.dispose();
+  }
+});
+
+test('mist retains soft edges and different drift speeds at both detail levels', () => {
+  const tile = tileOf('🌫️');
+  const model = propModelOf(tile)!;
+  for (const geometry of Object.values(propGeometries(model, tile.corners))) {
+    assert.ok(geometry);
+    const colors = geometry.getAttribute('color');
+    const drift = geometry.getAttribute('drift');
+    assert.equal(colors.itemSize, 4);
+    assert.equal(drift.count, colors.count);
+    const alpha = Array.from({ length: colors.count }, (_, i) => colors.getW(i));
+    assert.ok(Math.min(...alpha) < 0.01);
+    assert.ok(Math.max(...alpha) > 0.5 && Math.max(...alpha) < 1);
+    const speeds = Array.from({ length: drift.count }, (_, i) => drift.getY(i));
+    assert.ok(Math.min(...speeds) > 0 && Math.max(...speeds) > 2 * Math.min(...speeds));
+    geometry.dispose();
   }
 });
 
@@ -188,20 +233,37 @@ test('only the loose leaf moves on detailed trees and overview trees stay still'
   }
 });
 
-test('grass blades and grain stalks pivot at the root in both detail meshes', () => {
+test('grass and grain pivot at the root in both detail meshes', () => {
   for (const symbol of ['草', '🌾']) {
     const tile = tileOf(symbol);
     const model = propModelOf(tile)!;
     for (const part of [...model.parts(tile.corners), model.overview!(tile.corners)]) {
       const hinge = part.getAttribute('hinge');
       assert.equal(hinge.count, part.getAttribute('position').count);
-      assert.ok(hinge.getY(0) > 0);
+      assert.equal(hinge.getY(0), 0);
+      assert.ok(hinge.getZ(0) > 0);
       for (let i = 1; i < hinge.count; i++) {
         assert.equal(hinge.getX(i), hinge.getX(0));
         assert.equal(hinge.getY(i), hinge.getY(0));
         assert.equal(hinge.getZ(i), hinge.getZ(0));
+        assert.equal(hinge.getW(i), hinge.getW(0));
       }
       part.dispose();
     }
+  }
+});
+
+test('herb leaves pivot at their attachment to a stationary stem', () => {
+  const tile = tileOf('🌿');
+  const model = propModelOf(tile)!;
+  const [stem, ...leaves] = model.parts(tile.corners);
+  assert.ok(!stem!.hasAttribute('hinge'));
+  stem!.dispose();
+  for (const leaf of leaves) {
+    const hinge = leaf.getAttribute('hinge');
+    leaf.computeBoundingBox();
+    assert.ok(hinge.getZ(0) > 0);
+    assert.equal(hinge.getY(0), leaf.boundingBox!.min.y);
+    leaf.dispose();
   }
 });

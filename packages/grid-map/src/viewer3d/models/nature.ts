@@ -1,27 +1,32 @@
 import * as T from 'three';
 import { stone, wood } from '../finishes';
 import { animateVertices } from './animateVertices';
-import { facets, part, ringPoint } from './geometry';
+import { cylinder, facets, part, ringPoint } from './geometry';
 
-// Rotate each blade or stalk as a rigid piece around its root at (x, 0).
-export function hinged(g: T.BufferGeometry, x: number, angle: number, delay = 0) {
+// Rotate each blade, leaf or stalk around its attachment point.
+export function hinged(
+  g: T.BufferGeometry,
+  [x, y]: readonly [number, number],
+  angle: number,
+  delay = 0,
+) {
   const count = g.getAttribute('position').count;
-  const hinge = new T.BufferAttribute(new Float32Array(count * 3), 3);
-  for (let i = 0; i < count; i++) hinge.setXYZ(i, x, angle, delay);
+  const hinge = new T.BufferAttribute(new Float32Array(count * 4), 4);
+  for (let i = 0; i < count; i++) hinge.setXYZW(i, x, y, angle, delay);
   return g.setAttribute('hinge', hinge);
 }
 
 const animateHinges = (pose: string) =>
   animateVertices(
-    'vec3 hinge',
+    'vec4 hinge',
     `
     if (time > 0.0) {
       float seed = dot(instanceMatrix[3].xz, vec2(5.3, 8.7));
       float pose;
       ${pose}
-      float angle = (1.0 - rest) * hinge.y * pose;
+      float angle = (1.0 - rest) * hinge.z * pose;
       float c = cos(angle), s = sin(angle);
-      vec2 root = vec2(hinge.x, 0.0);
+      vec2 root = hinge.xy;
       transformed.xy = root + mat2(c, s, -s, c) * (position.xy - root);
     }
     `,
@@ -32,7 +37,7 @@ export const animateGrass = animateHinges(`
     1.0, 1.0, -0.5, 0.0, 0.0, 0.0, 0.0,
     -0.75, -0.75, 0.35, 0.0, 0.0, 0.0, 0.0
   );
-  pose = poses[int(mod(frame + floor(seed) - hinge.z, 14.0))];
+  pose = poses[int(mod(frame + floor(seed) - hinge.w, 14.0))];
 `);
 
 // A slow lean and return, with all three ears moving together.
@@ -154,13 +159,24 @@ export const rocks = () => {
   ];
 };
 
-function peak(radius: number, height: number, x: number, z: number, color: string) {
+function peak(
+  radius: number,
+  height: number,
+  x: number,
+  z: number,
+  color: string,
+  snowline?: number,
+) {
   const summit = new T.Vector3(x + radius * 0.14, height, z - radius * 0.1);
   const foot = Array.from({ length: 10 }, (_, i) =>
     ringPoint(radius * (i % 2 ? 0.76 : 1), 0, i / 10).add(new T.Vector3(x, 0, z)),
   );
+  if (snowline == null) {
+    const slopes = foot.flatMap((p, i) => [p, foot[(i + 1) % foot.length]!, summit]);
+    return [facets(slopes, color)];
+  }
   // Split the same ridges at alternating heights for a jagged snow line.
-  const snow = foot.map((p, i) => p.clone().lerp(summit, i % 2 ? 0.74 : 0.57));
+  const snow = foot.map((p, i) => p.clone().lerp(summit, snowline + (i % 2 ? 0.17 : 0)));
   const rock: T.Vector3[] = [],
     cap: T.Vector3[] = [];
   foot.forEach((p, i) => {
@@ -174,6 +190,11 @@ function peak(radius: number, height: number, x: number, z: number, color: strin
 export const mountain = () => [
   ...peak(0.345, 0.91, -0.09, -0.055, '#717c8c'),
   ...peak(0.23, 0.56, 0.19, 0.1, '#919ba5'),
+];
+
+export const snowyMountain = () => [
+  ...peak(0.38, 1.08, -0.08, -0.055, '#485e7a', 0.27),
+  ...peak(0.245, 0.68, 0.19, 0.115, '#617b94', 0.36),
 ];
 
 export const hole = () => {
@@ -247,7 +268,7 @@ export const grass = () => {
           .rotateY(angle)
           .translate(x, 0, Math.cos(angle) * distance),
     );
-    return hinged(geometry, x, 0.42 - 0.025 * i, i % 3);
+    return hinged(geometry, [x, 0], 0.42 - 0.025 * i, i % 3);
   };
   return Array.from({ length: 8 }, (_, i) => blade(i));
 };
@@ -271,11 +292,63 @@ export const grain = () => {
         g.scale(0.62, 3.3, 1).rotateZ(-0.65).translate(0.125, 0.28, 0),
       ),
     ];
-    return parts.map((g) => hinged(g.rotateZ(tilt).translate(x, 0, z), x, GRAIN_TILT));
+    return parts.map((g) => hinged(g.rotateZ(tilt).translate(x, 0, z), [x, 0], GRAIN_TILT));
   };
   return [
     ...stalk(-0.13, 0.05, 0.7, 0.21),
     ...stalk(0, -0.12, 0.91, 0.02),
     ...stalk(0.12, 0.09, 0.65, -0.23),
+  ];
+};
+
+// A folded blade with a raised central ridge and a curled tip.
+export const herb = () => {
+  const rim = [
+    new T.Vector3(0, 0, 0),
+    new T.Vector3(0.72, 0.38, 0),
+    new T.Vector3(1, 0.62, 0.03),
+    new T.Vector3(0, 1, 0.18),
+    new T.Vector3(-1, 0.62, 0.03),
+    new T.Vector3(-0.72, 0.38, 0),
+  ];
+  const ridge = new T.Vector3(0, 0.58, -0.11);
+  const underside = new T.Vector3(0, 0.58, 0.04);
+  const points = rim.flatMap((a, i) => {
+    const b = rim[(i + 1) % rim.length]!;
+    return [a, b, underside, b, a, ridge];
+  });
+  const colors = ['#288365', '#389458', '#4da347', '#80bd43', '#b0d752'];
+  const stem = cylinder('#63913c', [0.018, 0.037, 0.54], 0, 6);
+  const leaves = Array.from({ length: 9 }, (_, i) => {
+    const tier = Math.floor(i / 2);
+    const height = 0.14 + i * 0.05;
+    const leaf = facets(points, colors[tier]!, (g) =>
+      g
+        .scale(0.127 - tier * 0.011, 0.4 - tier * 0.036, 0.28)
+        .rotateX(1.29 - tier * 0.215)
+        .rotateY(i * 2.4)
+        .translate(0, height, 0),
+    );
+    return hinged(leaf, [0, height], 0.19 + tier * 0.035, tier < 2 ? 1 : 0);
+  });
+  return [stem, ...leaves];
+};
+
+export const logs = () => {
+  const log = (radius: number, length: number, yaw: number, pitch = 0) => {
+    const layer = (r: number, extra: number, color: string) =>
+      part(new T.CylinderGeometry(r, r, length + extra, 9), color, (g) =>
+        g.rotateX(Math.PI / 2 + pitch).rotateY(yaw),
+      );
+    return [
+      layer(radius, 0, wood.walnut),
+      layer(radius * 0.78, 0.008, '#f3be78'),
+      layer(radius * 0.4, 0.012, wood.honey),
+    ];
+  };
+  return [
+    ...log(0.142, 0.79, -0.12).map((g) => g.translate(-0.18, 0.142, 0.05)),
+    ...log(0.118, 0.69, 0.15).map((g) => g.translate(0.18, 0.118, -0.07)),
+    ...log(0.103, 0.71, 0.46, 0.11).map((g) => g.translate(-0.015, 0.337, 0.025)),
   ];
 };

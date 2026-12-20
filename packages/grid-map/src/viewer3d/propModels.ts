@@ -6,6 +6,7 @@ import type { PropMotion } from './models/animateVertices';
 import { animateFlames, candle, fire, flame } from './models/fire';
 import { crown, part } from './models/geometry';
 import { markers } from './models/markers';
+import { animateMist, distantMist, mist } from './models/mist';
 import {
   animateGrain,
   animateGrass,
@@ -15,13 +16,28 @@ import {
   conifer,
   grain,
   grass,
+  herb,
   hole,
+  logs,
   mountain,
+  snowyMountain,
   mushroom,
   rocks,
   hinged,
 } from './models/nature';
-import { books, diamond, key, moneyBag, parcel, scroll } from './models/objects';
+import {
+  barrel,
+  beerMug,
+  books,
+  diamond,
+  key,
+  moneyBag,
+  MUG_BASE_RADIUS,
+  parcel,
+  scroll,
+  WINE_GLASS_BASE_RADIUS,
+  wineGlass,
+} from './models/objects';
 import {
   bed,
   brickSilhouette,
@@ -31,7 +47,11 @@ import {
   door,
   ladder,
   signpost,
+  sofa,
+  tent,
   tombstone,
+  torii,
+  windowFrame,
 } from './models/structures';
 import { edgeMiddles, endpointKey, type Sheet, type Tile } from './projection';
 
@@ -40,13 +60,16 @@ type Stance = 'marker' | 'natural' | 'upfront' | 'casual' | 'between walls';
 export interface PropModel {
   readonly symbols: readonly string[];
   readonly stance: Stance;
-  readonly glows?: boolean;
+  /** Lit and solid by default. The others are unlit, and translucent ones cast no shadow. */
+  readonly surface?: 'glowing' | 'translucent';
   readonly animate?: (material: T.Material, motion: PropMotion) => void;
   /**
    * Turns its front to the viewer unless walls hold it in place. A leaning model also
    * tips back as the camera rises, because it is hard to recognize from above.
    */
   readonly front?: 'turns' | 'turns and leans';
+  /** Distance from the pivot to the back of a wide base when tipping it up. */
+  readonly leanRadius?: number;
   /** Silhouette at overview scale, where separate leaves and blades are subpixel. */
   readonly overview?: (corners: readonly Pixel[]) => T.BufferGeometry;
   /** Fills its cell or touches walls, so it must not spread sideways. */
@@ -61,6 +84,12 @@ const BRICKS: PropModel = {
   parts: brickwork,
   overview: brickSilhouette,
 };
+
+const wallOpening = {
+  stance: 'between walls',
+  front: 'turns',
+  rigid: true,
+} as const;
 
 export const PROP_MODELS: readonly PropModel[] = [
   ...markers,
@@ -104,7 +133,7 @@ export const PROP_MODELS: readonly PropModel[] = [
     stance: 'natural',
     parts: grass,
     animate: animateGrass,
-    overview: () => hinged(crown('#71a350', 0.27, 0.37, 0), 0, 0.34),
+    overview: () => hinged(crown('#71a350', 0.27, 0.37, 0), [0, 0], 0.34),
   },
   {
     symbols: ['🪨', '石'],
@@ -118,13 +147,23 @@ export const PROP_MODELS: readonly PropModel[] = [
   {
     symbols: ['🔥'],
     stance: 'natural',
-    glows: true,
+    surface: 'glowing',
     front: 'turns and leans',
     parts: fire,
     animate: animateFlames,
     overview: () => flame(0.88, 0.35, 0, 0.4),
   },
+  {
+    symbols: ['🌫️', '雾', '霧', '雾气', '霧氣'],
+    stance: 'casual',
+    surface: 'translucent',
+    parts: mist,
+    overview: distantMist,
+    animate: animateMist,
+  },
+  { symbols: ['⛺', '帐篷', '帳篷'], stance: 'upfront', front: 'turns', parts: tent },
   { symbols: ['山', '⛰️'], stance: 'natural', parts: mountain },
+  { symbols: ['🏔️', '雪山'], stance: 'natural', parts: snowyMountain },
   { symbols: ['🕳️'], stance: 'upfront', parts: hole },
   { symbols: ['🪧'], stance: 'upfront', front: 'turns and leans', parts: signpost },
   {
@@ -142,8 +181,32 @@ export const PROP_MODELS: readonly PropModel[] = [
     stance: 'natural',
     parts: grain,
     animate: animateGrain,
-    overview: () => hinged(crown('#e8b331', 0.29, 0.88, 0), 0, GRAIN_TILT),
+    overview: () => hinged(crown('#e8b331', 0.29, 0.88, 0), [0, 0], GRAIN_TILT),
   },
+  {
+    symbols: ['🌿', '草药', '草藥'],
+    stance: 'natural',
+    parts: herb,
+    animate: animateGrass,
+    overview: () => hinged(crown('#62ac48', 0.34, 0.57, 0), [0, 0], 0.2),
+  },
+  { symbols: ['🪵', '原木', '木柴'], stance: 'casual', parts: logs },
+  { symbols: ['🛋️', '沙发', '沙發'], stance: 'upfront', front: 'turns', parts: sofa },
+  {
+    symbols: ['🍺', '啤酒'],
+    stance: 'upfront',
+    front: 'turns and leans',
+    leanRadius: MUG_BASE_RADIUS,
+    parts: beerMug,
+  },
+  {
+    symbols: ['🍷', '红酒', '紅酒', '葡萄酒'],
+    stance: 'upfront',
+    front: 'turns and leans',
+    leanRadius: WINE_GLASS_BASE_RADIUS,
+    parts: wineGlass,
+  },
+  { symbols: ['🛢️', '桶', '木桶', '油桶'], stance: 'casual', parts: barrel },
   { symbols: ['🪑'], stance: 'upfront', front: 'turns', parts: chair },
   { symbols: ['🗝️'], stance: 'upfront', front: 'turns', parts: key },
   { symbols: ['💎'], stance: 'casual', parts: diamond },
@@ -151,11 +214,20 @@ export const PROP_MODELS: readonly PropModel[] = [
   { symbols: ['💰'], stance: 'casual', front: 'turns', parts: moneyBag },
   { symbols: ['🪦'], stance: 'upfront', front: 'turns and leans', parts: tombstone },
   {
+    symbols: ['⛩️', '鸟居', '鳥居'],
+    ...wallOpening,
+    front: 'turns and leans',
+    parts: torii,
+  },
+  {
     symbols: ['🚪', '门', '門'],
-    stance: 'between walls',
-    front: 'turns',
-    rigid: true,
+    ...wallOpening,
     parts: door,
+  },
+  {
+    symbols: ['🪟', '窗', '窗户', '窗戶'],
+    ...wallOpening,
+    parts: windowFrame,
   },
 ];
 
@@ -223,7 +295,7 @@ function findWallEnds(sheets: readonly Pick<Sheet, 'tiles'>[]): ReadonlySet<stri
     for (const tile of tiles.values()) {
       const arms = propModelOf(tile) === BRICKS ? edgeMiddles(tile.corners) : tile.arms;
       for (const arm of arms) ends.add(endpointKey(tile, arm));
-      // A stub such as ╴ stops mid-cell to leave a wider doorway, but still frames the door.
+      // A stub such as ╴ stops mid-cell to leave a wider opening, but still frames it.
       if (arms.length === 1) ends.add(endpointKey(tile, { x: -arms[0]!.x, y: -arms[0]!.y }));
     }
   return ends;

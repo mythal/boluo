@@ -10,7 +10,8 @@ const HINT =
   '[count, index, ...]. Index 0 is empty, positive i means dict[i-1]. Trailing empty cells are omitted. ' +
   'hex uses odd-r, flat-hex uses odd-q. Auto-walls use cell text with box-drawing characters (┌─┐) ' +
   'or a style prefix and connected directions on hex grids (─E,SW). ' +
-  'Draft layers require GM mode. Mask cells hide lower layers.';
+  'Draft layers and content beneath mask cells are GM-only. When describing or rendering the map ' +
+  'for players, omit drafts and keep masked areas obscured unless explicitly requested otherwise.';
 /** The server takes request bodies up to 1 MiB, so a larger map could not be created anyway. */
 const MAX_BYTES = 1024 * 1024;
 

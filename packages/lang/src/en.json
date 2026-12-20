@@ -53,6 +53,9 @@
   "/aDI29": {
     "message": "Eyedropper"
   },
+  "/bl2zA": {
+    "message": "Reset sandbox"
+  },
   "/dnkxm": {
     "message": "{width}×{height} flat-top hex grid"
   },
@@ -359,6 +362,9 @@
   "77x9YH": {
     "message": "This message was edited elsewhere before your edit was submitted. Your edits have been saved as a draft."
   },
+  "78Xtja": {
+    "message": "Locked from outside. Three knocks, a pause, then three more."
+  },
   "7A4cbw": {
     "message": "Thick"
   },
@@ -395,6 +401,9 @@
   "8+j66D": {
     "message": "Are you sure you want to delete this message?"
   },
+  "8/Apbf": {
+    "message": "Edits won’t be saved"
+  },
   "82Y7Sa": {
     "message": "Sending..."
   },
@@ -406,6 +415,9 @@
   },
   "8MYOsd": {
     "message": "Invalid token. Please retry."
+  },
+  "8RFt33": {
+    "message": "Knee-deep. You can wade across here."
   },
   "8be59M": {
     "message": "Email verified successfully!"
@@ -427,6 +439,9 @@
   },
   "94eb26": {
     "message": "Reset view"
+  },
+  "95PcZW": {
+    "message": "Reset the sandbox and discard your edits?"
   },
   "973Dls": {
     "message": "Only invited people can join this space"
@@ -579,6 +594,9 @@
   "CX2w+8": {
     "message": "Mask"
   },
+  "CaHQG1": {
+    "message": "Boss"
+  },
   "CcPwxq": {
     "message": "This may be because the application was updated or your network is unstable."
   },
@@ -651,6 +669,9 @@
   },
   "EQjIkI": {
     "message": "Could not load access options. Retry the request or save without changing permissions."
+  },
+  "ESsJuV": {
+    "message": "Ford"
   },
   "EWw/tK": {
     "message": "Apply"
@@ -756,6 +777,9 @@
   },
   "HH8O0c": {
     "message": "Request failed, possible network anomaly."
+  },
+  "HNAINW": {
+    "message": "Night at the Crossing"
   },
   "HOuWsl": {
     "message": "Developer Options"
@@ -1003,6 +1027,9 @@
   "MgRaWS": {
     "message": "Channel name cannot be empty."
   },
+  "Mj8Fsx": {
+    "message": "Unexplored"
+  },
   "MjKIej": {
     "message": "Send failed"
   },
@@ -1093,6 +1120,9 @@
   "OZEgJY": {
     "message": "Copy entry key {key}"
   },
+  "Oml0AR": {
+    "message": "Graystone, 3 miles east. Bridge toll: two coppers per traveler."
+  },
   "OtUXSR": {
     "message": "Type a message"
   },
@@ -1110,6 +1140,10 @@
   },
   "P6PLpi": {
     "message": "Join"
+  },
+  "P9hFCf": {
+    "description": "Bandit token, at most four characters",
+    "message": "Thug"
   },
   "PDUk3J": {
     "message": "New layer"
@@ -1153,6 +1187,9 @@
   "Q+Af6H": {
     "message": "Out of Game"
   },
+  "Q+W9u9": {
+    "message": "A key hangs from her belt. She keeps glancing at the ferry."
+  },
   "Q8Qw5B": {
     "message": "Description"
   },
@@ -1176,6 +1213,9 @@
   },
   "QQL5LE": {
     "message": "Visible to everyone with access. Every member in scope can edit and portray it."
+  },
+  "QZkSPj": {
+    "message": "Seats three. There’s water in the bottom, but the oars are dry."
   },
   "QdsAIR": {
     "message": "Members of \"{spaceName}\" Space"
@@ -1395,6 +1435,9 @@
   },
   "VA/Z1S": {
     "message": "Hide"
+  },
+  "VCc5R6": {
+    "message": "The missing guard, bound and gagged."
   },
   "VHE5Mk": {
     "message": "Sending an in-game message requires a character or temporary name."
@@ -1645,6 +1688,9 @@
   "b8jGMU": {
     "message": "Markers"
   },
+  "bEuJDI": {
+    "message": "On round three, the lookout shoots from the trees."
+  },
   "bF0HPN": {
     "message": "There is a resource conflict."
   },
@@ -1656,6 +1702,9 @@
   },
   "bLvY5j": {
     "message": "No matching characters."
+  },
+  "bQjlzg": {
+    "message": "GM notes"
   },
   "bT0FEQ": {
     "message": "Are you sure you want to delete the \"{channelName}\" channel?"
@@ -1787,6 +1836,9 @@
   "ecjViF": {
     "message": "Delete failed"
   },
+  "eiFdmY": {
+    "message": "Sandbox"
+  },
   "eqOw+7": {
     "message": "Dev Mode"
   },
@@ -1816,6 +1868,9 @@
   },
   "fP1VQf": {
     "message": "Save {count, plural, one {# cell} other {# cells}}"
+  },
+  "fSwKar": {
+    "message": "The bridge is burning. Move a hero, scout the crossing in 3D or switch to GM mode to see who’s behind the locked door."
   },
   "fTHhSB": {
     "message": "New password"
@@ -2326,6 +2381,9 @@
   "ro9oGh": {
     "message": "Verifying your email..."
   },
+  "rtHotP": {
+    "message": "Try the sandbox. Your edits won’t be saved."
+  },
   "ruIdSD": {
     "message": "The image upload timed out."
   },
@@ -2667,6 +2725,9 @@
   },
   "zQvVDJ": {
     "message": "All"
+  },
+  "zW78AU": {
+    "message": "The center of the bridge collapses in three rounds."
   },
   "zX9mV/": {
     "message": "Square"

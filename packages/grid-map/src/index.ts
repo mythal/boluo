@@ -34,3 +34,4 @@ export {
   decodeLaser,
   encodeLaser,
 } from './editor/laser';
+export { riverCrossing } from './riverCrossing';

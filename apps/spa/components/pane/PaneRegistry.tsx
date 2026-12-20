@@ -6,6 +6,7 @@ import { useQuerySpace } from '@boluo/hooks/useQuerySpace';
 import { useQueryUser } from '@boluo/hooks/useQueryUser';
 import Drama from '@boluo/icons/Drama';
 import Edit from '@boluo/icons/Edit';
+import Flag from '@boluo/icons/Flag';
 import Hash from '@boluo/icons/Hash';
 import HatGlasses from '@boluo/icons/HatGlasses';
 import HelpCircle from '@boluo/icons/HelpCircle';
@@ -78,6 +79,7 @@ const PaneHelp = lazy(() => import('../PaneHelp'));
 const PaneCharacter = lazy(() => import('../pane-character/PaneCharacter'));
 const PaneCharacters = lazy(() => import('../pane-characters/PaneCharacters'));
 const PaneGridMaps = lazy(() => import('../pane-grid-maps/PaneGridMaps'));
+const PaneGridMapSandbox = lazy(() => import('../pane-grid-map/PaneGridMapSandbox'));
 const PaneGridMap = lazy(() => import('../pane-grid-map/PaneGridMap'));
 const PaneDeleteChannel = lazy(() => import('../pane-delete-channel/PaneDeleteChannel'));
 const PaneDeleteSpace = lazy(() => import('../pane-delete-space/PaneDeleteSpace'));
@@ -290,6 +292,13 @@ const PANE_UI_REGISTRY: { [K in PaneType]: PaneUiEntry<K> } = {
     TitleMeta: makeStaticTitleMeta(
       (intl) => intl.formatMessage({ defaultMessage: 'Maps' }),
       <Mountain />,
+    ),
+  },
+  GRID_MAP_SANDBOX: {
+    render: (pane) => <PaneGridMapSandbox key={pane.spaceId} pane={pane} />,
+    TitleMeta: makeStaticTitleMeta(
+      (intl) => intl.formatMessage({ defaultMessage: 'Sandbox' }),
+      <Flag />,
     ),
   },
   GRID_MAP: {

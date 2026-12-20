@@ -100,6 +100,9 @@ type LayerShiftProps =
 export type GridMapEditorProps = LayerShiftProps & {
   /** Changing its contents replaces the working map. Undo then skips cells changed since. */
   map: GridMap;
+  initialLayer?: LayerId;
+  /** Reports the working map, including local edits, log entries and resizes. */
+  onMapChange?: (map: GridMap) => void;
   readOnly?: boolean;
   actor?: LogActor;
   onCommand?: (command: Command) => void;
@@ -177,6 +180,8 @@ const useEditorState = (
 
 export const GridMapEditor: FC<GridMapEditorProps> = ({
   map: mapProp,
+  initialLayer,
+  onMapChange,
   readOnly = false,
   actor = DEFAULT_ACTOR,
   onCommand,
@@ -197,7 +202,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
 }) => {
   const isTouch = useIsTouch();
   const [state, dispatch] = useEditorState(
-    () => createEditorState(mapProp),
+    () => createEditorState(mapProp, initialLayer),
     readOnly,
     actor,
     onCommand,
@@ -219,6 +224,9 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     lastMapProp.current = mapProp;
     replaceMap(mapProp);
   }, [mapProp]);
+  useLayoutEffect(() => {
+    onMapChange?.(state.map);
+  }, [state.map, onMapChange]);
   const notifyGmMode = useEffectEvent((gmMode: boolean) => onGmModeChange?.(gmMode));
   useEffect(() => {
     notifyGmMode(readOnly ? false : state.gmMode);

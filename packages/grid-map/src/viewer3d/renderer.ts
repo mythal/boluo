@@ -16,6 +16,7 @@ import {
 import { hopTurn } from './hopTurn';
 import { MIN_POLAR } from './standing';
 import { buildTable } from './table';
+import { snapView, type ViewAngles } from './viewSnap';
 
 const { Vector2, Vector3, Vector4, Quaternion, Matrix4, Spherical, Box3, Sphere, Raycaster } = T;
 CameraControls.install({
@@ -149,6 +150,24 @@ export function createRenderer(
   controls.addEventListener('control', () => {
     fit = false;
     zoomTarget = null;
+    invalidate();
+  });
+
+  function targetAngles(): ViewAngles {
+    const { theta, phi } = controls.getSpherical(new Spherical());
+    return { azimuth: theta, polar: phi };
+  }
+
+  let dragStart: ViewAngles | null = null;
+  controls.addEventListener('controlstart', () => {
+    dragStart = targetAngles();
+  });
+  controls.addEventListener('controlend', () => {
+    const view = targetAngles();
+    const rotated = dragStart?.azimuth !== view.azimuth || dragStart.polar !== view.polar;
+    if (!rotated) return;
+    const snapped = snapView(grid, view);
+    void controls.rotateTo(snapped.azimuth, snapped.polar, smooth);
     invalidate();
   });
 

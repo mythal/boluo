@@ -46,6 +46,14 @@ interface ActiveEditingNote {
   readonly stale: boolean;
 }
 
+export interface LiftedNote {
+  readonly note: MapNote;
+  readonly side: RailSide;
+  readonly showLayerIcon: boolean;
+  readonly rect: Area;
+  readonly leader: NoteLeader | null;
+}
+
 interface BottomCardEdit {
   readonly note: MapNote;
   readonly highlightPoints: readonly Point[] | null;
@@ -53,6 +61,7 @@ interface BottomCardEdit {
 
 const MAX_FORK_LEADERS = 6;
 const NO_NOTES: readonly MapNote[] = [];
+const NO_LIFTED_NOTES: readonly LiftedNote[] = [];
 const NO_KEYS: ReadonlySet<string> = new Set();
 
 const pillRailsStructurallyEqual = (
@@ -546,6 +555,28 @@ export const useMapNotesOverlay = ({
     [layout],
   );
 
+  const liftedNotes = useMemo((): readonly LiftedNote[] => {
+    if (focusedNoteKey != null || activeCellForNotes == null || matchedMarginNotes.length === 0) {
+      return NO_LIFTED_NOTES;
+    }
+    const target = leaderTargetFor(view, activeCellForNotes);
+    return matchedMarginNotes.flatMap((note) => {
+      const entry = railByKey.get(note.key);
+      if (entry == null || entry.rail.kind !== 'notes') return [];
+      const { rail, item } = entry;
+      const rect = resolveMarginCardRect(rail, item);
+      return [
+        {
+          note,
+          side: rail.side,
+          showLayerIcon: !item.onActiveLayer,
+          rect,
+          leader: computeMarginLeader(rect, rail.side, [target]),
+        },
+      ];
+    });
+  }, [focusedNoteKey, activeCellForNotes, matchedMarginNotes, railByKey, leaderTargetFor, view]);
+
   const liveLeadersFor = useCallback(
     (targetView: View): readonly NoteLeader[] => {
       if (bottomCardRect == null || bottomCardPoints == null) return [];
@@ -607,6 +638,8 @@ export const useMapNotesOverlay = ({
       const seenOverflowSides = new Set<RailSide>();
       for (const note of matchedMarginNotes) {
         const entry = railByKey.get(note.key);
+        const drawnWithLiftedNote = entry?.rail.kind === 'notes';
+        if (drawnWithLiftedNote) continue;
         if (entry != null) {
           const box = resolveMarginCardRect(entry.rail, entry.item, {
             expanded: activeExpandedCardKey === note.key,
@@ -650,6 +683,7 @@ export const useMapNotesOverlay = ({
   /** Moves the note/pill rails without a React render. Returns false if the view must be committed. */
   const trySyncLiveView = (nextView: View, liveAxes: RulerLayout | null): boolean => {
     if (focusedNoteKey != null || activeExpandedCardKey != null) return false;
+    if (liftedNotes.length > 0) return false;
     if (size == null || sortedEntries.length === 0 || marginMode === 'none') return true;
 
     const nextRails = computeRailsForView(nextView, size, liveAxes);
@@ -689,6 +723,7 @@ export const useMapNotesOverlay = ({
     notesByKey,
     marginRails,
     activeNoteKeys,
+    liftedNotes,
     activeExpandedCardKey,
     activeEditKey,
     activeEditingNote,

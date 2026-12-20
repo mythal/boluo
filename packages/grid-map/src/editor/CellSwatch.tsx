@@ -2,8 +2,10 @@ import clsx from 'clsx';
 import { type FC } from 'react';
 import { type GridKind } from '../geometry';
 import { type Cell } from '../model';
-import { graphemes, isSingleEmoji, splitCellText } from '../text';
+import { isSingleEmoji, splitCellText } from '../text';
+import { LINE_HEIGHT, cellTextLayout } from './cellText';
 import { DEFAULT_TEXT, MAP_BACKGROUND } from './halo';
+import { layoutFor } from './layout';
 import { twemojiUrl } from './twemoji';
 
 interface CellSwatchProps {
@@ -26,16 +28,15 @@ export const CellSwatch: FC<CellSwatchProps> = ({
 }) => {
   const { inline } = splitCellText(cell.text);
   const bg = cell.bg ?? MAP_BACKGROUND;
-  const isEmoji = inline !== '' && isSingleEmoji(inline);
-  const inlineCount = inline === '' ? 0 : graphemes(inline).length;
-  const textFontSize =
-    inlineCount <= 1
-      ? Math.round(size * 0.56)
-      : inlineCount === 2
-        ? Math.round(size * 0.42)
-        : Math.round(size * 0.32);
+  const hasBadge = cell.badge !== '';
+  const emojiImage =
+    twemojiBaseUrl != null && isSingleEmoji(inline) ? twemojiUrl(twemojiBaseUrl, inline) : null;
+  const text =
+    inline === '' || emojiImage != null
+      ? null
+      : cellTextLayout(inline, layoutFor({ grid }).textArea(size), hasBadge);
   const emojiSize = Math.round(size * (grid === 'square' ? 0.64 : 0.56));
-  const badgeEmoji = cell.badge !== '' && isSingleEmoji(cell.badge);
+  const badgeEmoji = hasBadge && isSingleEmoji(cell.badge);
 
   return (
     <span
@@ -61,24 +62,29 @@ export const CellSwatch: FC<CellSwatchProps> = ({
           />
         </svg>
       )}
-      {inline !== '' &&
-        (isEmoji && twemojiBaseUrl != null ? (
-          <img
-            src={twemojiUrl(twemojiBaseUrl, inline)}
-            alt=""
-            draggable={false}
-            className="relative"
-            style={{ width: emojiSize, height: emojiSize }}
-          />
-        ) : (
-          <span
-            className="relative leading-none font-medium"
-            style={{ color: cell.fg ?? DEFAULT_TEXT, fontSize: textFontSize }}
-          >
-            {inline}
-          </span>
-        ))}
-      {cell.badge !== '' && (
+      {emojiImage != null && (
+        <img
+          src={emojiImage}
+          alt=""
+          draggable={false}
+          className="relative"
+          style={{ width: emojiSize, height: emojiSize }}
+        />
+      )}
+      {text != null && (
+        <span
+          className="relative text-center font-medium whitespace-pre"
+          style={{
+            color: cell.fg ?? DEFAULT_TEXT,
+            fontSize: text.fontSize,
+            lineHeight: LINE_HEIGHT,
+            bottom: text.rise,
+          }}
+        >
+          {text.lines.join('\n')}
+        </span>
+      )}
+      {hasBadge && (
         <span
           className={clsx(
             'absolute right-0 bottom-0 flex translate-x-0.5 translate-y-0.5 items-center justify-center rounded-full border leading-none font-semibold',

@@ -8,7 +8,12 @@ import {
 } from '@floating-ui/react';
 import type { Entry } from '@boluo/api';
 import { post } from '@boluo/api-browser';
-import { type GridMap, gridMapFileName, writeGridMapFile } from '@boluo/grid-map';
+import {
+  type GridMap,
+  gridMapFileName,
+  withoutHiddenContent,
+  writeGridMapFile,
+} from '@boluo/grid-map';
 import { renderGridMapImage } from '@boluo/grid-map/editor';
 import { matchesEntryComponentQueries } from '@boluo/hooks/entryQueryKeys';
 import FileDown from '@boluo/icons/FileDown';
@@ -34,8 +39,8 @@ const ExportButton: FC<{
   icon: typeof FileDown;
   label: ReactNode;
   run: () => Promise<void> | void;
-  disabledReason?: ReactNode;
-}> = ({ icon, label, run, disabledReason }) => {
+  tooltip?: ReactNode;
+}> = ({ icon, label, run, tooltip }) => {
   const [running, setRunning] = useState(false);
   const setBanner = useSetBanner();
   const {
@@ -46,7 +51,6 @@ const ExportButton: FC<{
     setReference,
     setFloating,
   } = useTooltip('bottom-start');
-  const unavailable = disabledReason != null;
   const handleClick = async () => {
     setRunning(true);
     try {
@@ -62,29 +66,19 @@ const ExportButton: FC<{
     }
   };
   return (
-    <span
-      ref={setReference}
-      {...getReferenceProps()}
-      className={unavailable ? 'inline-flex cursor-not-allowed' : 'inline-flex'}
-    >
-      <Button
-        small
-        disabled={running || unavailable}
-        // Let the wrapper receive the hover that a disabled button would swallow.
-        className={unavailable ? 'pointer-events-none' : undefined}
-        onClick={() => void handleClick()}
-      >
+    <span ref={setReference} {...getReferenceProps()} className="inline-flex">
+      <Button small disabled={running} onClick={() => void handleClick()}>
         <Icon icon={icon} />
         {label}
       </Button>
       <TooltipBox
-        show={showTooltip && unavailable}
+        show={showTooltip && tooltip != null}
         ref={setFloating}
         style={floatingStyles}
         {...getFloatingProps()}
         defaultStyle
       >
-        {disabledReason}
+        {tooltip}
       </TooltipBox>
     </span>
   );
@@ -177,9 +171,17 @@ interface Props {
 }
 
 export const GridMapHeaderMore: FC<Props> = ({ name, gmMode, map, readLocalMap, children }) => {
+  const intl = useIntl();
   const exportData = () => {
-    const file = writeGridMapFile({ name, map: readLocalMap() });
-    downloadBlob(file, gridMapFileName(name));
+    const localMap = readLocalMap();
+    const file = writeGridMapFile({
+      name,
+      map: gmMode ? localMap : withoutHiddenContent(localMap),
+    });
+    const fileName = gmMode
+      ? name
+      : intl.formatMessage({ defaultMessage: '{mapName} (player version)' }, { mapName: name });
+    downloadBlob(file, gridMapFileName(fileName));
   };
   const exportImage = async () => {
     const image = await renderGridMapImage(readLocalMap(), {
@@ -194,9 +196,9 @@ export const GridMapHeaderMore: FC<Props> = ({ name, gmMode, map, readLocalMap, 
         icon={FileDown}
         label={<FormattedMessage defaultMessage="Export" />}
         run={exportData}
-        disabledReason={
+        tooltip={
           gmMode ? undefined : (
-            <FormattedMessage defaultMessage="Turn on GM mode to export the map." />
+            <FormattedMessage defaultMessage="GM mode is off. The export won’t include hidden content." />
           )
         }
       />

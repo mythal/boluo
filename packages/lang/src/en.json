@@ -2198,6 +2198,9 @@
   "n3GPkg": {
     "message": "If you are still unable to resolve the issue, please report it as a bug."
   },
+  "n3JP+e": {
+    "message": "{mapName} (player version)"
+  },
   "n4IuTH": {
     "message": "Use the current tool"
   },
@@ -2489,9 +2492,6 @@
   "ufBuw4": {
     "message": "No states have been added yet."
   },
-  "ufsmoQ": {
-    "message": "Turn on GM mode to export the map."
-  },
   "ug01Mk": {
     "message": "Time"
   },
@@ -2618,6 +2618,9 @@
   },
   "xIn1Ux": {
     "message": "Optional note about this layer"
+  },
+  "xK0jEE": {
+    "message": "GM mode is off. The export won’t include hidden content."
   },
   "xLigG0": {
     "message": "Selection"

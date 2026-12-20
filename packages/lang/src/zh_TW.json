@@ -2651,7 +2651,10 @@
   "zW78AU": {
     "message": "三輪後，橋中央的木板會塌落。"
   },
-  "ufsmoQ": {
-    "message": "開啟 GM 模式後才能匯出地圖。"
+  "n3JP+e": {
+    "message": "{mapName}（玩家版）"
+  },
+  "xK0jEE": {
+    "message": "現在沒有開啟 GM 模式，匯出不包含隱藏內容。"
   }
 }

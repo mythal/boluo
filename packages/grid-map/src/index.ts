@@ -12,6 +12,7 @@ export {
   MAX_MAP_SIZE,
   createGridMap,
   isValidMapDimension,
+  withoutHiddenContent,
   type GridMap,
   type LayerId,
   type Point,

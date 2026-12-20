@@ -14,6 +14,7 @@ import {
   normalizeCell,
   topmostLayerAt,
   viewableLayers,
+  withoutHiddenContent,
 } from './model';
 import {
   brushFootprint,
@@ -533,6 +534,32 @@ describe('operations', () => {
       fillMask: false,
     })!;
     assert.equal(Object.keys(applyCommand(map, emptyMask.command).layers.at(-1)!.cells).length, 0);
+  });
+
+  test('withoutHiddenContent drops drafts and cells beneath masks', () => {
+    const base = createGridMap(3, 1);
+    const cell = (text: string): Cell => ({ text, badge: '', fg: null, bg: null });
+    const [terrain, object, creature] = base.layers;
+    const map: GridMap = {
+      ...base,
+      layers: [
+        { ...terrain!, cells: { '0,0': cell('secret'), '1,0': cell('floor') } },
+        { ...object!, kind: 'mask', cells: { '0,0': cell('?') } },
+        { ...creature!, cells: { '0,0': cell('above') } },
+        { ...creature!, id: 'plan', kind: 'draft', cells: { '2,0': cell('ambush') } },
+      ],
+    };
+
+    const result = withoutHiddenContent(map);
+
+    assert.deepEqual(
+      result.layers.map(({ id, kind, cells }) => ({ id, kind, cells })),
+      [
+        { id: 'terrain', kind: 'normal', cells: { '1,0': cell('floor') } },
+        { id: 'object', kind: 'mask', cells: { '0,0': cell('?') } },
+        { id: 'creature', kind: 'normal', cells: { '0,0': cell('above') } },
+      ],
+    );
   });
 
   test('mask layers occlude cells and block edits below them in player view', () => {

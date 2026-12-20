@@ -1,3 +1,5 @@
+export const TWEMOJI_BASE_URL = 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@v17.0.2/assets/svg/';
+
 const REVOKE_DELAY_MS = 60_000;
 
 export const downloadBlob = (blob: Blob, fileName: string) => {

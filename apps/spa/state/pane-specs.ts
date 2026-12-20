@@ -26,6 +26,11 @@ export interface GridMapsPane {
   spaceId: string;
 }
 
+export interface GridMapSandboxPane {
+  type: 'GRID_MAP_SANDBOX';
+  spaceId: string;
+}
+
 export interface GridMapPane {
   type: 'GRID_MAP';
   spaceId: string;
@@ -108,6 +113,7 @@ export type PaneData =
   | CharacterPane
   | CharactersPane
   | GridMapsPane
+  | GridMapSandboxPane
   | GridMapPane
   | SettingsPane
   | HelpPane
@@ -240,6 +246,13 @@ const PANE_DESCRIPTORS: { [K in PaneType]: PaneDescriptor<K> } = {
     size: DIRECTORY_SIZE_SPEC,
     urlCode: 'gms',
     getIdentityKey: (p) => `GRID_MAPS:${p.spaceId}`,
+    urlFields: ['spaceId'],
+  },
+  GRID_MAP_SANDBOX: {
+    role: 'canvas',
+    size: CANVAS_SIZE_SPEC,
+    urlCode: 'gmx',
+    getIdentityKey: (p) => `GRID_MAP_SANDBOX:${p.spaceId}`,
     urlFields: ['spaceId'],
   },
   GRID_MAP: {

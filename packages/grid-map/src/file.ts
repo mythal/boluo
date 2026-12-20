@@ -5,6 +5,12 @@ export const GRID_MAP_FILE_EXTENSION = '.boluo.map.json';
 
 const FORMAT = 'boluo.grid-map';
 const VERSION = 1;
+const HINT =
+  'TTRPG grid map. Layers stack bottom to top. Layer runs use row-major RLE from top left ' +
+  '[count, index, ...]. Index 0 is empty, positive i means dict[i-1]. Trailing empty cells are omitted. ' +
+  'hex uses odd-r, flat-hex uses odd-q. Auto-walls use cell text with box-drawing characters (┌─┐) ' +
+  'or a style prefix and connected directions on hex grids (─E,SW). ' +
+  'Draft layers require GM mode. Mask cells hide lower layers.';
 /** The server takes request bodies up to 1 MiB, so a larger map could not be created anyway. */
 const MAX_BYTES = 1024 * 1024;
 
@@ -58,14 +64,20 @@ export const readGridMapFile = async (blob: Blob): Promise<GridMapFile> => {
 };
 
 export const writeGridMapFile = ({ name, map }: GridMapFile): Blob => {
-  const json = JSON.stringify({
+  const file = {
     format: FORMAT,
     version: VERSION,
     name,
     exportedAt: new Date().toISOString(),
+    hint: HINT,
     map: encodeGridMap({ ...map, log: [] }),
-  });
-  return new Blob([json], { type: 'application/json' });
+  };
+  const options = { type: 'application/json' };
+  const blob = new Blob([JSON.stringify(file)], options);
+  // Keep maps near the import limit readable even if the hint would push them over.
+  if (blob.size > MAX_BYTES)
+    return new Blob([JSON.stringify({ ...file, hint: undefined })], options);
+  return blob;
 };
 
 const isUnsafeInFileName = (char: string) =>

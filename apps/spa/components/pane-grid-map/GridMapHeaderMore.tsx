@@ -23,7 +23,7 @@ import { type FC, type ReactNode, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useSWRConfig } from 'swr';
 import { captureException } from '../../error';
-import { downloadBlob } from '../../grid-maps/download';
+import { TWEMOJI_BASE_URL, downloadBlob } from '../../grid-maps/download';
 import { useSetBanner } from '../../hooks/useBanner';
 import { usePaneClose } from '../../hooks/usePaneClose';
 import { GridMapSize } from './GridMapSize';
@@ -57,7 +57,7 @@ const ExportButton: FC<{
   );
 };
 
-const DeleteButton: FC<{ entry: Entry; spaceId: string }> = ({ entry, spaceId }) => {
+export const DeleteMapButton: FC<{ entry: Entry; spaceId: string }> = ({ entry, spaceId }) => {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const { mutate } = useSWRConfig();
@@ -136,31 +136,24 @@ const DeleteButton: FC<{ entry: Entry; spaceId: string }> = ({ entry, spaceId })
 };
 
 interface Props {
-  spaceId: string;
-  entry: Entry;
-  canEdit: boolean;
+  name: string;
   gmMode: boolean;
   map: GridMap;
   readLocalMap: () => GridMap;
-  twemojiBaseUrl: string;
+  children?: ReactNode;
 }
 
-export const GridMapHeaderMore: FC<Props> = ({
-  spaceId,
-  entry,
-  canEdit,
-  gmMode,
-  map,
-  readLocalMap,
-  twemojiBaseUrl,
-}) => {
+export const GridMapHeaderMore: FC<Props> = ({ name, gmMode, map, readLocalMap, children }) => {
   const exportData = () => {
-    const file = writeGridMapFile({ name: entry.displayName, map: readLocalMap() });
-    downloadBlob(file, gridMapFileName(entry.displayName));
+    const file = writeGridMapFile({ name, map: readLocalMap() });
+    downloadBlob(file, gridMapFileName(name));
   };
   const exportImage = async () => {
-    const image = await renderGridMapImage(readLocalMap(), { twemojiBaseUrl, gmMode });
-    downloadBlob(image, gridMapFileName(entry.displayName, '.png'));
+    const image = await renderGridMapImage(readLocalMap(), {
+      twemojiBaseUrl: TWEMOJI_BASE_URL,
+      gmMode,
+    });
+    downloadBlob(image, gridMapFileName(name, '.png'));
   };
   return (
     <div className="pl-pane flex flex-wrap items-center gap-1 py-2 pr-2">
@@ -180,7 +173,7 @@ export const GridMapHeaderMore: FC<Props> = ({
         <GridMapSize map={map} />
       </span>
       <div className="grow" />
-      {canEdit && <DeleteButton entry={entry} spaceId={spaceId} />}
+      {children}
     </div>
   );
 };

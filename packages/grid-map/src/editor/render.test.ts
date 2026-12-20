@@ -31,25 +31,15 @@ test('a covered badge stays hidden while visible text and background shift indep
   assert.ok(parts?.text && parts.bg);
   assert.equal(parts.badge, null);
   assert.equal(parts.text.value.text, 'B');
-  const { appearances } = layerAppearances(layers, 40, {
-    kind: 'shift',
-    focus: 'creature',
-    progress: 1,
-  });
+  const appearances = layerAppearances(layers, 40, { kind: 'shift', focus: 'creature' });
   assert.ok(appearances.get(parts.text.layer)!.offset < 0);
   assert.ok(appearances.get(parts.bg.layer)!.offset > 0);
   assert.equal(appearances.has('creature'), false);
 });
 
-test('a missing focus or a settled shift leaves every visible layer unchanged', () => {
+test('a missing focus leaves every visible layer unchanged', () => {
   const { layers } = createGridMap(3, 3);
-  const normal = layerAppearances(layers, 40, { kind: 'normal' });
-  for (const [focus, progress] of [
-    ['terrain', 0],
-    ['hidden', 1],
-  ] as const) {
-    assert.deepEqual(layerAppearances(layers, 40, { kind: 'shift', focus, progress }), normal);
-  }
+  assert.equal(layerAppearances(layers, 40, { kind: 'shift', focus: 'hidden' }).size, 0);
 });
 
 test('pickPopPose pops in above the cell, then arcs leftward while fading out', () => {

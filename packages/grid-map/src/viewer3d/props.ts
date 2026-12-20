@@ -69,8 +69,14 @@ export function propBatch(
   const models = Array.from(indicesByModel, ([model, modelIndices]) => {
     const { corners } = tiles[modelIndices[0]!]!;
     const { detailed, overview } = propGeometries(model, corners);
-    const material = model.glows
-      ? new T.MeshBasicMaterial({ vertexColors: true })
+    const translucent = model.surface === 'translucent';
+    const shadowDepth = translucent ? 0 : model.stance === 'between walls' ? 0.55 : 0.88;
+    const material = model.surface
+      ? new T.MeshBasicMaterial({
+          vertexColors: true,
+          transparent: translucent,
+          depthWrite: !translucent,
+        })
       : new T.MeshLambertMaterial({ vertexColors: true, flatShading: true });
     model.animate?.(material, animation);
     const meshes = spatialChunks(modelIndices, tiles).map((indices) => {
@@ -81,12 +87,13 @@ export function propBatch(
         indices,
         marker: model.stance === 'marker',
         rigid: model.rigid === true,
+        leanRadius: model.leanRadius ?? LEAN_LIFT,
         leans: model.front === 'turns and leans',
         turns: indices.some((i) => placements[i]!.facesViewer),
-        shadowDepth: model.stance === 'between walls' ? 0.55 : 0.88,
+        shadowDepth,
       };
     });
-    return { detailed, overview, material, meshes };
+    return { detailed, overview, material, translucent, meshes };
   });
   const instances = models.flatMap(({ meshes }) => meshes);
   const markers = instances.filter(({ marker }) => marker);
@@ -110,7 +117,7 @@ export function propBatch(
       width,
       lean: T.MathUtils.clamp(upright, 0, 1) * lastOverhead * MAX_LEAN,
     }));
-    for (const { mesh, indices, marker, rigid, leans, shadowDepth } of batches) {
+    for (const { mesh, indices, marker, rigid, leans, leanRadius, shadowDepth } of batches) {
       let touched = false;
       indices.forEach((i, instance) => {
         if (onlyChanging && !transition.isChanging(i)) return;
@@ -118,9 +125,9 @@ export function propBatch(
         const { x, y, z, scale } = transition.currentStates[i]!;
         const pose = poses[groups[i]!]!;
         const { heightScale } = pose;
-        const lean = leans ? pose.lean : 0;
         const width = rigid ? 1 : pose.width;
         const { yaw: ownYaw, size, facesViewer } = placements[i]!;
+        const lean = leans && facesViewer ? pose.lean : 0;
         const sideYaw = facesViewer ? lastSide.yaw : 0;
         transform.position.set(x, y, z);
         if (marker) {
@@ -131,7 +138,7 @@ export function propBatch(
           if (facesViewer) transform.position.y += lastSide.lift * scale * heightScale;
           const shift = LEAN_SHIFT * Math.sin(lean) * size * scale;
           transform.position.x += Math.sin(sideYaw) * shift;
-          transform.position.y += LEAN_LIFT * Math.sin(lean) * size * scale;
+          transform.position.y += leanRadius * Math.sin(lean) * width * size * scale;
           transform.position.z += Math.cos(sideYaw) * shift;
           transform.rotation.set(-lean, sideYaw, 0, 'YXZ');
           transform.rotateY(ownYaw);
@@ -201,7 +208,11 @@ export function propBatch(
   function applyFocusStyle(focusMode: FocusMode) {
     const opacity = focusMode === 'dimmed' ? 0.2 : isDraft ? 0.6 : 1;
     if (badges) badges.mesh.material.opacity = opacity;
-    for (const { material } of models) {
+    for (const { material, translucent } of models) {
+      if (translucent) {
+        material.opacity = opacity;
+        continue;
+      }
       setMaterialOpacity(material, opacity);
       // Keeps the far side of a translucent model from showing through.
       material.depthWrite = true;

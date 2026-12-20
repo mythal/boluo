@@ -1,18 +1,35 @@
 import { stopPropagation } from '@boluo/utils/browser';
-import { type Pixel, type Size } from './layout';
+import { type Point } from '../model';
+import { type Layout, type Pixel, type Size } from './layout';
+import { type View } from './state';
 
-export const tracePolygon = (
-  path: CanvasRenderingContext2D | Path2D,
-  corners: readonly Pixel[],
-) => {
-  const first = corners[0];
-  if (first == null) return;
-  path.moveTo(first.x, first.y);
-  for (let i = 1; i < corners.length; i++) {
-    const corner = corners[i]!;
-    path.lineTo(corner.x, corner.y);
-  }
+type PolygonPath = CanvasRenderingContext2D | Path2D;
+
+const traceEdges = (path: PolygonPath, corners: readonly Pixel[]) => {
+  corners.forEach(({ x, y }, i) => (i === 0 ? path.moveTo(x, y) : path.lineTo(x, y)));
+};
+
+export const tracePolygon = (path: PolygonPath, corners: readonly Pixel[]) => {
+  if (corners.length === 0) return;
+  traceEdges(path, corners);
   path.closePath();
+};
+
+/**
+ * Adds many cells to one path. Repeated closePath calls on a growing path can be quadratic in
+ * Chromium, so each outline returns to its start instead, without a join there when stroked.
+ */
+export const traceCells = (
+  path: PolygonPath,
+  layout: Layout,
+  view: View,
+  cells: readonly Point[],
+) => {
+  for (const cell of cells) {
+    const corners = layout.corners(view, cell);
+    traceEdges(path, corners);
+    path.lineTo(corners[0]!.x, corners[0]!.y);
+  }
 };
 
 /** Keeps pointer input on an overlay from reaching the canvas gestures below it. */

@@ -37,6 +37,16 @@ export const box = (
     g.translate(x, bottom + height / 2, z),
   );
 
+export const cylinder = (
+  color: string,
+  [top, base, height]: readonly [number, number, number],
+  bottom: number,
+  segments = 12,
+) =>
+  part(new T.CylinderGeometry(top, base, height, segments), color, (g) =>
+    g.translate(0, bottom + height / 2, 0),
+  );
+
 export function facets(
   points: T.Vector3[],
   color: string,

@@ -20,7 +20,7 @@ import { noteLayerFinder } from '../notes';
 import { type Selection } from '../selection';
 import { isSingleEmoji, splitCellText } from '../text';
 import { type NoteLeader } from './marginLayout';
-import { tracePolygon } from './canvas';
+import { traceCells, tracePolygon } from './canvas';
 import { type TextStyle, drawTextBlock, textWidthEm } from './cellText';
 import { DEFAULT_TEXT, MAP_BACKGROUND, emojiHalo, labelTextOn, readableOn } from './halo';
 import {
@@ -42,7 +42,7 @@ import {
   rulerBottom,
   rulerRight,
 } from './rulers';
-import { type View } from './state';
+import { type Area, type View } from './state';
 import { type TwemojiCache } from './twemoji';
 
 const GRID_LINE = '#e5e7eb';
@@ -94,9 +94,7 @@ interface ColoredCell {
 }
 
 export type LayerPresentation =
-  | { kind: 'normal' }
-  | { kind: 'dim'; focus: LayerId }
-  | { kind: 'shift'; focus: LayerId; progress: number };
+  { kind: 'normal' } | { kind: 'dim'; focus: LayerId } | { kind: 'shift'; focus: LayerId };
 
 interface Appearance {
   offset: number;
@@ -106,27 +104,29 @@ interface Appearance {
 
 const unchanged: Appearance = { offset: 0, opacity: 1 };
 
+export const MAX_LAYER_STEP = 4;
+
 export const layerAppearances = (
   layers: readonly Layer[],
   cellSize: number,
   presentation: LayerPresentation,
-) => {
+): ReadonlyMap<LayerId, Appearance> => {
   const appearances = new Map<LayerId, Appearance>();
-  const normal = { progress: 0, appearances };
-  if (presentation.kind === 'normal' || layers.length < 2) return normal;
+  if (presentation.kind === 'normal' || layers.length < 2) return appearances;
   const focus = layers.findIndex((layer) => layer.id === presentation.focus);
-  if (focus < 0) return normal;
-  const progress = presentation.kind === 'shift' ? presentation.progress : 0;
-  if (presentation.kind === 'shift' && progress === 0) return normal;
-  const step = Math.max(1.5, Math.min(4, cellSize * 0.08));
+  if (focus < 0) return appearances;
+  const step = Math.max(1.5, Math.min(MAX_LAYER_STEP, cellSize * 0.08));
   layers.forEach(({ id }, index) => {
     if (index === focus) return;
     const distance = index - focus;
-    const opacity =
-      presentation.kind === 'dim' ? DIMMED_OPACITY : 1 - progress * (distance > 0 ? 0.65 : 0.4);
-    appearances.set(id, { offset: distance * step * progress, opacity });
+    appearances.set(
+      id,
+      presentation.kind === 'dim'
+        ? { offset: 0, opacity: DIMMED_OPACITY }
+        : { offset: distance * step, opacity: distance > 0 ? 0.35 : 0.6 },
+    );
   });
-  return { progress, appearances };
+  return appearances;
 };
 
 const MASK_GM_ALPHA = 0.38;
@@ -143,59 +143,73 @@ const drawHatch = (
   height: number,
   path: Path2D,
   offset: number,
-  progress: number,
+  alpha: number,
   spacing = 6,
   strokeStyle = 'rgba(30, 41, 59, 0.45)',
 ) => {
   const above = offset > 0;
+  // Must not depend on the canvas size, or the lines would break between tiles.
   const phase = (above ? view.x + view.y - height : view.x - view.y) % spacing;
   ctx.save();
   ctx.translate(-offset / 2, -offset);
   ctx.clip(path);
   ctx.beginPath();
+  // Extend both ends beyond the translated clip, including tile boundaries.
+  const bleed = Math.abs(offset) + 2;
   for (
-    let x = phase - height - Math.abs(offset) - spacing;
-    x < width + Math.abs(offset);
+    let x = phase - Math.ceil((height + 2 * bleed) / spacing + 1) * spacing;
+    x < width + 2 * bleed;
     x += spacing
   ) {
-    ctx.moveTo(x, above ? height : 0);
-    ctx.lineTo(x + height, above ? 0 : height);
+    ctx.moveTo(x - bleed, above ? height + bleed : -bleed);
+    ctx.lineTo(x + height + bleed, above ? -bleed : height + bleed);
   }
-  ctx.globalAlpha = progress;
+  ctx.globalAlpha = alpha;
   ctx.strokeStyle = strokeStyle;
   ctx.lineWidth = 1;
   ctx.stroke();
   ctx.restore();
 };
 
+export interface ContentScene extends Size {
+  readonly layout: Layout;
+  readonly map: Pick<GridMap, 'grid' | 'width' | 'height'>;
+  readonly view: View;
+  readonly emoji: TwemojiCache;
+  readonly layers: readonly Layer[];
+  readonly presentation: LayerPresentation;
+  readonly gmMode: boolean;
+  /** Limits drawing to the cells that can reach this area. The caller clips. */
+  readonly region?: Area;
+}
+
 export const drawContent = (
   ctx: CanvasRenderingContext2D,
-  layout: Layout,
-  map: Pick<GridMap, 'grid' | 'width' | 'height'>,
-  view: View,
-  width: number,
-  height: number,
-  emoji: TwemojiCache,
-  layers: readonly Layer[],
-  presentation: LayerPresentation = { kind: 'normal' },
-  gmMode = false,
+  { layout, map, view, width, height, emoji, layers, presentation, gmMode, region }: ContentScene,
 ) => {
   ctx.clearRect(0, 0, width, height);
-  const { progress, appearances } = layerAppearances(layers, view.cellSize, presentation);
-  const baseRange = layout.visibleRange(map, view, width, height);
-  const range =
-    progress > 0
-      ? {
-          x0: Math.max(0, baseRange.x0 - 1),
-          y0: Math.max(0, baseRange.y0 - 1),
-          x1: Math.min(map.width - 1, baseRange.x1 + 1),
-          y1: Math.min(map.height - 1, baseRange.y1 + 1),
-        }
-      : baseRange;
+  const appearances = layerAppearances(layers, view.cellSize, presentation);
+  // Include shifted neighbors crossing the clip and the outer viewport.
+  const offset = Math.max(
+    0,
+    ...Array.from(appearances.values(), (style) => Math.abs(style.offset)),
+  );
+  const padding = offset + (region != null || offset > 0 ? view.cellSize : 0);
+  const area = region ?? { x: 0, y: 0, width, height };
+  const range = layout.visibleRange(
+    map,
+    {
+      ...view,
+      x: view.x - area.x + padding,
+      y: view.y - area.y + padding,
+    },
+    area.width + padding * 2,
+    area.height + padding * 2,
+  );
   if (range.x0 > range.x1 || range.y0 > range.y1) return;
 
   const focusLayer =
-    progress > 0 && presentation.kind === 'shift'
+    presentation.kind === 'shift' && appearances.size > 0
       ? (layers.find((layer) => layer.id === presentation.focus && layer.kind !== 'mask') ?? null)
       : null;
   const appearance = (id: LayerId) => appearances.get(id) ?? unchanged;
@@ -210,7 +224,7 @@ export const drawContent = (
     ctx.globalAlpha = alpha;
     if (style.offset !== 0) {
       ctx.translate(-style.offset / 2, -style.offset);
-      tracePolygon((style.hatch ??= new Path2D()), layout.corners(view, point));
+      traceCells((style.hatch ??= new Path2D()), layout, view, [point]);
     }
     draw();
     ctx.restore();
@@ -233,7 +247,7 @@ export const drawContent = (
   for (let y = range.y0; y <= range.y1; y++) {
     for (let x = range.x0; x <= range.x1; x++) {
       const point = { x, y };
-      if (hexPath != null) tracePolygon(hexPath, layout.corners(view, point));
+      if (hexPath != null) traceCells(hexPath, layout, view, [point]);
       let maskOverlay: MaskCell | null = null;
       const layerIndex = gmMaskOverlay ? highestMaskIndex(layers, x, y) : -1;
       if (layerIndex >= 0) {
@@ -267,28 +281,12 @@ export const drawContent = (
     ctx.fill(hexPath);
   }
 
-  const fillCellBg = (color: string, point: Point) => {
-    ctx.fillStyle = color;
-    if (isSquare) {
-      ctx.fillRect(
-        view.x + point.x * view.cellSize,
-        view.y + point.y * view.cellSize,
-        view.cellSize,
-        view.cellSize,
-      );
-    } else {
-      ctx.beginPath();
-      tracePolygon(ctx, layout.corners(view, point));
-      ctx.fill();
-    }
-  };
-
   const traceRowOrderedCells = (
     path: CanvasRenderingContext2D | Path2D,
     points: readonly Point[],
   ) => {
     if (!isSquare) {
-      for (const point of points) tracePolygon(path, layout.corners(view, point));
+      traceCells(path, layout, view, points);
       return;
     }
     const size = view.cellSize;
@@ -302,26 +300,46 @@ export const drawContent = (
     }
   };
 
-  const fillUnshiftedCells = (cells: readonly ColoredCell[], alphaScale = 1) => {
-    const groups = new Map<string, { color: string; opacity: number; points: Point[] }>();
+  const fillBatch = (cells: readonly ColoredCell[], alphaScale: number) => {
+    const groups = new Map<string, { color: string; style: Appearance; points: Point[] }>();
     for (const { point, layer, color } of cells) {
-      const opacity = appearance(layer).opacity;
-      const key = `${color}\0${opacity}`;
+      const style = appearance(layer);
+      const key = `${color}\0${style.opacity}`;
       let group = groups.get(key);
       if (group == null) {
-        group = { color, opacity, points: [] };
+        group = { color, style, points: [] };
         groups.set(key, group);
       }
       group.points.push(point);
     }
-    for (const { color, opacity, points } of groups.values()) {
+    for (const { color, style, points } of groups.values()) {
+      const { offset, opacity } = style;
+      if (offset !== 0) {
+        ctx.save();
+        ctx.translate(-offset / 2, -offset);
+        traceRowOrderedCells((style.hatch ??= new Path2D()), points);
+      }
       ctx.fillStyle = color;
       ctx.globalAlpha = opacity * alphaScale;
       ctx.beginPath();
       traceRowOrderedCells(ctx, points);
       ctx.fill();
+      if (offset !== 0) ctx.restore();
     }
     ctx.globalAlpha = 1;
+  };
+
+  // Different offsets can overlap. Keep the original drawing order across
+  // changes in depth, including maps with multiple mask layers.
+  const fillCells = (cells: readonly ColoredCell[], alphaScale = 1) => {
+    const offsetOf = ({ layer }: ColoredCell) => appearance(layer).offset;
+    let start = 0;
+    cells.forEach((cell, i) => {
+      const next = cells[i + 1];
+      if (next != null && offsetOf(next) === offsetOf(cell)) return;
+      fillBatch(cells.slice(start, i + 1), alphaScale);
+      start = i + 1;
+    });
   };
 
   const hatchCells = (cells: readonly ColoredCell[], alpha: number) => {
@@ -366,21 +384,14 @@ export const drawContent = (
     gmMaskOverlay != null && layerIndexById.get(id)! > gmMaskOverlay.layerIndex;
 
   const drawBackgrounds = (aboveMask: boolean): Point[] => {
-    if (progress === 0) {
-      const cells: ColoredCell[] = [];
-      for (const frame of frames) {
-        const { bg } = frame.parts;
-        if (bg != null && isAboveMask(frame, bg.layer) === aboveMask) {
-          cells.push({ point: frame.point, layer: bg.layer, color: bg.value });
-        }
-      }
-      fillUnshiftedCells(cells);
-      return aboveMask ? cells.map(({ point }) => point) : [];
-    }
+    const cells: ColoredCell[] = [];
     const points: Point[] = [];
     for (const frame of frames) {
-      const { point, parts, focusCell } = frame;
-      const { bg } = parts;
+      const {
+        point,
+        parts: { bg },
+        focusCell,
+      } = frame;
       let drawn = false;
       if (
         focusLayer != null &&
@@ -388,15 +399,16 @@ export const drawContent = (
         bg?.layer !== focusLayer.id &&
         isAboveMask(frame, focusLayer.id) === aboveMask
       ) {
-        fillCellBg(focusCell.bg, point);
+        cells.push({ point, layer: focusLayer.id, color: focusCell.bg });
         drawn = true;
       }
       if (bg != null && isAboveMask(frame, bg.layer) === aboveMask) {
-        paint(bg.layer, point, () => fillCellBg(bg.value, point));
+        cells.push({ point, layer: bg.layer, color: bg.value });
         drawn = true;
       }
       if (aboveMask && drawn) points.push(point);
     }
+    fillCells(cells);
     return points;
   };
 
@@ -406,17 +418,11 @@ export const drawContent = (
     ctx.lineJoin = 'miter';
     ctx.strokeStyle = GRID_LINE;
     ctx.beginPath();
-    for (const point of points) {
-      if (isSquare) {
-        ctx.rect(
-          view.x + point.x * view.cellSize,
-          view.y + point.y * view.cellSize,
-          view.cellSize,
-          view.cellSize,
-        );
-      } else {
-        tracePolygon(ctx, layout.corners(view, point));
-      }
+    if (isSquare) {
+      const size = view.cellSize;
+      for (const { x, y } of points) ctx.rect(view.x + x * size, view.y + y * size, size, size);
+    } else {
+      traceCells(ctx, layout, view, points);
     }
     ctx.stroke();
   };
@@ -588,13 +594,7 @@ export const drawContent = (
       layer: layerId,
       color: cell.bg ?? DEFAULT_MASK_COLOR,
     }));
-    if (progress === 0) {
-      fillUnshiftedCells(masked, MASK_GM_ALPHA);
-    } else {
-      for (const { point, layer, color } of masked) {
-        paint(layer, point, () => fillCellBg(color, point), MASK_GM_ALPHA);
-      }
-    }
+    fillCells(masked, MASK_GM_ALPHA);
     hatchCells(masked, 0.75);
     for (const { point, layerId, cell } of gmMasks) {
       const bg = cell.bg ?? DEFAULT_MASK_COLOR;
@@ -619,8 +619,9 @@ export const drawContent = (
     drawContents(true);
   }
 
-  for (const { offset, hatch } of appearances.values())
-    if (hatch) drawHatch(ctx, view, width, height, hatch, offset, progress);
+  for (const { offset, hatch } of appearances.values()) {
+    if (hatch) drawHatch(ctx, view, width, height, hatch, offset, 1);
+  }
 };
 
 export const singleLineJoins = (
@@ -1115,7 +1116,7 @@ const drawCellRegion = (
   if (visible.length === 0) return;
   ctx.fillStyle = fill;
   ctx.beginPath();
-  for (const point of visible) tracePolygon(ctx, layout.corners(view, point));
+  traceCells(ctx, layout, view, visible);
   ctx.fill();
   const outline = selectionOutlinePath(layout, view, cells, visible);
   if (halo != null) {
@@ -1162,7 +1163,7 @@ export const drawOverlay = (
   if (overlay.blockedBrush != null) {
     const { cells, pressed, multiCell } = overlay.blockedBrush;
     const path = new Path2D();
-    for (const point of cells) tracePolygon(path, layout.corners(view, point));
+    traceCells(path, layout, view, cells);
     const opacity = pressed ? 0.8 : 0.45;
     drawHatch(
       ctx,

@@ -321,12 +321,13 @@ export const useMapNotesOverlay = ({
 
   // Keep DOM transforms aligned with committed rails after React renders.
   useLayoutEffect(() => {
-    if (pendingViewRef.current != null) return;
+    const pending = pendingViewRef.current;
+    if (pending != null && pending !== view) return;
     for (const rail of marginRails) {
       const el = railElementsRef.current[rail.side];
       if (el != null) el.style.transform = railTransform(rail);
     }
-  }, [marginRails, pendingViewRef]);
+  }, [marginRails, pendingViewRef, view]);
 
   const railByKey = useMemo(() => {
     const mapByKey = new Map<

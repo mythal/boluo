@@ -17,8 +17,10 @@ import Trash from '@boluo/icons/Trash';
 import { Button } from '@boluo/ui/Button';
 import { FloatingBox } from '@boluo/ui/FloatingBox';
 import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
+import { useTooltip } from '@boluo/ui/hooks/useTooltip';
 import Icon from '@boluo/ui/Icon';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
+import { TooltipBox } from '@boluo/ui/TooltipBox';
 import { type FC, type ReactNode, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useSWRConfig } from 'swr';
@@ -32,9 +34,19 @@ const ExportButton: FC<{
   icon: typeof FileDown;
   label: ReactNode;
   run: () => Promise<void> | void;
-}> = ({ icon, label, run }) => {
+  disabledReason?: ReactNode;
+}> = ({ icon, label, run, disabledReason }) => {
   const [running, setRunning] = useState(false);
   const setBanner = useSetBanner();
+  const {
+    showTooltip,
+    floatingStyles,
+    getReferenceProps,
+    getFloatingProps,
+    setReference,
+    setFloating,
+  } = useTooltip('bottom-start');
+  const unavailable = disabledReason != null;
   const handleClick = async () => {
     setRunning(true);
     try {
@@ -50,10 +62,31 @@ const ExportButton: FC<{
     }
   };
   return (
-    <Button small disabled={running} onClick={() => void handleClick()}>
-      <Icon icon={icon} />
-      {label}
-    </Button>
+    <span
+      ref={setReference}
+      {...getReferenceProps()}
+      className={unavailable ? 'inline-flex cursor-not-allowed' : 'inline-flex'}
+    >
+      <Button
+        small
+        disabled={running || unavailable}
+        // Let the wrapper receive the hover that a disabled button would swallow.
+        className={unavailable ? 'pointer-events-none' : undefined}
+        onClick={() => void handleClick()}
+      >
+        <Icon icon={icon} />
+        {label}
+      </Button>
+      <TooltipBox
+        show={showTooltip && unavailable}
+        ref={setFloating}
+        style={floatingStyles}
+        {...getFloatingProps()}
+        defaultStyle
+      >
+        {disabledReason}
+      </TooltipBox>
+    </span>
   );
 };
 
@@ -157,13 +190,16 @@ export const GridMapHeaderMore: FC<Props> = ({ name, gmMode, map, readLocalMap, 
   };
   return (
     <div className="pl-pane flex flex-wrap items-center gap-1 py-2 pr-2">
-      {gmMode && (
-        <ExportButton
-          icon={FileDown}
-          label={<FormattedMessage defaultMessage="Export" />}
-          run={exportData}
-        />
-      )}
+      <ExportButton
+        icon={FileDown}
+        label={<FormattedMessage defaultMessage="Export" />}
+        run={exportData}
+        disabledReason={
+          gmMode ? undefined : (
+            <FormattedMessage defaultMessage="Turn on GM mode to export the map." />
+          )
+        }
+      />
       <ExportButton
         icon={ImageIcon}
         label={<FormattedMessage defaultMessage="Save as image" />}

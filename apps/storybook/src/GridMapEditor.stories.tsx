@@ -174,6 +174,21 @@ export const TouchScreen: Story = {
   ],
 };
 
+const sized = (width: number, height: number): Story => ({
+  args: { map: sampleDungeon() },
+  render: (args) => (
+    <div style={{ width, height }}>
+      <GridMapEditor {...args} />
+    </div>
+  ),
+});
+
+export const FloatingWindow = sized(718, 600);
+export const NarrowPane = sized(378, 700);
+export const SmallWindow = sized(300, 320);
+
+export const Phone: Story = { ...sized(390, 620), decorators: TouchScreen.decorators };
+
 const samplePeers: readonly PeerCursor[] = [
   { id: 'a', x: 5, y: 6, color: '#b91c1c', label: 'Alice' },
   { id: 'g', x: 5, y: 6, color: '#b45309', label: 'Carol' },

@@ -13,6 +13,7 @@ import {
   layerAccent,
   overlapPinOffset,
   project,
+  sideFacing,
   sharedEdges,
   stackSheets,
 } from './projection';
@@ -193,6 +194,17 @@ test('cards face the nearest grid direction and hold it slightly past the midpoi
   assert.equal(facing('hex', 35), 60);
   assert.equal(facing('hex', -33, 0), 0);
   assert.equal(facing('hex', -35, 0), -60);
+});
+
+test('models with a front only face grid sides', () => {
+  const side = (grid: 'square' | 'hex', azimuth: number, current: number | null = null) =>
+    Math.round(sideFacing(grid, azimuth * deg, current == null ? null : current * deg) / deg);
+  assert.equal(side('square', 40), 0);
+  assert.equal(side('square', 50), 90);
+  assert.equal(side('square', 48, 0), 0);
+  assert.equal(side('square', 50, 0), 90);
+  assert.equal(side('square', -320), -360);
+  assert.equal(side('hex', 35), 60);
 });
 
 test('in the default view and its quarter turns cards line up whatever they faced before', () => {

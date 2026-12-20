@@ -1,11 +1,13 @@
 import { MathUtils } from 'three';
+import type { TurnPose } from './hopTurn';
 
 export type FocusMode = 'all' | 'focused' | 'dimmed';
 
 export interface FrameView {
   readonly dt: number;
   readonly azimuth: number;
-  readonly facing: number;
+  readonly facing: TurnPose;
+  readonly side: TurnPose;
   readonly polar: number;
   readonly zoom: number;
   readonly instant: boolean;
@@ -13,6 +15,14 @@ export interface FrameView {
 
 // Orthographic zoom is the width of one grid unit in CSS pixels.
 export const DETAIL_ZOOM = 12;
+
+export const MIN_POLAR = 0.12;
+// Grounded pieces stand upright from here down to the horizon, still showing half their height.
+export const UPRIGHT_POLAR = 0.52;
+
+/** 0 while pieces stand upright, 1 when seen from straight above. */
+export const overheadness = (polar: number): number =>
+  1 - MathUtils.smoothstep(polar, MIN_POLAR, UPRIGHT_POLAR);
 
 const FLATTENED_HEIGHT = 0.12;
 

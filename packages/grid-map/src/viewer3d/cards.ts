@@ -7,7 +7,15 @@ import { isSingleEmoji } from '../text';
 import { cardFace, cardText, cardTransition, type PlacedCard } from './cardMotion';
 import { atlas, contactShadows, disposeMesh, setMaterialOpacity } from './meshes';
 import type { Tile } from './projection';
-import { approach, DETAIL_ZOOM, type FocusMode, type FrameView } from './standing';
+import type { TurnPose } from './hopTurn';
+import {
+  approach,
+  DETAIL_ZOOM,
+  overheadness,
+  UPRIGHT_POLAR,
+  type FocusMode,
+  type FrameView,
+} from './standing';
 
 const CARD_PAPER = '#fffcf0';
 const DRAFT_CARD_PAPER = '#e0f2fe';
@@ -101,8 +109,6 @@ export interface CardsState {
 }
 
 const UP = new T.Vector3(0, 1, 0);
-// Grounded cards stand fully tilted from here on.
-const FULL_TILT_POLAR = 0.75;
 const ZERO_MATRIX = new T.Matrix4().makeScale(0, 0, 0);
 
 export function popUpCardBatch(
@@ -226,7 +232,7 @@ export function popUpCardBatch(
   let lastUpright = NaN;
 
   let lastAzimuth = NaN;
-  let lastFacing = NaN;
+  let lastFacing: TurnPose = { yaw: NaN, lift: 0 };
   let lastPolar = NaN;
   let lastFocusMode: FocusMode | null = null;
   const mat4 = new T.Matrix4();
@@ -238,7 +244,7 @@ export function popUpCardBatch(
   function update(frame: FrameView, focusMode: FocusMode, upright: number): boolean {
     const { dt, azimuth, facing: gridFacing, polar, zoom, instant } = frame;
     // Only pinned cards continuously turn with the camera between grid-facing changes.
-    const tiltPolar = pins ? polar : Math.min(polar, FULL_TILT_POLAR);
+    const tiltPolar = pins ? polar : Math.min(polar, UPRIGHT_POLAR);
     const fannedTarget = focusMode === 'all' ? 1 : 0;
     const lastFanned = fanned;
     fanned = approach(fanned, fannedTarget, frame);
@@ -248,7 +254,8 @@ export function popUpCardBatch(
       lastUpright !== upright ||
       lastFanned !== fanned ||
       (pins !== null && lastAzimuth !== azimuth) ||
-      lastFacing !== gridFacing ||
+      lastFacing.yaw !== gridFacing.yaw ||
+      lastFacing.lift !== gridFacing.lift ||
       lastPolar !== tiltPolar ||
       lastFocusMode !== focusMode;
     lastFocusMode = focusMode;
@@ -265,14 +272,13 @@ export function popUpCardBatch(
 
     const camRightX = Math.cos(azimuth);
     const camRightZ = -Math.sin(azimuth);
-    const overhead = 1 - T.MathUtils.smoothstep(polar, 0.16, FULL_TILT_POLAR);
-    const groundedTilt = (1 - overhead) * (Math.PI / 2);
+    const groundedTilt = (1 - overheadness(polar)) * (Math.PI / 2);
     const cameraFacingTilt = Math.min(Math.PI / 2, polar);
 
     transition.currentStates.forEach(({ x, y, z, towardCameraRight, lift, pinned, scale }, i) => {
       const floating = pinned * fanned;
       const tilt = upright * T.MathUtils.lerp(groundedTilt, cameraFacingTilt, floating);
-      const yaw = T.MathUtils.lerp(gridFacing, azimuth, floating);
+      const yaw = T.MathUtils.lerp(gridFacing.yaw, azimuth, floating);
       const cos = Math.cos(yaw);
       const sin = Math.sin(yaw);
       const cosTilt = Math.cos(tilt);
@@ -282,7 +288,8 @@ export function popUpCardBatch(
       const height = (0.78 + 0.22 * sinTilt) * scale;
 
       const px = x + towardCameraRight * camRightX * floating;
-      const py = y + lift * floating;
+      const hop = gridFacing.lift * upright * (1 - floating) * scale;
+      const py = y + lift * floating + hop;
       const pz = z + towardCameraRight * camRightZ * floating;
 
       const grounded = Math.max(0, 1 - floating * 5);
@@ -307,7 +314,7 @@ export function popUpCardBatch(
       if (baseScale > 0.03) {
         mat4.makeScale(baseScale, baseScale, baseScale).setPosition(px, py + 0.055 * baseScale, pz);
         bases.setMatrixAt(i, mat4);
-        mat4.makeScale(baseScale, 1, baseScale).setPosition(px, py + 0.003, pz);
+        mat4.makeScale(baseScale, 1, baseScale).setPosition(px, py - hop + 0.003, pz);
         shadows.setMatrixAt(i, mat4);
       } else {
         bases.setMatrixAt(i, ZERO_MATRIX);

@@ -5,6 +5,7 @@ import type { LaserProjection } from '../editor/laser';
 import type { Pixel } from '../editor/layout';
 import type { TwemojiCache } from '../editor/twemoji';
 import { paintBackdrop } from './backdrop';
+import { cameraMotionClock } from './cameraMotion';
 import { captureCamera } from './captureCamera';
 import {
   cardFacing,
@@ -53,6 +54,8 @@ export function createRenderer(
   controls.mouseButtons.wheel = CameraControls.ACTION.ZOOM;
   controls.touches.two = CameraControls.ACTION.TOUCH_ZOOM_TRUCK;
 
+  const motion = cameraMotionClock();
+  const target = new Vector3();
   let frame = 0;
   let last = 0;
   let table: ReturnType<typeof buildTable> | undefined;
@@ -120,6 +123,7 @@ export function createRenderer(
     side ??= hopTurn(sideTarget);
     const animating = table.animate({
       dt,
+      motion,
       azimuth: controls.azimuthAngle,
       facing: facing.advance(facingTarget, turnSeconds),
       side: side.advance(sideTarget, turnSeconds),
@@ -135,6 +139,7 @@ export function createRenderer(
     const dt = last ? Math.min((now - last) / 1000, 0.1) : 0.016;
     last = now;
     const moving = controls.update(dt);
+    if (smooth) motion.update(camera, controls.getTarget(target, false), moving, dt);
     const animating = animateTable(Math.min(dt, 0.05));
     renderer.render(scene, camera);
     drawSelection();

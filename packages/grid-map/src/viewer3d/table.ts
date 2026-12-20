@@ -330,15 +330,26 @@ export function buildTable(data: Projection, emoji: TwemojiCache, previous?: Pre
             [
               grid,
               isDraft,
+              atlasLimit,
               sheetProps.map(({ tile, state }) => [
                 tile.x,
                 tile.y,
                 state,
                 tile.inline,
+                tile.parts?.badge?.value,
                 placementOf(tile),
               ]),
             ],
-            () => propBatch(sheetProps, placementOf, isDraft, initial.upright, initial),
+            () =>
+              propBatch(
+                sheetProps,
+                placementOf,
+                emoji,
+                atlasLimit,
+                isDraft,
+                initial.upright,
+                initial,
+              ),
             disposePieces,
           )
         : null;
@@ -478,7 +489,10 @@ export function buildTable(data: Projection, emoji: TwemojiCache, previous?: Pre
   const surfaceYAt = (point: Point) => surfaceYOf(layout.cellAt(unit, point.x, point.y));
 
   function refreshEmoji() {
-    for (const bundle of bundles) bundle.cards?.refreshEmoji();
+    for (const { cards, props } of bundles) {
+      cards?.refreshEmoji();
+      props?.refreshEmoji();
+    }
   }
 
   return {

@@ -1,11 +1,10 @@
 import * as T from 'three';
-import { drawTextBlock, textWidthEm } from '../editor/cellText';
-import { FONT_FAMILY } from '../editor/layout';
-import { BADGE_BG, BADGE_BORDER, BADGE_TEXT } from '../editor/render';
+import { drawTextBlock } from '../editor/cellText';
 import type { TwemojiCache } from '../editor/twemoji';
 import { isSingleEmoji } from '../text';
+import { BADGE_BORDER_WIDTH, CORNER_BADGE, TEXT_UNITS, badgeBox, drawBadge } from './badges';
 import { cardFace, cardText, cardTransition, type PlacedCard } from './cardMotion';
-import { atlas, contactShadows, disposeMesh, setMaterialOpacity } from './meshes';
+import { atlas, atlasQuads, contactShadows, disposeMesh, setMaterialOpacity } from './meshes';
 import type { Tile } from './projection';
 import type { TurnPose } from './hopTurn';
 import {
@@ -25,9 +24,12 @@ const CARD_OUTLINE = { halfW: 0.45, halfH: 0.47, radius: 0.13, border: 0.048 };
 // A badge straddles the border, so each face leaves a transparent margin around the card.
 const FACE_SPAN = 1.1;
 const FACE_MARGIN = (FACE_SPAN - 1) / 2;
-const BADGE_BORDER_WIDTH = 0.022;
-const CORNER_BADGE = { right: 0.52, bottom: 0.48, height: 0.34, maxWidth: 0.6 };
-const CENTER_BADGE = { height: 0.56, maxWidth: 0.8 };
+const FACE_CORNERS = [
+  [0, 1],
+  [1, 1],
+  [1, 0],
+  [0, 0],
+] as const;
 
 const smoothEdges: T.Material['onBeforeCompile'] = (shader) => {
   const grow = CARD_OUTLINE.border / 2;
@@ -66,49 +68,6 @@ const smoothEdges: T.Material['onBeforeCompile'] = (shader) => {
 };
 
 const TEXT_AREA = { width: 0.76, height: 0.62 };
-// Canvas rounds glyph positions at sub-pixel font sizes.
-const TEXT_UNITS = 100;
-
-function badgeBox(tile: Tile) {
-  const badge = tile.parts?.badge?.value;
-  if (!badge) return null;
-  const inCorner = cardText(tile) !== '';
-  const { height, maxWidth } = inCorner ? CORNER_BADGE : CENTER_BADGE;
-  const padding = height * 0.25;
-  const textWidth = textWidthEm(badge, 600);
-  const fontSize = Math.min(height * 0.78, (maxWidth - padding * 2) / textWidth);
-  const width = isSingleEmoji(badge)
-    ? height
-    : Math.max(height, textWidth * fontSize + padding * 2);
-  const x = inCorner ? CORNER_BADGE.right - width / 2 : 0;
-  const y = inCorner ? CORNER_BADGE.bottom - height / 2 : 0;
-  return { badge, inCorner, x, y, width, height, fontSize };
-}
-
-function drawBadge(ctx: CanvasRenderingContext2D, tile: Tile, emoji: TwemojiCache) {
-  const box = badgeBox(tile);
-  if (!box) return;
-  const { badge, x, y, width, height, fontSize } = box;
-  const image = isSingleEmoji(badge) ? emoji.get(badge) : null;
-  ctx.beginPath();
-  ctx.roundRect(x - width / 2, y - height / 2, width, height, height / 2);
-  ctx.fillStyle = image ? BADGE_TEXT : BADGE_BG;
-  ctx.fill();
-  ctx.strokeStyle = image ? BADGE_BG : BADGE_BORDER;
-  ctx.lineWidth = BADGE_BORDER_WIDTH;
-  ctx.stroke();
-  if (image) {
-    const inner = height * 0.72;
-    ctx.drawImage(image, x - inner / 2, y - inner / 2, inner, inner);
-    return;
-  }
-  ctx.save();
-  ctx.scale(1 / TEXT_UNITS, 1 / TEXT_UNITS);
-  ctx.font = `600 ${fontSize * TEXT_UNITS}px ${FONT_FAMILY}`;
-  ctx.fillStyle = BADGE_TEXT;
-  ctx.fillText(badge, x * TEXT_UNITS, (y + fontSize * 0.04) * TEXT_UNITS);
-  ctx.restore();
-}
 
 function drawText(ctx: CanvasRenderingContext2D, cell: Tile, emoji: TwemojiCache, paper: string) {
   const inline = cardText(cell);
@@ -151,7 +110,7 @@ export function popUpCardBatch(
   const { tiles } = transition;
 
   const paper = isDraft ? DRAFT_CARD_PAPER : CARD_PAPER;
-  const { slots, cols, texture, repaint } = atlas(
+  const { slots, cols, texture, refreshEmoji } = atlas(
     tiles,
     limit,
     FACE_SPAN,
@@ -182,56 +141,22 @@ export function popUpCardBatch(
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       drawText(ctx, tile, emoji, paper);
-      drawBadge(ctx, tile, emoji);
+      drawBadge(ctx, badgeBox(tile), emoji);
     },
+    { emoji, textsOf: (tile) => [cardText(tile), tile.parts?.badge?.value ?? ''] },
   );
 
-  const missingEmojiBySlot = new Map<number, string[]>();
-  const isMissing = (text: string) => isSingleEmoji(text) && !emoji.get(text);
-  tiles.forEach((tile, i) => {
-    const missing = [cardText(tile), tile.parts?.badge?.value ?? ''].filter(isMissing);
-    if (missing.length) missingEmojiBySlot.set(slots[i]!, missing);
-  });
-
-  function refreshEmoji() {
-    const changed: number[] = [];
-    for (const [slot, wasMissing] of missingEmojiBySlot) {
-      const missing = wasMissing.filter(isMissing);
-      if (missing.length === wasMissing.length) continue;
-      changed.push(slot);
-      if (missing.length) missingEmojiBySlot.set(slot, missing);
-      else missingEmojiBySlot.delete(slot);
-    }
-    repaint(changed);
-  }
-
-  const geometry = new T.BufferGeometry();
-  const vertices = new T.BufferAttribute(new Float32Array(tiles.length * 12), 3);
-  const indices: number[] = [];
-  const uv: number[] = [];
+  const { geometry, positions: vertices } = atlasQuads({ slots, cols }, () => FACE_CORNERS);
   const cardPosition: number[] = [];
   const badgeWidth: number[] = [];
-  slots.forEach((slot, i) => {
-    const col = slot % cols;
-    const row = Math.floor(slot / cols);
-    const badge = badgeBox(tiles[i]!);
+  for (const tile of tiles) {
+    const badge = badgeBox(tile);
     const cornerBadgeWidth = badge?.inCorner ? badge.width : 0;
-    for (const [u, v] of [
-      [0, 1],
-      [1, 1],
-      [1, 0],
-      [0, 0],
-    ] as const) {
-      uv.push((col + u) / cols, 1 - (row + v) / cols);
+    for (const [u, v] of FACE_CORNERS) {
       cardPosition.push((u - 0.5) * FACE_SPAN, (v - 0.5) * FACE_SPAN);
       badgeWidth.push(cornerBadgeWidth);
     }
-    const j = i * 4;
-    indices.push(j, j + 1, j + 2, j, j + 2, j + 3);
-  });
-  geometry.setIndex(indices);
-  geometry.setAttribute('position', vertices);
-  geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  }
   geometry.setAttribute('cardPosition', new T.Float32BufferAttribute(cardPosition, 2));
   geometry.setAttribute('badgeWidth', new T.Float32BufferAttribute(badgeWidth, 1));
 

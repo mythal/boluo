@@ -130,3 +130,38 @@ export const moneyBag = () => {
     ...spilled.map(({ at, tilt }, i) => coin(i, new T.Vector3(...at), tilt)),
   ];
 };
+
+export const books = () => {
+  const volume = (color: string, bottom: number, turn: number) =>
+    [
+      box(color, [0.68, 0.035, 0.5], [0, bottom, 0]),
+      box('#f7dfb1', [0.61, 0.115, 0.45], [0, bottom + 0.035, 0]),
+      box(color, [0.68, 0.035, 0.5], [0, bottom + 0.15, 0]),
+      box(color, [0.065, 0.115, 0.5], [-0.307, bottom + 0.035, 0]),
+    ].map((g) => g.rotateY(turn));
+  return [
+    ...volume('#285e73', 0, -0.08),
+    ...volume('#558659', 0.185, 0.24),
+    ...volume('#b44135', 0.37, -0.18),
+    box(brass, [0.24, 0.012, 0.12], [0.015, 0.555, -0.04]).rotateY(-0.18),
+  ];
+};
+
+export const scroll = () => {
+  const paper = '#f5d796';
+  const roll = (y: number) =>
+    part(new T.CylinderGeometry(0.09, 0.09, 0.76, 10), paper, (g) =>
+      g.rotateZ(Math.PI / 2).translate(0, y, 0.04),
+    );
+  return [
+    box(paper, [0.62, 0.68, 0.04], [0, 0.09, 0]),
+    roll(0.09),
+    roll(0.77),
+    ...[0.4, 0.33, 0.24].map((width, i) =>
+      box(wood.walnut, [width, 0.033, 0.014], [width / 2 - 0.2, 0.59 - i * 0.09, 0.025]),
+    ),
+    part(new T.CylinderGeometry(0.095, 0.095, 0.05, 8), '#ba362c', (g) =>
+      g.rotateX(Math.PI / 2).translate(-0.115, 0.29, 0.043),
+    ),
+  ].map((g) => g.rotateX(-0.18).translate(0, -0.006, 0.05));
+};

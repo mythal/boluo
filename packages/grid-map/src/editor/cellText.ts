@@ -82,8 +82,6 @@ export function cellTextLayout(text: string, area: Size, hasBadge: boolean): Tex
   };
 }
 
-const MIN_FONT_SIZE = 6;
-
 export interface TextStyle {
   readonly fg: string | null;
   readonly bg: string | null;
@@ -98,9 +96,7 @@ export function drawTextBlock(
   area: Size,
   { fg, bg, hasBadge }: TextStyle,
 ) {
-  const layout = cellTextLayout(text, area, hasBadge);
-  const { lines, rise } = layout;
-  const fontSize = Math.max(MIN_FONT_SIZE, layout.fontSize);
+  const { lines, fontSize, rise } = cellTextLayout(text, area, hasBadge);
   ctx.font = `${fontSize}px ${FONT_FAMILY}`;
   const eachLine = (draw: (line: string, y: number) => void) =>
     lines.forEach((line, i) => {
@@ -110,7 +106,7 @@ export function drawTextBlock(
   const halo = textHalo(fg, bg);
   if (halo != null) {
     ctx.strokeStyle = halo;
-    ctx.lineWidth = Math.max(2, fontSize * 0.16);
+    ctx.lineWidth = Math.max(Math.min(2, fontSize / 3), fontSize * 0.16);
     ctx.lineJoin = 'round';
     eachLine((line, y) => ctx.strokeText(line, center.x, y));
     ctx.lineWidth = 1;

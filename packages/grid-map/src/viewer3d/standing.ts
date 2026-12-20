@@ -1,10 +1,12 @@
 import { MathUtils } from 'three';
+import type { cameraMotionClock } from './cameraMotion';
 import type { TurnPose } from './hopTurn';
 
 export type FocusMode = 'all' | 'focused' | 'dimmed';
 
 export interface FrameView {
   readonly dt: number;
+  readonly motion: Omit<ReturnType<typeof cameraMotionClock>, 'update'>;
   readonly azimuth: number;
   readonly facing: TurnPose;
   readonly side: TurnPose;

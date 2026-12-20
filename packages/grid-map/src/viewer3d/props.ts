@@ -1,8 +1,11 @@
 import * as T from 'three';
+import type { TwemojiCache } from '../editor/twemoji';
 import { cellKey } from '../model';
+import { propBadgeBatch } from './badges';
 import { cardTransition, groupBy, type PlacedCard } from './cardMotion';
 import { contactShadows, disposeMesh, setMaterialOpacity } from './meshes';
-import { noise, propGeometry, propModelOf, type PropPlacement } from './propModels';
+import { poseTime } from './cameraMotion';
+import { noise, propGeometries, propModelOf, type PropPlacement } from './propModels';
 import type { Tile } from './projection';
 import type { TurnPose } from './hopTurn';
 import { springStanding, STANDING_GROUPS, type Spring } from './springStanding';
@@ -46,26 +49,32 @@ interface PlaceOptions {
 export function propBatch(
   next: readonly PlacedCard[],
   placementOf: (tile: Tile) => PropPlacement,
+  emoji: TwemojiCache,
+  atlasLimit: number,
   isDraft: boolean,
   initialUpright: number,
   initial: PropsState,
 ) {
   const transition = cardTransition(next, initial.visibleProps);
   const { tiles } = transition;
+  const badges = propBadgeBatch(tiles, transition.currentStates, emoji, atlasLimit);
   const shadows = contactShadows(tiles.length);
   const placements = tiles.map(placementOf);
   const groups = tiles.map((tile) => Math.floor(noise(tile, 2) * STANDING_GROUPS));
   const standing = springStanding(initialUpright, initial.propSprings);
   const indicesByModel = groupBy(tiles.keys(), (i) => propModelOf(tiles[i]!)!);
 
+  const animation = new T.Uniform(new T.Vector3());
+  const isAnimated = [...indicesByModel.keys()].some(({ animate }) => animate != null);
   const models = Array.from(indicesByModel, ([model, modelIndices]) => {
     const { corners } = tiles[modelIndices[0]!]!;
-    const geometry = propGeometry(model, corners);
+    const { detailed, overview } = propGeometries(model, corners);
     const material = model.glows
       ? new T.MeshBasicMaterial({ vertexColors: true })
       : new T.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    model.animate?.(material, animation);
     const meshes = spatialChunks(modelIndices, tiles).map((indices) => {
-      const mesh = new T.InstancedMesh(geometry, material, indices.length);
+      const mesh = new T.InstancedMesh(detailed, material, indices.length);
       mesh.frustumCulled = indices.length < modelIndices.length;
       return {
         mesh,
@@ -77,7 +86,7 @@ export function propBatch(
         shadowDepth: model.stance === 'between walls' ? 0.55 : 0.88,
       };
     });
-    return { geometry, overview: model.overview?.(corners), material, meshes };
+    return { detailed, overview, material, meshes };
   });
   const instances = models.flatMap(({ meshes }) => meshes);
   const markers = instances.filter(({ marker }) => marker);
@@ -87,7 +96,8 @@ export function propBatch(
   let lastPolar = 0;
   let lastOverhead = 0;
   let lastSide: TurnPose = { yaw: 0, lift: 0 };
-  const meshes = instances.map(({ mesh }) => mesh);
+  const meshes: T.Mesh[] = instances.map(({ mesh }) => mesh);
+  if (badges) meshes.push(badges.mesh);
   let distant = false;
   const transform = new T.Object3D();
 
@@ -148,18 +158,19 @@ export function propBatch(
   place(instances, { updateShadows: true });
 
   function update(
-    { dt, azimuth, side, polar, zoom, instant }: FrameView,
+    { dt, motion, azimuth, side, polar, zoom, instant }: FrameView,
     focusMode: FocusMode,
     upright: number,
   ): boolean {
+    animation.value.set(poseTime(motion.time), motion.rest, motion.settled);
     const overviewScale = zoom < DETAIL_ZOOM;
     shadows.visible = !overviewScale && focusMode !== 'dimmed';
     if (distant !== overviewScale) {
       distant = overviewScale;
-      for (const { geometry, overview, meshes } of models) {
+      for (const { detailed, overview, meshes } of models) {
         if (!overview) continue;
         for (const { mesh } of meshes) {
-          mesh.geometry = distant ? overview : geometry;
+          mesh.geometry = distant ? overview : detailed;
           mesh.boundingSphere = null;
         }
       }
@@ -183,16 +194,15 @@ export function propBatch(
       if (sideChanged) place(turning, { updateShadows: true });
       else if (leanChanged) place(leaning, {});
     }
-    return transition.isMoving() || standing.isMoving();
+    if (badges && (turned || isMoving)) badges.place(azimuth, polar);
+    return transition.isMoving() || standing.isMoving() || (isAnimated && motion.settling);
   }
 
   function applyFocusStyle(focusMode: FocusMode) {
-    const baseOpacity = isDraft ? 0.6 : 1;
+    const opacity = focusMode === 'dimmed' ? 0.2 : isDraft ? 0.6 : 1;
+    if (badges) badges.mesh.material.opacity = opacity;
     for (const { material } of models) {
-      setMaterialOpacity(
-        material,
-        focusMode === 'dimmed' ? Math.min(baseOpacity, 0.2) : baseOpacity,
-      );
+      setMaterialOpacity(material, opacity);
       // Keeps the far side of a translucent model from showing through.
       material.depthWrite = true;
     }
@@ -200,8 +210,11 @@ export function propBatch(
 
   function pick(ray: T.Raycaster) {
     for (const hit of ray.intersectObjects(meshes, false)) {
-      const { indices } = instances.find(({ mesh }) => mesh === hit.object)!;
-      const index = indices[hit.instanceId!]!;
+      const index =
+        badges && hit.object === badges.mesh
+          ? badges.owner(hit)
+          : instances.find(({ mesh }) => mesh === hit.object)!.indices[hit.instanceId!]!;
+      if (index == null) continue;
       if (!transition.isLeaving(index)) return { tile: tiles[index]!, distance: hit.distance };
     }
     return null;
@@ -211,6 +224,7 @@ export function propBatch(
     meshes: { shadows: [shadows], pins: [], pieces: meshes },
     update,
     applyFocusStyle,
+    refreshEmoji: () => badges?.refreshEmoji(),
     pick,
     currentState: (): PropsState => ({
       visibleProps: transition.visibleCards(),
@@ -218,9 +232,10 @@ export function propBatch(
     }),
     dispose: () => {
       disposeMesh(shadows);
-      for (const { geometry, overview, meshes, material } of models) {
+      if (badges) disposeMesh(badges.mesh);
+      for (const { detailed, overview, meshes, material } of models) {
         meshes.forEach(({ mesh }) => mesh.dispose());
-        geometry.dispose();
+        detailed.dispose();
         overview?.dispose();
         material.dispose();
       }

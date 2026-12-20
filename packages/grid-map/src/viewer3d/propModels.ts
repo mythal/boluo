@@ -2,12 +2,37 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Pixel } from '../editor/layout';
 import { stone } from './finishes';
-import { candle, fire, flame } from './models/fire';
+import type { PropMotion } from './models/animateVertices';
+import { animateFlames, candle, fire, flame } from './models/fire';
 import { crown, part } from './models/geometry';
 import { markers } from './models/markers';
-import { broadleaf, conifer, grass, hole, mountain, mushroom, rocks } from './models/nature';
-import { diamond, key, moneyBag, parcel } from './models/objects';
-import { brickSilhouette, brickwork, chair, door, signpost, tombstone } from './models/structures';
+import {
+  animateGrain,
+  animateGrass,
+  GRAIN_TILT,
+  animateLeaves,
+  broadleaf,
+  conifer,
+  grain,
+  grass,
+  hole,
+  mountain,
+  mushroom,
+  rocks,
+  hinged,
+} from './models/nature';
+import { books, diamond, key, moneyBag, parcel, scroll } from './models/objects';
+import {
+  bed,
+  brickSilhouette,
+  brickwork,
+  chair,
+  coffin,
+  door,
+  ladder,
+  signpost,
+  tombstone,
+} from './models/structures';
 import { edgeMiddles, endpointKey, type Sheet, type Tile } from './projection';
 
 type Stance = 'marker' | 'natural' | 'upfront' | 'casual' | 'between walls';
@@ -16,6 +41,7 @@ export interface PropModel {
   readonly symbols: readonly string[];
   readonly stance: Stance;
   readonly glows?: boolean;
+  readonly animate?: (material: T.Material, motion: PropMotion) => void;
   /**
    * Turns its front to the viewer unless walls hold it in place. A leaning model also
    * tips back as the camera rises, because it is hard to recognize from above.
@@ -38,7 +64,13 @@ const BRICKS: PropModel = {
 
 export const PROP_MODELS: readonly PropModel[] = [
   ...markers,
-  { symbols: ['🕯️', '蜡烛', '蠟燭'], stance: 'upfront', front: 'turns and leans', parts: candle },
+  {
+    symbols: ['🕯️', '蜡烛', '蠟燭'],
+    stance: 'upfront',
+    front: 'turns and leans',
+    parts: candle,
+    animate: animateFlames,
+  },
   {
     symbols: ['🍄', '蘑菇'],
     stance: 'natural',
@@ -56,12 +88,14 @@ export const PROP_MODELS: readonly PropModel[] = [
     symbols: ['🌲'],
     stance: 'natural',
     parts: conifer,
+    animate: animateLeaves,
     overview: () => crown('#37794c', 0.37, 0.97, 0.1),
   },
   {
     symbols: ['🌳', '树', '樹'],
     stance: 'natural',
     parts: broadleaf,
+    animate: animateLeaves,
     overview: () =>
       part(new T.IcosahedronGeometry(0.39), '#80ab4c', (g) => g.translate(0, 0.66, 0)),
   },
@@ -69,7 +103,8 @@ export const PROP_MODELS: readonly PropModel[] = [
     symbols: ['草'],
     stance: 'natural',
     parts: grass,
-    overview: () => crown('#71a350', 0.27, 0.37, 0),
+    animate: animateGrass,
+    overview: () => hinged(crown('#71a350', 0.27, 0.37, 0), 0, 0.34),
   },
   {
     symbols: ['🪨', '石'],
@@ -86,11 +121,29 @@ export const PROP_MODELS: readonly PropModel[] = [
     glows: true,
     front: 'turns and leans',
     parts: fire,
+    animate: animateFlames,
     overview: () => flame(0.88, 0.35, 0, 0.4),
   },
   { symbols: ['山', '⛰️'], stance: 'natural', parts: mountain },
   { symbols: ['🕳️'], stance: 'upfront', parts: hole },
   { symbols: ['🪧'], stance: 'upfront', front: 'turns and leans', parts: signpost },
+  {
+    symbols: ['🪜', '梯', '梯子', '木梯'],
+    stance: 'upfront',
+    front: 'turns and leans',
+    parts: ladder,
+  },
+  { symbols: ['⚰️', '棺材'], stance: 'upfront', parts: coffin },
+  { symbols: ['📚', '书堆', '書堆'], stance: 'upfront', front: 'turns', parts: books },
+  { symbols: ['📜', '卷轴', '卷軸'], stance: 'upfront', front: 'turns and leans', parts: scroll },
+  { symbols: ['🛏️', '床'], stance: 'upfront', front: 'turns', parts: bed },
+  {
+    symbols: ['🌾', '稻穗'],
+    stance: 'natural',
+    parts: grain,
+    animate: animateGrain,
+    overview: () => hinged(crown('#e8b331', 0.29, 0.88, 0), 0, GRAIN_TILT),
+  },
   { symbols: ['🪑'], stance: 'upfront', front: 'turns', parts: chair },
   { symbols: ['🗝️'], stance: 'upfront', front: 'turns', parts: key },
   { symbols: ['💎'], stance: 'casual', parts: diamond },
@@ -114,14 +167,33 @@ const MODEL_BY_SYMBOL = new Map(
   ),
 );
 
-export const propModelOf = ({ inline, parts }: Tile): PropModel | undefined =>
-  parts?.badge ? undefined : MODEL_BY_SYMBOL.get(withoutEmojiSelector(inline));
+export const propModelOf = ({ inline }: Tile): PropModel | undefined =>
+  MODEL_BY_SYMBOL.get(withoutEmojiSelector(inline));
 
-export function propGeometry(model: PropModel, corners: readonly Pixel[]) {
+/** Parts without an animation attribute that others have stay still, with zeros in its place. */
+function fillMissingAttributes(geometries: readonly T.BufferGeometry[]) {
+  const itemSizes = new Map(
+    geometries.flatMap(({ attributes }) =>
+      Object.entries(attributes).map(([name, { itemSize }]) => [name, itemSize] as const),
+    ),
+  );
+  for (const geometry of geometries) {
+    const { count } = geometry.getAttribute('position');
+    for (const [name, itemSize] of itemSizes) {
+      if (geometry.hasAttribute(name)) continue;
+      const zeros = new Float32Array(count * itemSize);
+      geometry.setAttribute(name, new T.BufferAttribute(zeros, itemSize));
+    }
+  }
+}
+
+export function propGeometries(model: PropModel, corners: readonly Pixel[]) {
   const parts = model.parts(corners);
-  const merged = mergeGeometries(parts);
+  const overview = model.overview?.(corners);
+  fillMissingAttributes(overview ? [...parts, overview] : parts);
+  const detailed = mergeGeometries(parts);
   parts.forEach((geometry) => geometry.dispose());
-  return merged;
+  return { detailed, overview };
 }
 
 export interface PropPlacement {

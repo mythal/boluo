@@ -12,6 +12,12 @@ export const signpost = () => [
   box(wood.walnut, [0.32, 0.04, 0.14], [0, 0.635, 0]),
 ];
 
+export const ladder = () =>
+  [
+    ...[-0.235, 0.235].map((x) => box(wood.oak, [0.085, 1.08, 0.09], [x, 0, 0])),
+    ...[0.14, 0.38, 0.62, 0.86].map((y) => box(wood.honey, [0.41, 0.075, 0.07], [0, y, 0])),
+  ].map((g) => g.rotateX(-0.24).translate(0, 0.01, 0.13));
+
 export const chair = () => [
   ...[-0.21, 0.21].flatMap((x) => [
     box(wood.walnut, [0.069, 0.39, 0.069], [x, 0, 0.19]),
@@ -106,3 +112,34 @@ export const brickwork = (corners: readonly Pixel[]) => {
     ...bricks,
   ];
 };
+
+export const coffin = () => {
+  const outline = [
+    { x: -0.15, y: -0.45 },
+    { x: 0.15, y: -0.45 },
+    { x: 0.27, y: -0.21 },
+    { x: 0.15, y: 0.45 },
+    { x: -0.15, y: 0.45 },
+    { x: -0.27, y: -0.21 },
+  ];
+  return [
+    extruded(wood.walnut, scaledOutline(outline, 0.94), 0.25, 0),
+    extruded(wood.shadow, outline, 0.045, 0.25),
+    extruded(wood.oak, scaledOutline(outline, 0.91), 0.055, 0.295),
+    box(brass, [0.064, 0.025, 0.48], [0, 0.35, -0.06]),
+    box(brass, [0.28, 0.026, 0.064], [0, 0.35, -0.16]),
+  ];
+};
+
+export const bed = () => [
+  ...[-0.245, 0.245].flatMap((x) => [
+    box(wood.walnut, [0.075, 0.55, 0.075], [x, 0, -0.4]),
+    box(wood.walnut, [0.075, 0.26, 0.075], [x, 0, 0.4]),
+  ]),
+  box(wood.oak, [0.52, 0.29, 0.065], [0, 0.2, -0.4]),
+  box(wood.oak, [0.56, 0.12, 0.84], [0, 0.1, 0]),
+  box('#fff2da', [0.54, 0.105, 0.76], [0, 0.22, 0.015]),
+  box('#fffaf0', [0.39, 0.09, 0.18], [0, 0.325, -0.24]),
+  box('#387b9d', [0.58, 0.16, 0.51], [0, 0.205, 0.156]),
+  box('#78b9c6', [0.59, 0.175, 0.1], [0, 0.2, -0.055]),
+];

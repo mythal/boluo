@@ -1,6 +1,8 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { tracePolygon } from '../editor/canvas';
+import type { TwemojiCache } from '../editor/twemoji';
+import { isSingleEmoji } from '../text';
 import { edgeMiddles, endpointKey, sharedEdges, type Projection, type Tile } from './projection';
 
 function surface(width: number, height: number) {
@@ -92,6 +94,7 @@ export function atlas<Item>(
   span: number,
   keyFor: (item: Item) => unknown[],
   paint: (ctx: CanvasRenderingContext2D, item: Item) => void,
+  painted?: { readonly emoji: TwemojiCache; readonly textsOf: (item: Item) => readonly string[] },
 ) {
   const byKey = new Map<string, number>();
   const unique: Item[] = [];
@@ -117,12 +120,51 @@ export function atlas<Item>(
     paint(ctx, unique[slot]!);
   };
   unique.forEach((_, slot) => paintSlot(slot));
-  const repaint = (changed: readonly number[]) => {
-    if (!changed.length) return;
-    changed.forEach(paintSlot);
-    texture.needsUpdate = true;
+
+  const missingBySlot = new Map<number, readonly string[]>();
+  const missingEmojiOf = (item: Item) =>
+    painted?.textsOf(item).filter((text) => isSingleEmoji(text) && !painted.emoji.get(text)) ?? [];
+  unique.forEach((item, slot) => {
+    const missing = missingEmojiOf(item);
+    if (missing.length) missingBySlot.set(slot, missing);
+  });
+
+  /** Repaints the slots whose emoji have loaded since they were painted. */
+  const refreshEmoji = () => {
+    for (const [slot, wasMissing] of missingBySlot) {
+      const missing = missingEmojiOf(unique[slot]!);
+      if (missing.length === wasMissing.length) continue;
+      paintSlot(slot);
+      texture.needsUpdate = true;
+      if (missing.length) missingBySlot.set(slot, missing);
+      else missingBySlot.delete(slot);
+    }
   };
-  return { slots, cols, texture, repaint };
+  return { slots, cols, texture, refreshEmoji };
+}
+
+type Corner = readonly [u: number, v: number];
+
+/** One quad per slot, with the corners in slot units from the top left and positions left to fill. */
+export function atlasQuads(
+  { slots, cols }: { readonly slots: readonly number[]; readonly cols: number },
+  cornersOf: (index: number) => readonly Corner[],
+) {
+  const positions = new T.BufferAttribute(new Float32Array(slots.length * 12), 3);
+  const indices: number[] = [];
+  const uv: number[] = [];
+  slots.forEach((slot, i) => {
+    const col = slot % cols;
+    const row = Math.floor(slot / cols);
+    for (const [u, v] of cornersOf(i)) uv.push((col + u) / cols, 1 - (row + v) / cols);
+    const j = i * 4;
+    indices.push(j, j + 1, j + 2, j, j + 2, j + 3);
+  });
+  const geometry = new T.BufferGeometry();
+  geometry.setIndex(indices);
+  geometry.setAttribute('position', positions);
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  return { geometry, positions };
 }
 
 export interface PrismSpec {

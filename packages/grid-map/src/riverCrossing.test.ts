@@ -16,13 +16,13 @@ test('the crossing fills the board and survives export', () => {
   assert.equal(createEditorState(map, 'secrets').layer, 'terrain');
 });
 
-test('only GM mode reveals the guard and the ambush', () => {
+test('only GM mode reveals the tollkeeper and the ambush', () => {
   const notes = (gmMode: boolean) =>
     collectMapNotes(visibleLayers(map, new Set(), gmMode), gmMode)
       .map((note) => note.text.detail)
       .join(' ');
-  assert.match(notes(false), /Three knocks/);
-  assert.doesNotMatch(notes(false), /missing guard|lookout/);
-  assert.match(notes(true), /missing guard/);
-  assert.match(notes(true), /lookout/);
+  assert.match(notes(false), /unlicensed tolls/);
+  assert.doesNotMatch(notes(false), /real tollkeeper|mushroom/);
+  assert.match(notes(true), /real tollkeeper/);
+  assert.match(notes(true), /mushroom/);
 });

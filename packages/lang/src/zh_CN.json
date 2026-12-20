@@ -2615,17 +2615,17 @@
     "description": "Show all layers in 3D view",
     "message": "全部"
   },
+  "/XyDYf": {
+    "message": "真正的收税官，被捆在钱箱旁，手里还死攥着收据本。"
+  },
   "/bl2zA": {
     "message": "重置沙盘"
   },
-  "78Xtja": {
-    "message": "门从外面锁住了。里面传来三声敲击，停了一会儿，又是三声。"
+  "3+htlk": {
+    "message": "桥烧起来了，过桥费还涨了。试着拖拖棋子、切到 3D，或开 GM 模式看看锁着的门后面。"
   },
   "8/Apbf": {
     "message": "修改不会保存"
-  },
-  "8RFt33": {
-    "message": "水深及膝，可以徒步过河。"
   },
   "95PcZW": {
     "message": "重置沙盘并丢弃所有修改？"
@@ -2636,29 +2636,23 @@
   "ESsJuV": {
     "message": "浅滩"
   },
-  "HNAINW": {
-    "message": "渡口之夜"
+  "LY1k1w": {
+    "message": "水深及膝，本地人常走这儿逃过桥费。"
+  },
+  "MSN3jT": {
+    "message": "放哨中，正纠结旁边的蘑菇能不能吃。"
   },
   "Mj8Fsx": {
     "message": "未探索区域"
   },
-  "Oml0AR": {
-    "message": "向东三英里，灰石镇。过桥每人两枚铜币。"
-  },
   "P9hFCf": {
     "message": "匪"
   },
-  "Q+W9u9": {
-    "message": "她腰间挂着一把钥匙，目光不时瞟向渡船。"
+  "QPhkEm": {
+    "message": "有点漏水，能坐三人。缆绳打成了死结。"
   },
-  "QZkSPj": {
-    "message": "能坐三人。船底积了些水，桨却是干的。"
-  },
-  "VCc5R6": {
-    "message": "失踪的守卫被捆住手脚，嘴里塞着布。"
-  },
-  "bEuJDI": {
-    "message": "第三轮，放哨的强盗从林中放箭。"
+  "aYdtzv": {
+    "message": "“过桥两铜”被炭条划掉，改成了“五金币，法师加倍”。"
   },
   "bQjlzg": {
     "message": "GM 备注"
@@ -2666,14 +2660,20 @@
   "eiFdmY": {
     "message": "沙盘"
   },
-  "fSwKar": {
-    "message": "桥着火了！试着移动冒险者，切到 3D 观察渡口，或开启 GM 模式看看锁着的门后有谁。"
+  "jHB3e1": {
+    "message": "两铜渡口"
+  },
+  "mIAmit": {
+    "message": "火引燃了沥青桥板，桥心撑不过两轮。"
+  },
+  "mJYRvI": {
+    "message": "从外面挂着锁。里面砰砰踹门，含糊骂着“无证收费”。"
+  },
+  "pFDYA0": {
+    "message": "税官帽偏大，有点滑落。腰间挂着把铁钥匙，正骂 1 号烧了财路。"
   },
   "rtHotP": {
     "message": "可以先试试沙盘，修改不会保存。"
-  },
-  "zW78AU": {
-    "message": "三轮后，桥中央的木板会塌落。"
   },
   "n3JP+e": {
     "message": "{mapName}（玩家版）"

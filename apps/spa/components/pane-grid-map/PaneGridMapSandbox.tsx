@@ -19,7 +19,7 @@ const sessions = new WeakMap<GridMapSandboxPane, GridMap>();
 
 const PaneGridMapSandbox: FC<{ pane: GridMapSandboxPane }> = ({ pane }) => {
   const intl = useIntl();
-  const name = intl.formatMessage({ defaultMessage: 'Night at the Crossing' });
+  const name = intl.formatMessage({ defaultMessage: 'Two-Copper Crossing' });
   const [map, setMap] = useState(() => sessions.get(pane) ?? riverCrossing(intl));
   const [generation, setGeneration] = useState(0);
   const [gmMode, setGmMode] = useState(false);
@@ -104,7 +104,7 @@ const PaneGridMapSandbox: FC<{ pane: GridMapSandboxPane }> = ({ pane }) => {
             <div className="bg-surface-default border-border-default flex items-center gap-2 rounded-sm border py-1.5 pr-1.5 pl-3 text-xs">
               <span className="flex-1">
                 <strong className="@lg:hidden">{name} · </strong>
-                <FormattedMessage defaultMessage="The bridge is burning. Move a hero, scout the crossing in 3D or switch to GM mode to see who’s behind the locked door." />
+                <FormattedMessage defaultMessage="The bridge is burning and the toll went up. Drag tokens, switch to 3D, or toggle GM mode to see behind the locked door." />
               </span>
               <button
                 type="button"

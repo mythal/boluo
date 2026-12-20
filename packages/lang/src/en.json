@@ -50,6 +50,9 @@
   "/Q2LOn": {
     "message": "Clear text"
   },
+  "/XyDYf": {
+    "message": "The real tollkeeper, tied beside his cashbox. Still clutching his receipt book."
+  },
   "/aDI29": {
     "message": "Eyedropper"
   },
@@ -167,6 +170,9 @@
   },
   "2xVy4j": {
     "message": "Move to Tiled View"
+  },
+  "3+htlk": {
+    "message": "The bridge is burning and the toll went up. Drag tokens, switch to 3D, or toggle GM mode to see behind the locked door."
   },
   "39AHJm": {
     "message": "Sign Up"
@@ -362,9 +368,6 @@
   "77x9YH": {
     "message": "This message was edited elsewhere before your edit was submitted. Your edits have been saved as a draft."
   },
-  "78Xtja": {
-    "message": "Locked from outside. Three knocks, a pause, then three more."
-  },
   "7A4cbw": {
     "message": "Thick"
   },
@@ -415,9 +418,6 @@
   },
   "8MYOsd": {
     "message": "Invalid token. Please retry."
-  },
-  "8RFt33": {
-    "message": "Knee-deep. You can wade across here."
   },
   "8be59M": {
     "message": "Email verified successfully!"
@@ -778,9 +778,6 @@
   "HH8O0c": {
     "message": "Request failed, possible network anomaly."
   },
-  "HNAINW": {
-    "message": "Night at the Crossing"
-  },
   "HOuWsl": {
     "message": "Developer Options"
   },
@@ -1003,6 +1000,9 @@
   "LXxsbk": {
     "message": "Anonymous"
   },
+  "LY1k1w": {
+    "message": "Knee-deep. Locals wade here to dodge the toll."
+  },
   "LaoRGw": {
     "message": "Toggle"
   },
@@ -1023,6 +1023,9 @@
   },
   "MOhMJg": {
     "message": "The map could not be loaded."
+  },
+  "MSN3jT": {
+    "message": "On lookout. Debating whether the mushroom next to him is edible."
   },
   "MgRaWS": {
     "message": "Channel name cannot be empty."
@@ -1120,9 +1123,6 @@
   "OZEgJY": {
     "message": "Copy entry key {key}"
   },
-  "Oml0AR": {
-    "message": "Graystone, 3 miles east. Bridge toll: two coppers per traveler."
-  },
   "OtUXSR": {
     "message": "Type a message"
   },
@@ -1187,9 +1187,6 @@
   "Q+Af6H": {
     "message": "Out of Game"
   },
-  "Q+W9u9": {
-    "message": "A key hangs from her belt. She keeps glancing at the ferry."
-  },
   "Q8Qw5B": {
     "message": "Description"
   },
@@ -1208,14 +1205,14 @@
   "QOvY19": {
     "message": "Whisper to the Master and"
   },
+  "QPhkEm": {
+    "message": "Leaks a bit, seats three. Mooring rope is knotted solid."
+  },
   "QPmWTa": {
     "message": "Center"
   },
   "QQL5LE": {
     "message": "Visible to everyone with access. Every member in scope can edit and portray it."
-  },
-  "QZkSPj": {
-    "message": "Seats three. There’s water in the bottom, but the oars are dry."
   },
   "QdsAIR": {
     "message": "Members of \"{spaceName}\" Space"
@@ -1435,9 +1432,6 @@
   },
   "VA/Z1S": {
     "message": "Hide"
-  },
-  "VCc5R6": {
-    "message": "The missing guard, bound and gagged."
   },
   "VHE5Mk": {
     "message": "Sending an in-game message requires a character or temporary name."
@@ -1664,6 +1658,9 @@
   "aW/XgV": {
     "message": "Auto Wall"
   },
+  "aYdtzv": {
+    "message": "“Toll: 2 coppers” crossed out in charcoal; underneath: “5 gold. Wizards double.”"
+  },
   "agOXPD": {
     "message": "Size"
   },
@@ -1687,9 +1684,6 @@
   },
   "b8jGMU": {
     "message": "Markers"
-  },
-  "bEuJDI": {
-    "message": "On round three, the lookout shoots from the trees."
   },
   "bF0HPN": {
     "message": "There is a resource conflict."
@@ -1869,9 +1863,6 @@
   "fP1VQf": {
     "message": "Save {count, plural, one {# cell} other {# cells}}"
   },
-  "fSwKar": {
-    "message": "The bridge is burning. Move a hero, scout the crossing in 3D or switch to GM mode to see who’s behind the locked door."
-  },
   "fTHhSB": {
     "message": "New password"
   },
@@ -2035,6 +2026,9 @@
   "jGi3Y4": {
     "message": "Text color"
   },
+  "jHB3e1": {
+    "message": "Two-Copper Crossing"
+  },
   "jRANBd": {
     "message": "Edit message"
   },
@@ -2162,6 +2156,12 @@
   "lymGEA": {
     "message": "Hide panel"
   },
+  "mIAmit": {
+    "message": "Flames have caught the tarred planks. The middle won’t hold past two rounds."
+  },
+  "mJYRvI": {
+    "message": "Padlocked outside. Muffled kicking and angry yelling about “unlicensed tolls.”"
+  },
   "mKBUXD": {
     "message": "Choose Character"
   },
@@ -2263,6 +2263,9 @@
   },
   "pBQ5bd": {
     "message": "Editing"
+  },
+  "pFDYA0": {
+    "message": "Oversized toll cap slipping down, iron key on her belt. Yelling at #1 for burning their livelihood."
   },
   "pFK6bJ": {
     "message": "View all"
@@ -2731,9 +2734,6 @@
   },
   "zQvVDJ": {
     "message": "All"
-  },
-  "zW78AU": {
-    "message": "The center of the bridge collapses in three rounds."
   },
   "zX9mV/": {
     "message": "Square"

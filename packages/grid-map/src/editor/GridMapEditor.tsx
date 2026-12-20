@@ -5,9 +5,11 @@ import {
   type FC,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
+  type Ref,
   useCallback,
   useEffect,
   useEffectEvent,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -49,6 +51,7 @@ import { emptySelection, selectAll } from '../selection';
 import { fitAreaForMarginNotes, locateAreaForMarginMode, marginRailMode } from './marginLayout';
 import { GmModeModal } from './GmModeModal';
 import { HelpButton } from './HelpButton';
+import { renderGridMapImage } from './image';
 import { type LaserStroke, LaserTracker, type PeerLaser } from './laser';
 import { layoutFor } from './layout';
 import { MapCanvas } from './MapCanvas';
@@ -100,7 +103,13 @@ type LayerShiftProps =
   | { layerShift: LayerShiftMode; onLayerShiftChange: (mode: LayerShiftMode) => void }
   | { layerShift?: never; onLayerShiftChange?: never };
 
+export interface GridMapEditorHandle {
+  /** An image of the whole map, in 2D or from the angle of the open 3D view. */
+  renderImage: () => Promise<Blob>;
+}
+
 export type GridMapEditorProps = LayerShiftProps & {
+  ref?: Ref<GridMapEditorHandle>;
   /** Changing its contents replaces the working map. Undo then skips cells changed since. */
   map: GridMap;
   initialLayer?: LayerId;
@@ -185,6 +194,7 @@ const useEditorState = (
 };
 
 export const GridMapEditor: FC<GridMapEditorProps> = ({
+  ref,
   map: mapProp,
   initialLayer,
   onMapChange,
@@ -331,6 +341,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   const [laserTracker] = useState(() => new LaserTracker());
   const viewMenuButtonRef = useRef<HTMLButtonElement>(null);
   const viewerPose = useRef<string | null>(null);
+  const viewerRef = useRef<ViewerModule.GridMap3DHandle>(null);
   const cancelOngoingGestureRef = useRef<(() => void) | null>(null);
   const openViewer = () => {
     cancelOngoingGestureRef.current?.();
@@ -358,6 +369,15 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     };
   }, [viewer, failViewer]);
   const effectiveGmMode = !readOnly && gmMode;
+  useImperativeHandle(
+    ref,
+    () => ({
+      renderImage: () =>
+        viewerRef.current?.capture() ??
+        renderGridMapImage(map, { twemojiBaseUrl, gmMode: effectiveGmMode }),
+    }),
+    [map, twemojiBaseUrl, effectiveGmMode],
+  );
   const [prevReadOnly, setPrevReadOnly] = useState(readOnly);
   if (readOnly !== prevReadOnly) {
     setPrevReadOnly(readOnly);
@@ -961,6 +981,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
           >
             {banner}
             <Viewer
+              ref={viewerRef}
               map={map}
               layers={layers}
               gm={effectiveGmMode}

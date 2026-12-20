@@ -2,6 +2,7 @@ import { type MapNote, collectMapNotes, formatNoteMeta, splitNoteDetail } from '
 import { type GridMap, viewableLayers } from '../model';
 import { emptySelection } from '../selection';
 import { graphemes } from '../text';
+import { canvasToPng } from './canvas';
 import { MAP_BACKGROUND } from './halo';
 import { FONT_FAMILY, layoutFor } from './layout';
 import { drawContent, drawNoteSwatch } from './render';
@@ -24,7 +25,7 @@ const NOTES_LINE_HEIGHT = 20;
 const NOTES_META_FONT_SIZE = 12;
 const NOTES_META_GAP = 8;
 
-export interface GridMapImageOptions {
+interface GridMapImageOptions {
   /** Must end with `/`. Without it, emoji use the system font. */
   readonly twemojiBaseUrl?: string;
   /** When false (default), draft layers are hidden and mask layers are opaque. */
@@ -250,10 +251,5 @@ export const renderGridMapImage = async (
   await emoji.settled(EMOJI_TIMEOUT_MS);
   draw();
 
-  return new Promise((resolve, reject) =>
-    canvas.toBlob(
-      (blob) => (blob == null ? reject(new Error('Could not encode the image')) : resolve(blob)),
-      'image/png',
-    ),
-  );
+  return canvasToPng(canvas);
 };

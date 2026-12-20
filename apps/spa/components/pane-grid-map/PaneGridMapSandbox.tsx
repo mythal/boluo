@@ -1,11 +1,11 @@
 import { type GridMap, riverCrossing } from '@boluo/grid-map';
-import { GridMapEditor } from '@boluo/grid-map/editor';
+import { GridMapEditor, type GridMapEditorHandle } from '@boluo/grid-map/editor';
 import Flag from '@boluo/icons/Flag';
 import RotateCcw from '@boluo/icons/RotateCcw';
 import X from '@boluo/icons/X';
 import { Button } from '@boluo/ui/Button';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
-import { type FC, useCallback, useState } from 'react';
+import { type FC, useCallback, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { TWEMOJI_BASE_URL } from '../../grid-maps/download';
 import type { GridMapSandboxPane } from '../../state/pane-specs';
@@ -25,6 +25,7 @@ const PaneGridMapSandbox: FC<{ pane: GridMapSandboxPane }> = ({ pane }) => {
   const [gmMode, setGmMode] = useState(false);
   const [menu, setMenu] = useState<'reset' | 'more' | null>(null);
   const [showHint, setShowHint] = useState(true);
+  const editorRef = useRef<GridMapEditorHandle>(null);
   const update = useCallback(
     (next: GridMap) => {
       sessions.set(pane, next);
@@ -78,7 +79,13 @@ const PaneGridMapSandbox: FC<{ pane: GridMapSandboxPane }> = ({ pane }) => {
               </div>
             ) : (
               menu === 'more' && (
-                <GridMapHeaderMore name={name} gmMode={gmMode} map={map} readLocalMap={() => map} />
+                <GridMapHeaderMore
+                  name={name}
+                  gmMode={gmMode}
+                  map={map}
+                  readLocalMap={() => map}
+                  editorRef={editorRef}
+                />
               )
             )
           }
@@ -92,6 +99,7 @@ const PaneGridMapSandbox: FC<{ pane: GridMapSandboxPane }> = ({ pane }) => {
       }
     >
       <GridMapEditor
+        ref={editorRef}
         key={generation}
         map={map}
         initialLayer="creature"

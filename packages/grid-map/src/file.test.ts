@@ -43,6 +43,25 @@ test('a written file reads back as the same map and name, stripping session logs
   assert.deepEqual(await readGridMapFile(file), { name: 'Lair', map: base });
 });
 
+test('exports include a format hint before the map and older files need no hint', async () => {
+  const original = { name: 'Lair', map: sampleMap() };
+  const file = writeGridMapFile(original);
+  const value = JSON.parse(await file.text()) as Record<string, unknown>;
+  const keys = Object.keys(value);
+  assert.ok(typeof value.hint === 'string' && value.hint.includes('─E,SW'));
+  assert.ok(keys.indexOf('hint') < keys.indexOf('map'));
+  delete value.hint;
+  assert.deepEqual(await readGridMapFile(json(value)), original);
+});
+
+test('the hint cannot push a file past the import limit', async () => {
+  const map = sampleMap();
+  const base = writeGridMapFile({ name: '', map });
+  const name = 'a'.repeat(1024 * 1024 - base.size + 1);
+  const file = writeGridMapFile({ name, map });
+  assert.equal((await readGridMapFile(file)).name, name);
+});
+
 test('files that are not maps or come from a newer version are rejected', async () => {
   await rejectsWith(new Blob(['not json']), 'not-a-map');
   await rejectsWith(json({ format: 'other', version: 1 }), 'not-a-map');

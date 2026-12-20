@@ -1,16 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ChangeSet, applyCommand } from '../command';
+import { ChangeSet, applyChanges, applyCommand } from '../command';
 import { type GridMap, type Point, createGridMap, getCell } from '../model';
 import { updateLayerCommand } from '../operations';
 import {
   type CellStroke,
-  previewStroke,
+  hoverChanges,
   partitionStrokeCells,
   startTrace,
   strokeCommand,
   traceStroke,
 } from './stroke';
+
+const previewStroke = (...args: Parameters<typeof hoverChanges>) =>
+  applyChanges(args[0], hoverChanges(...args));
 
 const text = (value: string) => ({ text: value, badge: '', fg: null, bg: null });
 

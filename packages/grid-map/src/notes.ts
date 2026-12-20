@@ -39,24 +39,20 @@ const noteTexts = (cells: LayerCells): ReadonlyMap<CellKey, TruncatedCellText> =
   return result;
 };
 
-export const noteLayerFinder = (
-  layers: readonly Layer[],
-  stopAtMask: boolean,
-): ((x: number, y: number) => LayerId | null) => {
-  const candidates = layers
-    .map((layer) => ({ layer, texts: noteTexts(layer.cells) }))
-    .filter(({ layer, texts }) => texts.size > 0 || (stopAtMask && layer.kind === 'mask'))
-    .reverse();
-  if (candidates.every(({ texts }) => texts.size === 0)) return () => null;
-  return (x, y) => {
+// Reads cells by key, because the sparse layers of a preview cannot be enumerated.
+export const noteLayerFinder =
+  (layers: readonly Layer[], stopAtMask: boolean) =>
+  (x: number, y: number): LayerId | null => {
     const key = cellKey(x, y);
-    for (const { layer, texts } of candidates) {
-      if (texts.has(key)) return layer.id;
-      if (stopAtMask && layer.kind === 'mask' && layer.cells[key] != null) return null;
+    for (let i = layers.length - 1; i >= 0; i--) {
+      const { id, kind, cells } = layers[i]!;
+      const cell = cells[key];
+      if (cell == null) continue;
+      if (cell.text !== '' && splitCellText(cell.text).truncated) return id;
+      if (stopAtMask && kind === 'mask') return null;
     }
     return null;
   };
-};
 
 export const formatNoteMeta = (grid: GridKind, note: MapNote): string =>
   note.points.length === 1 ? formatCoordinate(grid, note.points[0]) : `×${note.points.length}`;

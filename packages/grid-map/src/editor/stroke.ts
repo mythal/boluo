@@ -1,5 +1,5 @@
 import { mixHexColors } from '@boluo/color';
-import { applyChanges, ChangeSet, type Command, type CommandKind } from '../command';
+import { type CellChange, ChangeSet, type Command, type CommandKind } from '../command';
 import {
   type Cell,
   type CellKey,
@@ -149,19 +149,19 @@ export const partitionStrokeCells = (
   return { allowed, blocked };
 };
 
-export const previewStroke = (
+export const hoverChanges = (
   map: GridMap,
   layers: readonly Layer[],
   stroke: CellStroke,
   layer: LayerId,
   cells: readonly Point[],
   gmMode: boolean,
-): GridMap => {
+): readonly CellChange[] => {
   const trace = traceStroke(map, startTrace(stroke, layer), cells);
   const command = strokeCommand(map, trace, gmMode);
-  if (!command) return map;
-  if (stroke.tool !== 'brush' || stroke.patch.bg == null) return applyChanges(map, command.changes);
-  const changes = command.changes.map((change) => {
+  if (!command) return [];
+  if (stroke.tool !== 'brush' || stroke.patch.bg == null) return command.changes;
+  return command.changes.map((change) => {
     const { after, x, y } = change;
     if (after?.bg == null) return change;
     const base =
@@ -169,5 +169,4 @@ export const previewStroke = (
     const bg = mixHexColors(after.bg, base) ?? after.bg;
     return { ...change, after: { ...after, bg } };
   });
-  return applyChanges(map, changes);
 };

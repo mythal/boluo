@@ -4,6 +4,7 @@ import { mediaUrl } from '../../api/request';
 import { cls } from '../../utils/classnames';
 import { type Id } from '../../utils/id';
 import Avatar from '../molecules/Avatar';
+import { allowImageType } from '../../validators';
 
 interface Props {
   mediaId: Id | null;
@@ -43,7 +44,7 @@ function EditAvatar({ className, mediaId, selectFile, size }: Props) {
     <>
       <input
         id="inputAvatar"
-        accept="image/gif,image/png,image/jpeg"
+        accept={allowImageType.join(',')}
         type="file"
         onChange={onFileSelected}
         ref={input}

@@ -4,7 +4,7 @@ import { store } from '@boluo/store';
 import type { Result } from '@boluo/utils/result';
 import { isCrossOrigin, isEmbedded } from '@boluo/utils/browser';
 import { type ApiError } from '@boluo/api/errors';
-import type { LoginReturn, Media, User } from '@boluo/types/bindings';
+import type { LoginReturn } from '@boluo/types/bindings';
 import type { StringKeyOf } from '@boluo/types';
 import { originMap } from '@boluo/api/origin-map';
 
@@ -181,38 +181,4 @@ export function mediaHead(id: string): Promise<Response> {
       credentials: 'include',
     }),
   );
-}
-
-export function upload(
-  file: Blob,
-  filename: string,
-  mimeType: string,
-  path = '/media/upload',
-): Promise<Result<Media, ApiError>> {
-  const baseUrl = store.get(apiUrlAtom);
-  const url = makeUri(baseUrl, path, { filename, mimeType });
-
-  const params: RequestInit = addToken({
-    credentials: 'include',
-    headers,
-    cache: 'no-cache',
-    method: 'POST',
-    body: file,
-  });
-  return appFetch(url, params);
-}
-
-export function editAvatar(file: File): Promise<Result<User, ApiError>> {
-  const baseUrl = store.get(apiUrlAtom);
-  const path = '/users/edit_avatar';
-  const url = makeUri(baseUrl, path, { filename: file.name, mimeType: file.type });
-
-  const params: RequestInit = addToken({
-    credentials: 'include',
-    headers,
-    cache: 'no-cache',
-    method: 'POST',
-    body: file,
-  });
-  return appFetch(url, params);
 }

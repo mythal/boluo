@@ -267,7 +267,8 @@ async fn forward_boluo_media(
     text: &str,
 ) -> Result<i32> {
     let media = bridge.boluo.download_media(media_id).await?;
-    let mime = media.mime.as_deref().unwrap_or("application/octet-stream");
+    let (bytes, mime) = sendable_media(media.bytes, media.mime).await?;
+    let mime = mime.as_deref().unwrap_or("application/octet-stream");
     let caption = truncate_to(format!("{name}: {text}"), TELEGRAM_CAPTION_LIMIT);
 
     let dir = std::env::temp_dir().join(format!("boluo-bridge-{}", Uuid::new_v4()));
@@ -275,7 +276,7 @@ async fn forward_boluo_media(
         .await
         .context("failed to create temporary media directory")?;
     let path = dir.join(media_file_name(media_id, mime));
-    tokio::fs::write(&path, &media.bytes)
+    tokio::fs::write(&path, &bytes)
         .await
         .context("failed to stage media file")?;
 
@@ -313,8 +314,31 @@ async fn forward_boluo_media(
     result
 }
 
+/// Converts a still WebP into a photo Telegram can show inline. Animated WebP,
+/// other types and decode failures are passed through unchanged.
+async fn sendable_media(bytes: Vec<u8>, mime: Option<String>) -> Result<(Vec<u8>, Option<String>)> {
+    if mime.as_deref() != Some("image/webp") {
+        return Ok((bytes, mime));
+    }
+    let (bytes, converted) = tokio::task::spawn_blocking(move || {
+        let converted = crate::photo::webp_as_photo(&bytes);
+        (bytes, converted)
+    })
+    .await
+    .context("WebP conversion task panicked")?;
+    Ok(match converted {
+        Ok(Some((photo, photo_mime))) => (photo, Some(photo_mime.to_string())),
+        Ok(None) => (bytes, mime),
+        Err(error) => {
+            warn!(error = %error, "failed to convert WebP, sending it as a document");
+            (bytes, mime)
+        }
+    })
+}
+
 /// Telegram only reliably renders JPEG/PNG inline as photos; GIF, WebP and
-/// non-image files go out as documents.
+/// non-image files go out as documents. Still WebP is converted beforehand
+/// by `sendable_media`.
 fn is_photo_mime(mime: &str) -> bool {
     matches!(mime, "image/jpeg" | "image/png")
 }

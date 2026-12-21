@@ -243,7 +243,9 @@ impl Boluo {
             .headers()
             .get(CONTENT_TYPE)
             .and_then(|value| value.to_str().ok())
-            .map(|value| value.to_string());
+            // Drop parameters such as `; charset=binary` so callers match bare types.
+            .and_then(|value| value.split(';').next())
+            .map(|value| value.trim().to_string());
         let bytes = resp
             .bytes()
             .await

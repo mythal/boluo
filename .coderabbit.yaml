@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# Reviews run only when asked: comment `@coderabbitai review` on a pull request.
+language: en-US
+tone_instructions: >-
+  Be concise. Lead each finding with a concrete failure scenario and its practical impact. Skip
+  edge cases that need contrived input unless they lose data or leak hidden content.
+reviews:
+  profile: chill
+  auto_review:
+    enabled: false
+    auto_incremental_review: false
+  # Keep the author's description as written.
+  high_level_summary_in_walkthrough: true
+  in_progress_fortune: false
+  poem: false
+  sequence_diagrams: false
+  estimate_code_review_effort: false
+  related_issues: false
+  related_prs: false
+  suggested_labels: false
+  suggested_reviewers: false
+  path_filters:
+    - '!**/.sqlx/**'
+    - '!packages/types/bindings.ts'
+    - '!crates/generated/src/generated.rs'
+    - '!**/package-lock.json'
+    - '!**/Cargo.lock'
+    - '!flake.lock'
+    - '!packages/lang/src/*.json'
+knowledge_base:
+  code_guidelines:
+    filePatterns:
+      - CONTRIBUTING.md
+      - docs/DESIGN.md

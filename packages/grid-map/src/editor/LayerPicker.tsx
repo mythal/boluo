@@ -599,7 +599,7 @@ const LayerSettingsMenu: FC<LayerSettingsMenuProps> = ({
           aria-expanded={open}
           onClick={(event) => event.stopPropagation()}
           className={clsx(
-            'flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-sm',
+            'flex h-7 w-6 shrink-0 cursor-pointer items-center justify-center rounded-sm',
             open
               ? 'bg-surface-selectable-selected text-text-primary'
               : 'text-text-secondary hover:bg-surface-selectable-hover hover:text-text-primary',
@@ -1032,7 +1032,7 @@ export const LayerList: FC<LayerListProps> = ({
                       aria-pressed={hidden}
                       onClick={() => dispatch({ type: 'toggleLayerVisibility', layer: layer.id })}
                       className={clsx(
-                        'flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-sm',
+                        'flex h-7 w-6 shrink-0 cursor-pointer items-center justify-center rounded-sm',
                         hidden
                           ? 'bg-surface-selectable-selected text-text-primary'
                           : 'text-text-secondary hover:bg-surface-selectable-hover hover:text-text-primary',
@@ -1049,7 +1049,7 @@ export const LayerList: FC<LayerListProps> = ({
                   >
                     <span
                       aria-label={intl.formatMessage(layerManageMessages.maskLayerTitle)}
-                      className="text-text-secondary flex h-6 w-6 shrink-0 items-center justify-center rounded-sm"
+                      className="text-text-secondary flex h-7 w-6 shrink-0 items-center justify-center rounded-sm"
                     >
                       <Icon icon={LAYER_KIND_ICONS.mask} />
                     </span>

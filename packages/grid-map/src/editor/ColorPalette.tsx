@@ -21,6 +21,8 @@ interface Props {
   recent: readonly Color[];
   onColor: (color: Color, other: boolean) => void;
   onCustomColor: (color: Color) => void;
+  /** After a swatch is chosen, or a custom color is settled on. */
+  onChosen?: () => void;
   swatchSize?: SwatchSize;
 }
 
@@ -29,9 +31,18 @@ export const ColorPalette: FC<Props> = ({
   recent,
   onColor,
   onCustomColor,
+  onChosen,
   swatchSize = 'regular',
 }) => {
   const known = PALETTE.includes(current) || recent.includes(current);
+  const choose = (color: Color, other: boolean) => {
+    onColor(color, other);
+    onChosen?.();
+  };
+  const commit = (color: Color) => {
+    onCustomColor(color);
+    onChosen?.();
+  };
   return (
     <div className={clsx('grid grid-cols-8', SWATCH_GRID_CLASSES[swatchSize])}>
       {PALETTE.map((color, index) => (
@@ -40,12 +51,12 @@ export const ColorPalette: FC<Props> = ({
           color={color}
           label={PALETTE_DIGITS[index]}
           current={current === color}
-          onColor={onColor}
+          onColor={choose}
         />
       ))}
-      <CustomColor current={current} custom={!known} onColor={onColor} onCommit={onCustomColor} />
+      <CustomColor current={current} custom={!known} onColor={onColor} onCommit={commit} />
       {recent.map((color) => (
-        <Swatch key={color} color={color} current={current === color} onColor={onColor} />
+        <Swatch key={color} color={color} current={current === color} onColor={choose} />
       ))}
     </div>
   );

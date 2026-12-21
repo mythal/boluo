@@ -20,6 +20,7 @@ import {
   computeMarginRails,
   marginRailMode,
   railTransform,
+  railId,
   resolveMarginCardRect,
   resolveOverflowPillRect,
 } from './marginLayout';
@@ -64,15 +65,17 @@ const NO_NOTES: readonly MapNote[] = [];
 const NO_LIFTED_NOTES: readonly LiftedNote[] = [];
 const NO_KEYS: ReadonlySet<string> = new Set();
 
-const pillRailsStructurallyEqual = (
-  a: PillMarginRail,
-  b: PillMarginRail,
+/** Whether moving the rail's element is all it takes to turn `a` into `b`. */
+const railsStructurallyEqual = (
+  a: MarginRail,
+  b: MarginRail,
   compareOverflowKeys: boolean,
 ): boolean => {
-  if (a.x !== b.x || a.items.length !== b.items.length) return false;
+  if (railId(a) !== railId(b) || a.items.length !== b.items.length) return false;
   for (let i = 0; i < a.items.length; i++) {
     if (a.items[i]!.key !== b.items[i]!.key || a.items[i]!.top !== b.items[i]!.top) return false;
   }
+  if (a.kind !== 'pills' || b.kind !== 'pills') return true;
   if (a.overflow == null && b.overflow == null) return true;
   if (a.overflow == null || b.overflow == null) return false;
   if (a.overflow.top !== b.overflow.top || a.overflow.keys.length !== b.overflow.keys.length) {
@@ -141,16 +144,14 @@ export const useMapNotesOverlay = ({
   const [editingCardHeight, setEditingCardHeight] = useState<number | null>(null);
   const [editHighlightPoints, setEditHighlightPoints] = useState<readonly Point[] | null>(null);
   const [expandedCardKey, setExpandedCardKey] = useState<string | null>(null);
-  const railElementsRef = useRef<Record<RailSide, HTMLDivElement | null>>({
-    left: null,
-    right: null,
-  });
+  const railElementsRef = useRef(new Map<string, HTMLDivElement>());
   const railByKeyRef = useRef<
     ReadonlyMap<string, { readonly rail: MarginRail; readonly item: MarginRailItem }>
   >(new Map());
 
-  const handleRailElement = useCallback((side: RailSide, el: HTMLDivElement | null) => {
-    railElementsRef.current[side] = el;
+  const handleRailElement = useCallback((id: string, el: HTMLDivElement | null) => {
+    if (el == null) railElementsRef.current.delete(id);
+    else railElementsRef.current.set(id, el);
   }, []);
 
   const handleToggleCardExpanded = useCallback((note: MapNote) => {
@@ -324,7 +325,7 @@ export const useMapNotesOverlay = ({
     const pending = pendingViewRef.current;
     if (pending != null && pending !== view) return;
     for (const rail of marginRails) {
-      const el = railElementsRef.current[rail.side];
+      const el = railElementsRef.current.get(railId(rail));
       if (el != null) el.style.transform = railTransform(rail);
     }
   }, [marginRails, pendingViewRef, view]);
@@ -334,6 +335,7 @@ export const useMapNotesOverlay = ({
       string,
       { readonly rail: MarginRail; readonly item: MarginRailItem }
     >();
+    // The pills come after the notes of their side, so a note with a pill is found by its pill.
     for (const rail of marginRails) {
       for (const item of rail.items) mapByKey.set(item.key, { rail, item });
     }
@@ -692,19 +694,12 @@ export const useMapNotesOverlay = ({
     for (let i = 0; i < nextRails.length; i++) {
       const nextRail = nextRails[i]!;
       const prevRail = marginRails[i]!;
-      if (nextRail.side !== prevRail.side || nextRail.kind !== prevRail.kind) return false;
-      if (railElementsRef.current[nextRail.side] == null) return false;
-      if (
-        nextRail.kind === 'pills' &&
-        prevRail.kind === 'pills' &&
-        // The overflow pill shows only a count, so which notes it holds matters only for highlights.
-        !pillRailsStructurallyEqual(nextRail, prevRail, activeNoteKeys.size > 0)
-      ) {
-        return false;
-      }
+      if (!railElementsRef.current.has(railId(nextRail))) return false;
+      // The overflow pill shows only a count, so which notes it holds matters only for highlights.
+      if (!railsStructurallyEqual(nextRail, prevRail, activeNoteKeys.size > 0)) return false;
     }
     for (const nextRail of nextRails) {
-      railElementsRef.current[nextRail.side]!.style.transform = railTransform(nextRail);
+      railElementsRef.current.get(railId(nextRail))!.style.transform = railTransform(nextRail);
     }
     return true;
   };

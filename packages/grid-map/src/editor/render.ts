@@ -26,6 +26,7 @@ import { drawFloors, drawFocusOutline, levelHeight, liftOf } from './layerLift';
 import { DEFAULT_TEXT, MAP_BACKGROUND, emojiHalo, labelTextOn, readableOn } from './halo';
 import {
   type CellBox,
+  type CellOutline,
   FONT_FAMILY,
   type Layout,
   MIN_GRID_LINE_CELL_SIZE,
@@ -1434,7 +1435,12 @@ export const drawOverlay = (
     ctx.stroke();
   }
 
-  const peerGroups = visiblePeerGroups(layout, view, width, height, overlay.peers);
+  const peerGroups = visiblePeerGroups(
+    (cell) => ({ corners: layout.corners(view, cell), center: layout.center(view, cell) }),
+    width,
+    height,
+    overlay.peers,
+  );
   drawPeerOutlines(ctx, peerGroups);
 
   let hoverMarkers: HoverMarkers | null = null;
@@ -1656,9 +1662,7 @@ const edgeMidpoint = (corners: readonly Pixel[], edge: 'top' | 'bottom'): Pixel 
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
-interface PeerGroup {
-  readonly corners: readonly Pixel[];
-  readonly center: Pixel;
+interface PeerGroup extends CellOutline {
   readonly minX: number;
   readonly maxX: number;
   readonly minY: number;
@@ -1672,8 +1676,7 @@ interface PeerLabelBounds {
 }
 
 const visiblePeerGroups = (
-  layout: Layout,
-  view: View,
+  outlineOf: (cell: Point) => CellOutline | null,
   width: number,
   height: number,
   peers: readonly PeerCursor[],
@@ -1685,8 +1688,9 @@ const visiblePeerGroups = (
   }
   const groups: PeerGroup[] = [];
   for (const group of byCell.values()) {
-    const cell = group[0]!;
-    const corners = layout.corners(view, cell);
+    const outline = outlineOf(group[0]!);
+    if (outline == null) continue;
+    const { corners, center } = outline;
     const xs = corners.map(({ x }) => x);
     const ys = corners.map(({ y }) => y);
     const minX = Math.min(...xs);
@@ -1696,7 +1700,7 @@ const visiblePeerGroups = (
     if (maxX < 0 || minX > width || maxY < 0 || minY > height) continue;
     groups.push({
       corners,
-      center: layout.center(view, cell),
+      center,
       minX,
       maxX,
       minY,
@@ -1739,6 +1743,19 @@ const drawPeerCallouts = (
       group.peers.filter(({ label }) => label !== ''),
     );
   }
+};
+
+/** Outlines and name tags for cursors on a map drawn by something other than the 2D overlay. */
+export const drawPeerCursors = (
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  peers: readonly PeerCursor[],
+  outlineOf: (cell: Point) => CellOutline | null,
+) => {
+  const groups = visiblePeerGroups(outlineOf, width, height, peers);
+  drawPeerOutlines(ctx, groups);
+  drawPeerCallouts(ctx, width, height, { left: 0, top: 0 }, null, groups);
 };
 
 const peerCalloutX = (tipX: number, labelWidth: number, boundsLeft: number, width: number) => {

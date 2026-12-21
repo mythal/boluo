@@ -8,7 +8,14 @@ export interface CardState extends PinOffset {
   readonly z: number;
   readonly pinned: number;
   readonly scale: number;
+  readonly turnedToYaw: number;
+  readonly yaw: number;
 }
+
+export const shortestTurn = (from: number, to: number): number => {
+  const turn = (to - from) % (Math.PI * 2);
+  return turn > Math.PI ? turn - Math.PI * 2 : turn < -Math.PI ? turn + Math.PI * 2 : turn;
+};
 
 export interface PlacedCard {
   readonly tile: Tile;
@@ -112,6 +119,8 @@ function interpolate(start: CardState, end: CardState, t: number, hop: number): 
     lift: mix('lift'),
     pinned: mix('pinned'),
     scale: mix('scale'),
+    turnedToYaw: mix('turnedToYaw'),
+    yaw: mix('yaw'),
   };
 }
 
@@ -123,16 +132,30 @@ interface Move {
   readonly isHeld?: boolean;
 }
 
+const SAME_YAW = 1e-6;
+
+/** A piece keeps the way it faces while it turns to or from the viewer. */
+function turningTheShortWay(start: CardState, end: CardState) {
+  if (end.turnedToYaw === 0) return { start, end: { ...end, yaw: start.yaw } };
+  if (start.turnedToYaw === 0) return { start: { ...start, yaw: end.yaw }, end };
+  const turn = shortestTurn(start.yaw, end.yaw);
+  return { start, end: { ...end, yaw: Math.abs(turn) < SAME_YAW ? start.yaw : start.yaw + turn } };
+}
+
 function planMoves(previous: readonly PlacedCard[], next: readonly PlacedCard[]): Move[] {
   const { origins, leaving } = matchCards(previous, next);
   return [
-    ...next.map((card) => ({
-      tile: card.tile,
-      start: origins.get(card)?.state ?? vanished(card.state),
-      end: card.state,
-      isLeaving: false,
-      isHeld: card.isHeld,
-    })),
+    ...next.map((card) => {
+      const origin = origins.get(card)?.state;
+      return {
+        tile: card.tile,
+        ...(origin
+          ? turningTheShortWay(origin, card.state)
+          : { start: vanished(card.state), end: card.state }),
+        isLeaving: false,
+        isHeld: card.isHeld,
+      };
+    }),
     ...leaving.map(({ tile, state }) => ({
       tile,
       start: state,

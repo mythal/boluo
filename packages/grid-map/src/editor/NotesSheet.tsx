@@ -15,7 +15,13 @@ import { type FC, memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useS
 import { useIntl } from 'react-intl';
 import { type GridKind } from '../geometry';
 import { type LayerId, type Point } from '../model';
-import { type MapNote, isNoteEditable, isNoteTargetStale, overlapsNoteTarget } from '../notes';
+import {
+  type MapNote,
+  isNoteEditable,
+  isNoteTargetStale,
+  noteInitialText,
+  overlapsNoteTarget,
+} from '../notes';
 import { CellSwatch } from './CellSwatch';
 import { CellTextEditor } from './CellTextEditor';
 import { noteMessages, uiMessages } from './messages';
@@ -153,7 +159,7 @@ export const NotesSheet: FC<NotesSheetProps> = memo(
             <CellTextEditor
               grid={grid}
               points={note.points}
-              initialText={note.cell.text}
+              initialText={noteInitialText(note, grid)}
               stale={editingStale}
               onCommit={(text, targetPoints) => {
                 stopEditing();

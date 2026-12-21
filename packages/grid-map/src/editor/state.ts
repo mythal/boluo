@@ -1,5 +1,6 @@
 import { type Command } from '../command';
 import type { WallStyle } from '../boxDrawing';
+import { type Facing } from '../facing';
 import {
   type CommandAllowed,
   type History,
@@ -33,7 +34,7 @@ import {
   emptySelection,
   selectionModeFromModifiers,
 } from '../selection';
-import { isSingleEmoji, nextBadge } from '../text';
+import { isSingleEmoji, nextBadge, setCellFacing, splitCellText } from '../text';
 import type { LaserMode } from './laser';
 import { DEFAULT_CONE_ANGLE, MAX_CONE_ANGLE, MIN_CONE_ANGLE } from './laserCoverage';
 import { type Size, layoutFor } from './layout';
@@ -218,6 +219,7 @@ export type EditorAction =
   | { readonly type: 'setWallStyle'; readonly style: WallStyle }
   | { readonly type: 'setWallOperation'; readonly operation: WallOperation }
   | { readonly type: 'setText'; readonly text: string }
+  | { readonly type: 'setFacing'; readonly facing: Facing | null }
   | { readonly type: 'setBadge'; readonly badge: string }
   | { readonly type: 'incrementBadge' }
   | { readonly type: 'pickSymbol'; readonly symbol: string; readonly target: SymbolTarget }
@@ -490,6 +492,13 @@ export const editorReducer = (
       return { ...state, wallOperation: action.operation };
     case 'setText':
       return { ...state, text: action.text };
+    case 'setFacing':
+      return {
+        ...switchTool(state, 'text'),
+        textMode: 'text',
+        paintTarget: 'fg',
+        text: setCellFacing(state.text, action.facing, state.map.grid),
+      };
     case 'setBadge':
       return { ...state, badge: action.badge };
     case 'incrementBadge': {
@@ -497,11 +506,17 @@ export const editorReducer = (
       return badge == null ? state : { ...state, badge };
     }
     case 'pickSymbol': {
+      if (action.target === 'badge') {
+        return { ...switchTool(state, 'text'), textMode: 'text', badge: action.symbol };
+      }
+      const currentFacing = splitCellText(state.text, state.map.grid).facing;
       const value =
-        action.target === 'text' && isSingleEmoji(action.symbol)
-          ? `${action.symbol} `
-          : action.symbol;
-      return { ...switchTool(state, 'text'), textMode: 'text', [action.target]: value };
+        currentFacing != null
+          ? setCellFacing(action.symbol, currentFacing, state.map.grid)
+          : isSingleEmoji(action.symbol)
+            ? `${action.symbol} `
+            : action.symbol;
+      return { ...switchTool(state, 'text'), textMode: 'text', text: value };
     }
     case 'rememberColor':
       return {

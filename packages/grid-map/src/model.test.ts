@@ -73,23 +73,23 @@ describe('model', () => {
     changes.set('terrain', 1, 1, { text: '🌲', badge: '9', fg: null, bg: '#86efac' });
     changes.set('creature', 1, 1, { text: '🧙', badge: '', fg: null, bg: null });
     const map = applyCommand(createGridMap(3, 3), changes.toCommand('paint')!);
-    assert.deepEqual(getVisibleCell(map.layers, 1, 1), {
+    assert.deepEqual(getVisibleCell(map.layers, 1, 1, { grid: 'square' }), {
       text: '🧙',
       badge: '',
       fg: null,
       bg: '#86efac',
     });
-    assert.equal(getVisibleCell(map.layers, 0, 0), null);
+    assert.equal(getVisibleCell(map.layers, 0, 0, { grid: 'square' }), null);
     assert.equal(topmostLayerAt(map.layers, 1, 1)?.id, 'creature');
     assert.equal(topmostLayerAt(map.layers, 0, 0), null);
-    assert.deepEqual(getVisibleCell(only(map, 'terrain'), 1, 1), {
+    assert.deepEqual(getVisibleCell(only(map, 'terrain'), 1, 1, { grid: 'square' }), {
       text: '🌲',
       badge: '9',
       fg: null,
       bg: '#86efac',
     });
     assert.equal(topmostLayerAt(only(map, 'terrain'), 1, 1)?.id, 'terrain');
-    assert.equal(getVisibleCell(only(map, 'object'), 1, 1), null);
+    assert.equal(getVisibleCell(only(map, 'object'), 1, 1, { grid: 'square' }), null);
     assert.equal(topmostLayerAt(only(map, 'object'), 1, 1), null);
 
     const mapWithOverlay: GridMap = {
@@ -109,7 +109,7 @@ describe('model', () => {
     const withOverlay = new ChangeSet(mapWithOverlay);
     withOverlay.set('overlay', 1, 1, { text: '', badge: '3', fg: null, bg: null });
     const overlaid = applyCommand(mapWithOverlay, withOverlay.toCommand('text')!);
-    assert.deepEqual(getVisibleCell(overlaid.layers, 1, 1), {
+    assert.deepEqual(getVisibleCell(overlaid.layers, 1, 1, { grid: 'square' }), {
       text: '🧙',
       badge: '3',
       fg: null,
@@ -324,7 +324,7 @@ describe('operations', () => {
       bg: '#fff',
     });
     const cleared = applyCommand(filled, clearSelection(filled, 'terrain', selection, true)!);
-    assert.equal(getVisibleCell(cleared.layers, 0, 0), null);
+    assert.equal(getVisibleCell(cleared.layers, 0, 0, { grid: 'square' }), null);
   });
 
   test('clearing the selected layer preserves overlapping cells on other layers', () => {
@@ -337,7 +337,7 @@ describe('operations', () => {
     const cleared = applyCommand(map, clearSelection(map, 'terrain', selection, true)!);
     assert.equal(getCell(cleared, 'terrain', 0, 0), null);
     assert.deepEqual(getCell(cleared, 'creature', 0, 0), getCell(map, 'creature', 0, 0));
-    assert.equal(getVisibleCell(cleared.layers, 1, 0), null);
+    assert.equal(getVisibleCell(cleared.layers, 1, 0, { grid: 'square' }), null);
   });
 
   test('move records results and drops cells outside the map', () => {
@@ -579,7 +579,10 @@ describe('operations', () => {
     assert.equal(isMaskedAbove(map.layers, 'creature', 1, 1, false), true);
     assert.equal(isMaskedAbove(map.layers, 'creature', 1, 1, true), false);
     assert.equal(isMaskedAbove(map.layers, mask.layerId, 1, 1, false), false);
-    const playerCell = getVisibleCell(viewableLayers(map, false), 1, 1, { stopAtMask: true });
+    const playerCell = getVisibleCell(viewableLayers(map, false), 1, 1, {
+      stopAtMask: true,
+      grid: 'square',
+    });
     assert.equal(playerCell?.text, '');
     assert.equal(playerCell?.badge, '');
 
@@ -874,55 +877,76 @@ describe('text', () => {
   });
 
   test('splitCellText splits on whitespace/newline within 4 graphemes or truncates at 4', () => {
-    assert.deepEqual(splitCellText(''), { inline: '', truncated: false });
-    assert.deepEqual(splitCellText('BOSS'), { inline: 'BOSS', truncated: false });
-    assert.deepEqual(splitCellText('🧙'), { inline: '🧙', truncated: false });
-    assert.deepEqual(splitCellText('┌'), { inline: '┌', truncated: false });
-    assert.deepEqual(splitCellText('─E,SE,SW'), { inline: '─E,SE,SW', truncated: false });
+    assert.deepEqual(splitCellText('', 'square'), { inline: '', truncated: false, facing: null });
+    assert.deepEqual(splitCellText('BOSS', 'square'), {
+      inline: 'BOSS',
+      truncated: false,
+      facing: null,
+    });
+    assert.deepEqual(splitCellText('🧙', 'square'), {
+      inline: '🧙',
+      truncated: false,
+      facing: null,
+    });
+    assert.deepEqual(splitCellText('┌', 'square'), { inline: '┌', truncated: false, facing: null });
+    assert.deepEqual(splitCellText('─E,SE,SW', 'square'), {
+      inline: '─E,SE,SW',
+      truncated: false,
+      facing: null,
+    });
 
-    assert.deepEqual(splitCellText('🌲 密林'), {
+    assert.deepEqual(splitCellText('🌲 密林', 'square'), {
       inline: '🌲',
       truncated: true,
       detail: '密林',
+      facing: null,
     });
-    assert.deepEqual(splitCellText('1 大厅'), {
+    assert.deepEqual(splitCellText('1 大厅', 'square'), {
       inline: '1',
       truncated: true,
       detail: '大厅',
+      facing: null,
     });
-    assert.deepEqual(splitCellText('书房\n橡木书桌\n抽屉上锁'), {
+    assert.deepEqual(splitCellText('书房\n橡木书桌\n抽屉上锁', 'square'), {
       inline: '书房',
       truncated: true,
       detail: '橡木书桌\n抽屉上锁',
+      facing: null,
     });
-    assert.deepEqual(splitCellText('BOSS 终极首领'), {
+    assert.deepEqual(splitCellText('BOSS 终极首领', 'square'), {
       inline: 'BOSS',
       truncated: true,
       detail: '终极首领',
+      facing: null,
     });
-    assert.deepEqual(splitCellText('二楼大图书馆'), {
+    assert.deepEqual(splitCellText('二楼大图书馆', 'square'), {
       inline: '二楼大图',
       truncated: true,
       detail: '二楼大图书馆',
+      facing: null,
     });
-    assert.deepEqual(splitCellText('Goblin Archer'), {
+    assert.deepEqual(splitCellText('Goblin Archer', 'square'), {
       inline: 'Gobl',
       truncated: true,
       detail: 'Goblin Archer',
+      facing: null,
     });
     assert.equal(
-      splitCellText('🌲 Forest\nDifficult terrain'),
-      splitCellText('🌲 Forest\nDifficult terrain'),
+      splitCellText('🌲 Forest\nDifficult terrain', 'square'),
+      splitCellText('🌲 Forest\nDifficult terrain', 'square'),
     );
   });
 
   test('canColorText follows the inline display prefix', () => {
-    assert.equal(canColorText('🌲 密林'), false);
-    assert.equal(canColorText('1 大厅'), true);
-    assert.equal(canColorText('二楼大图书馆'), true);
-    assert.equal(normalizeCell({ text: '🌲 密林', badge: '', fg: '#b91c1c', bg: null })?.fg, null);
+    assert.equal(canColorText('🌲 密林', 'square'), false);
+    assert.equal(canColorText('1 大厅', 'square'), true);
+    assert.equal(canColorText('二楼大图书馆', 'square'), true);
     assert.equal(
-      normalizeCell({ text: '1 大厅', badge: '', fg: '#b91c1c', bg: null })?.fg,
+      normalizeCell({ text: '🌲 密林', badge: '', fg: '#b91c1c', bg: null }, 'square')?.fg,
+      null,
+    );
+    assert.equal(
+      normalizeCell({ text: '1 大厅', badge: '', fg: '#b91c1c', bg: null }, 'square')?.fg,
       '#b91c1c',
     );
   });

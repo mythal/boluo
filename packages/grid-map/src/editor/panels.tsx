@@ -73,7 +73,14 @@ import type { WallStyle } from '../boxDrawing';
 import { formatCoordinate } from '../coordinates';
 import { type Color, type Layer, type LayerId, type Point, topmostLayerAt } from '../model';
 import { type SymbolTarget } from '../presets';
-import { MAX_TEXT_GRAPHEMES, MAX_TEXT_INPUT_LENGTH, cellTextLength, nextBadge } from '../text';
+import {
+  MAX_TEXT_GRAPHEMES,
+  isWallText,
+  MAX_TEXT_INPUT_LENGTH,
+  cellTextLength,
+  nextBadge,
+  splitCellText,
+} from '../text';
 import { isHexGrid } from '../geometry';
 import { type BrushShape, MAX_BRUSH_SIZE, MIN_BRUSH_SIZE } from '../operations';
 import { SELECTION_MODES, type SelectionMode } from '../selection';
@@ -115,6 +122,7 @@ import {
   textMode,
 } from './state';
 import { ColorPalette, type SwatchSize } from './ColorPalette';
+import { FacingPicker } from './FacingPicker';
 import { KEY, keyCombo } from './keys';
 import { SymbolGrid, SymbolToggle, type SymbolPositions } from './SymbolPicker';
 import { LAYER_KIND_ICONS, layerIconComponent } from './layerIcons';
@@ -230,7 +238,7 @@ export const Toolbar: FC<ToolbarProps> = memo(
           key={tool}
           label={intl.formatMessage(toolMessages[tool])}
           shortcut={TOOL_SHORTCUTS[tool]}
-          description={formatToolDescription(intl, tool, KEY.mod)}
+          description={formatToolDescription(intl, tool, KEY.mod, KEY.alt)}
           on={activeTool === tool}
           onClick={() => dispatch({ type: 'setTool', tool })}
         >
@@ -646,6 +654,7 @@ export const TextControls: FC<TextControlsProps> = ({
   const symbolToggle = (target: SymbolTarget, label: string) => (
     <SymbolToggle
       ref={compact && symbolTarget === target ? setSymbolAnchor : undefined}
+      grid={state.map.grid}
       target={target}
       label={label}
       value={state[target]}
@@ -671,6 +680,8 @@ export const TextControls: FC<TextControlsProps> = ({
   };
   const textGraphemeCount = useMemo(() => cellTextLength(state.text), [state.text]);
   const textOverLimit = textGraphemeCount > MAX_TEXT_GRAPHEMES;
+  const currentFacing = splitCellText(state.text, state.map.grid).facing;
+  const facingDisabled = isWallText(state.text);
 
   const mainRow = (
     <div
@@ -727,6 +738,13 @@ export const TextControls: FC<TextControlsProps> = ({
           />
         </div>
       </div>
+      <FacingPicker
+        grid={state.map.grid}
+        value={currentFacing}
+        disabled={facingDisabled}
+        onChange={(facing) => dispatch({ type: 'setFacing', facing })}
+        onDone={onDone}
+      />
     </div>
   );
   const symbolGrid = symbolTarget != null && (
@@ -905,7 +923,8 @@ const modifiedAction = (state: EditorState, modifiers: Modifiers): MessageDescri
         : SELECTION_MODE_MESSAGES[mode];
     }
     case 'move':
-      return modifiers.ctrl ? commandMessages.copy : null;
+      if (modifiers.ctrl) return commandMessages.copy;
+      return modifiers.alt ? optionMessages.setFacing : null;
     default:
       return null;
   }

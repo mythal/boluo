@@ -374,7 +374,7 @@ export function GridMap3D({
             {ordered.map((sheet) => {
               const tile = sheet.tiles.get(index);
               if (!tile) return null;
-              const text = splitCellText(tile.text);
+              const text = splitCellText(tile.text, map.grid);
               const badge = tile.parts?.badge?.value ?? '';
               return (
                 <button
@@ -394,7 +394,7 @@ export function GridMap3D({
                     cell={{
                       text: tile.text,
                       bg: tile.parts?.bg?.value ?? null,
-                      fg: tile.parts?.text?.value.fg ?? null,
+                      fg: tile.parts?.text?.value.fg ?? tile.parts?.facing?.value.fg ?? null,
                       badge,
                     }}
                     twemojiBaseUrl={twemojiBaseUrl}

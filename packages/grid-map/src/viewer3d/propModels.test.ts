@@ -114,7 +114,7 @@ test('doors, windows and torii line up with the walls they interrupt', () => {
     const yaw = (grid: GridMap['grid'], neighbors: Record<string, string>) => {
       const sheets = sheetsOf(grid, { ...neighbors, '1,1': symbol });
       const tile = [...sheets[0]!.tiles.values()].find(({ inline }) => inline === symbol)!;
-      return Math.round(Math.abs((propPlacer(sheets)(tile).yaw * 180) / Math.PI));
+      return Math.round(Math.abs((propPlacer(grid, sheets)(tile).yaw * 180) / Math.PI));
     };
     assert.equal(yaw('square', {}), 0);
     assert.equal(yaw('square', { '0,1': '━', '2,1': '━' }), 0);
@@ -126,11 +126,27 @@ test('doors, windows and torii line up with the walls they interrupt', () => {
   }
 });
 
+test('a model turns its front to where its cell faces, unless walls hold it', () => {
+  const placed = (grid: GridMap['grid'], texts: Record<string, string>) => {
+    const sheets = sheetsOf(grid, texts);
+    const tile = [...sheets[0]!.tiles.values()].find(({ x, y }) => x === 1 && y === 1)!;
+    const { yaw, facesViewer } = propPlacer(grid, sheets)(tile);
+    return { degrees: Math.round((yaw * 180) / Math.PI), facesViewer };
+  };
+  assert.deepEqual(placed('square', { '1,1': '🪑 [→]' }), { degrees: 90, facesViewer: false });
+  assert.deepEqual(placed('square', { '1,1': '🪑 [↑]' }), { degrees: 180, facesViewer: false });
+  assert.deepEqual(placed('hex', { '1,1': '🪑 [↘]' }), { degrees: 30, facesViewer: false });
+  assert.deepEqual(placed('square', { '1,1': '🚪 [→]', '1,0': '┃', '1,2': '┃' }), {
+    degrees: -90,
+    facesViewer: false,
+  });
+});
+
 test('models with a front face the viewer unless walls hold them', () => {
   const facesViewer = (texts: Record<string, string>) => {
     const sheets = sheetsOf('square', texts);
     const tile = [...sheets[0]!.tiles.values()].find(({ x, y }) => x === 1 && y === 1)!;
-    return propPlacer(sheets)(tile).facesViewer;
+    return propPlacer('square', sheets)(tile).facesViewer;
   };
   for (const symbol of [
     '🪧',

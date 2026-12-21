@@ -122,11 +122,11 @@ export function propBatch(
       indices.forEach((i, instance) => {
         if (onlyChanging && !transition.isChanging(i)) return;
         touched = true;
-        const { x, y, z, scale } = transition.currentStates[i]!;
+        const { x, y, z, scale, yaw: ownYaw } = transition.currentStates[i]!;
         const pose = poses[groups[i]!]!;
         const { heightScale } = pose;
         const width = rigid ? 1 : pose.width;
-        const { yaw: ownYaw, size, facesViewer } = placements[i]!;
+        const { size, facesViewer } = placements[i]!;
         const lean = leans && facesViewer ? pose.lean : 0;
         const sideYaw = facesViewer ? lastSide.yaw : 0;
         transform.position.set(x, y, z);

@@ -25,6 +25,7 @@ import {
 import { useIntl } from 'react-intl';
 import { type CellChange } from '../command';
 import { ContentRenderer } from './content';
+import { type Facing, snapFacing } from '../facing';
 import { isHexGrid, line, samePoint } from '../geometry';
 import { hexWallGlyph } from '../hexWall';
 import {
@@ -48,7 +49,13 @@ import {
   withoutMasks,
 } from '../model';
 import { type MapNote } from '../notes';
-import { type MoveResult, brushFootprint, moveSelection } from '../operations';
+import {
+  type FacingTarget,
+  type MoveResult,
+  brushFootprint,
+  moveSelection,
+  updateCellsFacing,
+} from '../operations';
 import { isSymbol } from '../presets';
 import {
   type Selection,
@@ -58,7 +65,7 @@ import {
   rectSelection,
   selectSimilar,
 } from '../selection';
-import { normalizeBadge, normalizeText, splitCellText } from '../text';
+import { isWallText, normalizeBadge, normalizeText, splitCellText } from '../text';
 import { canvasEventShield, localPosition, prepareCanvas } from './canvas';
 import { type LaserStroke, type LaserTracker, type PeerLaser, screenToMapPoint } from './laser';
 import {
@@ -185,10 +192,25 @@ interface MoveGesture extends Grab {
   readonly copy: boolean;
 }
 
+interface FacingPreview {
+  readonly facing: Facing | null;
+}
+
+interface FacingGesture {
+  readonly kind: 'facing';
+  readonly layers: readonly LayerId[];
+  readonly targets: readonly FacingTarget[];
+  readonly grabbed: readonly GrabbedCell[];
+  readonly anchorCell: Point;
+  readonly startPixel: Pixel;
+  readonly preview: FacingPreview | null;
+}
+
 type Gesture =
   | CellStrokeGesture
   | WallStrokeGesture
   | MoveGesture
+  | FacingGesture
   | {
       readonly kind: 'rect';
       readonly from: Point;
@@ -197,6 +219,18 @@ type Gesture =
     }
   | { readonly kind: 'pan'; readonly start: Point; readonly view: View }
   | { readonly kind: 'pinch'; readonly distance: number; readonly mid: Point; readonly view: View };
+
+interface FacingGrab {
+  readonly targets: readonly FacingTarget[];
+  readonly switchLayer: LayerId | null;
+}
+
+const canSetCellFacing = (cell: Cell | null, allowBgOnly: boolean): boolean =>
+  cell != null && !isWallText(cell.text) && (allowBgOnly || cell.text !== '' || cell.badge !== '');
+
+const FACING_DEADZONE_MAX_PX = 10;
+const FACING_DRAG_SLOP_PX = 4;
+const facingDeadzone = (cellSize: number) => Math.min(FACING_DEADZONE_MAX_PX, cellSize * 0.28);
 
 interface Grab {
   readonly source: 'selection' | 'cell';
@@ -234,7 +268,7 @@ const isEditableLayer = (
 
 const stillGrabbed = (
   map: GridMap,
-  { layers, grabbed, allowMask }: MoveGesture,
+  { layers, grabbed, allowMask }: Pick<MoveGesture, 'layers' | 'grabbed' | 'allowMask'>,
   gmMode: boolean,
 ): boolean =>
   layers.every((layer) => isEditableLayer(map, layer, gmMode, allowMask)) &&
@@ -242,6 +276,9 @@ const stillGrabbed = (
     const { x, y } = parseCellKey(key);
     return cellEquals(getCell(map, layer, x, y), cell);
   });
+
+const stillFacingGrabbed = (map: GridMap, gesture: FacingGesture, gmMode: boolean): boolean =>
+  stillGrabbed(map, { ...gesture, allowMask: false }, gmMode);
 
 const computeRulers = (
   coordinates: EditorState['coordinates'],
@@ -378,6 +415,8 @@ export const MapCanvas: FC<Props> = ({
   const gesture =
     (gestureSnapshot?.kind === 'move' &&
       (readOnly || !stillGrabbed(map, gestureSnapshot, gmMode))) ||
+    (gestureSnapshot?.kind === 'facing' &&
+      (readOnly || !stillFacingGrabbed(map, gestureSnapshot, gmMode))) ||
     (gestureSnapshot?.kind === 'stroke' &&
       (readOnly || !isEditableLayer(map, gestureSnapshot.trace.layer, gmMode)))
       ? null
@@ -494,7 +533,76 @@ export const MapCanvas: FC<Props> = ({
             };
     }
   };
-  const hoverGrabbable = activeTool === 'move' && hover != null && grabAt(hover) != null;
+  const topFacingLayerAt = (point: Point): Layer | null => {
+    const key = cellKey(point.x, point.y);
+    for (let i = layers.length - 1; i >= 0; i--) {
+      const layer = layers[i]!;
+      const cell = layer.cells[key];
+      if (cell == null) continue;
+      if (layer.kind === 'mask') {
+        if (!gmMode) return null;
+        continue;
+      }
+      if (isWallText(cell.text)) return null;
+      if (cell.text !== '' || cell.badge !== '') return layer;
+    }
+    return null;
+  };
+
+  const facingGrabAt = (point: Point): FacingGrab | null => {
+    if (!isInside(map, point.x, point.y)) return null;
+    const key = cellKey(point.x, point.y);
+    const currentLayer = findLayer(map, state.layer);
+    const currentEditable =
+      currentLayer != null &&
+      currentLayer.kind !== 'mask' &&
+      !state.hiddenLayers.has(state.layer) &&
+      isLayerViewable(currentLayer, gmMode);
+    if (selection.has(key)) {
+      const targets: FacingTarget[] = [];
+      if (state.moveLayerMode === 'all') {
+        for (const selectedKey of selection) {
+          const targetPoint = parseCellKey(selectedKey);
+          const layer = topFacingLayerAt(targetPoint);
+          if (layer != null) targets.push({ layer: layer.id, point: targetPoint });
+        }
+      } else if (currentEditable) {
+        const allowBgOnly = state.moveLayerMode === 'current';
+        for (const selectedKey of selection) {
+          const targetPoint = parseCellKey(selectedKey);
+          if (isMaskedAbove(map.layers, state.layer, targetPoint.x, targetPoint.y, gmMode)) {
+            continue;
+          }
+          const cell = currentLayer.cells[selectedKey] ?? null;
+          if (canSetCellFacing(cell, allowBgOnly)) {
+            targets.push({ layer: state.layer, point: targetPoint });
+          }
+        }
+      }
+      return targets.length > 0 ? { targets, switchLayer: null } : null;
+    }
+    if (state.moveLayerMode === 'current') {
+      if (!currentEditable || isMaskedAbove(map.layers, state.layer, point.x, point.y, gmMode)) {
+        return null;
+      }
+      const cell = currentLayer.cells[key] ?? null;
+      return canSetCellFacing(cell, true)
+        ? { targets: [{ layer: state.layer, point }], switchLayer: null }
+        : null;
+    }
+    const targetLayer = topFacingLayerAt(point);
+    if (targetLayer == null) return null;
+    return {
+      targets: [{ layer: targetLayer.id, point }],
+      switchLayer: state.moveLayerMode === 'auto' ? targetLayer.id : null,
+    };
+  };
+
+  const altFacingMode = activeTool === 'move' && modifiers.alt && !modifiers.ctrl;
+  const hoverGrabbable =
+    activeTool === 'move' &&
+    hover != null &&
+    (altFacingMode ? facingGrabAt(hover) != null : grabAt(hover) != null);
   const hoverInSelection = hover != null && selection.has(cellKey(hover.x, hover.y));
   const gestureActive = gesture != null;
   const selectionOffscreen = useMemo(
@@ -605,14 +713,25 @@ export const MapCanvas: FC<Props> = ({
     () => (moveGesture == null ? null : moveResult(map, moveGesture, gmMode)),
     [map, moveGesture, gmMode],
   );
+  const facingGesture = gesture?.kind === 'facing' ? gesture : null;
+  const facingCommand = useMemo(
+    () =>
+      facingGesture?.preview == null
+        ? null
+        : updateCellsFacing(map, facingGesture.targets, facingGesture.preview.facing, gmMode),
+    [map, facingGesture, gmMode],
+  );
   const trace = gesture?.kind === 'stroke' ? gesture.trace : null;
   const preview = useMemo(() => {
-    const command = trace != null ? strokeCommand(map, trace, gmMode) : move?.command;
+    const command =
+      trace != null ? strokeCommand(map, trace, gmMode) : (move?.command ?? facingCommand);
     return command?.changes ?? hoverPreview;
-  }, [map, trace, move, hoverPreview, gmMode]);
+  }, [map, trace, move, facingCommand, hoverPreview, gmMode]);
 
   const editing =
-    gesture?.kind === 'stroke' || (gesture?.kind === 'move' && gesture.layers.length === 1);
+    gesture?.kind === 'stroke' ||
+    (gesture?.kind === 'move' && gesture.layers.length === 1) ||
+    (gesture?.kind === 'facing' && gesture.layers.length === 1);
   const focus = hoveredLayer?.id ?? state.layer;
   const focusIndex = layers.findIndex(({ id }) => id === focus);
   const levels = levelsAround(layers.length, focusIndex);
@@ -1058,7 +1177,10 @@ export const MapCanvas: FC<Props> = ({
 
   const cancelStaleGesture = useEffectEvent(() => {
     const current = gestureRef.current;
-    if (current?.kind === 'move' && (readOnly || !stillGrabbed(map, current, gmMode))) {
+    if (
+      (current?.kind === 'move' && (readOnly || !stillGrabbed(map, current, gmMode))) ||
+      (current?.kind === 'facing' && (readOnly || !stillFacingGrabbed(map, current, gmMode)))
+    ) {
       updateGesture(null);
       if (!readOnly) onMoveCancelled();
     } else if (
@@ -1206,6 +1328,28 @@ export const MapCanvas: FC<Props> = ({
         return;
       }
       case 'move': {
+        if (mods.alt && !mods.ctrl) {
+          const grab = facingGrabAt(point);
+          if (grab == null) return;
+          if (grab.switchLayer != null && grab.switchLayer !== state.layer) {
+            dispatch({ type: 'setLayer', layer: grab.switchLayer });
+          }
+          const grabbed: GrabbedCell[] = grab.targets.map(({ layer, point: target }) => ({
+            layer,
+            key: cellKey(target.x, target.y),
+            cell: getCell(map, layer, target.x, target.y),
+          }));
+          updateGesture({
+            kind: 'facing',
+            layers: [...new Set(grab.targets.map(({ layer }) => layer))],
+            targets: grab.targets,
+            grabbed,
+            anchorCell: point,
+            startPixel: position,
+            preview: null,
+          });
+          return;
+        }
         const grab = grabAt(point);
         if (grab == null) {
           if (selection.size > 0) dispatch({ type: 'setSelection', selection: emptySelection });
@@ -1219,9 +1363,9 @@ export const MapCanvas: FC<Props> = ({
       }
       case 'picker': {
         const cell = gmMode
-          ? (getVisibleCell(withoutMasks(layers), point.x, point.y) ??
-            getVisibleCell(layers, point.x, point.y))
-          : getVisibleCell(layers, point.x, point.y, { stopAtMask: true });
+          ? (getVisibleCell(withoutMasks(layers), point.x, point.y, { grid: map.grid }) ??
+            getVisibleCell(layers, point.x, point.y, { grid: map.grid }))
+          : getVisibleCell(layers, point.x, point.y, { stopAtMask: true, grid: map.grid });
         if (cell == null) return;
         pickOverlay.triggerPickPop(point, cell);
         const pickedWall = hexWallGlyph(map.grid, cell.text);
@@ -1237,6 +1381,27 @@ export const MapCanvas: FC<Props> = ({
         return;
       }
     }
+  };
+
+  const resolveFacingPreview = (
+    facingGesture: FacingGesture,
+    position: Pixel,
+  ): FacingPreview | null => {
+    const dragged =
+      facingGesture.preview != null ||
+      Math.hypot(position.x - facingGesture.startPixel.x, position.y - facingGesture.startPixel.y) >
+        FACING_DRAG_SLOP_PX;
+    if (!dragged) return null;
+    const activeView = viewRef.current;
+    const center = layout.center(activeView, facingGesture.anchorCell);
+    return {
+      facing: snapFacing(
+        map.grid,
+        position.x - center.x,
+        position.y - center.y,
+        facingDeadzone(activeView.cellSize),
+      ),
+    };
   };
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -1318,6 +1483,16 @@ export const MapCanvas: FC<Props> = ({
         }
         return;
       }
+      case 'facing': {
+        const nextPreview = resolveFacingPreview(gesture, position);
+        if (
+          nextPreview?.facing !== gesture.preview?.facing ||
+          (nextPreview == null) !== (gesture.preview == null)
+        ) {
+          updateGesture({ ...gesture, preview: nextPreview });
+        }
+        return;
+      }
     }
   };
 
@@ -1369,7 +1544,8 @@ export const MapCanvas: FC<Props> = ({
           trace = { ...trace, path: wallPathAt(trace, position, previous, event.shiftKey) };
         }
         const { stroke } = trace;
-        const textSymbol = stroke.tool === 'text' ? splitCellText(stroke.text).inline : '';
+        const textSymbol =
+          stroke.tool === 'text' ? splitCellText(stroke.text, map.grid).inline : '';
         const symbols =
           stroke.tool === 'text'
             ? [
@@ -1417,6 +1593,22 @@ export const MapCanvas: FC<Props> = ({
         });
         return;
       }
+      case 'facing': {
+        if (readOnly || !stillFacingGrabbed(map, gesture, gmMode)) {
+          if (!readOnly) onMoveCancelled();
+          return;
+        }
+        const facing = resolveFacingPreview(gesture, position)?.facing ?? null;
+        dispatch({
+          type: 'edit',
+          edit: {
+            type: 'execute',
+            revision: state.mapRevision,
+            command: updateCellsFacing(map, gesture.targets, facing, gmMode),
+          },
+        });
+        return;
+      }
     }
   };
 
@@ -1433,12 +1625,15 @@ export const MapCanvas: FC<Props> = ({
   };
 
   const cursor = (() => {
+    if (gesture?.kind === 'facing') return 'cursor-crosshair';
     if (gesture?.kind === 'move') return gesture.copy ? 'cursor-copy' : 'cursor-grabbing';
     if (gesture?.kind === 'pan') return 'cursor-grabbing';
     if (activeTool === 'pan') return 'cursor-grab';
     if (overRuler) return 'cursor-default';
     if (activeTool === 'move') {
-      return hoverGrabbable ? (modifiers.ctrl ? 'cursor-copy' : 'cursor-grab') : 'cursor-default';
+      if (!hoverGrabbable) return 'cursor-default';
+      if (altFacingMode) return 'cursor-crosshair';
+      return modifiers.ctrl ? 'cursor-copy' : 'cursor-grab';
     }
     if (activeTool === 'select' && hoverInSelection) {
       const mode = effectiveSelectionMode(state, modifiers);

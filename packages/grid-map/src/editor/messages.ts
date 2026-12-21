@@ -25,11 +25,16 @@ const toolDescriptionMessages = defineMessages({
   laser: { defaultMessage: 'Draw temporary pointers or measure distance and area.' },
 }) satisfies Record<Exclude<Tool, 'move'>, MessageDescriptor>;
 
-export const formatToolDescription = (intl: IntlShape, tool: Tool, mod: string): string =>
+export const formatToolDescription = (
+  intl: IntlShape,
+  tool: Tool,
+  mod: string,
+  alt: string,
+): string =>
   tool === 'move'
     ? intl.formatMessage(
-        { defaultMessage: 'Drag cells or the selection. Hold {mod} to copy.' },
-        { mod },
+        { defaultMessage: 'Drag cells or the selection. Hold {mod} to copy, {alt} to set facing.' },
+        { mod, alt },
       )
     : intl.formatMessage(toolDescriptionMessages[tool]);
 
@@ -53,6 +58,7 @@ export const formatLaserDistance = (intl: IntlShape, count: number): string =>
 export const commandMessages = defineMessages({
   paint: { defaultMessage: 'Paint' },
   text: { defaultMessage: 'Place Text' },
+  facing: { defaultMessage: 'Set Facing' },
   erase: { defaultMessage: 'Erase' },
   fill: { defaultMessage: 'Fill Selection' },
   clear: { defaultMessage: 'Clear Selection' },
@@ -104,6 +110,7 @@ export const helpMessages = defineMessages({
   nudge: { defaultMessage: 'Nudge the selection' },
   nudgeCopy: { defaultMessage: 'Nudge a copy of the selection' },
   moveCopy: { defaultMessage: 'Copy with the move tool' },
+  moveFacing: { defaultMessage: 'Set or clear facing with the move tool' },
   pickColor: { defaultMessage: 'Pick a palette color' },
   pickOtherColor: { defaultMessage: 'Pick it for the other color' },
   paintOther: { defaultMessage: 'Paint the other color with the brush' },
@@ -144,6 +151,7 @@ export const optionMessages = defineMessages({
   moveLayerAllTip: {
     defaultMessage: 'Move cells across all visible layers together.',
   },
+  setFacing: { defaultMessage: 'Set facing' },
 });
 
 export const wallMessages = defineMessages({
@@ -211,6 +219,8 @@ export const uiMessages = defineMessages({
   incrementBadge: { defaultMessage: 'Next badge' },
   incrementBadgeTip: { defaultMessage: 'Advance the badge by one (1 → 2, A → B).' },
   chooseSymbol: { defaultMessage: 'Choose symbol' },
+  chooseFacing: { defaultMessage: 'Choose facing' },
+  clearFacing: { defaultMessage: 'Clear facing' },
   keepOpen: { defaultMessage: 'Keep open' },
   keepOpenTip: { defaultMessage: 'Choose and place one after another.' },
   chooseBadgeSymbol: { defaultMessage: 'Choose symbol for the badge' },

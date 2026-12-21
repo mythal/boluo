@@ -1,5 +1,6 @@
 import { boxGlyph, SIDE_NEIGHBORS, type WallStyle } from '../boxDrawing';
 import { layoutFor, type Pixel } from '../editor/layout';
+import { facingVector } from '../facing';
 import { hexWallGlyph } from '../hexWall';
 import {
   cellKey,
@@ -144,9 +145,9 @@ function tile(
   grid: Board['grid'],
   parts: VisibleCellParts | null,
 ) {
-  const text = parts?.text?.value.text ?? '';
+  const text = parts?.text?.value.text ?? parts?.facing?.value.text ?? '';
   const wall = wallShape(grid, text, corners);
-  const inline = splitCellText(text).inline;
+  const inline = splitCellText(text, grid).inline;
   return {
     x,
     y,
@@ -155,12 +156,18 @@ function tile(
     parts,
     text,
     inline,
+    facing: parts?.facing?.value.facing ?? null,
     arms: wall?.arms ?? [],
     wallStyle: wall?.style,
   };
 }
 export type Tile = ReturnType<typeof tile>;
 export type CellShape = Pick<Tile, 'x' | 'y' | 'center' | 'corners'>;
+
+export function facingYaw(grid: Board['grid'], { facing }: Pick<Tile, 'facing'>): number | null {
+  const toward = facing && facingVector(grid, facing);
+  return toward ? Math.atan2(toward.ux, toward.uy) : null;
+}
 
 export function isCardPiece({ parts, arms }: Tile): boolean {
   const textIsWall = arms.length > 0;
@@ -193,7 +200,7 @@ export function project({ width, height, grid }: Board, layers: readonly Layer[]
         const layer = layers[i]!;
         const cell = layer.cells[key];
         if (!cell) continue;
-        const own = getVisibleCellParts([layer], x, y, { stopAtMask: true });
+        const own = getVisibleCellParts([layer], x, y, { stopAtMask: true, grid });
         sheets[i]!.tiles.set(index, tile(x, y, center, corners, grid, own));
       }
     }
@@ -232,22 +239,29 @@ export function sharedEdges(tiles: readonly Tile[]): ReadonlySet<string> {
 
 export function stackSheets(sheets: readonly Sheet[]) {
   const levelTops = new Map<number, number[]>();
+  const levelGrounds = new Map<number, (string | null)[]>();
   const placements = sheets.map((sheet) =>
     [...sheet.tiles].map(([index, tile]) => {
       let levels = levelTops.get(index);
       if (!levels) levelTops.set(index, (levels = [0]));
+      let grounds = levelGrounds.get(index);
+      if (!grounds) levelGrounds.set(index, (grounds = [null]));
+      const bg = tile.parts?.bg?.value ?? null;
       const top = levels.at(-1)!;
       let y0 = top;
       let height = 0;
       if (sheet.kind === 'mask') {
         height = levels.length > 1 ? 0.12 : 0.86;
         levels.push(top + height);
-      } else if (tile.parts?.bg) {
+        grounds.push(bg);
+      } else if (bg) {
         if (top > 0) y0 += 0.004;
         height = top > 0 ? 0.024 : 0.065;
         levels[levels.length - 1] = y0 + height;
+        grounds[grounds.length - 1] = bg;
       }
-      return { index, tile, level: levels.length - 1, y0, height };
+      const floorColor = grounds.at(-1)!;
+      return { index, tile, level: levels.length - 1, y0, height, floorColor };
     }),
   );
   return { levelTops, placements };

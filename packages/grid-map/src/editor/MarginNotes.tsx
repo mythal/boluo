@@ -14,7 +14,7 @@ import {
 import { useIntl } from 'react-intl';
 import { type GridKind } from '../geometry';
 import { type LayerId, type Point } from '../model';
-import { type MapNote, formatNoteMeta, splitNoteDetail } from '../notes';
+import { type MapNote, formatNoteMeta, noteInitialText, splitNoteDetail } from '../notes';
 import { canvasEventShield, prepareCanvas } from './canvas';
 import { CellSwatch } from './CellSwatch';
 import { CellTextEditor } from './CellTextEditor';
@@ -130,7 +130,7 @@ export const MarginNoteEditor: FC<MarginNoteEditorProps> = memo(
         <CellTextEditor
           grid={grid}
           points={note.points}
-          initialText={note.cell.text}
+          initialText={noteInitialText(note, grid)}
           stale={stale}
           onHighlightPoints={onHighlightPoints}
           onCommit={(text, targetPoints) => {

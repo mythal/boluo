@@ -8,7 +8,7 @@ import {
   TRANSITION_SECONDS,
   type PlacedCard,
 } from './cardMotion';
-import { project } from './projection';
+import { facingYaw, project } from './projection';
 
 const base = createGridMap(8, 1);
 
@@ -23,7 +23,17 @@ const cards = (entries: Record<number, Entry>): PlacedCard[] => {
   const { sheets } = project(base, [{ ...base.layers[0]!, cells }], false);
   return [...sheets[0]!.tiles.values()].map((tile) => ({
     tile,
-    state: { x: tile.center.x, y: 0, z: 0, towardCameraRight: 0, lift: 0, pinned: 0, scale: 1 },
+    state: {
+      x: tile.center.x,
+      y: 0,
+      z: 0,
+      towardCameraRight: 0,
+      lift: 0,
+      pinned: 0,
+      scale: 1,
+      turnedToYaw: tile.facing ? 1 : 0,
+      yaw: facingYaw('square', tile) ?? 0,
+    },
   }));
 };
 
@@ -127,4 +137,23 @@ test('a badge on a wall has a different face from one on a card showing the same
     1: { text: '─\nnote', badge: '1' },
   }).map(({ tile }) => cardFace(tile));
   assert.notDeepEqual(wall, note);
+});
+
+test('a piece turns the short way to where its cell newly faces', () => {
+  const degrees = (yaw: number) => Math.round((yaw * 180) / Math.PI);
+  const turned = (before: string, after: string) => {
+    const transition = cardTransition(cards({ 0: after }), cards({ 0: before }));
+    const start = transition.currentStates[0]!;
+    transition.advance(Infinity, 1);
+    const end = transition.currentStates[0]!;
+    return {
+      from: degrees(start.yaw),
+      to: degrees(end.yaw),
+      turnedToYaw: [start.turnedToYaw, end.turnedToYaw],
+    };
+  };
+  assert.deepEqual(turned('🧙 [↙]', '🧙 [↖]'), { from: -45, to: -135, turnedToYaw: [1, 1] });
+  assert.deepEqual(turned('🧙 [↖]', '🧙 [↗]'), { from: -135, to: -225, turnedToYaw: [1, 1] });
+  assert.deepEqual(turned('🧙', '🧙 [→]'), { from: 90, to: 90, turnedToYaw: [0, 1] });
+  assert.deepEqual(turned('🧙 [→]', '🧙'), { from: 90, to: 90, turnedToYaw: [1, 0] });
 });

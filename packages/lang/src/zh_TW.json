@@ -2417,8 +2417,8 @@
   "crnknf": {
     "message": "拖曳以平移檢視。"
   },
-  "suzO+j": {
-    "message": "拖曳格子或選區，按住 {mod} 可複製。"
+  "Eplo9U": {
+    "message": "拖曳格子或選區，按住 {mod} 可複製，按住 {alt} 可設定朝向。"
   },
   "MsRPMB": {
     "message": "拖曳格子自動繪製或移除相連的牆線。"
@@ -2680,5 +2680,20 @@
   },
   "tiWkkl": {
     "message": "連續選擇並放置。"
+  },
+  "7hIikv": {
+    "message": "設定朝向"
+  },
+  "AdwtPc": {
+    "message": "清除朝向"
+  },
+  "BcV9Dt": {
+    "message": "用移動工具設定或清除朝向"
+  },
+  "QJ3XMp": {
+    "message": "設定朝向"
+  },
+  "Yw0MCo": {
+    "message": "選擇朝向"
   }
 }

@@ -3,7 +3,7 @@ import { drawTextBlock } from '../editor/cellText';
 import type { TwemojiCache } from '../editor/twemoji';
 import { isSingleEmoji } from '../text';
 import { BADGE_BORDER_WIDTH, CORNER_BADGE, TEXT_UNITS, badgeBox, drawBadge } from './badges';
-import { cardFace, cardText, cardTransition, type PlacedCard } from './cardMotion';
+import { cardFace, cardText, cardTransition, shortestTurn, type PlacedCard } from './cardMotion';
 import { atlas, atlasQuads, contactShadows, disposeMesh, setMaterialOpacity } from './meshes';
 import type { Tile } from './projection';
 import type { TurnPose } from './hopTurn';
@@ -62,6 +62,10 @@ const smoothEdges: T.Material['onBeforeCompile'] = (shader) => {
         float badgeDistance = length(fromBadge) - badgeRadius - ${(BADGE_BORDER_WIDTH / 2).toFixed(4)};
         signedDistance = min(signedDistance, badgeDistance);
       }
+      if (!gl_FrontFacing) {
+        float gray = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(gray), 0.85) * vec3(0.62, 0.66, 0.74);
+      }
       diffuseColor.a *= clamp(0.5 - signedDistance / fwidth(signedDistance), 0.0, 1.0);
       if (diffuseColor.a == 0.0) discard;`,
     );
@@ -93,6 +97,17 @@ function drawText(ctx: CanvasRenderingContext2D, cell: Tile, emoji: TwemojiCache
 export interface CardsState {
   readonly fanned: number;
   readonly visibleCards?: readonly PlacedCard[];
+}
+
+const LEAST_SHOWN_ANGLE = (15 * Math.PI) / 180;
+
+/** Stays on the side of edge-on that it was on. */
+function shortOfEdgeOn(yaw: number, azimuth: number): number {
+  const fromViewer = shortestTurn(azimuth, yaw);
+  const pastEdge = Math.abs(fromViewer) - Math.PI / 2;
+  if (Math.abs(pastEdge) >= LEAST_SHOWN_ANGLE) return yaw;
+  const shown = Math.PI / 2 + (pastEdge < 0 ? -LEAST_SHOWN_ANGLE : LEAST_SHOWN_ANGLE);
+  return azimuth + (fromViewer < 0 ? -shown : shown);
 }
 
 const UP = new T.Vector3(0, 1, 0);
@@ -199,6 +214,12 @@ export function popUpCardBatch(
   let lastUpright = NaN;
 
   let lastAzimuth = NaN;
+  const shortOfEdgeOnYaws: number[] = [];
+  const edgeOnClampMoved = (azimuth: number) =>
+    transition.currentStates.some(
+      ({ turnedToYaw, yaw }, i) =>
+        turnedToYaw > 0 && shortOfEdgeOn(yaw, azimuth) !== shortOfEdgeOnYaws[i],
+    );
   let lastFacing: TurnPose = { yaw: NaN, lift: 0 };
   let lastPolar = NaN;
   let lastFocusMode: FocusMode | null = null;
@@ -210,7 +231,6 @@ export function popUpCardBatch(
 
   function update(frame: FrameView, focusMode: FocusMode, upright: number): boolean {
     const { dt, azimuth, facing: gridFacing, polar, zoom, instant } = frame;
-    // Only pinned cards continuously turn with the camera between grid-facing changes.
     const tiltPolar = pins ? polar : Math.min(polar, UPRIGHT_POLAR);
     const fannedTarget = focusMode === 'all' ? 1 : 0;
     const lastFanned = fanned;
@@ -220,7 +240,7 @@ export function popUpCardBatch(
       isMoving ||
       lastUpright !== upright ||
       lastFanned !== fanned ||
-      (pins !== null && lastAzimuth !== azimuth) ||
+      (lastAzimuth !== azimuth && (pins !== null || edgeOnClampMoved(azimuth))) ||
       lastFacing.yaw !== gridFacing.yaw ||
       lastFacing.lift !== gridFacing.lift ||
       lastPolar !== tiltPolar ||
@@ -242,33 +262,38 @@ export function popUpCardBatch(
     const groundedTilt = (1 - overheadness(polar)) * (Math.PI / 2);
     const cameraFacingTilt = Math.min(Math.PI / 2, polar);
 
-    transition.currentStates.forEach(({ x, y, z, towardCameraRight, lift, pinned, scale }, i) => {
+    transition.currentStates.forEach((state, i) => {
+      const { x, y, z, towardCameraRight, lift, pinned, scale, turnedToYaw } = state;
       const floating = pinned * fanned;
       const tilt = upright * T.MathUtils.lerp(groundedTilt, cameraFacingTilt, floating);
-      const yaw = T.MathUtils.lerp(gridFacing.yaw, azimuth, floating);
+      const standing = Math.sin(tilt);
+      shortOfEdgeOnYaws[i] = shortOfEdgeOn(state.yaw, azimuth);
+      const shownYaw = state.yaw + shortestTurn(state.yaw, shortOfEdgeOnYaws[i]) * standing;
+      const towardFacing = shortestTurn(gridFacing.yaw, shownYaw) * turnedToYaw;
+      const groundedYaw = gridFacing.yaw + towardFacing;
+      const yaw = groundedYaw + shortestTurn(groundedYaw, azimuth) * floating;
       const cos = Math.cos(yaw);
       const sin = Math.sin(yaw);
       const cosTilt = Math.cos(tilt);
-      const sinTilt = Math.sin(tilt);
 
-      const halfWidth = (0.39 + 0.05 * sinTilt) * FACE_SPAN * scale;
-      const height = (0.78 + 0.22 * sinTilt) * scale;
+      const halfWidth = (0.39 + 0.05 * standing) * FACE_SPAN * scale;
+      const height = (0.78 + 0.22 * standing) * scale;
 
       const px = x + towardCameraRight * camRightX * floating;
-      const hop = gridFacing.lift * upright * (1 - floating) * scale;
+      const hop = gridFacing.lift * upright * (1 - floating) * (1 - turnedToYaw) * scale;
       const py = y + lift * floating + hop;
       const pz = z + towardCameraRight * camRightZ * floating;
 
       const grounded = Math.max(0, 1 - floating * 5);
       const centeringShift = 0.5 * height * cosTilt * (1 - floating);
       const hingeX = px + sin * centeringShift;
-      const hingeY = py + 0.06 * sinTilt * grounded * scale;
+      const hingeY = py + 0.06 * standing * grounded * scale;
       const hingeZ = pz + cos * centeringShift;
 
       const rightX = halfWidth * cos;
       const rightZ = -halfWidth * sin;
       const upX = -height * sin * cosTilt;
-      const upY = height * sinTilt;
+      const upY = height * standing;
       const upZ = -height * cos * cosTilt;
 
       const below = -FACE_MARGIN;
@@ -285,7 +310,7 @@ export function popUpCardBatch(
       corner(2, 1, above);
       corner(3, -1, above);
 
-      const baseScale = sinTilt * grounded * scale;
+      const baseScale = standing * grounded * scale;
       if (baseScale > 0.03) {
         mat4.makeScale(baseScale, baseScale, baseScale).setPosition(px, py + 0.055 * baseScale, pz);
         bases.setMatrixAt(i, mat4);

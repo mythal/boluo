@@ -7,6 +7,7 @@ import {
   NOTE_SLOT_GAP,
   NOTE_SLOT_HEIGHT,
   NOTE_SWATCH_VISIBLE_WIDTH,
+  NOTE_VISIBLE_HEIGHT,
   PILL_SLOT_GAP,
   PILL_SLOT_HEIGHT,
   PILL_WIDTH,
@@ -219,7 +220,7 @@ describe('computeMarginRails', () => {
     });
   });
 
-  test('allows vertical overflow naturally without hiding or dropping entries', () => {
+  test('leaves notes that run past the viewport in place while their cells are out of view', () => {
     const entries = Array.from({ length: 15 }, (_, i) => ({
       key: `n${i}`,
       mapX: 4,
@@ -231,8 +232,97 @@ describe('computeMarginRails', () => {
       mapRect,
       canvasBounds: { x: 0, y: 50, width: 1260, height: 320 },
       entries,
+      isInView: () => false,
     });
+    assert.equal(rails.length, 1);
+    assert.equal(rails[0]!.kind, 'notes');
     assert.equal(rails[0]!.items.length, 15);
+  });
+
+  describe('notes pushed out of the viewport vertically', () => {
+    const stride = NOTE_SLOT_HEIGHT + NOTE_SLOT_GAP;
+    const pillStride = PILL_SLOT_HEIGHT + PILL_SLOT_GAP;
+    // The canvas spans y 50..750 and the HUD y 58..742.
+    const wideCanvas = { x: 0, y: 50, width: 1400, height: 700 };
+    const entries = Array.from({ length: 4 }, (_, i) => ({
+      key: `n${i}`,
+      mapX: 4,
+      mapY: i,
+      onActiveLayer: true,
+    }));
+    const leftRails = (mapY: number, isInView: (key: string) => boolean = () => true) =>
+      railsFor({
+        mapWidth: 24,
+        mapRect: { x: 340, y: mapY, width: 700, height: 460 },
+        canvasBounds: wideCanvas,
+        entries,
+        isInView,
+      });
+    const keys = (rail: { readonly items: readonly { readonly key: string }[] } | undefined) =>
+      rail?.items.map((item) => item.key);
+
+    test('keeps a note while a strip of it still shows', () => {
+      const rails = leftRails(50 + NOTE_VISIBLE_HEIGHT - NOTE_SLOT_HEIGHT);
+      assert.equal(rails.length, 1);
+      assert.deepEqual(keys(rails[0]), ['n0', 'n1', 'n2', 'n3']);
+    });
+
+    test('turns only the notes that left through the top into pills held at the top', () => {
+      const [notes, pills] = leftRails(50 + NOTE_VISIBLE_HEIGHT - NOTE_SLOT_HEIGHT - 1 - stride);
+      assert.equal(notes!.kind, 'notes');
+      // The notes themselves all stay where they are.
+      assert.deepEqual(keys(notes), ['n0', 'n1', 'n2', 'n3']);
+      assert.deepEqual(
+        notes!.items.map((item) => item.top),
+        [0, stride, stride * 2, stride * 3],
+      );
+      assert.equal(pills!.kind, 'pills');
+      assert.equal(pills!.side, 'left');
+      assert.equal(pills!.y, 58);
+      assert.equal(pills!.x, notes!.x);
+      assert.deepEqual(keys(pills), ['n0', 'n1']);
+      assert.deepEqual(
+        pills!.items.map((item) => item.top),
+        [0, pillStride],
+      );
+    });
+
+    test('holds the notes that left through the bottom at the bottom, in order', () => {
+      const [notes, pills] = leftRails(750 - NOTE_VISIBLE_HEIGHT + 1 - stride * 2);
+      assert.equal(notes!.items.length, 4);
+      assert.deepEqual(keys(pills), ['n2', 'n3']);
+      const bottoms = pills!.items.map((item) => pills!.y + item.top + PILL_SLOT_HEIGHT);
+      assert.deepEqual(bottoms, [742 - pillStride, 742]);
+    });
+
+    test('keeps the pills inside the viewport when the notes run out of it', () => {
+      const rails = railsFor({
+        mapWidth: 24,
+        mapRect: { x: 100, y: 50 - stride, width: 700, height: 460 },
+        canvasBounds: wideCanvas,
+        entries,
+      });
+      const pills = rails.find((rail) => rail.kind === 'pills')!;
+      assert.equal(pills.x, -4);
+    });
+
+    test('leaves a note alone when none of its cells are in view', () => {
+      const [notes, pills] = leftRails(50 - stride * 2, (key) => key !== 'n0');
+      assert.equal(notes!.items.length, 4);
+      assert.deepEqual(keys(pills), ['n1']);
+    });
+
+    test('collapses the whole rail when the pills do not fit', () => {
+      const rails = railsFor({
+        mapWidth: 24,
+        mapRect: { x: 340, y: -2000, width: 700, height: 460 },
+        canvasBounds: { x: 0, y: 50, width: 1400, height: 100 },
+        entries,
+      });
+      assert.equal(rails.length, 1);
+      assert.equal(rails[0]!.kind, 'pills');
+      assert.ok(rails[0]!.kind === 'pills' && rails[0]!.overflow != null);
+    });
   });
 
   test('builds a forked angled leader for multi-cell margin notes', () => {

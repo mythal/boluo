@@ -138,6 +138,11 @@ const NO_PEER_LASERS: readonly PeerLaser[] = [];
 const DEFAULT_ACTOR: LogActor = { id: 'local', name: 'Editor' };
 const NOTICE_MS = 4000;
 const MIN_SIDE_PANEL_WIDTH = 560;
+/**
+ * Wide enough for the options of any tool beside the toolbar. With the side panel closed the
+ * toolbar and the options of the text tool hold what the panel would.
+ */
+const MIN_ONE_ROW_TOOLS_WIDTH = { 'side-open': 930, 'side-closed': 1300 } as const;
 const MIN_TOUCH_HEIGHT_TO_OPEN_SIDE_PANEL = 480;
 const MAX_TAB_PANEL_HEIGHT = 320;
 const TAB_PANEL_VERTICAL_CLEARANCE = 16;
@@ -790,11 +795,20 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     if (event.key === 'Alt') event.preventDefault();
   };
 
+  // Under the toolbar for every tool or for none, so that no tool moves the map's top edge.
+  const optionsBelow =
+    viewportWidth != null &&
+    (panelMode === 'side-open' || panelMode === 'side-closed') &&
+    viewportWidth < MIN_ONE_ROW_TOOLS_WIDTH[panelMode];
+  // On a narrow screen they are over the toolbar, which is at the bottom.
+  const optionsApart = optionsBelow || panelMode === 'tabs';
   const tools = (
     <div
       className={clsx(
-        'flex items-stretch gap-2',
-        toolbarAtBottom ? 'flex-wrap-reverse' : 'flex-wrap',
+        'flex gap-2',
+        optionsApart
+          ? ['items-start', toolbarAtBottom ? 'flex-col-reverse' : 'flex-col']
+          : ['items-stretch', toolbarAtBottom ? 'flex-wrap-reverse' : 'flex-wrap'],
       )}
     >
       <Toolbar
@@ -811,6 +825,8 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
           state={state}
           dispatch={dispatch}
           panelMode={panelMode}
+          onColor={setColor}
+          dense={optionsApart}
           twemojiBaseUrl={twemojiBaseUrl}
           textInputRef={setTextInput}
           onDone={focusEditor}

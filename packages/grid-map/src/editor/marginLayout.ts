@@ -72,6 +72,8 @@ export const PILL_WIDTH = 72;
 export const NOTE_SWATCH_VISIBLE_WIDTH = NOTE_CARD_PADDING_X + NOTE_SWATCH_SIZE + 2;
 export const NOTE_SLOT_HEIGHT = 72;
 export const NOTE_SLOT_GAP = 8;
+/** A note showing less than this of itself counts as out of view. */
+export const NOTE_VISIBLE_HEIGHT = 16;
 export const PILL_SLOT_HEIGHT = 28;
 export const PILL_SLOT_GAP = 6;
 const LANDING_LEG = 12;
@@ -258,33 +260,88 @@ export const computeMarginRails = ({
     else rightEntries.push(entry);
   }
 
-  const buildRail = (
+  const pillStride = PILL_SLOT_HEIGHT + PILL_SLOT_GAP;
+  const noteStride = NOTE_SLOT_HEIGHT + NOTE_SLOT_GAP;
+  const hudHeight = hudBottom - hudTop;
+
+  /**
+   * The notes move with the map, so panning can push one out of view while its cell is still
+   * in view. Such a note gets a pill as well, held at the edge it left through. Null when the
+   * pills would not fit, in which case the whole rail collapses.
+   */
+  const buildNoteRails = (
     side: RailSide,
     sorted: readonly MarginRailEntryInput[],
-  ): MarginRail | null => {
-    if (sorted.length === 0) return null;
-    const collapsedToPills = isRailCollapsedToPills(side, mapRect, canvasBounds);
-
-    if (!collapsedToPills) {
-      const origin = noteRailOrigin(side, mapRect);
-      const stride = NOTE_SLOT_HEIGHT + NOTE_SLOT_GAP;
-      const items: MarginRailItem[] = sorted.map((entry, index) => ({
-        key: entry.key,
-        onActiveLayer: entry.onActiveLayer,
-        top: index * stride,
-      }));
-      return {
+  ): readonly MarginRail[] | null => {
+    const origin = noteRailOrigin(side, mapRect);
+    // The notes are stacked downwards, so those above the canvas come before those below it.
+    const above: MarginRailEntryInput[] = [];
+    const below: MarginRailEntryInput[] = [];
+    const maxPills = Math.floor((hudHeight + PILL_SLOT_GAP) / pillStride);
+    for (const [index, entry] of sorted.entries()) {
+      const top = origin.y + index * noteStride;
+      // Judged against the canvas, like the cells: the bars over it leave most of a note visible.
+      const edge =
+        top + NOTE_SLOT_HEIGHT < canvasBounds.y + NOTE_VISIBLE_HEIGHT
+          ? above
+          : top > canvasBounds.y + canvasBounds.height - NOTE_VISIBLE_HEIGHT
+            ? below
+            : null;
+      if (edge == null || !isInView(entry.key)) continue;
+      edge.push(entry);
+      if (above.length + below.length > maxPills) return null;
+    }
+    const item = ({ key, onActiveLayer }: MarginRailEntryInput, top: number): MarginRailItem => ({
+      key,
+      onActiveLayer,
+      top,
+    });
+    const rails: MarginRail[] = [
+      {
         kind: 'notes',
         side,
         x: origin.x,
         y: origin.y,
         width: RAIL_WIDTH,
         hudBounds,
-        items,
-      };
+        // All of them, whatever is in view: this rail only ever has to be moved.
+        items: sorted.map((entry, index) => item(entry, index * noteStride)),
+      },
+    ];
+    if (above.length + below.length > 0) {
+      rails.push({
+        kind: 'pills',
+        side,
+        // Over the outer end of the notes, where they show only the cell's name.
+        x:
+          side === 'right'
+            ? Math.min(origin.x + RAIL_WIDTH, pillRightEdge) - PILL_WIDTH
+            : Math.max(origin.x, pillLeftX),
+        y: hudTop,
+        width: PILL_WIDTH,
+        hudBounds,
+        items: [
+          ...above.map((entry, index) => item(entry, index * pillStride)),
+          ...below.map((entry, index) =>
+            item(entry, hudHeight + PILL_SLOT_GAP - (below.length - index) * pillStride),
+          ),
+        ],
+        overflow: null,
+      });
+    }
+    return rails;
+  };
+
+  const buildRails = (
+    side: RailSide,
+    sorted: readonly MarginRailEntryInput[],
+  ): readonly MarginRail[] => {
+    if (sorted.length === 0) return [];
+    if (!isRailCollapsedToPills(side, mapRect, canvasBounds)) {
+      const rails = buildNoteRails(side, sorted);
+      if (rails != null) return rails;
     }
 
-    const stride = PILL_SLOT_HEIGHT + PILL_SLOT_GAP;
     const railY = Math.round(
       clamp(mapRect.y, hudTop, Math.max(hudTop, hudBottom - PILL_SLOT_HEIGHT)),
     );
@@ -295,7 +352,7 @@ export const computeMarginRails = ({
       else offscreenEntries.push(entry);
     }
     const availHeight = Math.max(PILL_SLOT_HEIGHT, hudBottom - railY);
-    const maxSlots = Math.max(1, Math.floor((availHeight + PILL_SLOT_GAP) / stride));
+    const maxSlots = Math.max(1, Math.floor((availHeight + PILL_SLOT_GAP) / pillStride));
     const needsOverflow = offscreenEntries.length > 0 || inViewEntries.length > maxSlots;
     const keepCount = needsOverflow
       ? Math.min(inViewEntries.length, Math.max(0, maxSlots - 1))
@@ -306,28 +363,34 @@ export const computeMarginRails = ({
     const items: MarginRailItem[] = kept.map((entry, index) => ({
       key: entry.key,
       onActiveLayer: entry.onActiveLayer,
-      top: index * stride,
+      top: index * pillStride,
     }));
 
-    return {
-      kind: 'pills',
-      side,
-      x: side === 'right' ? pillRightEdge - PILL_WIDTH : pillLeftX,
-      y: railY,
-      width: PILL_WIDTH,
-      hudBounds,
-      items,
-      overflow:
-        overflowEntries.length > 0
-          ? { keys: overflowEntries.map((entry) => entry.key), top: kept.length * stride }
-          : null,
-    };
+    return [
+      {
+        kind: 'pills',
+        side,
+        x: side === 'right' ? pillRightEdge - PILL_WIDTH : pillLeftX,
+        y: railY,
+        width: PILL_WIDTH,
+        hudBounds,
+        items,
+        overflow:
+          overflowEntries.length > 0
+            ? { keys: overflowEntries.map((entry) => entry.key), top: kept.length * pillStride }
+            : null,
+      },
+    ];
   };
 
-  return [buildRail('left', leftEntries), buildRail('right', rightEntries)].filter(
-    (rail): rail is MarginRail => rail != null,
-  );
+  return [...buildRails('left', leftEntries), ...buildRails('right', rightEntries)];
 };
+
+/**
+ * A side has at most one rail of each kind. With both, a note with a pill is in both, and its
+ * pill stands for it.
+ */
+export const railId = (rail: MarginRail): string => `${rail.kind}:${rail.side}`;
 
 export const railTransform = (rail: MarginRail): string => cssTranslate(rail.x, rail.y);
 

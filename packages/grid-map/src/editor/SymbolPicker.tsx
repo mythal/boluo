@@ -11,6 +11,7 @@ import clsx from 'clsx';
 import {
   type FC,
   type ReactNode,
+  type Ref,
   type RefObject,
   useId,
   useCallback,
@@ -43,6 +44,7 @@ interface ToggleProps {
   controls: string;
   twemojiBaseUrl: string | undefined;
   onToggle: () => void;
+  ref?: Ref<HTMLButtonElement>;
 }
 
 export const SymbolToggle: FC<ToggleProps> = ({
@@ -53,11 +55,13 @@ export const SymbolToggle: FC<ToggleProps> = ({
   controls,
   twemojiBaseUrl,
   onToggle,
+  ref,
 }) => {
   const preview = target === 'text' ? splitCellText(value).inline : value;
   return (
     <Tooltip label={label} disabled={open}>
       <button
+        ref={ref}
         type="button"
         aria-label={label}
         aria-expanded={open}

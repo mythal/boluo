@@ -76,6 +76,10 @@ const anchorCellArrow = (
   return DIRECTION_ARROWS[`${dirX},${dirY}`] ?? null;
 };
 
+// Without the spinners, which leave no room for three digits.
+const SIZE_INPUT_CLASS =
+  'w-full [appearance:textfield] py-1! text-right text-sm tabular-nums [&::-webkit-inner-spin-button]:appearance-none';
+
 const parseDimension = (text: string): number | null => {
   if (!/^\d+$/.test(text.trim())) return null;
   const value = Number(text.trim());
@@ -230,7 +234,7 @@ export const ResizeMapMenu: FC<Props> = ({ map, onResize, onClose }) => {
                         value={widthText}
                         onFocus={(event) => event.currentTarget.select()}
                         onChange={(event) => setWidthText(event.currentTarget.value)}
-                        className="w-full py-1! text-right text-sm tabular-nums"
+                        className={SIZE_INPUT_CLASS}
                       />
                       <label htmlFor={heightId} className="text-text-secondary text-xs">
                         {intl.formatMessage(resizeMessages.height)}
@@ -245,7 +249,7 @@ export const ResizeMapMenu: FC<Props> = ({ map, onResize, onClose }) => {
                         value={heightText}
                         onFocus={(event) => event.currentTarget.select()}
                         onChange={(event) => setHeightText(event.currentTarget.value)}
-                        className="w-full py-1! text-right text-sm tabular-nums"
+                        className={SIZE_INPUT_CLASS}
                       />
                     </div>
                     <Button

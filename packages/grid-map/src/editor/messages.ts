@@ -211,6 +211,8 @@ export const uiMessages = defineMessages({
   incrementBadge: { defaultMessage: 'Next badge' },
   incrementBadgeTip: { defaultMessage: 'Advance the badge by one (1 → 2, A → B).' },
   chooseSymbol: { defaultMessage: 'Choose symbol' },
+  keepOpen: { defaultMessage: 'Keep open' },
+  keepOpenTip: { defaultMessage: 'Choose and place one after another.' },
   chooseBadgeSymbol: { defaultMessage: 'Choose symbol for the badge' },
   recentSymbols: { defaultMessage: 'Recent' },
   showPanel: { defaultMessage: 'Show panel' },

@@ -25,8 +25,10 @@ import Undo2 from '@boluo/icons/Undo2';
 import X from '@boluo/icons/X';
 import ZoomIn from '@boluo/icons/ZoomIn';
 import ZoomOut from '@boluo/icons/ZoomOut';
+import ChevronDown from '@boluo/icons/ChevronDown';
 import PanelLeftClose from '@boluo/icons/PanelLeftClose';
 import PanelLeftOpen from '@boluo/icons/PanelLeftOpen';
+import Pin from '@boluo/icons/Pin';
 import {
   FloatingFocusManager,
   FloatingPortal,
@@ -56,6 +58,7 @@ import {
   type FC,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
+  type RefObject,
   type Ref,
   type SVGProps,
   memo,
@@ -205,6 +208,9 @@ interface ToolbarProps {
   readOnly?: boolean;
 }
 
+/** The bars are as high as each other, whatever is in them. */
+const BAR_HEIGHT = 'min-h-12';
+
 export const Toolbar: FC<ToolbarProps> = memo(
   ({ state, dispatch, panelMode, onTogglePanel, onToggleGmMode, onDone, readOnly = false }) => {
     const intl = useIntl();
@@ -233,7 +239,9 @@ export const Toolbar: FC<ToolbarProps> = memo(
       ));
     if (readOnly) {
       return (
-        <Card className="flex flex-wrap items-center gap-0.5 p-1">{toolButtons(VIEW_TOOLS)}</Card>
+        <Card className={clsx(BAR_HEIGHT, 'flex flex-wrap items-center gap-0.5 p-1')}>
+          {toolButtons(VIEW_TOOLS)}
+        </Card>
       );
     }
     const undoLabel =
@@ -253,7 +261,7 @@ export const Toolbar: FC<ToolbarProps> = memo(
     const hasSidePanel = panelMode === 'side-open' || panelMode === 'side-closed';
     const sidePanelOpen = panelMode === 'side-open';
     return (
-      <Card className="flex flex-wrap items-center gap-0.5 p-1">
+      <Card className={clsx(BAR_HEIGHT, 'flex flex-wrap items-center gap-0.5 p-1')}>
         {hasSidePanel && (
           <IconButton
             label={intl.formatMessage(sidePanelOpen ? uiMessages.hidePanel : uiMessages.showPanel)}
@@ -441,6 +449,157 @@ export const PropertiesPanel: FC<PropertiesPanelProps> = memo(
   },
 );
 
+interface PinnablePopoverProps {
+  /** `null` while there is nothing to float under. */
+  anchor: HTMLElement | null;
+  title: string;
+  pinned: boolean;
+  onPinnedChange: (pinned: boolean) => void;
+  onClose: () => void;
+  /** A press in here leaves it open, as one in itself does. */
+  companion?: RefObject<HTMLElement | null>;
+  children: ReactNode;
+}
+
+/**
+ * Holds what the side panel would, while that is closed. A press on the map both closes it
+ * and reaches the map, unless it is pinned: then choosing and placing can take turns.
+ */
+const PinnablePopover: FC<PinnablePopoverProps> = ({
+  anchor,
+  title,
+  pinned,
+  onPinnedChange,
+  onClose,
+  companion,
+  children,
+}) => {
+  const intl = useIntl();
+  const { refs, floatingStyles, context } = useFloating({
+    open: true,
+    onOpenChange: (open, _event, reason) => {
+      if (open) return;
+      // Escape would leave the focus nowhere, if it is in here.
+      const hasFocus = refs.floating.current?.contains(document.activeElement);
+      if (reason === 'escape-key' && hasFocus) anchor?.focus();
+      onClose();
+    },
+    elements: { reference: anchor },
+    placement: 'bottom-start',
+    middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
+    whileElementsMounted: autoUpdate,
+  });
+  const { setFloating } = useFloatingSetters(refs);
+  const { getFloatingProps } = useInteractions([
+    useDismiss(context, {
+      outsidePress: (event) =>
+        !pinned && !(event.target instanceof Node && companion?.current?.contains(event.target)),
+    }),
+    useRole(context, { role: 'dialog' }),
+  ]);
+  const keepOpen = intl.formatMessage(uiMessages.keepOpen);
+  return (
+    <FloatingPortal>
+      <FloatingFocusManager
+        context={context}
+        modal={false}
+        returnFocus={false}
+        closeOnFocusOut={false}
+      >
+        <FloatingBox
+          ref={setFloating}
+          style={floatingStyles}
+          aria-label={title}
+          className="flex flex-col gap-1 p-2"
+          {...getFloatingProps()}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-text-secondary text-xs font-semibold">{title}</h3>
+            <Tooltip label={keepOpen} description={intl.formatMessage(uiMessages.keepOpenTip)}>
+              <button
+                type="button"
+                aria-label={keepOpen}
+                aria-pressed={pinned}
+                onClick={() => onPinnedChange(!pinned)}
+                className={clsx(
+                  'flex h-6 w-6 cursor-pointer items-center justify-center rounded-sm',
+                  pinned
+                    ? 'bg-surface-selectable-selected text-text-primary'
+                    : 'text-text-secondary hover:bg-surface-selectable-hover',
+                )}
+              >
+                <Icon icon={Pin} />
+              </button>
+            </Tooltip>
+          </div>
+          {children}
+        </FloatingBox>
+      </FloatingFocusManager>
+    </FloatingPortal>
+  );
+};
+
+/** The colors of the side panel, for when that is closed. */
+const ColorPopoverButton: FC<{
+  state: EditorState;
+  dispatch: Dispatch<EditorAction>;
+  onColor: (color: Color, other: boolean) => void;
+  onDone: () => void;
+  /** Where nothing beside the button says which of the two colors is chosen. */
+  withTarget?: boolean;
+}> = ({ state, dispatch, onColor, onDone, withTarget = false }) => {
+  const intl = useIntl();
+  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
+  const [open, setOpen] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const title = intl.formatMessage(uiMessages.palette);
+  const close = () => {
+    if (pinned) return;
+    setOpen(false);
+    onDone();
+  };
+  return (
+    <>
+      <Tooltip label={title} disabled={open}>
+        <Button
+          ref={setAnchor}
+          small
+          on={open}
+          aria-label={title}
+          aria-expanded={open}
+          className="gap-1 px-2"
+          onClick={() => setOpen((current) => !current)}
+        >
+          <ColorChip color={state.colors[state.paintTarget]} />
+          <Icon icon={ChevronDown} className="text-text-secondary" />
+        </Button>
+      </Tooltip>
+      {open && (
+        <PinnablePopover
+          anchor={anchor}
+          title={title}
+          pinned={pinned}
+          onPinnedChange={setPinned}
+          onClose={() => setOpen(false)}
+        >
+          <div className="flex w-52 flex-col gap-1.5">
+            {withTarget && (
+              <PaintTargetPicker state={state} dispatch={dispatch} fill context="palette" />
+            )}
+            <ColorPalette
+              current={state.colors[state.paintTarget]}
+              recent={state.recentColors}
+              onColor={onColor}
+              onCustomColor={(color) => dispatch({ type: 'rememberColor', color })}
+              onChosen={close}
+            />
+          </div>
+        </PinnablePopover>
+      )}
+    </>
+  );
+};
+
 interface TextControlsProps {
   state: EditorState;
   dispatch: Dispatch<EditorAction>;
@@ -448,6 +607,8 @@ interface TextControlsProps {
   textInputRef: Ref<HTMLTextAreaElement>;
   onDone: () => void;
   layout?: 'toolbar' | 'panel' | 'tab';
+  /** Leaves out what the toolbar can do without. */
+  dense?: boolean;
 }
 
 const MAX_TEXTAREA_HEIGHT = 96;
@@ -459,6 +620,7 @@ export const TextControls: FC<TextControlsProps> = ({
   textInputRef,
   onDone,
   layout = 'panel',
+  dense = false,
 }) => {
   const intl = useIntl();
   const compact = layout === 'toolbar';
@@ -467,6 +629,14 @@ export const TextControls: FC<TextControlsProps> = ({
   const showsTextRow = !showsOnlyPickedRow || symbolTarget === 'text';
   const showsBadgeRow = !showsOnlyPickedRow || symbolTarget === 'badge';
   const symbolGridId = useId();
+  const closeSymbols = () => setSymbolTarget(null);
+  /** With the symbols open, they follow the field that is being written in. */
+  const retarget = (target: SymbolTarget) =>
+    setSymbolTarget((current) => (current == null || layout === 'tab' ? current : target));
+  // In the toolbar the symbols float under their button, so the bar and the map stay put.
+  const [symbolsPinned, setSymbolsPinned] = useState(false);
+  const [symbolAnchor, setSymbolAnchor] = useState<HTMLButtonElement | null>(null);
+  const fieldsRef = useRef<HTMLDivElement>(null);
   const positionsRef = useRef<SymbolPositions>({});
   const localTextRef = useRef<HTMLTextAreaElement>(null);
   const mergedTextRef = useMergeRefs([localTextRef, textInputRef]);
@@ -475,6 +645,7 @@ export const TextControls: FC<TextControlsProps> = ({
   }, [state.text, compact]);
   const symbolToggle = (target: SymbolTarget, label: string) => (
     <SymbolToggle
+      ref={compact && symbolTarget === target ? setSymbolAnchor : undefined}
       target={target}
       label={label}
       value={state[target]}
@@ -504,45 +675,57 @@ export const TextControls: FC<TextControlsProps> = ({
   const mainRow = (
     <div
       className={showsTextRow ? 'flex items-start gap-1.5' : 'sr-only'}
-      onFocus={showsTextRow ? undefined : () => setSymbolTarget(null)}
+      onFocus={showsTextRow ? undefined : closeSymbols}
     >
       {symbolToggle('text', intl.formatMessage(uiMessages.chooseSymbol))}
-      <div className={clsx('relative', compact ? 'w-40 sm:w-52' : 'min-w-0 flex-1')}>
-        <TextArea
-          ref={mergedTextRef}
-          rows={compact ? 1 : 2}
-          value={state.text}
-          maxLength={MAX_TEXT_INPUT_LENGTH}
-          placeholder={
-            compact
-              ? intl.formatMessage(uiMessages.textPlaceholder)
-              : formatMultilineTextPlaceholder(intl)
-          }
-          aria-label={intl.formatMessage(uiMessages.textInput)}
-          aria-invalid={textOverLimit || undefined}
-          className={clsx(
-            'block w-full resize-none py-2! leading-5',
-            state.text !== '' && 'pr-7!',
-            textOverLimit && 'border-state-danger-border!',
-          )}
-          onChange={(event) => dispatch({ type: 'setText', text: event.target.value })}
-          onFocus={() => dispatch({ type: 'setTextMode', mode: 'text' })}
-          onKeyDown={handleTextKeyDown}
-        />
-        {state.text !== '' && (
-          <button
-            type="button"
-            aria-label={intl.formatMessage(uiMessages.clearText)}
-            onClick={() => {
-              dispatch({ type: 'setText', text: '' });
-              localTextRef.current?.focus();
+      <div className={clsx('relative', compact ? 'h-9.5 w-40 sm:w-52' : 'min-w-0 flex-1')}>
+        {/* In the toolbar more lines hang over the map, and the bar keeps its height. */}
+        <div className={clsx(compact && 'absolute inset-x-0 top-0 z-10 flex flex-col items-end')}>
+          <TextArea
+            ref={mergedTextRef}
+            rows={compact ? 1 : 2}
+            value={state.text}
+            maxLength={MAX_TEXT_INPUT_LENGTH}
+            placeholder={
+              compact
+                ? intl.formatMessage(uiMessages.textPlaceholder)
+                : formatMultilineTextPlaceholder(intl)
+            }
+            aria-label={intl.formatMessage(uiMessages.textInput)}
+            aria-invalid={textOverLimit || undefined}
+            className={clsx(
+              'block w-full resize-none py-2! leading-5',
+              state.text !== '' && 'pr-7!',
+              textOverLimit && 'border-state-danger-border!',
+            )}
+            onChange={(event) => dispatch({ type: 'setText', text: event.target.value })}
+            onFocus={() => {
+              dispatch({ type: 'setTextMode', mode: 'text' });
+              retarget('text');
             }}
-            className="text-text-muted hover:text-text-primary focus-visible:ring-border-focus absolute top-1.5 right-1 flex h-6 w-6 cursor-pointer items-center justify-center rounded-sm outline-none focus-visible:ring-2"
-          >
-            <Icon icon={X} className="h-3.5 w-3.5" />
-          </button>
-        )}
-        <GraphemeCounter count={textGraphemeCount} className="mt-0.5 block text-right" />
+            onKeyDown={handleTextKeyDown}
+          />
+          {state.text !== '' && (
+            <button
+              type="button"
+              aria-label={intl.formatMessage(uiMessages.clearText)}
+              onClick={() => {
+                dispatch({ type: 'setText', text: '' });
+                localTextRef.current?.focus();
+              }}
+              className="text-text-muted hover:text-text-primary focus-visible:ring-border-focus absolute top-1.5 right-1 flex h-6 w-6 cursor-pointer items-center justify-center rounded-sm outline-none focus-visible:ring-2"
+            >
+              <Icon icon={X} className="h-3.5 w-3.5" />
+            </button>
+          )}
+          <GraphemeCounter
+            count={textGraphemeCount}
+            className={clsx(
+              'mt-0.5 block text-right',
+              compact && 'bg-surface-unit rounded-sm px-1 shadow-sm',
+            )}
+          />
+        </div>
       </div>
     </div>
   );
@@ -555,9 +738,28 @@ export const TextControls: FC<TextControlsProps> = ({
       recent={state.recentSymbols}
       positionsRef={positionsRef}
       twemojiBaseUrl={twemojiBaseUrl}
-      onPick={(symbol) => dispatch({ type: 'pickSymbol', symbol, target: symbolTarget })}
-      className={compact ? 'w-56 max-w-full' : layout === 'tab' ? 'min-h-0' : undefined}
+      onPick={(symbol) => {
+        dispatch({ type: 'pickSymbol', symbol, target: symbolTarget });
+        if (!compact || symbolsPinned) return;
+        closeSymbols();
+        onDone();
+      }}
+      className={compact ? 'w-56' : layout === 'tab' ? 'min-h-0' : undefined}
     />
+  );
+  const floatingSymbols = compact && symbolGrid && (
+    <PinnablePopover
+      anchor={symbolAnchor}
+      title={intl.formatMessage(
+        symbolTarget === 'badge' ? uiMessages.chooseBadgeSymbol : uiMessages.chooseSymbol,
+      )}
+      pinned={symbolsPinned}
+      onPinnedChange={setSymbolsPinned}
+      onClose={closeSymbols}
+      companion={fieldsRef}
+    >
+      {symbolGrid}
+    </PinnablePopover>
   );
   const badgeLabel = intl.formatMessage(uiMessages.badge);
   const badgeInput = (
@@ -569,38 +771,41 @@ export const TextControls: FC<TextControlsProps> = ({
         aria-label={badgeLabel}
         className={compact ? 'w-14' : 'min-w-0 flex-1'}
         onChange={(event) => dispatch({ type: 'setBadge', badge: event.target.value })}
-        onFocus={() => dispatch({ type: 'setTextMode', mode: 'text' })}
+        onFocus={() => {
+          dispatch({ type: 'setTextMode', mode: 'text' });
+          retarget('badge');
+        }}
         onKeyDown={handleInputKeyDown}
       />
-      <Tooltip
-        label={intl.formatMessage(uiMessages.incrementBadge)}
-        description={intl.formatMessage(uiMessages.incrementBadgeTip)}
-        disabled={nextBadge(state.badge) == null}
-        className="self-stretch"
-      >
-        <Button
-          small
-          aria-label={intl.formatMessage(uiMessages.incrementBadge)}
+      {!dense && (
+        <Tooltip
+          label={intl.formatMessage(uiMessages.incrementBadge)}
+          description={intl.formatMessage(uiMessages.incrementBadgeTip)}
           disabled={nextBadge(state.badge) == null}
-          onClick={() => dispatch({ type: 'incrementBadge' })}
-          className="shrink-0 self-stretch px-2 font-mono text-xs"
+          className="self-stretch"
         >
-          +1
-        </Button>
-      </Tooltip>
+          <Button
+            small
+            aria-label={intl.formatMessage(uiMessages.incrementBadge)}
+            disabled={nextBadge(state.badge) == null}
+            onClick={() => dispatch({ type: 'incrementBadge' })}
+            className="shrink-0 self-stretch px-2 font-mono text-xs"
+          >
+            +1
+          </Button>
+        </Tooltip>
+      )}
     </div>
   );
   if (compact) {
     return (
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          {mainRow}
-          <div className="flex items-center gap-1.5">
-            <span className="text-text-secondary shrink-0 text-xs">{badgeLabel}</span>
-            {badgeInput}
-          </div>
+      <div ref={fieldsRef} className="flex flex-wrap items-center gap-2">
+        {mainRow}
+        <div className="flex items-center gap-1.5">
+          {!dense && <span className="text-text-secondary shrink-0 text-xs">{badgeLabel}</span>}
+          {badgeInput}
         </div>
-        {symbolGrid}
+        {floatingSymbols}
       </div>
     );
   }
@@ -931,6 +1136,9 @@ interface ToolOptionsProps {
   state: EditorState;
   dispatch: Dispatch<EditorAction>;
   panelMode: PanelMode;
+  onColor: (color: Color, other: boolean) => void;
+  /** The options do not fit beside the toolbar, and get a row of their own to fit in. */
+  dense: boolean;
   twemojiBaseUrl: string | undefined;
   textInputRef: Ref<HTMLTextAreaElement>;
   onDone: () => void;
@@ -1119,7 +1327,7 @@ const LaserOptions: FC<Pick<ToolOptionsProps, 'state' | 'dispatch' | 'onDone'>> 
 };
 
 export const ToolOptions: FC<ToolOptionsProps> = memo(
-  ({ state, dispatch, panelMode, twemojiBaseUrl, textInputRef, onDone }) => {
+  ({ state, dispatch, panelMode, onColor, dense, twemojiBaseUrl, textInputRef, onDone }) => {
     const intl = useIntl();
     let options: ReactNode = null;
     switch (state.tool) {
@@ -1129,7 +1337,17 @@ export const ToolOptions: FC<ToolOptionsProps> = memo(
       case 'brush':
         options = (
           <>
-            <PaintTargetPicker state={state} dispatch={dispatch} />
+            <div className="flex items-center gap-1.5">
+              <PaintTargetPicker state={state} dispatch={dispatch} />
+              {panelMode === 'side-closed' && (
+                <ColorPopoverButton
+                  state={state}
+                  dispatch={dispatch}
+                  onColor={onColor}
+                  onDone={onDone}
+                />
+              )}
+            </div>
             <BrushOptions state={state} dispatch={dispatch} onDone={onDone} />
           </>
         );
@@ -1141,6 +1359,7 @@ export const ToolOptions: FC<ToolOptionsProps> = memo(
               label={intl.formatMessage(wallMessages.textMode)}
               value={textMode(state)}
               onChange={(mode) => dispatch({ type: 'setTextMode', mode })}
+              iconOnly={dense && panelMode !== 'side-open'}
               options={[
                 {
                   value: 'text',
@@ -1155,6 +1374,15 @@ export const ToolOptions: FC<ToolOptionsProps> = memo(
                 },
               ]}
             />
+            {panelMode === 'side-closed' && (
+              <ColorPopoverButton
+                state={state}
+                dispatch={dispatch}
+                onColor={onColor}
+                onDone={onDone}
+                withTarget
+              />
+            )}
             {textMode(state) === 'wall' ? (
               <WallOptions state={state} dispatch={dispatch} />
             ) : panelMode === 'side-closed' ? (
@@ -1165,6 +1393,7 @@ export const ToolOptions: FC<ToolOptionsProps> = memo(
                 textInputRef={textInputRef}
                 onDone={onDone}
                 layout="toolbar"
+                dense={dense}
               />
             ) : null}
           </>
@@ -1217,9 +1446,17 @@ export const ToolOptions: FC<ToolOptionsProps> = memo(
         );
         break;
     }
-    if (options == null) return null;
+    // Beside the map the row stays, so that the map does not jump from one tool to the next.
+    if (options == null) {
+      return dense && panelMode !== 'tabs' ? <div aria-hidden className={BAR_HEIGHT} /> : null;
+    }
     return (
-      <Card className="flex flex-wrap items-center gap-x-4 gap-y-1 px-2 py-1 text-sm">
+      <Card
+        className={clsx(
+          BAR_HEIGHT,
+          'flex flex-wrap items-center gap-x-4 gap-y-1 px-2 py-1 text-sm',
+        )}
+      >
         {options}
       </Card>
     );

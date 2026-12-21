@@ -362,6 +362,7 @@ export function popUpCardBatch(
     meshes: { shadows: [shadows], pins: pins ? [pins] : [], pieces: [cards, bases] },
     update,
     currentState,
+    currentStateAt: transition.currentStateAt,
     refreshEmoji,
     applyFocusStyle,
     pick,

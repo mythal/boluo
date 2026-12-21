@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { layoutFor } from '../editor/layout';
 import type { TwemojiCache } from '../editor/twemoji';
+import { samePoint } from '../geometry';
 import { isInside, type Point } from '../model';
 import { BatchCache } from './batchCache';
 import { cardFace, type PlacedCard } from './cardMotion';
@@ -18,7 +19,7 @@ import {
   type Projection,
   type Tile,
 } from './projection';
-import { approach, type FocusMode, type FrameView } from './standing';
+import { approach, UPRIGHT_HEIGHT, type FocusMode, type FrameView } from './standing';
 import { buildWalls, wallLedgeHeight } from './walls';
 
 // Fog precedes everything that writes no depth, or it would paint over it.
@@ -36,7 +37,10 @@ const RENDER_ORDER = {
 const RISE_STEP_SECONDS = 0.12;
 const MAX_TOTAL_RISE_SECONDS = 0.6;
 
-export type Hit = Point & { layer: string | null };
+export type Hit = Point & {
+  layer: string | null;
+  movable: boolean;
+};
 
 // Module-level because closures from buildTable would keep its whole scope alive with a reused batch.
 const disposeMeshes = (meshes: readonly T.Mesh[]) => meshes.forEach(disposeMesh);
@@ -117,7 +121,25 @@ interface PreviousTable {
   dispose(): void;
 }
 
-export function buildTable(data: Projection, emoji: TwemojiCache, previous?: PreviousTable) {
+const PLATE_INSET = 0.94;
+const HELD_CLEARANCE = 0.4;
+const HELD_GROUND_PLATE = { y0: -0.05, height: 0.04, inset: PLATE_INSET };
+/** A piece that the held one would replace shrinks, so that the two do not read as a stack. */
+const GIVING_WAY_SCALE = 0.5;
+
+export type LayerCell = Point & { layer: string };
+
+export const GROUND = new T.Plane(new T.Vector3(0, 1, 0), 0);
+
+/** Nothing changes on the map before it lands. */
+export type HeldPiece = LayerCell & { over: Point };
+
+export function buildTable(
+  data: Projection,
+  emoji: TwemojiCache,
+  previous?: PreviousTable,
+  held: HeldPiece | null = null,
+) {
   const previousStates = previous?.layerStates();
   const batches = new BatchCache(previous?.emoji === emoji ? previous.batches : undefined);
   const group = new T.Group();
@@ -151,6 +173,40 @@ export function buildTable(data: Projection, emoji: TwemojiCache, previous?: Pre
     }
   });
 
+  const heldTile = held
+    ? data.sheets.find(({ id }) => id === held.layer)?.tiles.get(held.y * width + held.x)
+    : undefined;
+  const heldBg = heldTile?.parts?.bg?.value;
+  const heldGround =
+    heldTile && heldBg
+      ? batches.takeOrBuild(
+          'heldGround',
+          [grid, heldTile.x, heldTile.y, heldBg],
+          () => prismBatch([{ tile: heldTile, bg: heldBg, ...HELD_GROUND_PLATE }], 256, false),
+          disposeBatch,
+        ).mesh
+      : null;
+
+  /** The held piece lands on its own layer, and takes the place of what that layer has there. */
+  const givesWay = (sheetId: string, tile: Tile) =>
+    held?.layer === sheetId && samePoint(held.over, tile);
+
+  /** Over whatever the cell has: the fog, and the pieces that stand there. */
+  const heldOver = (cell: Point) => {
+    const index = cell.y * width + cell.x;
+    const { center } = data.cells[index]!;
+    let top = surfaceYOf(cell);
+    for (const level of (levelTops.get(index) ?? []).keys()) {
+      const surface = surfaces.get(`${index}|${level}`);
+      if (!surface) continue;
+      const others = surface.entries.filter(({ tile }) => tile !== heldTile).length;
+      if (others === 0) continue;
+      const lift = overlapPinOffset(others - 1, others).lift;
+      top = Math.max(top, surface.y + lift + UPRIGHT_HEIGHT);
+    }
+    return { x: center.x, y: top + HELD_CLEARANCE, z: center.y };
+  };
+
   const cardsBySheet = new Map<string, PlacedCard[]>();
   const propsBySheet = new Map<string, PlacedCard[]>();
   const overlapCenters: Array<{ x: number; y: number; z: number }> = [];
@@ -164,16 +220,20 @@ export function buildTable(data: Projection, emoji: TwemojiCache, previous?: Pre
     entries.forEach((entry, order) => {
       const isBottomModel = order === 0 && propModelOf(entry.tile) != null;
       const isPinned = isOverlap && !isBottomModel;
+      const over = entry.tile === heldTile ? held?.over : undefined;
       const card: PlacedCard = {
         tile: entry.tile,
-        state: {
-          x: entry.tile.center.x,
-          y: y + 0.012 + order * 0.004,
-          z: entry.tile.center.y,
-          ...overlapPinOffset(order, isPinned ? entries.length : 1),
-          pinned: isPinned ? 1 : 0,
-          scale: 1,
-        },
+        isHeld: over != null,
+        state: over
+          ? { ...heldOver(over), ...overlapPinOffset(0, 1), pinned: 0, scale: 1 }
+          : {
+              x: entry.tile.center.x,
+              y: y + 0.012 + order * 0.004,
+              z: entry.tile.center.y,
+              ...overlapPinOffset(order, isPinned ? entries.length : 1),
+              pinned: isPinned ? 1 : 0,
+              scale: givesWay(entry.sheetId, entry.tile) ? GIVING_WAY_SCALE : 1,
+            },
       };
       const piecesBySheet = isBottomModel ? propsBySheet : cardsBySheet;
       let bucket = piecesBySheet.get(entry.sheetId);
@@ -286,12 +346,21 @@ export function buildTable(data: Projection, emoji: TwemojiCache, previous?: Pre
       const stackedSpecs: PrismSpec[] = [];
       for (const { tile, y0, height } of placements[i]!) {
         const bg = tile.parts?.bg?.value;
-        if (!bg) continue;
+        // A held piece has taken the ground of its cell along.
+        if (!bg || tile === heldTile) continue;
         if (y0 === 0) baseSpecs.push({ tile, y0, height, bg });
-        else stackedSpecs.push({ tile, y0, height, bg, inset: 0.94 });
+        else stackedSpecs.push({ tile, y0, height, bg, inset: PLATE_INSET });
       }
       addPrisms('floor', baseSpecs, isDraft ? 0.58 : 1);
       addPrisms('plates', stackedSpecs, isDraft ? 0.55 : 1);
+      if (heldGround && sheet.id === held?.layer) {
+        const solid = {
+          mesh: heldGround,
+          baseOpacity: isDraft ? 0.55 : 1,
+          tileAt: () => undefined,
+        };
+        addSolid(solid, RENDER_ORDER.plates);
+      }
     }
 
     const stillVisible = (pieces: readonly PlacedCard[] | undefined) =>
@@ -371,6 +440,16 @@ export function buildTable(data: Projection, emoji: TwemojiCache, previous?: Pre
     });
   }
 
+  const heldBundle = bundles.find(({ id }) => id === held?.layer);
+  function carryHeldGround() {
+    if (!heldGround || !heldTile || !held) return;
+    const state =
+      heldBundle?.cards?.currentStateAt(held) ?? heldBundle?.props?.currentStateAt(held);
+    if (!state) return;
+    const { center } = heldTile;
+    heldGround.position.set(state.x - center.x, state.y, state.z - center.y);
+  }
+
   previous?.dispose();
 
   function showPieces(bundle: SheetBundle, mode: FocusMode) {
@@ -429,6 +508,7 @@ export function buildTable(data: Projection, emoji: TwemojiCache, previous?: Pre
       if (props?.update(frame, shownMode, bundle.upright)) moving = true;
       walls?.update(bundle.upright);
     }
+    carryHeldGround();
     return moving;
   }
 
@@ -442,7 +522,9 @@ export function buildTable(data: Projection, emoji: TwemojiCache, previous?: Pre
       for (const pieceHit of [bundle.cards?.pick(ray), bundle.props?.pick(ray)]) {
         if (!pieceHit || pieceHit.distance >= nearest) continue;
         nearest = pieceHit.distance;
-        found = { x: pieceHit.tile.x, y: pieceHit.tile.y, layer: bundle.id };
+        const { x, y, arms } = pieceHit.tile;
+        // The badge of a wall is part of the wall, which stays where it is built.
+        found = { x, y, layer: bundle.id, movable: arms.length === 0 && !bundle.isMask };
       }
 
       for (const { mesh, tileAt } of bundle.solids) {
@@ -451,17 +533,22 @@ export function buildTable(data: Projection, emoji: TwemojiCache, previous?: Pre
           const tile = tileAt(hit);
           if (tile) {
             nearest = hit.distance;
-            found = { x: tile.x, y: tile.y, layer: bundle.id };
+            found = { x: tile.x, y: tile.y, layer: bundle.id, movable: false };
           }
         }
       }
     }
 
     if (found) return found;
-    const point = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), 0), new T.Vector3());
+    const point = ray.ray.intersectPlane(GROUND, new T.Vector3());
     if (!point) return null;
-    const cell = layout.cellAt(unit, point.x, point.z);
-    return isInside(data.board, cell.x, cell.y) ? { ...cell, layer: focusLayer } : null;
+    const cell = cellAt(point.x, point.z);
+    return cell && { ...cell, layer: focusLayer, movable: false };
+  }
+
+  function cellAt(x: number, z: number): Point | null {
+    const cell = layout.cellAt(unit, x, z);
+    return isInside(data.board, cell.x, cell.y) ? cell : null;
   }
 
   function layerStates(): Map<string, LayerState> {
@@ -505,6 +592,7 @@ export function buildTable(data: Projection, emoji: TwemojiCache, previous?: Pre
     layerStates,
     refreshEmoji,
     pick,
+    cellAt,
     surfaceYOf,
     surfaceYAt,
     dispose: () => batches.dispose(),

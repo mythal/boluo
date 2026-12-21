@@ -27,9 +27,10 @@ export const overheadness = (polar: number): number =>
   1 - MathUtils.smoothstep(polar, MIN_POLAR, UPRIGHT_POLAR);
 
 const FLATTENED_HEIGHT = 0.12;
+export const UPRIGHT_HEIGHT = 1;
 
 export const standingHeight = (upright: number): number =>
-  MathUtils.lerp(FLATTENED_HEIGHT, 1, upright);
+  MathUtils.lerp(FLATTENED_HEIGHT, UPRIGHT_HEIGHT, upright);
 
 export function approach(
   current: number,

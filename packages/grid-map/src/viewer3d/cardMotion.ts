@@ -1,3 +1,5 @@
+import { samePoint } from '../geometry';
+import type { Point } from '../model';
 import type { PinOffset, Tile } from './projection';
 
 export interface CardState extends PinOffset {
@@ -11,6 +13,7 @@ export interface CardState extends PinOffset {
 export interface PlacedCard {
   readonly tile: Tile;
   readonly state: CardState;
+  readonly isHeld?: boolean;
 }
 
 export const cardText = ({ arms, inline }: Tile): string => (arms.length ? '' : inline);
@@ -83,8 +86,13 @@ export function matchCards(previous: readonly PlacedCard[], next: readonly Place
 }
 
 export const TRANSITION_SECONDS = 0.28;
+const HELD_SPEEDUP = 1.8;
+/** A held piece is already in the air, so it hops lower. */
+const HELD_HOP_SCALE = 0.6;
 
 const vanished = (state: CardState): CardState => ({ ...state, scale: 0 });
+
+const ease = (t: number) => t * t * (3 - 2 * t);
 
 function hopHeight(start: CardState, end: CardState): number {
   const distance = Math.hypot(end.x - start.x, end.z - start.z);
@@ -112,6 +120,7 @@ interface Move {
   readonly start: CardState;
   readonly end: CardState;
   readonly isLeaving: boolean;
+  readonly isHeld?: boolean;
 }
 
 function planMoves(previous: readonly PlacedCard[], next: readonly PlacedCard[]): Move[] {
@@ -122,6 +131,7 @@ function planMoves(previous: readonly PlacedCard[], next: readonly PlacedCard[])
       start: origins.get(card)?.state ?? vanished(card.state),
       end: card.state,
       isLeaving: false,
+      isHeld: card.isHeld,
     })),
     ...leaving.map(({ tile, state }) => ({
       tile,
@@ -153,12 +163,16 @@ export function cardTransition(next: readonly PlacedCard[], previous?: readonly 
     isLeaving: (index: number) => moves[index]!.isLeaving,
     isEverPinned: (index: number) => moves[index]!.start.pinned > 0 || moves[index]!.end.pinned > 0,
     isMoving,
+    currentStateAt: (cell: Point): CardState | undefined =>
+      states[moves.findIndex(({ tile, isLeaving }) => !isLeaving && samePoint(cell, tile))],
     advance: (seconds: number, hopScale: number) => {
       progress = Math.min(1, progress + seconds / TRANSITION_SECONDS);
-      const eased = progress * progress * (3 - 2 * progress);
-      moves.forEach(({ start, end }, i) => {
-        if (changes[i])
-          states[i] = interpolate(start, end, eased, hopHeight(start, end) * hopScale);
+      const eased = ease(progress);
+      const easedHeld = ease(Math.min(1, progress * HELD_SPEEDUP));
+      moves.forEach(({ start, end, isHeld }, i) => {
+        if (!changes[i]) return;
+        const hop = hopHeight(start, end) * hopScale * (isHeld ? HELD_HOP_SCALE : 1);
+        states[i] = interpolate(start, end, isHeld ? easedHeld : eased, hop);
       });
     },
     visibleCards: (): PlacedCard[] =>

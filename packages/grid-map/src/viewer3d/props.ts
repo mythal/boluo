@@ -237,6 +237,7 @@ export function propBatch(
     applyFocusStyle,
     refreshEmoji: () => badges?.refreshEmoji(),
     pick,
+    currentStateAt: transition.currentStateAt,
     currentState: (): PropsState => ({
       visibleProps: transition.visibleCards(),
       propSprings: standing.springs(),

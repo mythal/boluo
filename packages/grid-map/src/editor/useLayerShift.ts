@@ -75,8 +75,8 @@ export function useLayerSpotlight(writing: boolean, interrupted: boolean, onStep
 
 /**
  * Sets the other layers apart from the active one. The layers above it rise level by level,
- * which shows their order better than a glide would. Holds how many levels they have risen,
- * or null while every layer is in place.
+ * and those below it sink, which shows their order better than a glide would. Holds how many
+ * levels they have passed, which is 0 while every layer is in place.
  */
 export function useLayerShift(
   mode: LayerShiftMode,
@@ -84,7 +84,8 @@ export function useLayerShift(
   editing: boolean,
   /** At a layer in the list. */
   pointing: boolean,
-  upperLayerCount: number,
+  /** The layers above or below the focused one, whichever are more. */
+  levelCount: number,
   onStep: () => void,
 ) {
   const previous = useRef(active);
@@ -117,10 +118,10 @@ export function useLayerShift(
   const held = editing || lingering || pointing || pulse;
   const apart = mode === 'always' || (mode === 'editing' && held);
   const instant = useSyncExternalStore(subscribeReducedMotion, getReducedMotion);
-  const raised = useRef<number | null>(null);
+  const raised = useRef(0);
   const repaint = useEffectEvent(onStep);
   useEffect(() => {
-    const goal = apart ? upperLayerCount : null;
+    const goal = apart ? levelCount : 0;
     /** Returns whether the goal is reached. */
     const step = (levels: number) => {
       if (raised.current !== goal) {
@@ -133,7 +134,7 @@ export function useLayerShift(
       return raised.current === goal;
     };
     if (step(1)) return;
-    const interval = goal == null ? LEVEL_FALL_MS : LEVEL_RISE_MS;
+    const interval = goal === 0 ? LEVEL_FALL_MS : LEVEL_RISE_MS;
     let last = performance.now();
     const timer = window.setInterval(() => {
       // Painting a large map may take longer than a level. Then levels are passed over.
@@ -143,6 +144,6 @@ export function useLayerShift(
       if (step(levels)) window.clearInterval(timer);
     }, interval);
     return () => window.clearInterval(timer);
-  }, [apart, upperLayerCount, instant]);
+  }, [apart, levelCount, instant]);
   return raised;
 }

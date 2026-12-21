@@ -104,6 +104,7 @@ import {
 import { useEditorTooltip } from './Tooltip';
 import { type TwemojiCache } from './twemoji';
 import { useLaserOverlay } from './useLaserOverlay';
+import { levelsAround } from './layerLift';
 import { useLayerShift, useLayerSpotlight } from './useLayerShift';
 import { useMapNotesOverlay } from './useMapNotesOverlay';
 import { usePickPopOverlay } from './usePickPopOverlay';
@@ -614,12 +615,13 @@ export const MapCanvas: FC<Props> = ({
     gesture?.kind === 'stroke' || (gesture?.kind === 'move' && gesture.layers.length === 1);
   const focus = hoveredLayer?.id ?? state.layer;
   const focusIndex = layers.findIndex(({ id }) => id === focus);
+  const levels = levelsAround(layers.length, focusIndex);
   const raisedRef = useLayerShift(
     layerShift,
     state.layer,
     editing,
     hoveredLayer != null,
-    focusIndex < 0 ? 0 : layers.length - 1 - focusIndex,
+    focusIndex < 0 ? 0 : Math.max(levels.upper, levels.lower),
     draw,
   );
   const spotlightRef = useLayerSpotlight(
@@ -643,7 +645,7 @@ export const MapCanvas: FC<Props> = ({
         layers,
         preview,
         presentation:
-          raised != null
+          raised > 0
             ? { kind: 'shift', focus, raised }
             : layerShift === 'off' && hoveredLayer != null
               ? { kind: 'dim', focus }

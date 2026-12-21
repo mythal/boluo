@@ -1,394 +1,213 @@
 # Production Database Recovery Runbook
 
-This runbook restores a pgBackRest backup to a new Fly Volume, validates it in
-isolation, and then switches production to the restored volume.
+Restore a pgBackRest backup to a new volume, validate it on a temporary
+Machine, then start production on the restored volume. The old Machine and
+volume stay untouched for rollback.
 
-## Sources of truth
+The commands use the values in `production/fly.toml`: app `boluo-db`, region
+`nrt`, volume `pgdata` mounted at `/var/lib/postgresql`, and database and user
+`boluo`. Check them against `fly.toml` and the deployed Machine first.
 
-Use the deployed state at the time of the incident:
+Safety rules:
 
-| Information                                                      | Source of truth                                              |
-| ---------------------------------------------------------------- | ------------------------------------------------------------ |
-| Fly app, primary region, volume mount, and secret name           | `fly.toml`                                                   |
-| Production image, Machine configuration, services, and volume ID | `fly machine status --display-config` and `fly volumes list` |
-| Stanza, PGDATA, and SFTP key destination                         | `/etc/pgbackrest/pgbackrest.conf` in the deployed image      |
-| Database name and database user                                  | Production Machine environment                               |
+- Never restore onto the production volume, and never let two databases accept
+  writes at the same time.
+- Use verified Machine and volume IDs in destructive commands.
+- While two database Machines exist, do not run `fly deploy`, and always pass
+  `--machine` to `fly ssh console`.
+- `boluo-db.internal` resolves to every started Machine in the app, even with
+  `--skip-dns-registration`. While the server runs, a temporary database must
+  refuse connections on port 5432: the server tries the next address after a
+  refused connection, but not after a failed login. Every Machine gets the
+  production `POSTGRES_PASSWORD` secret, which overrides `--env`.
+- Temporary Machines also trigger the production alerts.
 
-If the checked-in configuration and deployed state differ, recover from the
-deployed state and reconcile the repository after the incident.
+## 1. Freeze and record
 
-## Safety rules
-
-1. Never run `restore` against the existing production volume.
-2. Use verified Machine IDs and Volume IDs for all destructive commands.
-3. Never allow the old and restored databases to accept writes concurrently.
-4. The old volume is a valid rollback target only before the restored database
-   accepts writes.
-5. Retain the old volume until the restored database has passed its observation
-   period.
-6. Do not run `fly deploy` while both old and replacement production Machines
-   exist; it may start or update the wrong Machine.
-
-## 1. Freeze and record the deployed state
-
-Enable application maintenance mode, stop writes, and inspect the current
-resources:
+Stop writes and record the current state:
 
 ```sh
-fly machine list --app <APP>
-fly volumes list --app <APP>
-fly machine status <OLD_MACHINE_ID> --app <APP> --display-config
+fly machine stop <server-machine-id> --app boluo-server
+
+fly machine list --app boluo-db
+fly volumes list --app boluo-db
+fly machine status <old-machine-id> --app boluo-db --display-config
+
+export OLD_MACHINE_ID='<old-machine-id>'
+export OLD_VOLUME_ID='<old-volume-id>'
+export IMAGE='<image-from-machine-config>'
+export STANZA='<PGBACKREST_STANZA-from-machine-config>'
 ```
 
-Fill these variables from the output and the sources of truth above:
+Save the full `--display-config` output for comparison in step 6.
+
+## 2. Choose a target and stop the source
+
+- **Latest state:** the volume is lost but the archive is trustworthy.
+- **Timestamp:** accidental deletion or corruption, or a drill. Always include
+  a timezone, for example `2026-07-27 09:15:00+09:00`.
+
+Recovery cannot cross a gap in the WAL archive; record the actual RPO from the
+logs.
+
+If the source is healthy, archive its last WAL first:
 
 ```sh
-export APP='<app>'
-export REGION='<primary-region>'
-export IMAGE='<exact-image-reference-or-digest>'
-export OLD_MACHINE_ID='<production-machine-id>'
-export OLD_VOLUME_ID='<production-volume-id>'
-export VOLUME_NAME='<mount-source-name>'
-export VOLUME_MOUNT='<mount-destination>'
-export VOLUME_SIZE_GB='<old-volume-size-or-larger>'
-export SFTP_SECRET_NAME='<fly-secret-name>'
-```
+fly ssh console --app boluo-db --machine "$OLD_MACHINE_ID"
 
-Save the complete `fly machine status --display-config` output separately. It
-will be used to verify the replacement Machine's services, environment,
-secrets, and command.
-
-If the old database is already corrupt, stop it immediately. Otherwise, leave
-it running without application writes until the target and final WAL are
-recorded in step 2.
-
-## 2. Select a recovery target
-
-- **Latest reachable state:** use when the production volume is lost but the
-  archived data is trustworthy.
-- **Timestamp:** use for accidental deletion or corruption. Always include a
-  timezone, for example `2026-07-27 09:15:00+09:00`. A timestamp is also
-  sufficient for a planned recovery drill.
-
-If the WAL archive has a gap, recovery cannot cross it. Record the actual RPO
-from the pgBackRest output and PostgreSQL logs.
-
-### Archive the final WAL and stop the source
-
-If the source database is healthy and trustworthy, connect to it, force the
-current WAL to be archived, and verify repository access:
-
-```sh
-fly ssh console --app "$APP" --machine "$OLD_MACHINE_ID"
-
-gosu postgres psql -U <DB_USER> -d <DB_NAME> \
-  -v ON_ERROR_STOP=1 \
-  -c "SELECT pg_switch_wal();"
-gosu postgres pgbackrest --stanza=<STANZA> check
+gosu postgres psql -U boluo -d boluo -c 'SELECT pg_switch_wal();'
+gosu postgres pgbackrest --stanza="$PGBACKREST_STANZA" check
 exit
 ```
 
-Then stop the source Machine:
+Then stop it. Stop a corrupt source immediately and skip the step above.
 
 ```sh
-fly machine stop "$OLD_MACHINE_ID" --app "$APP" --timeout 120
-fly machine status "$OLD_MACHINE_ID" --app "$APP"
+fly machine stop "$OLD_MACHINE_ID" --app boluo-db --timeout 120
 ```
 
-For a corrupt source, skip WAL switching and `pgbackrest check`. Stop it
-immediately and choose a timestamp before the corruption.
-
-## 3. Create an isolated recovery environment
-
-Create a new volume instead of reusing existing data:
+## 3. Create a temporary Machine
 
 ```sh
-fly volumes create "$VOLUME_NAME" \
-  --app "$APP" \
-  --region "$REGION" \
-  --size "$VOLUME_SIZE_GB"
-```
-
-Record the new volume ID:
-
-```sh
+fly volumes create pgdata --app boluo-db --region nrt --size 10
 export RESTORE_VOLUME_ID='<new-volume-id>'
-export RESTORE_MACHINE_NAME='<temporary-restore-machine-name>'
-```
 
-Create a temporary Machine:
-
-```sh
 fly machine run "$IMAGE" sleep infinity \
-  --app "$APP" \
-  --region "$REGION" \
-  --name "$RESTORE_MACHINE_NAME" \
-  --volume "$RESTORE_VOLUME_ID:$VOLUME_MOUNT" \
-  --file-secret \
-    "/run/secrets/pgbackrest-restore-key=$SFTP_SECRET_NAME" \
+  --app boluo-db \
+  --region nrt \
+  --volume "$RESTORE_VOLUME_ID:/var/lib/postgresql" \
+  --file-secret /run/secrets/pgbackrest-sftp-private-key=PGBACKREST_SFTP_PRIVATE_KEY \
+  --env PGBACKREST_STANZA="$STANZA" \
   --vm-memory 1024 \
-  --vm-cpus 1 \
   --restart no \
-  --autostart=false \
-  --skip-dns-registration
-```
-
-Record the Machine ID and verify that it mounted the new volume:
-
-```sh
+  --autostart=false
 export RESTORE_MACHINE_ID='<temporary-machine-id>'
-fly machine status "$RESTORE_MACHINE_ID" \
-  --app "$APP" \
-  --display-config
 ```
 
-## 4. Inspect the backup and restore
+The volume size must be at least that of the old volume.
 
-Connect to the temporary Machine:
+## 4. Restore
 
 ```sh
-fly ssh console --app "$APP" --machine "$RESTORE_MACHINE_ID"
+fly ssh console --app boluo-db --machine "$RESTORE_MACHINE_ID"
 ```
 
-Read the values used by the deployed image:
+The entrypoint only installs the SFTP key when it starts PostgreSQL, so install
+it by hand:
 
 ```sh
-sed -n '1,240p' /etc/pgbackrest/pgbackrest.conf
-
-export STANZA='<stanza>'
-export PGDATA='<pg1-path>'
-export PGBACKREST_KEY_FILE='<repo1-sftp-private-key-file>'
-export DB_USER='<postgres-user>'
-export DB_NAME='<database-name>'
-```
-
-Install the key and prepare an empty PGDATA:
-
-```sh
-install -d -m 0700 -o postgres -g postgres \
-  "$(dirname "$PGBACKREST_KEY_FILE")"
+install -d -m 0700 -o postgres -g postgres /run/pgbackrest
 install -m 0600 -o postgres -g postgres \
-  /run/secrets/pgbackrest-restore-key \
-  "$PGBACKREST_KEY_FILE"
+  /run/secrets/pgbackrest-sftp-private-key /run/pgbackrest/id_rsa_sftp
 
 install -d -m 0700 -o postgres -g postgres "$PGDATA"
 test ! -e "$PGDATA/PG_VERSION"
 
-gosu postgres pgbackrest --stanza="$STANZA" info
+gosu postgres pgbackrest --stanza="$PGBACKREST_STANZA" info
 ```
 
-Confirm that the backup status is `ok`, the PostgreSQL major version matches,
-and the required WAL can reach the target. Do not run `initdb` in the target
-directory.
+Confirm the backup status is `ok` and its PostgreSQL version matches the image.
+Do not run `initdb`.
 
-Choose one restore mode.
-
-Restore the latest reachable state:
+Latest state (promotes when the archived WAL runs out; `--target-action` is
+only valid with `--type`):
 
 ```sh
-gosu postgres pgbackrest \
-  --stanza="$STANZA" \
-  --archive-mode=off \
-  --target-action=promote \
+gosu postgres pgbackrest --stanza="$PGBACKREST_STANZA" --archive-mode=off restore
+```
+
+Timestamp:
+
+```sh
+gosu postgres pgbackrest --stanza="$PGBACKREST_STANZA" --archive-mode=off \
+  --type=time --target='<timestamp-with-timezone>' --target-action=promote \
   restore
 ```
 
-Restore to a timestamp:
+## 5. Validate
+
+Start read-only on a Unix socket with archiving off:
 
 ```sh
-export RECOVERY_TARGET='<timestamp-with-timezone>'
-
-gosu postgres pgbackrest \
-  --stanza="$STANZA" \
-  --archive-mode=off \
-  --type=time \
-  --target="$RECOVERY_TARGET" \
-  --target-action=promote \
-  restore
+gosu postgres pg_ctl -D "$PGDATA" -l /tmp/postgresql.log -w start \
+  -o "-c config_file=/etc/postgresql/postgresql.conf -c listen_addresses='' -c unix_socket_directories=/tmp -c default_transaction_read_only=on -c archive_mode=off"
 ```
 
-## 5. Validate in isolation
-
-Locate `pg_ctl` from the deployed PostgreSQL installation instead of relying on
-`PATH` or a hard-coded major version:
+The server accepts connections while it still replays WAL, and queries may be
+cancelled until replay ends. Wait for `archive recovery complete`:
 
 ```sh
-export PG_CTL="$(
-  find /usr/lib/postgresql -type f -path '*/bin/pg_ctl' -print -quit
-)"
-test -x "$PG_CTL"
+grep -E 'redo done|archive recovery complete' /tmp/postgresql.log
 ```
 
-Start PostgreSQL on a Unix socket, in default read-only mode, with WAL
-archiving disabled:
+In the December 2026 drill, restoring the 5.4 GB backup took about 6 minutes
+and replaying a day of WAL about 2 minutes. If startup fails, read
+`/tmp/postgresql.log` and check `df -h /var/lib/postgresql`.
 
 ```sh
-gosu postgres "$PG_CTL" \
-  -D "$PGDATA" \
-  -l /tmp/postgresql.log \
-  -o "-c config_file=/etc/postgresql/postgresql.conf -c listen_addresses='' -c unix_socket_directories=/tmp -c default_transaction_read_only=on -c archive_mode=off" \
-  -w start
-```
-
-If startup fails:
-
-```sh
-tail -n 200 /tmp/postgresql.log
-df -h "$VOLUME_MOUNT"
-```
-
-Verify the recovery state:
-
-```sh
-gosu postgres psql -h /tmp -U "$DB_USER" -d "$DB_NAME" -x -c "
-SELECT version(),
-       pg_is_in_recovery(),
+gosu postgres psql -h /tmp -U boluo -d boluo -x -c "
+SELECT pg_is_in_recovery(),
        current_setting('transaction_read_only'),
-       pg_last_wal_replay_lsn(),
        pg_last_xact_replay_timestamp();
 "
+gosu postgres pg_dump -h /tmp -U boluo -d boluo --schema-only -f /dev/null
 ```
 
-Expect `pg_is_in_recovery = false` and `transaction_read_only = on`. Then check
-the databases, schemas, critical application records, and incident-specific
-invariants. At minimum, run a schema-only dump to verify that the catalogs can
-be read:
+Expect `pg_is_in_recovery = f`, `transaction_read_only = on`, and a replay
+timestamp close to the target. Check any data the incident affected.
+Record the recovered time, the backup set, and the durations.
+
+## 6. Cut over
+
+Stop the validation server and release the volume:
 
 ```sh
-gosu postgres pg_dump \
-  -h /tmp \
-  -U "$DB_USER" \
-  -d "$DB_NAME" \
-  --schema-only \
-  --no-owner \
-  --no-privileges \
-  --file=/tmp/restored-schema.sql
-```
-
-Record the actual recovery time, LSN, backup set, validation results, recovery
-duration, and any WAL warnings.
-
-## 6. Cut over production
-
-Stop the validation server:
-
-```sh
-gosu postgres "$PG_CTL" -D "$PGDATA" -m fast -w stop
+gosu postgres pg_ctl -D "$PGDATA" -m fast -w stop
 exit
+
+fly machine destroy "$RESTORE_MACHINE_ID" --app boluo-db --force
 ```
 
-Stop and destroy the temporary Machine to release the restored volume.
+Clone the stopped old Machine onto the restored volume:
 
 ```sh
-fly machine stop "$RESTORE_MACHINE_ID" --app "$APP"
-fly machine destroy "$RESTORE_MACHINE_ID" --app "$APP"
-fly volumes list --app "$APP"
-```
-
-Confirm that the old Machine is still stopped, then clone its production
-configuration while explicitly attaching the restored volume:
-
-```sh
-fly machine status "$OLD_MACHINE_ID" --app "$APP"
-
 fly machine clone "$OLD_MACHINE_ID" \
-  --app "$APP" \
-  --region "$REGION" \
-  --name '<replacement-machine-name>' \
-  --attach-volume "$RESTORE_VOLUME_ID:$VOLUME_MOUNT"
+  --app boluo-db \
+  --attach-volume "$RESTORE_VOLUME_ID:/var/lib/postgresql"
+export NEW_MACHINE_ID='<new-machine-id>'
+fly machine status "$NEW_MACHINE_ID" --app boluo-db --display-config
 ```
 
-Record and inspect the replacement:
+Compare the config with the one saved in step 1, and confirm the volume is
+`RESTORE_VOLUME_ID` and the old Machine is still stopped. If the old Machine no
+longer exists, create the new one from the saved config with
+`fly machine run`, naming the restored volume explicitly.
+
+Wait in `fly logs` for the stanza check to pass, then start the server:
 
 ```sh
-export NEW_MACHINE_ID='<replacement-machine-id>'
-fly machine status "$NEW_MACHINE_ID" --app "$APP" --display-config
+fly machine start <server-machine-id> --app boluo-server
 ```
 
-Compare it with the production configuration saved in step 1. At minimum,
-confirm:
-
-- the mounted volume is exactly `RESTORE_VOLUME_ID`;
-- the image, command, and environment are correct;
-- services and secrets are present;
-- the old Machine remains stopped.
-
-Observe startup and connect to the replacement:
+Once the app reads and writes normally, take a full backup on the new Machine:
 
 ```sh
-fly logs --app "$APP"
-fly status --app "$APP"
-fly ssh console --app "$APP" --machine "$NEW_MACHINE_ID"
+fly ssh console --app boluo-db --machine "$NEW_MACHINE_ID"
+
+gosu postgres pgbackrest --stanza="$PGBACKREST_STANZA" --type=full backup
+gosu postgres pgbackrest --stanza="$PGBACKREST_STANZA" check
 ```
 
-Verify that production is writable and WAL archiving works:
+## 7. Roll back and clean up
+
+Before the new database takes writes, roll back by stopping the server and the
+new Machine, then starting the old Machine and the server. Afterwards, rolling
+back loses the new writes.
+
+After the observation period, destroy the old Machine before the next
+`fly deploy`, then the old volume (irreversible; check the ID first):
 
 ```sh
-gosu postgres psql -U "$DB_USER" -d "$DB_NAME" -x -c "
-SELECT pg_is_in_recovery(),
-       current_setting('transaction_read_only');
-"
-
-gosu postgres pgbackrest --stanza="$STANZA" check
+fly machine destroy "$OLD_MACHINE_ID" --app boluo-db
+fly volumes destroy "$OLD_VOLUME_ID" --app boluo-db
 ```
-
-Expect `pg_is_in_recovery = false` and `transaction_read_only = off`. Disable
-maintenance mode only after application read and write checks pass.
-
-If the old Machine no longer exists, do not run an unreviewed `fly deploy`
-while multiple matching volumes exist. Recreate the Machine from the saved
-configuration and explicitly name the restored volume ID.
-
-## 7. Establish a new backup baseline
-
-After the restored cluster takes production traffic, create a full backup as
-soon as possible:
-
-```sh
-gosu postgres pgbackrest \
-  --stanza="$STANZA" \
-  --type=full \
-  backup
-
-gosu postgres pgbackrest --stanza="$STANZA" check
-gosu postgres pgbackrest --stanza="$STANZA" info
-```
-
-Also verify that archive failures are not increasing, the backup completed,
-and disk usage is stable.
-
-## 8. Rollback and cleanup
-
-Before the replacement accepts writes, rollback by stopping it and starting
-the old Machine:
-
-```sh
-fly machine stop "$NEW_MACHINE_ID" --app "$APP" --timeout 120
-fly machine start "$OLD_MACHINE_ID" --app "$APP"
-```
-
-Do not use this rollback after the replacement has accepted writes; the old
-volume is stale.
-
-After the observation period, destroy the old Machine before the next normal
-deployment so it cannot be started accidentally. Retain its volume for the
-agreed rollback period:
-
-```sh
-fly machine status "$OLD_MACHINE_ID" --app "$APP" --display-config
-fly machine destroy "$OLD_MACHINE_ID" --app "$APP"
-```
-
-Volume deletion is irreversible. Review the ID separately before deleting it:
-
-```sh
-fly volumes list --app "$APP"
-fly volumes destroy "$OLD_VOLUME_ID" --app "$APP"
-```
-
-## References
-
-- [pgBackRest command reference](https://pgbackrest.org/command.html)
-- [Fly Machine run](https://fly.io/docs/machines/flyctl/fly-machine-run/)
-- [Fly volume management](https://fly.io/docs/volumes/volume-manage/)
-- [Fly Machine clone](https://fly.io/docs/flyctl/machine-clone/)

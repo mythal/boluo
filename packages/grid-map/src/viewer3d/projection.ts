@@ -263,9 +263,15 @@ export function stackSheets(sheets: readonly Sheet[]) {
         levels[levels.length - 1] = y0 + height;
         grounds[grounds.length - 1] = bg;
       }
-      const floorColor = grounds.at(-1)!;
-      return { index, tile, level: levels.length - 1, y0, height, floorColor };
+      return { index, tile, level: levels.length - 1, y0, height };
     }),
   );
-  return { levelTops, placements };
+  // A later sheet may cover the ground of a level, so its colour is known only once all are stacked.
+  const withFloorColors = placements.map((placed) =>
+    placed.map((placement) => ({
+      ...placement,
+      floorColor: levelGrounds.get(placement.index)![placement.level]!,
+    })),
+  );
+  return { levelTops, placements: withFloorColors };
 }

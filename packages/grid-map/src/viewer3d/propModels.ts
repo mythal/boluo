@@ -81,6 +81,8 @@ export interface PropModel {
   readonly overview?: (corners: readonly Pixel[]) => T.BufferGeometry;
   /** Fills its cell or touches walls, so it must not spread sideways. */
   readonly rigid?: boolean;
+  /** Built from the cell's outline, so turning it to a facing would push it into neighbors. */
+  readonly cellShaped?: boolean;
   readonly parts: (corners: readonly Pixel[]) => T.BufferGeometry[];
 }
 
@@ -88,6 +90,7 @@ const BRICKS: PropModel = {
   symbols: ['🧱'],
   stance: 'upfront',
   rigid: true,
+  cellShaped: true,
   parts: brickwork,
   overview: brickSilhouette,
 };
@@ -331,11 +334,11 @@ export function propPlacer(
   }
 
   return (tile) => {
-    const { stance, front } = propModelOf(tile) ?? {};
+    const { stance, front, cellShaped } = propModelOf(tile) ?? {};
     const wallYaw = stance === 'between walls' ? yawAlongWall(tile) : null;
     if (wallYaw != null) return { yaw: wallYaw, size: 1, facesViewer: false };
     const size = stance === 'natural' ? naturalPlacement(tile).size : 1;
-    const yaw = facingYaw(grid, tile);
+    const yaw = cellShaped ? null : facingYaw(grid, tile);
     if (yaw != null) return { yaw, size, facesViewer: false };
     const hasFront = front != null;
     if (stance === 'natural') return { ...naturalPlacement(tile), facesViewer: hasFront };

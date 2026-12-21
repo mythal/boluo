@@ -985,6 +985,7 @@ const TERRAIN_LEVELS = [
 
 const TERRAIN_LEVEL_CASES = [
   'Four ground layers stacked into a mountain',
+  'A wall and a facing on raised ground',
   'A pit in its slope',
   'The summit layer at two heights side by side',
   'An effect zone over the slope',
@@ -1036,7 +1037,13 @@ const terrainLevels = (): GridMap => {
   put('object', 6, 7, '🌲');
   put('object', 4, 4, '🚩');
   put('object', 10, 8, '🪨');
-  put('creature', 3, 3, '🧙');
+  for (const [x, text] of [
+    [1, '╶'],
+    [2, '─'],
+    [3, '╴'],
+  ] as const)
+    put('object', x, 7, text);
+  put('creature', 3, 3, '🧙 [→]');
   put('creature', 4, 8, '🐺');
   put('creature', 7, 9, '🐺');
   put('creature', 9, 4, '🧝');

@@ -253,4 +253,18 @@ describe('notes', () => {
     assert.equal(getCell(explicit, 'object', 2, 0)?.text, '🚪 铁门 [←]');
     assert.equal(getCell(explicit, 'object', 3, 0)?.text, '🚪 铁门 [←]');
   });
+
+  test('deleting the facing of a facing-only note removes it', () => {
+    let map = createGridMap(2, 1);
+    const setup = new ChangeSet(map);
+    setup.set('object', 0, 0, { text: '[→]\nGuards the gate', badge: '', fg: null, bg: null });
+    map = applyCommand(map, setup.toCommand('text')!);
+    const [note] = collectMapNotes(viewableLayers(map, false), false, 'square');
+    assert.equal(noteInitialText(note!, 'square'), '[→]\nGuards the gate');
+    const edited = applyCommand(
+      map,
+      updateCellsText(map, 'object', note!.points, 'Guards the gate', false)!,
+    );
+    assert.equal(getCell(edited, 'object', 0, 0)?.text, 'Guards the gate');
+  });
 });

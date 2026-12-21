@@ -147,6 +147,13 @@ export const nextBadge = (input: string): string | null => {
   return null;
 };
 
+/**
+ * Text editors leave out the facing token, which the map shows as a mark, unless nothing else
+ * would stand on the map; then the token is the text that is edited.
+ */
+export const editsFacingAsText = (text: string, grid: GridKind): boolean =>
+  splitCellText(text, grid).inline === '';
+
 const FACING_SUFFIX_GRAPHEMES = ' [↑]'.length;
 
 export const setCellFacing = (text: string, facing: Facing | null, grid: GridKind): string => {

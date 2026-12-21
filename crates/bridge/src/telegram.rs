@@ -280,38 +280,54 @@ async fn forward_boluo_media(
         .await
         .context("failed to stage media file")?;
 
-    let result = if is_photo_mime(mime) {
-        let params = SendPhotoParams::builder()
-            .chat_id(topic.tg_chat_id)
-            .message_thread_id(topic.message_thread_id)
-            .photo(path.clone())
-            .caption(caption)
-            .build();
-        bridge
-            .tg
-            .send_photo(&params)
-            .await
-            .map(|sent| sent.result.message_id)
-            .context("sendPhoto failed")
-    } else {
-        let params = SendDocumentParams::builder()
-            .chat_id(topic.tg_chat_id)
-            .message_thread_id(topic.message_thread_id)
-            .document(path.clone())
-            .caption(caption)
-            .build();
-        bridge
-            .tg
-            .send_document(&params)
-            .await
-            .map(|sent| sent.result.message_id)
-            .context("sendDocument failed")
-    };
+    let result = send_staged_media(bridge, topic, &path, mime, caption).await;
 
     if let Err(error) = tokio::fs::remove_dir_all(&dir).await {
         warn!(error = %error, "failed to remove temporary media directory");
     }
     result
+}
+
+/// Sends images as photos and everything else as a document. A photo Telegram
+/// rejects (e.g. too wide) is retried as a document so the attachment is not
+/// lost; network errors are not retried, to avoid posting it twice.
+async fn send_staged_media(
+    bridge: &Bridge,
+    topic: TopicRef,
+    path: &std::path::Path,
+    mime: &str,
+    caption: String,
+) -> Result<i32> {
+    if is_photo_mime(mime) {
+        let params = SendPhotoParams::builder()
+            .chat_id(topic.tg_chat_id)
+            .message_thread_id(topic.message_thread_id)
+            .photo(path.to_path_buf())
+            .caption(caption.clone())
+            .build();
+        match bridge.tg.send_photo(&params).await {
+            Ok(sent) => return Ok(sent.result.message_id),
+            Err(frankenstein::Error::Api(response)) if response.error_code == 400 => {
+                warn!(
+                    description = %response.description,
+                    "Telegram rejected the photo; sending it as a document"
+                );
+            }
+            Err(error) => return Err(error).context("sendPhoto failed"),
+        }
+    }
+    let params = SendDocumentParams::builder()
+        .chat_id(topic.tg_chat_id)
+        .message_thread_id(topic.message_thread_id)
+        .document(path.to_path_buf())
+        .caption(caption)
+        .build();
+    bridge
+        .tg
+        .send_document(&params)
+        .await
+        .map(|sent| sent.result.message_id)
+        .context("sendDocument failed")
 }
 
 /// Converts a still WebP into a photo Telegram can show inline. Animated WebP,
@@ -320,6 +336,12 @@ async fn sendable_media(bytes: Vec<u8>, mime: Option<String>) -> Result<(Vec<u8>
     if mime.as_deref() != Some("image/webp") {
         return Ok((bytes, mime));
     }
+    // One conversion at a time bounds the bridge's memory across bindings.
+    static CONVERSIONS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
+    let _permit = CONVERSIONS
+        .acquire()
+        .await
+        .context("WebP conversion semaphore closed")?;
     let (bytes, converted) = tokio::task::spawn_blocking(move || {
         let converted = crate::photo::webp_as_photo(&bytes);
         (bytes, converted)

@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { tracePolygon } from '../editor/canvas';
 import type { TwemojiCache } from '../editor/twemoji';
 import { isSingleEmoji } from '../text';
+import { groupBy } from './cardMotion';
 import { edgeMiddles, endpointKey, sharedEdges, type Projection, type Tile } from './projection';
 
 function surface(width: number, height: number) {
@@ -177,7 +178,15 @@ export interface PrismSpec {
 }
 
 export function prismBatch(items: readonly PrismSpec[], limit: number, hideSharedSides: boolean) {
-  const hiddenSides = hideSharedSides ? sharedEdges(items.map(({ tile }) => tile)) : null;
+  const heightOf = ({ y0, height }: PrismSpec) => `${y0}|${height}`;
+  const hiddenSidesAt = hideSharedSides
+    ? new Map(
+        [...groupBy(items, heightOf)].map(([key, level]) => [
+          key,
+          sharedEdges(level.map(({ tile }) => tile)),
+        ]),
+      )
+    : null;
   const span = 1.24;
   const { slots, cols, texture } = atlas(
     items,
@@ -240,6 +249,7 @@ export function prismBatch(items: readonly PrismSpec[], limit: number, hideShare
     const yBot = item.y0;
     const yTop = item.y0 + item.height;
     const n = corners.length;
+    const hiddenSides = hiddenSidesAt?.get(heightOf(item));
     const sideMiddles = hiddenSides ? edgeMiddles(corners) : [];
 
     const topStart = positions.length / 3;

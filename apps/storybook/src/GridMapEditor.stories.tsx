@@ -960,6 +960,108 @@ const hexTrail = (): GridMap => {
 };
 export const HexTrail: Story = { render: () => <LayerShiftDemo create={hexTrail} /> };
 
+const TERRAIN_LEVEL_LAYERS = [
+  { id: 'foothills', bg: '#9cba84' },
+  { id: 'hills', bg: '#84a06e' },
+  { id: 'highlands', bg: '#a89a80' },
+  { id: 'summit', bg: '#cfc6b6' },
+] as const;
+
+// A digit n stacks the lowest n ground layers, r puts the summit straight on the plain and d is
+// draft ground.
+const TERRAIN_LEVELS = [
+  '..................',
+  '.1111111..........',
+  '.1222221.....dd...',
+  '.1233321.....dd...',
+  '.1234321..........',
+  '.1233321......111.',
+  '.1222.21......111.',
+  '.111..11......111.',
+  '...rrr44rrr.......',
+  '......44..........',
+  '..................',
+] as const;
+
+const TERRAIN_LEVEL_CASES = [
+  'Four ground layers stacked into a mountain',
+  'A pit in its slope',
+  'The summit layer at two heights side by side',
+  'An effect zone over the slope',
+  'A hill under the fog',
+  'Draft ground',
+] as const;
+
+const terrainLevels = (): GridMap => {
+  const base = createGridMap(TERRAIN_LEVELS[0].length, TERRAIN_LEVELS.length);
+  const [terrain, object, creature] = base.layers;
+  const layer = (
+    id: string,
+    icon: GridMap['layers'][number]['icon'],
+    kind: GridMap['layers'][number]['kind'] = 'normal',
+  ): GridMap['layers'][number] => ({
+    ...emptyPresetLayer('overlay'),
+    id,
+    name: { kind: 'custom', text: id[0]!.toUpperCase() + id.slice(1) },
+    kind,
+    icon,
+  });
+  const map: GridMap = {
+    ...base,
+    layers: [
+      terrain!,
+      ...TERRAIN_LEVEL_LAYERS.map(({ id }) => layer(id, 'mountain')),
+      object!,
+      creature!,
+      emptyPresetLayer('effect'),
+      layer('draft', 'paw', 'draft'),
+      fogLayer,
+    ],
+  };
+  const changes = new ChangeSet(map);
+  const put = (layer: LayerId, x: number, y: number, text: string, bg: string | null = null) =>
+    changes.set(layer, x, y, { text, bg, fg: null, badge: '' });
+
+  TERRAIN_LEVELS.forEach((row, y) => {
+    [...row].forEach((mark, x) => {
+      put('terrain', x, y, '', (x + y) % 2 ? '#c9dfae' : '#c3d9a6');
+      const stacked = mark === 'r' ? TERRAIN_LEVEL_LAYERS.slice(-1) : TERRAIN_LEVEL_LAYERS;
+      const depth = mark === 'r' ? 1 : Number(mark) || 0;
+      for (const { id, bg } of stacked.slice(0, depth)) put(id, x, y, '', bg);
+      if (mark === 'd') put('draft', x, y, '', '#e7c98f');
+    });
+  });
+
+  put('object', 1, 1, '🌲');
+  put('object', 6, 7, '🌲');
+  put('object', 4, 4, '🚩');
+  put('object', 10, 8, '🪨');
+  put('creature', 3, 3, '🧙');
+  put('creature', 4, 8, '🐺');
+  put('creature', 7, 9, '🐺');
+  put('creature', 9, 4, '🧝');
+  put('creature', 15, 6, '🐻');
+  put('draft', 13, 2, '🐍');
+  for (const [x, y] of [
+    [5, 2],
+    [6, 2],
+    [5, 3],
+    [6, 3],
+    [6, 4],
+  ] as const)
+    put('effect', x, y, '', '#fca5a5');
+  for (let y = 5; y < 10; y++) for (let x = 13; x < 18; x++) put('fog', x, y, '', '#475569');
+
+  return applyCommand(map, changes.toCommand('paint')!);
+};
+export const TerrainLevels: Story = {
+  render: () => (
+    <LayerShiftDemo create={terrainLevels}>
+      <span>Cases: {TERRAIN_LEVEL_CASES.join(' · ')}</span>
+    </LayerShiftDemo>
+  ),
+};
+
 const manySheets = (): GridMap => {
   const map = denseMap();
   return {

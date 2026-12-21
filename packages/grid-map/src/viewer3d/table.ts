@@ -129,9 +129,8 @@ interface PreviousTable {
   dispose(): void;
 }
 
-const PLATE_INSET = 0.94;
 const HELD_CLEARANCE = 0.4;
-const HELD_GROUND_PLATE = { y0: -0.05, height: 0.04, inset: PLATE_INSET };
+const HELD_GROUND_PLATE = { y0: -0.05, height: 0.04, inset: 0.94 };
 /** A piece that the held one would replace shrinks, so that the two do not read as a stack. */
 const GIVING_WAY_SCALE = 0.5;
 const FACING_MARK_CLEARANCE = 0.006;
@@ -362,7 +361,7 @@ export function buildTable(
             tile.arms.length ? tile.text : '',
           ]),
         ],
-        () => prismBatch(specs, atlasLimit, role === 'floor'),
+        () => prismBatch(specs, atlasLimit, role !== 'fog'),
         disposeBatch,
       );
       addSolid(
@@ -388,7 +387,7 @@ export function buildTable(
         // A held piece has taken the ground of its cell along.
         if (!bg || tile === heldTile) continue;
         if (y0 === 0) baseSpecs.push({ tile, y0, height, bg });
-        else stackedSpecs.push({ tile, y0, height, bg, inset: PLATE_INSET });
+        else stackedSpecs.push({ tile, y0, height, bg });
       }
       addPrisms('floor', baseSpecs, isDraft ? 0.58 : 1);
       addPrisms('plates', stackedSpecs, isDraft ? 0.55 : 1);

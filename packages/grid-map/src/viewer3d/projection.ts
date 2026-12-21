@@ -237,6 +237,10 @@ export function sharedEdges(tiles: readonly Tile[]): ReadonlySet<string> {
   return shared;
 }
 
+const FLOOR_HEIGHT = 0.065;
+/** A ground above another rises by a step, low enough to read as a layer rather than a cliff. */
+const LAYER_STEP = 0.12;
+
 export function stackSheets(sheets: readonly Sheet[]) {
   const levelTops = new Map<number, number[]>();
   const levelGrounds = new Map<number, (string | null)[]>();
@@ -248,15 +252,14 @@ export function stackSheets(sheets: readonly Sheet[]) {
       if (!grounds) levelGrounds.set(index, (grounds = [null]));
       const bg = tile.parts?.bg?.value ?? null;
       const top = levels.at(-1)!;
-      let y0 = top;
+      const y0 = top;
       let height = 0;
       if (sheet.kind === 'mask') {
         height = levels.length > 1 ? 0.12 : 0.86;
         levels.push(top + height);
         grounds.push(bg);
       } else if (bg) {
-        if (top > 0) y0 += 0.004;
-        height = top > 0 ? 0.024 : 0.065;
+        height = top > 0 ? LAYER_STEP : FLOOR_HEIGHT;
         levels[levels.length - 1] = y0 + height;
         grounds[grounds.length - 1] = bg;
       }

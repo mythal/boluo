@@ -49,6 +49,12 @@ export const riverCrossing = (intl: SceneIntl): GridMap => {
     ...base,
     layers: [
       terrainLayer!,
+      extra(
+        'hill',
+        'normal',
+        { kind: 'custom', text: intl.formatMessage({ defaultMessage: 'Hill' }) },
+        'mountain',
+      ),
       objects!,
       extra('effect', 'normal', { kind: 'preset', preset: 'effect' }, null),
       creatures!,
@@ -88,6 +94,15 @@ export const riverCrossing = (intl: SceneIntl): GridMap => {
         bg: ground[tile as keyof typeof ground],
       });
     });
+  });
+
+  // The lookout keeps to the wooded hill above the west bank.
+  // prettier-ignore
+  const hillRows = [[0, 4], [0, 4], [0, 3], [0, 3], [0, 2]] as const;
+  hillRows.forEach(([from, to], y) => {
+    for (let x = from; x <= to; x++) {
+      changes.set('hill', x, y, { text: '', badge: '', fg: null, bg: '#8fae7c' });
+    }
   });
 
   // prettier-ignore

@@ -105,11 +105,7 @@ test('dense hex backgrounds stay batched without quadratic path closure during a
       assert.fail('compound hex path calls closePath');
     }
   }
-  const stubs = {
-    Path2D: Path,
-    // Enough of a page to make the pattern that shades the lower layers.
-    document: { createElement: () => ({ getContext: () => ({ fillRect() {} }) }) },
-  };
+  const stubs = { Path2D: Path };
   for (const name of Object.keys(stubs)) {
     const original = Object.getOwnPropertyDescriptor(globalThis, name);
     t.after(() => {
@@ -126,7 +122,6 @@ test('dense hex backgrounds stay batched without quadratic path closure during a
     beginPath() {},
     clip() {},
     stroke() {},
-    createPattern: () => ({ setTransform() {} }),
     fill() {
       fills++;
     },
@@ -136,8 +131,8 @@ test('dense hex backgrounds stay batched without quadratic path closure during a
     layers,
     presentation: { kind: 'shift', focus: 'object', raised: Infinity },
   });
-  // The map, the backgrounds of the lower layer, and their shade.
-  assert.equal(fills, 3);
+  // The map and the backgrounds of the lower layer.
+  assert.equal(fills, 2);
   assert.ok(lines >= cells.length * 6);
 });
 
@@ -151,18 +146,19 @@ test('tiles cover whole device pixels and overlap their neighbors at any zoom', 
   }
 });
 
-test('an edit to a floating layer repaints the whole plane, as its floor may reach anywhere', () => {
+test('an edit to a layer set apart repaints as far as the layer is drawn from its cells', () => {
   const [lowest, , highest] = map.layers.filter(({ kind }) => kind !== 'mask');
   assert.ok(lowest != null && highest != null);
-  const shifted = {
-    ...frame,
-    presentation: { kind: 'shift', focus: map.layers[1]!.id, raised: 1 } as const,
+  const edit = (layer: string) => ({ ...frame, preview: [{ ...change(5, 5), layer }] });
+  const widthOf = (...frames: Parameters<typeof dirtyTiles>) => {
+    const [area] = dirtyAreas(...frames).values();
+    return area!.width;
   };
-  const edit = (layer: string) => ({ ...shifted, preview: [{ ...change(5, 5), layer }] });
-  assert.equal(dirtyTiles(shifted, edit(highest.id)), 'all');
-  assert.ok(dirtyAreas(shifted, edit(lowest.id)));
-  const resting = { ...shifted, presentation: { ...shifted.presentation, raised: 0 } };
-  assert.ok(dirtyAreas(resting, { ...edit(highest.id), presentation: resting.presentation }));
+  const presentation = { kind: 'shift', focus: map.layers[1]!.id, raised: 1 } as const;
+  for (const layer of [lowest.id, highest.id]) {
+    const shifted = widthOf({ ...frame, presentation }, { ...edit(layer), presentation });
+    assert.ok(shifted > widthOf(frame, edit(layer)));
+  }
 });
 
 test('a player does not see the focused layer under a mask that the parts above it cover', (t) => {

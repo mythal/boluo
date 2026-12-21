@@ -22,7 +22,7 @@ import { isSingleEmoji, splitCellText } from '../text';
 import { type NoteLeader } from './marginLayout';
 import { forEachOuterEdge, traceCells, tracePolygon } from './canvas';
 import { type TextStyle, drawTextBlock, textWidthEm } from './cellText';
-import { drawFloors, drawFocusOutline, levelHeight, liftOf } from './layerLift';
+import { drawFloors, drawFocus, levelHeight, levelsAround, liftOf } from './layerLift';
 import { DEFAULT_TEXT, MAP_BACKGROUND, emojiHalo, labelTextOn, readableOn } from './halo';
 import {
   type CellBox,
@@ -101,8 +101,9 @@ export type LayerPresentation =
   | { kind: 'normal' }
   | { kind: 'dim'; focus: LayerId }
   /**
-   * Upper layers rise one level at a time, each leaving the layer it reached behind.
-   * `raised` counts the levels risen so far.
+   * Upper layers rise one level at a time, each leaving the layer it reached behind, and
+   * lower layers sink likewise. `raised` counts the levels passed so far, and at 0 every
+   * layer is still in place.
    */
   | { kind: 'shift'; focus: LayerId; raised: number };
 
@@ -111,8 +112,6 @@ interface Appearance {
   offset: number;
   /** Of the backgrounds. */
   opacity: number;
-  /** The layer right below the focus is shaded with fewer dots than the layers further down. */
-  shade: 'sparse' | 'dense' | null;
   /** Text and badges may stay clearer than the backgrounds. */
   contentOpacity: number;
 }
@@ -120,18 +119,12 @@ interface Appearance {
 const unchanged: Appearance = {
   offset: 0,
   opacity: 1,
-  shade: null,
   contentOpacity: 1,
 };
 
 const UPPER_LAYER_OPACITY = 0.35;
-// Clearer than the backgrounds, to stay legible over darkened lower layers.
+// Clearer than the backgrounds, to stay legible over what lies under them.
 const UPPER_LAYER_CONTENT_OPACITY = 0.6;
-
-const LOWER_LAYER_SHADE = 0.15;
-
-/** Lower layers only step aside, a little for each layer. */
-const MAX_LOWER_STEP = 4;
 
 /** The layers set apart around the focused one. */
 interface LayerShift {
@@ -140,6 +133,7 @@ interface LayerShift {
   readonly raised: number;
   /** The height of one level of the upper layers. */
   readonly upperStep: number;
+  /** How far the lower layers sink for one level. */
   readonly lowerStep: number;
 }
 
@@ -148,29 +142,25 @@ const resolveShift = (
   cellSize: number,
   presentation: LayerPresentation,
 ): LayerShift | null => {
-  if (presentation.kind !== 'shift' || layers.length < 2) return null;
+  if (presentation.kind !== 'shift' || presentation.raised <= 0) return null;
   const focusIndex = layers.findIndex((layer) => layer.id === presentation.focus);
   const focused = layers[focusIndex];
   if (focused == null) return null;
+  const { upper, lower } = levelsAround(layers.length, focusIndex);
   return {
     focusIndex,
     focused,
     raised: presentation.raised,
-    upperStep: levelHeight(cellSize, layers.length - 1 - focusIndex),
-    lowerStep: clamp(cellSize * 0.08, 1.5, MAX_LOWER_STEP),
+    upperStep: levelHeight(cellSize, upper),
+    lowerStep: levelHeight(cellSize, lower),
   };
 };
 
 const shiftedAppearance = (shift: LayerShift, index: number): Appearance => {
   const distance = index - shift.focusIndex;
   if (distance < 0) {
-    return {
-      ...unchanged,
-      offset: distance * shift.lowerStep,
-      shade: distance === -1 ? 'sparse' : 'dense',
-    };
+    return { ...unchanged, offset: Math.max(distance, -shift.raised) * shift.lowerStep };
   }
-  if (shift.raised === 0) return unchanged;
   return {
     ...unchanged,
     offset: Math.min(distance, shift.raised) * shift.upperStep,
@@ -207,77 +197,6 @@ export const layerReach = (appearances: ReadonlyMap<LayerId, Appearance>): numbe
   let reach = 0;
   for (const { offset } of appearances.values()) reach = Math.max(reach, Math.abs(offset));
   return reach;
-};
-
-/** The side of a square of the checker, in CSS pixels. */
-const SHADE_CHECK = 2;
-
-/**
- * Darkens every other square, twice as much, instead of all of the area evenly. The texture
- * tells the lower layers apart without making the map as dark. Sparse, it darkens every other
- * square of every other row. Fixed to the map, so that it continues from tile to tile.
- */
-const shadeChecker = (
-  ctx: CanvasRenderingContext2D,
-  view: View,
-  shade: 'sparse' | 'dense',
-): CanvasPattern | null => {
-  const pattern = ctx.createPattern((checkerTiles[shade] ??= checkerTile(shade)), 'repeat');
-  pattern?.setTransform({ e: view.x, f: view.y });
-  return pattern;
-};
-
-const checkerTiles: Partial<Record<'sparse' | 'dense', HTMLCanvasElement>> = {};
-const checkerTile = (shade: 'sparse' | 'dense'): HTMLCanvasElement => {
-  const tile = document.createElement('canvas');
-  tile.width = tile.height = SHADE_CHECK * 2;
-  const ctx = tile.getContext('2d');
-  if (ctx != null) {
-    ctx.fillStyle = `rgba(0, 0, 0, ${LOWER_LAYER_SHADE * 2})`;
-    ctx.fillRect(0, 0, SHADE_CHECK, SHADE_CHECK);
-    if (shade === 'dense') ctx.fillRect(SHADE_CHECK, SHADE_CHECK, SHADE_CHECK, SHADE_CHECK);
-  }
-  return tile;
-};
-
-let scratchCtx: CanvasRenderingContext2D | null | undefined;
-const scratchContext = (): CanvasRenderingContext2D | null =>
-  (scratchCtx ??= document.createElement('canvas').getContext('2d'));
-
-/**
- * Draws through a spare canvas, so that the checker only darkens what is drawn here, not
- * what is already under it. Nothing may be drawn further than `reach` from the center.
- */
-const drawShaded = (
-  ctx: CanvasRenderingContext2D,
-  scratch: CanvasRenderingContext2D,
-  pattern: CanvasPattern,
-  center: Pixel,
-  reach: number,
-  draw: (ctx: CanvasRenderingContext2D) => void,
-) => {
-  const transform = ctx.getTransform();
-  const left = Math.floor(transform.a * (center.x - reach) + transform.e);
-  const top = Math.floor(transform.d * (center.y - reach) + transform.f);
-  const side = Math.ceil(Math.max(transform.a, transform.d) * reach * 2) + 2;
-  const canvas = scratch.canvas;
-  if (canvas.width < side || canvas.height < side) {
-    canvas.width = canvas.height = side;
-  } else {
-    scratch.setTransform(1, 0, 0, 1, 0, 0);
-    scratch.clearRect(0, 0, side, side);
-  }
-  scratch.setTransform(transform.a, 0, 0, transform.d, transform.e - left, transform.f - top);
-  scratch.globalCompositeOperation = 'source-over';
-  scratch.textAlign = ctx.textAlign;
-  scratch.textBaseline = ctx.textBaseline;
-  draw(scratch);
-  scratch.globalCompositeOperation = 'source-atop';
-  scratch.imageSmoothingEnabled = false;
-  scratch.fillStyle = pattern;
-  scratch.fillRect(center.x - reach, center.y - reach, reach * 2, reach * 2);
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.drawImage(canvas, 0, 0, side, side, left, top, side, side);
 };
 
 const translateBy = (ctx: CanvasRenderingContext2D, offset: number) => {
@@ -365,28 +284,17 @@ export const drawContent = (
   // The cells of a mask are not content.
   const focusLayer = shift != null && shift.focused.kind !== 'mask' ? shift.focused : null;
   const appearance = (id: LayerId) => appearances.get(id) ?? unchanged;
-  const checkers: Partial<Record<'sparse' | 'dense', CanvasPattern | null>> = {};
-  const checkerOf = (shade: Appearance['shade']) =>
-    shade == null ? null : (checkers[shade] ??= shadeChecker(ctx, view, shade));
-  const paint = (
-    id: LayerId,
-    point: Point,
-    draw: (ctx: CanvasRenderingContext2D) => void,
-    alphaScale = 1,
-  ) => {
+  const paint = (id: LayerId, draw: () => void, alphaScale = 1) => {
     const style = appearance(id);
     const alpha = style.contentOpacity * alphaScale;
-    if (alpha === 1 && style.offset === 0 && style.shade == null) {
-      draw(ctx);
+    if (alpha === 1 && style.offset === 0) {
+      draw();
       return;
     }
     ctx.save();
     ctx.globalAlpha = alpha;
     if (style.offset !== 0) translateBy(ctx, style.offset);
-    const pattern = checkerOf(style.shade);
-    const scratch = pattern == null ? null : scratchContext();
-    if (pattern == null || scratch == null) draw(ctx);
-    else drawShaded(ctx, scratch, pattern, layout.center(view, point), view.cellSize, draw);
+    draw();
     ctx.restore();
   };
 
@@ -488,7 +396,7 @@ export const drawContent = (
     const groups = new Map<string, { color: string; style: Appearance; points: Point[] }>();
     for (const { point, layer, color } of cells) {
       const style = appearance(layer);
-      const key = `${color}\0${style.opacity}\0${style.shade}`;
+      const key = `${color}\0${style.opacity}`;
       let group = groups.get(key);
       if (group == null) {
         group = { color, style, points: [] };
@@ -497,7 +405,7 @@ export const drawContent = (
       group.points.push(point);
     }
     for (const { color, style, points } of groups.values()) {
-      const { offset, opacity, shade } = style;
+      const { offset, opacity } = style;
       if (offset !== 0) {
         ctx.save();
         translateBy(ctx, offset);
@@ -507,14 +415,6 @@ export const drawContent = (
       ctx.fillStyle = color;
       ctx.globalAlpha = opacity * alphaScale;
       ctx.fill();
-      const pattern = checkerOf(shade);
-      if (pattern != null) {
-        ctx.fillStyle = pattern;
-        const smoothing = ctx.imageSmoothingEnabled;
-        ctx.imageSmoothingEnabled = false;
-        ctx.fill();
-        ctx.imageSmoothingEnabled = smoothing;
-      }
       if (offset !== 0) ctx.restore();
     }
     ctx.globalAlpha = 1;
@@ -677,8 +577,7 @@ export const drawContent = (
     const box = layout.lineBox(view, point);
     paint(
       layerId,
-      point,
-      (ctx) => {
+      () => {
         const glyph = box == null ? null : boxGlyph(text);
         if (glyph != null && box != null) {
           const singleJoins = singleLineJoins(glyph, joinLayers, layerId, point, !gmMode);
@@ -707,8 +606,7 @@ export const drawContent = (
   const drawBadgePart = (layerId: LayerId, badge: string, point: Point, alphaScale = 1) => {
     paint(
       layerId,
-      point,
-      (ctx) => {
+      () => {
         drawCellBadge(
           ctx,
           badge,
@@ -730,8 +628,7 @@ export const drawContent = (
     if (view.cellSize < MIN_BADGE_CELL_SIZE) return;
     paint(
       layerId,
-      point,
-      (ctx) => {
+      () => {
         drawTruncatedMark(ctx, layout, view, map.grid, point, background, isSquare);
       },
       alphaScale,
@@ -754,7 +651,7 @@ export const drawContent = (
           ? mixHexColors(bg.value, MAP_BACKGROUND, opacity)
           : (bg?.value ?? null);
       // What is under a background that floats away is what the content left in the cell is on.
-      const floated = shift != null && shift.raised > 0 && isUpper(bg);
+      const floated = shift != null && isUpper(bg);
       const resting = floated ? (ground?.bg?.value ?? null) : background;
       const groundBadge = ground?.badge;
       // Text of an upper layer hides the badges below it, with no badge of its own to float off.
@@ -812,16 +709,12 @@ export const drawContent = (
   };
 
   if (shift != null) {
-    const { focused, focusIndex, raised, upperStep } = shift;
+    const { focused, focusIndex, raised, upperStep, lowerStep } = shift;
     const scene = { layout, view, grid: map.grid, gmMode };
     drawFloors(ctx, scene, layers.slice(focusIndex + 1), raised, upperStep, occupied);
-    drawFocusOutline(
-      ctx,
-      scene,
-      occupied,
-      ({ x, y }) =>
-        focused.cells[cellKey(x, y)] != null && !isMaskedAbove(layers, focused.id, x, y, gmMode),
-    );
+    const inFocus = ({ x, y }: Point) =>
+      focused.cells[cellKey(x, y)] != null && !isMaskedAbove(layers, focused.id, x, y, gmMode);
+    drawFocus(ctx, scene, layers.slice(0, focusIndex), raised, lowerStep, occupied, inFocus);
   }
   drawContents(false);
 

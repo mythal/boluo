@@ -41,16 +41,16 @@ test('a covered badge stays hidden while visible text and background shift indep
   assert.equal(appearances.has('creature'), false);
 });
 
-test('upper layers rise level by level, and lower layers are set apart at once', () => {
+test('upper layers rise level by level, and lower layers sink likewise', () => {
   const { layers } = createGridMap(3, 3);
   const at = (raised: number) => {
     const appearances = layerAppearances(layers, 40, { kind: 'shift', focus: 'terrain', raised });
     return [appearances.get('object')!, appearances.get('creature')!] as const;
   };
-  const [restingObject, restingCreature] = at(0);
-  assert.equal(restingObject.offset, 0);
-  assert.equal(restingObject.opacity, 1);
-  assert.equal(restingCreature.offset, 0);
+  assert.equal(
+    layerAppearances(layers, 40, { kind: 'shift', focus: 'terrain', raised: 0 }).size,
+    0,
+  );
   const [firstObject, firstCreature] = at(1);
   assert.ok(firstObject.offset > 0);
   assert.equal(firstCreature.offset, firstObject.offset);
@@ -58,9 +58,12 @@ test('upper layers rise level by level, and lower layers are set apart at once',
   assert.equal(object.offset, firstObject.offset);
   assert.equal(creature.offset, 2 * object.offset);
 
-  const lower = layerAppearances(layers, 40, { kind: 'shift', focus: 'creature', raised: 0 });
-  assert.ok(lower.get('terrain')!.offset < 0);
-  assert.ok(lower.get('terrain')!.shade != null);
+  const sunk = (raised: number) =>
+    layerAppearances(layers, 40, { kind: 'shift', focus: 'creature', raised }).get('terrain')!
+      .offset;
+  assert.ok(sunk(1) < 0);
+  assert.equal(sunk(2), 2 * sunk(1));
+  assert.equal(sunk(Infinity), sunk(2));
 });
 
 test('a missing focus leaves every visible layer unchanged', () => {

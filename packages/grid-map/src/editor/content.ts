@@ -10,7 +10,7 @@ import {
 } from '../model';
 import { cssTranslate } from './layout';
 import { MAX_LAYER_LIFT } from './layerLift';
-import { type ContentScene, drawContent, layerAppearances } from './render';
+import { type ContentScene, drawContent, layerAppearances, layerReach } from './render';
 import { type Area } from './state';
 
 interface Frame extends Omit<ContentScene, 'region'> {
@@ -86,24 +86,12 @@ export const dirtyTiles = (prev: Frame, next: Frame): Map<number, Area> | 'all' 
   if (!sameSurface(prev, next)) return null;
   // Each level of a rise changes the whole plane, without moving the tiles.
   if (raisedLevels(prev) !== raisedLevels(next)) return 'all';
-  // The leaders and the outline of a floating floor depend on all of its cells, far ones too.
-  const focusIndex =
-    presentation.kind === 'shift' ? layers.findIndex(({ id }) => id === presentation.focus) : -1;
-  const floatsFrom = raisedLevels(next) > 0 && focusIndex >= 0 ? focusIndex + 1 : Infinity;
-  let floorChanged = false;
-  const changed = (point: Point, layerIndex: number) => {
-    if (layerIndex >= floatsFrom) floorChanged = true;
-    include(point);
-  };
   const result = new Map<number, Area>();
   const columns = Math.ceil(width / EDGE);
-  // An edit to a floating layer repaints the plane, so only the lower layers reach further.
-  let lowerReach = 0;
-  for (const { offset } of layerAppearances(layers, view.cellSize, presentation).values()) {
-    lowerReach = Math.max(lowerReach, -offset);
-  }
-  // Include adjacent wall joins, badge overhang and the layers drawn away from their cells.
-  const pad = view.cellSize * 2 + 2 + lowerReach;
+  // Include adjacent wall joins, badge overhang, and the layers and leaders drawn away from
+  // their cells.
+  const reach = layerReach(layerAppearances(layers, view.cellSize, presentation));
+  const pad = view.cellSize * 2 + 2 + reach;
   const include = (point: Point) => {
     const center = layout.center(view, point);
     const left = Math.max(0, center.x - pad),
@@ -135,25 +123,23 @@ export const dirtyTiles = (prev: Frame, next: Frame): Map<number, Area> | 'all' 
       const after = b.cells[key];
       // Remote updates decode every cell into a new object, so identity alone isn't enough.
       if (before !== after && !cellEquals(before ?? null, after ?? null))
-        changed(parseCellKey(key), i);
+        include(parseCellKey(key));
     }
     for (const key in b.cells) {
-      if (!a.cells[key]) changed(parseCellKey(key), i);
+      if (!a.cells[key]) include(parseCellKey(key));
     }
   }
 
   if (prev.preview !== next.preview) {
-    const indexOf = (id: LayerId) => layers.findIndex((layer) => layer.id === id);
     const old = new Map(prev.preview.map((c) => [changeKey(c.layer, c.x, c.y), c]));
     for (const c of next.preview) {
       const key = changeKey(c.layer, c.x, c.y);
       const before = old.get(key);
-      if (!before || !cellEquals(before.after, c.after)) changed(c, indexOf(c.layer));
+      if (!before || !cellEquals(before.after, c.after)) include(c);
       old.delete(key);
     }
-    for (const c of old.values()) changed(c, indexOf(c.layer));
+    for (const c of old.values()) include(c);
   }
-  if (floorChanged) return 'all';
   return result;
 };
 

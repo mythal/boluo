@@ -17,6 +17,7 @@ import {
   type LayerId,
   type Point,
   cellKey,
+  defaultLayerOf,
   findLayer,
   gridMapEquals,
   highestMaskIndex,
@@ -226,16 +227,10 @@ export type EditorAction =
   | { readonly type: 'setMoveLayerMode'; readonly mode: MoveLayerMode }
   | { readonly type: 'setCoordinates'; readonly mode: CoordinateDisplay };
 
-const defaultLayer = (map: GridMap, gmMode: boolean): Layer => {
-  const layer = viewableLayers(map, gmMode)[0] ?? map.layers[0];
-  if (layer == null) throw new Error('A map has no layers');
-  return layer;
-};
-
 const ensureValidLayer = (map: GridMap, current: LayerId, gmMode: boolean): LayerId => {
   const layer = findLayer(map, current);
   if (layer != null && isLayerViewable(layer, gmMode)) return current;
-  return defaultLayer(map, gmMode).id;
+  return defaultLayerOf(map, gmMode).id;
 };
 
 const ensureValidHover = (
@@ -296,7 +291,9 @@ export const createEditorState = (map: GridMap, initialLayer?: LayerId): EditorS
   laserMode: 'freehand',
   laserConeAngle: DEFAULT_CONE_ANGLE,
   layer:
-    initialLayer == null ? defaultLayer(map, false).id : ensureValidLayer(map, initialLayer, false),
+    initialLayer == null
+      ? defaultLayerOf(map, false).id
+      : ensureValidLayer(map, initialLayer, false),
   hiddenLayers: emptyHiddenLayers,
   hoveredLayer: null,
   colors: { bg: PALETTE[1]!, fg: PALETTE[0]! },

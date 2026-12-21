@@ -96,6 +96,7 @@ import {
   type WallStrokeTrace,
   partitionStrokeCells,
   hoverChanges,
+  isCellStrokeTool,
   startTrace,
   strokeCommand,
   traceStroke,
@@ -103,7 +104,7 @@ import {
 import { useEditorTooltip } from './Tooltip';
 import { type TwemojiCache } from './twemoji';
 import { useLaserOverlay } from './useLaserOverlay';
-import { useLayerShift } from './useLayerShift';
+import { useLayerShift, useLayerSpotlight } from './useLayerShift';
 import { useMapNotesOverlay } from './useMapNotesOverlay';
 import { usePickPopOverlay } from './usePickPopOverlay';
 import { extendHexWallPath, extendWallPath } from './wall';
@@ -612,7 +613,13 @@ export const MapCanvas: FC<Props> = ({
     gesture?.kind === 'stroke' || (gesture?.kind === 'move' && gesture.layers.length === 1);
   const focus = hoveredLayer?.id ?? state.layer;
   const progressRef = useLayerShift(layerShift, state.layer, hoveredLayer != null || editing, draw);
-  function draw(progress: number, activeView: View = viewRef.current) {
+  const spotlightRef = useLayerSpotlight(
+    isCellStrokeTool(tool),
+    gesture != null || hoveredLayer != null,
+    draw,
+  );
+  function draw(activeView: View = viewRef.current) {
+    const progress = progressRef.current;
     const container = contentRef.current;
     if (container == null || size == null) return;
     const dimmed = layerShift === 'off' && hoveredLayer != null;
@@ -632,10 +639,11 @@ export const MapCanvas: FC<Props> = ({
         ratio: window.devicePixelRatio || 1,
       },
       { focus, progress: dimmed ? 0 : progress },
+      { focus: state.layer, progress: spotlightRef.current },
       pendingViewRef.current != null,
     );
   }
-  const repaint = useEffectEvent(() => draw(progressRef.current, pendingViewRef.current ?? view));
+  const repaint = useEffectEvent(() => draw(pendingViewRef.current ?? view));
   useLayoutEffect(() => {
     repaint();
   }, [
@@ -851,7 +859,7 @@ export const MapCanvas: FC<Props> = ({
     }
 
     viewRef.current = nextView;
-    draw(progressRef.current, nextView);
+    draw(nextView);
     paintOverlay(nextView, overlayRulersFor(liveRulers, null), true);
     pickOverlay.drawPickFrame(performance.now());
     const cornerButton = cornerButtonRef.current;

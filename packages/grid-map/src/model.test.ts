@@ -552,6 +552,8 @@ describe('operations', () => {
 
     const result = withoutHiddenContent(map);
 
+    assert.equal(result.defaultLayer, 'creature');
+    assert.equal(withoutHiddenContent({ ...map, defaultLayer: 'plan' }).defaultLayer, null);
     assert.deepEqual(
       result.layers.map(({ id, kind, cells }) => ({ id, kind, cells })),
       [

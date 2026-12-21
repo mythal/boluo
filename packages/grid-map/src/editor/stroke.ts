@@ -43,6 +43,9 @@ const STROKE_COMMANDS: Record<CellStroke['tool'], CommandKind> = {
   text: 'text',
 };
 
+export const isCellStrokeTool = (tool: string): tool is CellStroke['tool'] =>
+  Object.hasOwn(STROKE_COMMANDS, tool);
+
 export interface CellStrokeTrace {
   readonly stroke: CellStroke;
   readonly layer: LayerId;

@@ -4,6 +4,7 @@ import Ellipsis from '@boluo/icons/Ellipsis';
 import Eye from '@boluo/icons/Eye';
 import EyeOff from '@boluo/icons/EyeOff';
 import Gamemaster from '@boluo/icons/Gamemaster';
+import Pin from '@boluo/icons/Pin';
 import Plus from '@boluo/icons/Plus';
 import Trash from '@boluo/icons/Trash';
 import { Button } from '@boluo/ui/Button';
@@ -43,7 +44,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useIntl } from 'react-intl';
+import { type MessageDescriptor, useIntl } from 'react-intl';
 import { type Command } from '../command';
 import {
   LAYER_ICONS,
@@ -55,6 +56,7 @@ import {
   MAX_CUSTOM_LAYER_NAME_LENGTH,
   MAX_LAYERS,
   MAX_LAYER_DESCRIPTION_LENGTH,
+  defaultLayerOf,
   getLayer,
   viewableLayers,
 } from '../model';
@@ -64,6 +66,7 @@ import {
   createLayerCommand,
   removeLayerCommand,
   reorderLayerCommand,
+  setDefaultLayerCommand,
   updateLayerCommand,
 } from '../operations';
 import {
@@ -92,6 +95,14 @@ const executorFor =
       edit: { type: 'execute', revision: state.mapRevision, command, layer },
     });
   };
+
+const DEFAULT_LAYER_HINTS: Record<LayerKind, MessageDescriptor> = {
+  normal: layerManageMessages.defaultLayerHint,
+  draft: layerManageMessages.defaultLayerDraftHint,
+  mask: layerManageMessages.defaultLayerMaskHint,
+};
+
+const defaultColumnClassName = 'flex w-5 shrink-0 items-center justify-center';
 
 const headerButtonClassName =
   'focus-visible:ring-border-focus min-h-6 cursor-pointer rounded-sm px-1.5 text-xs focus-visible:ring-2';
@@ -741,6 +752,8 @@ export const LayerList: FC<LayerListProps> = ({
   const listed = viewableLayers(state.map, state.gmMode);
   const layerOrderKey = listed.map((layer) => layer.id).join(',');
   const activeLayer = getLayer(state.map, state.layer);
+  const defaultLayerId = defaultLayerOf(state.map).id;
+  const defaultRadioId = useId();
   const hiddenVisibleCount = listed.filter((layer) => isLayerHidden(state, layer)).length;
 
   useLayoutEffect(() => {
@@ -801,9 +814,21 @@ export const LayerList: FC<LayerListProps> = ({
     <MaybeTree>
       <div ref={setListElement} className="relative flex flex-col gap-1.5">
         <div className="flex min-h-6 items-center justify-between gap-1">
-          <h3 className="text-text-secondary text-xs font-semibold">
-            {intl.formatMessage(uiMessages.layer)}
-          </h3>
+          <div className="flex items-center gap-0.5">
+            {state.gmMode && (
+              <Tooltip
+                label={intl.formatMessage(layerManageMessages.defaultLayer)}
+                description={intl.formatMessage(layerManageMessages.defaultLayerHint)}
+                placement="right"
+                className={defaultColumnClassName}
+              >
+                <Icon icon={Pin} className="text-text-muted h-3.5 w-3.5" />
+              </Tooltip>
+            )}
+            <h3 className="text-text-secondary text-xs font-semibold">
+              {intl.formatMessage(uiMessages.layer)}
+            </h3>
+          </div>
           <div className="flex items-center gap-1">
             {hiddenVisibleCount > 0 && !state.gmMode && (
               <button
@@ -869,8 +894,13 @@ export const LayerList: FC<LayerListProps> = ({
             const emptyHint = isEmpty
               ? intl.formatMessage(layerManageMessages.emptyLayer)
               : undefined;
+            const isDefault = defaultLayerId === layer.id;
+            const defaultTag = isDefault
+              ? intl.formatMessage(layerManageMessages.defaultLayer)
+              : undefined;
             const tooltipDescription =
-              [kindTag, layer.description, emptyHint].filter(Boolean).join(' · ') || undefined;
+              [kindTag, defaultTag, layer.description, emptyHint].filter(Boolean).join(' · ') ||
+              undefined;
             const visibilityLabel = hidden
               ? intl.formatMessage({ defaultMessage: 'Show {layer}' }, { layer: name })
               : intl.formatMessage({ defaultMessage: 'Hide {layer}' }, { layer: name });
@@ -888,6 +918,33 @@ export const LayerList: FC<LayerListProps> = ({
                   }
                 }}
               >
+                {state.gmMode && (
+                  <Tooltip
+                    label={intl.formatMessage(layerManageMessages.defaultLayer)}
+                    description={intl.formatMessage(DEFAULT_LAYER_HINTS[layer.kind])}
+                    placement="right"
+                    className={defaultColumnClassName}
+                  >
+                    <input
+                      type="radio"
+                      name={defaultRadioId}
+                      aria-label={intl.formatMessage(
+                        { defaultMessage: 'Make {layer} the default layer' },
+                        { layer: name },
+                      )}
+                      checked={isDefault}
+                      disabled={layer.kind === 'mask'}
+                      onChange={() => execute(setDefaultLayerCommand(state.map, layer.id))}
+                      // A layer that is the default only for want of a choice can be chosen.
+                      onClick={() => {
+                        if (isDefault && state.map.defaultLayer !== layer.id) {
+                          execute(setDefaultLayerCommand(state.map, layer.id));
+                        }
+                      }}
+                      className="cursor-pointer disabled:cursor-not-allowed"
+                    />
+                  </Tooltip>
+                )}
                 {isRenaming ? (
                   <div className="flex min-w-0 flex-1 items-center gap-1.5 px-1 py-0.5">
                     <Icon icon={layerIconComponent(layer)} className="shrink-0" />

@@ -218,6 +218,9 @@
   "5KOxCm": {
     "message": "橫向平移"
   },
+  "5TTUfV": {
+    "message": "玩家看不到草稿圖層，所以會從最底層開始。"
+  },
   "5VJGel": {
     "message": "其他圖層始終保持錯開。"
   },
@@ -575,6 +578,9 @@
   "GMPXuF": {
     "message": "每個人都可以加入這個位面"
   },
+  "GQpRbH": {
+    "message": "預設圖層"
+  },
   "GV6GZ6": {
     "message": "此角色目前正由 {usageCount, plural, one {# 位成員} other {# 位成員}} 使用。歸檔會將其從對應頻道中解除綁定。確定要歸檔嗎？"
   },
@@ -613,6 +619,9 @@
   },
   "HSaR2M": {
     "message": "是否為秘密頻道？"
+  },
+  "HVtewj": {
+    "message": "將{layer}設為預設圖層"
   },
   "HTmh5Q": {
     "message": "目標"
@@ -763,6 +772,9 @@
   },
   "KzpV1w": {
     "message": "您的電子郵件尚未驗證，請{verifyEmail}。"
+  },
+  "L+0yw7": {
+    "message": "設定預設圖層"
   },
   "L/Ows0": {
     "message": "已掃描 {scanned} 則訊息，找到 {matched} 則相符結果"
@@ -1076,6 +1088,9 @@
   "TdbPNK": {
     "message": "自己"
   },
+  "Tga6Jk": {
+    "message": "遮罩圖層不能設為預設圖層。"
+  },
   "Tuwpkq": {
     "message": "新增擲骰"
   },
@@ -1282,6 +1297,9 @@
   },
   "Z45jwO": {
     "message": "寬和高必須在 1 到 {max} 之間。"
+  },
+  "Z5ImCF": {
+    "message": "所有人開啟地圖時都從這個圖層開始。"
   },
   "ZgsEsn": {
     "message": "沒有權限"

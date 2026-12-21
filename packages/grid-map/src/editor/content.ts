@@ -224,13 +224,17 @@ const paintTile = (tile: Tile, frame: Frame, scale: number, layers: readonly Lay
   placeTile(tile, scale, ratio);
 };
 
-interface LayerShift {
+/** Sets the focused layer apart from the others, by shifting or by dimming them. */
+interface LayerEmphasis {
   readonly focus: LayerId;
-  /** From 0, all layers in place, to 1, fully shifted. */
+  /** From 0, all layers alike, to 1, fully set apart. */
   readonly progress: number;
 }
 
 class TilePlane {
+  /** Planes fill the map, so one fades in over those below it. */
+  constructor(private readonly zIndex: number) {}
+
   private previous: Frame | null = null;
   private lastViewport: Frame | null = null;
   private tiles = new Map<number, Tile>();
@@ -272,13 +276,13 @@ class TilePlane {
     this.tiles.clear();
   }
 
-  private mount(container: HTMLDivElement, inFront: boolean) {
+  private mount(container: HTMLDivElement) {
     this.stopExpiry();
     const root = (this.root ??= document.createElement('div'));
     if (!root.parentNode) {
       root.style.cssText = 'position:absolute;left:0;top:0';
-      if (inFront) container.append(root);
-      else container.prepend(root);
+      root.style.zIndex = String(this.zIndex);
+      container.append(root);
     }
     return root;
   }
@@ -335,7 +339,7 @@ class TilePlane {
 
   draw(container: HTMLDivElement, frame: Frame, live: boolean, opacity: number) {
     const { view, width, height, layout, map, ratio } = frame;
-    const root = this.mount(container, frame.presentation.kind === 'shift');
+    const root = this.mount(container);
     root.style.opacity = String(opacity);
     // Between the two endpoints of a layer shift, compositing is the only
     // work left unless the user continues drawing or moves the camera.
@@ -420,22 +424,41 @@ class TilePlane {
 }
 
 export class ContentRenderer {
-  private still = new TilePlane();
-  private shifted = new TilePlane();
+  private still = new TilePlane(0);
+  private dimmed = new TilePlane(1);
+  private shifted = new TilePlane(2);
 
-  draw(container: HTMLDivElement, frame: Frame, { focus, progress }: LayerShift, live: boolean) {
-    // A lone layer has nothing to shift against.
-    const opacity = frame.layers.length < 2 ? 0 : progress;
-    if (opacity < 1) this.still.draw(container, frame, live, 1);
+  draw(
+    container: HTMLDivElement,
+    frame: Frame,
+    shift: LayerEmphasis,
+    spotlight: LayerEmphasis,
+    live: boolean,
+  ) {
+    const singleLayer = frame.layers.length < 2;
+    const shiftOpacity = singleLayer ? 0 : shift.progress;
+    const coveredByShift = shiftOpacity === 1;
+    const focusOnScreen = frame.layers.some((layer) => layer.id === spotlight.focus);
+    const spotlightOpacity =
+      singleLayer || coveredByShift || !focusOnScreen || frame.presentation.kind !== 'normal'
+        ? 0
+        : spotlight.progress;
+    if (!coveredByShift && spotlightOpacity < 1) this.still.draw(container, frame, live, 1);
     else this.still.hide();
-    if (opacity > 0) {
-      const presentation = { kind: 'shift', focus } as const;
-      this.shifted.draw(container, { ...frame, presentation }, live, opacity);
+    if (spotlightOpacity > 0) {
+      const presentation = { kind: 'dim', focus: spotlight.focus } as const;
+      this.dimmed.draw(container, { ...frame, presentation }, live, spotlightOpacity);
+      // A spotlight seldom repeats with the same layer and view, so its tiles are not worth keeping.
+    } else this.dimmed.dispose();
+    if (shiftOpacity > 0) {
+      const presentation = { kind: 'shift', focus: shift.focus } as const;
+      this.shifted.draw(container, { ...frame, presentation }, live, shiftOpacity);
     } else this.shifted.hide();
   }
 
   dispose() {
     this.still.dispose();
+    this.dimmed.dispose();
     this.shifted.dispose();
   }
 }

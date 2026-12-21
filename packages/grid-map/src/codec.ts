@@ -72,6 +72,7 @@ export type EncodedGridMap = {
   height: number;
   dict: EncodedCell[];
   layers: EncodedLayer[];
+  defaultLayer?: string;
   log?: EncodedLogEntry[];
 };
 
@@ -145,6 +146,7 @@ export const encodeGridMap = (map: GridMap): EncodedGridMap => {
     height: map.height,
     dict,
     layers,
+    ...(map.defaultLayer != null && { defaultLayer: map.defaultLayer }),
     ...(map.log.length > 0 && { log: map.log.slice(-MAX_LOG_ENTRIES).map(encodeLogEntry) }),
   };
 };
@@ -168,6 +170,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value != null && !Array.isArray(value);
 
 const MAX_LAYER_ID_LENGTH = 64;
+const isLayerId = (value: unknown): value is string =>
+  typeof value === 'string' && value !== '' && value.length <= MAX_LAYER_ID_LENGTH;
+
 /** A guard against crafted maps, not a drawing limit. */
 const MAX_FILLED_CELLS = 200_000;
 
@@ -330,9 +335,7 @@ export const decodeGridMap = (value: unknown): GridMap => {
   const layers = value.layers.map((raw: unknown): Layer => {
     if (!isRecord(raw)) return fail('Layer is not an object');
     const { id } = raw;
-    if (typeof id !== 'string' || id === '' || id.length > MAX_LAYER_ID_LENGTH) {
-      return fail('Invalid layer id');
-    }
+    if (!isLayerId(id)) return fail('Invalid layer id');
     if (ids.has(id)) return fail(`Duplicate layer id: ${id}`);
     ids.add(id);
     if (!Array.isArray(raw.runs) || raw.runs.length % 2 !== 0) return fail('Invalid runs');
@@ -371,5 +374,6 @@ export const decodeGridMap = (value: unknown): GridMap => {
   });
   if (!hasNonDraftLayer(layers)) return fail('Map must have at least one non-draft layer');
   const log = decodeLog(value.log);
-  return { grid, width, height, layers, log };
+  const defaultLayer = isLayerId(value.defaultLayer) ? value.defaultLayer : null;
+  return { grid, width, height, layers, defaultLayer, log };
 };

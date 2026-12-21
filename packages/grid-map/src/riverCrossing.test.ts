@@ -13,7 +13,7 @@ test('the crossing fills the board and survives export', () => {
   assert.deepEqual(decodeGridMap(encodeGridMap(map)), map);
   assert.equal(getCell(map, 'creature', 11, 7)?.text, 'Thug');
   assert.equal(createEditorState(map, 'creature').layer, 'creature');
-  assert.equal(createEditorState(map, 'secrets').layer, 'terrain');
+  assert.equal(createEditorState(map, 'secrets').layer, 'creature');
 });
 
 test('only GM mode reveals the tollkeeper and the ambush', () => {

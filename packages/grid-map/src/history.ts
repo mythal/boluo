@@ -48,6 +48,8 @@ const applicableLayerOp = (map: GridMap, op: LayerOp): LayerOp | null => {
     if (layer == null || !layerEquals(layer, op.layer)) return null;
   } else if (op.type === 'move') {
     if (map.layers[op.from]?.id !== op.id) return null;
+  } else if (op.type === 'setDefault') {
+    if (map.defaultLayer !== op.before) return null;
   }
   return resolveLayerOp(map, op);
 };

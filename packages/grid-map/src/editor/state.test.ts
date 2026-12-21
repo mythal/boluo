@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
-import { ChangeSet, applyCommand } from '../command';
-import { createGridMap, getCell } from '../model';
-import { createLayerCommand, updateLayerCommand } from '../operations';
+import { ChangeSet, type Command, applyCommand } from '../command';
+import { createGridMap, defaultLayerOf, getCell } from '../model';
+import {
+  createLayerCommand,
+  removeLayerCommand,
+  setDefaultLayerCommand,
+  updateLayerCommand,
+} from '../operations';
 import {
   type EditAction,
   type EditorState,
@@ -36,6 +41,56 @@ const commitText = (
   type: 'commitStroke',
   trace: traceStroke(state.map, startTrace(stroke, state.layer), [{ x, y }]),
   symbols,
+});
+
+test('an editor starts on the default layer, or on the bottom one without a usable default', () => {
+  const map = createGridMap(3, 3);
+  assert.equal(createEditorState(map).layer, 'creature');
+  assert.equal(createEditorState({ ...map, defaultLayer: null }).layer, 'terrain');
+  assert.equal(createEditorState({ ...map, defaultLayer: 'gone' }).layer, 'terrain');
+  for (const kind of ['draft', 'mask'] as const) {
+    const changed = applyCommand(map, updateLayerCommand(map, 'creature', { kind })!);
+    assert.equal(createEditorState(changed).layer, 'terrain');
+  }
+});
+
+test('the default layer never starts an editor on a mask while another layer is in view', () => {
+  const map = createGridMap(3, 3);
+  const masked = applyCommand(map, updateLayerCommand(map, 'terrain', { kind: 'mask' })!);
+  assert.equal(createEditorState({ ...masked, defaultLayer: null }).layer, 'object');
+  const draft = applyCommand(masked, updateLayerCommand(masked, 'creature', { kind: 'draft' })!);
+  assert.equal(createEditorState(draft).layer, 'object');
+});
+
+test('undo restores a default that named a removed layer', () => {
+  let state = editorReducer(createEditorState(createGridMap(3, 3)), {
+    type: 'setGmMode',
+    gmMode: true,
+  });
+  const run = (command: Command | null) => {
+    state = applyEdit(state, { type: 'execute', revision: state.mapRevision, command }).state;
+  };
+  run(removeLayerCommand(state.map, 'creature'));
+  run(setDefaultLayerCommand(state.map, 'object'));
+  state = applyEdit(state, { type: 'undo' }).state;
+  assert.equal(state.map.defaultLayer, 'creature');
+  assert.equal(state.map.layers.length, 2);
+  state = applyEdit(state, { type: 'undo' }).state;
+  assert.equal(defaultLayerOf(state.map).id, 'creature');
+});
+
+test('setting the default layer can be undone and needs GM mode', () => {
+  const state = createEditorState(createGridMap(3, 3));
+  const command = setDefaultLayerCommand(state.map, 'object');
+  assert.equal(setDefaultLayerCommand(state.map, 'creature'), null);
+  assert.equal(setDefaultLayerCommand(state.map, 'gone'), null);
+  const execute = { type: 'execute', revision: state.mapRevision, command } as const;
+  assert.equal(applyEdit(state, execute).state, state);
+  const gm = editorReducer(state, { type: 'setGmMode', gmMode: true });
+  const changed = applyEdit(gm, execute).state;
+  assert.equal(changed.map.defaultLayer, 'object');
+  assert.equal(changed.layer, 'creature');
+  assert.equal(applyEdit(changed, { type: 'undo' }).state.map.defaultLayer, 'creature');
 });
 
 test('new maps always open with the pan tool by default', () => {
@@ -181,7 +236,7 @@ describe('external sync', () => {
   });
 
   test('a stroke lands on a remote update, which keeps undo for untouched cells', () => {
-    const state = createEditorState(createGridMap(2, 1));
+    const state = createEditorState(createGridMap(2, 1), 'terrain');
     const first = new ChangeSet(state.map);
     first.set('terrain', 0, 0, text('A'));
     const edited = edit(state, {

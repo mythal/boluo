@@ -29,7 +29,7 @@ import {
 import { type Facing } from './facing';
 import { distance, translate, transposeDimensions, transposePoint } from './geometry';
 import { type Selection, selectionBounds } from './selection';
-import { isWallText, normalizeText, setCellFacing, splitCellText } from './text';
+import { editsFacingAsText, isWallText, normalizeText, setCellFacing, splitCellText } from './text';
 
 export interface CellPatch {
   readonly text?: string;
@@ -161,8 +161,12 @@ export const updateCellsText = (
   for (const { x, y } of points) {
     if (!isInside(map, x, y) || isMaskedAbove(map.layers, layerId, x, y, gmMode)) continue;
     const current = changes.get(layerId, x, y);
+    // The editor left out a facing it did not show, so the text cannot have removed it.
     const preservedFacing =
-      nextFacing == null && nextText !== '' && current != null
+      nextFacing == null &&
+      nextText !== '' &&
+      current != null &&
+      !editsFacingAsText(current.text, map.grid)
         ? splitCellText(current.text, map.grid).facing
         : null;
     const resolvedText =

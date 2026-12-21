@@ -11,7 +11,7 @@ import {
   highestMaskIndex,
   parseCellKey,
 } from './model';
-import { type TruncatedCellText, setCellFacing, splitCellText } from './text';
+import { type TruncatedCellText, editsFacingAsText, setCellFacing, splitCellText } from './text';
 
 export interface MapNote {
   readonly key: string;
@@ -101,8 +101,10 @@ const noteContentKey = ({ inline, detail, facing }: TruncatedCellText): string =
   return JSON.stringify([inline, detail, soleFacing]);
 };
 
-export const noteInitialText = (note: Pick<MapNote, 'cell' | 'text'>, grid: GridKind): string =>
-  note.text.inline === '' ? note.cell.text : setCellFacing(note.cell.text, null, grid);
+export const noteInitialText = (note: Pick<MapNote, 'cell'>, grid: GridKind): string =>
+  editsFacingAsText(note.cell.text, grid)
+    ? note.cell.text
+    : setCellFacing(note.cell.text, null, grid);
 
 export const collectMapNotes = (
   layers: readonly Layer[],

@@ -14,7 +14,7 @@ import { useIntl } from 'react-intl';
 import { formatCoordinate } from '../coordinates';
 import { type GridKind } from '../geometry';
 import { type LayerId, type Point } from '../model';
-import { type MapNote, formatNoteMeta, splitNoteDetail } from '../notes';
+import { type MapNote, formatNoteMeta, noteInitialText, splitNoteDetail } from '../notes';
 import { canvasEventShield } from './canvas';
 import { CellSwatch } from './CellSwatch';
 import { CellTextEditor } from './CellTextEditor';
@@ -268,7 +268,7 @@ export const BottomNoteCard: FC<BottomNoteCardProps> = ({
                   <CellTextEditor
                     grid={grid}
                     points={note.points}
-                    initialText={note.cell.text}
+                    initialText={noteInitialText(note, grid)}
                     stale={editingStale}
                     className="min-w-0 flex-1"
                     onHighlightPoints={onHighlightPoints}

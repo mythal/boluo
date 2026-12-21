@@ -1,5 +1,5 @@
 import type { ApiError, User } from '@boluo/api';
-import { editAvatar, post } from '@boluo/api-browser';
+import { post } from '@boluo/api-browser';
 import { type FC } from 'react';
 import { Controller, FormProvider, useForm } from 'react-hook-form';
 import { FormattedMessage } from 'react-intl';
@@ -42,8 +42,7 @@ export const PaneProfileEdit: FC<Props> = ({ me, onSuccess }) => {
       let avatarId: string | null | undefined = undefined;
 
       if (avatar instanceof File) {
-        await editAvatar(avatar);
-        const uploadResult = await upload(avatar);
+        const uploadResult = await upload(avatar, 'avatar');
         const media = uploadResult.unwrap();
         avatarId = media.mediaId;
       } else if (avatar == null && me.avatarId) {

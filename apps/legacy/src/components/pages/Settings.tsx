@@ -5,6 +5,7 @@ import { editAvatar, post } from '../../api/request';
 import { type EditUser, type Settings as SettingsData } from '../../api/users';
 import Save from '@boluo/icons/legacy/Save';
 import { useDispatch, useSelector } from '../../store';
+import { compressForUpload } from '../../utils/media';
 import { bioValidation, nicknameValidation } from '../../validators';
 import Button from '../atoms/Button';
 import { ErrorMessage } from '../atoms/ErrorMessage';
@@ -57,7 +58,8 @@ function Settings() {
     }
     if (avatarFile) {
       setSubmitting(true);
-      const result = await editAvatar(avatarFile, avatarFile.name, avatarFile.type);
+      const avatar = await compressForUpload(avatarFile, 'avatar');
+      const result = await editAvatar(avatar, avatar.name, avatar.type);
       setSubmitting(false);
       if (result.isOk) {
         const user = result.value;

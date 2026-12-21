@@ -3,6 +3,7 @@
 
 mod boluo;
 mod config;
+mod photo;
 mod store;
 mod telegram;
 

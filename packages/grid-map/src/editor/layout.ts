@@ -18,6 +18,12 @@ export interface Pixel {
   readonly y: number;
 }
 
+/** Where a cell is on screen, whatever drew it. */
+export interface CellOutline {
+  readonly corners: readonly Pixel[];
+  readonly center: Pixel;
+}
+
 export interface Size {
   readonly width: number;
   readonly height: number;

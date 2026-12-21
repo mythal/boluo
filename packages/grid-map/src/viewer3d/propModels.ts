@@ -53,7 +53,14 @@ import {
   torii,
   windowFrame,
 } from './models/structures';
-import { edgeMiddles, endpointKey, type Sheet, type Tile } from './projection';
+import {
+  type Board,
+  edgeMiddles,
+  endpointKey,
+  facingYaw,
+  type Sheet,
+  type Tile,
+} from './projection';
 
 type Stance = 'marker' | 'natural' | 'upfront' | 'casual' | 'between walls';
 
@@ -74,6 +81,8 @@ export interface PropModel {
   readonly overview?: (corners: readonly Pixel[]) => T.BufferGeometry;
   /** Fills its cell or touches walls, so it must not spread sideways. */
   readonly rigid?: boolean;
+  /** Built from the cell's outline, so turning it to a facing would push it into neighbors. */
+  readonly cellShaped?: boolean;
   readonly parts: (corners: readonly Pixel[]) => T.BufferGeometry[];
 }
 
@@ -81,6 +90,7 @@ const BRICKS: PropModel = {
   symbols: ['🧱'],
   stance: 'upfront',
   rigid: true,
+  cellShaped: true,
   parts: brickwork,
   overview: brickSilhouette,
 };
@@ -301,7 +311,10 @@ function findWallEnds(sheets: readonly Pick<Sheet, 'tiles'>[]): ReadonlySet<stri
   return ends;
 }
 
-export function propPlacer(sheets: readonly Pick<Sheet, 'tiles'>[]): (tile: Tile) => PropPlacement {
+export function propPlacer(
+  grid: Board['grid'],
+  sheets: readonly Pick<Sheet, 'tiles'>[],
+): (tile: Tile) => PropPlacement {
   let wallEnds: ReadonlySet<string> | undefined;
 
   function yawAlongWall(tile: Tile): number | null {
@@ -321,11 +334,15 @@ export function propPlacer(sheets: readonly Pick<Sheet, 'tiles'>[]): (tile: Tile
   }
 
   return (tile) => {
-    const { stance, front } = propModelOf(tile) ?? {};
+    const { stance, front, cellShaped } = propModelOf(tile) ?? {};
+    const wallYaw = stance === 'between walls' ? yawAlongWall(tile) : null;
+    if (wallYaw != null) return { yaw: wallYaw, size: 1, facesViewer: false };
+    const size = stance === 'natural' ? naturalPlacement(tile).size : 1;
+    const yaw = cellShaped ? null : facingYaw(grid, tile);
+    if (yaw != null) return { yaw, size, facesViewer: false };
     const hasFront = front != null;
     if (stance === 'natural') return { ...naturalPlacement(tile), facesViewer: hasFront };
     if (stance === 'casual') return { ...casualPlacement(tile), facesViewer: hasFront };
-    const wallYaw = stance === 'between walls' ? yawAlongWall(tile) : null;
-    return { yaw: wallYaw ?? 0, size: 1, facesViewer: hasFront && wallYaw == null };
+    return { yaw: 0, size: 1, facesViewer: hasFront };
   };
 }

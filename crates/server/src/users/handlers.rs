@@ -330,13 +330,12 @@ pub async fn edit(
     .map_err(Into::into)
 }
 
+/// Avatar types; WebP comes from client-side compression before upload.
 pub fn is_image(mime: &Option<String>) -> bool {
-    if let Some(mime) = mime {
-        if mime == r"image/png" || mime == r"image/gif" || mime == r"image/jpeg" {
-            return true;
-        }
-    }
-    false
+    matches!(
+        mime.as_deref(),
+        Some("image/png" | "image/gif" | "image/jpeg" | "image/webp")
+    )
 }
 
 pub async fn update_settings(
@@ -1052,5 +1051,19 @@ pub async fn router(
             response(confirm_email_change(ctx, req).await).await
         }
         _ => missing(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_image;
+
+    #[test]
+    fn avatar_accepts_compressed_webp_and_rejects_other_types() {
+        for mime in ["image/png", "image/gif", "image/jpeg", "image/webp"] {
+            assert!(is_image(&Some(mime.to_string())), "{mime}");
+        }
+        assert!(!is_image(&Some("image/svg+xml".to_string())));
+        assert!(!is_image(&None));
     }
 }

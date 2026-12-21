@@ -315,7 +315,7 @@ export const useSend = () => {
       });
     };
     if (composeState.media instanceof File) {
-      uploadResult = await upload(composeState.media);
+      uploadResult = await upload(composeState.media, 'message');
     }
     if (uploadResult?.isOk === false) {
       let key: string;

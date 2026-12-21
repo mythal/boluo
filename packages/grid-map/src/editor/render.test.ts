@@ -27,19 +27,51 @@ test('a covered badge stays hidden while visible text and background shift indep
   changes.set('object', 1, 1, { text: 'B', badge: '', fg: null, bg: null });
   changes.set('overlay', 1, 1, { text: '', badge: '', fg: null, bg: '#123456' });
   const { layers } = applyCommand(map, changes.toCommand('paint')!);
-  const parts = getVisibleCellParts(layers, 1, 1);
+  const parts = getVisibleCellParts(layers, 1, 1, { grid: 'square' });
   assert.ok(parts?.text && parts.bg);
   assert.equal(parts.badge, null);
   assert.equal(parts.text.value.text, 'B');
-  const appearances = layerAppearances(layers, 40, { kind: 'shift', focus: 'creature' });
+  const appearances = layerAppearances(layers, 40, {
+    kind: 'shift',
+    focus: 'creature',
+    raised: Infinity,
+  });
   assert.ok(appearances.get(parts.text.layer)!.offset < 0);
   assert.ok(appearances.get(parts.bg.layer)!.offset > 0);
   assert.equal(appearances.has('creature'), false);
 });
 
+test('upper layers rise level by level, and lower layers sink likewise', () => {
+  const { layers } = createGridMap(3, 3);
+  const at = (raised: number) => {
+    const appearances = layerAppearances(layers, 40, { kind: 'shift', focus: 'terrain', raised });
+    return [appearances.get('object')!, appearances.get('creature')!] as const;
+  };
+  assert.equal(
+    layerAppearances(layers, 40, { kind: 'shift', focus: 'terrain', raised: 0 }).size,
+    0,
+  );
+  const [firstObject, firstCreature] = at(1);
+  assert.ok(firstObject.offset > 0);
+  assert.equal(firstCreature.offset, firstObject.offset);
+  const [object, creature] = at(Infinity);
+  assert.equal(object.offset, firstObject.offset);
+  assert.equal(creature.offset, 2 * object.offset);
+
+  const sunk = (raised: number) =>
+    layerAppearances(layers, 40, { kind: 'shift', focus: 'creature', raised }).get('terrain')!
+      .offset;
+  assert.ok(sunk(1) < 0);
+  assert.equal(sunk(2), 2 * sunk(1));
+  assert.equal(sunk(Infinity), sunk(2));
+});
+
 test('a missing focus leaves every visible layer unchanged', () => {
   const { layers } = createGridMap(3, 3);
-  assert.equal(layerAppearances(layers, 40, { kind: 'shift', focus: 'hidden' }).size, 0);
+  assert.equal(
+    layerAppearances(layers, 40, { kind: 'shift', focus: 'hidden', raised: Infinity }).size,
+    0,
+  );
 });
 
 test('pickPopPose pops in above the cell, then arcs leftward while fading out', () => {

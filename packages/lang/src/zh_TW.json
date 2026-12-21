@@ -218,6 +218,9 @@
   "5KOxCm": {
     "message": "橫向平移"
   },
+  "5TTUfV": {
+    "message": "玩家看不到草稿圖層，所以會從最底層開始。"
+  },
   "5VJGel": {
     "message": "其他圖層始終保持錯開。"
   },
@@ -398,6 +401,9 @@
   "A3J8Sf": {
     "message": "等待 {countdown} 秒"
   },
+  "AAFkUv": {
+    "message": "超出地圖範圍的格子已捨棄。"
+  },
   "AEMsy2": {
     "message": "選取模式"
   },
@@ -545,6 +551,9 @@
   "EcW+hX": {
     "message": "只有選中的人可見。"
   },
+  "EvkXlZ": {
+    "message": "山丘"
+  },
   "F3Wc9W": {
     "message": "過去 {day} 天"
   },
@@ -574,6 +583,9 @@
   },
   "GMPXuF": {
     "message": "每個人都可以加入這個位面"
+  },
+  "GQpRbH": {
+    "message": "預設圖層"
   },
   "GV6GZ6": {
     "message": "此角色目前正由 {usageCount, plural, one {# 位成員} other {# 位成員}} 使用。歸檔會將其從對應頻道中解除綁定。確定要歸檔嗎？"
@@ -613,6 +625,9 @@
   },
   "HSaR2M": {
     "message": "是否為秘密頻道？"
+  },
+  "HVtewj": {
+    "message": "將{layer}設為預設圖層"
   },
   "HTmh5Q": {
     "message": "目標"
@@ -764,6 +779,9 @@
   "KzpV1w": {
     "message": "您的電子郵件尚未驗證，請{verifyEmail}。"
   },
+  "L+0yw7": {
+    "message": "設定預設圖層"
+  },
   "L/Ows0": {
     "message": "已掃描 {scanned} 則訊息，找到 {matched} 則相符結果"
   },
@@ -914,6 +932,9 @@
   "PfPUv3": {
     "message": "是否廣播輸入預覽。"
   },
+  "PhSNcj": {
+    "message": "未知類型的圖層已改為草稿，僅 GM 可見。"
+  },
   "PiX/VH": {
     "message": "在換行處將訊息拆分成多條"
   },
@@ -973,6 +994,9 @@
   },
   "R+QHGF": {
     "message": "塗色"
+  },
+  "R3Ilz+": {
+    "message": "無法讀取的格子已留空。"
   },
   "R59CS8": {
     "message": "移除大頭貼"
@@ -1075,6 +1099,9 @@
   },
   "TdbPNK": {
     "message": "自己"
+  },
+  "Tga6Jk": {
+    "message": "遮罩圖層不能設為預設圖層。"
   },
   "Tuwpkq": {
     "message": "新增擲骰"
@@ -1282,6 +1309,9 @@
   },
   "Z45jwO": {
     "message": "寬和高必須在 1 到 {max} 之間。"
+  },
+  "Z5ImCF": {
+    "message": "所有人開啟地圖時都從這個圖層開始。"
   },
   "ZgsEsn": {
     "message": "沒有權限"
@@ -1550,6 +1580,9 @@
   "hSOOaa": {
     "message": "你被邀請到「{spaceName}」"
   },
+  "hTm8w5": {
+    "message": "無效的記錄已移除。"
+  },
   "hYOE+U": {
     "message": "邀請"
   },
@@ -1757,6 +1790,9 @@
   "nE9tn4": {
     "message": "在新視窗中開啟"
   },
+  "nHj33v": {
+    "message": "這個檔案有些問題，已盡量修復。匯入後請檢查一下地圖。"
+  },
   "nKu0Ba": {
     "message": "你必須先登入。"
   },
@@ -1916,6 +1952,9 @@
   "sAAAI/": {
     "message": "複製別名 {alias}"
   },
+  "sCLWs8": {
+    "message": "檔案未指定網格類型，已按方格處理。"
+  },
   "sNa4oH": {
     "message": "關閉窗格"
   },
@@ -1946,6 +1985,9 @@
   "t5xj3B": {
     "message": "新位面"
   },
+  "t8MBPA": {
+    "message": "沒有玩家可見的圖層，已新增一個地形圖層。"
+  },
   "tLEjBS": {
     "message": "PNG、JPEG、GIF 或 WebP，最大 {sizeLimit} MB。"
   },
@@ -1972,6 +2014,9 @@
   },
   "u0Jaxy": {
     "message": "只有擁有者和遊戲主持人可以檢視、編輯及以角色身分發言。"
+  },
+  "u5kLuH": {
+    "message": "無效的顏色已移除。"
   },
   "uDEzrF": {
     "message": "筆刷形狀"
@@ -2192,6 +2237,9 @@
   "9RSyVF": {
     "message": "與主欄互換"
   },
+  "9TAQUs": {
+    "message": "部分格子資料有誤，已跳過，可能有格子錯位。"
+  },
   "9UIoz5": {
     "message": "已切換為平鋪檢視"
   },
@@ -2221,6 +2269,9 @@
   },
   "OzDi+j": {
     "message": "上下分割"
+  },
+  "P/m0Nh": {
+    "message": "無效的圖層設定已重設。"
   },
   "RPtjwV": {
     "message": "收回副欄"
@@ -2399,8 +2450,8 @@
   "crnknf": {
     "message": "拖曳以平移檢視。"
   },
-  "suzO+j": {
-    "message": "拖曳格子或選區，按住 {mod} 可複製。"
+  "Eplo9U": {
+    "message": "拖曳格子或選區，按住 {mod} 可複製，按住 {alt} 可設定朝向。"
   },
   "MsRPMB": {
     "message": "拖曳格子自動繪製或移除相連的牆線。"
@@ -2656,5 +2707,26 @@
   },
   "xK0jEE": {
     "message": "現在沒有開啟 GM 模式，匯出不包含隱藏內容。"
+  },
+  "j1QBvu": {
+    "message": "保持開啟"
+  },
+  "tiWkkl": {
+    "message": "連續選擇並放置。"
+  },
+  "7hIikv": {
+    "message": "設定朝向"
+  },
+  "AdwtPc": {
+    "message": "清除朝向"
+  },
+  "BcV9Dt": {
+    "message": "用移動工具設定或清除朝向"
+  },
+  "QJ3XMp": {
+    "message": "設定朝向"
+  },
+  "Yw0MCo": {
+    "message": "選擇朝向"
   }
 }

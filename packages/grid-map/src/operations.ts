@@ -26,9 +26,10 @@ import {
   parseCellKey,
   snapshotLayerMeta,
 } from './model';
+import { type Facing } from './facing';
 import { distance, translate, transposeDimensions, transposePoint } from './geometry';
 import { type Selection, selectionBounds } from './selection';
-import { normalizeText } from './text';
+import { editsFacingAsText, isWallText, normalizeText, setCellFacing, splitCellText } from './text';
 
 export interface CellPatch {
   readonly text?: string;
@@ -156,12 +157,48 @@ export const updateCellsText = (
   if (layer == null || !isLayerViewable(layer, gmMode)) return null;
   const changes = new ChangeSet(map);
   const nextText = normalizeText(text);
+  const nextFacing = splitCellText(nextText, map.grid).facing;
   for (const { x, y } of points) {
     if (!isInside(map, x, y) || isMaskedAbove(map.layers, layerId, x, y, gmMode)) continue;
     const current = changes.get(layerId, x, y);
-    changes.set(layerId, x, y, patchCell(current, { text: nextText }));
+    // The editor left out a facing it did not show, so the text cannot have removed it.
+    const preservedFacing =
+      nextFacing == null &&
+      nextText !== '' &&
+      current != null &&
+      !editsFacingAsText(current.text, map.grid)
+        ? splitCellText(current.text, map.grid).facing
+        : null;
+    const resolvedText =
+      preservedFacing != null ? setCellFacing(nextText, preservedFacing, map.grid) : nextText;
+    changes.set(layerId, x, y, patchCell(current, { text: resolvedText }));
   }
   return changes.toCommand('text');
+};
+
+export interface FacingTarget {
+  readonly layer: LayerId;
+  readonly point: Point;
+}
+
+export const updateCellsFacing = (
+  map: GridMap,
+  targets: readonly FacingTarget[],
+  facing: Facing | null,
+  gmMode: boolean,
+): Command | null => {
+  const changes = new ChangeSet(map);
+  for (const { layer: layerId, point } of targets) {
+    const layer = findLayer(map, layerId);
+    if (layer == null || layer.kind === 'mask' || !isLayerViewable(layer, gmMode)) continue;
+    const { x, y } = point;
+    if (!isInside(map, x, y) || isMaskedAbove(map.layers, layerId, x, y, gmMode)) continue;
+    const current = changes.get(layerId, x, y);
+    if (current != null && isWallText(current.text)) continue;
+    const nextText = setCellFacing(current?.text ?? '', facing, map.grid);
+    changes.set(layerId, x, y, patchCell(current, { text: nextText }));
+  }
+  return changes.toCommand('facing');
 };
 
 export interface MoveResult {
@@ -395,6 +432,15 @@ export const reorderLayerCommand = (
   const from = map.layers.findIndex((layer) => layer.id === layerId);
   return layerCommand(map, 'moveLayer', { type: 'move', id: layerId, from, to: toIndex });
 };
+
+export const setDefaultLayerCommand = (map: GridMap, layerId: LayerId): Command | null =>
+  findLayer(map, layerId) == null
+    ? null
+    : layerCommand(map, 'setDefaultLayer', {
+        type: 'setDefault',
+        before: map.defaultLayer,
+        after: layerId,
+      });
 
 export type ResizeAnchorX = 'left' | 'center' | 'right';
 export type ResizeAnchorY = 'top' | 'center' | 'bottom';

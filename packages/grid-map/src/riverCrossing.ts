@@ -1,5 +1,7 @@
 import { ChangeSet, applyCommand } from './command';
+import { type Facing } from './facing';
 import { type GridMap, type Layer, createGridMap } from './model';
+import { setCellFacing } from './text';
 
 const ground = {
   '.': '#b9d29f', // grass
@@ -47,6 +49,12 @@ export const riverCrossing = (intl: SceneIntl): GridMap => {
     ...base,
     layers: [
       terrainLayer!,
+      extra(
+        'hill',
+        'normal',
+        { kind: 'custom', text: intl.formatMessage({ defaultMessage: 'Hill' }) },
+        'mountain',
+      ),
       objects!,
       extra('effect', 'normal', { kind: 'preset', preset: 'effect' }, null),
       creatures!,
@@ -73,6 +81,10 @@ export const riverCrossing = (intl: SceneIntl): GridMap => {
     badge = '',
     fg: string | null = null,
   ) => changes.set(layer, x, y, { text, badge, fg, bg: null });
+  const face = (x: number, y: number, facing: Facing, layer = 'creature') => {
+    const cell = changes.get(layer, x, y)!;
+    changes.set(layer, x, y, { ...cell, text: setCellFacing(cell.text, facing, map.grid) });
+  };
   terrain.forEach((row, y) => {
     Array.from(row).forEach((tile, x) => {
       changes.set('terrain', x, y, {
@@ -82,6 +94,15 @@ export const riverCrossing = (intl: SceneIntl): GridMap => {
         bg: ground[tile as keyof typeof ground],
       });
     });
+  });
+
+  // The lookout keeps to the wooded hill above the west bank.
+  // prettier-ignore
+  const hillRows = [[0, 4], [0, 4], [0, 3], [0, 3], [0, 2]] as const;
+  hillRows.forEach(([from, to], y) => {
+    for (let x = from; x <= to; x++) {
+      changes.set('hill', x, y, { text: '', badge: '', fg: null, bg: '#8fae7c' });
+    }
   });
 
   // prettier-ignore
@@ -201,6 +222,14 @@ export const riverCrossing = (intl: SceneIntl): GridMap => {
     '3',
     '#922c24',
   );
+
+  // The bandits watch the burning bridge. The sign greets travelers from the west.
+  face(11, 7, 'W');
+  face(13, 9, 'NW');
+  face(13, 4, 'S');
+  face(2, 2, 'W', 'secrets');
+  face(11, 3, 'E', 'object');
+  face(5, 9, 'W', 'object');
 
   return applyCommand(map, changes.toCommand('paint')!);
 };

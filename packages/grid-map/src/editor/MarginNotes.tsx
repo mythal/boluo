@@ -14,7 +14,7 @@ import {
 import { useIntl } from 'react-intl';
 import { type GridKind } from '../geometry';
 import { type LayerId, type Point } from '../model';
-import { type MapNote, formatNoteMeta, splitNoteDetail } from '../notes';
+import { type MapNote, formatNoteMeta, noteInitialText, splitNoteDetail } from '../notes';
 import { canvasEventShield, prepareCanvas } from './canvas';
 import { CellSwatch } from './CellSwatch';
 import { CellTextEditor } from './CellTextEditor';
@@ -27,6 +27,7 @@ import {
   PILL_SLOT_HEIGHT,
   type RailSide,
   railTransform,
+  railId,
   resolveMarginCardRect,
 } from './marginLayout';
 import { noteMessages } from './messages';
@@ -129,7 +130,7 @@ export const MarginNoteEditor: FC<MarginNoteEditorProps> = memo(
         <CellTextEditor
           grid={grid}
           points={note.points}
-          initialText={note.cell.text}
+          initialText={noteInitialText(note, grid)}
           stale={stale}
           onHighlightPoints={onHighlightPoints}
           onCommit={(text, targetPoints) => {
@@ -217,8 +218,8 @@ const MarginNoteCard: FC<MarginNoteCardProps> = memo(
         className={clsx(
           'flex select-none',
           isPill && side === 'right' && 'justify-end',
-          active && 'z-20',
-          isExpanded && !active && 'z-10',
+          // An opened note stays over the rails, which rise to z-20 with an active note.
+          isExpanded ? 'z-30' : active && 'z-20',
           isPill && (active ? 'opacity-100' : 'opacity-65'),
         )}
       >
@@ -385,7 +386,7 @@ interface MarginNotesProps {
   readonly readOnly: boolean;
   readonly isTouch: boolean;
   readonly twemojiBaseUrl?: string;
-  readonly onRailElement: (side: RailSide, el: HTMLDivElement | null) => void;
+  readonly onRailElement: (railId: string, el: HTMLDivElement | null) => void;
   readonly onHoverChange: (key: string | null) => void;
   readonly onLocate: (note: MapNote) => void;
   readonly onToggleExpanded: (note: MapNote) => void;
@@ -419,6 +420,9 @@ export const MarginNotes: FC<MarginNotesProps> = memo(
       onToggleExpanded,
       onStartEdit,
     } satisfies Partial<ComponentProps<typeof MarginNoteCard>>;
+    const pillKeys = new Set(
+      rails.flatMap((rail) => (rail.kind === 'pills' ? rail.items.map(({ key }) => key) : [])),
+    );
 
     return (
       <>
@@ -428,9 +432,21 @@ export const MarginNotes: FC<MarginNotesProps> = memo(
           const inRail = rail.items.filter(
             (item) => item.key !== editingKey && item.key !== expandedCardKey,
           );
-          const railActive = overflowActive || inRail.some((item) => activeKeys.has(item.key));
+          // A note out of view with a pill for it stays as it is: the pill is what responds.
+          const isActive = (key: string) =>
+            activeKeys.has(key) && !(rail.kind === 'notes' && pillKeys.has(key));
+          const railActive = overflowActive || inRail.some((item) => isActive(item.key));
+          // An active note is raised and grows. The pills over its rail must stay within reach.
+          const underRaisedNote =
+            rail.kind === 'pills' &&
+            rails.some(
+              (other) =>
+                other.kind === 'notes' &&
+                other.side === rail.side &&
+                other.items.some((item) => activeKeys.has(item.key)),
+            );
           const expandedItem =
-            expandedCardKey != null && expandedCardKey !== editingKey
+            rail.kind === 'pills' && expandedCardKey != null && expandedCardKey !== editingKey
               ? rail.items.find((item) => item.key === expandedCardKey)
               : undefined;
           const expandedNote = expandedItem != null ? notesByKey.get(expandedItem.key) : undefined;
@@ -440,13 +456,13 @@ export const MarginNotes: FC<MarginNotesProps> = memo(
               : null;
 
           return (
-            <Fragment key={`${rail.kind}:${rail.side}`}>
+            <Fragment key={railId(rail)}>
               <div
-                ref={(node) => onRailElement(rail.side, node)}
+                ref={(node) => onRailElement(railId(rail), node)}
                 style={{ transform: railTransform(rail), width: rail.width }}
                 className={clsx(
                   'pointer-events-none absolute top-0 left-0 will-change-transform [contain:layout_style]',
-                  railActive && 'z-20',
+                  (railActive || underRaisedNote) && 'z-20',
                 )}
               >
                 {inRail.map((item) => {
@@ -459,7 +475,7 @@ export const MarginNotes: FC<MarginNotesProps> = memo(
                       note={note}
                       side={rail.side}
                       presentation={rail.kind === 'notes' ? 'note' : 'pill'}
-                      active={activeKeys.has(item.key)}
+                      active={isActive(item.key)}
                       showLayerIcon={!item.onActiveLayer}
                       left={0}
                       top={item.top}

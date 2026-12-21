@@ -11,6 +11,7 @@ import clsx from 'clsx';
 import {
   type FC,
   type ReactNode,
+  type Ref,
   type RefObject,
   useId,
   useCallback,
@@ -36,6 +37,7 @@ import { twemojiUrl } from './twemoji';
 import { Tooltip } from './Tooltip';
 
 interface ToggleProps {
+  grid: GridKind;
   target: SymbolTarget;
   label: string;
   value: string;
@@ -43,9 +45,11 @@ interface ToggleProps {
   controls: string;
   twemojiBaseUrl: string | undefined;
   onToggle: () => void;
+  ref?: Ref<HTMLButtonElement>;
 }
 
 export const SymbolToggle: FC<ToggleProps> = ({
+  grid,
   target,
   label,
   value,
@@ -53,11 +57,13 @@ export const SymbolToggle: FC<ToggleProps> = ({
   controls,
   twemojiBaseUrl,
   onToggle,
+  ref,
 }) => {
-  const preview = target === 'text' ? splitCellText(value).inline : value;
+  const preview = target === 'text' ? splitCellText(value, grid).inline : value;
   return (
     <Tooltip label={label} disabled={open}>
       <button
+        ref={ref}
         type="button"
         aria-label={label}
         aria-expanded={open}
@@ -119,7 +125,7 @@ export const SymbolGrid: FC<GridProps> = ({
   className,
 }) => {
   const intl = useIntl();
-  const currentSymbol = target === 'text' ? splitCellText(current).inline : current;
+  const currentSymbol = target === 'text' ? splitCellText(current, grid).inline : current;
   const list = useRef<HTMLDivElement>(null);
   const nav = useRef<HTMLDivElement>(null);
   const sections = useRef(new Map<Category, HTMLElement>());

@@ -275,6 +275,9 @@
   "5KOxCm": {
     "message": "Pan sideways"
   },
+  "5TTUfV": {
+    "message": "Players cannot see a draft layer, so they start on the bottom layer."
+  },
   "5VJGel": {
     "message": "Keep other layers shifted."
   },
@@ -383,6 +386,9 @@
   "7VFLWn": {
     "message": "Search messages"
   },
+  "7hIikv": {
+    "message": "Set facing"
+  },
   "7ifIhk": {
     "message": "Save Topic"
   },
@@ -473,6 +479,9 @@
   "9RSyVF": {
     "message": "Swap with Main Pane"
   },
+  "9TAQUs": {
+    "message": "Broken runs were skipped, so some cells may be out of place."
+  },
   "9UIoz5": {
     "message": "Switched to Tiled View"
   },
@@ -497,6 +506,9 @@
   "A3J8Sf": {
     "message": "Waiting {countdown}s"
   },
+  "AAFkUv": {
+    "message": "Cells outside the map were dropped."
+  },
   "AEMsy2": {
     "message": "Selection mode"
   },
@@ -520,6 +532,9 @@
   },
   "AcAA5x": {
     "message": "Components"
+  },
+  "AdwtPc": {
+    "message": "Clear facing"
   },
   "AtML1q": {
     "message": "Master"
@@ -550,6 +565,9 @@
   },
   "BTp/5U": {
     "message": "No characters yet."
+  },
+  "BcV9Dt": {
+    "message": "Set or clear facing with the move tool"
   },
   "BfE7dl": {
     "message": "Character name"
@@ -685,8 +703,14 @@
   "EcW+hX": {
     "message": "Only visible to selected people."
   },
+  "Eplo9U": {
+    "message": "Drag cells or the selection. Hold {mod} to copy, {alt} to set facing."
+  },
   "EtKLpO": {
     "message": "Could not load counters. Please try again."
+  },
+  "EvkXlZ": {
+    "message": "Hill"
   },
   "F3Wc9W": {
     "message": "Last {day} days"
@@ -739,6 +763,9 @@
   "GMPXuF": {
     "message": "Everyone can join this space"
   },
+  "GQpRbH": {
+    "message": "Default layer"
+  },
   "GV6GZ6": {
     "message": "This character is currently used by {usageCount, plural, one {# member} other {# members}}. Archiving it will unbind it from their channels. Are you sure?"
   },
@@ -786,6 +813,9 @@
   },
   "HSaR2M": {
     "message": "Is secret channel?"
+  },
+  "HVtewj": {
+    "message": "Make {layer} the default layer"
   },
   "HlQPHQ": {
     "message": "Join Space"
@@ -976,6 +1006,9 @@
   "KzpV1w": {
     "message": "Your email is not verified, please {verifyEmail}."
   },
+  "L+0yw7": {
+    "message": "Set Default Layer"
+  },
   "L/Ows0": {
     "message": "Scanned {scanned}, matched {matched}"
   },
@@ -1135,6 +1168,9 @@
   "OzDi+j": {
     "message": "Split Vertically"
   },
+  "P/m0Nh": {
+    "message": "Invalid layer settings were reset."
+  },
   "P57vjw": {
     "message": "Channel name must be at most 32 characters."
   },
@@ -1165,6 +1201,9 @@
   },
   "PfPUv3": {
     "message": "Whether broadcast your input preview."
+  },
+  "PhSNcj": {
+    "message": "Layers of an unknown kind became drafts, which only the GM sees."
   },
   "PiX/VH": {
     "message": "Split the message into multiple ones at line breaks"
@@ -1198,6 +1237,9 @@
   },
   "QGIvkQ": {
     "message": "Archived channels are hidden from the list by default."
+  },
+  "QJ3XMp": {
+    "message": "Set Facing"
   },
   "QKNTHH": {
     "message": "Flat-top hex"
@@ -1234,6 +1276,9 @@
   },
   "R+QHGF": {
     "message": "Paint"
+  },
+  "R3Ilz+": {
+    "message": "Unreadable cells were left empty."
   },
   "R59CS8": {
     "message": "Remove Avatar"
@@ -1362,6 +1407,9 @@
   },
   "TdbPNK": {
     "message": "Me"
+  },
+  "Tga6Jk": {
+    "message": "A mask layer cannot be the default layer."
   },
   "TjcsAk": {
     "message": "Characters"
@@ -1604,6 +1652,9 @@
   "Yw/mtA": {
     "message": "Edit failed"
   },
+  "Yw0MCo": {
+    "message": "Choose facing"
+  },
   "Yy/yDL": {
     "message": "Reset password"
   },
@@ -1612,6 +1663,9 @@
   },
   "Z45jwO": {
     "message": "Width and height must be between 1 and {max}."
+  },
+  "Z5ImCF": {
+    "message": "Everyone starts on this layer when opening the map."
   },
   "ZOYrk7": {
     "message": "Bottom right"
@@ -1945,6 +1999,9 @@
   "hSOOaa": {
     "message": "You have been invited to \"{spaceName}\""
   },
+  "hTm8w5": {
+    "message": "Invalid history entries were removed."
+  },
   "hYOE+U": {
     "message": "Invite"
   },
@@ -2013,6 +2070,9 @@
   },
   "iySl5e": {
     "message": "You are already a member of this channel."
+  },
+  "j1QBvu": {
+    "message": "Keep open"
   },
   "j1Qcf7": {
     "message": "Change not confirmed"
@@ -2213,6 +2273,9 @@
   "nE9tn4": {
     "message": "Open in New Window"
   },
+  "nHj33v": {
+    "message": "This file had problems, and Boluo fixed what it could. Check the map after importing."
+  },
   "nKu0Ba": {
     "message": "Must be logged in."
   },
@@ -2405,6 +2468,9 @@
   "sAAAI/": {
     "message": "Copy alias {alias}"
   },
+  "sCLWs8": {
+    "message": "The grid type was missing, so a square grid was used."
+  },
   "sWVioT": {
     "message": "Objects"
   },
@@ -2426,9 +2492,6 @@
   "sol2mE": {
     "message": "Not found, Perhaps resource was deleted."
   },
-  "suzO+j": {
-    "message": "Drag cells or the selection. Hold {mod} to copy."
-  },
   "sy+pv5": {
     "message": "Email"
   },
@@ -2440,6 +2503,9 @@
   },
   "t5xj3B": {
     "message": "New Space"
+  },
+  "t8MBPA": {
+    "message": "A terrain layer was added, as no layer was visible to players."
   },
   "tLEjBS": {
     "message": "PNG, JPEG, GIF, or WebP. Up to {sizeLimit} MB."
@@ -2462,6 +2528,9 @@
   "tiLDlf": {
     "message": "Dusha Green"
   },
+  "tiWkkl": {
+    "message": "Choose and place one after another."
+  },
   "tlCGm1": {
     "message": "Is Action"
   },
@@ -2473,6 +2542,9 @@
   },
   "u0Jaxy": {
     "message": "Only the owner and game masters can view, edit, and portray it."
+  },
+  "u5kLuH": {
+    "message": "Invalid colors were removed."
   },
   "u8BH56": {
     "message": "{name} marked a message"

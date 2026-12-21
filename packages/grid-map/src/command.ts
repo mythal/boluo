@@ -42,11 +42,17 @@ export type LayerOp =
       readonly before: LayerMetaPatch;
       readonly after: LayerMetaPatch;
     }
-  | { readonly type: 'move'; readonly id: LayerId; readonly from: number; readonly to: number };
+  | { readonly type: 'move'; readonly id: LayerId; readonly from: number; readonly to: number }
+  | {
+      readonly type: 'setDefault';
+      readonly before: LayerId | null;
+      readonly after: LayerId | null;
+    };
 
 export type CommandKind =
   | 'paint'
   | 'text'
+  | 'facing'
   | 'erase'
   | 'fill'
   | 'clear'
@@ -55,7 +61,8 @@ export type CommandKind =
   | 'addLayer'
   | 'removeLayer'
   | 'updateLayer'
-  | 'moveLayer';
+  | 'moveLayer'
+  | 'setDefaultLayer';
 
 export interface Command {
   readonly kind: CommandKind;
@@ -110,12 +117,17 @@ export const resolveLayerOp = (map: GridMap, op: LayerOp): LayerOp | null => {
       const to = clamp(op.to, 0, map.layers.length - 1);
       return from === to ? null : { type: 'move', id: op.id, from, to };
     }
+    case 'setDefault':
+      return op.after === map.defaultLayer
+        ? null
+        : { type: 'setDefault', before: map.defaultLayer, after: op.after };
   }
 };
 
 export const applyLayerOp = (map: GridMap, op: LayerOp): GridMap => {
   const resolved = resolveLayerOp(map, op);
   if (resolved == null) return map;
+  if (resolved.type === 'setDefault') return { ...map, defaultLayer: resolved.after };
   const layers = [...map.layers];
   switch (resolved.type) {
     case 'add':
@@ -148,6 +160,8 @@ export const invertLayerOp = (op: LayerOp): LayerOp => {
       return { type: 'update', id: op.id, before: op.after, after: op.before };
     case 'move':
       return { type: 'move', id: op.id, from: op.to, to: op.from };
+    case 'setDefault':
+      return { type: 'setDefault', before: op.after, after: op.before };
   }
 };
 
@@ -162,6 +176,9 @@ export const isInverseLayerOp = (prev: LayerOp, next: LayerOp): boolean => {
   }
   if (prev.type === 'move' && next.type === 'move') {
     return prev.id === next.id && prev.from === next.to && prev.to === next.from;
+  }
+  if (prev.type === 'setDefault' && next.type === 'setDefault') {
+    return prev.before === next.after && prev.after === next.before;
   }
   if (prev.type === 'update' && next.type === 'update') {
     return (
@@ -227,7 +244,7 @@ export class ChangeSet {
     const key = changeKey(layer, x, y);
     const existing = this.entries.get(key);
     const before = existing ? existing.before : getCell(this.base, layer, x, y);
-    this.entries.set(key, { layer, x, y, before, after: normalizeCell(after) });
+    this.entries.set(key, { layer, x, y, before, after: normalizeCell(after, this.base.grid) });
   }
 
   changes(): CellChange[] {

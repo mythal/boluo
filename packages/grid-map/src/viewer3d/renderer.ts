@@ -2,8 +2,9 @@ import * as T from 'three';
 import CameraControls from 'camera-controls';
 import { canvasToPng } from '../editor/canvas';
 import type { LaserProjection } from '../editor/laser';
-import type { Pixel } from '../editor/layout';
+import type { CellOutline, Pixel } from '../editor/layout';
 import type { TwemojiCache } from '../editor/twemoji';
+import type { Point } from '../model';
 import { paintBackdrop } from './backdrop';
 import { cameraMotionClock } from './cameraMotion';
 import { captureCamera } from './captureCamera';
@@ -16,7 +17,7 @@ import {
 } from './projection';
 import { hopTurn } from './hopTurn';
 import { DETAIL_ZOOM, MIN_POLAR } from './standing';
-import { buildTable } from './table';
+import { buildTable, GROUND, type HeldPiece } from './table';
 import { snapView, type ViewAngles } from './viewSnap';
 
 const { Vector2, Vector3, Vector4, Quaternion, Matrix4, Spherical, Box3, Sphere, Raycaster } = T;
@@ -77,6 +78,18 @@ export function createRenderer(
     };
   }
 
+  function rayThrough({ x, y }: Pixel) {
+    const rect = canvas.getBoundingClientRect();
+    const ray = new Raycaster();
+    ray.setFromCamera(
+      new Vector2((2 * (x - rect.left)) / rect.width - 1, 1 - (2 * (y - rect.top)) / rect.height),
+      camera,
+    );
+    return ray;
+  }
+
+  const groundAt = (point: Pixel) => rayThrough(point).ray.intersectPlane(GROUND, new Vector3());
+
   function laserProjection(): LaserProjection | null {
     if (!table) return null;
     const { surfaceYAt } = table;
@@ -100,18 +113,23 @@ export function createRenderer(
     };
   }
 
+  /** Where a cell's top surface is on screen. */
+  function cellOutline(cell: CellShape): CellOutline | null {
+    if (!table) return null;
+    const y = table.surfaceYOf(cell) + OVERLAY_LIFT;
+    const { center, corners } = cell;
+    return {
+      center: toScreen(center.x, y, center.y),
+      corners: corners.map((p) => toScreen(center.x + p.x, y, center.y + p.y)),
+    };
+  }
+
   function drawSelection() {
-    if (!table || !marker) {
-      selection.setAttribute('d', '');
-      return;
-    }
-    const y = table.surfaceYOf(marker) + OVERLAY_LIFT;
-    const { center, corners } = marker;
-    const pts = corners.map((p) => {
-      const screen = toScreen(center.x + p.x, y, center.y + p.y);
-      return `${screen.x},${screen.y}`;
-    });
-    selection.setAttribute('d', `M${pts.join('L')}Z`);
+    const outline = marker && cellOutline(marker);
+    selection.setAttribute(
+      'd',
+      outline ? `M${outline.corners.map(({ x, y }) => `${x},${y}`).join('L')}Z` : '',
+    );
   }
 
   function animateTable(dt: number, zoom = camera.zoom): boolean {
@@ -240,6 +258,7 @@ export function createRenderer(
 
   return {
     laserProjection,
+    cellOutline,
     highlight(tile: CellShape | null) {
       marker = tile;
       drawSelection();
@@ -250,10 +269,15 @@ export function createRenderer(
       table?.applyFocus(focusLayer);
       invalidate();
     },
-    update(data: Projection, emoji: TwemojiCache, nextFocus: string | null) {
+    update(
+      data: Projection,
+      emoji: TwemojiCache,
+      nextFocus: string | null,
+      held: HeldPiece | null,
+    ) {
       focusLayer = nextFocus;
       const previous = table;
-      table = buildTable(data, emoji, previous);
+      table = buildTable(data, emoji, previous, held);
       if (previous) scene.remove(previous.group);
       table.applyFocus(focusLayer);
       if (data.board.grid !== grid) {
@@ -274,13 +298,18 @@ export function createRenderer(
       invalidate();
     },
     pick(x: number, y: number) {
-      const rect = canvas.getBoundingClientRect();
-      const ray = new Raycaster();
-      ray.setFromCamera(
-        new Vector2((2 * (x - rect.left)) / rect.width - 1, 1 - (2 * (y - rect.top)) / rect.height),
-        camera,
-      );
-      return table?.pick(ray, focusLayer) ?? null;
+      return table?.pick(rayThrough({ x, y }), focusLayer) ?? null;
+    },
+    // By how far the drag runs over the board, not by the cell under the pointer: a piece is
+    // held anywhere up its height, well off the spot it stands on.
+    carry(from: CellShape, start: Pixel, pointer: Pixel): Point | null {
+      const a = groundAt(start);
+      const b = groundAt(pointer);
+      if (!table || !a || !b) return null;
+      return table.cellAt(from.center.x + b.x - a.x, from.center.y + b.z - a.z);
+    },
+    lockView(locked: boolean) {
+      controls.enabled = !locked;
     },
     rotate(direction: number) {
       fit = false;

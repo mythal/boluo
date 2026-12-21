@@ -3,7 +3,7 @@ import test, { describe } from 'node:test';
 import { type CellChange, applyChanges } from './command';
 import { addChanges, emptyDiff } from './diff';
 import { type Cell, createGridMap } from './model';
-import { rebase } from './rebase';
+import { rebase, rebaseLayerOps } from './rebase';
 
 const cell = (partial: Partial<Cell>): Cell => ({
   text: '',
@@ -56,5 +56,15 @@ describe('rebase', () => {
     );
     assert.equal(result.map, remote);
     assert.equal(result.diff.size, 0);
+  });
+
+  test('a default layer change lands on a remote map unless it already holds', () => {
+    const base = createGridMap(1, 1);
+    const op = { type: 'setDefault', before: 'creature', after: 'object' } as const;
+    const remote = { ...base, defaultLayer: 'terrain' };
+    const rebased = rebaseLayerOps(remote, [op]);
+    assert.equal(rebased.map.defaultLayer, 'object');
+    assert.deepEqual(rebased.ops, [{ type: 'setDefault', before: 'terrain', after: 'object' }]);
+    assert.deepEqual(rebaseLayerOps({ ...base, defaultLayer: 'object' }, [op]).ops, []);
   });
 });

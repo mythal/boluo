@@ -32,6 +32,8 @@ import {
   type GridMap,
   type LayerId,
   type Point,
+  cellKey,
+  isInside,
   viewableLayers,
   withoutMasks,
 } from '../model';
@@ -138,6 +140,11 @@ const NO_PEER_LASERS: readonly PeerLaser[] = [];
 const DEFAULT_ACTOR: LogActor = { id: 'local', name: 'Editor' };
 const NOTICE_MS = 4000;
 const MIN_SIDE_PANEL_WIDTH = 560;
+/**
+ * Wide enough for the options of any tool beside the toolbar. With the side panel closed the
+ * toolbar and the options of the text tool hold what the panel would.
+ */
+const MIN_ONE_ROW_TOOLS_WIDTH = { 'side-open': 930, 'side-closed': 1340 } as const;
 const MIN_TOUCH_HEIGHT_TO_OPEN_SIDE_PANEL = 480;
 const MAX_TAB_PANEL_HEIGHT = 320;
 const TAB_PANEL_VERTICAL_CLEARANCE = 16;
@@ -269,6 +276,11 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     },
     [onHoverChange],
   );
+  // Someone drawing with the laser shows where they are by that.
+  const peerCursors = useMemo(() => {
+    const drawing = new Set(peerLasers.filter(({ stroke }) => !stroke.done).map(({ id }) => id));
+    return peers.filter((peer) => isInside(state.map, peer.x, peer.y) && !drawing.has(peer.id));
+  }, [state.map, peers, peerLasers]);
   const [modifiers, setModifiers] = useState<Modifiers>(noModifiers);
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [localLayerShift, setLocalLayerShift] = useState<LayerShiftMode>('editing');
@@ -471,7 +483,10 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     [visibleArea, updateView],
   );
 
-  const notes = useMemo(() => collectMapNotes(layers, effectiveGmMode), [layers, effectiveGmMode]);
+  const notes = useMemo(
+    () => collectMapNotes(layers, effectiveGmMode, map.grid),
+    [layers, effectiveGmMode, map.grid],
+  );
   if (notesSheetOpen && notes.length === 0 && !notesSheetEditing) {
     setNotesSheetOpen(false);
   }
@@ -677,6 +692,20 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     setSidePanelOverride(!sidePanelOpen);
   }, [sidePanelOpen]);
 
+  const viewerMoveCommand = (layerId: LayerId, from: Point, to: Point) => {
+    // Moved off the map, a cell is only removed.
+    if (!isInside(map, to.x, to.y)) return null;
+    const cell = new Set([cellKey(from.x, from.y)]);
+    return moveSelection(map, layerId, cell, from, to, false, effectiveGmMode).command;
+  };
+  const viewerMover = {
+    canMove: (...move: Parameters<typeof viewerMoveCommand>) => viewerMoveCommand(...move) != null,
+    move: (...move: Parameters<typeof viewerMoveCommand>) => {
+      const command = viewerMoveCommand(...move);
+      edit({ type: 'execute', revision: state.mapRevision, command });
+    },
+  };
+
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (gmModalVisible || event.target !== event.currentTarget || event.defaultPrevented) return;
     const ctrl = event.ctrlKey || event.metaKey;
@@ -790,11 +819,20 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     if (event.key === 'Alt') event.preventDefault();
   };
 
+  // Under the toolbar for every tool or for none, so that no tool moves the map's top edge.
+  const optionsBelow =
+    viewportWidth != null &&
+    (panelMode === 'side-open' || panelMode === 'side-closed') &&
+    viewportWidth < MIN_ONE_ROW_TOOLS_WIDTH[panelMode];
+  // On a narrow screen they are over the toolbar, which is at the bottom.
+  const optionsApart = optionsBelow || panelMode === 'tabs';
   const tools = (
     <div
       className={clsx(
-        'flex items-stretch gap-2',
-        toolbarAtBottom ? 'flex-wrap-reverse' : 'flex-wrap',
+        'flex gap-2',
+        optionsApart
+          ? ['items-start', toolbarAtBottom ? 'flex-col-reverse' : 'flex-col']
+          : ['items-stretch', toolbarAtBottom ? 'flex-wrap-reverse' : 'flex-wrap'],
       )}
     >
       <Toolbar
@@ -811,6 +849,8 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
           state={state}
           dispatch={dispatch}
           panelMode={panelMode}
+          onColor={setColor}
+          dense={optionsApart}
           twemojiBaseUrl={twemojiBaseUrl}
           textInputRef={setTextInput}
           onDone={focusEditor}
@@ -855,7 +895,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
             emoji={emoji}
             hover={hover}
             onHover={changeHover}
-            peers={peers}
+            peers={peerCursors}
             laserColor={laserColor}
             onLaserChange={onLaserChange}
             laserTracker={laserTracker}
@@ -988,6 +1028,9 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
               emoji={emoji}
               twemojiBaseUrl={twemojiBaseUrl}
               laserTracker={laserTracker}
+              peers={peerCursors}
+              onHover={onHoverChange}
+              mover={readOnly ? undefined : viewerMover}
               pose={viewerPose}
               focus={viewerFocus}
               onFocus={setViewerFocus}

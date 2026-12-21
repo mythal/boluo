@@ -80,6 +80,7 @@ const DESKTOP_EDITING: readonly Section[] = [
       { inputs: [[ARROWS]], action: m.nudge },
       { inputs: [[KEY.mod, ARROWS]], action: m.nudgeCopy },
       { inputs: [[KEY.mod, m.drag]], action: m.moveCopy },
+      { inputs: [[KEY.alt, m.drag]], action: m.moveFacing },
     ],
   },
   {

@@ -1,4 +1,10 @@
-import { GridMapDecodeError, decodeGridMap, encodeGridMap } from './codec';
+import {
+  GRID_MAP_SCHEMA_VERSION,
+  GridMapDecodeError,
+  type GridMapRepair,
+  decodeGridMapLeniently,
+  encodeGridMap,
+} from './codec';
 import { type GridMap } from './model';
 
 export const GRID_MAP_FILE_EXTENSION = '.boluo.map.json';
@@ -6,18 +12,25 @@ export const GRID_MAP_FILE_EXTENSION = '.boluo.map.json';
 const FORMAT = 'boluo.grid-map';
 const VERSION = 1;
 const HINT =
-  'TTRPG grid map. Layers stack bottom to top. Layer runs use row-major RLE from top left ' +
-  '[count, index, ...]. Index 0 is empty, positive i means dict[i-1]. Trailing empty cells are omitted. ' +
-  'hex uses odd-r, flat-hex uses odd-q. Auto-walls use cell text with box-drawing characters (┌─┐) ' +
-  'or a style prefix and connected directions on hex grids (─E,SW). ' +
-  'Draft layers and content beneath mask cells are GM-only. When describing or rendering the map ' +
-  'for players, omit drafts and keep masked areas obscured unless explicitly requested otherwise.';
+  'TTRPG grid map; layers stack bottom to top. runs: row-major RLE [count, index, ...], 0 is ' +
+  'empty, i is dict[i-1], trailing empties omitted. To write by hand, a layer may list ' +
+  '"cells": [{x, y, text, ...}] instead. hex/flat-hex use odd-r/odd-q offset ' +
+  'coordinates. Players say A1: column letter, row from 1, doubled coordinates on hex. ' +
+  'Cell text: up to 4 characters before the first space show on the map (best one symbol), then ' +
+  'a full name; later lines describe. A trailing [→]-style arrow on the first line is the ' +
+  'facing. Box-drawing text (┌─┐, or ─E,SW on hex) is a wall. Drafts and anything under a mask ' +
+  'are GM-only: keep them from players unless asked. Spec: https://boluochat.com/docs/grid-map/v1.md';
 /** The server takes request bodies up to 1 MiB, so a larger map could not be created anyway. */
 const MAX_BYTES = 1024 * 1024;
 
 export interface GridMapFile {
   readonly name: string;
   readonly map: GridMap;
+}
+
+export interface ReadGridMapFile extends GridMapFile {
+  /** What was wrong with the file and has been fixed, most important first. */
+  readonly repairs: readonly GridMapRepair[];
 }
 
 export type GridMapFileProblem =
@@ -41,7 +54,11 @@ const fail = (problem: GridMapFileProblem): never => {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value != null && !Array.isArray(value);
 
-export const readGridMapFile = async (blob: Blob): Promise<GridMapFile> => {
+/** A bare map, as someone might write by hand, rather than an exported file. */
+const isBareMap = (value: Record<string, unknown>) =>
+  value.format == null && Array.isArray(value.layers);
+
+export const readGridMapFile = async (blob: Blob): Promise<ReadGridMapFile> => {
   if (blob.size > MAX_BYTES) fail({ kind: 'too-large' });
   let value: unknown;
   try {
@@ -49,15 +66,20 @@ export const readGridMapFile = async (blob: Blob): Promise<GridMapFile> => {
   } catch {
     return fail({ kind: 'not-a-map' });
   }
-  if (!isRecord(value) || value.format !== FORMAT) return fail({ kind: 'not-a-map' });
-  const { version } = value;
+  if (!isRecord(value)) return fail({ kind: 'not-a-map' });
+  const file = isBareMap(value) ? { format: FORMAT, version: VERSION, map: value } : value;
+  if (file.format !== FORMAT) return fail({ kind: 'not-a-map' });
+  const { version } = file;
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
     return fail({ kind: 'not-a-map' });
   }
   if (version > VERSION) fail({ kind: 'newer-version' });
+  const map = isRecord(file.map)
+    ? { schemaVersion: GRID_MAP_SCHEMA_VERSION, ...file.map }
+    : file.map;
   try {
-    const name = typeof value.name === 'string' ? value.name : '';
-    return { name, map: decodeGridMap(value.map) };
+    const name = typeof file.name === 'string' ? file.name : '';
+    return { name, ...decodeGridMapLeniently(map) };
   } catch (error) {
     if (error instanceof GridMapDecodeError) fail({ kind: 'invalid-map' });
     throw error;

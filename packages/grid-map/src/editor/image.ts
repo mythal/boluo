@@ -185,7 +185,7 @@ export const renderGridMapImage = async (
   const unit = layout.mapSize(map, 1);
   const { width: rulerW, height: rulerH } = rulerHeaderSize(map);
   const layers = viewableLayers(map, gmMode);
-  const notes = collectMapNotes(layers, gmMode);
+  const notes = collectMapNotes(layers, gmMode, map.grid);
 
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');

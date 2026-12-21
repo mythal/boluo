@@ -28,6 +28,8 @@ const layerOpApplied = (map: GridMap, op: LayerOp): boolean => {
     }
     case 'move':
       return map.layers.findIndex((layer) => layer.id === op.id) === op.to;
+    case 'setDefault':
+      return map.defaultLayer === op.after;
   }
 };
 

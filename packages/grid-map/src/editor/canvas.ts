@@ -5,7 +5,7 @@ import { type View } from './state';
 
 type PolygonPath = CanvasRenderingContext2D | Path2D;
 
-const traceEdges = (path: PolygonPath, corners: readonly Pixel[]) => {
+export const traceEdges = (path: PolygonPath, corners: readonly Pixel[]) => {
   corners.forEach(({ x, y }, i) => (i === 0 ? path.moveTo(x, y) : path.lineTo(x, y)));
 };
 
@@ -30,6 +30,18 @@ export const traceCells = (
     traceEdges(path, corners);
     path.lineTo(corners[0]!.x, corners[0]!.y);
   }
+};
+
+/** Calls back with the ends of every edge of the cell that has nothing of its kind across it. */
+export const forEachOuterEdge = (
+  corners: readonly Pixel[],
+  neighbors: readonly Point[],
+  isInside: (neighbor: Point) => boolean,
+  visit: (from: Pixel, to: Pixel, edge: number) => void,
+) => {
+  corners.forEach((corner, edge) => {
+    if (!isInside(neighbors[edge]!)) visit(corner, corners[(edge + 1) % corners.length]!, edge);
+  });
 };
 
 /** Keeps pointer input on an overlay from reaching the canvas gestures below it. */

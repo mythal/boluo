@@ -25,11 +25,16 @@ const toolDescriptionMessages = defineMessages({
   laser: { defaultMessage: 'Draw temporary pointers or measure distance and area.' },
 }) satisfies Record<Exclude<Tool, 'move'>, MessageDescriptor>;
 
-export const formatToolDescription = (intl: IntlShape, tool: Tool, mod: string): string =>
+export const formatToolDescription = (
+  intl: IntlShape,
+  tool: Tool,
+  mod: string,
+  alt: string,
+): string =>
   tool === 'move'
     ? intl.formatMessage(
-        { defaultMessage: 'Drag cells or the selection. Hold {mod} to copy.' },
-        { mod },
+        { defaultMessage: 'Drag cells or the selection. Hold {mod} to copy, {alt} to set facing.' },
+        { mod, alt },
       )
     : intl.formatMessage(toolDescriptionMessages[tool]);
 
@@ -53,6 +58,7 @@ export const formatLaserDistance = (intl: IntlShape, count: number): string =>
 export const commandMessages = defineMessages({
   paint: { defaultMessage: 'Paint' },
   text: { defaultMessage: 'Place Text' },
+  facing: { defaultMessage: 'Set Facing' },
   erase: { defaultMessage: 'Erase' },
   fill: { defaultMessage: 'Fill Selection' },
   clear: { defaultMessage: 'Clear Selection' },
@@ -62,6 +68,7 @@ export const commandMessages = defineMessages({
   removeLayer: { defaultMessage: 'Delete Layer' },
   updateLayer: { defaultMessage: 'Update Layer' },
   moveLayer: { defaultMessage: 'Reorder Layer' },
+  setDefaultLayer: { defaultMessage: 'Set Default Layer' },
 }) satisfies Record<CommandKind, MessageDescriptor>;
 
 export const symbolGroupMessages = defineMessages({
@@ -103,6 +110,7 @@ export const helpMessages = defineMessages({
   nudge: { defaultMessage: 'Nudge the selection' },
   nudgeCopy: { defaultMessage: 'Nudge a copy of the selection' },
   moveCopy: { defaultMessage: 'Copy with the move tool' },
+  moveFacing: { defaultMessage: 'Set or clear facing with the move tool' },
   pickColor: { defaultMessage: 'Pick a palette color' },
   pickOtherColor: { defaultMessage: 'Pick it for the other color' },
   paintOther: { defaultMessage: 'Paint the other color with the brush' },
@@ -143,6 +151,7 @@ export const optionMessages = defineMessages({
   moveLayerAllTip: {
     defaultMessage: 'Move cells across all visible layers together.',
   },
+  setFacing: { defaultMessage: 'Set facing' },
 });
 
 export const wallMessages = defineMessages({
@@ -210,6 +219,10 @@ export const uiMessages = defineMessages({
   incrementBadge: { defaultMessage: 'Next badge' },
   incrementBadgeTip: { defaultMessage: 'Advance the badge by one (1 → 2, A → B).' },
   chooseSymbol: { defaultMessage: 'Choose symbol' },
+  chooseFacing: { defaultMessage: 'Choose facing' },
+  clearFacing: { defaultMessage: 'Clear facing' },
+  keepOpen: { defaultMessage: 'Keep open' },
+  keepOpenTip: { defaultMessage: 'Choose and place one after another.' },
   chooseBadgeSymbol: { defaultMessage: 'Choose symbol for the badge' },
   recentSymbols: { defaultMessage: 'Recent' },
   showPanel: { defaultMessage: 'Show panel' },
@@ -297,6 +310,12 @@ export const layerManageMessages = defineMessages({
   moveDown: { defaultMessage: 'Move down' },
   deleteLayer: { defaultMessage: 'Delete' },
   emptyLayer: { defaultMessage: 'Empty layer' },
+  defaultLayer: { defaultMessage: 'Default layer' },
+  defaultLayerHint: { defaultMessage: 'Everyone starts on this layer when opening the map.' },
+  defaultLayerMaskHint: { defaultMessage: 'A mask layer cannot be the default layer.' },
+  defaultLayerDraftHint: {
+    defaultMessage: 'Players cannot see a draft layer, so they start on the bottom layer.',
+  },
   maxLayersReached: { defaultMessage: 'Maximum number of layers reached.' },
 });
 

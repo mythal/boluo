@@ -32,16 +32,22 @@ const change = (x: number, y: number): CellChange => ({
   after: { bg: '#123456', fg: null, badge: '', text: 'A detailed note' },
 });
 
+const dirtyAreas = (...frames: Parameters<typeof dirtyTiles>) => {
+  const dirty = dirtyTiles(...frames);
+  assert.ok(dirty instanceof Map);
+  return dirty;
+};
+
 test('a continuing brush stroke only repaints the new tip and neighbors', () => {
   const start = change(1, 1);
   const tip = change(70, 30);
   const prev = { ...frame, preview: [start] };
   const next = { ...frame, preview: [start, tip] };
-  const dirty = dirtyTiles(prev, next);
+  const dirty = dirtyAreas(prev, next);
   const center = frame.layout.center(frame.view, tip);
   const area = dirty && [...dirty.values()].find((a) => a.x < center.x && a.x + a.width > center.x);
   assert.ok(area && area.width < 100 && area.height < 100);
-  const jump = dirtyTiles(prev, { ...frame, preview: [tip] });
+  const jump = dirtyAreas(prev, { ...frame, preview: [tip] });
   assert.ok(jump && jump.size > dirty.size);
   assert.ok([...jump.values()].every((a) => a.x < 320 || a.x > 900));
   assert.deepEqual(dirtyTiles(next, prev), dirty);
@@ -55,7 +61,7 @@ test('a decoded remote map only repaints the cells that differ', () => {
   const local = applyChanges(base, [change(70, 30)]);
   const prev = { ...frame, layers: base.layers };
   const remote = decodeGridMap(encodeGridMap(local));
-  const expected = dirtyTiles(prev, { ...frame, layers: local.layers });
+  const expected = dirtyAreas(prev, { ...frame, layers: local.layers });
   assert.ok(expected && expected.size > 0);
   assert.deepEqual(dirtyTiles(prev, { ...frame, layers: remote.layers }), expected);
 });
@@ -63,7 +69,7 @@ test('a decoded remote map only repaints the cells that differ', () => {
 test('a stroke across a tile corner invalidates all four pieces, including on cancellation', () => {
   const base = { ...frame, view: { x: 311, y: 312, cellSize: 15 } };
   const preview = { ...base, preview: [change(0, 0)] };
-  const dirty = dirtyTiles(base, preview);
+  const dirty = dirtyAreas(base, preview);
   assert.ok(dirty);
   assert.deepEqual([...dirty.keys()], [0, 1, 5, 6]);
   assert.deepEqual(dirtyTiles(preview, base), dirty);
@@ -73,11 +79,11 @@ test('a stroke across a tile corner invalidates all four pieces, including on ca
 test('lookup previews preserve neighboring notes and shadow erasures without touching the map', () => {
   const base = applyChanges(map, [change(0, 0), change(1, 0)]);
   const layers = previewLayers(base.layers, [{ ...change(0, 0), after: null }, change(2, 0)]);
-  const note = noteLayerFinder(layers, true);
+  const note = noteLayerFinder(layers, true, 'square');
   assert.equal(note(0, 0), null);
   assert.equal(note(1, 0), 'terrain');
   assert.equal(note(2, 0), 'terrain');
-  assert.equal(noteLayerFinder(base.layers, true)(0, 0), 'terrain');
+  assert.equal(noteLayerFinder(base.layers, true, 'square')(0, 0), 'terrain');
   assert.equal(Object.keys(layers[0]!.cells).length, 2);
 });
 
@@ -99,12 +105,15 @@ test('dense hex backgrounds stay batched without quadratic path closure during a
       assert.fail('compound hex path calls closePath');
     }
   }
-  const original = globalThis.Path2D;
-  t.after(() => {
-    if (original) globalThis.Path2D = original;
-    else Reflect.deleteProperty(globalThis, 'Path2D');
-  });
-  Object.assign(globalThis, { Path2D: Path });
+  const stubs = { Path2D: Path };
+  for (const name of Object.keys(stubs)) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, name);
+    t.after(() => {
+      if (original) Object.defineProperty(globalThis, name, original);
+      else Reflect.deleteProperty(globalThis, name);
+    });
+  }
+  Object.assign(globalThis, stubs);
   const ctx = Object.assign(new Path(), {
     save() {},
     restore() {},
@@ -117,7 +126,12 @@ test('dense hex backgrounds stay batched without quadratic path closure during a
       fills++;
     },
   }) as unknown as CanvasRenderingContext2D;
-  drawContent(ctx, { ...frame, layers, presentation: { kind: 'shift', focus: 'object' } });
+  drawContent(ctx, {
+    ...frame,
+    layers,
+    presentation: { kind: 'shift', focus: 'object', raised: Infinity },
+  });
+  // The map and the backgrounds of the lower layer.
   assert.equal(fills, 2);
   assert.ok(lines >= cells.length * 6);
 });
@@ -130,4 +144,82 @@ test('tiles cover whole device pixels and overlap their neighbors at any zoom', 
       assert.equal(tile.from + tile.length - tileSpan(start + 320, density).from, 4);
     }
   }
+});
+
+test('an edit to a layer set apart repaints as far as the layer is drawn from its cells', () => {
+  const [lowest, , highest] = map.layers.filter(({ kind }) => kind !== 'mask');
+  assert.ok(lowest != null && highest != null);
+  const edit = (layer: string) => ({ ...frame, preview: [{ ...change(5, 5), layer }] });
+  const widthOf = (...frames: Parameters<typeof dirtyTiles>) => {
+    const [area] = dirtyAreas(...frames).values();
+    return area!.width;
+  };
+  const presentation = { kind: 'shift', focus: map.layers[1]!.id, raised: 1 } as const;
+  for (const layer of [lowest.id, highest.id]) {
+    const shifted = widthOf({ ...frame, presentation }, { ...edit(layer), presentation });
+    assert.ok(shifted > widthOf(frame, edit(layer)));
+  }
+});
+
+test('a player does not see the focused layer under a mask that the parts above it cover', (t) => {
+  const created = createGridMap(4, 4, 'square');
+  const [terrain, mask, creature] = created.layers;
+  assert.ok(terrain != null && mask != null && creature != null);
+  const square = {
+    ...created,
+    layers: created.layers.map((layer) =>
+      layer === mask ? { ...layer, kind: 'mask' as const } : layer,
+    ),
+  };
+  const put = (layer: string, text: string, bg: string | null): CellChange => ({
+    layer,
+    x: 1,
+    y: 1,
+    before: null,
+    after: { bg, fg: null, badge: '', text },
+  });
+  const { layers } = applyChanges(square, [
+    put(terrain.id, 'low', null),
+    put(mask.id, '', null),
+    // Text and a background make the visible parts complete above the mask.
+    put(creature.id, 'top', '#123456'),
+  ]);
+  const drawn: string[] = [];
+  // Stands in for the canvas, the paths and the page at once: all that matters is the text.
+  const recorder: unknown = new Proxy(function () {}, {
+    apply: () => recorder,
+    get: (_, name) =>
+      name === 'fillText' || name === 'strokeText'
+        ? (text: string) => drawn.push(text)
+        : name === 'width' || name === 'height'
+          ? 8
+          : recorder,
+    set: () => true,
+    construct: () => recorder as object,
+  });
+  const stubs = { Path2D: recorder, document: { createElement: () => recorder } };
+  for (const name of Object.keys(stubs)) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, name);
+    t.after(() => {
+      if (original) Object.defineProperty(globalThis, name, original);
+      else Reflect.deleteProperty(globalThis, name);
+    });
+  }
+  Object.assign(globalThis, stubs);
+  const draw = (gmMode: boolean) => {
+    drawn.length = 0;
+    drawContent(recorder as CanvasRenderingContext2D, {
+      ...frame,
+      map: square,
+      layout: layoutFor(square),
+      layers,
+      view: { cellSize: 48, x: 100, y: 100 },
+      gmMode,
+      presentation: { kind: 'shift', focus: terrain.id, raised: Infinity },
+    });
+    return drawn.join(' ');
+  };
+  assert.match(draw(false), /top/);
+  assert.doesNotMatch(draw(false), /low/);
+  assert.match(draw(true), /low/);
 });

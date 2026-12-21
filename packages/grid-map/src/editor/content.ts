@@ -9,7 +9,8 @@ import {
   parseCellKey,
 } from '../model';
 import { cssTranslate } from './layout';
-import { type ContentScene, MAX_LAYER_STEP, drawContent } from './render';
+import { MAX_LAYER_LIFT } from './layerLift';
+import { type ContentScene, drawContent, layerAppearances, layerReach } from './render';
 import { type Area } from './state';
 
 interface Frame extends Omit<ContentScene, 'region'> {
@@ -39,7 +40,8 @@ export const previewLayers = (layers: readonly Layer[], changes: readonly CellCh
   });
 };
 
-const sameScene = (a: Frame, b: Frame) => {
+/** Whether tiles painted for one of the scenes show the other, but for how far the layers rose. */
+const sameSurface = (a: Frame, b: Frame) => {
   const p = a.presentation;
   const q = b.presentation;
   return (
@@ -53,38 +55,43 @@ const sameScene = (a: Frame, b: Frame) => {
     a.emoji === b.emoji &&
     a.emojiVersion === b.emojiVersion &&
     p.kind === q.kind &&
-    (p.kind === 'normal' || (q.kind !== 'normal' && p.focus === q.focus))
+    (p.kind === 'normal' || (q.kind !== 'normal' && p.focus === q.focus)) &&
+    a.view.x === b.view.x &&
+    a.view.y === b.view.y &&
+    a.view.cellSize === b.view.cellSize &&
+    a.layers.length === b.layers.length
   );
 };
+
+const raisedLevels = ({ presentation }: Frame) =>
+  presentation.kind === 'shift' ? presentation.raised : 0;
 
 // Tiles share a map-local coordinate system. Only the parent moves during a pan.
 // Leave room around the map for shifted layers, glyphs and the grid outline.
 const EDGE = 320;
-const BORDER = 96;
+// The tiles are kept while zooming this far out, and the border shrinks with them, while
+// the layers are still shifted as far.
+const MIN_KEPT_ZOOM = 0.67;
+const MAX_KEPT_ZOOM = 1.6;
+const BORDER = Math.ceil((MAX_LAYER_LIFT + 24) / MIN_KEPT_ZOOM);
 const CACHE_PIXELS = 8_000_000;
 const FRAME_BUDGET_MS = 4;
 const LIVE_WARM_DISTANCE = 96;
 const HIDDEN_PLANE_MS = 10_000;
 
-// null invalidates the plane. Keep disjoint edits in separate tiles so a
-// remote edit or a long pointer jump doesn't repaint everything in between.
-export const dirtyTiles = (prev: Frame, next: Frame): Map<number, Area> | null => {
+// null invalidates the plane, and 'all' only what its tiles show. Keep disjoint edits in
+// separate tiles so a remote edit or a long pointer jump doesn't repaint everything in between.
+export const dirtyTiles = (prev: Frame, next: Frame): Map<number, Area> | 'all' | null => {
   const { layout, view, layers, presentation, width, height } = next;
-  if (
-    !sameScene(prev, next) ||
-    prev.view.x !== view.x ||
-    prev.view.y !== view.y ||
-    prev.view.cellSize !== view.cellSize ||
-    prev.layers.length !== layers.length
-  )
-    return null;
+  if (!sameSurface(prev, next)) return null;
+  // Each level of a rise changes the whole plane, without moving the tiles.
+  if (raisedLevels(prev) !== raisedLevels(next)) return 'all';
   const result = new Map<number, Area>();
   const columns = Math.ceil(width / EDGE);
-  // Include adjacent wall joins, badge overhang and all possible layer offsets.
-  const pad =
-    view.cellSize * 2 +
-    2 +
-    (presentation.kind === 'shift' ? MAX_LAYER_STEP * (layers.length - 1) : 0);
+  // Include adjacent wall joins, badge overhang, and the layers and leaders drawn away from
+  // their cells.
+  const reach = layerReach(layerAppearances(layers, view.cellSize, presentation));
+  const pad = view.cellSize * 2 + 2 + reach;
   const include = (point: Point) => {
     const center = layout.center(view, point);
     const left = Math.max(0, center.x - pad),
@@ -224,13 +231,17 @@ const paintTile = (tile: Tile, frame: Frame, scale: number, layers: readonly Lay
   placeTile(tile, scale, ratio);
 };
 
-interface LayerShift {
+/** Fades the layers other than `focus`. */
+interface Spotlight {
   readonly focus: LayerId;
-  /** From 0, all layers in place, to 1, fully shifted. */
+  /** From 0, all layers alike, to 1, the others fully faded. */
   readonly progress: number;
 }
 
 class TilePlane {
+  /** Planes fill the map, so one fades in over those below it. */
+  constructor(private readonly zIndex: number) {}
+
   private previous: Frame | null = null;
   private lastViewport: Frame | null = null;
   private tiles = new Map<number, Tile>();
@@ -272,13 +283,13 @@ class TilePlane {
     this.tiles.clear();
   }
 
-  private mount(container: HTMLDivElement, inFront: boolean) {
+  private mount(container: HTMLDivElement) {
     this.stopExpiry();
     const root = (this.root ??= document.createElement('div'));
     if (!root.parentNode) {
       root.style.cssText = 'position:absolute;left:0;top:0';
-      if (inFront) container.append(root);
-      else container.prepend(root);
+      root.style.zIndex = String(this.zIndex);
+      container.append(root);
     }
     return root;
   }
@@ -287,7 +298,8 @@ class TilePlane {
     const last = this.lastViewport;
     return (
       last != null &&
-      sameScene(last, frame) &&
+      sameSurface(last, frame) &&
+      raisedLevels(last) === raisedLevels(frame) &&
       last.view === frame.view &&
       last.layers === frame.layers &&
       last.preview === frame.preview
@@ -301,11 +313,16 @@ class TilePlane {
       this.discardTiles();
       return;
     }
+    const whole = ({ x, y }: Tile): Area => ({ x, y, width: EDGE, height: EDGE });
+    if (dirty === 'all') {
+      for (const tile of this.tiles.values()) tile.dirty = whole(tile);
+      return;
+    }
     for (const [key, part] of dirty) {
       const tile = this.tiles.get(key);
       if (!tile) continue;
       // Multiple edits can accumulate while a tile is outside the viewport.
-      tile.dirty = tile.dirty ? { x: tile.x, y: tile.y, width: EDGE, height: EDGE } : part;
+      tile.dirty = tile.dirty ? whole(tile) : part;
     }
   }
 
@@ -335,10 +352,10 @@ class TilePlane {
 
   draw(container: HTMLDivElement, frame: Frame, live: boolean, opacity: number) {
     const { view, width, height, layout, map, ratio } = frame;
-    const root = this.mount(container, frame.presentation.kind === 'shift');
+    const root = this.mount(container);
     root.style.opacity = String(opacity);
-    // Between the two endpoints of a layer shift, compositing is the only
-    // work left unless the user continues drawing or moves the camera.
+    // While a plane fades in or out, compositing is the only work left
+    // unless the user continues drawing or moves the camera.
     if (!live && this.isShowing(frame)) return;
     this.lastViewport = live ? null : frame;
     this.stopRefining();
@@ -346,7 +363,7 @@ class TilePlane {
     // Rebase only for large zoom changes, keeping tile dimensions bounded.
     const base = this.previous?.view.cellSize ?? view.cellSize;
     const zoom = view.cellSize / base;
-    const cellSize = zoom >= 0.67 && zoom <= 1.6 ? base : view.cellSize;
+    const cellSize = zoom >= MIN_KEPT_ZOOM && zoom <= MAX_KEPT_ZOOM ? base : view.cellSize;
     const scale = view.cellSize / cellSize;
     const bounds = layout.mapSize(map, cellSize);
     const local: Frame = {
@@ -420,22 +437,34 @@ class TilePlane {
 }
 
 export class ContentRenderer {
-  private still = new TilePlane();
-  private shifted = new TilePlane();
+  private still = new TilePlane(0);
+  private dimmed = new TilePlane(1);
+  private shifted = new TilePlane(2);
 
-  draw(container: HTMLDivElement, frame: Frame, { focus, progress }: LayerShift, live: boolean) {
-    // A lone layer has nothing to shift against.
-    const opacity = frame.layers.length < 2 ? 0 : progress;
-    if (opacity < 1) this.still.draw(container, frame, live, 1);
+  /** The spotlight fades in over a frame that sets no layer apart itself. */
+  draw(container: HTMLDivElement, frame: Frame, spotlight: Spotlight, live: boolean) {
+    const singleLayer = frame.layers.length < 2;
+    const shifted = !singleLayer && frame.presentation.kind === 'shift';
+    const focusOnScreen = frame.layers.some((layer) => layer.id === spotlight.focus);
+    const spotlightOpacity =
+      singleLayer || !focusOnScreen || frame.presentation.kind !== 'normal'
+        ? 0
+        : spotlight.progress;
+    if (!shifted && spotlightOpacity < 1) this.still.draw(container, frame, live, 1);
     else this.still.hide();
-    if (opacity > 0) {
-      const presentation = { kind: 'shift', focus } as const;
-      this.shifted.draw(container, { ...frame, presentation }, live, opacity);
-    } else this.shifted.hide();
+    if (spotlightOpacity > 0) {
+      const presentation = { kind: 'dim', focus: spotlight.focus } as const;
+      this.dimmed.draw(container, { ...frame, presentation }, live, spotlightOpacity);
+      // A spotlight seldom repeats with the same layer and view, so its tiles are not worth keeping.
+    } else this.dimmed.dispose();
+    // Kept apart from the still plane, whose tiles the map returns to after every stroke.
+    if (shifted) this.shifted.draw(container, frame, live, 1);
+    else this.shifted.hide();
   }
 
   dispose() {
     this.still.dispose();
+    this.dimmed.dispose();
     this.shifted.dispose();
   }
 }

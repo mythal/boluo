@@ -1,5 +1,5 @@
 import type { Entry, EntryComponentMatch } from '@boluo/api';
-import { type GridMapFile } from '@boluo/grid-map';
+import { type ReadGridMapFile } from '@boluo/grid-map';
 import { useQueryEntriesByComponent } from '@boluo/hooks/useQueryEntriesByComponent';
 import Flag from '@boluo/icons/Flag';
 import Mountain from '@boluo/icons/Mountain';
@@ -80,7 +80,7 @@ export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
   );
   const sharedMaps = useQueryEntriesByComponent(spaceId, sharedScopeId, GRID_MAP_COMPONENT_TYPE);
   const [creating, setCreating] = useState<
-    { readonly kind: 'new' } | { readonly kind: 'import'; readonly file: GridMapFile } | null
+    { readonly kind: 'new' } | { readonly kind: 'import'; readonly file: ReadGridMapFile } | null
   >(null);
   const openPanes = useAtomValue(openPanesAtom);
   const openPane = useOpenPane();

@@ -8,15 +8,13 @@ import { Button } from '@boluo/ui/Button';
 import { Avatar } from '@boluo/ui/users/Avatar';
 import type { ProfileEditSchema } from './PaneProfileEdit';
 import { useQueryAppSettings } from '@boluo/hooks/useQueryAppSettings';
+import { supportedMediaType } from '../../media';
 
 interface Props {
   userId: string;
   avatar: string | File | null | undefined;
   onChange: (avatar: string | File | null | undefined) => void;
 }
-
-// See: https://developer.mozilla.org/en-US/docs/Web/Media/Formats/Image_types
-const ALLOW_AVATAR_MIME = ['image/gif', 'image/jpeg', 'image/png'];
 
 export const EditAvatar: FC<Props> = ({ userId, avatar, onChange }) => {
   const { data: appSettings } = useQueryAppSettings();
@@ -57,11 +55,11 @@ export const EditAvatar: FC<Props> = ({ userId, avatar, onChange }) => {
           hidden
           aria-hidden
           type="file"
-          accept=".jpg, .jpeg, .png, .gif"
+          accept={supportedMediaType.join(',')}
           onChange={(e) => {
             const file = e.target.files?.[0];
             if (!file) return;
-            if (!ALLOW_AVATAR_MIME.includes(file.type)) {
+            if (!supportedMediaType.includes(file.type)) {
               return;
             }
             onChange(file);

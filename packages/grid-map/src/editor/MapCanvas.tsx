@@ -612,17 +612,24 @@ export const MapCanvas: FC<Props> = ({
   const editing =
     gesture?.kind === 'stroke' || (gesture?.kind === 'move' && gesture.layers.length === 1);
   const focus = hoveredLayer?.id ?? state.layer;
-  const progressRef = useLayerShift(layerShift, state.layer, hoveredLayer != null || editing, draw);
+  const focusIndex = layers.findIndex(({ id }) => id === focus);
+  const raisedRef = useLayerShift(
+    layerShift,
+    state.layer,
+    editing,
+    hoveredLayer != null,
+    focusIndex < 0 ? 0 : layers.length - 1 - focusIndex,
+    draw,
+  );
   const spotlightRef = useLayerSpotlight(
     isCellStrokeTool(tool),
     gesture != null || hoveredLayer != null,
     draw,
   );
   function draw(activeView: View = viewRef.current) {
-    const progress = progressRef.current;
     const container = contentRef.current;
     if (container == null || size == null) return;
-    const dimmed = layerShift === 'off' && hoveredLayer != null;
+    const raised = raisedRef.current;
     contentRenderer.draw(
       container,
       {
@@ -634,11 +641,15 @@ export const MapCanvas: FC<Props> = ({
         emojiVersion,
         layers,
         preview,
-        presentation: dimmed ? { kind: 'dim', focus } : { kind: 'normal' },
+        presentation:
+          raised != null
+            ? { kind: 'shift', focus, raised }
+            : layerShift === 'off' && hoveredLayer != null
+              ? { kind: 'dim', focus }
+              : { kind: 'normal' },
         gmMode,
         ratio: window.devicePixelRatio || 1,
       },
-      { focus, progress: dimmed ? 0 : progress },
       { focus: state.layer, progress: spotlightRef.current },
       pendingViewRef.current != null,
     );
@@ -647,7 +658,7 @@ export const MapCanvas: FC<Props> = ({
   useLayoutEffect(() => {
     repaint();
   }, [
-    progressRef,
+    raisedRef,
     layout,
     map,
     preview,

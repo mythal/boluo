@@ -31,15 +31,44 @@ test('a covered badge stays hidden while visible text and background shift indep
   assert.ok(parts?.text && parts.bg);
   assert.equal(parts.badge, null);
   assert.equal(parts.text.value.text, 'B');
-  const appearances = layerAppearances(layers, 40, { kind: 'shift', focus: 'creature' });
+  const appearances = layerAppearances(layers, 40, {
+    kind: 'shift',
+    focus: 'creature',
+    raised: Infinity,
+  });
   assert.ok(appearances.get(parts.text.layer)!.offset < 0);
   assert.ok(appearances.get(parts.bg.layer)!.offset > 0);
   assert.equal(appearances.has('creature'), false);
 });
 
+test('upper layers rise level by level, and lower layers are set apart at once', () => {
+  const { layers } = createGridMap(3, 3);
+  const at = (raised: number) => {
+    const appearances = layerAppearances(layers, 40, { kind: 'shift', focus: 'terrain', raised });
+    return [appearances.get('object')!, appearances.get('creature')!] as const;
+  };
+  const [restingObject, restingCreature] = at(0);
+  assert.equal(restingObject.offset, 0);
+  assert.equal(restingObject.opacity, 1);
+  assert.equal(restingCreature.offset, 0);
+  const [firstObject, firstCreature] = at(1);
+  assert.ok(firstObject.offset > 0);
+  assert.equal(firstCreature.offset, firstObject.offset);
+  const [object, creature] = at(Infinity);
+  assert.equal(object.offset, firstObject.offset);
+  assert.equal(creature.offset, 2 * object.offset);
+
+  const lower = layerAppearances(layers, 40, { kind: 'shift', focus: 'creature', raised: 0 });
+  assert.ok(lower.get('terrain')!.offset < 0);
+  assert.ok(lower.get('terrain')!.shade != null);
+});
+
 test('a missing focus leaves every visible layer unchanged', () => {
   const { layers } = createGridMap(3, 3);
-  assert.equal(layerAppearances(layers, 40, { kind: 'shift', focus: 'hidden' }).size, 0);
+  assert.equal(
+    layerAppearances(layers, 40, { kind: 'shift', focus: 'hidden', raised: Infinity }).size,
+    0,
+  );
 });
 
 test('pickPopPose pops in above the cell, then arcs leftward while fading out', () => {

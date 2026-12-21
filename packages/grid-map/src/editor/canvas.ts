@@ -32,6 +32,18 @@ export const traceCells = (
   }
 };
 
+/** Calls back with the ends of every edge of the cell that has nothing of its kind across it. */
+export const forEachOuterEdge = (
+  corners: readonly Pixel[],
+  neighbors: readonly Point[],
+  isInside: (neighbor: Point) => boolean,
+  visit: (from: Pixel, to: Pixel, edge: number) => void,
+) => {
+  corners.forEach((corner, edge) => {
+    if (!isInside(neighbors[edge]!)) visit(corner, corners[(edge + 1) % corners.length]!, edge);
+  });
+};
+
 /** Keeps pointer input on an overlay from reaching the canvas gestures below it. */
 export const canvasEventShield = {
   onPointerDown: stopPropagation,

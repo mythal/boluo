@@ -139,7 +139,8 @@ test('a model turns its front to where its cell faces, unless walls hold it', ()
   assert.deepEqual(placed('square', { '1,1': '🚪 [→]', '1,0': '┃', '1,2': '┃' }), {
     degrees: -90,
     facesViewer: false,
-  });
+  }); // Bricks keep to the outline of their cell.
+  assert.deepEqual(placed('square', { '1,1': '🧱 [↘]' }), { degrees: 0, facesViewer: false });
 });
 
 test('models with a front face the viewer unless walls hold them', () => {

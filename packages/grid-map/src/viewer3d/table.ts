@@ -130,6 +130,7 @@ interface PreviousTable {
 }
 
 const HELD_CLEARANCE = 0.4;
+const BARE_BOARD_WALL_BASE = 0.06;
 const HELD_GROUND_PLATE = { y0: -0.05, height: 0.04, inset: 0.94 };
 /** A piece that the held one would replace shrinks, so that the two do not read as a stack. */
 const GIVING_WAY_SCALE = 0.5;
@@ -161,8 +162,9 @@ export function buildTable(
 
   const { levelTops, placements } = stackSheets(data.sheets);
 
+  // Walls stand on the ground of their level, and at floor height on the bare board.
   const wallBase = (index: number, level: number) =>
-    level > 0 ? levelTops.get(index)![level]! : 0.06;
+    Math.max(levelTops.get(index)![level]!, BARE_BOARD_WALL_BASE);
 
   const surfaces = new Map<string, { y: number; entries: { sheetId: string; tile: Tile }[] }>();
   data.sheets.forEach((sheet, i) => {

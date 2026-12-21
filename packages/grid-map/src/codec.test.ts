@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
 import { applyChanges, applyCommand, invertCommand } from './command';
-import { GridMapDecodeError, decodeGridMap, decodeGridMapSize, encodeGridMap } from './codec';
+import {
+  GridMapDecodeError,
+  decodeGridMap,
+  decodeGridMapLeniently,
+  decodeGridMapSize,
+  encodeGridMap,
+} from './codec';
 import {
   type Cell,
   type GridMap,
@@ -170,6 +176,10 @@ describe('codec', () => {
       'duplicate layer ID': { layers: [layer, { ...layer, runs: [] }] },
       'unknown preset name': { layers: [{ ...layer, name: { kind: 'preset', preset: 'x' } }] },
       'run extending past the map': { layers: [{ ...layer, runs: [5, 1] }] },
+      'run after the map is full': { layers: [{ ...layer, runs: [4, 1, 1, 0] }] },
+      'width over the limit': { width: MAX_MAP_SIZE + 1 },
+      'missing grid kind': { grid: undefined },
+      'unreadable dictionary entry': { dict: [7] },
       'unknown dictionary index': { layers: [{ ...layer, runs: [2, 0, 1, 2] }] },
       'run without a dictionary index': { layers: [{ ...layer, runs: [2, 0, 1] }] },
       'zero-length run': { layers: [{ ...layer, runs: [2, 0, 0, 1] }] },
@@ -183,6 +193,180 @@ describe('codec', () => {
         GridMapDecodeError,
         name,
       );
+    }
+  });
+});
+
+describe('cell lists', () => {
+  const layer = { id: 'creature', name: { kind: 'preset', preset: 'creature' } };
+  const payload = (cells: unknown, extra: Record<string, unknown> = {}) => ({
+    schemaVersion: 2,
+    grid: 'square',
+    width: 3,
+    height: 2,
+    layers: [{ ...layer, cells, ...extra }],
+  });
+
+  test('place cells by position, with no dictionary', () => {
+    const map = decodeGridMap(
+      payload([
+        { x: 2, y: 1, text: '🧙 Elara', badge: 'A' },
+        { x: 0, y: 0, bg: '#93C5FD' },
+      ]),
+    );
+    assert.deepEqual(map.layers[0]!.cells, {
+      '2,1': cell({ text: '🧙 Elara', badge: 'A' }),
+      '0,0': cell({ bg: '#93c5fd' }),
+    });
+  });
+
+  test('are written over the runs of the same layer', () => {
+    const map = decodeGridMap({
+      ...payload([{ x: 1, y: 0, text: '🚪' }], { runs: [3, 1] }),
+      dict: [{ bg: '#445566' }],
+    });
+    assert.deepEqual(map.layers[0]!.cells, {
+      '0,0': cell({ bg: '#445566' }),
+      '1,0': cell({ text: '🚪' }),
+      '2,0': cell({ bg: '#445566' }),
+    });
+  });
+
+  test('drop cells off the map or without a position when lenient', () => {
+    const cells = [
+      { x: 3, y: 0, text: 'a' },
+      { x: 1, text: 'b' },
+      { x: 1, y: 1, text: 'c' },
+    ];
+    assert.throws(() => decodeGridMap(payload(cells)), GridMapDecodeError);
+    const { map, repairs } = decodeGridMapLeniently(payload(cells));
+    assert.deepEqual(repairs, ['cropped', 'unreadable-cells']);
+    assert.deepEqual(map.layers[0]!.cells, { '1,1': cell({ text: 'c' }) });
+  });
+});
+
+describe('lenient decoding', () => {
+  const layer = validPayload.layers[0]!;
+  const lenient = (override: Record<string, unknown>) =>
+    decodeGridMapLeniently({ ...validPayload, ...override });
+
+  test('reports nothing for a valid map', () => {
+    assert.deepEqual(decodeGridMapLeniently(validPayload), {
+      map: decodeGridMap(validPayload),
+      repairs: [],
+    });
+  });
+
+  test('reads short, unprefixed and translucent colors without a repair', () => {
+    const { map, repairs } = lenient({ dict: [{ fg: '#ABC', bg: '445566cc' }, { text: 'x' }] });
+    assert.deepEqual(repairs, []);
+    assert.deepEqual(map.layers[0]!.cells['0,1'], cell({ bg: '#445566' }));
+  });
+
+  test('drops what it cannot read and keeps the rest', () => {
+    const { map, repairs } = lenient({
+      dict: [{ text: '🚪', bg: 'red' }, 7, { text: 3, badge: 'A' }],
+      layers: [{ ...layer, runs: [1, 1, 1, 9, 1, 3, 1] }],
+    });
+    assert.deepEqual(repairs, ['misplaced-cells', 'unreadable-cells', 'colors']);
+    assert.deepEqual(map.layers[0]!.cells, {
+      '0,0': cell({ text: '🚪' }),
+      '0,1': cell({ badge: 'A' }),
+    });
+  });
+
+  test('crops runs past the map and maps larger than the limit', () => {
+    assert.deepEqual(lenient({ layers: [{ ...layer, runs: [3, 0, 5, 1] }] }).repairs, ['cropped']);
+    const wide = lenient({
+      width: MAX_MAP_SIZE + 2,
+      height: 1,
+      layers: [{ ...layer, runs: [MAX_MAP_SIZE - 1, 0, 3, 1] }],
+    });
+    assert.deepEqual(wide.repairs, ['cropped']);
+    assert.equal(wide.map.width, MAX_MAP_SIZE);
+    assert.deepEqual(Object.keys(wide.map.layers[0]!.cells), [`${MAX_MAP_SIZE - 1},0`]);
+  });
+
+  test('keeps the cells of a cropped map in their rows', () => {
+    const { map } = lenient({
+      width: MAX_MAP_SIZE + 1,
+      height: 2,
+      layers: [{ ...layer, runs: [MAX_MAP_SIZE + 1, 0, 1, 1] }],
+    });
+    assert.deepEqual(Object.keys(map.layers[0]!.cells), ['0,1']);
+  });
+
+  test('repairs layer settings', () => {
+    const { map, repairs } = lenient({
+      layers: [
+        { ...layer, name: { kind: 'preset', preset: 'Forest' }, icon: 'dragon', description: 1 },
+        { ...layer, id: '', name: null, runs: [] },
+        'not a layer',
+      ],
+    });
+    assert.deepEqual(repairs, ['layer-settings']);
+    assert.deepEqual(
+      map.layers.map(({ id, name, icon, description }) => ({ id, name, icon, description })),
+      [
+        { id: 'terrain', name: { kind: 'custom', text: 'Forest' }, icon: null, description: '' },
+        { id: 'layer-2', name: { kind: 'custom', text: 'Layer 2' }, icon: null, description: '' },
+      ],
+    );
+  });
+
+  test('renames repeated layer ids', () => {
+    const { map } = lenient({ layers: [layer, layer, layer] });
+    assert.deepEqual(
+      map.layers.map(({ id }) => id),
+      ['terrain', 'terrain-2', 'terrain-3'],
+    );
+  });
+
+  test('hides layers of an unknown kind from players', () => {
+    const { map, repairs } = lenient({ layers: [{ ...layer, kind: 'fog' }] });
+    assert.deepEqual(repairs, ['unknown-layer-kind', 'added-layer']);
+    assert.deepEqual(
+      map.layers.map(({ id, kind }) => ({ id, kind })),
+      [
+        { id: 'terrain-2', kind: 'normal' },
+        { id: 'terrain', kind: 'draft' },
+      ],
+    );
+  });
+
+  test('gives a map without layers a terrain layer', () => {
+    const { map, repairs } = lenient({ layers: undefined });
+    assert.deepEqual(repairs, ['added-layer']);
+    assert.deepEqual(
+      map.layers.map(({ name }) => name),
+      [{ kind: 'preset', preset: 'terrain' }],
+    );
+  });
+
+  test('assumes a square grid and drops invalid log entries', () => {
+    const { map, repairs } = lenient({
+      grid: undefined,
+      log: [
+        { id: 'a', at: 1, actorId: 'u', actorName: 'GM', kind: 'gm-mode' },
+        { id: 'b', at: -1, actorId: 'u', actorName: 'GM', kind: 'gm-mode' },
+      ],
+    });
+    assert.deepEqual(repairs, ['grid', 'log']);
+    assert.equal(map.grid, 'square');
+    assert.deepEqual(
+      map.log.map(({ id }) => id),
+      ['a'],
+    );
+  });
+
+  test('still refuses what is not a map', () => {
+    for (const override of [
+      { schemaVersion: 3 },
+      { width: 0 },
+      { width: 100_000 },
+      { grid: 'triangle' },
+    ]) {
+      assert.throws(() => lenient(override), GridMapDecodeError);
     }
   });
 });

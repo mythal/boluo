@@ -2,6 +2,7 @@ export { GridMapAutosave, type AutosaveStatus, type SaveMap, type SaveOutcome } 
 export {
   GRID_MAP_SCHEMA_VERSION,
   GridMapDecodeError,
+  type GridMapRepair,
   decodeGridMap,
   decodeGridMapSize,
   encodeGridMap,
@@ -24,6 +25,7 @@ export {
   GridMapFileError,
   type GridMapFile,
   type GridMapFileProblem,
+  type ReadGridMapFile,
   gridMapFileName,
   readGridMapFile,
   writeGridMapFile,

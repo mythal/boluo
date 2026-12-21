@@ -40,7 +40,7 @@ test('a written file reads back as the same map and name, stripping session logs
     ],
   };
   const file = writeGridMapFile({ name: 'Lair', map: withLog });
-  assert.deepEqual(await readGridMapFile(file), { name: 'Lair', map: base });
+  assert.deepEqual(await readGridMapFile(file), { name: 'Lair', map: base, repairs: [] });
 });
 
 test('exports include a format hint before the map and older files need no hint', async () => {
@@ -52,7 +52,7 @@ test('exports include a format hint before the map and older files need no hint'
   assert.match(value.hint, /GM-only: keep them from players/);
   assert.ok(keys.indexOf('hint') < keys.indexOf('map'));
   delete value.hint;
-  assert.deepEqual(await readGridMapFile(json(value)), original);
+  assert.deepEqual(await readGridMapFile(json(value)), { ...original, repairs: [] });
 });
 
 test('the hint cannot push a file past the import limit', async () => {
@@ -68,6 +68,23 @@ test('files that are not maps or come from a newer version are rejected', async 
   await rejectsWith(json({ format: 'other', version: 1 }), 'not-a-map');
   await rejectsWith(json({ format: 'boluo.grid-map', version: 2, map: {} }), 'newer-version');
   await rejectsWith(json({ format: 'boluo.grid-map', version: 1, map: {} }), 'invalid-map');
+});
+
+test('a bare map without a schema version reads as a file, with what was fixed', async () => {
+  const read = await readGridMapFile(
+    json({
+      grid: 'square',
+      width: 2,
+      height: 1,
+      dict: [{ text: '🐉', bg: 'red' }],
+      layers: [
+        { id: 'creature', name: { kind: 'preset', preset: 'creature' }, runs: [1, 0, 1, 1] },
+      ],
+    }),
+  );
+  assert.equal(read.name, '');
+  assert.deepEqual(read.repairs, ['colors']);
+  assert.equal(read.map.layers[0]!.cells['1,0']?.text, '🐉');
 });
 
 test('a file past the size limit is rejected', async () => {

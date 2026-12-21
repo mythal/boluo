@@ -2,10 +2,11 @@ import type { Entry } from '@boluo/api';
 import {
   GRID_KINDS,
   type GridKind,
-  type GridMapFile,
+  type GridMapRepair,
   MAX_MAP_SIZE,
   createGridMap,
   isValidMapDimension,
+  type ReadGridMapFile,
 } from '@boluo/grid-map';
 import { Button } from '@boluo/ui/Button';
 import { Select } from '@boluo/ui/Select';
@@ -20,10 +21,41 @@ import { GridMapSize } from '../pane-grid-map/GridMapSize';
 interface Props {
   spaceId: string;
   access: GridMapAccess;
-  imported?: GridMapFile;
+  imported?: ReadGridMapFile;
   onCreated: (entry: Entry) => void;
   onCancel: () => void;
 }
+
+const RepairMessage: FC<{ repair: GridMapRepair }> = ({ repair }) => {
+  switch (repair) {
+    case 'unknown-layer-kind':
+      return (
+        <FormattedMessage defaultMessage="Layers of an unknown kind became drafts, which only the GM sees." />
+      );
+    case 'added-layer':
+      return (
+        <FormattedMessage defaultMessage="A terrain layer was added, as no layer was visible to players." />
+      );
+    case 'misplaced-cells':
+      return (
+        <FormattedMessage defaultMessage="Broken runs were skipped, so some cells may be out of place." />
+      );
+    case 'cropped':
+      return <FormattedMessage defaultMessage="Cells outside the map were dropped." />;
+    case 'unreadable-cells':
+      return <FormattedMessage defaultMessage="Unreadable cells were left empty." />;
+    case 'colors':
+      return <FormattedMessage defaultMessage="Invalid colors were removed." />;
+    case 'layer-settings':
+      return <FormattedMessage defaultMessage="Invalid layer settings were reset." />;
+    case 'grid':
+      return (
+        <FormattedMessage defaultMessage="The grid type was missing, so a square grid was used." />
+      );
+    case 'log':
+      return <FormattedMessage defaultMessage="Invalid history entries were removed." />;
+  }
+};
 
 const parseSize = (value: string): number | null => {
   const size = Number(value);
@@ -182,6 +214,19 @@ export const CreateGridMapForm: FC<Props> = ({
             </span>
           )}
         </>
+      )}
+
+      {imported != null && imported.repairs.length > 0 && (
+        <div className="border-state-warning-border bg-state-warning-bg text-state-warning-text rounded-sm border px-2 py-1.5 text-xs">
+          <FormattedMessage defaultMessage="This file had problems, and Boluo fixed what it could. Check the map after importing." />
+          <ul className="mt-1 list-disc pl-4">
+            {imported.repairs.map((repair) => (
+              <li key={repair}>
+                <RepairMessage repair={repair} />
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {createTargets.length > 1 && (

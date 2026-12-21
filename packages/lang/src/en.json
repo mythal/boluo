@@ -479,6 +479,9 @@
   "9RSyVF": {
     "message": "Swap with Main Pane"
   },
+  "9TAQUs": {
+    "message": "Broken runs were skipped, so some cells may be out of place."
+  },
   "9UIoz5": {
     "message": "Switched to Tiled View"
   },
@@ -502,6 +505,9 @@
   },
   "A3J8Sf": {
     "message": "Waiting {countdown}s"
+  },
+  "AAFkUv": {
+    "message": "Cells outside the map were dropped."
   },
   "AEMsy2": {
     "message": "Selection mode"
@@ -1162,6 +1168,9 @@
   "OzDi+j": {
     "message": "Split Vertically"
   },
+  "P/m0Nh": {
+    "message": "Invalid layer settings were reset."
+  },
   "P57vjw": {
     "message": "Channel name must be at most 32 characters."
   },
@@ -1192,6 +1201,9 @@
   },
   "PfPUv3": {
     "message": "Whether broadcast your input preview."
+  },
+  "PhSNcj": {
+    "message": "Layers of an unknown kind became drafts, which only the GM sees."
   },
   "PiX/VH": {
     "message": "Split the message into multiple ones at line breaks"
@@ -1264,6 +1276,9 @@
   },
   "R+QHGF": {
     "message": "Paint"
+  },
+  "R3Ilz+": {
+    "message": "Unreadable cells were left empty."
   },
   "R59CS8": {
     "message": "Remove Avatar"
@@ -1984,6 +1999,9 @@
   "hSOOaa": {
     "message": "You have been invited to \"{spaceName}\""
   },
+  "hTm8w5": {
+    "message": "Invalid history entries were removed."
+  },
   "hYOE+U": {
     "message": "Invite"
   },
@@ -2255,6 +2273,9 @@
   "nE9tn4": {
     "message": "Open in New Window"
   },
+  "nHj33v": {
+    "message": "This file had problems, and Boluo fixed what it could. Check the map after importing."
+  },
   "nKu0Ba": {
     "message": "Must be logged in."
   },
@@ -2447,6 +2468,9 @@
   "sAAAI/": {
     "message": "Copy alias {alias}"
   },
+  "sCLWs8": {
+    "message": "The grid type was missing, so a square grid was used."
+  },
   "sWVioT": {
     "message": "Objects"
   },
@@ -2479,6 +2503,9 @@
   },
   "t5xj3B": {
     "message": "New Space"
+  },
+  "t8MBPA": {
+    "message": "A terrain layer was added, as no layer was visible to players."
   },
   "tLEjBS": {
     "message": "PNG, JPEG, GIF, or WebP. Up to {sizeLimit} MB."
@@ -2515,6 +2542,9 @@
   },
   "u0Jaxy": {
     "message": "Only the owner and game masters can view, edit, and portray it."
+  },
+  "u5kLuH": {
+    "message": "Invalid colors were removed."
   },
   "u8BH56": {
     "message": "{name} marked a message"

@@ -401,6 +401,9 @@
   "A3J8Sf": {
     "message": "等待 {countdown} 秒"
   },
+  "AAFkUv": {
+    "message": "超出地圖範圍的格子已捨棄。"
+  },
   "AEMsy2": {
     "message": "選取模式"
   },
@@ -929,6 +932,9 @@
   "PfPUv3": {
     "message": "是否廣播輸入預覽。"
   },
+  "PhSNcj": {
+    "message": "未知類型的圖層已改為草稿，僅 GM 可見。"
+  },
   "PiX/VH": {
     "message": "在換行處將訊息拆分成多條"
   },
@@ -988,6 +994,9 @@
   },
   "R+QHGF": {
     "message": "塗色"
+  },
+  "R3Ilz+": {
+    "message": "無法讀取的格子已留空。"
   },
   "R59CS8": {
     "message": "移除大頭貼"
@@ -1571,6 +1580,9 @@
   "hSOOaa": {
     "message": "你被邀請到「{spaceName}」"
   },
+  "hTm8w5": {
+    "message": "無效的記錄已移除。"
+  },
   "hYOE+U": {
     "message": "邀請"
   },
@@ -1778,6 +1790,9 @@
   "nE9tn4": {
     "message": "在新視窗中開啟"
   },
+  "nHj33v": {
+    "message": "這個檔案有些問題，已盡量修復。匯入後請檢查一下地圖。"
+  },
   "nKu0Ba": {
     "message": "你必須先登入。"
   },
@@ -1937,6 +1952,9 @@
   "sAAAI/": {
     "message": "複製別名 {alias}"
   },
+  "sCLWs8": {
+    "message": "檔案未指定網格類型，已按方格處理。"
+  },
   "sNa4oH": {
     "message": "關閉窗格"
   },
@@ -1967,6 +1985,9 @@
   "t5xj3B": {
     "message": "新位面"
   },
+  "t8MBPA": {
+    "message": "沒有玩家可見的圖層，已新增一個地形圖層。"
+  },
   "tLEjBS": {
     "message": "PNG、JPEG、GIF 或 WebP，最大 {sizeLimit} MB。"
   },
@@ -1993,6 +2014,9 @@
   },
   "u0Jaxy": {
     "message": "只有擁有者和遊戲主持人可以檢視、編輯及以角色身分發言。"
+  },
+  "u5kLuH": {
+    "message": "無效的顏色已移除。"
   },
   "uDEzrF": {
     "message": "筆刷形狀"
@@ -2213,6 +2237,9 @@
   "9RSyVF": {
     "message": "與主欄互換"
   },
+  "9TAQUs": {
+    "message": "部分格子資料有誤，已跳過，可能有格子錯位。"
+  },
   "9UIoz5": {
     "message": "已切換為平鋪檢視"
   },
@@ -2242,6 +2269,9 @@
   },
   "OzDi+j": {
     "message": "上下分割"
+  },
+  "P/m0Nh": {
+    "message": "無效的圖層設定已重設。"
   },
   "RPtjwV": {
     "message": "收回副欄"

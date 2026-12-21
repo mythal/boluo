@@ -404,6 +404,9 @@
   "A3J8Sf": {
     "message": "等{countdown}秒"
   },
+  "AAFkUv": {
+    "message": "超出地图范围的格子已丢弃。"
+  },
   "AEMsy2": {
     "message": "选区模式"
   },
@@ -944,6 +947,9 @@
   "PfPUv3": {
     "message": "是否广播输入预览。"
   },
+  "PhSNcj": {
+    "message": "未知类型的图层已改为草稿，仅 GM 可见。"
+  },
   "PiX/VH": {
     "message": "在换行处将消息拆分成多条"
   },
@@ -1003,6 +1009,9 @@
   },
   "R+QHGF": {
     "message": "涂色"
+  },
+  "R3Ilz+": {
+    "message": "无法读取的格子已留空。"
   },
   "R59CS8": {
     "message": "移除头像"
@@ -1598,6 +1607,9 @@
   "hSOOaa": {
     "message": "你被邀请到「{spaceName}」"
   },
+  "hTm8w5": {
+    "message": "无效的记录已移除。"
+  },
   "hYOE+U": {
     "message": "邀请"
   },
@@ -1817,6 +1829,9 @@
   "nE9tn4": {
     "message": "在新窗口中打开"
   },
+  "nHj33v": {
+    "message": "这个文件有些问题，已尽量修复。导入后请检查一下地图。"
+  },
   "nKu0Ba": {
     "message": "你必须先登录。"
   },
@@ -1973,6 +1988,9 @@
   "sAAAI/": {
     "message": "复制别名 {alias}"
   },
+  "sCLWs8": {
+    "message": "文件未指定网格类型，已按方格处理。"
+  },
   "sNa4oH": {
     "message": "关闭窗格"
   },
@@ -2006,6 +2024,9 @@
   "t5xj3B": {
     "message": "新位面"
   },
+  "t8MBPA": {
+    "message": "没有玩家可见的图层，已添加一个地形图层。"
+  },
   "tLEjBS": {
     "message": "PNG、JPEG、GIF 或 WebP，最大 {sizeLimit} MB。"
   },
@@ -2029,6 +2050,9 @@
   },
   "u0Jaxy": {
     "message": "仅所有者和游戏主持人可以查看、编辑和扮演。"
+  },
+  "u5kLuH": {
+    "message": "无效的颜色已移除。"
   },
   "u9XJJE": {
     "message": "搜索名称或 @key…"
@@ -2258,6 +2282,9 @@
   "9RSyVF": {
     "message": "与主栏互换"
   },
+  "9TAQUs": {
+    "message": "部分格子数据有误，已跳过，可能有格子错位。"
+  },
   "9UIoz5": {
     "message": "已切换为平铺视图"
   },
@@ -2287,6 +2314,9 @@
   },
   "OzDi+j": {
     "message": "上下分屏"
+  },
+  "P/m0Nh": {
+    "message": "无效的图层设置已重置。"
   },
   "RPtjwV": {
     "message": "收回副栏"

@@ -1,8 +1,8 @@
 import {
   GRID_MAP_FILE_EXTENSION,
-  type GridMapFile,
   GridMapFileError,
   type GridMapFileProblem,
+  type ReadGridMapFile,
   readGridMapFile,
 } from '@boluo/grid-map';
 import Upload from '@boluo/icons/Upload';
@@ -35,7 +35,7 @@ const withoutExtension = (fileName: string) =>
     : fileName.replace(/\.[^.]*$/, '');
 
 interface Props {
-  onRead: (file: GridMapFile) => void;
+  onRead: (file: ReadGridMapFile) => void;
 }
 
 export const ImportGridMapButton: FC<Props> = ({ onRead }) => {

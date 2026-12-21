@@ -3,6 +3,7 @@ import { post } from '@boluo/api-browser';
 import { Err, Ok, type Result } from '@boluo/utils/result';
 import { timeout } from '@boluo/utils/async';
 import { recordError, recordWarn } from './error';
+import { compressImageForUpload, type MediaPurpose } from '@boluo/utils/image-compress';
 
 export const mediaMaxSizeMb = 8;
 export const mediaMaxSizeByte = mediaMaxSizeMb * 1024 * 1024;
@@ -126,11 +127,17 @@ export const presign = async (
   return new Ok({ url, mediaId });
 };
 
-export const upload = async (file: File): Promise<Result<{ mediaId: string }, UploadError>> => {
-  const validateResult = validateMedia(file);
+export const upload = async (
+  original: File,
+  purpose: MediaPurpose,
+): Promise<Result<{ mediaId: string }, UploadError>> => {
+  const validateResult = validateMedia(original);
   if (!validateResult.isOk) {
     return new Err({ type: 'MEDIA_VALIDATION_ERROR', err: validateResult.err });
   }
+  const file = await compressImageForUpload(original, purpose, (message, error) =>
+    recordWarn(message, { error }),
+  );
   const presignResult = await presign(file);
   if (!presignResult.isOk) {
     return new Err(presignResult.err);

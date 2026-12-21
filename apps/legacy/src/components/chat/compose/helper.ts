@@ -1,6 +1,7 @@
 import { FETCH_FAIL } from '../../../api/error';
 import { type AppResult, uploadWithPresigned } from '../../../api/request';
 import { type Id } from '../../../utils/id';
+import { compressForUpload } from '../../../utils/media';
 import { Err, Ok } from '../../../utils/result';
 
 type MediaUploader = typeof uploadWithPresigned;
@@ -48,7 +49,8 @@ export const uploadMedia = async (
   }
 
   try {
-    const result = await upload(media, media.name, media.type);
+    const file = await compressForUpload(media, 'message');
+    const result = await upload(file, file.name, file.type);
     return result.map(({ mediaId }) => mediaId);
   } catch (error) {
     return new Err({

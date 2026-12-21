@@ -77,7 +77,7 @@ export function middleware(request: NextRequest): NextResponse | void {
     }
     return NextResponse.rewrite(url);
   }
-  if (IS_STATIC_FILES.test(pathname) || pathname.startsWith('/api')) {
+  if (IS_STATIC_FILES.test(pathname) || pathname.startsWith('/docs/')) {
     return;
   }
   const segments = pathname.split('/');

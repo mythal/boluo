@@ -49,7 +49,7 @@ test('exports include a format hint before the map and older files need no hint'
   const value = JSON.parse(await file.text()) as Record<string, unknown>;
   const keys = Object.keys(value);
   assert.ok(typeof value.hint === 'string' && value.hint.includes('─E,SW'));
-  assert.match(value.hint, /for players, omit drafts and keep masked areas obscured/);
+  assert.match(value.hint, /GM-only: keep them from players/);
   assert.ok(keys.indexOf('hint') < keys.indexOf('map'));
   delete value.hint;
   assert.deepEqual(await readGridMapFile(json(value)), original);

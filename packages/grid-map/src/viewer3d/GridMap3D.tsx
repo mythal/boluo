@@ -30,6 +30,7 @@ import { NoteDetailText, NoteIconButton } from '../editor/NoteCard';
 import { Card, IconButton, Separator } from '../editor/panels';
 import type { PeerCursor } from '../editor/render';
 import type { TwemojiCache } from '../editor/twemoji';
+import { samePoint } from '../geometry';
 import { isInside, type Layer, type Point } from '../model';
 import { splitCellText } from '../text';
 import { BACKDROP_CSS } from './backdrop';
@@ -37,7 +38,7 @@ import { effectiveFocus, project, type Board, type Sheet } from './projection';
 import { createLaserLayer } from './laserLayer';
 import { createPeerLayer } from './peerLayer';
 import { createRenderer } from './renderer';
-import type { Hit } from './table';
+import type { Hit, LayerCell } from './table';
 
 export interface GridMap3DHandle {
   capture: () => Promise<Blob> | null;
@@ -54,12 +55,30 @@ interface Props {
   peers: readonly PeerCursor[];
   /** Tells the others which cell the pointer is on. */
   onHover: ((cell: Point | null) => void) | undefined;
+  mover: PieceMover | undefined;
   pose: RefObject<string | null>;
   focus: string | null;
   onFocus: (layer: string | null) => void;
   onExit: () => void;
   onFail: () => void;
 }
+
+export interface PieceMover {
+  canMove(layer: string, from: Point, to: Point): boolean;
+  move(layer: string, from: Point, to: Point): void;
+}
+
+interface HeldGesture {
+  from: Hit & LayerCell;
+  pointerId: number;
+  isDrag: boolean;
+  /** Null off the board, and where the map does not take the piece. */
+  landing: Point | null;
+}
+
+const DRAG_SLOP = 5;
+const isWithinSlop = (down: Point, pointer: Point) =>
+  Math.hypot(pointer.x - down.x, pointer.y - down.y) <= DRAG_SLOP;
 
 interface Preview {
   layer: string | null;
@@ -91,6 +110,7 @@ export function GridMap3D({
   laserTracker,
   peers,
   onHover,
+  mover,
   pose,
   focus: savedFocus,
   onFocus,
@@ -107,6 +127,7 @@ export function GridMap3D({
   const renderer = useRef<ReturnType<typeof createRenderer> | null>(null);
   useImperativeHandle(ref, () => ({ capture: () => renderer.current?.capture() ?? null }), []);
   const start = useRef<Point | null>(null);
+  const [held, setHeld] = useState<HeldGesture | null>(null);
   const version = useSyncExternalStore(emoji.subscribe, emoji.getVersion);
   const data = useMemo(() => project(map, layers, gm), [map, layers, gm]);
   const focus = effectiveFocus(savedFocus, layers);
@@ -121,7 +142,16 @@ export function GridMap3D({
   if (selected && !isInside(map, selected.x, selected.y)) closeCell();
   const activeFocus = preview && isShown(preview) ? preview.layer : focus;
   const cell = data.cells[index];
-  const marker = selected ?? hover;
+  // The board may have shrunk under a piece that is held.
+  const landing =
+    held?.landing && isInside(data.board, held.landing.x, held.landing.y) ? held.landing : null;
+  const marker = held ? landing : (selected ?? hover);
+  const landingOf = (from: LayerCell, down: Point, pointer: Point): Point | null => {
+    const shape = data.cells[from.y * map.width + from.x];
+    const over = (shape && renderer.current?.carry(shape, down, pointer)) ?? null;
+    const isAllowed = over && (samePoint(over, from) || mover?.canMove(from.layer, from, over));
+    return isAllowed ? over : null;
+  };
   const marked =
     marker && isInside(map, marker.x, marker.y)
       ? data.cells[marker.y * map.width + marker.x]
@@ -142,6 +172,14 @@ export function GridMap3D({
   function closeCell() {
     select(null);
     setPreview(null);
+  }
+
+  const canPickUp = (hit: Hit): hit is Hit & LayerCell =>
+    !!mover && hit.movable && hit.layer != null;
+
+  function letGo() {
+    setHeld(null);
+    renderer.current?.lockView(false);
   }
 
   function setFocus(next: string | null) {
@@ -177,14 +215,17 @@ export function GridMap3D({
     }
   }, [pose, laserTracker, onFail]);
 
-  const update = useEffectEvent(() => renderer.current?.update(data, emoji, activeFocus));
+  const update = useEffectEvent(() => {
+    const piece = held && { ...held.from, over: landing ?? held.from };
+    renderer.current?.update(data, emoji, activeFocus, piece);
+  });
   useLayoutEffect(() => {
     try {
       update();
     } catch {
       onFail();
     }
-  }, [data, emoji, onFail]);
+  }, [data, emoji, onFail, held]);
 
   useLayoutEffect(() => {
     renderer.current?.refreshEmoji();
@@ -225,7 +266,8 @@ export function GridMap3D({
       onKeyDown={(event) => {
         if (event.key !== 'Escape') return;
         event.stopPropagation();
-        if (selected) closeCell();
+        if (held) letGo();
+        else if (selected) closeCell();
         else if (focus !== null) setFocus(null);
         else onExit();
         canvas.current?.focus();
@@ -234,25 +276,68 @@ export function GridMap3D({
       <canvas
         ref={canvas}
         tabIndex={0}
-        className="absolute inset-0 h-full w-full touch-none outline-none"
+        className={clsx(
+          'absolute inset-0 h-full w-full touch-none outline-none',
+          held && landing && 'cursor-grabbing',
+          held && !landing && 'cursor-not-allowed',
+          !held && hover && canPickUp(hover) && 'cursor-grab',
+        )}
         style={{ background: BACKDROP_CSS }}
         onPointerDown={(e) => {
           e.currentTarget.focus();
+          if (held) return;
           setHover(null);
           start.current = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
+          if (!start.current) return;
+          const hit = renderer.current?.pick(e.clientX, e.clientY);
+          if (!hit || !canPickUp(hit)) return;
+          // A finger that lands on a piece is far more often turning the view, so it only takes
+          // the piece of the cell that is open.
+          if (e.pointerType === 'touch' && !samePoint(selected, hit)) return;
+          setHeld({ from: hit, pointerId: e.pointerId, isDrag: false, landing: hit });
+          renderer.current?.lockView(true);
+          e.currentTarget.setPointerCapture(e.pointerId);
         }}
         onPointerMove={(e) => {
+          const down = start.current;
+          if (held && down) {
+            if (e.pointerId !== held.pointerId) return;
+            const { from } = held;
+            const pointer = { x: e.clientX, y: e.clientY };
+            if (!held.isDrag && isWithinSlop(down, pointer)) return;
+            const landing = landingOf(from, down, pointer);
+            if (!held.isDrag || held.landing?.x !== landing?.x || held.landing?.y !== landing?.y)
+              setHeld({ ...held, isDrag: true, landing });
+            return;
+          }
           if (e.buttons || selected || e.pointerType === 'touch') return;
           const hit = renderer.current?.pick(e.clientX, e.clientY) ?? null;
           if (hit?.x !== hover?.x || hit?.y !== hover?.y || hit?.layer !== hover?.layer)
             setHover(hit);
         }}
         onPointerLeave={() => setHover(null)}
+        onPointerCancel={(e) => {
+          if (e.pointerId === held?.pointerId) letGo();
+        }}
         onPointerUp={(e) => {
+          if (held && e.pointerId !== held.pointerId) return;
           const down = start.current;
           start.current = null;
-          if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
-          const hit = renderer.current?.pick(e.clientX, e.clientY) ?? null;
+          if (held) letGo();
+          const pointer = { x: e.clientX, y: e.clientY };
+          const isClick = down && isWithinSlop(down, pointer);
+          if (held && down && (held.isDrag || !isClick)) {
+            const { from } = held;
+            // The pointer may have moved, and the map changed, since the last render.
+            const to = landingOf(from, down, pointer);
+            if (!to || samePoint(to, from)) return;
+            mover?.move(from.layer, from, to);
+            if (samePoint(selected, from)) select({ ...to, layer: from.layer, movable: true });
+            return;
+          }
+          if (!isClick) return;
+          // A piece that was pressed has risen since, and may no longer be under the pointer.
+          const hit = held?.from ?? renderer.current?.pick(e.clientX, e.clientY) ?? null;
           select((prev) => (hit && prev && hit.x === prev.x && hit.y === prev.y ? null : hit));
         }}
       />

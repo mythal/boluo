@@ -756,6 +756,13 @@ export const drawContent = (
       // What is under a background that floats away is what the content left in the cell is on.
       const floated = shift != null && shift.raised > 0 && isUpper(bg);
       const resting = floated ? (ground?.bg?.value ?? null) : background;
+      const groundBadge = ground?.badge;
+      // Text of an upper layer hides the badges below it, with no badge of its own to float off.
+      const showsGroundBadge =
+        groundBadge != null &&
+        (isUpper(badge) || (badge == null && isUpper(text))) &&
+        (focusCell == null || (focusCell.badge === '' && focusCell.text === '')) &&
+        inPass(groundBadge.layer);
       const groundText = ground?.text;
       if (
         groundText != null &&
@@ -766,19 +773,11 @@ export const drawContent = (
         drawTextPart(
           groundText.layer,
           groundText.value.text,
-          { fg: groundText.value.fg, bg: ground?.bg?.value ?? null, hasBadge: false },
+          { fg: groundText.value.fg, bg: ground?.bg?.value ?? null, hasBadge: showsGroundBadge },
           point,
         );
       }
-      const groundBadge = ground?.badge;
-      if (
-        groundBadge != null &&
-        isUpper(badge) &&
-        (focusCell == null || (focusCell.badge === '' && focusCell.text === '')) &&
-        inPass(groundBadge.layer)
-      ) {
-        drawBadgePart(groundBadge.layer, groundBadge.value, point);
-      }
+      if (showsGroundBadge) drawBadgePart(groundBadge.layer, groundBadge.value, point);
       if (focusLayer != null && focusCell != null && inPass(focusLayer.id)) {
         const { id } = focusLayer;
         if (focusCell.text !== '' && text?.layer !== id) {

@@ -32,6 +32,7 @@ import {
   type GridMap,
   type LayerId,
   type Point,
+  cellKey,
   isInside,
   viewableLayers,
   withoutMasks,
@@ -688,6 +689,20 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     setSidePanelOverride(!sidePanelOpen);
   }, [sidePanelOpen]);
 
+  const viewerMoveCommand = (layerId: LayerId, from: Point, to: Point) => {
+    // Moved off the map, a cell is only removed.
+    if (!isInside(map, to.x, to.y)) return null;
+    const cell = new Set([cellKey(from.x, from.y)]);
+    return moveSelection(map, layerId, cell, from, to, false, effectiveGmMode).command;
+  };
+  const viewerMover = {
+    canMove: (...move: Parameters<typeof viewerMoveCommand>) => viewerMoveCommand(...move) != null,
+    move: (...move: Parameters<typeof viewerMoveCommand>) => {
+      const command = viewerMoveCommand(...move);
+      edit({ type: 'execute', revision: state.mapRevision, command });
+    },
+  };
+
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (gmModalVisible || event.target !== event.currentTarget || event.defaultPrevented) return;
     const ctrl = event.ctrlKey || event.metaKey;
@@ -1012,6 +1027,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
               laserTracker={laserTracker}
               peers={peerCursors}
               onHover={onHoverChange}
+              mover={readOnly ? undefined : viewerMover}
               pose={viewerPose}
               focus={viewerFocus}
               onFocus={setViewerFocus}

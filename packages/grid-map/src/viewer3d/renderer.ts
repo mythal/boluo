@@ -4,6 +4,7 @@ import { canvasToPng } from '../editor/canvas';
 import type { LaserProjection } from '../editor/laser';
 import type { CellOutline, Pixel } from '../editor/layout';
 import type { TwemojiCache } from '../editor/twemoji';
+import type { Point } from '../model';
 import { paintBackdrop } from './backdrop';
 import { cameraMotionClock } from './cameraMotion';
 import { captureCamera } from './captureCamera';
@@ -16,7 +17,7 @@ import {
 } from './projection';
 import { hopTurn } from './hopTurn';
 import { DETAIL_ZOOM, MIN_POLAR } from './standing';
-import { buildTable } from './table';
+import { buildTable, GROUND, type HeldPiece } from './table';
 import { snapView, type ViewAngles } from './viewSnap';
 
 const { Vector2, Vector3, Vector4, Quaternion, Matrix4, Spherical, Box3, Sphere, Raycaster } = T;
@@ -76,6 +77,18 @@ export function createRenderer(
       y: ((1 - projected.y) * canvas.clientHeight) / 2,
     };
   }
+
+  function rayThrough({ x, y }: Pixel) {
+    const rect = canvas.getBoundingClientRect();
+    const ray = new Raycaster();
+    ray.setFromCamera(
+      new Vector2((2 * (x - rect.left)) / rect.width - 1, 1 - (2 * (y - rect.top)) / rect.height),
+      camera,
+    );
+    return ray;
+  }
+
+  const groundAt = (point: Pixel) => rayThrough(point).ray.intersectPlane(GROUND, new Vector3());
 
   function laserProjection(): LaserProjection | null {
     if (!table) return null;
@@ -256,10 +269,15 @@ export function createRenderer(
       table?.applyFocus(focusLayer);
       invalidate();
     },
-    update(data: Projection, emoji: TwemojiCache, nextFocus: string | null) {
+    update(
+      data: Projection,
+      emoji: TwemojiCache,
+      nextFocus: string | null,
+      held: HeldPiece | null,
+    ) {
       focusLayer = nextFocus;
       const previous = table;
-      table = buildTable(data, emoji, previous);
+      table = buildTable(data, emoji, previous, held);
       if (previous) scene.remove(previous.group);
       table.applyFocus(focusLayer);
       if (data.board.grid !== grid) {
@@ -280,13 +298,18 @@ export function createRenderer(
       invalidate();
     },
     pick(x: number, y: number) {
-      const rect = canvas.getBoundingClientRect();
-      const ray = new Raycaster();
-      ray.setFromCamera(
-        new Vector2((2 * (x - rect.left)) / rect.width - 1, 1 - (2 * (y - rect.top)) / rect.height),
-        camera,
-      );
-      return table?.pick(ray, focusLayer) ?? null;
+      return table?.pick(rayThrough({ x, y }), focusLayer) ?? null;
+    },
+    // By how far the drag runs over the board, not by the cell under the pointer: a piece is
+    // held anywhere up its height, well off the spot it stands on.
+    carry(from: CellShape, start: Pixel, pointer: Pixel): Point | null {
+      const a = groundAt(start);
+      const b = groundAt(pointer);
+      if (!table || !a || !b) return null;
+      return table.cellAt(from.center.x + b.x - a.x, from.center.y + b.z - a.z);
+    },
+    lockView(locked: boolean) {
+      controls.enabled = !locked;
     },
     rotate(direction: number) {
       fit = false;

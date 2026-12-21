@@ -17,9 +17,9 @@ import {
   decodeLaser,
   encodeLaser,
 } from '@boluo/grid-map';
-import { GridMapEditor, type PeerCursor } from '@boluo/grid-map/editor';
+import { GridMapEditor, type LayerShiftMode, type PeerCursor } from '@boluo/grid-map/editor';
 import { IsTouchContext } from '@boluo/ui/hooks/useIsTouch';
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { useIntl } from 'react-intl';
 
 const TWEMOJI_BASE_URL = 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@v17.0.2/assets/svg/';
@@ -746,6 +746,219 @@ function LayerDemo() {
   );
 }
 export const LayerStack: Story = { render: () => <LayerDemo /> };
+
+const fogLayer: GridMap['layers'][number] = {
+  ...emptyPresetLayer('overlay'),
+  id: 'fog',
+  name: { kind: 'custom', text: 'Fog' },
+  kind: 'mask',
+  icon: 'mask',
+};
+
+const STACK_LAYERS = [
+  { id: 'bottom', mark: 'B', emoji: '🌊', bg: '#93c5fd', icon: 'mountain' },
+  { id: 'middle', mark: 'M', emoji: '🌳', bg: '#86efac', icon: 'users' },
+  { id: 'top', mark: 'T', emoji: '🔥', bg: '#fca5a5', icon: 'flag' },
+] as const;
+
+// One column for every combination of layers that has content in a cell.
+const STACK_COLUMNS = [[0], [1], [2], [0, 1], [0, 2], [1, 2], [0, 1, 2]] as const;
+
+const STACK_ROWS = [
+  'Background',
+  'Text',
+  'Text and background',
+  'Text, badge and background',
+  'Emoji',
+  'Emoji over the background of the lowest layer',
+  'Text and background under the fog',
+] as const;
+
+const layerStacking = (): GridMap => {
+  const map = createGridMap(STACK_COLUMNS.length + 2, STACK_ROWS.length + 2);
+  const fogRow = STACK_ROWS.length;
+  const base: GridMap = {
+    ...map,
+    layers: [
+      ...STACK_LAYERS.map(({ id, icon }) => ({
+        ...emptyPresetLayer('overlay'),
+        id,
+        name: { kind: 'custom' as const, text: id[0]!.toUpperCase() + id.slice(1) },
+        icon,
+      })),
+      fogLayer,
+    ],
+    defaultLayer: 'middle',
+  };
+  const changes = new ChangeSet(base);
+  STACK_COLUMNS.forEach((column, i) => {
+    const x = i + 1;
+    for (const index of column) {
+      const { id, mark, emoji, bg } = STACK_LAYERS[index]!;
+      const put = (y: number, text: string, cellBg: string | null, badge = '') =>
+        changes.set(id, x, y, { text, bg: cellBg, fg: null, badge });
+      put(1, '', bg);
+      put(2, mark, null);
+      put(3, mark, bg);
+      put(4, mark, bg, String(index + 1));
+      put(5, emoji, null);
+      if (index === column[0]) put(6, '', bg);
+      else put(6, emoji, null);
+      put(fogRow, mark, bg);
+    }
+    changes.set('fog', x, fogRow, { text: '', bg: '#475569', fg: null, badge: '' });
+  });
+  return applyCommand(base, changes.toCommand('paint')!);
+};
+
+const LAYER_SHIFT_MODES: readonly LayerShiftMode[] = ['off', 'editing', 'always'];
+
+function LayerShiftDemo({ create, children }: { create: () => GridMap; children?: ReactNode }) {
+  const [map, setMap] = useState(create);
+  const [layerShift, setLayerShift] = useState<LayerShiftMode>('editing');
+  const [readOnly, setReadOnly] = useState(false);
+  const [revision, setRevision] = useState(0);
+  return (
+    <div className="flex h-dvh flex-col">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1 text-xs">
+        <label>
+          Layer shift{' '}
+          <select
+            value={layerShift}
+            onChange={(e) => setLayerShift(e.target.value as LayerShiftMode)}
+          >
+            {LAYER_SHIFT_MODES.map((mode) => (
+              <option key={mode}>{mode}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={readOnly}
+            onChange={(e) => setReadOnly(e.target.checked)}
+          />{' '}
+          Read only
+        </label>
+        <button
+          type="button"
+          onClick={() => {
+            setMap(create());
+            setRevision(revision + 1);
+          }}
+        >
+          Restore
+        </button>
+        {children}
+      </div>
+      <div className="min-h-0 flex-1">
+        <GridMapEditor
+          key={revision}
+          map={map}
+          readOnly={readOnly}
+          twemojiBaseUrl={TWEMOJI_BASE_URL}
+          layerShift={layerShift}
+          onLayerShiftChange={setLayerShift}
+        />
+      </div>
+    </div>
+  );
+}
+export const LayerStacking: Story = {
+  render: () => (
+    <LayerShiftDemo create={layerStacking}>
+      <span>
+        Columns:{' '}
+        {STACK_COLUMNS.map((column) => column.map((i) => STACK_LAYERS[i]!.mark).join('+')).join(
+          ' · ',
+        )}
+      </span>
+      <span>Rows: {STACK_ROWS.join(' · ')}</span>
+    </LayerShiftDemo>
+  ),
+};
+
+const hexTrail = (): GridMap => {
+  const base = createGridMap(18, 12, 'hex');
+  const map: GridMap = {
+    ...base,
+    layers: [...base.layers, emptyPresetLayer('effect'), fogLayer],
+  };
+  const changes = new ChangeSet(map);
+  const put = (
+    layer: LayerId,
+    x: number,
+    y: number,
+    text: string,
+    bg: string | null = null,
+    badge = '',
+  ) => changes.set(layer, x, y, { text, badge, fg: null, bg });
+  const key = ({ x, y }: Point) => `${x},${y}`;
+
+  for (let y = 0; y < 12; y++) for (let x = 0; x < 18; x++) put('terrain', x, y, '', '#d9f0c4');
+  const river = line('hex', { x: 6, y: 0 }, { x: 11, y: 11 });
+  for (const { x, y } of river) put('terrain', x, y, '', '#93c5fd');
+  for (const [x, y] of [
+    [1, 1],
+    [2, 1],
+    [1, 2],
+    [2, 2],
+    [3, 2],
+    [2, 3],
+    [12, 8],
+    [13, 8],
+    [12, 9],
+    [13, 9],
+    [14, 9],
+    [13, 10],
+  ] as const)
+    put('terrain', x, y, '🌲', '#86efac');
+  for (const [x, y] of [
+    [14, 1],
+    [15, 1],
+    [15, 2],
+  ] as const)
+    put('terrain', x, y, '⛰️', '#d6b98c');
+
+  const trail = [
+    ...line('hex', { x: 0, y: 9 }, { x: 8, y: 6 }),
+    ...line('hex', { x: 8, y: 6 }, { x: 17, y: 3 }),
+  ];
+  const water = new Set(river.map(key));
+  for (const cell of trail) {
+    if (water.has(key(cell))) put('object', cell.x, cell.y, '🌉', '#78350f');
+    else put('object', cell.x, cell.y, '', '#e7c98f');
+  }
+  put('object', 3, 9, '🪧');
+  put('object', 5, 5, '🔥');
+  put('object', 13, 3, '🛖');
+
+  const [first, second, third] = trail.slice(2, 5);
+  put('creature', first!.x, first!.y, '🧙', null, 'A');
+  put('creature', second!.x, second!.y, '🧝', null, 'B');
+  put('creature', third!.x, third!.y, '🐴');
+  put('creature', 12, 8, '🐺', null, '1');
+  put('creature', 13, 9, '🐺', null, '2');
+  put('creature', 11, 7, '🐺', null, '3');
+  put('creature', 15, 2, '🐻');
+
+  for (const [x, y] of [
+    [11, 6],
+    [12, 6],
+    [11, 7],
+    [12, 7],
+    [13, 7],
+    [11, 8],
+    [12, 8],
+  ] as const)
+    put('effect', x, y, x === 12 && y === 7 ? '💥' : '', '#fca5a5');
+
+  for (let y = 0; y < 6; y++) for (let x = 14; x < 18; x++) put('fog', x, y, '', '#475569');
+  put('fog', 16, 2, '?', '#475569');
+
+  return applyCommand(map, changes.toCommand('paint')!);
+};
+export const HexTrail: Story = { render: () => <LayerShiftDemo create={hexTrail} /> };
 
 const manySheets = (): GridMap => {
   const map = denseMap();

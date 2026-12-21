@@ -1,11 +1,13 @@
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react';
 import type { LayerId } from '../model';
 import { clamp } from '@boluo/utils/number';
+import { nextRaisedLevel } from './layerLift';
 import type { LayerShiftMode } from './state';
 
 const LAYER_SWITCH_PULSE_MS = 650;
-const SHIFT_MS = 220;
-const SETTLE_MS = 280;
+const LINGER_AFTER_EDIT_MS = 600;
+const LEVEL_RISE_MS = 70;
+const LEVEL_FALL_MS = 50;
 const SPOTLIGHT_MS = 1500;
 const SPOTLIGHT_IN_MS = 120;
 const SPOTLIGHT_OUT_MS = 450;
@@ -22,14 +24,8 @@ const getReducedMotion = () => reducedMotion().matches;
 
 const easeOutQuart = (t: number) => 1 - (1 - t) ** 4;
 
-function useEasedProgress(
-  target: 0 | 1,
-  animated: boolean,
-  riseMs: number,
-  fallMs: number,
-  onStep: () => void,
-) {
-  const instant = useSyncExternalStore(subscribeReducedMotion, getReducedMotion) || !animated;
+function useEasedProgress(target: 0 | 1, riseMs: number, fallMs: number, onStep: () => void) {
+  const instant = useSyncExternalStore(subscribeReducedMotion, getReducedMotion);
   const progress = useRef(0);
   const repaint = useEffectEvent(onStep);
   useEffect(() => {
@@ -74,13 +70,21 @@ export function useLayerSpotlight(writing: boolean, interrupted: boolean, onStep
     const timer = window.setTimeout(() => setLit(false), SPOTLIGHT_MS);
     return () => window.clearTimeout(timer);
   }, [lit]);
-  return useEasedProgress(lit ? 1 : 0, true, SPOTLIGHT_IN_MS, SPOTLIGHT_OUT_MS, onStep);
+  return useEasedProgress(lit ? 1 : 0, SPOTLIGHT_IN_MS, SPOTLIGHT_OUT_MS, onStep);
 }
 
+/**
+ * Sets the other layers apart from the active one. The layers above it rise level by level,
+ * which shows their order better than a glide would. Holds how many levels they have risen,
+ * or null while every layer is in place.
+ */
 export function useLayerShift(
   mode: LayerShiftMode,
   active: LayerId,
-  held: boolean,
+  editing: boolean,
+  /** At a layer in the list. */
+  pointing: boolean,
+  upperLayerCount: number,
   onStep: () => void,
 ) {
   const previous = useRef(active);
@@ -97,6 +101,48 @@ export function useLayerShift(
     return () => window.clearTimeout(timer);
   }, [active, mode]);
 
-  const target = mode === 'always' || (mode === 'editing' && (held || pulse)) ? 1 : 0;
-  return useEasedProgress(target, mode !== 'off', SHIFT_MS, SETTLE_MS, onStep);
+  // Strokes often follow each other. Falling back between them would make the map flicker.
+  const [lingering, setLingering] = useState(false);
+  const [wasEditing, setWasEditing] = useState(editing);
+  if (editing !== wasEditing) {
+    setWasEditing(editing);
+    setLingering(!editing && mode === 'editing');
+  }
+  useEffect(() => {
+    if (!lingering) return;
+    const timer = window.setTimeout(() => setLingering(false), LINGER_AFTER_EDIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [lingering]);
+
+  const held = editing || lingering || pointing || pulse;
+  const apart = mode === 'always' || (mode === 'editing' && held);
+  const instant = useSyncExternalStore(subscribeReducedMotion, getReducedMotion);
+  const raised = useRef<number | null>(null);
+  const repaint = useEffectEvent(onStep);
+  useEffect(() => {
+    const goal = apart ? upperLayerCount : null;
+    /** Returns whether the goal is reached. */
+    const step = (levels: number) => {
+      if (raised.current !== goal) {
+        if (instant) raised.current = goal;
+        for (let i = 0; i < levels && raised.current !== goal; i++) {
+          raised.current = nextRaisedLevel(raised.current, goal);
+        }
+        repaint();
+      }
+      return raised.current === goal;
+    };
+    if (step(1)) return;
+    const interval = goal == null ? LEVEL_FALL_MS : LEVEL_RISE_MS;
+    let last = performance.now();
+    const timer = window.setInterval(() => {
+      // Painting a large map may take longer than a level. Then levels are passed over.
+      const now = performance.now();
+      const levels = Math.max(1, Math.round((now - last) / interval));
+      last = now;
+      if (step(levels)) window.clearInterval(timer);
+    }, interval);
+    return () => window.clearInterval(timer);
+  }, [apart, upperLayerCount, instant]);
+  return raised;
 }

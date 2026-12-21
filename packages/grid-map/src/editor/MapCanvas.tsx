@@ -283,6 +283,7 @@ interface Props {
   emoji: TwemojiCache;
   hover: Point | null;
   onHover: (cell: Point | null) => void;
+  /** The cursors to show. */
   peers: readonly PeerCursor[];
   laserColor: Color | undefined;
   onLaserChange: ((stroke: LaserStroke | null, immediate?: boolean) => void) | undefined;
@@ -673,14 +674,6 @@ export const MapCanvas: FC<Props> = ({
     gmMode,
   ]);
 
-  const activeLaserPeers = useMemo(
-    () => new Set(peerLasers.filter(({ stroke }) => !stroke.done).map(({ id }) => id)),
-    [peerLasers],
-  );
-  const visiblePeers = useMemo(
-    () => peers.filter((peer) => isInside(map, peer.x, peer.y) && !activeLaserPeers.has(peer.id)),
-    [peers, map, activeLaserPeers],
-  );
   // Kept free of `hover` so the note rails and laser overlay do not update on every hovered cell.
   const rulers = useMemo(
     () => computeRulers(state.coordinates, map, view, size, rulerInsets),
@@ -719,7 +712,7 @@ export const MapCanvas: FC<Props> = ({
     sizeRef,
     containerRef,
     axesLayout,
-    visiblePeers,
+    visiblePeers: peers,
     peerLasers,
     laserColor,
     onLaserChange,
@@ -794,7 +787,7 @@ export const MapCanvas: FC<Props> = ({
             : null,
       blockedBrush: live ? null : blockedBrush,
       rect: live ? null : selectionOutline,
-      peers: visiblePeers,
+      peers,
       rulers,
     });
   };
@@ -823,7 +816,7 @@ export const MapCanvas: FC<Props> = ({
     wallStart,
     blockedBrush,
     selectionOutline,
-    visiblePeers,
+    peers,
     overlayRulers,
   ]);
 

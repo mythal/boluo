@@ -9,6 +9,7 @@ import Icon from '@boluo/ui/Icon';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
 import clsx from 'clsx';
 import {
+  useEffect,
   useEffectEvent,
   useImperativeHandle,
   useLayoutEffect,
@@ -27,12 +28,14 @@ import type { LaserTracker } from '../editor/laser';
 import { formatLaserDistance, formatLayerName, uiMessages } from '../editor/messages';
 import { NoteDetailText, NoteIconButton } from '../editor/NoteCard';
 import { Card, IconButton, Separator } from '../editor/panels';
+import type { PeerCursor } from '../editor/render';
 import type { TwemojiCache } from '../editor/twemoji';
 import { isInside, type Layer, type Point } from '../model';
 import { splitCellText } from '../text';
 import { BACKDROP_CSS } from './backdrop';
 import { effectiveFocus, project, type Board, type Sheet } from './projection';
 import { createLaserLayer } from './laserLayer';
+import { createPeerLayer } from './peerLayer';
 import { createRenderer } from './renderer';
 import type { Hit } from './table';
 
@@ -48,6 +51,9 @@ interface Props {
   emoji: TwemojiCache;
   twemojiBaseUrl: string | undefined;
   laserTracker: LaserTracker;
+  peers: readonly PeerCursor[];
+  /** Tells the others which cell the pointer is on. */
+  onHover: ((cell: Point | null) => void) | undefined;
   pose: RefObject<string | null>;
   focus: string | null;
   onFocus: (layer: string | null) => void;
@@ -83,6 +89,8 @@ export function GridMap3D({
   emoji,
   twemojiBaseUrl,
   laserTracker,
+  peers,
+  onHover,
   pose,
   focus: savedFocus,
   onFocus,
@@ -93,6 +101,8 @@ export function GridMap3D({
   const canvas = useRef<HTMLCanvasElement>(null);
   const laserCanvas = useRef<HTMLCanvasElement>(null);
   const laserLayer = useRef<ReturnType<typeof createLaserLayer> | null>(null);
+  const peerCanvas = useRef<HTMLCanvasElement>(null);
+  const peerLayer = useRef<ReturnType<typeof createPeerLayer> | null>(null);
   const selection = useRef<SVGPathElement>(null);
   const renderer = useRef<ReturnType<typeof createRenderer> | null>(null);
   useImperativeHandle(ref, () => ({ capture: () => renderer.current?.capture() ?? null }), []);
@@ -147,15 +157,18 @@ export function GridMap3D({
     const el = canvas.current!;
     el.focus({ preventScroll: true });
     try {
-      const instance = createRenderer(el, pose, onFail, selection.current!, () =>
-        laserLayer.current?.draw(),
-      );
+      const instance = createRenderer(el, pose, onFail, selection.current!, () => {
+        laserLayer.current?.draw();
+        peerLayer.current?.draw();
+      });
       const lasers = createLaserLayer(laserCanvas.current!, laserTracker, instance.laserProjection);
       renderer.current = instance;
       laserLayer.current = lasers;
+      peerLayer.current = createPeerLayer(peerCanvas.current!, instance.cellOutline);
       return () => {
         lasers.dispose();
         laserLayer.current = null;
+        peerLayer.current = null;
         instance.dispose();
         renderer.current = null;
       };
@@ -184,6 +197,19 @@ export function GridMap3D({
   useLayoutEffect(() => {
     renderer.current?.highlight(marked ?? null);
   }, [marked, data]);
+
+  // After the scene update above, which moves the surfaces the cursors sit on.
+  useLayoutEffect(() => {
+    peerLayer.current?.setPeers(peers, ({ x, y }) => data.cells[y * map.width + x]);
+  }, [peers, data, map.width]);
+
+  const hoverX = hover?.x;
+  const hoverY = hover?.y;
+  const publishHover = useEffectEvent((cell: Point | null) => onHover?.(cell));
+  useEffect(() => {
+    publishHover(hoverX == null || hoverY == null ? null : { x: hoverX, y: hoverY });
+  }, [hoverX, hoverY]);
+  useEffect(() => () => publishHover(null), []);
 
   const { grid, width, height } = map;
   useLayoutEffect(() => {
@@ -234,6 +260,7 @@ export function GridMap3D({
         <path ref={selection} fill="#ffcf5540" stroke="#ffcf55" strokeWidth={2} />
       </svg>
       <canvas ref={laserCanvas} aria-hidden className="pointer-events-none absolute inset-0" />
+      <canvas ref={peerCanvas} aria-hidden className="pointer-events-none absolute inset-0" />
 
       <Card className="absolute top-2 left-2 flex p-1">
         <PaneHeaderButton aria-pressed={undefined} onClick={onExit}>

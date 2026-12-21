@@ -32,6 +32,7 @@ import {
   type GridMap,
   type LayerId,
   type Point,
+  isInside,
   viewableLayers,
   withoutMasks,
 } from '../model';
@@ -274,6 +275,11 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     },
     [onHoverChange],
   );
+  // Someone drawing with the laser shows where they are by that.
+  const peerCursors = useMemo(() => {
+    const drawing = new Set(peerLasers.filter(({ stroke }) => !stroke.done).map(({ id }) => id));
+    return peers.filter((peer) => isInside(state.map, peer.x, peer.y) && !drawing.has(peer.id));
+  }, [state.map, peers, peerLasers]);
   const [modifiers, setModifiers] = useState<Modifiers>(noModifiers);
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [localLayerShift, setLocalLayerShift] = useState<LayerShiftMode>('editing');
@@ -871,7 +877,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
             emoji={emoji}
             hover={hover}
             onHover={changeHover}
-            peers={peers}
+            peers={peerCursors}
             laserColor={laserColor}
             onLaserChange={onLaserChange}
             laserTracker={laserTracker}
@@ -1004,6 +1010,8 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
               emoji={emoji}
               twemojiBaseUrl={twemojiBaseUrl}
               laserTracker={laserTracker}
+              peers={peerCursors}
+              onHover={onHoverChange}
               pose={viewerPose}
               focus={viewerFocus}
               onFocus={setViewerFocus}

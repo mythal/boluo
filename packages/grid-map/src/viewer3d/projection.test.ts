@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visibleLayers } from '../editor/state';
 import { createGridMap, viewableLayers, type Layer } from '../model';
+import { propModelOf } from './propModels';
 import {
   cardFacing,
   DEFAULT_CAMERA_OFFSET,
@@ -128,6 +129,19 @@ test('card classification, accents, and overlap pin offsets behave consistently'
   assert.equal(isCardPiece(wallTile), false);
   const wallBadge = project(base, [layer(0, '┌', '3')], false).sheets[0]!.tiles.get(0)!;
   assert.equal(isCardPiece(wallBadge), true);
+
+  const pureFacing = project(base, [layer(0, '[↑]')], false).sheets[0]!.tiles.get(0)!;
+  assert.equal(isCardPiece(pureFacing), false);
+  assert.equal(pureFacing.inline, '');
+  assert.equal(pureFacing.text, '[↑]');
+
+  const facedWizard = project(base, [layer(2, '🧙 [↗]')], false).sheets[0]!.tiles.get(0)!;
+  assert.equal(isCardPiece(facedWizard), true);
+  assert.equal(facedWizard.inline, '🧙');
+
+  const facedChair = project(base, [layer(1, '🪑 [→]')], false).sheets[0]!.tiles.get(0)!;
+  assert.equal(facedChair.inline, '🪑');
+  assert.ok(propModelOf(facedChair) != null);
 
   assert.deepEqual(overlapPinOffset(0, 1), { towardCameraRight: 0, lift: 0 });
   for (const count of [2, 3, 5]) {

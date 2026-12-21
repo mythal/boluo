@@ -5,7 +5,7 @@ import { type View } from './state';
 
 type PolygonPath = CanvasRenderingContext2D | Path2D;
 
-const traceEdges = (path: PolygonPath, corners: readonly Pixel[]) => {
+export const traceEdges = (path: PolygonPath, corners: readonly Pixel[]) => {
   corners.forEach(({ x, y }, i) => (i === 0 ? path.moveTo(x, y) : path.lineTo(x, y)));
 };
 

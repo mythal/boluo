@@ -22,6 +22,7 @@ import {
 import { type GridKind } from '../geometry';
 import { type BrushShape, type CellPatch, patchCell } from '../operations';
 import type { Selection } from '../selection';
+import { isPureFacingText, isWallText, setCellFacing } from '../text';
 import { MAP_BACKGROUND } from './halo';
 import { type WallPath, type WallStroke, acceptsWallStroke, wallCommand } from './wall';
 
@@ -108,13 +109,27 @@ export const strokeCommand = (
     return wallCommand(map, trace.layer, trace.stroke, trace.path.points, trace.selection, gmMode);
   }
   const { stroke, layer, touchedAs } = trace;
+  const pureFacing = stroke.tool === 'text' ? isPureFacingText(stroke.text, map.grid) : null;
   const patch = strokePatch(stroke);
   const changes = new ChangeSet(map);
   for (const [key, touchedCell] of touchedAs) {
     const { x, y } = parseCellKey(key);
     if (!isInside(map, x, y) || isMaskedAbove(map.layers, layer, x, y, gmMode)) continue;
     const current = getCell(map, layer, x, y);
-    if (patch != null) {
+    if (pureFacing != null && stroke.tool === 'text') {
+      if (current != null && isWallText(current.text)) continue;
+      const nextText = setCellFacing(current?.text ?? '', pureFacing, map.grid);
+      changes.set(
+        layer,
+        x,
+        y,
+        patchCell(current, {
+          text: nextText,
+          ...(stroke.badge !== '' && { badge: stroke.badge }),
+          fg: current?.fg ?? stroke.fg,
+        }),
+      );
+    } else if (patch != null) {
       changes.set(layer, x, y, patchCell(current, patch));
     } else if (cellEquals(current, touchedCell)) {
       changes.set(layer, x, y, null);
@@ -135,13 +150,15 @@ export const partitionStrokeCells = (
   const allowed: Point[] = [];
   const blocked: Point[] = [];
   const coloringText = stroke.tool === 'brush' && stroke.patch.fg != null;
+  const pureFacing = stroke.tool === 'text' && isPureFacingText(stroke.text, grid) != null;
   for (const point of cells) {
     const key = cellKey(point.x, point.y);
     const text = layer.cells[key]?.text ?? '';
     if (
       (selection.size > 0 && !selection.has(key)) ||
       isMaskedAbove(allLayers, layer.id, point.x, point.y, gmMode) ||
-      (coloringText && !canColorText(text)) ||
+      (coloringText && !canColorText(text, grid)) ||
+      (pureFacing && isWallText(text)) ||
       (stroke.tool === 'wall' && !acceptsWallStroke(stroke, text, grid))
     ) {
       blocked.push(point);
@@ -168,7 +185,8 @@ export const hoverChanges = (
     const { after, x, y } = change;
     if (after?.bg == null) return change;
     const base =
-      getVisibleCellParts(layers, x, y, { stopAtMask: !gmMode })?.bg?.value ?? MAP_BACKGROUND;
+      getVisibleCellParts(layers, x, y, { stopAtMask: !gmMode, grid: map.grid })?.bg?.value ??
+      MAP_BACKGROUND;
     const bg = mixHexColors(after.bg, base) ?? after.bg;
     return { ...change, after: { ...after, bg } };
   });

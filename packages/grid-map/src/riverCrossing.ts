@@ -1,5 +1,7 @@
 import { ChangeSet, applyCommand } from './command';
+import { type Facing } from './facing';
 import { type GridMap, type Layer, createGridMap } from './model';
+import { setCellFacing } from './text';
 
 const ground = {
   '.': '#b9d29f', // grass
@@ -73,6 +75,10 @@ export const riverCrossing = (intl: SceneIntl): GridMap => {
     badge = '',
     fg: string | null = null,
   ) => changes.set(layer, x, y, { text, badge, fg, bg: null });
+  const face = (x: number, y: number, facing: Facing, layer = 'creature') => {
+    const cell = changes.get(layer, x, y)!;
+    changes.set(layer, x, y, { ...cell, text: setCellFacing(cell.text, facing, map.grid) });
+  };
   terrain.forEach((row, y) => {
     Array.from(row).forEach((tile, x) => {
       changes.set('terrain', x, y, {
@@ -201,6 +207,14 @@ export const riverCrossing = (intl: SceneIntl): GridMap => {
     '3',
     '#922c24',
   );
+
+  // The bandits watch the burning bridge. The sign greets travelers from the west.
+  face(11, 7, 'W');
+  face(13, 9, 'NW');
+  face(13, 4, 'S');
+  face(2, 2, 'W', 'secrets');
+  face(11, 3, 'E', 'object');
+  face(5, 9, 'W', 'object');
 
   return applyCommand(map, changes.toCommand('paint')!);
 };

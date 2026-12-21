@@ -1,5 +1,7 @@
 import { BoundedCache } from './boundedCache';
 import { boxGlyph } from './boxDrawing';
+import { type Facing, extractLineFacing, facingToken, isFacingValidForGrid } from './facing';
+import { type GridKind } from './geometry';
 import { isHexWallText } from './hexWall';
 
 export const MAX_INLINE_TEXT_GRAPHEMES = 4;
@@ -22,7 +24,24 @@ const leadingGraphemes = (text: string, count: number): string[] => {
   return result;
 };
 
-const trimCellText = (text: string): string => text.replace(/\r\n?/g, '\n').trim();
+const takeGraphemes = (text: string, count: number): string =>
+  count <= 0 ? '' : leadingGraphemes(text, count).join('');
+
+const normalizeNewlines = (text: string): string => text.replace(/\r\n?/g, '\n');
+
+const trimCellText = (text: string): string => normalizeNewlines(text).trim();
+
+export const isWallText = (text: string): boolean => {
+  const trimmed = trimCellText(text);
+  return trimmed !== '' && (boxGlyph(trimmed) != null || isHexWallText(trimmed));
+};
+
+const splitFirstLine = (text: string): { firstLine: string; rest: string | null } => {
+  const newline = text.indexOf('\n');
+  return newline < 0
+    ? { firstLine: text, rest: null }
+    : { firstLine: text.slice(0, newline), rest: text.slice(newline + 1) };
+};
 
 export const cellTextLength = (text: string): number => graphemes(trimCellText(text)).length;
 
@@ -36,42 +55,56 @@ export interface TruncatedCellText {
   readonly inline: string;
   readonly truncated: true;
   readonly detail: string;
+  readonly facing: Facing | null;
 }
 
 export type CellTextParts =
-  { readonly inline: string; readonly truncated: false } | TruncatedCellText;
+  | { readonly inline: string; readonly truncated: false; readonly facing: Facing | null }
+  | TruncatedCellText;
 
 const WHITESPACE_GRAPHEME = /^\s+$/u;
 // Drawing looks up every visible cell in the same order each frame, so a cache smaller than the
 // number of distinct texts would miss every time.
-const splitCellTextCache = new BoundedCache<CellTextParts>(4096);
+const splitCellTextCaches: Readonly<Record<GridKind, BoundedCache<CellTextParts>>> = {
+  square: new BoundedCache<CellTextParts>(4096),
+  hex: new BoundedCache<CellTextParts>(4096),
+  'flat-hex': new BoundedCache<CellTextParts>(4096),
+};
 
-const computeSplitCellText = (text: string): CellTextParts => {
+const computeSplitCellText = (text: string, grid: GridKind): CellTextParts => {
   const trimmed = trimCellText(text);
-  if (trimmed === '' || boxGlyph(trimmed) != null || isHexWallText(trimmed)) {
-    return { inline: trimmed, truncated: false };
+  if (trimmed === '' || isWallText(trimmed)) {
+    return { inline: trimmed, truncated: false, facing: null };
   }
-  const parts = leadingGraphemes(trimmed, MAX_INLINE_TEXT_GRAPHEMES + 1);
+  const { firstLine, rest } = splitFirstLine(trimmed);
+  const { head, facing } = extractLineFacing(firstLine, grid);
+  if (facing != null && head === '') {
+    if (rest == null) return { inline: '', truncated: false, facing };
+    return { inline: '', truncated: true, detail: rest.trimStart(), facing };
+  }
+  const content = facing == null ? trimmed : rest == null ? head : `${head}\n${rest}`;
+  const parts = leadingGraphemes(content, MAX_INLINE_TEXT_GRAPHEMES + 1);
   const limit = Math.min(MAX_INLINE_TEXT_GRAPHEMES, parts.length - 1);
   for (let i = 1; i <= limit; i++) {
     if (WHITESPACE_GRAPHEME.test(parts[i]!)) {
       const inline = parts.slice(0, i).join('');
-      const detail = trimmed.slice(inline.length).trimStart();
-      return { inline, truncated: true, detail };
+      const detail = content.slice(inline.length).trimStart();
+      return { inline, truncated: true, detail, facing };
     }
   }
   if (parts.length <= MAX_INLINE_TEXT_GRAPHEMES) {
-    return { inline: trimmed, truncated: false };
+    return { inline: content, truncated: false, facing };
   }
   return {
     inline: parts.slice(0, MAX_INLINE_TEXT_GRAPHEMES).join(''),
     truncated: true,
-    detail: trimmed,
+    detail: content,
+    facing,
   };
 };
 
-export const splitCellText = (text: string): CellTextParts =>
-  splitCellTextCache.getOrCompute(text, () => computeSplitCellText(text));
+export const splitCellText = (text: string, grid: GridKind): CellTextParts =>
+  splitCellTextCaches[grid].getOrCompute(text, () => computeSplitCellText(text, grid));
 
 export const normalizeBadge = (badge: string): string =>
   graphemes(badge.trim()).slice(0, MAX_BADGE_GRAPHEMES).join('');
@@ -112,4 +145,34 @@ export const nextBadge = (input: string): string | null => {
     return String.fromCharCode(trimmed.charCodeAt(0) + 1);
   }
   return null;
+};
+
+const FACING_SUFFIX_GRAPHEMES = ' [↑]'.length;
+
+export const setCellFacing = (text: string, facing: Facing | null, grid: GridKind): string => {
+  const normalized = normalizeNewlines(text);
+  if (isWallText(normalized)) return text;
+  if (facing != null && !isFacingValidForGrid(grid, facing)) return text;
+
+  const { firstLine, rest } = splitFirstLine(normalized);
+  const head = extractLineFacing(firstLine, grid).head.trimEnd();
+
+  if (facing == null) {
+    if (rest == null) return head;
+    return head === '' ? rest.replace(/^\n+/, '') : `${head}\n${rest}`;
+  }
+
+  const token = facingToken(facing);
+  // Keep the token within MAX_TEXT_GRAPHEMES so `normalizeText` never slices it.
+  const keptHead = takeGraphemes(head, MAX_TEXT_GRAPHEMES - FACING_SUFFIX_GRAPHEMES).trimEnd();
+  const nextFirstLine = keptHead === '' ? token : `${keptHead} ${token}`;
+  if (rest == null) return nextFirstLine;
+  const restBudget = MAX_TEXT_GRAPHEMES - graphemes(nextFirstLine).length - '\n'.length;
+  const keptRest = takeGraphemes(rest, restBudget).trimEnd();
+  return keptRest === '' ? nextFirstLine : `${nextFirstLine}\n${keptRest}`;
+};
+
+export const isPureFacingText = (text: string, grid: GridKind): Facing | null => {
+  const parts = splitCellText(text, grid);
+  return parts.inline === '' && !parts.truncated ? parts.facing : null;
 };

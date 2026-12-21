@@ -2,8 +2,14 @@ import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
 import { ChangeSet, applyCommand } from './command';
 import { createGridMap, getCell, viewableLayers } from './model';
-import { collectMapNotes, isNoteEditable, isNoteTargetStale, overlapsNoteTarget } from './notes';
-import { createLayerCommand, updateCellsText } from './operations';
+import {
+  collectMapNotes,
+  isNoteEditable,
+  isNoteTargetStale,
+  noteInitialText,
+  overlapsNoteTarget,
+} from './notes';
+import { createLayerCommand, updateCellsFacing, updateCellsText } from './operations';
 
 describe('notes', () => {
   test('aggregates truncated text across visible layers even when topped by a short token', () => {
@@ -19,7 +25,7 @@ describe('notes', () => {
     changes.set('creature', 2, 1, { text: '🧙', badge: '', fg: null, bg: null });
     map = applyCommand(map, changes.toCommand('paint')!);
 
-    const notes = collectMapNotes(viewableLayers(map, false), false);
+    const notes = collectMapNotes(viewableLayers(map, false), false, 'square');
     assert.deepEqual(
       notes.map((note) => [note.layer.id, note.text.inline, note.text.detail]),
       [
@@ -44,11 +50,11 @@ describe('notes', () => {
     map = applyCommand(map, changes.toCommand('paint')!);
 
     assert.deepEqual(
-      collectMapNotes(viewableLayers(map, false), false).map((note) => note.text.detail),
+      collectMapNotes(viewableLayers(map, false), false, 'square').map((note) => note.text.detail),
       ['已知大门'],
     );
     assert.deepEqual(
-      collectMapNotes(viewableLayers(map, true), true).map((note) => note.text.detail),
+      collectMapNotes(viewableLayers(map, true), true, 'square').map((note) => note.text.detail),
       ['隐藏线索', '已知大门'],
     );
   });
@@ -66,7 +72,7 @@ describe('notes', () => {
     changes.set('creature', 0, 1, { text: 'BOSS', badge: '', fg: null, bg: null });
     map = applyCommand(map, changes.toCommand('paint')!);
 
-    const notes = collectMapNotes(viewableLayers(map, false), false);
+    const notes = collectMapNotes(viewableLayers(map, false), false, 'square');
     assert.deepEqual(
       notes.map((note) => [note.layer.id, note.cell.badge, note.text.detail]),
       [
@@ -121,7 +127,7 @@ describe('notes', () => {
     setup.set('terrain', 1, 0, { text: '🌲 密林', badge: '', fg: null, bg: '#86efac' });
     map = applyCommand(map, setup.toCommand('paint')!);
 
-    const [snapshot] = collectMapNotes(viewableLayers(map, false), false);
+    const [snapshot] = collectMapNotes(viewableLayers(map, false), false, 'square');
     assert.ok(snapshot);
 
     // Recoloring one cell splits the group but keeps the same text at both original coordinates.
@@ -129,7 +135,10 @@ describe('notes', () => {
     recolor.set('terrain', 0, 0, { text: '🌲 密林', badge: '1', fg: null, bg: '#fde047' });
     const recoloredMap = applyCommand(map, recolor.toCommand('paint')!);
     assert.equal(
-      isNoteTargetStale(snapshot, collectMapNotes(viewableLayers(recoloredMap, false), false)),
+      isNoteTargetStale(
+        snapshot,
+        collectMapNotes(viewableLayers(recoloredMap, false), false, 'square'),
+      ),
       false,
     );
 
@@ -138,7 +147,10 @@ describe('notes', () => {
     extra.set('terrain', 2, 0, { text: '🌲 密林', badge: '', fg: null, bg: '#86efac' });
     const expandedMap = applyCommand(map, extra.toCommand('paint')!);
     assert.equal(
-      isNoteTargetStale(snapshot, collectMapNotes(viewableLayers(expandedMap, false), false)),
+      isNoteTargetStale(
+        snapshot,
+        collectMapNotes(viewableLayers(expandedMap, false), false, 'square'),
+      ),
       false,
     );
 
@@ -147,7 +159,10 @@ describe('notes', () => {
     remove.set('terrain', 1, 0, null);
     const removedMap = applyCommand(map, remove.toCommand('clear')!);
     assert.equal(
-      isNoteTargetStale(snapshot, collectMapNotes(viewableLayers(removedMap, false), false)),
+      isNoteTargetStale(
+        snapshot,
+        collectMapNotes(viewableLayers(removedMap, false), false, 'square'),
+      ),
       true,
     );
   });
@@ -164,7 +179,7 @@ describe('notes', () => {
     setup.set(draft.layerId, 1, 0, { text: '🗝️ 密道', badge: '', fg: null, bg: null });
     map = applyCommand(map, setup.toCommand('paint')!);
 
-    const notes = collectMapNotes(viewableLayers(map, true), true);
+    const notes = collectMapNotes(viewableLayers(map, true), true, 'square');
     const draftNote = notes.find((note) => note.layer.id === draft.layerId)!;
     const normalNote = notes.find((note) => note.layer.id === 'terrain')!;
 
@@ -179,16 +194,63 @@ describe('notes', () => {
     const setup = new ChangeSet(map);
     setup.set('terrain', 0, 0, { text: '🌲 密林', badge: '', fg: null, bg: '#86efac' });
     map = applyCommand(map, setup.toCommand('paint')!);
-    const [snapshot] = collectMapNotes(viewableLayers(map, false), false);
+    const [snapshot] = collectMapNotes(viewableLayers(map, false), false, 'square');
     assert.ok(snapshot);
 
     const moved = new ChangeSet(map);
     moved.set('terrain', 0, 0, null);
     moved.set('terrain', 2, 0, { text: '🌲 密林', badge: '', fg: null, bg: '#86efac' });
     const movedMap = applyCommand(map, moved.toCommand('paint')!);
-    const [movedNote] = collectMapNotes(viewableLayers(movedMap, false), false);
+    const [movedNote] = collectMapNotes(viewableLayers(movedMap, false), false, 'square');
     assert.ok(movedNote);
     assert.equal(movedNote.key, snapshot.key);
     assert.equal(overlapsNoteTarget(movedNote, snapshot), false);
+  });
+
+  test('ignores facing when grouping notes and preserves each cell facing when editing note text', () => {
+    let map = createGridMap(4, 1, 'square');
+    const setup = new ChangeSet(map);
+    setup.set('creature', 0, 0, { text: '🧙 [↗]', badge: '', fg: null, bg: null });
+    setup.set('creature', 1, 0, { text: '[↑]', badge: '', fg: null, bg: null });
+    setup.set('object', 2, 0, { text: '🚪 橡木门 [↑]', badge: '', fg: null, bg: null });
+    setup.set('object', 3, 0, { text: '🚪 橡木门 [→]', badge: '', fg: null, bg: null });
+    map = applyCommand(map, setup.toCommand('text')!);
+
+    const notes = collectMapNotes(viewableLayers(map, false), false, 'square');
+    assert.equal(notes.length, 1);
+    const doorNote = notes[0]!;
+    assert.equal(doorNote.text.detail, '橡木门');
+    assert.equal(doorNote.cell.text, '🚪 橡木门');
+    assert.equal(noteInitialText(doorNote, 'square'), '🚪 橡木门');
+    assert.deepEqual(doorNote.points, [
+      { x: 2, y: 0 },
+      { x: 3, y: 0 },
+    ]);
+
+    // Turning one of the doors does not invalidate the note editing snapshot.
+    const turned = applyCommand(
+      map,
+      updateCellsFacing(map, [{ layer: 'object', point: { x: 2, y: 0 } }], 'S', false)!,
+    );
+    assert.equal(
+      isNoteTargetStale(doorNote, collectMapNotes(viewableLayers(turned, false), false, 'square')),
+      false,
+    );
+
+    // Updating text without an explicit facing keeps each door's existing facing intact.
+    const updated = applyCommand(
+      turned,
+      updateCellsText(turned, 'object', doorNote.points, '🚪 铁门', false)!,
+    );
+    assert.equal(getCell(updated, 'object', 2, 0)?.text, '🚪 铁门 [↓]');
+    assert.equal(getCell(updated, 'object', 3, 0)?.text, '🚪 铁门 [→]');
+
+    // Explicitly providing a facing applies it to all targeted cells.
+    const explicit = applyCommand(
+      updated,
+      updateCellsText(updated, 'object', doorNote.points, '🚪 铁门 [←]', false)!,
+    );
+    assert.equal(getCell(explicit, 'object', 2, 0)?.text, '🚪 铁门 [←]');
+    assert.equal(getCell(explicit, 'object', 3, 0)?.text, '🚪 铁门 [←]');
   });
 });

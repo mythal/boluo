@@ -386,6 +386,9 @@
   "7VFLWn": {
     "message": "Search messages"
   },
+  "7hIikv": {
+    "message": "Set facing"
+  },
   "7ifIhk": {
     "message": "Save Topic"
   },
@@ -524,6 +527,9 @@
   "AcAA5x": {
     "message": "Components"
   },
+  "AdwtPc": {
+    "message": "Clear facing"
+  },
   "AtML1q": {
     "message": "Master"
   },
@@ -553,6 +559,9 @@
   },
   "BTp/5U": {
     "message": "No characters yet."
+  },
+  "BcV9Dt": {
+    "message": "Set or clear facing with the move tool"
   },
   "BfE7dl": {
     "message": "Character name"
@@ -687,6 +696,9 @@
   },
   "EcW+hX": {
     "message": "Only visible to selected people."
+  },
+  "Eplo9U": {
+    "message": "Drag cells or the selection. Hold {mod} to copy, {alt} to set facing."
   },
   "EtKLpO": {
     "message": "Could not load counters. Please try again."
@@ -1211,6 +1223,9 @@
   "QGIvkQ": {
     "message": "Archived channels are hidden from the list by default."
   },
+  "QJ3XMp": {
+    "message": "Set Facing"
+  },
   "QKNTHH": {
     "message": "Flat-top hex"
   },
@@ -1618,6 +1633,9 @@
   },
   "Yw/mtA": {
     "message": "Edit failed"
+  },
+  "Yw0MCo": {
+    "message": "Choose facing"
   },
   "Yy/yDL": {
     "message": "Reset password"
@@ -2446,9 +2464,6 @@
   },
   "sol2mE": {
     "message": "Not found, Perhaps resource was deleted."
-  },
-  "suzO+j": {
-    "message": "Drag cells or the selection. Hold {mod} to copy."
   },
   "sy+pv5": {
     "message": "Email"

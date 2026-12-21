@@ -5,6 +5,8 @@ export const MAP_BACKGROUND: Color = '#ffffff';
 
 export const DEFAULT_TEXT: Color = '#1f2937';
 
+const FACING_ON_DARK: Color = '#f8fafc';
+
 const WCAG_LARGE_TEXT_CONTRAST = 3;
 
 const DARK_BACKGROUND_LUMINANCE = 0.18;
@@ -32,3 +34,6 @@ export const emojiHalo = (bg: Color | null): Color | null => {
   const luminance = relativeLuminance(bg);
   return luminance != null && luminance < DARK_BACKGROUND_LUMINANCE ? WHITE : null;
 };
+
+export const facingColor = (fg: Color | null, bg: Color | null): Color =>
+  fg ?? (readableOn(bg ?? MAP_BACKGROUND) === WHITE ? FACING_ON_DARK : DEFAULT_TEXT);

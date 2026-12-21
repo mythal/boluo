@@ -1,6 +1,7 @@
+import { type Facing } from './facing';
 import { type GridKind } from './geometry';
 import { type MapLogEntry, logEquals } from './log';
-import { isSingleEmoji, splitCellText } from './text';
+import { isSingleEmoji, setCellFacing, splitCellText } from './text';
 
 export const PRESET_LAYERS = ['terrain', 'object', 'effect', 'creature', 'overlay'] as const;
 
@@ -142,14 +143,15 @@ export const clipCellRange = (map: MapDimensions, range: CellRange): CellRange =
   y1: Math.min(map.height - 1, range.y1),
 });
 
-export const canColorText = (text: string): boolean => {
-  const { inline } = splitCellText(text);
+export const canColorText = (text: string, grid: GridKind): boolean => {
+  const { inline, facing } = splitCellText(text, grid);
+  if (facing != null) return true;
   return inline !== '' && !isSingleEmoji(inline);
 };
 
-export const normalizeCell = (cell: Cell | null): Cell | null => {
+export const normalizeCell = (cell: Cell | null, grid: GridKind): Cell | null => {
   if (cell == null) return null;
-  const colored = cell.fg == null || canColorText(cell.text);
+  const colored = cell.fg == null || canColorText(cell.text, grid);
   const normalized = colored ? cell : { ...cell, fg: null };
   const empty = normalized.text === '' && normalized.badge === '' && normalized.bg == null;
   return empty && normalized.fg == null ? null : normalized;
@@ -319,8 +321,15 @@ interface VisiblePart<T> {
   readonly layer: LayerId;
 }
 
+export interface VisibleFacing {
+  readonly facing: Facing;
+  readonly fg: Color | null;
+  readonly text: string;
+}
+
 export interface VisibleCellParts {
   readonly text: VisiblePart<Pick<Cell, 'text' | 'fg'>> | null;
+  readonly facing: VisiblePart<VisibleFacing> | null;
   readonly badge: VisiblePart<string> | null;
   readonly bg: VisiblePart<Color> | null;
   readonly mask: LayerId | null;
@@ -328,17 +337,19 @@ export interface VisibleCellParts {
 
 export interface VisibleCellOptions {
   readonly stopAtMask?: boolean;
+  readonly grid: GridKind;
 }
 
 export const getVisibleCellParts = (
   layers: readonly Layer[],
   x: number,
   y: number,
-  options: VisibleCellOptions = {},
+  options: VisibleCellOptions,
 ): VisibleCellParts | null => {
-  const { stopAtMask = false } = options;
+  const { stopAtMask = false, grid } = options;
   const key = cellKey(x, y);
   let text: VisibleCellParts['text'] = null;
+  let facing: VisibleCellParts['facing'] = null;
   let badge: VisibleCellParts['badge'] = null;
   let bg: VisibleCellParts['bg'] = null;
   let mask: LayerId | null = null;
@@ -347,9 +358,15 @@ export const getVisibleCellParts = (
     const cell = cells[key];
     if (cell == null) continue;
     if (text == null) {
-      // The first layer with text also covers badges from layers below it.
+      // The first layer with inline text also covers badges and facings from layers below it.
       if (badge == null && cell.badge !== '') badge = { value: cell.badge, layer };
-      if (cell.text !== '') text = { value: cell, layer };
+      if (cell.text !== '') {
+        const parsed = splitCellText(cell.text, grid);
+        if (facing == null && parsed.facing != null) {
+          facing = { value: { facing: parsed.facing, fg: cell.fg, text: cell.text }, layer };
+        }
+        if (parsed.inline !== '') text = { value: cell, layer };
+      }
     }
     if (bg == null && cell.bg != null) bg = { value: cell.bg, layer };
     if (stopAtMask && kind === 'mask') {
@@ -359,22 +376,28 @@ export const getVisibleCellParts = (
     }
     if (text != null && bg != null) break;
   }
-  return text == null && badge == null && bg == null && mask == null
+  return text == null && facing == null && badge == null && bg == null && mask == null
     ? null
-    : { text, badge, bg, mask };
+    : { text, facing, badge, bg, mask };
 };
 
 export const getVisibleCell = (
   layers: readonly Layer[],
   x: number,
   y: number,
-  options?: VisibleCellOptions,
+  options: VisibleCellOptions,
 ): Cell | null => {
   const parts = getVisibleCellParts(layers, x, y, options);
   if (parts == null) return null;
+  const { grid } = options;
+  const text =
+    parts.text != null
+      ? setCellFacing(parts.text.value.text, parts.facing?.value.facing ?? null, grid)
+      : (parts.facing?.value.text ?? '');
+  const fg = parts.text?.value.fg ?? parts.facing?.value.fg ?? null;
   return {
-    text: parts.text?.value.text ?? '',
-    fg: parts.text?.value.fg ?? null,
+    text,
+    fg,
     badge: parts.badge?.value ?? '',
     bg: parts.bg?.value ?? null,
   };

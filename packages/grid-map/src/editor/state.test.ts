@@ -169,6 +169,27 @@ describe('layer visibility state', () => {
     assert.equal(state.text, '┌');
   });
 
+  test('setFacing rewrites the first line and pickSymbol preserves facing for non-wall symbols', () => {
+    let state = createEditorState(createGridMap(3, 3, 'square'));
+    state = editorReducer(state, { type: 'setFacing', facing: 'NE' });
+    assert.equal(state.text, '[↗]');
+    assert.equal(state.tool, 'text');
+    assert.equal(state.paintTarget, 'fg');
+
+    state = editorReducer(state, { type: 'pickSymbol', symbol: '🐺', target: 'text' });
+    assert.equal(state.text, '🐺 [↗]');
+
+    state = editorReducer(state, { type: 'setFacing', facing: 'S' });
+    assert.equal(state.text, '🐺 [↓]');
+
+    state = editorReducer(state, { type: 'pickSymbol', symbol: '┌', target: 'text' });
+    assert.equal(state.text, '┌');
+
+    state = editorReducer(state, { type: 'setText', text: '🧙 首领 [←]\nHP 20' });
+    state = editorReducer(state, { type: 'setFacing', facing: null });
+    assert.equal(state.text, '🧙 首领\nHP 20');
+  });
+
   test('the badge advances by one on request, starting at 1', () => {
     let state = createEditorState(createGridMap(3, 3));
     state = editorReducer(state, { type: 'incrementBadge' });

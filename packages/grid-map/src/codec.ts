@@ -187,14 +187,17 @@ const decodeString = (value: unknown): string => {
   return typeof value === 'string' ? value : fail('Text is not a string');
 };
 
-const decodeCell = (value: unknown): Cell | null => {
+const decodeCell = (value: unknown, grid: GridKind): Cell | null => {
   if (!isRecord(value)) return fail('Dictionary entry is not an object');
-  return normalizeCell({
-    text: normalizeText(decodeString(value.text)),
-    badge: normalizeBadge(decodeString(value.badge)),
-    fg: decodeColor(value.fg),
-    bg: decodeColor(value.bg),
-  });
+  return normalizeCell(
+    {
+      text: normalizeText(decodeString(value.text)),
+      badge: normalizeBadge(decodeString(value.badge)),
+      fg: decodeColor(value.fg),
+      bg: decodeColor(value.bg),
+    },
+    grid,
+  );
 };
 
 const decodeLayerName = (value: unknown): LayerName => {
@@ -328,7 +331,7 @@ export const decodeGridMap = (value: unknown): GridMap => {
   const width = decodeSize(value.width);
   const height = decodeSize(value.height);
   if (!Array.isArray(value.dict)) return fail('Dictionary is not an array');
-  const dict = value.dict.map(decodeCell);
+  const dict = value.dict.map((entry) => decodeCell(entry, grid));
   if (!Array.isArray(value.layers) || value.layers.length === 0) return fail('No layers');
   const ids = new Set<string>();
   let filled = 0;

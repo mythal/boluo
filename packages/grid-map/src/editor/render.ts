@@ -1,8 +1,10 @@
 import { mixHexColors } from '@boluo/color';
 import { type BoxGlyph, type Side, SIDE_NEIGHBORS, boxGlyph, boxShapes } from '../boxDrawing';
+import { type Facing } from '../facing';
 import { type HexWallGlyph, hexWallGlyph } from '../hexWall';
 import {
   type Cell,
+  type Color,
   DEFAULT_MASK_COLOR,
   type GridMap,
   type Layer,
@@ -20,10 +22,18 @@ import { noteLayerFinder } from '../notes';
 import { type Selection } from '../selection';
 import { isSingleEmoji, splitCellText } from '../text';
 import { type NoteLeader } from './marginLayout';
-import { forEachOuterEdge, traceCells, tracePolygon } from './canvas';
+import { forEachOuterEdge, traceCells, traceEdges, tracePolygon } from './canvas';
 import { type TextStyle, drawTextBlock, textWidthEm } from './cellText';
 import { drawFloors, drawFocus, levelHeight, levelsAround, liftOf } from './layerLift';
-import { DEFAULT_TEXT, MAP_BACKGROUND, emojiHalo, labelTextOn, readableOn } from './halo';
+import {
+  DEFAULT_TEXT,
+  MAP_BACKGROUND,
+  emojiHalo,
+  facingColor,
+  labelTextOn,
+  readableOn,
+} from './halo';
+import { computeFacingBands } from './facingBands';
 import {
   type CellBox,
   type CellOutline,
@@ -308,11 +318,11 @@ export const drawContent = (
   const occupied: Point[] = [];
   const gmMasks: MaskCell[] = [];
   const contentLayers = gmMaskOverlay ? withoutMasks(layers) : layers;
-  const visibility = { stopAtMask: !gmMode };
+  const visibility = { stopAtMask: !gmMode, grid: map.grid };
   const noteLayerAt =
     view.cellSize < MIN_BADGE_CELL_SIZE
       ? () => null
-      : noteLayerFinder(contentLayers, visibility.stopAtMask);
+      : noteLayerFinder(contentLayers, visibility.stopAtMask, map.grid);
   const hexPath = isSquare ? null : new Path2D();
   const isUpper = (part: { readonly layer: LayerId } | null | undefined) =>
     shift != null && part != null && layerIndexById.get(part.layer)! > shift.focusIndex;
@@ -342,7 +352,8 @@ export const drawContent = (
         const focusCell =
           focusLayer != null && !focusHidden ? (focusLayer.cells[cellKey(x, y)] ?? null) : null;
         const truncatedLayer = noteLayerAt(x, y);
-        const floatedOff = isUpper(parts.bg) || isUpper(parts.text) || isUpper(parts.badge);
+        const floatedOff =
+          isUpper(parts.bg) || isUpper(parts.text) || isUpper(parts.facing) || isUpper(parts.badge);
         const ground =
           floatedOff && lowerLayers.length > 0 && !groundHidden
             ? getVisibleCellParts(lowerLayers, x, y, visibility)
@@ -598,7 +609,26 @@ export const drawContent = (
             return;
           }
         }
-        drawCellText(ctx, text, style, center, textArea, emoji);
+        drawCellText(ctx, text, map.grid, style, center, textArea, emoji);
+      },
+      alphaScale,
+    );
+  };
+  const drawFacingPart = (
+    layerId: LayerId,
+    facing: Facing,
+    fg: Color | null,
+    bg: Color | null,
+    point: Point,
+    alphaScale = 1,
+  ) => {
+    if (view.cellSize < MIN_BADGE_CELL_SIZE) return;
+    const center = layout.center(view, point);
+    const corners = layout.corners(view, point);
+    paint(
+      layerId,
+      () => {
+        drawCellFacing(ctx, map.grid, facing, fg, bg, corners, center, view.cellSize);
       },
       alphaScale,
     );
@@ -638,7 +668,7 @@ export const drawContent = (
   const drawContents = (aboveMask: boolean) => {
     for (const frame of frames) {
       const { point, parts, focusCell, ground, truncatedLayer } = frame;
-      const { text, badge, bg } = parts;
+      const { text, facing, badge, bg } = parts;
       // A background above the mask would cover content below it, so all content moves above.
       const overMask =
         (bg != null && isAboveMask(frame, bg.layer)) ||
@@ -653,20 +683,35 @@ export const drawContent = (
       // What is under a background that floats away is what the content left in the cell is on.
       const floated = shift != null && isUpper(bg);
       const resting = floated ? (ground?.bg?.value ?? null) : background;
+      const focusParsed =
+        focusCell != null && focusCell.text !== '' ? splitCellText(focusCell.text, map.grid) : null;
+      const focusHasInline = focusParsed != null && focusParsed.inline !== '';
+      const groundFacing = ground?.facing;
+      if (
+        groundFacing != null &&
+        (isUpper(facing) || (facing == null && isUpper(text))) &&
+        focusParsed?.facing == null &&
+        !focusHasInline &&
+        inPass(groundFacing.layer)
+      ) {
+        drawFacingPart(
+          groundFacing.layer,
+          groundFacing.value.facing,
+          groundFacing.value.fg,
+          ground?.bg?.value ?? null,
+          point,
+        );
+      }
       const groundBadge = ground?.badge;
       // Text of an upper layer hides the badges below it, with no badge of its own to float off.
       const showsGroundBadge =
         groundBadge != null &&
         (isUpper(badge) || (badge == null && isUpper(text))) &&
-        (focusCell == null || (focusCell.badge === '' && focusCell.text === '')) &&
+        (focusCell == null || focusCell.badge === '') &&
+        !focusHasInline &&
         inPass(groundBadge.layer);
       const groundText = ground?.text;
-      if (
-        groundText != null &&
-        isUpper(text) &&
-        (focusCell == null || focusCell.text === '') &&
-        inPass(groundText.layer)
-      ) {
+      if (groundText != null && isUpper(text) && !focusHasInline && inPass(groundText.layer)) {
         drawTextPart(
           groundText.layer,
           groundText.value.text,
@@ -677,7 +722,10 @@ export const drawContent = (
       if (showsGroundBadge) drawBadgePart(groundBadge.layer, groundBadge.value, point);
       if (focusLayer != null && focusCell != null && inPass(focusLayer.id)) {
         const { id } = focusLayer;
-        if (focusCell.text !== '' && text?.layer !== id) {
+        if (focusParsed?.facing != null && facing?.layer !== id) {
+          drawFacingPart(id, focusParsed.facing, focusCell.fg, focusCell.bg ?? resting, point);
+        }
+        if (focusParsed != null && focusParsed.inline !== '' && text?.layer !== id) {
           drawTextPart(
             id,
             focusCell.text,
@@ -688,6 +736,15 @@ export const drawContent = (
         if (focusCell.badge !== '' && badge?.layer !== id) {
           drawBadgePart(id, focusCell.badge, point);
         }
+      }
+      if (facing != null && inPass(facing.layer)) {
+        drawFacingPart(
+          facing.layer,
+          facing.value.facing,
+          facing.value.fg,
+          isUpper(facing) ? background : (focusCell?.bg ?? resting),
+          point,
+        );
       }
       if (text != null && inPass(text.layer)) {
         drawTextPart(
@@ -728,7 +785,11 @@ export const drawContent = (
     hatchCells(masked, 0.75);
     for (const { point, layerId, cell } of gmMasks) {
       const bg = cell.bg ?? DEFAULT_MASK_COLOR;
-      if (cell.text !== '') {
+      const parsed = cell.text !== '' ? splitCellText(cell.text, map.grid) : null;
+      if (parsed?.facing != null) {
+        drawFacingPart(layerId, parsed.facing, cell.fg, bg, point, MASK_GM_CONTENT_ALPHA);
+      }
+      if (parsed != null && parsed.inline !== '') {
         drawTextPart(
           layerId,
           cell.text,
@@ -741,7 +802,7 @@ export const drawContent = (
       if (cell.badge !== '') {
         drawBadgePart(layerId, cell.badge, point, MASK_GM_CONTENT_ALPHA);
       }
-      if (cell.text !== '' && splitCellText(cell.text).truncated) {
+      if (parsed?.truncated) {
         drawTruncatedMarkPart(layerId, bg, point, MASK_GM_CONTENT_ALPHA);
       }
     }
@@ -760,7 +821,10 @@ export const singleLineJoins = (
   if (glyph.kind !== 'arms' || glyph.weight !== 'double') return [];
   return glyph.arms.filter((side) => {
     const { opposite, x, y } = SIDE_NEIGHBORS[side];
-    const text = getVisibleCellParts(layers, point.x + x, point.y + y, { stopAtMask })?.text;
+    const text = getVisibleCellParts(layers, point.x + x, point.y + y, {
+      stopAtMask,
+      grid: 'square',
+    })?.text;
     if (text?.layer !== layer) return false;
     const neighbor = boxGlyph(text.value.text);
     return (
@@ -987,15 +1051,49 @@ const drawTruncatedMark = (
   ctx.fill();
 };
 
+const drawCellFacing = (
+  ctx: CanvasRenderingContext2D,
+  grid: GridMap['grid'],
+  facing: Facing,
+  fg: Color | null,
+  bg: Color | null,
+  corners: readonly Pixel[],
+  center: Pixel,
+  cellSize: number,
+) => {
+  const bands = computeFacingBands(grid, facing, corners, center, cellSize);
+  if (bands == null) return;
+  const color = facingColor(fg, bg);
+  const baseAlpha = ctx.globalAlpha;
+
+  ctx.save();
+  ctx.beginPath();
+  tracePolygon(ctx, inset(corners, center, 0.5));
+  ctx.clip();
+  ctx.strokeStyle = color;
+
+  for (const stroke of [bands.edge, ...bands.bands]) {
+    ctx.globalAlpha = baseAlpha * stroke.alpha;
+    ctx.lineWidth = stroke.width;
+    ctx.lineCap = stroke.cap;
+    ctx.lineJoin = stroke.join;
+    ctx.beginPath();
+    traceEdges(ctx, stroke.points);
+    ctx.stroke();
+  }
+  ctx.restore();
+};
+
 const drawCellText = (
   ctx: CanvasRenderingContext2D,
   text: string,
+  grid: GridMap['grid'],
   style: TextStyle,
   center: Pixel,
   area: Size,
   emoji: TwemojiCache,
 ) => {
-  const display = splitCellText(text).inline;
+  const display = splitCellText(text, grid).inline;
   if (display === '') return;
   if (isSingleEmoji(display)) {
     const image = emoji.get(display);
@@ -1036,7 +1134,14 @@ export const drawNoteSwatch = (
   ctx.fillStyle = cell.bg ?? MAP_BACKGROUND;
   ctx.strokeStyle = '#d1d5db';
   ctx.lineWidth = 1;
+  let corners: readonly Pixel[];
   if (grid === 'square') {
+    corners = [
+      { x, y },
+      { x: x + size, y },
+      { x: x + size, y: y + size },
+      { x, y: y + size },
+    ];
     ctx.beginPath();
     ctx.roundRect(x, y, size, size, 4);
     ctx.fill();
@@ -1044,7 +1149,7 @@ export const drawNoteSwatch = (
   } else {
     const radius = size / 2;
     const angleOffset = grid === 'flat-hex' ? 0 : -30;
-    const corners: Pixel[] = Array.from({ length: 6 }, (_, i) => {
+    corners = Array.from({ length: 6 }, (_, i) => {
       const angle = (Math.PI / 180) * (60 * i + angleOffset);
       return { x: center.x + radius * Math.cos(angle), y: center.y + radius * Math.sin(angle) };
     });
@@ -1053,12 +1158,24 @@ export const drawNoteSwatch = (
     ctx.fill();
     ctx.stroke();
   }
-  if (cell.text !== '') {
+  const parsed = cell.text !== '' ? splitCellText(cell.text, grid) : null;
+  if (parsed?.facing != null) {
+    ctx.save();
+    if (grid === 'square') {
+      ctx.beginPath();
+      ctx.roundRect(x + 0.5, y + 0.5, size - 1, size - 1, 3.5);
+      ctx.clip();
+    }
+    drawCellFacing(ctx, grid, parsed.facing, cell.fg, cell.bg, corners, center, size);
+    ctx.restore();
+  }
+  if (parsed != null && parsed.inline !== '') {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     drawCellText(
       ctx,
       cell.text,
+      grid,
       { fg: cell.fg, bg: cell.bg, hasBadge: cell.badge !== '' },
       center,
       layoutFor({ grid }).textArea(size),
@@ -1507,7 +1624,11 @@ const drawPickPop = (
     ctx.setLineDash([]);
   }
 
-  if (cell.text !== '') {
+  const parsed = cell.text !== '' ? splitCellText(cell.text, grid) : null;
+  if (parsed?.facing != null) {
+    drawCellFacing(ctx, grid, parsed.facing, cell.fg, cell.bg, corners, center, poppedCellSize);
+  }
+  if (parsed != null && parsed.inline !== '') {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const box = layout.lineBox(popView, pop.point);
@@ -1522,6 +1643,7 @@ const drawPickPop = (
         drawCellText(
           ctx,
           cell.text,
+          grid,
           { fg: cell.fg, bg: cell.bg, hasBadge: cell.badge !== '' },
           center,
           layout.textArea(poppedCellSize),

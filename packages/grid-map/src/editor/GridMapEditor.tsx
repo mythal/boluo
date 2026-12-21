@@ -144,7 +144,7 @@ const MIN_SIDE_PANEL_WIDTH = 560;
  * Wide enough for the options of any tool beside the toolbar. With the side panel closed the
  * toolbar and the options of the text tool hold what the panel would.
  */
-const MIN_ONE_ROW_TOOLS_WIDTH = { 'side-open': 930, 'side-closed': 1300 } as const;
+const MIN_ONE_ROW_TOOLS_WIDTH = { 'side-open': 930, 'side-closed': 1340 } as const;
 const MIN_TOUCH_HEIGHT_TO_OPEN_SIDE_PANEL = 480;
 const MAX_TAB_PANEL_HEIGHT = 320;
 const TAB_PANEL_VERTICAL_CLEARANCE = 16;
@@ -483,7 +483,10 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     [visibleArea, updateView],
   );
 
-  const notes = useMemo(() => collectMapNotes(layers, effectiveGmMode), [layers, effectiveGmMode]);
+  const notes = useMemo(
+    () => collectMapNotes(layers, effectiveGmMode, map.grid),
+    [layers, effectiveGmMode, map.grid],
+  );
   if (notesSheetOpen && notes.length === 0 && !notesSheetEditing) {
     setNotesSheetOpen(false);
   }

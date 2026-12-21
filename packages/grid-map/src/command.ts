@@ -52,6 +52,7 @@ export type LayerOp =
 export type CommandKind =
   | 'paint'
   | 'text'
+  | 'facing'
   | 'erase'
   | 'fill'
   | 'clear'
@@ -243,7 +244,7 @@ export class ChangeSet {
     const key = changeKey(layer, x, y);
     const existing = this.entries.get(key);
     const before = existing ? existing.before : getCell(this.base, layer, x, y);
-    this.entries.set(key, { layer, x, y, before, after: normalizeCell(after) });
+    this.entries.set(key, { layer, x, y, before, after: normalizeCell(after, this.base.grid) });
   }
 
   changes(): CellChange[] {

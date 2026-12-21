@@ -79,11 +79,11 @@ test('a stroke across a tile corner invalidates all four pieces, including on ca
 test('lookup previews preserve neighboring notes and shadow erasures without touching the map', () => {
   const base = applyChanges(map, [change(0, 0), change(1, 0)]);
   const layers = previewLayers(base.layers, [{ ...change(0, 0), after: null }, change(2, 0)]);
-  const note = noteLayerFinder(layers, true);
+  const note = noteLayerFinder(layers, true, 'square');
   assert.equal(note(0, 0), null);
   assert.equal(note(1, 0), 'terrain');
   assert.equal(note(2, 0), 'terrain');
-  assert.equal(noteLayerFinder(base.layers, true)(0, 0), 'terrain');
+  assert.equal(noteLayerFinder(base.layers, true, 'square')(0, 0), 'terrain');
   assert.equal(Object.keys(layers[0]!.cells).length, 2);
 });
 

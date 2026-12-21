@@ -1,16 +1,19 @@
 import * as T from 'three';
 import { layoutFor } from '../editor/layout';
+import { facingColor } from '../editor/halo';
 import type { TwemojiCache } from '../editor/twemoji';
 import { samePoint } from '../geometry';
 import { isInside, type Point } from '../model';
 import { BatchCache } from './batchCache';
 import { cardFace, type PlacedCard } from './cardMotion';
 import { popUpCardBatch, type CardsState } from './cards';
+import { type FacingMark, facingMarkBatch } from './facingMarks';
 import { boardBase, disposeMesh, prismBatch, setMaterialOpacity, type PrismSpec } from './meshes';
 import { propModelOf, propPlacer } from './propModels';
 import { propBatch, type PropsState } from './props';
 import {
   isCardPiece,
+  facingYaw,
   isHiddenByFog,
   overlapPinOffset,
   stackSheets,
@@ -27,11 +30,12 @@ const RENDER_ORDER = {
   floor: 0,
   plates: 1,
   fog: 2,
-  shadows: 3,
-  anchors: 4,
-  walls: 5,
-  pins: 6,
-  pieces: 7,
+  facings: 3,
+  shadows: 4,
+  anchors: 5,
+  walls: 6,
+  pins: 7,
+  pieces: 8,
 };
 
 const RISE_STEP_SECONDS = 0.12;
@@ -91,10 +95,14 @@ interface Solid {
   readonly tileAt: (hit: T.Intersection) => Tile | undefined;
 }
 
+/** Kept out of solids, which are picked and write depth once opaque. */
+type FacingMarks = Omit<Solid, 'tileAt'>;
+
 interface SheetBundle {
   readonly id: string;
   readonly isMask: boolean;
   readonly solids: readonly Solid[];
+  readonly facings: readonly FacingMarks[];
   readonly cards: ReturnType<typeof popUpCardBatch> | null;
   readonly props: ReturnType<typeof propBatch> | null;
   readonly walls: ReturnType<typeof buildWalls> | null;
@@ -126,6 +134,7 @@ const HELD_CLEARANCE = 0.4;
 const HELD_GROUND_PLATE = { y0: -0.05, height: 0.04, inset: PLATE_INSET };
 /** A piece that the held one would replace shrinks, so that the two do not read as a stack. */
 const GIVING_WAY_SCALE = 0.5;
+const FACING_MARK_CLEARANCE = 0.006;
 
 export type LayerCell = Point & { layer: string };
 
@@ -187,6 +196,26 @@ export function buildTable(
         ).mesh
       : null;
 
+  const facingMarkOf = (tile: Tile, floorColor: string | null, y: number): FacingMark | null =>
+    tile.facing && {
+      tile,
+      facing: tile.facing,
+      color: facingColor(tile.parts?.facing?.value.fg ?? null, floorColor),
+      y,
+    };
+  const heldPlateTop = heldGround ? HELD_GROUND_PLATE.y0 + HELD_GROUND_PLATE.height : 0;
+  const heldFacingMark = heldTile
+    ? facingMarkOf(heldTile, heldBg ?? null, heldPlateTop + FACING_MARK_CLEARANCE)
+    : null;
+  const heldFacing = heldFacingMark
+    ? batches.takeOrBuild(
+        'heldFacing',
+        [grid, heldTile?.x, heldTile?.y, heldFacingMark],
+        () => facingMarkBatch(grid, [heldFacingMark]),
+        disposeMesh,
+      )
+    : null;
+
   /** The held piece lands on its own layer, and takes the place of what that layer has there. */
   const givesWay = (sheetId: string, tile: Tile) =>
     held?.layer === sheetId && samePoint(held.over, tile);
@@ -207,6 +236,7 @@ export function buildTable(
     return { x: center.x, y: top + HELD_CLEARANCE, z: center.y };
   };
 
+  const placementOf = propPlacer(grid, data.sheets);
   const cardsBySheet = new Map<string, PlacedCard[]>();
   const propsBySheet = new Map<string, PlacedCard[]>();
   const overlapCenters: Array<{ x: number; y: number; z: number }> = [];
@@ -221,11 +251,13 @@ export function buildTable(
       const isBottomModel = order === 0 && propModelOf(entry.tile) != null;
       const isPinned = isOverlap && !isBottomModel;
       const over = entry.tile === heldTile ? held?.over : undefined;
+      const yaw = isBottomModel ? placementOf(entry.tile).yaw : facingYaw(grid, entry.tile);
+      const turn = { turnedToYaw: yaw == null ? 0 : 1, yaw: yaw ?? 0 };
       const card: PlacedCard = {
         tile: entry.tile,
         isHeld: over != null,
         state: over
-          ? { ...heldOver(over), ...overlapPinOffset(0, 1), pinned: 0, scale: 1 }
+          ? { ...heldOver(over), ...overlapPinOffset(0, 1), pinned: 0, scale: 1, ...turn }
           : {
               x: entry.tile.center.x,
               y: y + 0.012 + order * 0.004,
@@ -233,6 +265,7 @@ export function buildTable(
               ...overlapPinOffset(order, isPinned ? entries.length : 1),
               pinned: isPinned ? 1 : 0,
               scale: givesWay(entry.sheetId, entry.tile) ? GIVING_WAY_SCALE : 1,
+              ...turn,
             },
       };
       const piecesBySheet = isBottomModel ? propsBySheet : cardsBySheet;
@@ -255,7 +288,6 @@ export function buildTable(
     : [];
   for (const mesh of anchorMeshes) group.add(mesh);
 
-  const placementOf = propPlacer(data.sheets);
   const bundles: SheetBundle[] = [];
 
   const addPieces = (meshes: Record<'shadows' | 'pins' | 'pieces', readonly T.Mesh[]>) => {
@@ -276,6 +308,13 @@ export function buildTable(
       solid.mesh.renderOrder = renderOrder;
       solids.push(solid);
       group.add(solid.mesh);
+    };
+
+    const facings: FacingMarks[] = [];
+    const addFacings = (mesh: FacingMarks['mesh'], baseOpacity: number) => {
+      mesh.renderOrder = RENDER_ORDER.facings;
+      facings.push({ mesh, baseOpacity });
+      group.add(mesh);
     };
 
     const wallBases = new Map<Tile, number>();
@@ -353,6 +392,24 @@ export function buildTable(
       }
       addPrisms('floor', baseSpecs, isDraft ? 0.58 : 1);
       addPrisms('plates', stackedSpecs, isDraft ? 0.55 : 1);
+      const marks: FacingMark[] = [];
+      for (const { index, tile, level, floorColor } of placements[i]!) {
+        if (tile === heldTile) continue;
+        const y = levelTops.get(index)![level]! + FACING_MARK_CLEARANCE;
+        const mark = facingMarkOf(tile, floorColor, y);
+        if (mark) marks.push(mark);
+      }
+      const baseOpacity = isDraft ? 0.6 : 1;
+      if (marks.length) {
+        const mesh = batches.takeOrBuild(
+          `facings|${sheet.id}`,
+          [grid, marks.map(({ tile, ...look }) => [tile.x, tile.y, look])],
+          () => facingMarkBatch(grid, marks),
+          disposeMesh,
+        );
+        addFacings(mesh, baseOpacity);
+      }
+      if (heldFacing && sheet.id === held?.layer) addFacings(heldFacing, baseOpacity);
       if (heldGround && sheet.id === held?.layer) {
         const solid = {
           mesh: heldGround,
@@ -431,6 +488,7 @@ export function buildTable(
       id: sheet.id,
       isMask,
       solids,
+      facings,
       cards,
       props,
       walls,
@@ -442,12 +500,14 @@ export function buildTable(
 
   const heldBundle = bundles.find(({ id }) => id === held?.layer);
   function carryHeldGround() {
-    if (!heldGround || !heldTile || !held) return;
+    if (!heldTile || !held) return;
     const state =
       heldBundle?.cards?.currentStateAt(held) ?? heldBundle?.props?.currentStateAt(held);
     if (!state) return;
     const { center } = heldTile;
-    heldGround.position.set(state.x - center.x, state.y, state.z - center.y);
+    for (const mesh of [heldGround, heldFacing]) {
+      mesh?.position.set(state.x - center.x, state.y, state.z - center.y);
+    }
   }
 
   previous?.dispose();
@@ -481,6 +541,9 @@ export function buildTable(
       else if (!waiting) showPieces(bundle, focusMode);
       for (const { mesh, baseOpacity } of bundle.solids) {
         setMaterialOpacity(mesh.material, Math.min(baseOpacity, maxOpacity));
+      }
+      for (const { mesh, baseOpacity } of bundle.facings) {
+        mesh.material.opacity = Math.min(baseOpacity, maxOpacity);
       }
     }
     for (const mesh of anchorMeshes) {

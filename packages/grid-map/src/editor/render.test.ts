@@ -27,7 +27,7 @@ test('a covered badge stays hidden while visible text and background shift indep
   changes.set('object', 1, 1, { text: 'B', badge: '', fg: null, bg: null });
   changes.set('overlay', 1, 1, { text: '', badge: '', fg: null, bg: '#123456' });
   const { layers } = applyCommand(map, changes.toCommand('paint')!);
-  const parts = getVisibleCellParts(layers, 1, 1);
+  const parts = getVisibleCellParts(layers, 1, 1, { grid: 'square' });
   assert.ok(parts?.text && parts.bg);
   assert.equal(parts.badge, null);
   assert.equal(parts.text.value.text, 'B');

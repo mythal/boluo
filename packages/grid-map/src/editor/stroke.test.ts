@@ -150,3 +150,46 @@ test('a player stroke is rejected if its target layer turns into a draft mid-ges
   assert.equal(strokeCommand(turnedDraft, inProgress, false), null);
   assert.ok(strokeCommand(turnedDraft, inProgress, true));
 });
+
+test('a pure facing text stroke patches existing tokens, places on empty cells, and blocks walls', () => {
+  const base = createGridMap(3, 1, 'square');
+  const setup = new ChangeSet(base);
+  setup.set('creature', 0, 0, { text: '🧙 首领\nHP 28', badge: '1', fg: null, bg: null });
+  setup.set('creature', 1, 0, { text: '┌', badge: '', fg: null, bg: null });
+  const map = applyCommand(base, setup.toCommand('text')!);
+
+  const stroke: CellStroke = { tool: 'text', text: '[↗]', badge: '', fg: '#b91c1c' };
+  const cells = [0, 1, 2].map((x) => ({ x, y: 0 }));
+  const { allowed, blocked } = partitionStrokeCells(
+    stroke,
+    map.layers[2]!,
+    new Set(),
+    cells,
+    map.grid,
+    map.layers,
+    true,
+  );
+  assert.deepEqual(blocked, [{ x: 1, y: 0 }]);
+  assert.deepEqual(allowed, [
+    { x: 0, y: 0 },
+    { x: 2, y: 0 },
+  ]);
+
+  const applied = run(
+    map,
+    strokeCommand(map, traceStroke(map, startTrace(stroke, 'creature'), allowed), true),
+  );
+  assert.deepEqual(getCell(applied, 'creature', 0, 0), {
+    text: '🧙 首领 [↗]\nHP 28',
+    badge: '1',
+    fg: '#b91c1c',
+    bg: null,
+  });
+  assert.equal(getCell(applied, 'creature', 1, 0)?.text, '┌');
+  assert.deepEqual(getCell(applied, 'creature', 2, 0), {
+    text: '[↗]',
+    badge: '',
+    fg: '#b91c1c',
+    bg: null,
+  });
+});

@@ -6,12 +6,13 @@ export const GRID_MAP_FILE_EXTENSION = '.boluo.map.json';
 const FORMAT = 'boluo.grid-map';
 const VERSION = 1;
 const HINT =
-  'TTRPG grid map. Layers stack bottom to top. Layer runs use row-major RLE from top left ' +
-  '[count, index, ...]. Index 0 is empty, positive i means dict[i-1]. Trailing empty cells are omitted. ' +
-  'hex uses odd-r, flat-hex uses odd-q. Auto-walls use cell text with box-drawing characters (┌─┐) ' +
-  'or a style prefix and connected directions on hex grids (─E,SW). ' +
-  'Draft layers and content beneath mask cells are GM-only. When describing or rendering the map ' +
-  'for players, omit drafts and keep masked areas obscured unless explicitly requested otherwise.';
+  'TTRPG grid map; layers stack bottom to top. runs: row-major RLE [count, index, ...], 0 is ' +
+  'empty, i is dict[i-1], trailing empties omitted. hex/flat-hex use odd-r/odd-q offset ' +
+  'coordinates. Players say A1: column letter, row from 1, doubled coordinates on hex. ' +
+  'Cell text: up to 4 characters before the first space show on the map (best one symbol), then ' +
+  'a full name; later lines describe. A trailing [→]-style arrow on the first line is the ' +
+  'facing. Box-drawing text (┌─┐, or ─E,SW on hex) is a wall. Drafts and anything under a mask ' +
+  'are GM-only: keep them from players unless asked. Spec: https://boluochat.com/docs/grid-map/v1.md';
 /** The server takes request bodies up to 1 MiB, so a larger map could not be created anyway. */
 const MAX_BYTES = 1024 * 1024;
 

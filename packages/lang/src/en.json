@@ -275,6 +275,9 @@
   "5KOxCm": {
     "message": "Pan sideways"
   },
+  "5TTUfV": {
+    "message": "Players cannot see a draft layer, so they start on the bottom layer."
+  },
   "5VJGel": {
     "message": "Keep other layers shifted."
   },
@@ -739,6 +742,9 @@
   "GMPXuF": {
     "message": "Everyone can join this space"
   },
+  "GQpRbH": {
+    "message": "Default layer"
+  },
   "GV6GZ6": {
     "message": "This character is currently used by {usageCount, plural, one {# member} other {# members}}. Archiving it will unbind it from their channels. Are you sure?"
   },
@@ -786,6 +792,9 @@
   },
   "HSaR2M": {
     "message": "Is secret channel?"
+  },
+  "HVtewj": {
+    "message": "Make {layer} the default layer"
   },
   "HlQPHQ": {
     "message": "Join Space"
@@ -975,6 +984,9 @@
   },
   "KzpV1w": {
     "message": "Your email is not verified, please {verifyEmail}."
+  },
+  "L+0yw7": {
+    "message": "Set Default Layer"
   },
   "L/Ows0": {
     "message": "Scanned {scanned}, matched {matched}"
@@ -1363,6 +1375,9 @@
   "TdbPNK": {
     "message": "Me"
   },
+  "Tga6Jk": {
+    "message": "A mask layer cannot be the default layer."
+  },
   "TjcsAk": {
     "message": "Characters"
   },
@@ -1612,6 +1627,9 @@
   },
   "Z45jwO": {
     "message": "Width and height must be between 1 and {max}."
+  },
+  "Z5ImCF": {
+    "message": "Everyone starts on this layer when opening the map."
   },
   "ZOYrk7": {
     "message": "Bottom right"

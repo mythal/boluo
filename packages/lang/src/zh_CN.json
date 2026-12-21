@@ -215,6 +215,9 @@
   "5KOxCm": {
     "message": "横向平移"
   },
+  "5TTUfV": {
+    "message": "玩家看不到草稿图层，所以会从最底层开始。"
+  },
   "5VJGel": {
     "message": "其它图层始终保持错开。"
   },
@@ -581,6 +584,9 @@
   "GMPXuF": {
     "message": "每个人都可以加入这个位面"
   },
+  "GQpRbH": {
+    "message": "默认图层"
+  },
   "GV6GZ6": {
     "message": "此角色目前正由 {usageCount, plural, one {# 名成员} other {# 名成员}} 使用。归档会将其从对应频道中解绑。确定要归档吗？"
   },
@@ -622,6 +628,9 @@
   },
   "HSaR2M": {
     "message": "是否为秘密频道？"
+  },
+  "HVtewj": {
+    "message": "将{layer}设为默认图层"
   },
   "HTmh5Q": {
     "message": "目标"
@@ -778,6 +787,9 @@
   },
   "KzpV1w": {
     "message": "你的邮箱还没验证，请{verifyEmail}。"
+  },
+  "L+0yw7": {
+    "message": "设置默认图层"
   },
   "L/Ows0": {
     "message": "已扫描 {scanned} 条消息，匹配到 {matched} 条。"
@@ -1091,6 +1103,9 @@
   "TdbPNK": {
     "message": "自己"
   },
+  "Tga6Jk": {
+    "message": "遮罩图层不能设为默认图层。"
+  },
   "TjcsAk": {
     "message": "角色"
   },
@@ -1300,6 +1315,9 @@
   },
   "Z45jwO": {
     "message": "宽和高必须在 1 到 {max} 之间。"
+  },
+  "Z5ImCF": {
+    "message": "所有人打开地图时都从这个图层开始。"
   },
   "ZgsEsn": {
     "message": "没有权限"

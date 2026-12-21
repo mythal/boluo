@@ -62,6 +62,7 @@ export const commandMessages = defineMessages({
   removeLayer: { defaultMessage: 'Delete Layer' },
   updateLayer: { defaultMessage: 'Update Layer' },
   moveLayer: { defaultMessage: 'Reorder Layer' },
+  setDefaultLayer: { defaultMessage: 'Set Default Layer' },
 }) satisfies Record<CommandKind, MessageDescriptor>;
 
 export const symbolGroupMessages = defineMessages({
@@ -297,6 +298,12 @@ export const layerManageMessages = defineMessages({
   moveDown: { defaultMessage: 'Move down' },
   deleteLayer: { defaultMessage: 'Delete' },
   emptyLayer: { defaultMessage: 'Empty layer' },
+  defaultLayer: { defaultMessage: 'Default layer' },
+  defaultLayerHint: { defaultMessage: 'Everyone starts on this layer when opening the map.' },
+  defaultLayerMaskHint: { defaultMessage: 'A mask layer cannot be the default layer.' },
+  defaultLayerDraftHint: {
+    defaultMessage: 'Players cannot see a draft layer, so they start on the bottom layer.',
+  },
   maxLayersReached: { defaultMessage: 'Maximum number of layers reached.' },
 });
 

@@ -6,7 +6,14 @@ export const PRESET_LAYERS = ['terrain', 'object', 'effect', 'creature', 'overla
 
 export type PresetLayer = (typeof PRESET_LAYERS)[number];
 
-export const DEFAULT_PRESET_LAYERS: readonly PresetLayer[] = ['terrain', 'object', 'creature'];
+export const DEFAULT_PRESET_LAYERS = [
+  'terrain',
+  'object',
+  'creature',
+] as const satisfies readonly PresetLayer[];
+
+// Most people open a map to place and move tokens.
+const STARTING_PRESET_LAYER: (typeof DEFAULT_PRESET_LAYERS)[number] = 'creature';
 
 export const LAYER_KINDS = ['normal', 'draft', 'mask'] as const;
 
@@ -72,6 +79,8 @@ export interface GridMap {
   readonly height: number;
   /** Bottom to top. Ids are unique, and there is at least one non-draft layer. */
   readonly layers: readonly Layer[];
+  /** May name a removed layer, so that undoing the removal restores it. */
+  readonly defaultLayer: LayerId | null;
   readonly log: readonly MapLogEntry[];
 }
 
@@ -120,7 +129,7 @@ export const createGridMap = (
     description: '',
     cells: {},
   }));
-  return { grid, width, height, layers, log: [] };
+  return { grid, width, height, layers, defaultLayer: STARTING_PRESET_LAYER, log: [] };
 };
 
 export const isInside = (map: MapDimensions, x: number, y: number): boolean =>
@@ -215,6 +224,7 @@ export const gridMapEquals = (a: GridMap, b: GridMap): boolean =>
   (a.grid === b.grid &&
     a.width === b.width &&
     a.height === b.height &&
+    a.defaultLayer === b.defaultLayer &&
     a.layers.length === b.layers.length &&
     a.layers.every((layer, index) => {
       const other = b.layers[index];
@@ -224,6 +234,19 @@ export const gridMapEquals = (a: GridMap, b: GridMap): boolean =>
 
 export const findLayer = (map: GridMap, id: LayerId): Layer | undefined =>
   map.layers.find((layer) => layer.id === id);
+
+/** Never a mask while the viewer sees another layer: writing to a mask reveals what it covers. */
+export const defaultLayerOf = (map: GridMap, gmMode = true): Layer => {
+  const viewable = viewableLayers(map, gmMode);
+  const startableLayers = withoutMasks(viewable);
+  const layer =
+    startableLayers.find(({ id }) => id === map.defaultLayer) ??
+    startableLayers[0] ??
+    viewable[0] ??
+    map.layers[0];
+  if (layer == null) throw new Error('A map has no layers');
+  return layer;
+};
 
 export const getLayer = (map: GridMap, id: LayerId): Layer => {
   const layer = findLayer(map, id);
@@ -269,6 +292,7 @@ export const withoutHiddenContent = (map: GridMap): GridMap => {
   const layers = viewableLayers(map, false);
   return {
     ...map,
+    defaultLayer: layers.some((layer) => layer.id === map.defaultLayer) ? map.defaultLayer : null,
     layers: layers.map((layer, index) => ({
       ...layer,
       cells: Object.fromEntries(

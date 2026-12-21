@@ -396,6 +396,15 @@ export const reorderLayerCommand = (
   return layerCommand(map, 'moveLayer', { type: 'move', id: layerId, from, to: toIndex });
 };
 
+export const setDefaultLayerCommand = (map: GridMap, layerId: LayerId): Command | null =>
+  findLayer(map, layerId) == null
+    ? null
+    : layerCommand(map, 'setDefaultLayer', {
+        type: 'setDefault',
+        before: map.defaultLayer,
+        after: layerId,
+      });
+
 export type ResizeAnchorX = 'left' | 'center' | 'right';
 export type ResizeAnchorY = 'top' | 'center' | 'bottom';
 

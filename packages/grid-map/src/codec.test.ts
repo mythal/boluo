@@ -1,8 +1,16 @@
 import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
-import { applyChanges } from './command';
+import { applyChanges, applyCommand, invertCommand } from './command';
 import { GridMapDecodeError, decodeGridMap, decodeGridMapSize, encodeGridMap } from './codec';
-import { type Cell, type GridMap, MAX_MAP_SIZE, createGridMap } from './model';
+import {
+  type Cell,
+  type GridMap,
+  MAX_MAP_SIZE,
+  createGridMap,
+  defaultLayerOf,
+  gridMapEquals,
+} from './model';
+import { removeLayerCommand } from './operations';
 
 const cell = (partial: Partial<Cell>): Cell => ({
   text: '',
@@ -69,8 +77,26 @@ describe('codec', () => {
           cells: { '0,1': cell({ bg: '#448866' }) },
         },
       ],
+      defaultLayer: null,
       log: [],
     });
+  });
+
+  test('a map whose default layer was removed round-trips, so undoing the removal restores it', () => {
+    const map = sampleMap();
+    const removal = removeLayerCommand(map, 'creature')!;
+    const removed = applyCommand(map, removal);
+    const decoded = decodeGridMap(JSON.parse(JSON.stringify(encodeGridMap(removed))));
+    assert.ok(gridMapEquals(decoded, removed));
+    assert.equal(defaultLayerOf(decoded).id, 'terrain');
+    assert.equal(defaultLayerOf(applyCommand(decoded, invertCommand(removal))).id, 'creature');
+  });
+
+  test('an invalid default layer is dropped', () => {
+    const encoded = encodeGridMap(sampleMap());
+    assert.equal(decodeGridMap({ ...encoded, defaultLayer: 7 }).defaultLayer, null);
+    assert.equal(decodeGridMap({ ...encoded, defaultLayer: '' }).defaultLayer, null);
+    assert.equal(decodeGridMap({ ...encoded, defaultLayer: 'x'.repeat(65) }).defaultLayer, null);
   });
 
   test('round-trips version 2 layer metadata and log entries', () => {

@@ -482,6 +482,17 @@ CREATE TABLE public.media (
 
 
 --
+-- Name: media_trash; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.media_trash (
+    id uuid NOT NULL,
+    media jsonb NOT NULL,
+    trashed_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
 -- Name: messages; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -915,6 +926,14 @@ ALTER TABLE ONLY public.media
 
 
 --
+-- Name: media_trash media_trash_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_trash
+    ADD CONSTRAINT media_trash_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: messages messages_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1099,6 +1118,13 @@ ALTER TABLE ONLY public.users
 
 
 --
+-- Name: asset_media_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX asset_media_index ON public.assets USING btree (media_id);
+
+
+--
 -- Name: asset_space_created_index; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1138,6 +1164,13 @@ CREATE UNIQUE INDEX character_identifier_one_primary ON public.character_identif
 --
 
 CREATE INDEX character_space_modified_index ON public.characters USING btree (space_id, modified DESC);
+
+
+--
+-- Name: deleted_message_media_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX deleted_message_media_index ON public.deleted_messages USING btree (((message ->> 'media_id'::text))) WHERE ((message ->> 'media_id'::text) IS NOT NULL);
 
 
 --
@@ -1225,10 +1258,24 @@ CREATE INDEX entry_scope_position_index ON public.entries USING btree (scope_id,
 
 
 --
+-- Name: media_trash_trashed_at_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX media_trash_trashed_at_index ON public.media_trash USING btree (trashed_at);
+
+
+--
 -- Name: message_character_index; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX message_character_index ON public.messages USING btree (character_id, created DESC) WHERE (character_id IS NOT NULL);
+
+
+--
+-- Name: message_media_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX message_media_index ON public.messages USING btree (media_id) WHERE (media_id IS NOT NULL);
 
 
 --
@@ -1271,6 +1318,13 @@ CREATE INDEX scope_owner_index ON public.scopes USING btree (owner_id, id) WHERE
 --
 
 CREATE INDEX space_members_space_id_index ON public.space_members USING btree (space_id);
+
+
+--
+-- Name: user_avatar_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX user_avatar_index ON public.users USING btree (avatar_id) WHERE (avatar_id IS NOT NULL);
 
 
 --

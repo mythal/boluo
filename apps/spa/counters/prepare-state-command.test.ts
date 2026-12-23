@@ -1,13 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { parse } from '@boluo/interpreter';
-import { prepareCounterPreview } from './prepare-preview';
+import { prepareCounterPreview, resolveCounterIssue } from './prepare-preview';
 import { prepareStateCommand } from './prepare-state-command';
 import type { ComposeCountersState } from './types';
 
 const prepare = (
   source: string,
-  loadState: ComposeCountersState = { type: 'Ready', source, scopeId: 'scope', entries: [] },
+  loadState: ComposeCountersState = {
+    type: 'Ready',
+    scopeId: 'scope',
+    entries: [],
+    isRefreshing: false,
+    lastRefreshFailed: false,
+  },
   editing = false,
 ) => prepareCounterPreview(parse(source), { source, loadState, editing });
 
@@ -46,10 +52,20 @@ test('errors expose plain diagnostics and never include mutation plans', () => {
   const source = '.st hp=1';
   const cases = [
     [prepare('.st hp=1.5'), { type: 'InvalidStateCommand' }],
-    [prepare(source, { type: 'Unavailable', source }), { type: 'MissingCharacter' }],
-    [prepare(source, { type: 'Error', source }), { type: 'LoadFailed' }],
+    [prepare(source, { type: 'Unavailable' }), { type: 'MissingCharacter' }],
+    [prepare(source, { type: 'Error' }), { type: 'LoadFailed' }],
     [
-      prepare(source, { type: 'Ready', source, scopeId: 'scope', entries: [] }, true),
+      prepare(
+        source,
+        {
+          type: 'Ready',
+          scopeId: 'scope',
+          entries: [],
+          isRefreshing: false,
+          lastRefreshFailed: false,
+        },
+        true,
+      ),
       { type: 'EditingCommand' },
     ],
     [prepare('.st hp=1 mp-2'), { type: 'UnknownCounter', counterName: 'mp' }],
@@ -68,17 +84,18 @@ test('errors expose plain diagnostics and never include mutation plans', () => {
 test('loading and stale input keep the parser result until the corresponding data is ready', () => {
   const source = '.st hp=1';
   const parsed = parse(source);
-  for (const loadState of [
-    { type: 'Loading', source },
-    { type: 'Ready', source: '.st mp=2', scopeId: 'scope', entries: [] },
-  ] satisfies ComposeCountersState[]) {
-    assert.deepEqual(prepare(source, loadState), { type: 'Pending', parsed });
-  }
+  assert.deepEqual(prepare(source, { type: 'Loading' }), { type: 'Pending', parsed });
   assert.deepEqual(
     prepareCounterPreview(parsed, {
       source: '.st hp=2',
       editing: false,
-      loadState: { type: 'Ready', source, scopeId: 'scope', entries: [] },
+      loadState: {
+        type: 'Ready',
+        scopeId: 'scope',
+        entries: [],
+        isRefreshing: false,
+        lastRefreshFailed: false,
+      },
     }),
     { type: 'Pending', parsed },
   );
@@ -90,4 +107,69 @@ test('loading and stale input keep the parser result until the corresponding dat
   assert.deepEqual(snapshot.parsed.entities, [
     { type: 'ComponentReport', start: 0, len: 3, report: { type: 'Snapshot', items: [] } },
   ]);
+});
+
+test('variable rolls without a character fall back to ordinary text instead of reporting an issue', () => {
+  assert.equal(resolveCounterIssue('.r hp', false, { type: 'Unavailable' }), null);
+});
+
+test('resolveCounterIssue reports variable roll load states and validates .st synchronously', () => {
+  const ready: ComposeCountersState = {
+    type: 'Ready',
+    scopeId: 'scope',
+    entries: [],
+    isRefreshing: false,
+    lastRefreshFailed: false,
+  };
+  for (const source of ['.ra 侦查', '.r hp']) {
+    assert.equal(resolveCounterIssue(source, false, ready), null, source);
+    assert.deepEqual(
+      resolveCounterIssue(source, false, { type: 'Loading' }),
+      { type: 'LoadingCounters' },
+      source,
+    );
+    assert.deepEqual(
+      resolveCounterIssue(source, false, { type: 'Error' }),
+      { type: 'LoadFailed' },
+      source,
+    );
+  }
+  assert.deepEqual(resolveCounterIssue('.st hp=1.5', false, ready), {
+    type: 'InvalidStateCommand',
+  });
+  assert.deepEqual(resolveCounterIssue('.st hp=1', true, ready), { type: 'EditingCommand' });
+  assert.deepEqual(resolveCounterIssue('.st hp=1', false, { type: 'Unavailable' }), {
+    type: 'MissingCharacter',
+  });
+  assert.deepEqual(resolveCounterIssue('.st hp-2', false, ready), {
+    type: 'UnknownCounter',
+    counterName: 'hp',
+  });
+  assert.equal(resolveCounterIssue('.st hp=1', false, ready), null);
+});
+
+test('lastRefreshFailed downgrades data-dependent .st errors to LoadFailed while keeping InvalidName', () => {
+  const stale: ComposeCountersState = {
+    type: 'Ready',
+    scopeId: 'scope',
+    entries: [],
+    isRefreshing: false,
+    lastRefreshFailed: true,
+  };
+  const missing = prepare('.st mp-2', stale);
+  assert.equal(missing.type, 'Error');
+  assert.deepEqual(missing.error, { type: 'LoadFailed' });
+  assert.deepEqual(resolveCounterIssue('.st mp-2', false, stale), { type: 'LoadFailed' });
+
+  const invalidName = prepare('.st $[a b]=1', stale);
+  assert.equal(invalidName.type, 'Error');
+  assert.deepEqual(invalidName.error, { type: 'InvalidName', counterName: 'a b' });
+  assert.deepEqual(resolveCounterIssue('.st $[a b]=1', false, stale), {
+    type: 'InvalidName',
+    counterName: 'a b',
+  });
+
+  const valid = prepare('.st hp=1', stale);
+  assert.equal(valid.type, 'Ready');
+  assert.equal(resolveCounterIssue('.st hp=1', false, stale), null);
 });

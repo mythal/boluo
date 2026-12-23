@@ -5,6 +5,12 @@ import useSWR, { type SWRConfiguration, type SWRResponse } from 'swr';
 
 const CHARACTERS_BY_SPACE_KEY = '/characters/by_space' as const;
 
+export const charactersBySpaceKey = (
+  spaceId: string,
+  includeArchived = false,
+  portrayableOnly = false,
+) => [CHARACTERS_BY_SPACE_KEY, spaceId, includeArchived, portrayableOnly] as const;
+
 export const matchesCharactersBySpace =
   (spaceId: string) =>
   (key: unknown): boolean =>
@@ -23,9 +29,7 @@ export const useQueryCharacters = ({
   portrayableOnly = false,
   config,
 }: UseQueryCharactersProps): SWRResponse<Character[], ApiError> => {
-  const key = spaceId
-    ? ([CHARACTERS_BY_SPACE_KEY, spaceId, includeArchived, portrayableOnly] as const)
-    : null;
+  const key = spaceId ? charactersBySpaceKey(spaceId, includeArchived, portrayableOnly) : null;
   return useSWR<Character[], ApiError, typeof key>(
     key,
     ([, id, archived, portrayable]) =>

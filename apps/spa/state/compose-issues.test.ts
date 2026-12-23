@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { atom, createStore } from 'jotai';
-import { createComposeIssuesAtom } from './compose-issues';
+import {
+  createComposeIssuesAtom,
+  hasBlockingComposeIssue,
+  isBlockingComposeIssue,
+} from './compose-issues';
 import { makeInitialComposeState, type ComposeError } from './compose.reducer';
 import type { CounterIssue } from '../counters/types';
 
@@ -38,4 +42,47 @@ test('shared compose issues track draft, counter and sending state independently
   store.set(counterIssueAtom, null);
   store.set(sendingAtom, false);
   assert.deepEqual(store.get(issuesAtom), []);
+});
+
+test('pending and retryable load issues do not block send, while validation and sending issues do', () => {
+  assert.equal(isBlockingComposeIssue({ type: 'LoadingCounters' }), false);
+  assert.equal(isBlockingComposeIssue({ type: 'LoadFailed' }), false);
+  assert.equal(
+    isBlockingComposeIssue({
+      type: 'CharacterReferenceUnavailable',
+      identifier: 'hero',
+      reason: 'Loading',
+    }),
+    false,
+  );
+  assert.equal(
+    isBlockingComposeIssue({
+      type: 'CharacterReferenceUnavailable',
+      identifier: 'hero',
+      reason: 'Error',
+    }),
+    false,
+  );
+  assert.equal(
+    hasBlockingComposeIssue([
+      { type: 'LoadingCounters' },
+      { type: 'LoadFailed' },
+      { type: 'CharacterReferenceUnavailable', identifier: 'hero', reason: 'Loading' },
+      { type: 'CharacterReferenceUnavailable', identifier: 'hero', reason: 'Error' },
+    ]),
+    false,
+  );
+
+  for (const issue of [
+    { type: 'TEXT_EMPTY' },
+    { type: 'NO_NAME' },
+    { type: 'SENDING' },
+    { type: 'MissingCharacter' },
+    { type: 'InvalidStateCommand' },
+    { type: 'UnknownCounter', counterName: 'hp' },
+    { type: 'CharacterReferenceUnavailable', identifier: 'hero', reason: 'NotFound' },
+  ] as const) {
+    assert.equal(isBlockingComposeIssue(issue), true, issue.type);
+    assert.equal(hasBlockingComposeIssue([{ type: 'LoadingCounters' }, issue]), true, issue.type);
+  }
 });

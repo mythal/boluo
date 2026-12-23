@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { ScopedMutator } from 'swr';
+import { unstable_serialize, type Cache, type ScopedMutator } from 'swr';
 import { entryQueryKeys } from '@boluo/hooks/entryQueryKeys';
-import { refreshEntries } from './cache';
+import { areCounterQueriesValidating, refreshEntries } from './cache';
 import { matchesMessageComponentHistory } from './useMessageComponentHistory';
 
 test('entry refresh covers lists and details without touching other scopes or spaces', async () => {
@@ -37,4 +37,35 @@ test('message history refresh matches all revisions of only the affected message
   assert.equal(matches(['/entries/effects_by_messages', 'space', 'other-message', 0]), false);
   assert.equal(matches(['/entries/effects_by_messages', 'other-space', 'message', 0]), false);
   assert.equal(matches('/entries/effects_by_messages'), false);
+});
+
+test('areCounterQueriesValidating checks only byScope and core/counter for the given scope', () => {
+  const store = new Map<string, unknown>();
+  const cache = store as unknown as Cache<unknown>;
+
+  assert.equal(areCounterQueriesValidating(cache, 'space', 'scope'), false);
+
+  store.set(unstable_serialize(entryQueryKeys.byComponent('space', 'scope', 'core/portrait')), {
+    isValidating: true,
+  });
+  store.set(unstable_serialize(entryQueryKeys.byScope('space', 'other-scope')), {
+    isValidating: true,
+  });
+  store.set(unstable_serialize(entryQueryKeys.byScope('space', 'scope')), {
+    isValidating: false,
+  });
+  assert.equal(areCounterQueriesValidating(cache, 'space', 'scope'), false);
+
+  store.set(unstable_serialize(entryQueryKeys.byScope('space', 'scope')), {
+    isValidating: true,
+  });
+  assert.equal(areCounterQueriesValidating(cache, 'space', 'scope'), true);
+
+  store.set(unstable_serialize(entryQueryKeys.byScope('space', 'scope')), {
+    isValidating: false,
+  });
+  store.set(unstable_serialize(entryQueryKeys.byComponent('space', 'scope', 'core/counter')), {
+    isValidating: true,
+  });
+  assert.equal(areCounterQueriesValidating(cache, 'space', 'scope'), true);
 });

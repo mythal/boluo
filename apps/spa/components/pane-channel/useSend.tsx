@@ -1,6 +1,7 @@
-import { refreshEntries } from '../../entries/cache';
+import { areCounterQueriesValidating, refreshEntries } from '../../entries/cache';
 import { matchesMessageComponentHistory } from '../../entries/useMessageComponentHistory';
 import {
+  type Character,
   type NewMessage,
   type EditMessage,
   type MemberWithUser,
@@ -26,9 +27,16 @@ import { useSetBanner } from '../../hooks/useBanner';
 import { useMember } from '../../hooks/useMember';
 import { saveDraftInWorker } from '../../state/compose-backup.worker-client';
 import { useChannelCharacterName } from '../../hooks/useChannelCharacter';
-import { usePortrayableCharacters } from '../../hooks/usePortrayableCharacters';
+import {
+  createCharacterResolver,
+  fetchPortrayableCharacters,
+  portrayableCharactersKey,
+  usePortrayableCharacters,
+} from '../../hooks/usePortrayableCharacters';
 import { selectedPortraitIdForCharacter } from '../../state/characterPortraitSelection';
 import { resolveSpeaker } from '../../characters/resolveSpeaker';
+import { hasBlockingComposeIssue } from '../../state/compose-issues';
+import { composeIssueMessage } from '../compose/feedback';
 
 import { useSWRConfig } from 'swr';
 import { commitCounterBatch, loadCounters } from '../../counters/api';
@@ -38,6 +46,12 @@ import { counterIssueMessage } from '../../counters/feedback';
 
 const SEND_TIMEOUT = 8000;
 
+const loadCountersWithTimeout: typeof loadCounters = async (spaceId, scopeId) => {
+  const entries = await Promise.race([loadCounters(spaceId, scopeId), timeout(SEND_TIMEOUT)]);
+  if (entries === 'TIMEOUT') throw new Error('Loading counters timed out');
+  return entries;
+};
+
 export const useSend = () => {
   const channelId = useChannelId();
   const defaultInGame = useDefaultInGame();
@@ -45,6 +59,7 @@ export const useSend = () => {
   const {
     composeAtom,
     composeIssuesAtom,
+    countersStateAtom,
     defaultDiceFaceRef,
     sendingAtom,
     followBottomRequestAtom,
@@ -53,11 +68,7 @@ export const useSend = () => {
 
   const myMember = useMember();
   const channelCharacterName = useChannelCharacterName(myMember);
-  const {
-    resolve,
-    characters,
-    error: charactersError,
-  } = usePortrayableCharacters(myMember?.space.spaceId);
+  const { resolve, characters } = usePortrayableCharacters(myMember?.space.spaceId);
   const { data: queryChannelMembers } = useQueryChannelMembers(channelId, myMember?.space.spaceId);
   const channelMembersMap: Map<string, MemberWithUser> = useMemo(() => {
     if (queryChannelMembers == null) return new Map<string, MemberWithUser>();
@@ -69,7 +80,7 @@ export const useSend = () => {
   });
 
   const setBanner = useSetBanner();
-  const { mutate } = useSWRConfig();
+  const { mutate, cache } = useSWRConfig();
 
   const send = useCallback(async () => {
     const sendStartTime = Date.now();
@@ -107,45 +118,94 @@ export const useSend = () => {
     }
 
     const modifiers = parseModifiers(composeState.source);
+    const asTarget = modifiers.asTarget;
+    const parsedInGame = modifiers.inGame ? modifiers.inGame.inGame : null;
+    const counterTargetOptions = {
+      target: asTarget,
+      channelCharacterId: myMember.channel.characterId,
+      originalMessageAttribution: composeState.originalMessageAttribution,
+      defaultInGame,
+      parsedInGame,
+    };
+    const { hasTarget } = resolveCounterTarget({ ...counterTargetOptions, characters: [] });
+    const needsTargetCharacter =
+      asTarget?.type === 'CharacterReference' ||
+      (hasTarget && needsVariableEnvironment(composeState.source));
+    let availableCharacters = characters;
+    let resolveCharacter = resolve;
+    if (availableCharacters == null && needsTargetCharacter) {
+      const fetched = await Promise.race([
+        fetchPortrayableCharacters(myMember.space.spaceId),
+        timeout(SEND_TIMEOUT),
+      ]);
+      if (fetched === 'TIMEOUT' || !fetched.isOk) {
+        setBanner({
+          level: 'ERROR',
+          content:
+            asTarget?.type === 'CharacterReference'
+              ? composeIssueMessage(intl, {
+                  type: 'CharacterReferenceUnavailable',
+                  identifier: asTarget.identifier,
+                  reason: 'Error',
+                })
+              : counterIssueMessage(intl, { type: 'LoadFailed' }),
+        });
+        return;
+      }
+      const fetchedCharacters = fetched.some;
+      const sharedCharacters = await mutate(
+        portrayableCharactersKey(myMember.space.spaceId),
+        (current: Character[] | undefined) => current ?? fetchedCharacters,
+        { revalidate: false },
+      );
+      availableCharacters = sharedCharacters ?? fetchedCharacters;
+      resolveCharacter = createCharacterResolver(availableCharacters);
+    }
     const { speaker, issue: speakerIssue } = resolveSpeaker({
       nickname,
       defaultInGame,
-      parsedInGame: modifiers.inGame ? modifiers.inGame.inGame : null,
-      asTarget: modifiers.asTarget,
+      parsedInGame,
+      asTarget,
       originalMessageAttribution: composeState.originalMessageAttribution,
       channelCharacterId: myMember.channel.characterId,
       channelCharacterName,
-      resolveCharacter: resolve,
+      resolveCharacter,
     });
-    if (speakerIssue != null) return;
-    const { character, hasTarget } = resolveCounterTarget({
-      target: modifiers.asTarget,
-      channelCharacterId: myMember.channel.characterId,
-      originalMessageAttribution: composeState.originalMessageAttribution,
-      defaultInGame,
-      parsedInGame: modifiers.inGame ? modifiers.inGame.inGame : null,
-      characters: characters ?? [],
-    });
-    if (needsVariableEnvironment(composeState.source) && hasTarget && characters == null) {
-      setBanner({
-        level: 'ERROR',
-        content: counterIssueMessage(intl, {
-          type: charactersError ? 'LoadFailed' : 'LoadingCounters',
-        }),
-      });
+    if (speakerIssue != null) {
+      setBanner({ level: 'ERROR', content: composeIssueMessage(intl, speakerIssue) });
       return;
     }
+    const { character } = resolveCounterTarget({
+      ...counterTargetOptions,
+      characters: availableCharacters ?? [],
+    });
+    const countersState = store.get(countersStateAtom);
+    const needsCounterRefresh =
+      countersState.type === 'Error' ||
+      (countersState.type === 'Ready' && countersState.lastRefreshFailed);
+    const cachedEntries =
+      countersState.type === 'Ready' &&
+      !countersState.isRefreshing &&
+      !countersState.lastRefreshFailed &&
+      countersState.scopeId === character?.scopeId &&
+      !areCounterQueriesValidating(cache, myMember.space.spaceId, character.scopeId)
+        ? countersState.entries
+        : undefined;
     const prepared = await prepareCounterMessage({
       source: composeState.source,
       editing: composeState.edit != null,
       spaceId: myMember.space.spaceId,
       character,
       defaultDiceFace: defaultDiceFaceRef.current,
-      loadEntries: loadCounters,
+      cachedEntries,
+      loadEntries: loadCountersWithTimeout,
     });
     if (prepared.type === 'Error') {
       setBanner({ level: 'ERROR', content: counterIssueMessage(intl, prepared.error) });
       return;
+    }
+    if (needsCounterRefresh && character != null) {
+      void refreshEntries(mutate, myMember.space.spaceId, character.scopeId);
     }
     // Do not clear a newer draft after waiting for counter data.
     const currentCompose = store.get(composeAtom);
@@ -398,10 +458,6 @@ export const useSend = () => {
       }
       if (result !== 'TIMEOUT' && result.isOk && counterBatch != null) {
         const committed = await commitCounterBatch({ ...counterBatch, messageId: result.some.id });
-        void Promise.allSettled([
-          refreshEntries(mutate, counterBatch.spaceId, counterBatch.scopeId),
-          mutate(matchesMessageComponentHistory(counterBatch.spaceId, result.some.id)),
-        ]);
         if (committed === 'WriteFailed') {
           setBanner({
             level: 'ERROR',
@@ -411,6 +467,10 @@ export const useSend = () => {
             }),
           });
         }
+        void Promise.allSettled([
+          refreshEntries(mutate, counterBatch.spaceId, counterBatch.scopeId),
+          mutate(matchesMessageComponentHistory(counterBatch.spaceId, result.some.id)),
+        ]);
       }
     }
   }, [
@@ -418,7 +478,8 @@ export const useSend = () => {
     channelCharacterName,
     resolve,
     characters,
-    charactersError,
+    countersStateAtom,
+    cache,
     mutate,
     store,
     composeAtom,
@@ -431,7 +492,7 @@ export const useSend = () => {
   ]);
 
   return useCallback(async () => {
-    if (store.get(composeIssuesAtom).length > 0) return;
+    if (hasBlockingComposeIssue(store.get(composeIssuesAtom))) return;
     store.set(sendingAtom, true);
     try {
       await send();

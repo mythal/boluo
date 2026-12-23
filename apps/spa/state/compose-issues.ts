@@ -6,6 +6,20 @@ import type { CounterIssue } from '../counters/types';
 
 export type ComposeIssue = ComposeError | CounterIssue | SpeakerIssue | { type: 'SENDING' };
 
+export const isBlockingComposeIssue = (issue: ComposeIssue): boolean => {
+  if (issue.type === 'LoadingCounters' || issue.type === 'LoadFailed') return false;
+  if (
+    issue.type === 'CharacterReferenceUnavailable' &&
+    (issue.reason === 'Loading' || issue.reason === 'Error')
+  ) {
+    return false;
+  }
+  return true;
+};
+
+export const hasBlockingComposeIssue = (issues: readonly ComposeIssue[]): boolean =>
+  issues.some(isBlockingComposeIssue);
+
 type SpeakerOptions = Omit<
   Parameters<typeof resolveSpeaker>[0],
   'parsedInGame' | 'asTarget' | 'originalMessageAttribution'

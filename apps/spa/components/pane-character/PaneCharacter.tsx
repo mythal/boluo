@@ -5,6 +5,7 @@ import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { useQueryEntriesByComponent } from '@boluo/hooks/useQueryEntriesByComponent';
 import Archive from '@boluo/icons/Archive';
 import ChevronLeft from '@boluo/icons/ChevronLeft';
+import Crop from '@boluo/icons/Crop';
 import Edit from '@boluo/icons/Edit';
 import HatGlasses from '@boluo/icons/HatGlasses';
 import { classifyLightOrDark } from '@boluo/theme';
@@ -24,7 +25,7 @@ import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
 import { CharacterEditForm } from './CharacterEditForm';
 import { CharacterEntryList } from './CharacterEntryList';
-import { CharacterPortraitEditor } from './CharacterPortraitEditor';
+import { CharacterPortraitEditor, type PendingPortraitCrop } from './CharacterPortraitEditor';
 import { CharacterPortraitGallery } from './CharacterPortraitGallery';
 import { CharacterUsageList } from './CharacterUsageList';
 import { useCanEditCharacter } from '../../characters/permissions';
@@ -101,6 +102,8 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
   const resolvedTheme = useResolvedTheme();
   const lightOrDark = classifyLightOrDark(resolvedTheme);
   const [paneState, setPaneState] = useState<CharacterPaneState>({ type: 'VIEW' });
+  const [portraitCrop, setPortraitCrop] = useState<PendingPortraitCrop | null>(null);
+  const isCropping = paneState.type === 'EDIT_PORTRAITS' && portraitCrop != null;
 
   if (characterLoading || character == null) {
     return (
@@ -139,7 +142,13 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
     setPaneState({ type: 'EDIT_PORTRAITS', returnTo });
   const operators =
     paneState.type === 'EDIT_PORTRAITS' ? (
-      <PaneHeaderButton onClick={() => setPaneState({ type: paneState.returnTo })} title="Back">
+      <PaneHeaderButton
+        onClick={() => {
+          if (isCropping) setPortraitCrop(null);
+          else setPaneState({ type: paneState.returnTo });
+        }}
+        title="Back"
+      >
         <ChevronLeft />
         <span className="hidden text-xs @md:inline">
           <FormattedMessage defaultMessage="Back" />
@@ -176,13 +185,13 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
       header={
         <PaneHeaderBox
           operators={operators}
-          icon={paneState.type === 'VIEW' ? <HatGlasses /> : <Edit />}
+          icon={isCropping ? <Crop /> : paneState.type === 'VIEW' ? <HatGlasses /> : <Edit />}
         >
-          {character.name}
+          {isCropping ? <FormattedMessage defaultMessage="Crop Portrait" /> : character.name}
         </PaneHeaderBox>
       }
     >
-      <div className="space-y-3">
+      <div className={isCropping ? 'h-full' : 'space-y-3'}>
         {paneState.type !== 'VIEW' ? (
           <>
             {paneState.type === 'EDIT_PORTRAITS' && (
@@ -193,6 +202,8 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
                 portraitEntries={portraitEntries}
                 portraitQueryFailed={portraitEntriesError != null}
                 portraitQueryLoading={portraitEntriesLoading}
+                crop={portraitCrop}
+                onCropChange={setPortraitCrop}
               />
             )}
             {(paneState.type === 'EDIT_CHARACTER' ||

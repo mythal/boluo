@@ -1,12 +1,7 @@
-/**
- * Image compression before upload. Runs in a worker (`image-compress.worker.ts`),
- * so it only uses worker-safe APIs. Apps call `compressImageForUpload` from
- * `image-compress.ts` instead.
- *
- * Images are downscaled to a size that fits how they are displayed and
- * re-encoded as WebP. Anything that cannot be handled safely (GIFs, animated
- * PNG/WebP, decode or encode failures) is uploaded unchanged.
- */
+/** Runs in a worker (`image-compress.worker.ts`), so it only uses worker-safe APIs. */
+
+import { getRotatedDimensions, type ImageCropArea } from './image-crop-geometry';
+import { clamp } from './number';
 
 export type MediaPurpose = 'message' | 'avatar' | 'portrait';
 
@@ -80,6 +75,58 @@ export const replaceExtension = (filename: string, mimeType: string): string => 
   return `${stem}.${extension}`;
 };
 
+export const normalizeCropArea = (
+  bitmapWidth: number,
+  bitmapHeight: number,
+  crop: ImageCropArea,
+): ImageCropArea => {
+  const rotated = getRotatedDimensions(bitmapWidth, bitmapHeight, crop.quarterTurns);
+  const x = clamp(crop.x, 0, rotated.width - 1);
+  const y = clamp(crop.y, 0, rotated.height - 1);
+  return {
+    x,
+    y,
+    width: clamp(crop.width, 1, rotated.width - x),
+    height: clamp(crop.height, 1, rotated.height - y),
+    quarterTurns: crop.quarterTurns,
+  };
+};
+
+export interface TransformableContext2D {
+  scale: (x: number, y: number) => void;
+  translate: (x: number, y: number) => void;
+  rotate: (angle: number) => void;
+}
+
+/** A transform instead of a separate rotation step avoids an intermediate full-size canvas. */
+export const applyCropTransform = (
+  context: TransformableContext2D,
+  bitmapWidth: number,
+  bitmapHeight: number,
+  crop: ImageCropArea,
+  targetWidth: number,
+  targetHeight: number,
+): void => {
+  context.scale(targetWidth / crop.width, targetHeight / crop.height);
+  context.translate(-crop.x, -crop.y);
+  switch (crop.quarterTurns) {
+    case 1:
+      context.translate(bitmapHeight, 0);
+      context.rotate(Math.PI / 2);
+      break;
+    case 2:
+      context.translate(bitmapWidth, bitmapHeight);
+      context.rotate(Math.PI);
+      break;
+    case 3:
+      context.translate(0, bitmapWidth);
+      context.rotate(-Math.PI / 2);
+      break;
+    case 0:
+      break;
+  }
+};
+
 /** Browsers that cannot encode WebP (e.g. Safari) silently return PNG instead. */
 const encode = async (canvas: OffscreenCanvas, sourceType: string): Promise<Blob> => {
   const quality = sourceType === 'image/png' ? PNG_SOURCE_QUALITY : PHOTO_QUALITY;
@@ -93,7 +140,7 @@ const ANIMATION_HEADER_BYTES = 1024 * 1024;
 
 /**
  * Returns a smaller version of the image, or the original file when compression
- * does not help. Callers pass only types `isCompressibleType` accepts.
+ * does not help or the image may be animated. Callers pass only types `isCompressibleType` accepts.
  */
 export const compressImage = async (file: File, purpose: MediaPurpose): Promise<File> => {
   if (file.type !== 'image/jpeg') {
@@ -118,6 +165,42 @@ export const compressImage = async (file: File, purpose: MediaPurpose): Promise<
     bitmap.close();
   }
   if (blob.size >= file.size) return file;
+  return new File([blob], replaceExtension(file.name, blob.type), {
+    type: blob.type,
+    lastModified: file.lastModified,
+  });
+};
+
+/** Flattens animated sources to their first frame. */
+export const cropAndCompressImage = async (
+  file: File,
+  purpose: MediaPurpose,
+  crop: ImageCropArea,
+): Promise<File> => {
+  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  let blob: Blob;
+  try {
+    const normalized = normalizeCropArea(bitmap.width, bitmap.height, crop);
+    const target = fitWithin(normalized.width, normalized.height, MAX_DIMENSION[purpose]);
+    const canvas = new OffscreenCanvas(target.width, target.height);
+    const context = canvas.getContext('2d');
+    if (context == null) {
+      throw new Error('Failed to initialize 2D canvas context');
+    }
+    context.imageSmoothingQuality = 'high';
+    applyCropTransform(
+      context,
+      bitmap.width,
+      bitmap.height,
+      normalized,
+      target.width,
+      target.height,
+    );
+    context.drawImage(bitmap, 0, 0);
+    blob = await encode(canvas, file.type);
+  } finally {
+    bitmap.close();
+  }
   return new File([blob], replaceExtension(file.name, blob.type), {
     type: blob.type,
     lastModified: file.lastModified,

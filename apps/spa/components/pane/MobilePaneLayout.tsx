@@ -210,6 +210,8 @@ const BottomSheetFrame: FC<BottomSheetFrameProps> = ({
     [canvasHeight, onClose, setTall, startPointerSession, tall, targetRatio],
   );
 
+  const expandHeight = useCallback(() => setTall(true), [setTall]);
+
   const canSubBack = (subHistory?.back.length ?? 0) > 0;
   const canSubForward = (subHistory?.forward.length ?? 0) > 0;
   const hasSubHistory = canSubBack || canSubForward;
@@ -217,6 +219,7 @@ const BottomSheetFrame: FC<BottomSheetFrameProps> = ({
   const frameContext = useMemo<PaneFrameContextValue>(
     () => ({
       onClose,
+      expandHeight,
       focusIndicator: 'none',
       headerTrailing: (
         <>
@@ -244,6 +247,7 @@ const BottomSheetFrame: FC<BottomSheetFrameProps> = ({
     [
       canSubBack,
       canSubForward,
+      expandHeight,
       hasSubHistory,
       intl,
       onClose,

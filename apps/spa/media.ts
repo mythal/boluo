@@ -1,3 +1,4 @@
+import type { IntlShape } from 'react-intl';
 import { type FetchFailError, type ApiError, PreSignResult } from '@boluo/api';
 import { post } from '@boluo/api-browser';
 import { Err, Ok, type Result } from '@boluo/utils/result';
@@ -7,6 +8,8 @@ import { compressImageForUpload, type MediaPurpose } from '@boluo/utils/image-co
 
 export const mediaMaxSizeMb = 8;
 export const mediaMaxSizeByte = mediaMaxSizeMb * 1024 * 1024;
+export const mediaToCropMaxSizeMb = 50;
+export const mediaToCropMaxSizeByte = mediaToCropMaxSizeMb * 1024 * 1024;
 
 export const supportedMediaType = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 
@@ -63,14 +66,17 @@ async function uploadImageToS3(
 
 export type MediaError = 'MEDIA_TOO_LARGE' | 'MEDIA_TYPE_NOT_SUPPORTED';
 
-export const validateMedia = (file: File | string | null | undefined): Result<void, MediaError> => {
+export const validateMedia = (
+  file: File | string | null | undefined,
+  maxSizeByte: number = mediaMaxSizeByte,
+): Result<void, MediaError> => {
   if (typeof file === 'string') {
     return new Ok(undefined);
   }
   if (file == null) {
     return new Ok(undefined);
   }
-  if (file.size > mediaMaxSizeByte) {
+  if (file.size > maxSizeByte) {
     return new Err('MEDIA_TOO_LARGE');
   }
   if (!supportedMediaType.includes(file.type)) {
@@ -78,6 +84,21 @@ export const validateMedia = (file: File | string | null | undefined): Result<vo
   }
   return new Ok(undefined);
 };
+
+export const validateMediaToCrop = (file: File): Result<void, MediaError> =>
+  validateMedia(file, mediaToCropMaxSizeByte);
+
+export const formatMediaError = (
+  intl: IntlShape,
+  error: MediaError,
+  sizeLimitMb: number = mediaMaxSizeMb,
+): string =>
+  error === 'MEDIA_TOO_LARGE'
+    ? intl.formatMessage(
+        { defaultMessage: 'File size must be less than {sizeLimit}M.' },
+        { sizeLimit: sizeLimitMb },
+      )
+    : intl.formatMessage({ defaultMessage: 'Unsupported media type.' });
 
 interface PreSignFail {
   type: 'PRESIGN_FAIL';
@@ -127,17 +148,9 @@ export const presign = async (
   return new Ok({ url, mediaId });
 };
 
-export const upload = async (
-  original: File,
-  purpose: MediaPurpose,
+export const uploadWithoutCompression = async (
+  file: File,
 ): Promise<Result<{ mediaId: string }, UploadError>> => {
-  const validateResult = validateMedia(original);
-  if (!validateResult.isOk) {
-    return new Err({ type: 'MEDIA_VALIDATION_ERROR', err: validateResult.err });
-  }
-  const file = await compressImageForUpload(original, purpose, (message, error) =>
-    recordWarn(message, { error }),
-  );
   const presignResult = await presign(file);
   if (!presignResult.isOk) {
     return new Err(presignResult.err);
@@ -149,4 +162,18 @@ export const upload = async (
   }
   if (uploadResult.isErr) return uploadResult;
   return new Ok({ mediaId });
+};
+
+export const upload = async (
+  original: File,
+  purpose: MediaPurpose,
+): Promise<Result<{ mediaId: string }, UploadError>> => {
+  const validateResult = validateMedia(original);
+  if (!validateResult.isOk) {
+    return new Err({ type: 'MEDIA_VALIDATION_ERROR', err: validateResult.err });
+  }
+  const file = await compressImageForUpload(original, purpose, (message, error) =>
+    recordWarn(message, { error }),
+  );
+  return uploadWithoutCompression(file);
 };

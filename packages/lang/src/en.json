@@ -50,6 +50,9 @@
   "/Q2LOn": {
     "message": "Clear text"
   },
+  "/UnJ3S": {
+    "message": "Zoom out"
+  },
   "/XyDYf": {
     "message": "The real tollkeeper, tied beside his cashbox. Still clutching his receipt book."
   },
@@ -485,6 +488,9 @@
   "9UIoz5": {
     "message": "Switched to Tiled View"
   },
+  "9UkkG8": {
+    "message": "Crop Avatar"
+  },
   "9VRD4q": {
     "message": "Draft {number}"
   },
@@ -565,6 +571,12 @@
   },
   "BTp/5U": {
     "message": "No characters yet."
+  },
+  "BXm1Zr": {
+    "message": "Failed to crop the image. Please try again."
+  },
+  "BbIXbk": {
+    "message": "Image crop area. Drag to move, scroll or pinch to zoom, or use arrow keys to move."
   },
   "BcV9Dt": {
     "message": "Set or clear facing with the move tool"
@@ -723,6 +735,9 @@
   },
   "FN6jdd": {
     "message": "Hi, {username}!"
+  },
+  "FQG1rw": {
+    "message": "Crop Portrait"
   },
   "Fabdmy": {
     "message": "Collapse Sidebar"
@@ -1694,6 +1709,9 @@
   "aFiZEL": {
     "message": "Pan"
   },
+  "aFoUpe": {
+    "message": "The portrait you were replacing no longer exists."
+  },
   "aGFEPy": {
     "message": "Hexagonal brush"
   },
@@ -2061,6 +2079,9 @@
   },
   "ihr8Vi": {
     "message": "Select and reorder main portrait"
+  },
+  "ihuEhY": {
+    "message": "This image could not be loaded."
   },
   "in/qBz": {
     "message": "Clues"
@@ -2708,6 +2729,9 @@
   },
   "xWN20+": {
     "message": "You can't see"
+  },
+  "xbi38c": {
+    "message": "Zoom in"
   },
   "xgZgnO": {
     "message": "Wrong request method."

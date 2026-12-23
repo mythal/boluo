@@ -4,13 +4,13 @@ import { needsVariableEnvironment, parse } from '@boluo/interpreter';
 import { buildVariableEnv } from './operations';
 import { prepareStateCommand, stateCommandError } from './prepare-state-command';
 
-// Reload counters before sending because preview data may be stale.
 export const prepareCounterMessage = async ({
   source,
   editing,
   spaceId,
   character,
   defaultDiceFace,
+  cachedEntries,
   loadEntries,
 }: {
   source: string;
@@ -18,6 +18,7 @@ export const prepareCounterMessage = async ({
   spaceId: string;
   character: Pick<Character, 'scopeId'> | undefined;
   defaultDiceFace: number;
+  cachedEntries?: readonly EntryMaybeCounter[];
   loadEntries: (spaceId: string, scopeId: string) => Promise<EntryMaybeCounter[]>;
 }): Promise<PreparedCounterMessage> => {
   const initial = parse(source, { defaultDiceFace });
@@ -25,11 +26,15 @@ export const prepareCounterMessage = async ({
   if (error) return { type: 'Error', error };
   if (!character || !needsVariableEnvironment(source))
     return { type: 'Ready', parsed: initial, batch: null };
-  let entries: EntryMaybeCounter[];
-  try {
-    entries = await loadEntries(spaceId, character.scopeId);
-  } catch {
-    return { type: 'Error', error: { type: 'LoadFailed' } };
+  let entries: readonly EntryMaybeCounter[];
+  if (!initial.stateCommand && cachedEntries != null) {
+    entries = cachedEntries;
+  } else {
+    try {
+      entries = await loadEntries(spaceId, character.scopeId);
+    } catch {
+      return { type: 'Error', error: { type: 'LoadFailed' } };
+    }
   }
   const parsed = initial.stateCommand
     ? initial

@@ -59,7 +59,7 @@ export const composeFeedback = (
       message: composeIssueMessage(intl, issue),
     }));
 
-const composeIssueMessage = (intl: IntlShape, issue: ComposeIssue): string => {
+export const composeIssueMessage = (intl: IntlShape, issue: ComposeIssue): string => {
   if (issue.type === 'CharacterReferenceUnavailable') {
     switch (issue.reason) {
       case 'Loading':

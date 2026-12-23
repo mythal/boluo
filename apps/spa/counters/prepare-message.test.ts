@@ -85,6 +85,84 @@ test('failed counter reads block sending, while ordinary text needs no read', as
   assert.equal(text.batch, null);
 });
 
+test('variable references reuse cachedEntries, while all .st commands always reload', async () => {
+  const cachedEntry: EntryMaybeCounter = {
+    id: 'hp',
+    scopeId: 'scope',
+    key: 'hp',
+    aliases: [],
+    displayName: '',
+    referenceNoteId: null,
+    tags: [],
+    posP: 1,
+    posQ: 1,
+    pos: 1,
+    metadataVersion: 'metadata',
+    created: '',
+    modified: '',
+    counter: {
+      payloadType: 'JSON',
+      schemaVersion: 1,
+      version: 'cached-version',
+      modified: '',
+      data: { value: 12 },
+    },
+  };
+  const freshEntry: EntryMaybeCounter = {
+    ...cachedEntry,
+    counter: {
+      payloadType: 'JSON',
+      schemaVersion: 1,
+      version: 'fresh-version',
+      modified: '',
+      data: { value: 8 },
+    },
+  };
+  let reads = 0;
+  const options = {
+    editing: false,
+    spaceId: 'space',
+    character: { scopeId: 'scope' },
+    defaultDiceFace: 20,
+    cachedEntries: [cachedEntry],
+    loadEntries: () => {
+      reads++;
+      return Promise.resolve([freshEntry]);
+    },
+  };
+  for (const source of ['.r hp', '.ra hp', '{hp}']) {
+    const result = await prepareCounterMessage({ ...options, source });
+    assert.equal(result.type, 'Ready', source);
+    assert.equal(result.batch, null, source);
+    assert.match(JSON.stringify(result.parsed.entities), /"value":12/, source);
+  }
+  assert.equal(reads, 0);
+
+  for (const source of ['.st', '.st show']) {
+    const result = await prepareCounterMessage({ ...options, source });
+    assert.equal(result.type, 'Ready', source);
+    assert.equal(result.batch, null, source);
+    assert.match(JSON.stringify(result.parsed.entities), /"value":8/, source);
+  }
+  assert.equal(reads, 2);
+
+  for (const source of ['.st hp-3', '.st hp12', '.st del hp']) {
+    const result = await prepareCounterMessage({ ...options, source });
+    assert.equal(result.type, 'Ready', source);
+    assert.ok(result.batch != null, source);
+  }
+  assert.equal(reads, 5);
+
+  const withoutCache = await prepareCounterMessage({
+    ...options,
+    cachedEntries: undefined,
+    source: '.r hp',
+  });
+  assert.equal(withoutCache.type, 'Ready');
+  assert.match(JSON.stringify(withoutCache.parsed.entities), /"value":8/);
+  assert.equal(reads, 6);
+});
+
 test('command preconditions fail before loading any entries', async () => {
   const options = {
     editing: false,

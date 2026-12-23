@@ -12,6 +12,7 @@ import Whisper from '@boluo/icons/Whisper';
 import X from '@boluo/icons/X';
 import { FormattedMessage, type IntlShape, useIntl } from 'react-intl';
 import { useComposeIssues } from '../../hooks/useComposeIssues';
+import { hasBlockingComposeIssue } from '../../state/compose-issues';
 import { useSend } from './useSend';
 import { type User } from '@boluo/api';
 import { useComposeAtom } from '../../hooks/useComposeAtom';
@@ -143,7 +144,11 @@ const SendButton: FC<{ intl: IntlShape }> = () => {
   const send = useSend();
   return (
     <>
-      <ToolbarButton disabled={issues.length > 0} variant="primary" onClick={() => void send()}>
+      <ToolbarButton
+        disabled={hasBlockingComposeIssue(issues)}
+        variant="primary"
+        onClick={() => void send()}
+      >
         <Icon icon={editMode ? Edit : PaperPlane} />
         <span className="ml-1">
           {editMode ? (

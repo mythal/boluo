@@ -8,7 +8,6 @@ import { asyncParse } from '../interpreter/async-parse';
 import {
   composeInitialParseResult,
   parseModifiers,
-  needsVariableEnvironment,
   type AsTarget,
   type ParseResult,
 } from '@boluo/interpreter';
@@ -21,8 +20,7 @@ import { resolveSpeakerMode } from '../characters/resolveSpeaker';
 import { useComposeCountersAtom } from '../counters/useComposeCountersAtom';
 import { buildVariableEnv } from '../counters/operations';
 import type { ComposeCountersState, CounterIssue } from '../counters/types';
-import { prepareCounterPreview } from '../counters/prepare-preview';
-import { counterIssue } from '../counters/feedback';
+import { prepareCounterPreview, resolveCounterIssue } from '../counters/prepare-preview';
 
 export type ChannelFilter = 'ALL' | 'IN_GAME' | 'OOC';
 
@@ -38,13 +36,12 @@ export interface ScrollToMessageRequest {
 
 export type ComposeParseResult = ParseResult & {
   source: string;
-  countersState?: ComposeCountersState;
-  counterIssue?: CounterIssue | null;
 };
 
 export interface ChannelAtoms {
   composeIssuesAtom: Atom<ComposeIssue[]>;
   sendingAtom: PrimitiveAtom<boolean>;
+  countersStateAtom: Atom<ComposeCountersState>;
   counterIssueAtom: Atom<CounterIssue | null>;
   composeAtom: WritableAtom<ComposeState, [ComposeActionUnion], void>;
   checkComposeAtom: Atom<ComposeError | null>;
@@ -100,7 +97,12 @@ export const useMakeChannelAtoms = (
   );
   const atoms: Omit<
     ChannelAtoms,
-    'composeAtom' | 'checkComposeAtom' | 'inGameAtom' | 'defaultDiceFaceRef' | 'composeIssuesAtom'
+    | 'composeAtom'
+    | 'checkComposeAtom'
+    | 'countersStateAtom'
+    | 'inGameAtom'
+    | 'defaultDiceFaceRef'
+    | 'composeIssuesAtom'
   > = useMemo(() => {
     const sourceAtom = atom((get) => get(composeAtom).source);
     const editingAtom = atom((get) => get(composeAtom).edit != null);
@@ -117,9 +119,7 @@ export const useMakeChannelAtoms = (
         const source = get(sourceAtom);
         const editing = get(editingAtom);
         const loadState = get(countersStateAtom);
-        const variables = buildVariableEnv(
-          loadState.source === source && loadState.type === 'Ready' ? loadState.entries : [],
-        );
+        const variables = buildVariableEnv(loadState.type === 'Ready' ? loadState.entries : []);
         const result = await asyncParse(
           { source, defaultDiceFace: defaultDiceFaceRef.current, variables },
           signal,
@@ -132,8 +132,6 @@ export const useMakeChannelAtoms = (
         return {
           ...prepared.parsed,
           source,
-          countersState: loadState,
-          counterIssue: counterIssue(prepared, loadState),
         };
       }),
       (previous) => previous ?? initialParseResult,
@@ -147,14 +145,9 @@ export const useMakeChannelAtoms = (
       return cachedParseResultRef.current;
     });
     /* eslint-enable react-hooks/refs */
-    const counterIssueAtom = atom((get): CounterIssue | null => {
-      const source = get(sourceAtom);
-      const parsed = get(parsedAtom);
-      if (parsed.source !== source || parsed.countersState !== get(countersStateAtom)) {
-        return needsVariableEnvironment(source) ? { type: 'LoadingCounters' } : null;
-      }
-      return parsed.counterIssue ?? null;
-    });
+    const counterIssueAtom = atom((get): CounterIssue | null =>
+      resolveCounterIssue(get(sourceAtom), get(editingAtom), get(countersStateAtom)),
+    );
     const asTargetAtom = selectAtom(composeAtom, ({ source }) => {
       try {
         return parseModifiers(source).asTarget;
@@ -295,6 +288,7 @@ export const useMakeChannelAtoms = (
     ...atoms,
     checkComposeAtom,
     composeAtom,
+    countersStateAtom,
     inGameAtom,
     defaultDiceFaceRef,
     composeIssuesAtom,

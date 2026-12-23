@@ -1,21 +1,5 @@
 import type { IntlShape } from 'react-intl';
-import type { CounterPreviewPreparation, ComposeCountersState, CounterIssue } from './types';
-
-export const counterIssue = (
-  preparation: CounterPreviewPreparation,
-  loadState: ComposeCountersState,
-): CounterIssue | null => {
-  if (preparation.type === 'Error') return preparation.error;
-  if (preparation.type === 'Pending') return { type: 'LoadingCounters' };
-  if (preparation.type === 'Ready') return null;
-  if (loadState.type === 'Loading') return { type: 'LoadingCounters' };
-  if (loadState.type === 'Error') return { type: 'LoadFailed' };
-  if (loadState.type === 'Unavailable') {
-    // Without a character, roll expressions retain the parser's ordinary text fallback.
-    return null;
-  }
-  return null;
-};
+import type { CounterIssue } from './types';
 
 export const counterIssueMessage = (intl: IntlShape, issue: CounterIssue): string => {
   switch (issue.type) {

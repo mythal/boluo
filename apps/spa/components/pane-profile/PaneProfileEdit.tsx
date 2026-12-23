@@ -1,14 +1,16 @@
 import type { ApiError, User } from '@boluo/api';
 import { post } from '@boluo/api-browser';
-import { type FC } from 'react';
+import { Button } from '@boluo/ui/Button';
+import { ErrorMessageBox } from '@boluo/ui/ErrorMessageBox';
+import { neverMind } from '@boluo/utils/function';
+import { type FC, useState } from 'react';
 import { Controller, FormProvider, useForm } from 'react-hook-form';
 import { FormattedMessage } from 'react-intl';
 import { useSWRConfig } from 'swr';
 import useSWRMutation from 'swr/mutation';
-import { Button } from '@boluo/ui/Button';
-import { neverMind } from '@boluo/utils/function';
-import { upload } from '../../media';
+import { uploadWithoutCompression } from '../../media';
 import { ErrorDisplay } from '../ErrorDisplay';
+import { ImageCropper } from '../image-crop/ImageCropper';
 import { PaneFooterBox } from '../PaneFooterBox';
 import { BioField } from './BioField';
 import { EditAvatar } from './EditAvatar';
@@ -18,6 +20,8 @@ import { ShowUsername } from './ShowUsername';
 interface Props {
   me: User;
   onSuccess: () => void;
+  avatarToCrop: File | null;
+  onAvatarToCropChange: (file: File | null) => void;
 }
 
 export interface ProfileEditSchema {
@@ -26,7 +30,13 @@ export interface ProfileEditSchema {
   bio: string;
 }
 
-export const PaneProfileEdit: FC<Props> = ({ me, onSuccess }) => {
+export const PaneProfileEdit: FC<Props> = ({
+  me,
+  avatarToCrop,
+  onAvatarToCropChange,
+  onSuccess,
+}) => {
+  const [avatarError, setAvatarError] = useState<string | null>(null);
   const form = useForm<ProfileEditSchema>({
     defaultValues: { nickname: me.nickname, avatar: me.avatarId, bio: me.bio },
   });
@@ -42,7 +52,7 @@ export const PaneProfileEdit: FC<Props> = ({ me, onSuccess }) => {
       let avatarId: string | null | undefined = undefined;
 
       if (avatar instanceof File) {
-        const uploadResult = await upload(avatar, 'avatar');
+        const uploadResult = await uploadWithoutCompression(avatar);
         const media = uploadResult.unwrap();
         avatarId = media.mediaId;
       } else if (avatar == null && me.avatarId) {
@@ -65,46 +75,72 @@ export const PaneProfileEdit: FC<Props> = ({ me, onSuccess }) => {
       },
     },
   );
-  const handleFormSubmit = form.handleSubmit(
-    (formData) => void editUser(formData).catch(neverMind),
-  );
+  const handleFormSubmit = form.handleSubmit((formData) => {
+    setAvatarError(null);
+    void editUser(formData).catch(neverMind);
+  });
   const disabled = !form.formState.isDirty || isMutating;
   return (
     <FormProvider {...form}>
-      {error && (
-        <div className="px-pane py-2">
-          <ErrorDisplay error={error} type="banner" />
-        </div>
+      {avatarToCrop != null && (
+        <ImageCropper
+          file={avatarToCrop}
+          purpose="avatar"
+          onConfirm={(croppedFile) => {
+            form.setValue('avatar', croppedFile, { shouldDirty: true });
+            onAvatarToCropChange(null);
+          }}
+          onCancel={() => onAvatarToCropChange(null)}
+        />
       )}
-      <form onSubmit={handleFormSubmit}>
-        <div className="p-pane">
-          <div className="group pb-12">
-            <Controller<ProfileEditSchema>
-              name="avatar"
-              render={({ field: { onChange, value } }) => (
-                <EditAvatar userId={me.id} avatar={value} onChange={onChange} />
-              )}
-            />
-            <div className="flex flex-col gap-2 pr-4">
-              <ShowUsername username={me.username} />
-              <NicknameField nickname={me.nickname || ''} />
-              <BioField className="min-h-32 max-w-md" />
+      <div className={avatarToCrop != null ? 'hidden' : undefined}>
+        {error && (
+          <div className="px-pane py-2">
+            <ErrorDisplay error={error} type="banner" />
+          </div>
+        )}
+        {avatarError != null && (
+          <div className="px-pane py-2">
+            <ErrorMessageBox>{avatarError}</ErrorMessageBox>
+          </div>
+        )}
+        <form onSubmit={handleFormSubmit}>
+          <div className="p-pane">
+            <div className="group pb-12">
+              <Controller<ProfileEditSchema>
+                name="avatar"
+                render={({ field: { onChange, value } }) => (
+                  <EditAvatar
+                    userId={me.id}
+                    avatar={value}
+                    disabled={isMutating}
+                    onChange={onChange}
+                    onSelectFile={onAvatarToCropChange}
+                    onError={setAvatarError}
+                  />
+                )}
+              />
+              <div className="flex flex-col gap-2 pr-4">
+                <ShowUsername username={me.username} />
+                <NicknameField nickname={me.nickname || ''} />
+                <BioField className="min-h-32 max-w-md" />
+              </div>
+            </div>
+            <div className="text-text-muted">
+              <FormattedMessage defaultMessage="You can change default message color in the Settings." />
             </div>
           </div>
-          <div className="text-text-muted">
-            <FormattedMessage defaultMessage="You can change default message color in the Settings." />
-          </div>
-        </div>
 
-        <PaneFooterBox>
-          <Button type="button" onClick={onSuccess}>
-            <FormattedMessage defaultMessage="Cancel" />
-          </Button>
-          <Button type="submit" variant="primary" disabled={disabled}>
-            <FormattedMessage defaultMessage="Save Changes" />
-          </Button>
-        </PaneFooterBox>
-      </form>
+          <PaneFooterBox>
+            <Button type="button" onClick={onSuccess}>
+              <FormattedMessage defaultMessage="Cancel" />
+            </Button>
+            <Button type="submit" variant="primary" disabled={disabled}>
+              <FormattedMessage defaultMessage="Save Changes" />
+            </Button>
+          </PaneFooterBox>
+        </form>
+      </div>
     </FormProvider>
   );
 };

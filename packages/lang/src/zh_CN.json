@@ -1358,6 +1358,9 @@
   "aFiZEL": {
     "message": "平移"
   },
+  "aFoUpe": {
+    "message": "要替换的肖像已不存在。"
+  },
   "aGFEPy": {
     "message": "六边形笔刷"
   },
@@ -2752,5 +2755,26 @@
   },
   "Yw0MCo": {
     "message": "选择朝向"
+  },
+  "/UnJ3S": {
+    "message": "缩小"
+  },
+  "9UkkG8": {
+    "message": "裁剪头像"
+  },
+  "BXm1Zr": {
+    "message": "裁剪图片失败，请重试。"
+  },
+  "FQG1rw": {
+    "message": "裁剪肖像"
+  },
+  "ihuEhY": {
+    "message": "无法加载此图片。"
+  },
+  "BbIXbk": {
+    "message": "图片裁剪区域。拖动或按方向键可移动，滚轮或双指捏合可缩放。"
+  },
+  "xbi38c": {
+    "message": "放大"
   }
 }

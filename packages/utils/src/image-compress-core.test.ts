@@ -1,7 +1,15 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fitWithin, mayBeAnimated, replaceExtension } from './image-compress-core';
+import {
+  applyCropTransform,
+  fitWithin,
+  mayBeAnimated,
+  normalizeCropArea,
+  replaceExtension,
+  type TransformableContext2D,
+} from './image-compress-core';
+import type { ClockwiseQuarterTurns } from './image-crop-geometry';
 
 const ascii = (text: string) => Array.from(text, (char) => char.charCodeAt(0));
 
@@ -66,4 +74,106 @@ test('replaces the file extension to match the encoded type', () => {
   assert.equal(replaceExtension('noext', 'image/webp'), 'noext.webp');
   assert.equal(replaceExtension('.hidden', 'image/webp'), '.hidden.webp');
   assert.equal(replaceExtension('a.png', 'image/bmp'), 'a.png');
+});
+
+type AffineMatrix = [a: number, b: number, c: number, d: number, e: number, f: number];
+
+const createMatrixContext = (): TransformableContext2D & {
+  transformPoint: (x: number, y: number) => [number, number];
+} => {
+  let m: AffineMatrix = [1, 0, 0, 1, 0, 0];
+  const multiply = (n: AffineMatrix) => {
+    const [a1, b1, c1, d1, e1, f1] = m;
+    const [a2, b2, c2, d2, e2, f2] = n;
+    m = [
+      a1 * a2 + c1 * b2,
+      b1 * a2 + d1 * b2,
+      a1 * c2 + c1 * d2,
+      b1 * c2 + d1 * d2,
+      a1 * e2 + c1 * f2 + e1,
+      b1 * e2 + d1 * f2 + f1,
+    ];
+  };
+  return {
+    scale: (sx, sy) => multiply([sx, 0, 0, sy, 0, 0]),
+    translate: (tx, ty) => multiply([1, 0, 0, 1, tx, ty]),
+    rotate: (angle) => {
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      multiply([cos, sin, -sin, cos, 0, 0]);
+    },
+    transformPoint: (x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]],
+  };
+};
+
+test('normalizes out-of-bounds crop areas in rotated space', () => {
+  assert.deepEqual(
+    normalizeCropArea(400, 200, { x: -10, y: 150, width: 500, height: 400, quarterTurns: 1 }),
+    { x: 0, y: 150, width: 200, height: 250, quarterTurns: 1 },
+  );
+  assert.deepEqual(
+    normalizeCropArea(300, 200, { x: 500, y: 500, width: 0, height: -5, quarterTurns: 0 }),
+    { x: 299, y: 199, width: 1, height: 1, quarterTurns: 0 },
+  );
+});
+
+test('applyCropTransform maps source corners to the exact target crop corners for all 90-degree turns', () => {
+  const sourceWidth = 400;
+  const sourceHeight = 200;
+  const targetW = 100;
+  const targetH = 100;
+
+  const cases: Array<{
+    quarterTurns: ClockwiseQuarterTurns;
+    crop: { x: number; y: number; width: number; height: number };
+    sourceAtTargetTopLeft: [number, number];
+    sourceAtTargetBottomRight: [number, number];
+  }> = [
+    {
+      quarterTurns: 0,
+      crop: { x: 100, y: 50, width: 100, height: 100 },
+      sourceAtTargetTopLeft: [100, 50],
+      sourceAtTargetBottomRight: [200, 150],
+    },
+    {
+      quarterTurns: 1,
+      crop: { x: 50, y: 100, width: 100, height: 100 },
+      sourceAtTargetTopLeft: [100, 150],
+      sourceAtTargetBottomRight: [200, 50],
+    },
+    {
+      quarterTurns: 2,
+      crop: { x: 100, y: 50, width: 100, height: 100 },
+      sourceAtTargetTopLeft: [300, 150],
+      sourceAtTargetBottomRight: [200, 50],
+    },
+    {
+      quarterTurns: 3,
+      crop: { x: 50, y: 100, width: 100, height: 100 },
+      sourceAtTargetTopLeft: [300, 50],
+      sourceAtTargetBottomRight: [200, 150],
+    },
+  ];
+
+  for (const c of cases) {
+    const ctx = createMatrixContext();
+    applyCropTransform(
+      ctx,
+      sourceWidth,
+      sourceHeight,
+      { ...c.crop, quarterTurns: c.quarterTurns },
+      targetW,
+      targetH,
+    );
+    const tl = ctx.transformPoint(...c.sourceAtTargetTopLeft);
+    const br = ctx.transformPoint(...c.sourceAtTargetBottomRight);
+    assert.ok(
+      Math.abs(tl[0]) < 1e-6 && Math.abs(tl[1]) < 1e-6,
+      `turns=${c.quarterTurns} tl=${JSON.stringify(tl)}`,
+    );
+    assert.ok(
+      Math.abs(br[0] - targetW) < 1e-6 && Math.abs(br[1] - targetH) < 1e-6,
+      `turns=${c.quarterTurns} br=${JSON.stringify(br)}`,
+    );
+  }
 });

@@ -102,3 +102,23 @@ test('Escape layer registry ignores IME composition, non-Escape keys, and defaul
   assert.equal(registry.handleKeyDown(makeEvent()), true);
   assert.equal(called, 1);
 });
+
+test('an open image crop shields the sheet beneath it and yields to a modal', () => {
+  const registry = createEscapeLayerRegistry();
+  const log: string[] = [];
+  registry.register('crop', ESCAPE_LAYER_PRIORITY.IMAGE_CROP, () => log.push('crop'));
+  registry.register('sheet', ESCAPE_LAYER_PRIORITY.SUB_SHEET, () => log.push('sheet'));
+  registry.handleKeyDown(makeEvent());
+  registry.register('modal', ESCAPE_LAYER_PRIORITY.MODAL, () => log.push('modal'));
+  registry.handleKeyDown(makeEvent());
+  assert.deepEqual(log, ['crop', 'modal']);
+});
+
+test('the focused image crop takes Escape over one opened later', () => {
+  const registry = createEscapeLayerRegistry();
+  const log: string[] = [];
+  registry.register('focused', ESCAPE_LAYER_PRIORITY.FOCUSED_IMAGE_CROP, () => log.push('focused'));
+  registry.register('later', ESCAPE_LAYER_PRIORITY.IMAGE_CROP, () => log.push('later'));
+  registry.handleKeyDown(makeEvent());
+  assert.deepEqual(log, ['focused']);
+});

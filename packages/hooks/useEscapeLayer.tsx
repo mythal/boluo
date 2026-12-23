@@ -2,6 +2,8 @@ import { useEffect, useEffectEvent, useId, useSyncExternalStore } from 'react';
 
 export const ESCAPE_LAYER_PRIORITY = {
   SUB_SHEET: 10,
+  IMAGE_CROP: 15,
+  FOCUSED_IMAGE_CROP: 16,
   MOBILE_DRAWER: 20,
   MODAL: 30,
   LIGHTBOX: 40,

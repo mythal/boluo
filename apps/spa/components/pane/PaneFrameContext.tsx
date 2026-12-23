@@ -7,6 +7,7 @@ export interface PaneFrameContextValue {
   focusIndicator: PaneFocusIndicator;
   sizing?: PaneFrameSizing;
   onClose?: () => void;
+  expandHeight?: () => void;
   headerLeading?: ReactNode;
   headerTrailing?: ReactNode;
   onHeaderPointerDown?: (event: PointerEvent<HTMLDivElement>) => void;

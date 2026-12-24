@@ -89,7 +89,7 @@ interface CharacterViewContentProps {
   channels: readonly Channel[];
   logChannelId: string | null;
   onChangeLogChannelId: (channelId: string | null) => void;
-  onEditStates?: () => void;
+  onEditStates?: (entryId: string | null) => void;
   mainPortrait: ReactNode;
   portraitThumbStrip: ReactNode;
   identityMeta: ReactNode;
@@ -133,13 +133,13 @@ const CharacterViewContent: FC<CharacterViewContentProps> = ({
   const handleEditStates =
     onEditStates == null
       ? undefined
-      : () => {
+      : (entryId: string | null) => {
           if (enteringEditor) return;
           setEnteringEditor(true);
           void flush()
             .then((ok) => {
               if (ok) {
-                onEditStates();
+                onEditStates(entryId);
               }
             })
             .finally(() => {
@@ -209,7 +209,7 @@ interface Props {
 type CharacterPaneState =
   | { type: 'VIEW' }
   | { type: 'EDIT_CHARACTER' }
-  | { type: 'EDIT_STATES' }
+  | { type: 'EDIT_STATES'; initialEntryId: string | null }
   | { type: 'EDIT_PORTRAITS'; returnTo: 'VIEW' | 'EDIT_CHARACTER' };
 
 const ArchivedStatus: FC = () => (
@@ -554,7 +554,10 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
             spaceId={spaceId}
             character={character}
             entries={counterEntries}
+            initialEntryId={paneState.initialEntryId}
+            channels={sortedChannels}
             logChannelId={logChannelId}
+            onChangeLogChannelId={setManualLogChannelId}
             onExit={() => setPaneState({ type: 'VIEW' })}
           />
         </div>
@@ -615,7 +618,11 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
           channels={sortedChannels}
           logChannelId={logChannelId}
           onChangeLogChannelId={setManualLogChannelId}
-          onEditStates={canEditCharacter ? () => setPaneState({ type: 'EDIT_STATES' }) : undefined}
+          onEditStates={
+            canEditCharacter
+              ? (initialEntryId) => setPaneState({ type: 'EDIT_STATES', initialEntryId })
+              : undefined
+          }
           mainPortrait={
             <>
               <CharacterPortrait

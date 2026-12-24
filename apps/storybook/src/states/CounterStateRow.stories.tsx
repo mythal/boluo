@@ -70,6 +70,7 @@ const GridDemo: FC<{ columns: 'auto' | 1; readOnly?: boolean }> = ({
             max={item.max}
             dirty={!readOnly && item.key === 'hp'}
             readOnly={readOnly}
+            onEdit={readOnly ? undefined : () => {}}
             onChangeValue={(nextValue) => update(item.key, nextValue)}
           />
         ))}

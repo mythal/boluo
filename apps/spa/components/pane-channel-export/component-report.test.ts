@@ -96,6 +96,22 @@ test('exports committed changes by identity, without bounds and with unconfirmed
   assert.equal(exportComponentReportText(intl, report, []), 'hp: Change not confirmed');
 });
 
+test('exports limit changes even when the value stays the same', () => {
+  const data = { value: 9, min: 0, max: 25 };
+  const limitsChanged: EntryEffectHistory = {
+    ...effect,
+    componentHistory: effect.componentHistory.map((change) => ({
+      ...change,
+      beforePayload: { payloadType: 'JSON', schemaVersion: 1, data: { value: 9, max: 20 } },
+      payload: { payloadType: 'JSON', schemaVersion: 1, data },
+    })),
+  };
+  assert.equal(
+    exportComponentReportText(intl, report, [limitsChanged]),
+    'hp: 9 → 9 (Min No limit → 0, Max 20 → 25)',
+  );
+});
+
 test('preserves each recorded change and distinguishes removal from JSON null', () => {
   const removed: EntryEffectHistory = {
     ...effect,

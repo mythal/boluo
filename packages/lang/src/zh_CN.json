@@ -950,6 +950,9 @@
   "PfPUv3": {
     "message": "是否广播输入预览。"
   },
+  "PfW4AI": {
+    "message": "无"
+  },
   "PhSNcj": {
     "message": "未知类型的图层已改为草稿，仅 GM 可见。"
   },
@@ -2002,6 +2005,12 @@
   },
   "sWVioT": {
     "message": "物件"
+  },
+  "s3IOQQ": {
+    "message": "编辑 {name}"
+  },
+  "sbuQNp": {
+    "message": "永久删除「{name}」？"
   },
   "sfFk7R": {
     "message": "扮演者"

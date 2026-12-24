@@ -50,7 +50,7 @@ export const Button: React.FC<ButtonProps> = function Button({
           'bg-action-primary-bg text-action-primary-text border-action-primary-border shadow-[0_-1px_0_var(--color-action-primary-border)_inset,0_1px_3px_rgba(0,0,0,0.05)]',
           'hover:enabled:bg-action-primary-bg-hover',
           'pressed:bg-action-primary-bg-active pressed:shadow-[0_1px_0_0_var(--color-action-primary-border)_inset]',
-          'disabled:bg-action-primary-bg-disabled disabled:text-text-inverted-secondary',
+          'disabled:bg-action-primary-bg-disabled disabled:border-action-primary-border-disabled disabled:text-text-inverted-secondary disabled:shadow-[0_-1px_0_var(--color-action-primary-border-disabled)_inset,0_1px_3px_rgba(0,0,0,0.05)]',
         ],
         className,
       )}

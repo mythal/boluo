@@ -4,9 +4,8 @@ import type {
   EntryBatchOperation,
   EntryComponent,
   EntryMetadata,
-  ExprNode,
 } from '@boluo/api';
-import type { ParseResult, ParsedStateCommand } from '@boluo/interpreter';
+import type { BoundFormula, ParseResult, ParsedStateCommand } from '@boluo/interpreter';
 
 export type CounterErrorReason =
   | 'UnknownCounter'
@@ -24,7 +23,7 @@ export interface CounterMutationPlan {
   change: ComponentChangePreview;
 }
 
-export type ShownFormulas = Array<ExprNode | null>;
+export type ShownFormulas = Array<BoundFormula | null>;
 
 export type ComposeCountersState =
   | { type: 'Idle' }

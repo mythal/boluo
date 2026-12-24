@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Entity } from '@boluo/api';
+import { evaluate, makeRng } from './eval';
 import { parseMessageContent, parseModifiers } from './message-parser';
 
 const parse = (source: string) => {
@@ -312,4 +313,45 @@ test('parse roll', () => {
   ];
 
   assert.deepStrictEqual(parse('/r {1d20}'), prefixedRoll);
+});
+
+const rollNode = (source: string) => {
+  const [entity] = parse(`{${source}}`);
+  return entity?.type === 'Expr' ? entity.node : null;
+};
+
+test('rolls accept keep and drop modifiers and percentile dice', () => {
+  const roll = (counter: number, face: number, filter?: ['HIGH' | 'LOW', number]) => ({
+    type: 'Roll',
+    counter,
+    face,
+    ...(filter ? { filter } : {}),
+  });
+  for (const [source, expected] of [
+    ['4d6kh3', roll(4, 6, ['HIGH', 3])],
+    ['4d6KL1', roll(4, 6, ['LOW', 1])],
+    ['4d6dl1', roll(4, 6, ['HIGH', 3])],
+    ['4d6dh1', roll(4, 6, ['LOW', 3])],
+    ['2d20k', roll(2, 20, ['HIGH', 1])],
+    ['2d20h', roll(2, 20, ['HIGH', 1])],
+    ['2d20l', roll(2, 20, ['LOW', 1])],
+    ['2d20q', roll(2, 20, ['LOW', 1])],
+    ['3dk2', roll(3, 20, ['HIGH', 2])],
+    ['d%', roll(1, 100)],
+    ['2d%', roll(2, 100)],
+  ] as const) {
+    assert.deepEqual(rollNode(source), expected, source);
+  }
+  // Dropping every die, a word that only looks like a modifier, and a face that is cut short.
+  for (const source of ['2d6dl2', 'dl', '1d12x', '1d12345']) {
+    assert.equal(rollNode(source), null, source);
+  }
+});
+
+test('division by zero evaluates to zero', () => {
+  for (const source of ['10/0', '0/0', '(1-2)/0']) {
+    const node = rollNode(source);
+    assert.ok(node);
+    assert.equal(evaluate(node, makeRng([0, 0, 0, 0])).value, 0, source);
+  }
 });

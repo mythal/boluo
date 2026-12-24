@@ -1,14 +1,7 @@
 import { createParserCombinators, type Parser, type State } from './parser-combinator';
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import type {
-  ExprOf,
-  EntityOf,
-  Entity,
-  Operator,
-  ExprNode,
-  PureExprNode,
-  PureExprOf,
-} from '@boluo/api';
+import type { ExprOf, EntityOf, Entity, ExprNode, PureExprNode, PureExprOf } from '@boluo/api';
+import { arithmetic, keepFilter, matchRoll } from './expression';
 import type { AsTarget } from './parse-result';
 import { lookupVariable, type Variables } from './variables';
 
@@ -289,33 +282,21 @@ const cocRoll: P<ExprOf<'CocRoll'>> = regex(/^[Cc][Oo][Cc]([Bb][Bb]?|[Pp][Pp]?)?
   },
 );
 
-const roll: P<ExprNode> = regex(/^(\d{0,3})[dD](\d{0,4})(?:([kKLlHh])(\d{1,3}))?(?![a-zA-Z])/).then(
-  ([match, state], env) => {
-    const [, before, after, filter, filterCounter] = match;
-    let counter = before === '' ? 1 : Number(before);
-    if (counter < 1) {
-      counter = 1;
-    }
-    let face = after === '' ? env.defaultDiceFace : Number(after);
-    if (face < 1) {
-      face = env.defaultDiceFace;
-    }
-    const node: ExprOf<'Roll'> = {
-      type: 'Roll',
-      counter,
-      face,
-    };
-    if (filter && filterCounter) {
-      let type: 'LOW' | 'HIGH' = 'HIGH';
-      if (filter === 'l' || filter === 'L') {
-        type = 'LOW';
-      }
-      const counter = parseInt(filterCounter);
-      node.filter = [type, counter];
-    }
-    return [node, state];
-  },
-);
+const roll: P<ExprNode> = new P((state, env) => {
+  const syntax = matchRoll(state.rest);
+  if (syntax == null) return null;
+  const node: ExprOf<'Roll'> = {
+    type: 'Roll',
+    counter: Math.max(syntax.counter ?? 1, 1),
+    face: syntax.face || env.defaultDiceFace,
+  };
+  if (syntax.filter) {
+    const filter = keepFilter(syntax.filter, node.counter);
+    if (filter == null) return null;
+    node.filter = filter;
+  }
+  return [node, { ...state, rest: state.rest.slice(syntax.text.length) }];
+});
 
 const str = (s: string, appendText = false): P<string> =>
   new P(({ text, rest }) => {
@@ -328,24 +309,6 @@ const str = (s: string, appendText = false): P<string> =>
     }
     return [s, { text, rest }];
   });
-
-const operator1: P<Operator> = regex(/^[-+]/).map(([op]): Operator => {
-  if (op === '+') {
-    return '+';
-  } else if (op === '-') {
-    return '-';
-  }
-  throw Error('unreachable');
-});
-
-const operator2: P<Operator> = regex(/^[*/×÷]/).map(([op]): Operator => {
-  if (op === '×' || op === '*') {
-    return '×';
-  } else if (op === '÷' || op === '/') {
-    return '÷';
-  }
-  throw Error('unreachable');
-});
 
 const num: P<ExprOf<'Num'>> = regex(/^\d{1,5}/).map(([n]): ExprOf<'Num'> => ({
   type: 'Num',
@@ -367,23 +330,6 @@ const variable: P<ExprOf<'Variable'>> = new P((state, env) => {
     { ...state, rest: state.rest.slice(match[0].length) },
   ];
 });
-
-const chainl1 = <T, O>(op: P<O>, p: P<T>, cons: (op: O, l: T, r: T) => T): P<T> => {
-  const tail = spaces.with(op.skip(spaces).and(p));
-  return new P((state, env) => {
-    const first = p.run(state, env);
-    if (first == null) return null;
-    let [node, next] = first;
-    for (;;) {
-      const result = tail.run(next, env);
-      // Keep the state before the operator if its right operand cannot be parsed.
-      if (result == null) return [node, next];
-      const [[operator, right], after] = result;
-      node = cons(operator, node, right);
-      next = after;
-    }
-  });
-};
 
 const ExprMinMax = (node: ExprNode, type: 'Min' | 'Max'): ExprNode => {
   if (node.type === 'Roll') {
@@ -477,38 +423,16 @@ const repeat: P<ExprNode> = regex(/^(\d{1,2})#/).then(([match, state], env) => {
   ];
 });
 
-const expr2: P<ExprNode> = chainl1<ExprNode, Operator>(operator2, atom, (op, l, r) => ({
-  type: 'Binary',
-  l,
-  r,
-  op,
-}));
-const expr: P<ExprNode> = chainl1<ExprNode, Operator>(operator1, expr2, (op, l, r) => ({
+const { expr }: { expr: P<ExprNode> } = arithmetic<ExprNode, ParseEnv>(atom, (op, l, r) => ({
   type: 'Binary',
   l,
   r,
   op,
 }));
 
-const exprPure2: P<PureExprNode> = chainl1<PureExprNode, Operator>(
-  operator2,
+const { expr: exprPure }: { expr: P<PureExprNode> } = arithmetic<PureExprNode, ParseEnv>(
   atomPure,
-  (op, l, r) => ({
-    type: 'Binary',
-    l,
-    r,
-    op,
-  }),
-);
-const exprPure: P<PureExprNode> = chainl1<PureExprNode, Operator>(
-  operator1,
-  exprPure2,
-  (op, l, r) => ({
-    type: 'Binary',
-    l,
-    r,
-    op,
-  }),
+  (op, l, r) => ({ type: 'Binary', l, r, op }),
 );
 
 const EXPRESSION = /^{(.+?)}|^【(.+?)】|^｛(.+?)｝/;

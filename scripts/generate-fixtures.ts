@@ -12,13 +12,13 @@ import type {
   EvaluatedExprNode,
 } from '@boluo/api';
 import {
+  buildVariables,
   evaluate,
+  findByVariableName,
   makeRng,
-  normalizeVariableLookupKey,
   parse,
+  readLiteralAssignmentValue,
   type StateCommand,
-  type VariableLookupKey,
-  type Variables,
 } from '@boluo/interpreter';
 import type {
   ChannelFixture,
@@ -136,28 +136,6 @@ function counterPayload(data: CounterData): ComponentPayload {
   if (data.min !== undefined) clean['min'] = data.min;
   if (data.max !== undefined) clean['max'] = data.max;
   return { payloadType: 'JSON', schemaVersion: 1, data: clean };
-}
-
-function buildVariables(entries: readonly LiveCounterEntry[]): Variables {
-  const vars: Partial<Record<VariableLookupKey, number>> = Object.create(null) as Partial<
-    Record<VariableLookupKey, number>
-  >;
-  for (const entry of entries) {
-    for (const ident of [entry.key, ...entry.aliases]) {
-      vars[normalizeVariableLookupKey(ident)] = entry.data.value;
-    }
-  }
-  return vars;
-}
-
-function findEntryByName(
-  entries: readonly LiveCounterEntry[],
-  name: string,
-): LiveCounterEntry | undefined {
-  const normalized = normalizeVariableLookupKey(name);
-  return entries.find((entry) =>
-    [entry.key, ...entry.aliases].some((id) => normalizeVariableLookupKey(id) === normalized),
-  );
 }
 
 function findSeed(
@@ -495,7 +473,7 @@ for (const space of resolvedSpaces) {
       }
 
       const scopeEntries = character ? (entriesByScope.get(character.mainScopeId) ?? []) : [];
-      const variables = buildVariables(scopeEntries);
+      const variables = buildVariables(scopeEntries, (entry) => entry.data.value);
       const parsed = parse(msg.source, { defaultDiceFace: face, variables });
       let entities: Entity[] = parsed.entities;
       let hasEntryEffects = false;
@@ -516,10 +494,12 @@ for (const space of resolvedSpaces) {
         const start = parsed.stateCommand.prefix.start;
         let report: ComponentReport;
         if (cmd.type === 'Show') {
-          const targetEntries = cmd.name
-            ? [findEntryByName(scopeEntries, cmd.name)].filter(
-                (e): e is LiveCounterEntry => e != null,
-              )
+          const targetEntries = cmd.names
+            ? cmd.names.map((name) => {
+                const entry = findByVariableName(scopeEntries, name);
+                if (!entry) throw new Error(`Counter "${name}" not found for "${msg.key}"`);
+                return entry;
+              })
             : [...scopeEntries].sort((a, b) => a.posP / a.posQ - b.posP / b.posQ);
           if (targetEntries.length === 0) {
             throw new Error(`No counter matched .st show in "${msg.key}"`);
@@ -544,15 +524,20 @@ for (const space of resolvedSpaces) {
             componentType: string;
           }> = [];
           for (const assignment of cmd.assignments) {
-            const entry = findEntryByName(scopeEntries, assignment.name);
+            const entry = findByVariableName(scopeEntries, assignment.name);
             if (!entry) {
               throw new Error(
                 `Counter "${assignment.name}" not found on "${character.key}" for "${msg.key}"`,
               );
             }
-            const nextValue =
-              assignment.type === 'Adjust' ? entry.data.value + assignment.value : assignment.value;
-            entry.data = { ...entry.data, value: nextValue };
+            const value = readLiteralAssignmentValue(assignment);
+            if (value == null) {
+              throw new Error(`Formulas are not supported in fixtures: "${msg.key}"`);
+            }
+            entry.data =
+              assignment.type === 'Adjust'
+                ? { ...entry.data, value: entry.data.value + value }
+                : { ...entry.data, value, max: assignment.max ?? entry.data.max };
             entry.modifiedSql = createdSql;
             entry.componentsVersion = uuidFor(`entry-comp-ver:${entry.id}:${msg.key}`);
             entry.componentVersion = uuidFor(`entry-cc-ver:${entry.id}:${msg.key}`);

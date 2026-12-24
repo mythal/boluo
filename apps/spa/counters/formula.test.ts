@@ -7,7 +7,7 @@ import { prepareCounterMessage } from './prepare-message';
 import { prepareStateCommand } from './prepare-state-command';
 import type { EntryMaybeCounter } from './types';
 
-const counter = (key: string, value: number, max?: number): EntryMaybeCounter => ({
+const counter = (key: string, value: number, max?: number, version = 'v1'): EntryMaybeCounter => ({
   id: `${key}-id`,
   scopeId: 'scope',
   key,
@@ -24,7 +24,7 @@ const counter = (key: string, value: number, max?: number): EntryMaybeCounter =>
   counter: {
     payloadType: 'JSON',
     schemaVersion: 1,
-    version: `${key}-version`,
+    version,
     modified: '',
     data: max === undefined ? { value } : { value, max },
   },
@@ -97,6 +97,8 @@ test('formulas use current values, aliases, and values set earlier in the comman
     ['.st 血粮-3', { type: 'UnknownCounter', counterName: '血粮' }],
     ['.st 血粮-1d3', { type: 'UnknownCounter', counterName: '血粮' }],
     ['.st a=1d6 b=1d4+a', { type: 'PendingRollReference', counterName: 'a' }],
+    ['.st hp10+3', { type: 'UnknownCounter', counterName: 'hp10' }],
+    ['.st hp10=3', ['hp10: 3']],
     ['.st hp=敏捷*9007199254740991', { type: 'InvalidNumber', counterName: 'hp' }],
   ] as const) {
     assert.deepEqual(preview(source, entries), expected, source);
@@ -147,18 +149,58 @@ test('applied values match the dice that the message shows', async () => {
   assert.ok(results.size > 30);
 });
 
-test('a retry keeps the values the message shows, but never overwrites another change', async () => {
+test('dice are not combined with fractional values, which could fail after sending', () => {
+  const entries = [counter('mp', 1.5)];
+  const error = { type: 'InvalidNumber', counterName: 'mp' };
+  for (const source of ['.st x=mp*1d6', '.st mp-1d6', '.st a=1d6 b=a*mp']) {
+    assert.deepEqual(preview(source, entries), error, source);
+  }
+  assert.deepEqual(preview('.st x=mp*2', entries), ['x: 3']);
+});
+
+test('a fractional state can be replaced by a dice roll and then used', () => {
+  const entries = [counter('mp', 1.5)];
+  assert.deepEqual(preview('.st mp=1d6', entries), ['mp: ??']);
+  assert.deepEqual(preview('.st mp=1d6 mp+1 b=mp', entries), ['mp: ??', 'b: ??']);
+});
+
+test('a retry builds on other changes and keeps the values the message shows', async () => {
   const seed = [1, 2, 3, 4];
   const entries = [counter('hp', 10), counter('db', 2), counter('敏捷', 60)];
 
   const adjusted = await prepareMessage('.st hp-1d6+db', entries);
   const first = adjusted.resolve(seed)![0]!;
-  assert.deepEqual(adjusted.resolve(seed, [counter('hp', 7), counter('db', 5)]), [first - 3]);
+  const latest = [counter('hp', 7, undefined, 'v2'), counter('db', 5, undefined, 'v2')];
+  assert.deepEqual(adjusted.resolve(seed, latest), [first - 3]);
 
   const derived = await prepareMessage('.st 闪避=敏捷/2', entries);
-  assert.deepEqual(derived.resolve(seed, [counter('敏捷', 80)]), [40]);
+  assert.deepEqual(derived.resolve(seed, [counter('敏捷', 80, undefined, 'v2')]), [40]);
 
-  const overwriting = await prepareMessage('.st hp=hp-1d6', entries);
-  assert.equal(overwriting.resolve(seed, [counter('hp', 7)]), null);
-  assert.deepEqual(overwriting.resolve(seed, entries), overwriting.resolve(seed));
+  const added = await prepareMessage('.st 中毒+2', entries);
+  const createdBySomeoneElse = counter('中毒', 3);
+  assert.deepEqual(added.resolve(seed, [...entries, createdBySomeoneElse]), [5]);
+});
+
+test('a retry never overwrites, deletes, or recreates what someone else changed', async () => {
+  const seed = [1, 2, 3, 4];
+  const entries = [counter('hp', 10, 12), counter('mp', 5)];
+  const changed = [counter('hp', 3, 12, 'v2'), counter('mp', 5)];
+  for (const source of ['.st hp:12', '.st del hp', '.st hp=hp-1d6', '.st mp-1 hp:12']) {
+    assert.equal((await prepareMessage(source, entries)).resolve(seed, changed), null, source);
+  }
+  for (const source of ['.st hp+3', '.st hp-3', '.st hp:12']) {
+    const { resolve } = await prepareMessage(source, entries);
+    for (const [change, latest] of [
+      ['entry deleted', []],
+      ['value removed by .st del', [{ ...counter('hp', 10, 12), counter: undefined }]],
+      ['deleted and created again', [{ ...counter('hp', 10, 12), id: 'another-id' }]],
+    ] as const) {
+      assert.equal(resolve(seed, [...latest, counter('mp', 5)]), null, `${source}: ${change}`);
+    }
+  }
+  const { resolve } = await prepareMessage('.st 新状态:3', entries);
+  assert.equal(resolve(seed, [...entries, counter('新状态', 8)]), null);
+
+  const unrelated = await prepareMessage('.st hp:12', entries);
+  assert.deepEqual(unrelated.resolve(seed, [counter('hp', 10, 12)]), [12]);
 });

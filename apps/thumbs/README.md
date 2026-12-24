@@ -5,7 +5,7 @@ This Cloudflare Worker serves still WebP thumbnails of uploaded media at
 `large`.
 
 Thumbnails are generated on first request with the Images binding and stored in
-the `boluo-thumbnails` bucket, whose lifecycle rule deletes them after 180 days.
+the `boluo-media-thumbnails` bucket, whose lifecycle rule deletes them after 180 days.
 When a thumbnail cannot be served, for example because the monthly transformation
 quota is used up, the Worker redirects to the original.
 
@@ -18,5 +18,5 @@ npm run test --workspace=@boluo/thumbs
 
 The `boluo-thumbs` Worker service is deployed by the production release job. Its
 custom domain and bucket are managed by Pulumi under `infra/cloudflare`. The
-bucket must exist before the first deployment, and the Worker must be deployed
-before its custom domain is created.
+`deploy` script stops Wrangler from creating a missing bucket, which would
+conflict with Pulumi and ignore the configured location.

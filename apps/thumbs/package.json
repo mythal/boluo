@@ -13,7 +13,7 @@
   "scripts": {
     "build": "wrangler deploy --dry-run --outdir dist",
     "check": "wrangler types src/worker-configuration.d.ts --include-runtime=false --check && tsc --noEmit && tsc --noEmit --project test/tsconfig.json",
-    "deploy": "wrangler deploy",
+    "deploy": "wrangler deploy --no-experimental-provision",
     "dev": "wrangler dev",
     "test": "vitest run",
     "types": "wrangler types src/worker-configuration.d.ts --include-runtime=false"

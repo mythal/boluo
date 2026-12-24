@@ -527,7 +527,7 @@ jobs:
 
       - name: Deploy thumbnail Worker to production
         working-directory: apps/thumbs
-        run: npx wrangler deploy --tag "$GITHUB_SHA"
+        run: npm run deploy -- --tag "$GITHUB_SHA"
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

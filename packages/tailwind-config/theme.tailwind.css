@@ -64,6 +64,7 @@
   --color-action-primary-bg-active: var(--dusha-700);
   --color-action-primary-border: var(--dusha-700);
   --color-action-primary-bg-disabled: var(--dusha-300);
+  --color-action-primary-border-disabled: var(--color-action-primary-border);
 
   --color-action-secondary-bg: var(--dusha-50);
   --color-action-secondary-border: var(--dusha-300);
@@ -192,6 +193,7 @@
   --color-action-primary-bg-hover: var(--color-sky-500);
   --color-action-primary-bg-active: var(--color-sky-800);
   --color-action-primary-bg-disabled: var(--color-cyan-800);
+  --color-action-primary-border-disabled: var(--color-action-primary-border);
   --color-action-secondary-bg: var(--color-gray-600);
   --color-action-secondary-text: var(--color-white);
   --color-action-secondary-bg-hover: var(--color-gray-500);
@@ -353,6 +355,7 @@
   --color-action-primary-bg-hover: var(--color-orange-500);
   --color-action-primary-bg-active: var(--color-orange-700);
   --color-action-primary-bg-disabled: var(--color-orange-900);
+  --color-action-primary-border-disabled: var(--color-action-primary-border);
   --color-action-secondary-bg: var(--color-night-700);
   --color-action-secondary-text: var(--color-white);
   --color-action-secondary-bg-hover: color-mix(
@@ -569,7 +572,8 @@
   --color-action-primary-bg-hover: var(--color-amber-400);
   --color-action-primary-bg-active: var(--color-amber-600);
   --color-action-primary-border: var(--color-amber-700);
-  --color-action-primary-bg-disabled: var(--color-emerald-600);
+  --color-action-primary-bg-disabled: var(--color-neutral-400);
+  --color-action-primary-border-disabled: var(--color-neutral-500);
   --color-action-secondary-bg: var(--color-neutral-10);
   --color-action-secondary-border: var(--color-neutral-400);
   --color-action-secondary-text: var(--color-black);

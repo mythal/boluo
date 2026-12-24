@@ -1,17 +1,10 @@
 import { atom } from 'jotai';
 import { atomFamily } from 'jotai-family';
 import { atomWithStorage } from 'jotai/utils';
+import { createSafeSessionStorage } from '../../state/safe-session-storage';
 
 const RECENT_CHARACTER_STORAGE_PREFIX = 'boluo:recent-characters';
 const MAX_STORED_RECENT_CHARACTERS = 50;
-
-const getSessionStorage = (): Storage | undefined => {
-  try {
-    return typeof window === 'undefined' ? undefined : window.sessionStorage;
-  } catch {
-    return undefined;
-  }
-};
 
 const storageKey = (spaceId: string, userId: string): string =>
   `${RECENT_CHARACTER_STORAGE_PREFIX}:${userId}:${spaceId}`;
@@ -33,31 +26,7 @@ export const recordRecentCharacterId = (
   );
 };
 
-const recentCharacterStorage = {
-  getItem: (key: string, initialValue: string[]) => {
-    const storage = getSessionStorage();
-    if (storage == null) return initialValue;
-    try {
-      return normalizeRecentCharacterIds(JSON.parse(storage.getItem(key) ?? '[]'));
-    } catch {
-      return initialValue;
-    }
-  },
-  setItem: (key: string, value: string[]) => {
-    try {
-      getSessionStorage()?.setItem(key, JSON.stringify(value));
-    } catch {
-      // Keep the atom useful even when session storage is unavailable.
-    }
-  },
-  removeItem: (key: string) => {
-    try {
-      getSessionStorage()?.removeItem(key);
-    } catch {
-      // Nothing else needs to be cleared when session storage is unavailable.
-    }
-  },
-};
+const recentCharacterStorage = createSafeSessionStorage(normalizeRecentCharacterIds);
 
 interface RecentCharacterAtomKey {
   spaceId: string;

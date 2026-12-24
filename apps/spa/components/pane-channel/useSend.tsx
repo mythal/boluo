@@ -52,6 +52,11 @@ const loadCountersWithTimeout: typeof loadCounters = async (spaceId, scopeId) =>
   return entries;
 };
 
+const commitCounterBatchWithTimeout: typeof commitCounterBatch = async (batch) => {
+  const result = await Promise.race([commitCounterBatch(batch), timeout(SEND_TIMEOUT)]);
+  return result === 'TIMEOUT' ? 'WriteFailed' : result;
+};
+
 export const useSend = () => {
   const channelId = useChannelId();
   const defaultInGame = useDefaultInGame();
@@ -458,7 +463,7 @@ export const useSend = () => {
       }
       if (result !== 'TIMEOUT' && result.isOk && counterBatch != null) {
         const committed = await commitCounterMessage(counterBatch, result.some, {
-          commit: commitCounterBatch,
+          commit: commitCounterBatchWithTimeout,
           reload: loadCountersWithTimeout,
         });
         if (committed !== 'Applied') {

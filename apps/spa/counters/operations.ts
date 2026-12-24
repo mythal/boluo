@@ -199,17 +199,20 @@ export const planCounterUpdates = (
 
   for (const [index, assignment] of assignments.entries()) {
     const variables: Array<{ name: string; value: number | null }> = [];
-    const bound = bindFormula<CounterOperationError>(assignment.expr, (name) => {
-      const entry = findByVariableName(entries, name);
-      const current = readCurrentCounter(entry, plans.get(planKey(entry, name)));
-      if (!current.isOk) return new Err({ type: current.err, counterName: name });
-      if (current.some == null) return new Err({ type: 'UnknownCounter', counterName: name });
-      const { value } = current.some;
-      variables.push({ name, value });
-      return new Ok(value);
-    });
+    const sentFormula = sent?.formulas[index];
+    const bound = sentFormula
+      ? new Ok(sentFormula)
+      : bindFormula<CounterOperationError>(assignment.expr, (name) => {
+          const entry = findByVariableName(entries, name);
+          const current = readCurrentCounter(entry, plans.get(planKey(entry, name)));
+          if (!current.isOk) return new Err({ type: current.err, counterName: name });
+          if (current.some == null) return new Err({ type: 'UnknownCounter', counterName: name });
+          const { value } = current.some;
+          variables.push({ name, value });
+          return new Ok(value);
+        });
     if (!bound.isOk) return bound;
-    const formula = sent?.formulas[index] ?? bound.some;
+    const formula = bound.some;
 
     const rolls = containsDice(assignment.expr);
     const pending = variables.find(({ value }) => value === null);
@@ -289,8 +292,9 @@ export const canRepeatCommand = (
   const isUnchanged = (name: string, canBuildOn: boolean): boolean => {
     const before = findByVariableName(original, name);
     const after = findByVariableName(latest, name);
+    if (before != null && after?.id !== before.id) return false;
     if (before?.counter == null) return canBuildOn || after?.counter == null;
-    if (after?.counter == null || after.id !== before.id) return false;
+    if (after?.counter == null) return false;
     return canBuildOn || after.counter.version === before.counter.version;
   };
   switch (command.type) {

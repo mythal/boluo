@@ -13,7 +13,7 @@ const STATE_EXAMPLES: FormatExample[] = [
   (name) => `.st ${formatStAssignment(name, { mode: 'adjust', delta: -1 })}`,
   (name) => `.st ${formatStAssignment(name, { mode: 'adjust', delta: 2 })}`,
   (name) => `.st ${formatStAssignment(name, { mode: 'set', value: 10 })}`,
-  (name) => `.st ${formatStIdentifier(name)}`,
+  (name) => `.st show ${formatStIdentifier(name)}`,
 ];
 
 const DICE_EXAMPLES: FormatExample[] = [

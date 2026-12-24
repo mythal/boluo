@@ -1,7 +1,7 @@
 import type { PreparedCounterMessage, EntryMaybeCounter } from './types';
 import type { Character } from '@boluo/api';
 import { needsVariableEnvironment, parse } from '@boluo/interpreter';
-import { buildVariableEnv, planCommand } from './operations';
+import { buildVariableEnv, canRepeatCommand, planCommand } from './operations';
 import { prepareStateCommand, stateCommandError } from './prepare-state-command';
 
 export const prepareCounterMessage = async ({
@@ -60,6 +60,7 @@ export const prepareCounterMessage = async ({
                 spaceId,
                 scopeId: character.scopeId,
                 resolve: (seed, latestEntries = entries) => {
+                  if (!canRepeatCommand(command, entries, latestEntries)) return null;
                   const result = planCommand(character.scopeId, command, latestEntries, {
                     formulas: prepared.shownFormulas,
                     seed,

@@ -73,8 +73,11 @@ const planCounterMutation = (
   const written = result.some;
   let after: ComponentPayload | null = null;
   if (written != null) {
-    const { value, max } = written;
-    if (!Number.isSafeInteger(value) || (max !== undefined && !Number.isSafeInteger(max)))
+    const { value, max, undecided } = written;
+    if (
+      (!undecided && !Number.isSafeInteger(value)) ||
+      (max !== undefined && !Number.isSafeInteger(max))
+    )
       return new Err({ type: 'InvalidNumber', counterName: name });
     after = {
       payloadType: 'JSON',
@@ -183,9 +186,6 @@ export const planCounterUpdates = (
   const formulas: ShownFormulas = [];
   const rng = makeRng(sent?.seed ?? []);
   const waitingForDice = new Set<string>();
-  const targets = new Set(
-    assignments.map(({ name }) => planKey(findByVariableName(entries, name), name)),
-  );
 
   for (const [index, assignment] of assignments.entries()) {
     const sentFormula = sent?.formulas[index];
@@ -206,11 +206,7 @@ export const planCounterUpdates = (
         return variable;
       }
       variables.push({ name, value: counter.value, waitsForDice: waitingForDice.has(key) });
-      if (sentFormula == null) return { ...variable, value: counter.value };
-      // Keep what the message shows, unless that would overwrite someone else's change.
-      if (targets.has(key) && counter.value !== variable.value)
-        error ??= { type: 'InvalidNumber', counterName: name };
-      return variable;
+      return sentFormula == null ? { ...variable, value: counter.value } : variable;
     });
     if (error) return new Err(error);
 
@@ -221,6 +217,12 @@ export const planCounterUpdates = (
     formulas.push((rolls || variables.length > 0) && !pending ? formula : null);
     const formulaUndecided = sent == null && (rolls || pending != null);
 
+    const fractional = variables.find(
+      ({ value, waitsForDice }) => !waitsForDice && !Number.isInteger(value),
+    );
+    if (formulaUndecided && fractional)
+      return new Err({ type: 'InvalidNumber', counterName: fractional.name });
+
     const entry = findByVariableName(entries, assignment.name);
     const key = planKey(entry, assignment.name);
     const previous = plans.get(key);
@@ -229,9 +231,18 @@ export const planCounterUpdates = (
       scopeId,
       assignment.name,
       (counter) => {
-        if (assignment.type === 'Adjust' && assignment.sign < 0 && counter == null)
-          return new Err('UnknownCounter');
+        if (assignment.type === 'Adjust' && counter == null) {
+          const nameMayIncludeValue = /\p{N}$/u.test(assignment.name.trim());
+          if (assignment.sign < 0 || nameMayIncludeValue) return new Err('UnknownCounter');
+        }
         if (formulaUndecided || (assignment.type === 'Adjust' && waitingForDice.has(key))) {
+          if (
+            assignment.type === 'Adjust' &&
+            counter != null &&
+            !waitingForDice.has(key) &&
+            !Number.isInteger(counter.value)
+          )
+            return new Err('InvalidNumber');
           waitingForDice.add(key);
           const before = readCounterPayload(extractPayload(entry?.counter));
           return new Ok({ value: before?.value ?? 0, max, undecided: true });
@@ -275,6 +286,27 @@ export const planCommand = (
       }));
     case 'Update':
       return planCounterUpdates(scopeId, command.assignments, entries, sent);
+  }
+};
+
+/** Adding and subtracting can build on someone else's change; setting and removing would discard it. */
+export const canRepeatCommand = (
+  command: MutatingCommand,
+  original: readonly EntryMaybeCounter[],
+  latest: readonly EntryMaybeCounter[],
+): boolean => {
+  const isUnchanged = (name: string, canBuildOn: boolean): boolean => {
+    const before = findByVariableName(original, name);
+    const after = findByVariableName(latest, name);
+    if (before?.counter == null) return canBuildOn || after?.counter == null;
+    if (after?.counter == null || after.id !== before.id) return false;
+    return canBuildOn || after.counter.version === before.counter.version;
+  };
+  switch (command.type) {
+    case 'Remove':
+      return command.names.every((name) => isUnchanged(name, false));
+    case 'Update':
+      return command.assignments.every(({ name, type }) => isUnchanged(name, type === 'Adjust'));
   }
 };
 

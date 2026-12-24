@@ -409,6 +409,37 @@ zonePair.ruleset('http-request-firewall-custom', ({ select }) => ({
   ],
 }));
 
+// Also how long a deleted media can still be served.
+const MEDIA_CACHE_TTL_SECONDS = 30 * 24 * 60 * 60;
+const NO_STORE = -1;
+
+// Cloudflare only caches known file extensions by default, and media keys have none.
+const mediaCacheRule = (hostname: string) => ({
+  action: 'set_cache_settings',
+  actionParameters: {
+    cache: true,
+    edgeTtl: {
+      mode: 'override_origin',
+      default: MEDIA_CACHE_TTL_SECONDS,
+      statusCodeTtls: [{ statusCodeRange: { from: 400, to: 599 }, value: NO_STORE }],
+    },
+    browserTtl: {
+      mode: 'override_origin',
+      default: MEDIA_CACHE_TTL_SECONDS,
+    },
+  },
+  description: 'Media',
+  enabled: true,
+  expression: `(http.host eq "${hostname}")`,
+  ref: 'cache_media',
+});
+
+boluochatCom.ruleset('http-request-cache-settings', {
+  name: 'default',
+  phase: 'http_request_cache_settings',
+  rules: [mediaCacheRule('media.boluochat.com')],
+});
+
 // Settings and rulesets that only apply to boluo.chat.
 boluoChat.zoneSetting('automatic-https-rewrites', {
   settingId: 'automatic_https_rewrites',
@@ -448,6 +479,7 @@ boluoChat.ruleset('http-request-cache-settings', {
       expression: '(starts_with(http.request.uri, "/api"))',
       ref: 'ecd5370a68614118aa8af8e3e302f032',
     },
+    mediaCacheRule('media.boluo.chat'),
   ],
 });
 boluoChat.ruleset('http-request-transform', {

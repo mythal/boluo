@@ -1,5 +1,5 @@
 import type { Operator } from '@boluo/api';
-import { MAX_DICE_COUNTER, MAX_EXPRESSION_LAYER } from './eval';
+import { isTooDeep, MAX_DICE_COUNTER, MAX_EXPRESSION_LAYER } from './eval';
 import { arithmetic, keepFilter, matchRoll } from './expression';
 import type { Formula } from './formula';
 import { createParserCombinators, Parser } from './parser-combinator';
@@ -23,7 +23,8 @@ export type StateCommand =
   | { type: 'Update'; assignments: [StateAssignment, ...StateAssignment[]] }
   | { type: 'Remove'; names: [string, ...string[]] };
 
-const { choice, lazy, many, many1, maybe, regex, spaces, end } = createParserCombinators<void>();
+const { choice, recursive, many, many1, maybe, regex, spaces, end } =
+  createParserCombinators<void>();
 
 const prefix = spaces.with(regex(/^[.。]st/i, true));
 const quoted = (pattern: RegExp) =>
@@ -96,7 +97,7 @@ const dice = choice<Formula>([roll, fateRoll]);
 
 const binary = (op: Operator, l: Formula, r: Formula): Formula => ({ type: 'Binary', op, l, r });
 const makeFormula = (space: RegExp) => {
-  const atom: Parser<Formula, void> = lazy<Formula>(() => {
+  const atom: Parser<Formula, void> = recursive<Formula>(MAX_EXPRESSION_LAYER, () => {
     const gap = regex(space, true);
     const group = (open: RegExp, close: RegExp): Parser<Formula, void> =>
       regex(open, true).skip(gap).with(formula.expr).skip(gap).skip(regex(close, true));
@@ -270,15 +271,14 @@ export type ParsedStateCommand = {
   | { command: null; diagnostic: { type: 'InvalidStateCommand' } }
 );
 
-const isValidFormula = (node: Formula, layer = 0): boolean => {
-  if (layer > MAX_EXPRESSION_LAYER) return false;
+const hasSafeNumbers = (node: Formula): boolean => {
   switch (node.type) {
     case 'Num':
       return Number.isSafeInteger(node.value);
     case 'Binary':
-      return isValidFormula(node.l, layer + 1) && isValidFormula(node.r, layer + 1);
+      return hasSafeNumbers(node.l) && hasSafeNumbers(node.r);
     case 'SubExpr':
-      return isValidFormula(node.node, layer + 1);
+      return hasSafeNumbers(node.node);
     case 'Variable':
     case 'Roll':
     case 'FateRoll':
@@ -334,7 +334,8 @@ export const parseStateCommandSyntax = (
     (command.type === 'Update' &&
       command.assignments.some(
         (assignment) =>
-          !isValidFormula(assignment.expr) ||
+          isTooDeep(assignment.expr) ||
+          !hasSafeNumbers(assignment.expr) ||
           (assignment.type === 'Set' &&
             assignment.max !== undefined &&
             !Number.isSafeInteger(assignment.max)),

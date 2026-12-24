@@ -3,11 +3,20 @@ import { type ChannelMemberWithUser } from './api/channels';
 import { type Message } from './api/messages';
 import { mediaUrl } from './api/request';
 import { type ExportEntity, fromLegacyEntity, componentReportToText } from './interpreter/entities';
-import { evaluate, makeRng, nodeToText } from './interpreter/eval';
+import { evaluate, makeRng, nodeToText, TOO_MUCH_LAYER } from './interpreter/eval';
 import { genColor } from './utils/game';
 import { parseDateString } from './utils/helper';
 import { type Id } from './utils/id';
 import { dateTimeFormat } from './utils/time';
+
+const evaluateForExport: typeof evaluate = (node, rng) => {
+  try {
+    return evaluate(node, rng);
+  } catch (e) {
+    if (e === TOO_MUCH_LAYER) return { type: 'Unknown', value: 0 };
+    throw e;
+  }
+};
 
 export interface ExportMember {
   userId: Id;
@@ -80,7 +89,7 @@ export const exportMessage = (members: ChannelMemberWithUser[]) => {
             return { ...entity, text: index > 0 ? `\n${report}` : report };
           } else if (entity.type === 'Expr') {
             const { type, start, len } = entity;
-            const node = evaluate(entity.node, rng);
+            const node = evaluateForExport(entity.node, rng);
             return {
               type,
               start,

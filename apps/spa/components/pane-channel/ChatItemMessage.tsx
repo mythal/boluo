@@ -32,6 +32,8 @@ import {
   makeMessageToolbarDisplayAtom,
 } from './MessageToolbar';
 import { useAtomValue, useStore } from 'jotai';
+import { MESSAGE_CONTROLS_SELECTOR } from '@boluo/ui/chat/message-control';
+import { PortraitPreviewRowContext } from '@boluo/ui/hooks/usePortraitPreviewTrigger';
 import { useMember } from '../../hooks/useMember';
 import { useIsInGameChannel } from '../../hooks/useIsInGameChannel';
 import { useIsDragging } from '../../hooks/useIsDragging';
@@ -80,13 +82,7 @@ const useMessageLongPress = (
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (document.getSelection()?.toString()) return;
       if (e.target instanceof Element) {
-        if (
-          e.target.closest('.MessageToolbar') ||
-          e.target.closest('.MessageHandleBox') ||
-          e.target.closest('.MessageTime')
-        ) {
-          return;
-        }
+        if (e.target.closest(MESSAGE_CONTROLS_SELECTOR)) return;
       }
       const currentDisplay = store.get(toolbarDisplayAtom);
       if (currentDisplay.type === 'HIDDEN') {
@@ -215,9 +211,11 @@ const ChatItemMessageComponent: FC<Props> = ({
         characterId={message.characterId}
         portraitId={message.portraitId}
         layout={isPureChange ? 'inline' : 'plate'}
+        disablePortraitPreview={overlay || isAnyMessageDragging}
       />
     ),
     [
+      isAnyMessageDragging,
       isPureChange,
       message.characterId,
       message.portraitId,
@@ -227,6 +225,7 @@ const ChatItemMessageComponent: FC<Props> = ({
       isMaster,
       sendBySelf,
       message.senderId,
+      overlay,
     ],
   );
 
@@ -321,76 +320,80 @@ const ChatItemMessageComponent: FC<Props> = ({
   if (pureChange != null) {
     return (
       <ToolbarDisplayContext value={toolbarDisplayAtom}>
-        <SystemStateChangeRow
-          messageId={overlay ? undefined : message.id}
-          pos={message.pos}
-          isLast={isLast}
-          archived={message.folded ?? false}
-          highlighted={isHighlighted}
-          lifting={overlay}
-          isDragging={isDragging}
-          disableHoverEffect={isAnyMessageDragging}
-          style={style}
-          setRef={setSystemRowRef}
-          handlePointerDown={handlePointerDown}
-          handlePointerUp={handlePointerUp}
-          handlePointerLeave={handlePointerLeave}
-          handlePointerCancel={handlePointerCancel}
-          className={className}
-          handle={handle}
-          characterNode={nameNode}
-          timestamp={timestamp}
-          toolbar={toolbar}
-          overlay={
-            displayedPing != null && (
-              <ChatItemMessagePing messagePing={displayedPing} exiting={isPingExiting} />
-            )
-          }
-        >
-          <SystemChangeMessageBody
-            messageId={message.id}
-            messageRevision={message.rev}
-            hasEntryEffects={Boolean(message.hasEntryEffects)}
-            entity={pureChange}
-            source={parsed.text}
-          />
-        </SystemStateChangeRow>
+        <PortraitPreviewRowContext value={messageBoxRef}>
+          <SystemStateChangeRow
+            messageId={overlay ? undefined : message.id}
+            pos={message.pos}
+            isLast={isLast}
+            archived={message.folded ?? false}
+            highlighted={isHighlighted}
+            lifting={overlay}
+            isDragging={isDragging}
+            disableHoverEffect={isAnyMessageDragging}
+            style={style}
+            setRef={setSystemRowRef}
+            handlePointerDown={handlePointerDown}
+            handlePointerUp={handlePointerUp}
+            handlePointerLeave={handlePointerLeave}
+            handlePointerCancel={handlePointerCancel}
+            className={className}
+            handle={handle}
+            characterNode={nameNode}
+            timestamp={timestamp}
+            toolbar={toolbar}
+            overlay={
+              displayedPing != null && (
+                <ChatItemMessagePing messagePing={displayedPing} exiting={isPingExiting} />
+              )
+            }
+          >
+            <SystemChangeMessageBody
+              messageId={message.id}
+              messageRevision={message.rev}
+              hasEntryEffects={Boolean(message.hasEntryEffects)}
+              entity={pureChange}
+              source={parsed.text}
+            />
+          </SystemStateChangeRow>
+        </PortraitPreviewRowContext>
       </ToolbarDisplayContext>
     );
   }
 
   return (
     <ToolbarDisplayContext value={toolbarDisplayAtom}>
-      <MessageBox
-        messageId={overlay ? undefined : message.id}
-        inGame={message.inGame ?? false}
-        pos={message.pos}
-        continued={shouldConcealNameOnLeft}
-        highlighted={isHighlighted}
-        lifting={overlay}
-        isInGameChannel={isInGameChannel}
-        isDragging={isDragging}
-        disableHoverEffect={isAnyMessageDragging}
-        style={style}
-        setRef={setRef}
-        handlePointerDown={handlePointerDown}
-        handlePointerUp={handlePointerUp}
-        handlePointerLeave={handlePointerLeave}
-        handlePointerCancel={handlePointerCancel}
-        className={className}
-        timestamp={timestamp}
-        toolbar={toolbar}
-      >
-        {displayedPing != null && (
-          <ChatItemMessagePing messagePing={displayedPing} exiting={isPingExiting} />
-        )}
-        {handle}
-        {namePlate}
-        <MessageContentBox ref={contentRef} pos={message.pos} isLast={isLast}>
-          <ChatItemMessageWhisperIndicator message={message} parsed={parsed} />
-          {content}
-        </MessageContentBox>
-      </MessageBox>
+      <PortraitPreviewRowContext value={messageBoxRef}>
+        <MessageBox
+          messageId={overlay ? undefined : message.id}
+          inGame={message.inGame ?? false}
+          pos={message.pos}
+          continued={shouldConcealNameOnLeft}
+          highlighted={isHighlighted}
+          lifting={overlay}
+          isInGameChannel={isInGameChannel}
+          isDragging={isDragging}
+          disableHoverEffect={isAnyMessageDragging}
+          style={style}
+          setRef={setRef}
+          handlePointerDown={handlePointerDown}
+          handlePointerUp={handlePointerUp}
+          handlePointerLeave={handlePointerLeave}
+          handlePointerCancel={handlePointerCancel}
+          className={className}
+          timestamp={timestamp}
+          toolbar={toolbar}
+        >
+          {displayedPing != null && (
+            <ChatItemMessagePing messagePing={displayedPing} exiting={isPingExiting} />
+          )}
+          {handle}
+          {namePlate}
+          <MessageContentBox ref={contentRef} pos={message.pos} isLast={isLast}>
+            <ChatItemMessageWhisperIndicator message={message} parsed={parsed} />
+            {content}
+          </MessageContentBox>
+        </MessageBox>
+      </PortraitPreviewRowContext>
     </ToolbarDisplayContext>
   );
 };

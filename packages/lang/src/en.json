@@ -1159,6 +1159,9 @@
   "Mqn9K5": {
     "message": "Person not found"
   },
+  "Mri6ex": {
+    "message": "View character card for {characterName}"
+  },
   "MsRPMB": {
     "message": "Drag across cells to draw or remove connected walls."
   },

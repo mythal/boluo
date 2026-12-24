@@ -1,9 +1,10 @@
 import Gamemaster from '@boluo/icons/Gamemaster';
 import TriangleAlert from '@boluo/icons/TriangleAlert';
-import { useCallback, useMemo, useRef, useState, type FC } from 'react';
-import { FormattedMessage } from 'react-intl';
+import { Delay } from '@boluo/ui/Delay';
+import { FallbackIcon } from '@boluo/ui/FallbackIcon';
+import Icon from '@boluo/ui/Icon';
 import { NameBox } from '@boluo/ui/chat/NameBox';
-import { useMessageColor } from '../../hooks/useMessageColor';
+import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
 import {
   FloatingPortal,
   autoUpdate,
@@ -16,14 +17,14 @@ import {
   useFloating,
   useInteractions,
 } from '@floating-ui/react';
-import Icon from '@boluo/ui/Icon';
-import { Delay } from '@boluo/ui/Delay';
-import { FallbackIcon } from '@boluo/ui/FallbackIcon';
-import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
-import { NameUserPanel } from './NameUserPanel';
-import { useResolvedTheme } from '../../hooks/useResolvedTheme';
+import { useCallback, useMemo, useRef, useState, type FC } from 'react';
+import { FormattedMessage } from 'react-intl';
 import { useMember } from '../../hooks/useMember';
+import { useMessageColor } from '../../hooks/useMessageColor';
+import { useResolvedTheme } from '../../hooks/useResolvedTheme';
 import { NameCharacterPanel } from './NameCharacterPanel';
+import { NamePortraitPreview } from './NamePortraitPreview';
+import { NameUserPanel } from './NameUserPanel';
 
 interface Props {
   name: string | undefined | null;
@@ -37,6 +38,7 @@ interface Props {
   characterId?: string | null;
   portraitId?: string | null;
   layout?: 'plate' | 'inline';
+  disablePortraitPreview?: boolean;
 }
 
 export const Name: FC<Props> = ({
@@ -49,6 +51,7 @@ export const Name: FC<Props> = ({
   characterId,
   portraitId,
   layout = 'plate',
+  disablePortraitPreview = false,
 }) => {
   const member = useMember();
   const theme = useResolvedTheme();
@@ -95,6 +98,7 @@ export const Name: FC<Props> = ({
     () => <Icon icon={Gamemaster} className="inline-block h-[1em] w-[1em]" />,
     [],
   );
+
   const nameLabel = isEmptyName ? (
     <span className="font-pixel text-[12.5px]">
       <Delay fallback={<FallbackIcon />}>
@@ -120,6 +124,18 @@ export const Name: FC<Props> = ({
       >
         {nameLabel}
       </NameBox>
+
+      {!disablePortraitPreview && characterId != null && portraitId != null && member != null && (
+        <NamePortraitPreview
+          spaceId={member.space.spaceId}
+          assetId={portraitId}
+          characterName={name ?? ''}
+          nameElement={context.elements.domReference}
+          cardOpen={isOpen}
+          onOpenCard={() => handleOpenChange(true)}
+        />
+      )}
+
       {isOpen && userId && (
         <FloatingPortal>
           <div

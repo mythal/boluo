@@ -22,14 +22,14 @@ r2Bucket('boluo-development', {
   storageClass: 'Standard',
 });
 
-const thumbnails = r2Bucket('boluo-thumbnails', {
+const thumbnails = r2Bucket('boluo-media-thumbnails', {
   jurisdiction: 'default',
   location: 'APAC',
-  name: 'boluo-thumbnails',
+  name: 'boluo-media-thumbnails',
   storageClass: 'Standard',
 });
 
-r2BucketLifecycle('boluo-thumbnails', {
+r2BucketLifecycle('boluo-media-thumbnails', {
   bucketName: thumbnails.name,
   jurisdiction: 'default',
   rules: [

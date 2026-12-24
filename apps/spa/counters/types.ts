@@ -19,13 +19,18 @@ export interface CounterMutationPlan {
   change: ComponentChangePreview;
 }
 
-export type ComposeCountersState = { source: string } & (
+export type ComposeCountersState =
   | { type: 'Idle' }
   | { type: 'Loading' }
   | { type: 'Error' }
   | { type: 'Unavailable' }
-  | { type: 'Ready'; scopeId: string; entries: EntryMaybeCounter[] }
-);
+  | {
+      type: 'Ready';
+      scopeId: string;
+      entries: EntryMaybeCounter[];
+      isRefreshing: boolean;
+      lastRefreshFailed: boolean;
+    };
 
 export type StateCommandError =
   | NonNullable<ParsedStateCommand['diagnostic']>

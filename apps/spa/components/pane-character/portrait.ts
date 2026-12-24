@@ -28,21 +28,6 @@ export const sortPortraitEntries = (
     .filter((entry) => parsePortraitComponent(entry.component) != null)
     .sort((a, b) => a.pos - b.pos);
 
-export const reorderPortraitEntries = (
-  entries: EntryComponentMatch[],
-  activeId: string,
-  overId: string,
-): EntryComponentMatch[] => {
-  const ordered = sortPortraitEntries(entries);
-  const activeIndex = ordered.findIndex((entry) => entry.id === activeId);
-  const overIndex = ordered.findIndex((entry) => entry.id === overId);
-  if (activeIndex === -1 || overIndex === -1 || activeIndex === overIndex) return ordered;
-  const [activeEntry] = ordered.splice(activeIndex, 1);
-  if (activeEntry == null) return ordered;
-  ordered.splice(overIndex, 0, activeEntry);
-  return ordered;
-};
-
 export const makePortraitEntryKey = (
   date: Date = new Date(),
   random: () => number = Math.random,

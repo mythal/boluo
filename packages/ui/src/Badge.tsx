@@ -1,40 +1,21 @@
 import clsx from 'clsx';
-import {
-  type ComponentPropsWithoutRef,
-  type FC,
-  type ReactNode,
-  type Ref,
-  useLayoutEffect,
-  useRef,
-} from 'react';
-
-export interface BadgeCountdown {
-  readonly durationMs: number;
-  readonly expiresAt?: number;
-}
+import { type ComponentPropsWithoutRef, type FC, type ReactNode, type Ref, useRef } from 'react';
+import { type Countdown, countdownKey, useCountdownAnimation } from './hooks/useCountdownAnimation';
 
 export interface BadgeProps extends Omit<ComponentPropsWithoutRef<'div'>, 'onClick'> {
   icon?: ReactNode;
+  variant?: 'default' | 'warning';
+  small?: boolean;
   onClick?: React.MouseEventHandler<HTMLDivElement>;
   /** Animated bottom countdown bar draining from 1 to 0 over `durationMs`. */
-  countdown?: BadgeCountdown;
+  countdown?: Countdown;
   children: ReactNode;
   ref?: Ref<HTMLDivElement>;
 }
 
-const BadgeCountdownBar: FC<{ countdown: BadgeCountdown }> = ({ countdown }) => {
+const BadgeCountdownBar: FC<{ countdown: Countdown }> = ({ countdown }) => {
   const barRef = useRef<HTMLSpanElement>(null);
-  const { durationMs, expiresAt } = countdown;
-
-  useLayoutEffect(() => {
-    const el = barRef.current;
-    if (el == null) return;
-    const remaining =
-      expiresAt != null ? Math.max(0, Math.min(durationMs, expiresAt - Date.now())) : durationMs;
-    const elapsed = durationMs - remaining;
-    el.style.animationDuration = `${durationMs}ms`;
-    el.style.animationDelay = `-${elapsed}ms`;
-  }, [durationMs, expiresAt]);
+  useCountdownAnimation(barRef, countdown);
 
   return (
     <span
@@ -51,6 +32,8 @@ const BadgeCountdownBar: FC<{ countdown: BadgeCountdown }> = ({ countdown }) => 
 
 export const Badge: FC<BadgeProps> = ({
   icon,
+  variant = 'default',
+  small = false,
   children,
   onClick,
   onKeyDown,
@@ -77,7 +60,11 @@ export const Badge: FC<BadgeProps> = ({
         }
       }}
       className={clsx(
-        'Badge bg-surface-canvas border-border-default inline-flex gap-1 rounded border px-1 py-0.5 text-xs',
+        'Badge inline-flex items-center gap-1 border',
+        small ? 'rounded-xs px-1 py-0 text-[10px] leading-3.5' : 'rounded px-1 py-0.5 text-xs',
+        variant === 'warning'
+          ? 'border-state-warning-border bg-state-warning-bg text-state-warning-text'
+          : 'bg-surface-canvas border-border-default',
         hasCountdown && 'relative overflow-hidden',
         onClick != null
           ? 'hover:bg-surface-interactive-hover active:bg-surface-interactive-active hover:active:border-border-strong cursor-pointer select-none not-disabled:focus:ring'
@@ -87,12 +74,7 @@ export const Badge: FC<BadgeProps> = ({
     >
       {icon}
       {children}
-      {hasCountdown && (
-        <BadgeCountdownBar
-          key={`${countdown.durationMs}:${countdown.expiresAt ?? ''}`}
-          countdown={countdown}
-        />
-      )}
+      {hasCountdown && <BadgeCountdownBar key={countdownKey(countdown)} countdown={countdown} />}
     </div>
   );
 };

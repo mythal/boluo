@@ -1,5 +1,10 @@
 import { makeId } from '@boluo/utils/id';
-import { MAX_CHARACTER_IDENTIFIER_LENGTH, type Modifier, parseModifiers } from '@boluo/interpreter';
+import {
+  MAX_CHARACTER_IDENTIFIER_LENGTH,
+  type Modifier,
+  parse,
+  parseModifiers,
+} from '@boluo/interpreter';
 import { type MediaError, validateMedia } from '../media';
 import { type ComposeAction, type ComposeActionUnion } from './compose.actions';
 import { type PreviewEdit } from '@boluo/api';
@@ -50,19 +55,86 @@ export const makeInitialComposeState = (): ComposeState => ({
   selectedCharacterPortrait: null,
 });
 
-export const clearBackup = (state: ComposeState): ComposeState =>
-  state.backup === undefined ? state : { ...state, backup: undefined };
+export const hasRestorableDraftBackup = (state: Pick<ComposeState, 'backup' | 'edit'>): boolean => {
+  if (state.edit != null) return false;
+  let cursor = state.backup;
+  while (cursor != null) {
+    if (cursor.source.trim() !== '' || cursor.media != null || cursor.edit != null) {
+      return true;
+    }
+    cursor = cursor.backup;
+  }
+  return false;
+};
+
+const restoreBackupState = (backup: ComposeState): ComposeState => ({
+  ...backup,
+  previewId: backup.edit != null ? backup.previewId : makeId(),
+  composingAt: null,
+});
 
 const handleSetComposeSource = (
   state: ComposeState,
   action: ComposeAction<'setSource'>,
 ): ComposeState => {
   const { source } = action.payload;
-  let { previewId } = state;
+  let { previewId, backup } = state;
   if ((source === '' || state.source === '') && state.edit == null) {
     previewId = makeId();
   }
-  return { ...state, source: action.payload.source, previewId };
+  if (
+    state.edit == null &&
+    backup != null &&
+    !hasRestorableDraftBackup(state) &&
+    !parse(source).stateCommand
+  ) {
+    backup = undefined;
+  }
+  return { ...state, source, previewId, backup };
+};
+
+const handleStageStateCommand = (
+  state: ComposeState,
+  { payload: { source, stashDraft, ensureEmptyRestore } }: ComposeAction<'stageStateCommand'>,
+): ComposeState => {
+  if (source === '') {
+    if (state.backup != null) {
+      return restoreBackupState(state.backup);
+    }
+    const commandStart = parse(state.source).stateCommand?.prefix.start ?? 0;
+    const typedModifiers = state.source.slice(0, commandStart);
+    return {
+      ...makeInitialComposeState(),
+      source: typedModifiers,
+      range: [typedModifiers.length, typedModifiers.length],
+      selectedCharacterPortrait: state.selectedCharacterPortrait,
+    };
+  }
+
+  let nextBackup: ComposeState | undefined;
+  if (state.edit != null || stashDraft) {
+    nextBackup = { ...state, focused: false, composingAt: null };
+  } else if (state.backup != null) {
+    nextBackup = state.backup;
+  } else if (ensureEmptyRestore) {
+    nextBackup = {
+      ...makeInitialComposeState(),
+      selectedCharacterPortrait: state.selectedCharacterPortrait,
+    };
+  }
+
+  const nextPreviewId = state.edit != null || state.source === '' ? makeId() : state.previewId;
+  return {
+    ...state,
+    previewId: nextPreviewId,
+    source,
+    media: null,
+    edit: null,
+    originalMessageAttribution: undefined,
+    composingAt: null,
+    range: [source.length, source.length],
+    backup: nextBackup,
+  };
 };
 
 const handleToggleInGame = (
@@ -224,7 +296,7 @@ const handleEditMessage = (
     media: mediaId,
     source,
     range,
-    backup: clearBackup(state),
+    backup: state.edit != null ? state.backup : { ...state, focused: false, composingAt: null },
   };
 };
 
@@ -349,6 +421,9 @@ const handleSent = (
 ): ComposeState => {
   if (edit && state.backup) {
     return state.backup;
+  }
+  if (state.backup) {
+    return restoreBackupState(state.backup);
   }
   const modifiers = parseModifiers(state.source);
   let source = '';
@@ -485,6 +560,8 @@ export const composeReducer = (state: ComposeState, action: ComposeActionUnion):
       return handleSetComposeSource(state, action);
     case 'setAsTargetText':
       return handleSetAsTargetText(state, action);
+    case 'stageStateCommand':
+      return handleStageStateCommand(state, action);
     case 'selectCharacterPortrait':
       return handleSelectCharacterPortrait(state, action);
     case 'toggleInGame':

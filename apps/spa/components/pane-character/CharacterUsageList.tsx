@@ -46,7 +46,7 @@ export const CharacterUsageList: FC<Props> = ({ spaceId, characterId }) => {
   }
 
   return (
-    <section className="px-pane border-border-subtle border-t py-3">
+    <section className="border-border-subtle border-t pt-2.5">
       <h3 className="mb-2 text-sm font-medium">
         <FormattedMessage defaultMessage="Used by" />
       </h3>
@@ -59,23 +59,22 @@ export const CharacterUsageList: FC<Props> = ({ spaceId, characterId }) => {
       {usages != null && usages.length > 0 && (
         <ul className="space-y-2">
           {usagesByUser.map(({ channels, user }) => (
-            <li
-              key={user.id}
-              className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2"
-            >
-              <Avatar
-                id={user.id}
-                name={user.nickname}
-                avatarId={user.avatarId}
-                size="2rem"
-                className="rounded-sm"
-                mediaUrl={appSettings?.mediaUrl}
-              />
-              <div className="min-w-0">
-                <div className="truncate text-sm font-medium">{user.nickname}</div>
-                <div className="text-text-muted truncate text-xs">@{user.username}</div>
+            <li key={user.id} className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <Avatar
+                  id={user.id}
+                  name={user.nickname}
+                  avatarId={user.avatarId}
+                  size="2rem"
+                  className="shrink-0 rounded-sm"
+                  mediaUrl={appSettings?.mediaUrl}
+                />
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-medium">{user.nickname}</div>
+                  <div className="text-text-muted truncate text-xs">@{user.username}</div>
+                </div>
               </div>
-              <div className="flex max-w-48 flex-wrap justify-end gap-x-2 gap-y-1">
+              <div className="flex max-w-full flex-wrap gap-1.5">
                 {channels.map((channel) => (
                   <ButtonInline
                     key={channel.id}

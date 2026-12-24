@@ -845,6 +845,9 @@
   "Mqn9K5": {
     "message": "找不到人"
   },
+  "Mri6ex": {
+    "message": "檢視 {characterName} 的角色卡"
+  },
   "Mtd9LO": {
     "message": "超時"
   },
@@ -1336,6 +1339,9 @@
   },
   "aFiZEL": {
     "message": "平移"
+  },
+  "aFoUpe": {
+    "message": "要替換的肖像已不存在。"
   },
   "aGFEPy": {
     "message": "六邊形筆刷"
@@ -2728,5 +2734,26 @@
   },
   "Yw0MCo": {
     "message": "選擇朝向"
+  },
+  "/UnJ3S": {
+    "message": "縮小"
+  },
+  "9UkkG8": {
+    "message": "裁切大頭貼"
+  },
+  "BXm1Zr": {
+    "message": "裁切圖片失敗，請重試。"
+  },
+  "FQG1rw": {
+    "message": "裁切肖像"
+  },
+  "ihuEhY": {
+    "message": "無法載入此圖片。"
+  },
+  "BbIXbk": {
+    "message": "圖片裁切區域。拖曳或按方向鍵可移動，捲動或雙指捏合可縮放。"
+  },
+  "xbi38c": {
+    "message": "放大"
   }
 }

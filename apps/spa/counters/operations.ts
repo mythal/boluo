@@ -26,10 +26,10 @@ export const mergeCounterEntries = (
   return entries.map((entry) => ({ ...entry, counter: components.get(entry.id) }));
 };
 
-export const findCounterEntry = (
-  entries: readonly EntryMaybeCounter[],
+export const findCounterEntry = <T extends Pick<EntryMetadata, 'key' | 'aliases'>>(
+  entries: readonly T[],
   name: string,
-): EntryMaybeCounter | undefined => {
+): T | undefined => {
   const identifier = normalizeVariableLookupKey(name);
   return entries.find((entry) =>
     [entry.key, ...entry.aliases].some((name) => normalizeVariableLookupKey(name) === identifier),

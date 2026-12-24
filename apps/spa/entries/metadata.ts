@@ -8,6 +8,9 @@ export const truncateUnicode = (value: string, maxLength: number): string =>
 export const normalizeEntryDisplayName = (displayName: string): string =>
   displayName.trim().normalize('NFC');
 
+export const entryLabel = (entry: { key: string; displayName: string }): string =>
+  entry.displayName.trim() || entry.key;
+
 export const isValidEntryDisplayName = (displayName: string): boolean => {
   const length = Array.from(normalizeEntryDisplayName(displayName)).length;
   return length <= ENTRY_DISPLAY_NAME_MAX_LENGTH;

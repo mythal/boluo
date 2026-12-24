@@ -1,11 +1,10 @@
 import { ButtonInline } from '@boluo/ui/ButtonInline';
-import { atom, useAtomValue, useSetAtom } from 'jotai';
+import { atom, useAtomValue } from 'jotai';
 import { type FC, useMemo, useState } from 'react';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 
-const NameButton: FC<{ name: string }> = ({ name }) => {
-  const { composeAtom, asTargetTextAtom } = useChannelAtoms();
-  const dispatch = useSetAtom(composeAtom);
+const NameButton: FC<{ name: string; onSelect: (name: string) => void }> = ({ name, onSelect }) => {
+  const { asTargetTextAtom } = useChannelAtoms();
   const pressedAtom = useMemo(
     () =>
       atom((read) => {
@@ -20,10 +19,7 @@ const NameButton: FC<{ name: string }> = ({ name }) => {
       key={name}
       data-active={pressed}
       onClick={() => {
-        dispatch({
-          type: 'setAsTargetText',
-          payload: { text: name, setInGame: true },
-        });
+        onSelect(name);
       }}
     >
       {name}
@@ -33,9 +29,10 @@ const NameButton: FC<{ name: string }> = ({ name }) => {
 
 interface Props {
   names: string[];
+  onSelect: (name: string) => void;
 }
 
-export const NameEditContentNameHistory: FC<Props> = ({ names }) => {
+export const NameEditContentNameHistory: FC<Props> = ({ names, onSelect }) => {
   const [showAllNames, setShowAllNames] = useState(false);
   if (names.length === 0) return null;
 
@@ -44,7 +41,7 @@ export const NameEditContentNameHistory: FC<Props> = ({ names }) => {
   return (
     <div className="flex flex-wrap gap-1">
       {visibleNames.map((name) => (
-        <NameButton key={name} name={name} />
+        <NameButton key={name} name={name} onSelect={onSelect} />
       ))}
       {!showAllNames && names.length > 5 && (
         <ButtonInline

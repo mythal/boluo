@@ -122,7 +122,7 @@ export const CharacterIdentifierFields: FC<Props> = ({
           }}
         />
         <span className="text-text-muted text-xs">
-          <FormattedMessage defaultMessage="The primary identifier used by commands." />
+          <FormattedMessage defaultMessage="Primary identifier used by the system, without spaces." />
         </span>
         <IdentifierValidationFeedback
           disabled={disabled}

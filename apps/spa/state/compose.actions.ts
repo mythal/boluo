@@ -7,6 +7,7 @@ import type { CharacterPortraitSelection } from './characterPortraitSelection';
 export type ComposeActionMap = {
   setSource: { channelId: string; source: string };
   setAsTargetText: { text: string; setInGame?: boolean };
+  stageStateCommand: { source: string; stashDraft: boolean; ensureEmptyRestore: boolean };
   selectCharacterPortrait: CharacterPortraitSelection | null;
   toggleInGame: { defaultInGame: boolean };
   setInGame: { inGame: boolean };

@@ -30,7 +30,7 @@ interface Props {
 export const characterPortraitSizeClassName = {
   main: 'w-[clamp(9rem,36cqw,15rem)]',
   gallery: 'w-[clamp(7rem,27cqw,11rem)]',
-  card: 'w-20',
+  card: 'w-24',
   popover: 'w-18',
 } as const satisfies Record<NonNullable<Props['size']>, string>;
 
@@ -39,13 +39,27 @@ export const portraitSourceFromEntry = (entry: EntryComponentMatch): CharacterPo
   return portrait == null ? { type: 'ERROR' } : { type: 'ASSET', assetId: portrait.assetId };
 };
 
+export const resolvePortraitSource = ({
+  isLoading,
+  failed,
+  entry,
+}: {
+  isLoading: boolean;
+  failed: boolean;
+  entry: EntryComponentMatch | undefined;
+}): CharacterPortraitSource => {
+  if (isLoading) return { type: 'LOADING' };
+  if (failed) return { type: 'ERROR' };
+  return entry == null ? { type: 'NONE' } : portraitSourceFromEntry(entry);
+};
+
 const PortraitFrame: FC<{ children: ReactNode; size: NonNullable<Props['size']> }> = ({
   children,
   size,
 }) => (
   <div
     className={clsx(
-      'bg-surface-default border-border-default relative aspect-3/4 shrink-0 overflow-hidden rounded-md border',
+      'bg-surface-default border-border-default relative aspect-3/4 shrink-0 self-start overflow-hidden rounded-md border',
       characterPortraitSizeClassName[size],
     )}
   >

@@ -498,6 +498,9 @@ struct ServeArgs {
     mailgun_domain: Option<String>,
     #[clap(long, env = "MAILGUN_API_KEY", requires = "mailgun_domain")]
     mailgun_api_key: Option<String>,
+    /// Garbage collection of unreferenced media.
+    #[clap(long, env = "MEDIA_GC", value_enum, default_value_t)]
+    media_gc: media::gc::Mode,
     #[clap(long, env = "S3_ENDPOINT_URL")]
     s3_endpoint_url: Option<String>,
     #[clap(
@@ -869,6 +872,7 @@ async fn run_server(worker_threads: usize, max_blocking_threads: usize) {
     spaces::start_rate_limiter_cleanup();
     channels::start_rate_limiter_cleanup();
     media::start_rate_limiter_cleanup();
+    media::gc::start(pool.clone(), ctx.storage.clone(), args.media_gc);
     frontend_telemetry::start_rate_limiter_cleanup();
     frontend_telemetry::start_worker(frontend_telemetry::Config {
         source_map_base_url: args.frontend_sourcemap_base_url.clone(),

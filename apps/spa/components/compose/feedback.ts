@@ -1,7 +1,7 @@
 import type { ComposeIssue } from '../../state/compose-issues';
 import { counterIssueMessage } from '../../counters/feedback';
 import { type IntlShape } from 'react-intl';
-import { mediaMaxSizeMb } from '../../media';
+import { formatMediaError } from '../../media';
 
 export interface ComposeFeedbackItem {
   key: string;
@@ -59,7 +59,7 @@ export const composeFeedback = (
       message: composeIssueMessage(intl, issue),
     }));
 
-const composeIssueMessage = (intl: IntlShape, issue: ComposeIssue): string => {
+export const composeIssueMessage = (intl: IntlShape, issue: ComposeIssue): string => {
   if (issue.type === 'CharacterReferenceUnavailable') {
     switch (issue.reason) {
       case 'Loading':
@@ -85,12 +85,8 @@ const composeIssueMessage = (intl: IntlShape, issue: ComposeIssue): string => {
         defaultMessage: 'Sending an in-game message requires a character or temporary name.',
       });
     case 'MEDIA_TOO_LARGE':
-      return intl.formatMessage(
-        { defaultMessage: 'File size must be less than {sizeLimit}M.' },
-        { sizeLimit: mediaMaxSizeMb },
-      );
     case 'MEDIA_TYPE_NOT_SUPPORTED':
-      return intl.formatMessage({ defaultMessage: 'Unsupported media type.' });
+      return formatMediaError(intl, issue.type);
     default:
       return counterIssueMessage(intl, issue);
   }

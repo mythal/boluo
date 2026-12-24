@@ -19,6 +19,8 @@ interface Props extends HTMLAttributes<HTMLSpanElement> {
   theme?: ResolvedTheme;
   inGame?: boolean;
   icon?: ReactNode;
+  /** `plate` is the fixed-width name column; `inline` flows with surrounding text. */
+  layout?: 'plate' | 'inline';
   children: ReactNode;
   interactive?: boolean;
   pressed?: boolean;
@@ -34,6 +36,7 @@ export const NameBox = ({
   theme = 'light',
   inGame = false,
   icon = null,
+  layout = 'plate',
   interactive = false,
   pressed,
   ref,
@@ -56,9 +59,17 @@ export const NameBox = ({
       data-contrast-plate={presentation.useContrastPlate ? 'true' : undefined}
       style={style}
       className={clsx(
-        'NameBox',
-        'irc:w-48 relative mr-1 w-32 flex-none rounded-sm font-bold wrap-anywhere @xl:w-40',
-        interactive && 'cursor-pointer select-text focus:ring',
+        'NameBox rounded-sm font-bold',
+        layout === 'plate'
+          ? [
+              'irc:w-48 relative mr-1 w-32 flex-none wrap-anywhere @xl:w-40',
+              interactive && 'cursor-pointer select-text focus:ring',
+            ]
+          : [
+              'msg-large:text-sm inline-flex shrink-0 items-center px-1.5 py-0.5 text-xs',
+              interactive &&
+                'focus-visible:outline-border-focus cursor-pointer focus-visible:outline-2',
+            ],
         presentation.useContrastPlate
           ? [
               nameContrastPlateClassName,
@@ -73,7 +84,7 @@ export const NameBox = ({
       )}
     >
       <span
-        className="mx-1"
+        className={layout === 'plate' ? 'mx-1' : undefined}
         style={presentation.color == null ? undefined : { color: presentation.color }}
       >
         {children}

@@ -3,15 +3,19 @@ import Mask from '@boluo/icons/Mask';
 import { Disclosure } from '@boluo/ui/Disclosure';
 import Icon from '@boluo/ui/Icon';
 import { TextInput } from '@boluo/ui/TextInput';
-import { useAtomValue, useSetAtom } from 'jotai';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { type FC, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { NameEditContentNameHistory } from './NameEditContentNameHistory';
-
-type DisclosureState = 'collapsed' | 'expanded' | 'expanded-focused';
-
-const hasCharacterReferencePrefix = (value: string): boolean => value.trimStart().startsWith('@');
+import {
+  getInitialTemporaryNameDisclosure,
+  hasCharacterReferencePrefix,
+  isValidTemporaryNameInput,
+  temporaryNameDisclosureAtom,
+  type TemporaryNameDisclosureView,
+  toggleTemporaryNameDisclosure,
+} from './temporaryNameDisclosure';
 
 const isSameAsTarget = (left: AsTarget | null, right: AsTarget | null): boolean => {
   if (left === right) return true;
@@ -45,8 +49,9 @@ export const TemporaryNameSection: FC<Props> = ({ defaultTemporaryName, nameHist
     defaultTemporaryName.trim() !== '';
   const isTemporaryActive = isUsingTemporaryTarget || isUsingTemporaryDefault;
 
-  const [disclosure, setDisclosure] = useState<DisclosureState>(() =>
-    isTemporaryActive ? 'expanded' : 'collapsed',
+  const [persistedDisclosure, setPersistedDisclosure] = useAtom(temporaryNameDisclosureAtom);
+  const [disclosure, setDisclosure] = useState<TemporaryNameDisclosureView>(() =>
+    getInitialTemporaryNameDisclosure(persistedDisclosure, isTemporaryActive),
   );
 
   const displayValue = isUsingTemporaryTarget ? asTarget.name : '';
@@ -59,6 +64,11 @@ export const TemporaryNameSection: FC<Props> = ({ defaultTemporaryName, nameHist
 
   const hasReservedPrefix = hasCharacterReferencePrefix(localName);
 
+  const applyTemporaryName = (next: string) => {
+    if (isValidTemporaryNameInput(next)) setPersistedDisclosure('expanded');
+    dispatch({ type: 'setAsTargetText', payload: { text: next, setInGame: true } });
+  };
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const next = e.target.value;
     if (hasCharacterReferencePrefix(next)) {
@@ -66,11 +76,18 @@ export const TemporaryNameSection: FC<Props> = ({ defaultTemporaryName, nameHist
       return;
     }
     setDraft(next.trim() !== next ? { target: asTarget, value: next } : null);
-    dispatch({ type: 'setAsTargetText', payload: { text: next, setInGame: true } });
+    applyTemporaryName(next);
+  };
+
+  const handleSelectHistoryName = (name: string) => {
+    setDraft(null);
+    applyTemporaryName(name);
   };
 
   const handleToggle = () => {
-    setDisclosure((state) => (state === 'collapsed' ? 'expanded-focused' : 'collapsed'));
+    const next = toggleTemporaryNameDisclosure(persistedDisclosure, disclosure);
+    setDisclosure(next.view);
+    setPersistedDisclosure(next.persisted);
   };
 
   return (
@@ -102,7 +119,7 @@ export const TemporaryNameSection: FC<Props> = ({ defaultTemporaryName, nameHist
           <FormattedMessage defaultMessage="Temporary names cannot start with @." />
         </div>
       )}
-      <NameEditContentNameHistory names={nameHistory} />
+      <NameEditContentNameHistory names={nameHistory} onSelect={handleSelectHistoryName} />
     </Disclosure>
   );
 };

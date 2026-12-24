@@ -2,7 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Character } from '@boluo/api';
 import { parseModifiers } from '@boluo/interpreter';
-import { resolveCounterTarget } from './useComposeCountersAtom';
+import { makeInitialComposeState } from '../state/compose.reducer';
+import {
+  areComposeTargetInputsEqual,
+  resolveComposeCountersState,
+  resolveCounterTarget,
+  selectComposeTargetInputs,
+  type CounterQuerySnapshot,
+} from './useComposeCountersAtom';
 
 const character: Character = {
   id: 'current',
@@ -59,4 +66,74 @@ test('changing the edited message mode uses the channel counter target instead o
   assert.equal(resolve('.out .r hp', null, false).hasTarget, false);
   assert.equal(resolve('.in .r hp', original.id, true).character, original);
   assert.equal(resolve('.out .r hp', original.id, true).character, character);
+});
+
+test('target input equality ignores non-modifier edits and detects target or attribution changes', () => {
+  const base = makeInitialComposeState();
+  const a = selectComposeTargetInputs({ ...base, source: 'hello' });
+  const b = selectComposeTargetInputs({ ...base, source: '.ra 侦查' });
+  assert.equal(areComposeTargetInputsEqual(a, b), true);
+
+  const asMadoka1 = selectComposeTargetInputs({ ...base, source: '.as @madoka; .r hp' });
+  const asMadoka2 = selectComposeTargetInputs({ ...base, source: '.as @madoka; .ra 侦查' });
+  assert.equal(areComposeTargetInputsEqual(asMadoka1, asMadoka2), true);
+
+  const asHomura = selectComposeTargetInputs({ ...base, source: '.as @homura; .ra 侦查' });
+  assert.equal(areComposeTargetInputsEqual(asMadoka1, asHomura), false);
+
+  const outGame = selectComposeTargetInputs({ ...base, source: '.out .ra 侦查' });
+  assert.equal(areComposeTargetInputsEqual(b, outGame), false);
+
+  const editing = selectComposeTargetInputs({
+    ...base,
+    source: '.ra 侦查',
+    originalMessageAttribution: {
+      name: 'Madoka',
+      characterId: original.id,
+      portraitId: null,
+      inGame: true,
+      color: '',
+    },
+  });
+  assert.equal(areComposeTargetInputsEqual(b, editing), false);
+});
+
+test('resolveComposeCountersState reflects preloaded data synchronously and guards scope switches', () => {
+  const readyState = {
+    type: 'Ready' as const,
+    scopeId: character.scopeId,
+    entries: [],
+    isRefreshing: false,
+    lastRefreshFailed: false,
+  };
+  const snapshot: CounterQuerySnapshot = {
+    defaultInGame: true,
+    channelCharacterId: character.id,
+    characters: [character, original],
+    hasCharacterError: false,
+    scope: {
+      scopeId: character.scopeId,
+      state: readyState,
+    },
+  };
+
+  assert.deepEqual(resolveComposeCountersState({ source: '' }, snapshot), { type: 'Idle' });
+  assert.equal(resolveComposeCountersState({ source: '.ra hp' }, snapshot), readyState);
+  assert.deepEqual(resolveComposeCountersState({ source: '.as @madoka; .ra hp' }, snapshot), {
+    type: 'Loading',
+  });
+
+  const erroredSnapshot: CounterQuerySnapshot = {
+    ...snapshot,
+    scope: {
+      scopeId: character.scopeId,
+      state: { type: 'Error' },
+    },
+  };
+  assert.deepEqual(resolveComposeCountersState({ source: 'plain text' }, erroredSnapshot), {
+    type: 'Idle',
+  });
+  assert.deepEqual(resolveComposeCountersState({ source: '.ra hp' }, erroredSnapshot), {
+    type: 'Error',
+  });
 });

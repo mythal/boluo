@@ -338,6 +338,21 @@
     transform-origin: left;
   }
 
+  @keyframes circle-countdown {
+    from {
+      stroke-dashoffset: 0;
+    }
+    to {
+      stroke-dashoffset: 1;
+    }
+  }
+
+  .animate-circle-countdown {
+    animation-name: circle-countdown;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+  }
+
   @keyframes ping-icon-point {
     0%,
     100% {
@@ -521,6 +536,7 @@
     .animate-tiled-tab-in,
     .animate-message-ping,
     .animate-badge-countdown,
+    .animate-circle-countdown,
     .ping-motion-point,
     .ping-motion-eyes,
     .ping-motion-thumbs,

@@ -70,6 +70,10 @@ impl Storage {
         })
     }
 
+    pub(crate) fn is_configured(&self) -> bool {
+        self.bucket.is_some()
+    }
+
     pub(crate) fn bucket(&self) -> &Bucket {
         self.bucket.as_ref().expect("S3 storage is not configured")
     }
@@ -90,7 +94,11 @@ impl Storage {
     }
 
     pub(crate) fn client(&self) -> &reqwest::Client {
-        self.client.get_or_init(reqwest::Client::new)
+        self.client.get_or_init(|| {
+            crate::http_client::builder()
+                .build()
+                .expect("Failed to build the storage HTTP client")
+        })
     }
 }
 

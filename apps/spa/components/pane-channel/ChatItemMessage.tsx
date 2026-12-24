@@ -14,7 +14,10 @@ import { MessageBox } from '@boluo/ui/chat/MessageBox';
 import { MessagePingOverlay } from '@boluo/ui/chat/MessagePingOverlay';
 import { MessageContentBox } from '@boluo/ui/chat/MessageContentBox';
 import { MessageNamePlate } from '@boluo/ui/chat/MessageNamePlate';
+import { SystemStateChangeRow } from '@boluo/ui/chat/SystemStateChangeRow';
 import { ChatItemMessageWhisperIndicator } from './ChatItemMessageWhisperIndicator';
+import { SystemChangeMessageBody } from './ChatItemSystemChangeRow';
+import { extractPureComponentChangeEntity } from './pureComponentChange';
 import { Name } from './Name';
 import { useReadObserve } from '../../hooks/useReadObserve';
 import { useSortable } from '@dnd-kit/sortable';
@@ -29,6 +32,8 @@ import {
   makeMessageToolbarDisplayAtom,
 } from './MessageToolbar';
 import { useAtomValue, useStore } from 'jotai';
+import { MESSAGE_CONTROLS_SELECTOR } from '@boluo/ui/chat/message-control';
+import { PortraitPreviewRowContext } from '@boluo/ui/hooks/usePortraitPreviewTrigger';
 import { useMember } from '../../hooks/useMember';
 import { useIsInGameChannel } from '../../hooks/useIsInGameChannel';
 import { useIsDragging } from '../../hooks/useIsDragging';
@@ -77,13 +82,7 @@ const useMessageLongPress = (
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (document.getSelection()?.toString()) return;
       if (e.target instanceof Element) {
-        if (
-          e.target.closest('.MessageToolbar') ||
-          e.target.closest('.MessageHandleBox') ||
-          e.target.closest('.MessageTime')
-        ) {
-          return;
-        }
+        if (e.target.closest(MESSAGE_CONTROLS_SELECTOR)) return;
       }
       const currentDisplay = store.get(toolbarDisplayAtom);
       if (currentDisplay.type === 'HIDDEN') {
@@ -176,11 +175,6 @@ const ChatItemMessageComponent: FC<Props> = ({
   const { isMaster, isAction, failTo } = message;
   const readObserve = useReadObserve();
   const contentRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (overlay) return;
-    if (contentRef.current == null) return;
-    return readObserve(contentRef.current);
-  }, [overlay, readObserve]);
   const isInGameChannel = useIsInGameChannel();
   const isAnyMessageDragging = useIsDragging();
   const toolbarDisplayAtom = useMemo(() => makeMessageToolbarDisplayAtom(), []);
@@ -194,6 +188,16 @@ const ChatItemMessageComponent: FC<Props> = ({
     handlePointerCancel,
   } = useMessageLongPress(toolbarDisplayAtom, store);
 
+  const parsed: ParseResult = useMemo(
+    (): ParseResult => messageToParsed(message.text, message.entities),
+    [message.entities, message.text],
+  );
+  const pureChange = useMemo(
+    () => extractPureComponentChangeEntity(parsed, message),
+    [message, parsed],
+  );
+  const isPureChange = pureChange != null;
+
   const nameNode = useMemo(
     () => (
       <Name
@@ -206,9 +210,13 @@ const ChatItemMessageComponent: FC<Props> = ({
         colorSeed={message.characterId}
         characterId={message.characterId}
         portraitId={message.portraitId}
+        layout={isPureChange ? 'inline' : 'plate'}
+        disablePortraitPreview={overlay || isAnyMessageDragging}
       />
     ),
     [
+      isAnyMessageDragging,
+      isPureChange,
       message.characterId,
       message.portraitId,
       message.color,
@@ -217,13 +225,15 @@ const ChatItemMessageComponent: FC<Props> = ({
       isMaster,
       sendBySelf,
       message.senderId,
+      overlay,
     ],
   );
 
-  const parsed: ParseResult = useMemo(
-    (): ParseResult => messageToParsed(message.text, message.entities),
-    [message.entities, message.text],
-  );
+  useEffect(() => {
+    if (overlay) return;
+    if (contentRef.current == null) return;
+    return readObserve(contentRef.current);
+  }, [isPureChange, overlay, readObserve]);
   const shouldConcealNameOnLeft = continuous || isAction;
 
   const timestamp = useMemo(
@@ -264,6 +274,13 @@ const ChatItemMessageComponent: FC<Props> = ({
     },
     [setNodeRef],
   );
+  const setSystemRowRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      contentRef.current = node;
+      setRef(node);
+    },
+    [setRef],
+  );
 
   const style = useMemo(
     () => ({
@@ -300,38 +317,83 @@ const ChatItemMessageComponent: FC<Props> = ({
       </Delay>
     );
   }, [isDragging, longPressStart, message, overlay, sendBySelf, timestamp]);
+  if (pureChange != null) {
+    return (
+      <ToolbarDisplayContext value={toolbarDisplayAtom}>
+        <PortraitPreviewRowContext value={messageBoxRef}>
+          <SystemStateChangeRow
+            messageId={overlay ? undefined : message.id}
+            pos={message.pos}
+            isLast={isLast}
+            archived={message.folded ?? false}
+            highlighted={isHighlighted}
+            lifting={overlay}
+            isDragging={isDragging}
+            disableHoverEffect={isAnyMessageDragging}
+            style={style}
+            setRef={setSystemRowRef}
+            handlePointerDown={handlePointerDown}
+            handlePointerUp={handlePointerUp}
+            handlePointerLeave={handlePointerLeave}
+            handlePointerCancel={handlePointerCancel}
+            className={className}
+            handle={handle}
+            characterNode={nameNode}
+            timestamp={timestamp}
+            toolbar={toolbar}
+            overlay={
+              displayedPing != null && (
+                <ChatItemMessagePing messagePing={displayedPing} exiting={isPingExiting} />
+              )
+            }
+          >
+            <SystemChangeMessageBody
+              messageId={message.id}
+              messageRevision={message.rev}
+              hasEntryEffects={Boolean(message.hasEntryEffects)}
+              entity={pureChange}
+              source={parsed.text}
+            />
+          </SystemStateChangeRow>
+        </PortraitPreviewRowContext>
+      </ToolbarDisplayContext>
+    );
+  }
+
   return (
     <ToolbarDisplayContext value={toolbarDisplayAtom}>
-      <MessageBox
-        messageId={overlay ? undefined : message.id}
-        inGame={message.inGame ?? false}
-        pos={message.pos}
-        continued={shouldConcealNameOnLeft}
-        highlighted={isHighlighted}
-        lifting={overlay}
-        isInGameChannel={isInGameChannel}
-        isDragging={isDragging}
-        disableHoverEffect={isAnyMessageDragging}
-        style={style}
-        setRef={setRef}
-        handlePointerDown={handlePointerDown}
-        handlePointerUp={handlePointerUp}
-        handlePointerLeave={handlePointerLeave}
-        handlePointerCancel={handlePointerCancel}
-        className={className}
-        timestamp={timestamp}
-        toolbar={toolbar}
-      >
-        {displayedPing != null && (
-          <ChatItemMessagePing messagePing={displayedPing} exiting={isPingExiting} />
-        )}
-        {handle}
-        {namePlate}
-        <MessageContentBox ref={contentRef} pos={message.pos} isLast={isLast}>
-          <ChatItemMessageWhisperIndicator message={message} parsed={parsed} />
-          {content}
-        </MessageContentBox>
-      </MessageBox>
+      <PortraitPreviewRowContext value={messageBoxRef}>
+        <MessageBox
+          messageId={overlay ? undefined : message.id}
+          inGame={message.inGame ?? false}
+          pos={message.pos}
+          continued={shouldConcealNameOnLeft}
+          highlighted={isHighlighted}
+          lifting={overlay}
+          isInGameChannel={isInGameChannel}
+          isDragging={isDragging}
+          disableHoverEffect={isAnyMessageDragging}
+          style={style}
+          setRef={setRef}
+          handlePointerDown={handlePointerDown}
+          handlePointerUp={handlePointerUp}
+          handlePointerLeave={handlePointerLeave}
+          handlePointerCancel={handlePointerCancel}
+          className={className}
+          timestamp={timestamp}
+          toolbar={toolbar}
+        >
+          {displayedPing != null && (
+            <ChatItemMessagePing messagePing={displayedPing} exiting={isPingExiting} />
+          )}
+          {handle}
+          {namePlate}
+          <MessageContentBox ref={contentRef} pos={message.pos} isLast={isLast}>
+            <ChatItemMessageWhisperIndicator message={message} parsed={parsed} />
+            {content}
+          </MessageContentBox>
+        </MessageBox>
+      </PortraitPreviewRowContext>
     </ToolbarDisplayContext>
   );
 };

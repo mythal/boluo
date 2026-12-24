@@ -6,12 +6,13 @@ import { unwrap } from '@boluo/utils/result';
 import { useCallback, useMemo, useState } from 'react';
 import { type IntlShape, useIntl } from 'react-intl';
 import { useSWRConfig } from 'swr';
-import { mediaMaxSizeMb, upload, type UploadError } from '../../media';
+import { formatMediaError, uploadWithoutCompression, type UploadError } from '../../media';
 import {
   isValidEntryDisplayName,
   isValidEntryKey,
   normalizeEntryDisplayName,
 } from '../../entries/metadata';
+import { planEntryMove } from '../../entries/reorder';
 import {
   makePortraitAssetName,
   makePortraitDisplayName,
@@ -19,7 +20,6 @@ import {
   MAX_PORTRAIT_COUNT,
   parsePortraitComponent,
   PORTRAIT_COMPONENT_TYPE,
-  reorderPortraitEntries,
   sortPortraitEntries,
 } from './portrait';
 
@@ -40,13 +40,7 @@ const uploadErrorMessage = (intl: IntlShape, error: UploadError): string => {
   if ('code' in error) return explainError(intl, error);
   switch (error.type) {
     case 'MEDIA_VALIDATION_ERROR':
-      if (error.err === 'MEDIA_TOO_LARGE') {
-        return intl.formatMessage(
-          { defaultMessage: 'File size must be less than {sizeLimit}M.' },
-          { sizeLimit: mediaMaxSizeMb },
-        );
-      }
-      return intl.formatMessage({ defaultMessage: 'Unsupported media type.' });
+      return formatMediaError(intl, error.err);
     case 'TIMEOUT':
       return intl.formatMessage({ defaultMessage: 'The image upload timed out.' });
     case 'PRESIGN_FAIL':
@@ -147,7 +141,7 @@ export const useCharacterPortraitMutation = ({
       let asset: Asset | null = null;
       let assetAttached = false;
       try {
-        const { mediaId } = (await upload(file, 'portrait')).unwrap();
+        const { mediaId } = (await uploadWithoutCompression(file)).unwrap();
         const createdAsset = await post('/assets/create', null, {
           spaceId,
           mediaId,
@@ -251,21 +245,9 @@ export const useCharacterPortraitMutation = ({
   const movePortrait = useCallback(
     async (activeId: string, overId: string) => {
       const currentEntries = sortPortraitEntries(portraitEntries);
-      const activeEntry = currentEntries.find((entry) => entry.id === activeId);
-      const reorderedEntries = reorderPortraitEntries(currentEntries, activeId, overId);
-      if (
-        activeEntry == null ||
-        reorderedEntries.every((entry, index) => entry === currentEntries[index])
-      ) {
-        return;
-      }
-      const activeIndex = reorderedEntries.findIndex((entry) => entry.id === activeId);
-      const beforeEntryId = reorderedEntries[activeIndex + 1]?.id ?? null;
-      const optimisticEntries = reorderedEntries.map((entry, index) => {
-        const position = currentEntries[index];
-        if (position == null) return entry;
-        return { ...entry, pos: position.pos, posP: position.posP, posQ: position.posQ };
-      });
+      const plan = planEntryMove(currentEntries, activeId, overId);
+      if (plan == null) return;
+      const { activeEntry, beforeEntryId, optimisticEntries } = plan;
       setOperation({ type: 'MOVE', entryId: activeId });
       setError(null);
       await mutate(portraitQueryKey, optimisticEntries, false).catch(() => undefined);
@@ -294,6 +276,7 @@ export const useCharacterPortraitMutation = ({
     movePortrait,
     operation,
     removePortrait,
+    setError,
     uploadPortrait,
   };
 };

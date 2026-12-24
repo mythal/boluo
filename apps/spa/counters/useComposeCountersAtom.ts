@@ -7,6 +7,7 @@ import { useQueryEntriesByComponent } from '@boluo/hooks/useQueryEntriesByCompon
 import { useMember } from '../hooks/useMember';
 import { resolveSpeakerMode, type SpeakerAttribution } from '../characters/resolveSpeaker';
 import { usePortrayableCharacters } from '../hooks/usePortrayableCharacters';
+import { shallowEqual } from '@boluo/utils/equal';
 import type { ComposeState } from '../state/compose.reducer';
 import { mergeCounterEntries } from './operations';
 
@@ -14,6 +15,44 @@ import type { Character } from '@boluo/api';
 import type { AsTarget } from '@boluo/interpreter';
 import { createCharacterDirectory, resolveCharacterIdentifier } from '../characters/directory';
 import type { ComposeCountersState } from './types';
+
+const IDLE_COUNTERS_STATE: ComposeCountersState = { type: 'Idle' };
+const LOADING_COUNTERS_STATE: ComposeCountersState = { type: 'Loading' };
+const ERROR_COUNTERS_STATE: ComposeCountersState = { type: 'Error' };
+const UNAVAILABLE_COUNTERS_STATE: ComposeCountersState = { type: 'Unavailable' };
+
+export interface ComposeTargetInputs {
+  asTarget: AsTarget | null;
+  parsedInGame: boolean | null;
+  originalMessageAttribution: ComposeState['originalMessageAttribution'];
+}
+
+const areAsTargetsEqual = (a: AsTarget | null, b: AsTarget | null): boolean =>
+  a === b || (a != null && b != null && shallowEqual(a, b));
+
+type ComposeCounterInputs = Pick<ComposeState, 'source' | 'originalMessageAttribution'>;
+
+const selectComposeCounterInputs = ({
+  source,
+  originalMessageAttribution,
+}: ComposeState): ComposeCounterInputs => ({ source, originalMessageAttribution });
+
+export const selectComposeTargetInputs = (state: ComposeCounterInputs): ComposeTargetInputs => {
+  const modifiers = parseModifiers(state.source);
+  return {
+    asTarget: modifiers.asTarget,
+    parsedInGame: modifiers.inGame ? modifiers.inGame.inGame : null,
+    originalMessageAttribution: state.originalMessageAttribution,
+  };
+};
+
+export const areComposeTargetInputsEqual = (
+  a: ComposeTargetInputs,
+  b: ComposeTargetInputs,
+): boolean =>
+  a.parsedInGame === b.parsedInGame &&
+  a.originalMessageAttribution === b.originalMessageAttribution &&
+  areAsTargetsEqual(a.asTarget, b.asTarget);
 
 // An explicit .as @ selects the channel character even when editing another character's message.
 export const resolveCounterTarget = ({
@@ -55,67 +94,128 @@ export const resolveCounterTarget = ({
   };
 };
 
+export interface CounterQuerySnapshot {
+  defaultInGame: boolean;
+  channelCharacterId: string | null;
+  characters: readonly Character[] | undefined;
+  hasCharacterError: boolean;
+  scope: { scopeId: string; state: ComposeCountersState } | null;
+}
+
+export const resolveComposeCountersState = (
+  compose: ComposeCounterInputs,
+  snapshot: CounterQuerySnapshot,
+): ComposeCountersState => {
+  if (!needsVariableEnvironment(compose.source)) return IDLE_COUNTERS_STATE;
+  const targetInputs = selectComposeTargetInputs(compose);
+  const { hasTarget, character } = resolveCounterTarget({
+    target: targetInputs.asTarget,
+    channelCharacterId: snapshot.channelCharacterId,
+    originalMessageAttribution: targetInputs.originalMessageAttribution,
+    defaultInGame: snapshot.defaultInGame,
+    parsedInGame: targetInputs.parsedInGame,
+    characters: snapshot.characters ?? [],
+  });
+  if (!hasTarget) return UNAVAILABLE_COUNTERS_STATE;
+  if (snapshot.characters == null) {
+    return snapshot.hasCharacterError ? ERROR_COUNTERS_STATE : LOADING_COUNTERS_STATE;
+  }
+  if (!character) return UNAVAILABLE_COUNTERS_STATE;
+  if (snapshot.scope?.scopeId !== character.scopeId) return LOADING_COUNTERS_STATE;
+  return snapshot.scope.state;
+};
+
+const EMPTY_QUERY_SNAPSHOT: CounterQuerySnapshot = {
+  defaultInGame: false,
+  channelCharacterId: null,
+  characters: undefined,
+  hasCharacterError: false,
+  scope: null,
+};
+
 export const useComposeCountersAtom = (
   composeAtom: Atom<ComposeState>,
   defaultInGame: boolean,
 ): Atom<ComposeCountersState> => {
   const member = useMember();
   const { characters, error: characterError } = usePortrayableCharacters(member?.space.spaceId);
-  const source = useAtomValue(
-    useMemo(() => selectAtom(composeAtom, (state) => state.source), [composeAtom]),
+  const targetInputsAtom = useMemo(
+    () => selectAtom(composeAtom, selectComposeTargetInputs, areComposeTargetInputsEqual),
+    [composeAtom],
   );
-  const originalMessageAttribution = useAtomValue(
-    useMemo(
-      () => selectAtom(composeAtom, (state) => state.originalMessageAttribution),
-      [composeAtom],
-    ),
+  const store = useStore();
+  const targetInputs = useAtomValue(targetInputsAtom);
+  const channelCharacterId = member?.channel.characterId ?? null;
+  const { character } = useMemo(
+    () =>
+      resolveCounterTarget({
+        target: targetInputs.asTarget,
+        channelCharacterId,
+        originalMessageAttribution: targetInputs.originalMessageAttribution,
+        defaultInGame,
+        parsedInGame: targetInputs.parsedInGame,
+        characters: characters ?? [],
+      }),
+    [targetInputs, channelCharacterId, defaultInGame, characters],
   );
-  const needsCounters = useMemo(() => needsVariableEnvironment(source), [source]);
-  const modifiers = parseModifiers(source);
-  const { hasTarget, character } = resolveCounterTarget({
-    target: modifiers.asTarget,
-    channelCharacterId: member?.channel.characterId ?? null,
-    originalMessageAttribution,
-    defaultInGame,
-    parsedInGame: modifiers.inGame ? modifiers.inGame.inGame : null,
-    characters: characters ?? [],
-  });
-  const { data: counters, error } = useQueryEntriesByComponent(
-    member?.space.spaceId,
-    needsCounters ? character?.scopeId : undefined,
-    'core/counter',
-  );
-  const { data: scopeEntries, error: scopeError } = useQueryEntries(
-    member?.space.spaceId,
-    needsCounters ? character?.scopeId : undefined,
-  );
+  const targetScopeId = character?.scopeId;
+  const {
+    data: counters,
+    error,
+    isValidating: countersValidating,
+  } = useQueryEntriesByComponent(member?.space.spaceId, targetScopeId, 'core/counter');
+  const {
+    data: scopeEntries,
+    error: scopeError,
+    isValidating: scopeValidating,
+  } = useQueryEntries(member?.space.spaceId, targetScopeId);
   const entries = useMemo(
     () => (scopeEntries && counters ? mergeCounterEntries(scopeEntries, counters) : undefined),
     [scopeEntries, counters],
   );
-  const loadState = useMemo((): ComposeCountersState => {
-    if (!needsCounters) return { type: 'Idle', source };
-    if (!hasTarget) return { type: 'Unavailable', source };
-    if (characterError || error || scopeError) return { type: 'Error', source };
-    if (characters == null) return { type: 'Loading', source };
-    if (!character) return { type: 'Unavailable', source };
-    if (entries == null) return { type: 'Loading', source };
-    return { type: 'Ready', source, scopeId: character.scopeId, entries };
-  }, [
-    source,
-    needsCounters,
-    hasTarget,
-    characterError,
-    error,
-    scopeError,
-    characters,
-    character,
-    entries,
-  ]);
-  const countersAtom = useMemo(() => atom<ComposeCountersState>({ type: 'Idle', source: '' }), []);
-  const store = useStore();
+  const isScopeRefreshing = countersValidating || scopeValidating;
+  const hasScopeError = error != null || scopeError != null;
+  const scope = useMemo((): CounterQuerySnapshot['scope'] => {
+    if (targetScopeId == null) return null;
+    if (entries != null) {
+      return {
+        scopeId: targetScopeId,
+        state: {
+          type: 'Ready',
+          scopeId: targetScopeId,
+          entries,
+          isRefreshing: isScopeRefreshing,
+          lastRefreshFailed: hasScopeError,
+        },
+      };
+    }
+    return {
+      scopeId: targetScopeId,
+      state: hasScopeError ? ERROR_COUNTERS_STATE : LOADING_COUNTERS_STATE,
+    };
+  }, [targetScopeId, entries, isScopeRefreshing, hasScopeError]);
+  const snapshot = useMemo(
+    (): CounterQuerySnapshot => ({
+      defaultInGame,
+      channelCharacterId,
+      characters,
+      hasCharacterError: characterError != null,
+      scope,
+    }),
+    [defaultInGame, channelCharacterId, characters, characterError, scope],
+  );
+  const snapshotAtom = useMemo(() => atom<CounterQuerySnapshot>(EMPTY_QUERY_SNAPSHOT), []);
+  // Caret, focus and media changes should not trigger another variable probe.
+  const counterInputsAtom = useMemo(
+    () => selectAtom(composeAtom, selectComposeCounterInputs, shallowEqual),
+    [composeAtom],
+  );
+  const countersAtom = useMemo(
+    () => atom((get) => resolveComposeCountersState(get(counterInputsAtom), get(snapshotAtom))),
+    [counterInputsAtom, snapshotAtom],
+  );
   useLayoutEffect(() => {
-    store.set(countersAtom, loadState);
-  }, [store, countersAtom, loadState]);
+    store.set(snapshotAtom, snapshot);
+  }, [store, snapshotAtom, snapshot]);
   return countersAtom;
 };

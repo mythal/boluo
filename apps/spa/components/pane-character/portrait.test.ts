@@ -6,7 +6,6 @@ import {
   makePortraitDisplayName,
   makePortraitEntryKey,
   parsePortraitComponent,
-  reorderPortraitEntries,
   sortPortraitEntries,
 } from './portrait';
 
@@ -57,20 +56,6 @@ test('sorts valid portraits by Entry position', () => {
   const later = portrait('later', 20, 'asset-later');
   const earlier = portrait('earlier', 10, 'asset-earlier');
   assert.deepEqual(sortPortraitEntries([later, earlier]), [earlier, later]);
-});
-
-test('reorders portraits using the active and target Entry ids', () => {
-  const first = portrait('first', 10, 'asset-first');
-  const second = portrait('second', 20, 'asset-second');
-  const third = portrait('third', 30, 'asset-third');
-  assert.deepEqual(
-    reorderPortraitEntries([third, first, second], 'first', 'third').map(({ id }) => id),
-    ['second', 'third', 'first'],
-  );
-  assert.deepEqual(
-    reorderPortraitEntries([first, second], 'missing', 'second').map(({ id }) => id),
-    ['first', 'second'],
-  );
 });
 
 test('generates a portrait Entry key from local time and random letters', () => {

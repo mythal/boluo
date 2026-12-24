@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM media_trash WHERE id = ANY($1);\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "20d5c38914c1cbb11ecbae49b1e656b43d4e9c45f0dcfa4278e5bb07819d3607"
+}

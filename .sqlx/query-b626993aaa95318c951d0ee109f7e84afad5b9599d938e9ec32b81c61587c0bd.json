@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE media_trash SET trashed_at = now() WHERE id = ANY($1);\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b626993aaa95318c951d0ee109f7e84afad5b9599d938e9ec32b81c61587c0bd"
+}

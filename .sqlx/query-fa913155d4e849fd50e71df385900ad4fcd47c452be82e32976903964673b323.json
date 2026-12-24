@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- Moves unreferenced media to media_trash, or only counts them when $4 is true.\n-- $1: days a new media is kept, so uploads can be referenced after they finish.\n-- $2: days the media of a deleted message is kept.\n-- $3: the most media to collect.\nWITH candidates AS (\n    SELECT\n        m.id,\n        m.size,\n        EXISTS (\n            SELECT 1 FROM deleted_messages d WHERE d.message ->> 'media_id' = m.id::text\n        ) AS deleted_message\n    FROM\n        media m\n    WHERE\n        m.created < now() - make_interval(days => $1)\n        AND NOT EXISTS (SELECT 1 FROM users u WHERE u.avatar_id = m.id)\n        AND NOT EXISTS (SELECT 1 FROM assets a WHERE a.media_id = m.id)\n        AND NOT EXISTS (SELECT 1 FROM messages msg WHERE msg.media_id = m.id)\n        AND NOT EXISTS (\n            SELECT 1\n            FROM deleted_messages d\n            WHERE\n                d.message ->> 'media_id' = m.id::text\n                AND d.deleted_at > now() - make_interval(days => $2)\n        )\n    ORDER BY m.created\n    LIMIT $3\n),\nmoved AS (\n    DELETE FROM media m\n    USING candidates c\n    WHERE m.id = c.id AND NOT $4\n    RETURNING m.*\n),\ntrashed AS (\n    INSERT INTO media_trash (id, media)\n    SELECT moved.id, to_jsonb(moved) FROM moved\n    RETURNING id\n)\nSELECT\n    (SELECT count(*) FROM candidates) AS \"count!\",\n    (SELECT coalesce(sum(size), 0)::bigint FROM candidates) AS \"bytes!\",\n    (SELECT count(*) FROM candidates WHERE deleted_message) AS \"deleted_message_count!\",\n    (SELECT count(*) FROM trashed) AS \"trashed!\",\n    (SELECT coalesce(array_agg(id), '{}') FROM (SELECT id FROM candidates LIMIT 5) s) AS \"sample!\";\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "bytes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "deleted_message_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "trashed!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "sample!",
+        "type_info": "UuidArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Int4",
+        "Int8",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "fa913155d4e849fd50e71df385900ad4fcd47c452be82e32976903964673b323"
+}

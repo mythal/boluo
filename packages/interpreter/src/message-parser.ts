@@ -631,6 +631,16 @@ export const parseMessageContent = (
   return parser.run(state, { ...env, variableMode });
 };
 
+// Quote names the expression parser would read differently, such as d20 or hp-cur.
+export const formatVariableReference = (name: string): string => {
+  const trimmed = name.trim();
+  const result = expr.run(
+    { text: '', rest: trimmed },
+    { ...defaultMessageParseEnv, variableMode: 'probe' },
+  );
+  return result?.[0].type === 'Variable' && result[1].rest === '' ? trimmed : `$[${trimmed}]`;
+};
+
 interface MeModifier {
   type: 'Me';
   start: number;

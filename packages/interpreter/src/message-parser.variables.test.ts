@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { evaluate, makeRng } from './eval';
-import { parseMessageContent, type MessageParseEnv } from './message-parser';
+import {
+  formatVariableReference,
+  parseMessageContent,
+  type MessageParseEnv,
+} from './message-parser';
 import { normalizeVariableLookupKey } from './variables';
 
 const env: MessageParseEnv = {
@@ -124,5 +128,20 @@ test('check targets support arithmetic and preserve unparsed reasons', () => {
       parseContent(source, 'check').every((entity) => entity.type === 'Text'),
       source,
     );
+  }
+});
+
+test('formatted variable references resolve to the named variable', () => {
+  assert.equal(formatVariableReference('hp'), 'hp');
+  assert.equal(formatVariableReference('力量'), '力量');
+  assert.equal(formatVariableReference('maxhp'), 'maxhp');
+  for (const name of ['d20', 'coc', 'hp-cur', '2nd', 'hp.max', '❤']) {
+    assert.equal(formatVariableReference(name), `$[${name}]`);
+  }
+  for (const name of ['hp', '力量', 'd20', 'maxhp', 'coc', '2nd', 'hp.max']) {
+    const variables = { [normalizeVariableLookupKey(name)]: 7 };
+    const node = expr(`d20+${formatVariableReference(name)}`, { ...env, variables });
+    assert.ok(node.type === 'Binary');
+    assert.deepEqual(node.r, { type: 'Variable', name, value: 7 });
   }
 });

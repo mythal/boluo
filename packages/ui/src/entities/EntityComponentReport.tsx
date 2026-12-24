@@ -50,11 +50,15 @@ export const EntryName = ({
   displayName,
   compact = false,
   showKey = !compact,
+  titleLabel,
+  className,
 }: {
   entryKey: string;
   displayName?: string;
   compact?: boolean;
   showKey?: boolean;
+  titleLabel?: string;
+  className?: string;
 }) => {
   const intl = useIntl();
   const { copied, copy } = useCopyText();
@@ -66,13 +70,17 @@ export const EntryName = ({
   });
   const { setReference, setFloating } = useFloatingSetters(refs);
   const fullLabel =
-    displayName && displayName !== entryKey ? `${displayName} (${entryKey})` : entryKey;
+    titleLabel ??
+    (displayName && displayName !== entryKey ? `${displayName} (${entryKey})` : entryKey);
   return (
     <>
       <button
         type="button"
         ref={setReference}
-        className="focus-visible:outline-border-focus min-w-0 cursor-pointer rounded-sm text-left wrap-break-word hover:underline focus-visible:outline-2"
+        className={clsx(
+          'focus-visible:outline-border-focus min-w-0 cursor-pointer rounded-sm text-left wrap-break-word hover:underline focus-visible:outline-2',
+          className,
+        )}
         title={
           compact && !showKey
             ? intl.formatMessage(
@@ -107,13 +115,19 @@ export const EntryName = ({
 export const formatCounterSide = (value: number, max?: number | null): string =>
   max != null ? `${value}/${max}` : `${value}`;
 
+interface CounterSide {
+  value: number;
+  min?: number | null;
+  max?: number | null;
+}
+
 export const CounterArrowValue = ({
   before,
   after,
   className,
 }: {
-  before: { value: number; max?: number | null } | null;
-  after: { value: number; max?: number | null };
+  before: CounterSide | null;
+  after: CounterSide;
   className?: string;
 }) => {
   const afterMaxSuffix = after.max != null ? `/${after.max}` : '';
@@ -133,20 +147,35 @@ export const CounterArrowValue = ({
   const beforeMax = before.max ?? null;
   const afterMax = after.max ?? null;
   const showBeforeMax = beforeMax !== afterMax;
+  const beforeMin = before.min ?? null;
+  const afterMin = after.min ?? null;
+  const minChanged = beforeMin !== afterMin;
+  const onlyMinChanged = minChanged && !showBeforeMax && before.value === after.value;
   return (
     <span className={clsx('inline-flex items-baseline gap-1 font-mono tabular-nums', className)}>
-      <span className="text-text-muted">
-        {formatCounterSide(before.value, showBeforeMax ? beforeMax : null)}
-      </span>
-      <span className="text-text-muted" aria-hidden="true">
-        →
-      </span>
+      {!onlyMinChanged && (
+        <>
+          <span className="text-text-muted">
+            {formatCounterSide(before.value, showBeforeMax ? beforeMax : null)}
+          </span>
+          <span className="text-text-muted" aria-hidden="true">
+            →
+          </span>
+        </>
+      )}
       <span className="whitespace-nowrap">
         <Result final noEqual>
           {after.value}
         </Result>
         {afterMaxSuffix && <span className="text-text-muted font-normal">{afterMaxSuffix}</span>}
       </span>
+      {minChanged && (
+        <span className="text-text-muted font-sans text-xs whitespace-nowrap">
+          (<FormattedMessage defaultMessage="Min" />{' '}
+          {beforeMin ?? <FormattedMessage defaultMessage="No limit" />} →{' '}
+          {afterMin ?? <FormattedMessage defaultMessage="No limit" />})
+        </span>
+      )}
     </span>
   );
 };

@@ -178,6 +178,9 @@ test('a retry builds on other changes and keeps the values the message shows', a
   const latest = [counter('hp', 7, undefined, 'v2'), counter('db', 5, undefined, 'v2')];
   assert.deepEqual(adjusted.resolve(seed, latest), [first - 3]);
 
+  const withoutOperand = [counter('hp', 7, undefined, 'v2')];
+  assert.deepEqual(adjusted.resolve(seed, withoutOperand), [first - 3]);
+
   const derived = await prepareMessage('.st 闪避=敏捷/2', entries);
   assert.deepEqual(derived.resolve(seed, [counter('敏捷', 80, undefined, 'v2')]), [40]);
 
@@ -205,6 +208,11 @@ test('a retry never overwrites, deletes, or recreates what someone else changed'
   }
   const { resolve } = await prepareMessage('.st 新状态:3', entries);
   assert.equal(resolve(seed, [...entries, counter('新状态', 8)]), null);
+
+  const withoutValue = { ...counter('空', 0), counter: undefined };
+  const restored = await prepareMessage('.st 空:3', [withoutValue]);
+  assert.deepEqual(restored.resolve(seed, [withoutValue]), [3]);
+  assert.equal(restored.resolve(seed, [{ ...withoutValue, id: 'another-id' }]), null);
 
   const unrelated = await prepareMessage('.st hp:12', entries);
   assert.deepEqual(unrelated.resolve(seed, [counter('hp', 10, 12)]), [12]);

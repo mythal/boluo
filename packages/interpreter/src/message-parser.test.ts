@@ -355,3 +355,15 @@ test('division by zero evaluates to zero', () => {
     assert.equal(evaluate(node, makeRng([0, 0, 0, 0])).value, 0, source);
   }
 });
+
+test('one-sided dice can be kept and dropped one by one', () => {
+  for (const [source, value] of [
+    ['4d1', 4],
+    ['4d1dl1', 3],
+    ['4d1kh1', 1],
+  ] as const) {
+    const node = rollNode(source);
+    assert.ok(node);
+    assert.equal(evaluate(node, makeRng([0, 0, 0, 0])).value, value, source);
+  }
+});

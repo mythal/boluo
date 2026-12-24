@@ -39,10 +39,10 @@ export const buildVariables = <T extends Named>(
     Record<VariableLookupKey, number>
   >;
   for (const entry of entries) {
-    const value = readValue(entry);
-    if (value === undefined) continue;
-    for (const name of [entry.key, ...entry.aliases])
-      variables[normalizeVariableLookupKey(name)] ??= value;
+    for (const name of [entry.key, ...entry.aliases]) {
+      const key = normalizeVariableLookupKey(name);
+      if (!(key in variables)) variables[key] = readValue(entry);
+    }
   }
   return variables;
 };

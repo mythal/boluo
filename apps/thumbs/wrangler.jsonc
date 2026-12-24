@@ -16,7 +16,7 @@
     },
     {
       "binding": "THUMBNAILS",
-      "bucket_name": "boluo-thumbnails",
+      "bucket_name": "boluo-media-thumbnails",
     },
   ],
   "vars": {

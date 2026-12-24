@@ -1,13 +1,11 @@
+import { readCounterPayload } from '@boluo/components/counter';
 import { useQueryCharacter } from '@boluo/hooks/useQueryCharacter';
 import { useQueryEntriesByComponent } from '@boluo/hooks/useQueryEntriesByComponent';
+import { formatCounterSide } from '@boluo/ui/entities/EntityComponentReport';
 import { type FC, useMemo } from 'react';
 import type { CharacterPane } from '../../state/pane-specs';
 import { PASSIVE_QUERY_CONFIG } from '../pane/queryConfig';
-import {
-  COUNTER_COMPONENT_TYPE,
-  formatCounterValue,
-  parseCounterComponent,
-} from './entry-components';
+import { COUNTER_COMPONENT_TYPE } from './entry-components';
 
 export const CharacterPaneBadge: FC<{ pane: CharacterPane }> = ({ pane }) => {
   const { data: character } = useQueryCharacter(
@@ -27,10 +25,10 @@ export const CharacterPaneBadge: FC<{ pane: CharacterPane }> = ({ pane }) => {
     if (!counterEntries || counterEntries.length === 0) return null;
     const sorted = [...counterEntries].sort((a, b) => a.pos - b.pos);
     for (const match of sorted) {
-      const parsed = parseCounterComponent(match.component);
+      const parsed = readCounterPayload(match.component);
       if (parsed) {
         const label = match.displayName || match.key;
-        return { label, valueText: formatCounterValue(parsed) };
+        return { label, valueText: formatCounterSide(parsed.value, parsed.max) };
       }
     }
     return null;

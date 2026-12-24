@@ -79,6 +79,9 @@ export const CharacterPortraitMetadataForm: FC<Props> = ({ entry, disabled, onSu
             variant={keyValid ? 'normal' : 'error'}
             onChange={(event) => setKey(event.target.value)}
           />
+          <span className="text-text-muted text-xs">
+            <FormattedMessage defaultMessage="Primary identifier used by the system, without spaces." />
+          </span>
           {!keyValid && (
             <span className="text-state-danger-text text-xs">
               <FormattedMessage defaultMessage="Use 1–64 letters, numbers, emoji, or supported punctuation, without spaces." />

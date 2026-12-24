@@ -40,6 +40,7 @@ export type ComposeParseResult = ParseResult & {
 
 export interface ChannelAtoms {
   composeIssuesAtom: Atom<ComposeIssue[]>;
+  composeStashToastIdAtom: PrimitiveAtom<string | null>;
   sendingAtom: PrimitiveAtom<boolean>;
   countersStateAtom: Atom<ComposeCountersState>;
   counterIssueAtom: Atom<CounterIssue | null>;
@@ -198,6 +199,7 @@ export const useMakeChannelAtoms = (
     });
     return {
       composeAtom,
+      composeStashToastIdAtom: atom<string | null>(null),
       parsedAtom,
       counterIssueAtom,
       sendingAtom: atom(false),

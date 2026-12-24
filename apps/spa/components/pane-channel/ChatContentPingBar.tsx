@@ -65,7 +65,9 @@ const inspectTargetInScroller = (
   }
 
   // Fallback when virtualized out of DOM or hidden by filter: compare `pos` against visible rows.
-  const rows = scroller.querySelectorAll<HTMLElement>('.MessageBox[data-pos]');
+  const rows = scroller.querySelectorAll<HTMLElement>(
+    '.MessageBox[data-pos], .SystemStateChangeRow[data-pos]',
+  );
   let minVisiblePos = Infinity;
   let maxVisiblePos = -Infinity;
   for (const row of rows) {

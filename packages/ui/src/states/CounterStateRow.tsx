@@ -1,0 +1,304 @@
+import Minus from '@boluo/icons/Minus';
+import Plus from '@boluo/icons/Plus';
+import clsx from 'clsx';
+import { type FC, type ReactNode, useEffect, useRef, useState } from 'react';
+import { FormattedMessage, useIntl } from 'react-intl';
+import { Badge } from '../Badge';
+import { clampCounterStep, parseInlineCounterInput } from './counterInput';
+
+export interface CounterStateValueMeta {
+  isDelta: boolean;
+  delta: number;
+}
+
+export interface CounterStateRowProps {
+  entryKey: string;
+  displayName?: string;
+  aliases?: readonly string[];
+  value: number;
+  min?: number | null;
+  max?: number | null;
+  onChangeValue?: (nextValue: number, meta: CounterStateValueMeta) => void;
+  readOnly?: boolean;
+  disabled?: boolean;
+  dirty?: boolean;
+  className?: string;
+}
+
+const gridCellClassName = 'border-border-subtle col-span-4 border-r border-b';
+
+export const CounterStateRow: FC<CounterStateRowProps> = ({
+  entryKey,
+  displayName,
+  aliases,
+  value,
+  min = null,
+  max = null,
+  onChangeValue,
+  readOnly = false,
+  disabled = false,
+  dirty = false,
+  className,
+}) => {
+  const intl = useIntl();
+  const [draftText, setDraftText] = useState(String(value));
+  const [isEditing, setIsEditing] = useState(false);
+  const [invalid, setInvalid] = useState(false);
+  const hasTypedRef = useRef(false);
+  const draftTextRef = useRef(String(value));
+  const valueRef = useRef(value);
+  const onChangeValueRef = useRef(onChangeValue);
+
+  useEffect(() => {
+    valueRef.current = value;
+  }, [value]);
+  useEffect(() => {
+    onChangeValueRef.current = onChangeValue;
+  }, [onChangeValue]);
+  useEffect(() => {
+    return () => {
+      if (!hasTypedRef.current) return;
+      hasTypedRef.current = false;
+      const parsed = parseInlineCounterInput(draftTextRef.current, valueRef.current);
+      if (parsed.ok && parsed.nextValue !== valueRef.current) {
+        onChangeValueRef.current?.(parsed.nextValue, {
+          isDelta: parsed.isDelta,
+          delta: parsed.nextValue - valueRef.current,
+        });
+      }
+    };
+  }, []);
+
+  const trimmedDisplayName = displayName?.trim() ?? '';
+  const label = trimmedDisplayName || entryKey;
+  const isUnderflow = min != null && value < min;
+  const isOverflow = max != null && value > max;
+  const progressRatio = max != null && max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
+
+  const atMin = min != null && value <= min;
+  const atMax = max != null && value >= max;
+  const interactive = !readOnly && !disabled && onChangeValue != null;
+
+  const keyLabel = intl.formatMessage({ defaultMessage: 'Key' });
+  const aliasesLabel = intl.formatMessage({ defaultMessage: 'Aliases' });
+  const tooltipLines = [
+    `${keyLabel}: ${entryKey}`,
+    aliases && aliases.length > 0 ? `${aliasesLabel}: ${aliases.join(', ')}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  const inputHint = intl.formatMessage({
+    defaultMessage: 'Type a number to set (use =-2 for negative), or -15 / +4 to adjust',
+  });
+
+  const commitDraft = () => {
+    const hasTyped = hasTypedRef.current;
+    hasTypedRef.current = false;
+    setIsEditing(false);
+    if (!hasTyped) {
+      setInvalid(false);
+      return;
+    }
+    const parsed = parseInlineCounterInput(draftText, value);
+    setInvalid(!parsed.ok);
+    if (!parsed.ok) return;
+    if (parsed.nextValue !== value) {
+      onChangeValue?.(parsed.nextValue, {
+        isDelta: parsed.isDelta,
+        delta: parsed.nextValue - value,
+      });
+    }
+  };
+
+  const handleStep = (delta: number) => {
+    if (!interactive) return;
+    const next = clampCounterStep(value, delta, min, max);
+    if (next !== value) {
+      setInvalid(false);
+      onChangeValue(next, { isDelta: true, delta: next - value });
+    }
+  };
+
+  return (
+    <div
+      data-state-key={entryKey}
+      className={clsx(
+        'CounterStateRow relative grid grid-cols-subgrid items-center overflow-hidden px-2 py-1 transition-colors',
+        gridCellClassName,
+        isUnderflow ? 'bg-state-warning-bg/40' : 'bg-surface-default hover:bg-surface-muted/45',
+        className,
+      )}
+    >
+      <div className="min-w-0 pr-1.5" title={tooltipLines}>
+        <div className="flex min-w-0 items-center justify-between gap-1">
+          <span className="text-text-primary truncate text-xs font-medium">{label}</span>
+          {isUnderflow && (
+            <Badge variant="warning" small className="shrink-0">
+              <FormattedMessage defaultMessage="Underflow" />
+            </Badge>
+          )}
+        </div>
+        {invalid && (
+          <div className="text-state-danger-text mt-0.5 text-[10px] leading-tight">
+            <FormattedMessage defaultMessage="Enter an integer or -15 / +4" />
+          </div>
+        )}
+      </div>
+
+      {readOnly ? (
+        <span className="text-text-primary text-right font-mono text-xs font-semibold tabular-nums">
+          {value}
+        </span>
+      ) : (
+        <input
+          type="text"
+          inputMode="text"
+          disabled={disabled}
+          aria-label={`${label} (${entryKey})`}
+          title={inputHint}
+          value={isEditing ? draftText : String(value)}
+          onFocus={(event) => {
+            hasTypedRef.current = false;
+            setIsEditing(true);
+            setInvalid(false);
+            draftTextRef.current = String(value);
+            setDraftText(String(value));
+            event.currentTarget.select();
+          }}
+          onChange={(event) => {
+            hasTypedRef.current = true;
+            draftTextRef.current = event.target.value;
+            setDraftText(event.target.value);
+            if (invalid) setInvalid(false);
+          }}
+          onBlur={commitDraft}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+            if (event.key === 'Enter') {
+              event.currentTarget.blur();
+            } else if (event.key === 'Escape') {
+              hasTypedRef.current = false;
+              event.currentTarget.blur();
+            }
+          }}
+          className={clsx(
+            'h-5 w-11 rounded-xs border px-1 py-0 text-right font-mono text-xs tabular-nums transition-colors',
+            'text-text-primary ring-border-focus focus:ring-1 focus:outline-none',
+            'disabled:cursor-not-allowed disabled:opacity-50',
+            invalid
+              ? 'border-state-danger-border bg-state-danger-bg'
+              : dirty
+                ? 'border-brand-strong bg-surface-unit hover:enabled:border-brand-strong'
+                : 'border-border-default bg-surface-unit hover:enabled:border-border-strong',
+          )}
+        />
+      )}
+
+      {max != null ? (
+        <span
+          className={clsx(
+            'pl-0.5 text-left font-mono text-[11px] tabular-nums',
+            isOverflow ? 'text-state-warning-text font-semibold' : 'text-text-muted',
+          )}
+        >
+          /{max}
+        </span>
+      ) : (
+        <span aria-hidden="true" />
+      )}
+
+      {readOnly ? (
+        <span aria-hidden="true" />
+      ) : (
+        <div className="flex items-center gap-0.5 pl-1">
+          <button
+            type="button"
+            disabled={disabled || atMin}
+            aria-label={intl.formatMessage({ defaultMessage: 'Decrease {name}' }, { name: label })}
+            onClick={() => handleStep(-1)}
+            className={clsx(
+              'border-action-secondary-border bg-action-secondary-bg text-text-primary inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-xs border',
+              'shadow-action-secondary-border shadow-[0_-1px_0_0_inset]',
+              'hover:enabled:bg-action-secondary-bg-hover active:enabled:bg-action-secondary-bg-active active:enabled:shadow-[0_1px_0_0_inset]',
+              'disabled:cursor-not-allowed disabled:opacity-40',
+            )}
+          >
+            <Minus className="h-2.5 w-2.5" />
+          </button>
+          <button
+            type="button"
+            disabled={disabled || atMax}
+            aria-label={intl.formatMessage({ defaultMessage: 'Increase {name}' }, { name: label })}
+            onClick={() => handleStep(1)}
+            className={clsx(
+              'border-action-secondary-border bg-action-secondary-bg text-text-primary inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-xs border',
+              'shadow-action-secondary-border shadow-[0_-1px_0_0_inset]',
+              'hover:enabled:bg-action-secondary-bg-hover active:enabled:bg-action-secondary-bg-active active:enabled:shadow-[0_1px_0_0_inset]',
+              'disabled:cursor-not-allowed disabled:opacity-40',
+            )}
+          >
+            <Plus className="h-2.5 w-2.5" />
+          </button>
+        </div>
+      )}
+
+      {max != null && max > 0 && (
+        <div
+          aria-hidden="true"
+          className="bg-brand-strong/15 pointer-events-none absolute inset-x-0 bottom-0 h-[2px]"
+        >
+          <div
+            className={clsx(
+              'h-full transition-[width] duration-150',
+              isUnderflow ? 'bg-state-warning-border' : 'bg-brand-strong/75',
+            )}
+            style={{ width: `${Math.round(progressRatio * 100)}%` }}
+          />
+        </div>
+      )}
+    </div>
+  );
+};
+
+export interface CharacterStateGridProps {
+  columns?: 'auto' | 1;
+  children: ReactNode;
+  className?: string;
+}
+
+export const CharacterStateGrid: FC<CharacterStateGridProps> = ({
+  columns = 'auto',
+  children,
+  className,
+}) => (
+  <div
+    className={clsx(
+      'CharacterStateGrid border-border-default bg-surface-default overflow-hidden rounded-sm border',
+      className,
+    )}
+  >
+    <div
+      className={clsx(
+        '-mr-px -mb-px grid',
+        columns === 1
+          ? 'grid-cols-[minmax(0,1fr)_auto_auto_auto]'
+          : 'grid-cols-[minmax(0,1fr)_auto_auto_auto] @[26rem]:grid-cols-[repeat(2,minmax(0,1fr)_auto_auto_auto)]',
+      )}
+    >
+      {children}
+    </div>
+  </div>
+);
+
+/** A full-width cell for `CharacterStateGrid` content that isn't a `CounterStateRow`. */
+export const CharacterStateGridCell: FC<{ children: ReactNode }> = ({ children }) => (
+  <div
+    className={clsx(
+      gridCellClassName,
+      'bg-surface-default flex min-w-0 items-center justify-between gap-2 px-2 py-1 text-xs',
+    )}
+  >
+    {children}
+  </div>
+);

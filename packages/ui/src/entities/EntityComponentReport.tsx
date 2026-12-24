@@ -104,23 +104,49 @@ export const EntryName = ({
   );
 };
 
-const CounterDelta = ({
+export const formatCounterSide = (value: number, max?: number | null): string =>
+  max != null ? `${value}/${max}` : `${value}`;
+
+export const CounterArrowValue = ({
   before,
   after,
-  spaced = true,
   className,
 }: {
-  before: number | null;
-  after: number;
-  spaced?: boolean;
+  before: { value: number; max?: number | null } | null;
+  after: { value: number; max?: number | null };
   className?: string;
 }) => {
-  if (before == null || before === after) return null;
-  const delta = after - before;
+  const afterMaxSuffix = after.max != null ? `/${after.max}` : '';
+  if (before == null) {
+    return (
+      <span className={clsx('inline-flex items-baseline gap-1 font-mono tabular-nums', className)}>
+        <Result final noEqual>
+          {after.value}
+        </Result>
+        {afterMaxSuffix && <span className="text-text-muted font-normal">{afterMaxSuffix}</span>}
+        <span className="text-text-muted font-sans text-xs whitespace-nowrap">
+          (<FormattedMessage defaultMessage="Created" />)
+        </span>
+      </span>
+    );
+  }
+  const beforeMax = before.max ?? null;
+  const afterMax = after.max ?? null;
+  const showBeforeMax = beforeMax !== afterMax;
   return (
-    <span className={clsx('text-text-muted', spaced && 'ml-1', className)}>
-      ({delta > 0 ? '+' : ''}
-      {delta})
+    <span className={clsx('inline-flex items-baseline gap-1 font-mono tabular-nums', className)}>
+      <span className="text-text-muted">
+        {formatCounterSide(before.value, showBeforeMax ? beforeMax : null)}
+      </span>
+      <span className="text-text-muted" aria-hidden="true">
+        →
+      </span>
+      <span className="whitespace-nowrap">
+        <Result final noEqual>
+          {after.value}
+        </Result>
+        {afterMaxSuffix && <span className="text-text-muted font-normal">{afterMaxSuffix}</span>}
+      </span>
     </span>
   );
 };
@@ -338,83 +364,48 @@ const ComponentReportRow = ({
     );
   }
 
-  const valueContent = (
-    <>
-      <Result final noEqual>
-        {item.after.value}
-      </Result>
-      {!snapshot && <CounterDelta before={item.before?.value ?? null} after={item.after.value} />}
-      {!snapshot && item.before == null && (
-        <span className="text-text-muted font-sans text-xs">
-          {' '}
-          (<FormattedMessage defaultMessage="Created" />)
+  if (!snapshot) {
+    return compact ? (
+      <>
+        {name}
+        <span className="ml-auto max-w-full min-w-0 text-right">
+          <CounterArrowValue
+            before={item.before}
+            after={item.after}
+            className="flex-wrap justify-end"
+          />
         </span>
-      )}
-    </>
+      </>
+    ) : (
+      <span className="contents">
+        {name}
+        <span className="col-span-2 text-right whitespace-nowrap">
+          <CounterArrowValue before={item.before} after={item.after} />
+        </span>
+      </span>
+    );
+  }
+
+  const valueContent = (
+    <Result final noEqual>
+      {item.after.value}
+    </Result>
   );
 
-  const maxContent = item.after.max != null && (
-    <>
-      {'/ '}
-      {item.after.max}
-      {!snapshot && <CounterDelta before={item.before?.max ?? null} after={item.after.max} />}
-    </>
-  );
+  const maxContent = item.after.max != null && `/ ${item.after.max}`;
 
   if (compact) {
-    const hasValueDelta =
-      !snapshot && item.before != null && item.before.value !== item.after.value;
-    const hasMaxDelta =
-      !snapshot &&
-      item.after.max != null &&
-      item.before?.max != null &&
-      item.before.max !== item.after.max;
     return (
       <>
         {name}
         <span className="ml-auto max-w-full min-w-0 text-right font-mono tabular-nums">
-          <span className="inline-block max-w-full wrap-anywhere">
-            <Result final noEqual>
-              {item.after.value}
-            </Result>
-          </span>
-          {hasValueDelta && (
-            <>
-              {' '}
-              <CounterDelta
-                before={item.before?.value ?? null}
-                after={item.after.value}
-                spaced={false}
-                className="inline-block max-w-full wrap-anywhere"
-              />
-            </>
-          )}
-          {!snapshot && item.before == null && (
-            <>
-              {' '}
-              <span className="text-text-muted inline-block font-sans text-xs whitespace-nowrap">
-                (<FormattedMessage defaultMessage="Created" />)
-              </span>
-            </>
-          )}
+          <span className="inline-block max-w-full wrap-anywhere">{valueContent}</span>
           {item.after.max != null && (
             <>
               {' '}
               <span className="text-text-muted inline-block max-w-full wrap-anywhere">
-                {'/ '}
-                {item.after.max}
+                {maxContent}
               </span>
-              {hasMaxDelta && (
-                <>
-                  {' '}
-                  <CounterDelta
-                    before={item.before?.max ?? null}
-                    after={item.after.max}
-                    spaced={false}
-                    className="inline-block max-w-full wrap-anywhere"
-                  />
-                </>
-              )}
             </>
           )}
         </span>

@@ -1,8 +1,13 @@
 'use client';
 import type { MemberWithUser, User } from '@boluo/api';
-import { useAtomValue } from 'jotai';
+import { ButtonInline } from '@boluo/ui/ButtonInline';
+import { Toast } from '@boluo/ui/Toast';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { selectAtom } from 'jotai/utils';
-import { type FC, useDeferredValue, useMemo, useRef, useState } from 'react';
+import { type FC, useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
+import { FormattedMessage } from 'react-intl';
+import { hasRestorableDraftBackup } from '../../state/compose.reducer';
+import { useToastAutoDismiss } from '../../hooks/useToastAutoDismiss';
 import { useMediaDrop } from '../../hooks/useMediaDrop';
 import { AddDiceButton } from './AddDiceButton';
 import { ComposeTextArea } from './ComposeTextArea';
@@ -42,6 +47,48 @@ const DeferredComposeTextArea: FC<{
   return compose;
 };
 
+const ComposeStashToast: FC<{ channelAtoms: ChannelAtoms; hasStashedDraft: boolean }> = ({
+  channelAtoms,
+  hasStashedDraft,
+}) => {
+  const [toastId, setToastId] = useAtom(channelAtoms.composeStashToastIdAtom);
+  const dispatch = useSetAtom(channelAtoms.composeAtom);
+  const activeToastId = hasStashedDraft ? toastId : null;
+  const dismissIfCurrent = useCallback(
+    (id: string) => setToastId((current) => (current === id ? null : current)),
+    [setToastId],
+  );
+  const pauseHandlers = useToastAutoDismiss(activeToastId, dismissIfCurrent);
+
+  if (activeToastId == null) return null;
+
+  return (
+    <Toast
+      role="status"
+      aria-live="polite"
+      {...pauseHandlers}
+      className="pointer-events-auto absolute bottom-full left-1/2 z-30 mb-2 max-w-[calc(100%-1.5rem)] -translate-x-1/2 text-sm"
+      action={
+        <ButtonInline
+          variant="primary"
+          onClick={() => {
+            dispatch({ type: 'reset', payload: { restore: true } });
+            setToastId(null);
+          }}
+          className="shrink-0"
+        >
+          <FormattedMessage defaultMessage="Restore draft" />
+        </ButtonInline>
+      }
+      onDismiss={() => setToastId(null)}
+    >
+      <span className="min-w-0">
+        <FormattedMessage defaultMessage="Previous input saved; it will be restored after sending or canceling." />
+      </span>
+    </Toast>
+  );
+};
+
 export const Compose = ({ member, channelAtoms }: Props) => {
   const { inGameAtom, isWhisperAtom, parsedAtom, isEditingAtom, composeAtom } = channelAtoms;
   const settings = useSettings();
@@ -52,6 +99,9 @@ export const Compose = ({ member, channelAtoms }: Props) => {
     event.preventDefault(); // This is important to prevent the browser's default handling of the data
   };
   const isEditing = useAtomValue(isEditingAtom);
+  const hasStashedDraft = useAtomValue(
+    useMemo(() => selectAtom(composeAtom, hasRestorableDraftBackup), [composeAtom]),
+  );
   const composingAt = useAtomValue(
     useMemo(() => selectAtom(composeAtom, ({ composingAt }) => composingAt), [composeAtom]),
   );
@@ -60,7 +110,12 @@ export const Compose = ({ member, channelAtoms }: Props) => {
   );
   const inGame = useAtomValue(inGameAtom);
   const isWhisper = useAtomValue(isWhisperAtom);
-  useBackupCompose(member.channel.channelId, composeSource, isEditing, composingAt);
+  useBackupCompose(
+    member.channel.channelId,
+    composeSource,
+    isEditing || hasStashedDraft,
+    composingAt,
+  );
   const editMessageBanner = useMemo(() => {
     if (!isEditing) return null;
     return <EditMessageBanner currentUser={member.user} />;
@@ -84,6 +139,7 @@ export const Compose = ({ member, channelAtoms }: Props) => {
         className="Compose group/compose bg-surface-default standalone-bottom-padding border-border-subtle relative border-t p-2"
       >
         <ComposeResizer composeContainerRef={composeContainerRef} />
+        <ComposeStashToast channelAtoms={channelAtoms} hasStashedDraft={hasStashedDraft} />
         {mediaLine}
         {editMessageBanner}
         {!isEditing && (

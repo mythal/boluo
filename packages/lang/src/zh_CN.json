@@ -108,7 +108,7 @@
     "message": "为游戏外消息上色"
   },
   "2/2yg+": {
-    "message": "加选"
+    "message": "添加"
   },
   "2J8pRn": {
     "message": "角色名称不能超过 {maxLength} 个字符。"
@@ -116,8 +116,8 @@
   "2Kided": {
     "message": "放大画笔"
   },
-  "2S+c8D": {
-    "message": "命令使用的主要标识符。"
+  "3DjjtO": {
+    "message": "系统区分条目的主要标识符，不能含空格。"
   },
   "2esRTb": {
     "message": "复制"
@@ -1020,7 +1020,7 @@
     "message": "如果您看到这个文本，为了显示内容请尝试向下滑动 ↓ 。"
   },
   "RZme30": {
-    "message": "条目键"
+    "message": "真名"
   },
   "RdhaUj": {
     "message": "关闭"
@@ -1218,7 +1218,7 @@
     "message": "保存中…"
   },
   "WZlcDP": {
-    "message": "角色键"
+    "message": "真名"
   },
   "Wa3nyB": {
     "message": "「{channelName}」频道设置"
@@ -2776,5 +2776,185 @@
   },
   "xbi38c": {
     "message": "放大"
+  },
+  "450Fty": {
+    "message": "留空不设"
+  },
+  "5lUmnb": {
+    "message": "最多 32 个字符，留空则显示真名。"
+  },
+  "7lEmQ8": {
+    "message": "下溢"
+  },
+  "9QMGqU": {
+    "message": "输入新别名"
+  },
+  "9WyylR": {
+    "message": "指令示例"
+  },
+  "A4AHkc": {
+    "message": "下限"
+  },
+  "9IGsJs": {
+    "message": "法术位"
+  },
+  "E6UIpK": {
+    "message": "状态变动记录"
+  },
+  "EcglP9": {
+    "message": "真名"
+  },
+  "GMrnmB": {
+    "message": "删除状态"
+  },
+  "GdMrBu": {
+    "message": "移除别名"
+  },
+  "GvzQaI": {
+    "message": "请在左侧选择一个状态或新建。"
+  },
+  "I/MEhB": {
+    "message": "减少 {name}"
+  },
+  "JgGOIp": {
+    "message": "已达 {max} 个别名上限。"
+  },
+  "LTDPn/": {
+    "message": "有未保存的修改。"
+  },
+  "M8rn+g": {
+    "message": "记录到"
+  },
+  "Mv4q4i": {
+    "message": "同样可用于指令，方便填写简写或中文名。"
+  },
+  "T4VxQN": {
+    "message": "加载中…"
+  },
+  "TKbCb2": {
+    "message": "请输入整数或 -15 / +4"
+  },
+  "UQHVfk": {
+    "message": "增加 {name}"
+  },
+  "YcEdRD": {
+    "message": "+ 将「{name}」加入别名"
+  },
+  "aJ/bsX": {
+    "message": "拖拽排序"
+  },
+  "aJ7rEs": {
+    "message": "保存并继续"
+  },
+  "aWpBzj": {
+    "message": "展开全文"
+  },
+  "c+gFrm": {
+    "message": "移除别名 {alias}"
+  },
+  "tyqELd": {
+    "message": "查看全部 ({count})"
+  },
+  "djNL6D": {
+    "message": "只读查看"
+  },
+  "fF376U": {
+    "message": "当前值"
+  },
+  "ls1q+v": {
+    "message": "不记录"
+  },
+  "kJoEDV": {
+    "message": "新状态"
+  },
+  "kkjl2v": {
+    "message": "上限"
+  },
+  "mYRQFO": {
+    "message": "编辑角色"
+  },
+  "nmpevl": {
+    "message": "放弃修改"
+  },
+  "nwLzkK": {
+    "message": "编辑状态"
+  },
+  "o76nyY": {
+    "message": "留空时显示真名"
+  },
+  "oYpY9a": {
+    "message": "直接输入数字设定（负数用 =-2），或输入 -15 / +4 增减"
+  },
+  "qyJtWy": {
+    "message": "收起"
+  },
+  "wLePHh": {
+    "message": "状态"
+  },
+  "zvdG5D": {
+    "message": "该标识已被占用。"
+  },
+  "OvcIVw": {
+    "message": "该状态已被其他人更新，保存时可能产生冲突；点击「重置」可载入最新值。"
+  },
+  "j7WSfa": {
+    "message": "有未保存的更改"
+  },
+  "dxoEf8": {
+    "message": "修改以生成指令"
+  },
+  "d1pgPr": {
+    "message": "原输入内容已暂存，发送或取消后恢复。"
+  },
+  "eM6dhP": {
+    "message": "恢复原草稿"
+  },
+  "LY0h19": {
+    "message": "该状态已在别处被删除。点击「保存」可重新创建，或点击「放弃」关闭。"
+  },
+  "l4GnrV": {
+    "message": "以浮窗打开"
+  },
+  "9WNAqg": {
+    "message": "全部 ({count})"
+  },
+  "AXmzdg": {
+    "message": "删除所选 ({count})"
+  },
+  "HBmwuW": {
+    "message": "批量删除"
+  },
+  "HV3kfD": {
+    "message": "在左侧勾选需要批量删除的状态，按住 Shift 可连续选择。"
+  },
+  "N2IrpM": {
+    "message": "确认"
+  },
+  "Spd88H": {
+    "message": "取消全选"
+  },
+  "vB7gug": {
+    "message": "以下状态将被永久删除且无法恢复。"
+  },
+  "wcFKZY": {
+    "message": "待删除状态 ({count})"
+  },
+  "yqpFuy": {
+    "message": "确定永久删除这 {count} 项状态吗？"
+  },
+  "KjBP03": {
+    "message": "选择状态"
+  },
+  "oyVaSe": {
+    "message": "状态列表"
+  },
+  "pAYUk1": {
+    "message": "角色信息"
+  },
+  "r3Enao": {
+    "message": "暂无状态"
+  },
+  "ff2VGL": {
+    "message": "发送中…"
   }
 }

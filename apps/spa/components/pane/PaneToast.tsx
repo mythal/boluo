@@ -1,28 +1,19 @@
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 import { Toast } from '@boluo/ui/Toast';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { type FC, useEffect, useState } from 'react';
+import { type FC, useCallback } from 'react';
 import { FormattedMessage } from 'react-intl';
+import { useToastAutoDismiss } from '../../hooks/useToastAutoDismiss';
 import { layoutNoticeAtom, paneWorkspaceAtom } from '../../state/view.atoms';
-
-const AUTO_DISMISS_MS = 6000;
 
 export const PaneToast: FC = () => {
   const notice = useAtomValue(layoutNoticeAtom);
   const dispatch = useSetAtom(paneWorkspaceAtom);
-  const [hoveredNoticeId, setHoveredNoticeId] = useState<string | null>(null);
-  const [focusedNoticeId, setFocusedNoticeId] = useState<string | null>(null);
-  const isPaused =
-    notice != null && (hoveredNoticeId === notice.id || focusedNoticeId === notice.id);
-
-  useEffect(() => {
-    if (!notice || isPaused) return;
-    const noticeId = notice.id;
-    const timer = window.setTimeout(() => {
-      dispatch({ type: 'DISMISS_NOTICE', noticeId });
-    }, AUTO_DISMISS_MS);
-    return () => window.clearTimeout(timer);
-  }, [dispatch, isPaused, notice]);
+  const dismiss = useCallback(
+    (noticeId: string) => dispatch({ type: 'DISMISS_NOTICE', noticeId }),
+    [dispatch],
+  );
+  const pauseHandlers = useToastAutoDismiss(notice?.id ?? null, dismiss);
 
   if (!notice) return null;
 
@@ -30,14 +21,7 @@ export const PaneToast: FC = () => {
     <Toast
       role="status"
       aria-live="polite"
-      onMouseEnter={() => setHoveredNoticeId(notice.id)}
-      onMouseLeave={() => setHoveredNoticeId(null)}
-      onFocus={() => setFocusedNoticeId(notice.id)}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) {
-          setFocusedNoticeId(null);
-        }
-      }}
+      {...pauseHandlers}
       className="z-overlay pointer-events-auto absolute bottom-16 left-1/2 max-w-[calc(100%-1.5rem)] -translate-x-1/2"
       action={
         <ButtonInline
@@ -48,7 +32,7 @@ export const PaneToast: FC = () => {
           <FormattedMessage defaultMessage="Undo" />
         </ButtonInline>
       }
-      onDismiss={() => dispatch({ type: 'DISMISS_NOTICE', noticeId: notice.id })}
+      onDismiss={() => dismiss(notice.id)}
     >
       <span className="min-w-0">
         {notice.kind === 'entered-tiled' ? (

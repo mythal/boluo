@@ -12,6 +12,7 @@ import {
   isValidEntryKey,
   normalizeEntryDisplayName,
 } from '../../entries/metadata';
+import { planEntryMove } from '../../entries/reorder';
 import {
   makePortraitAssetName,
   makePortraitDisplayName,
@@ -19,7 +20,6 @@ import {
   MAX_PORTRAIT_COUNT,
   parsePortraitComponent,
   PORTRAIT_COMPONENT_TYPE,
-  reorderPortraitEntries,
   sortPortraitEntries,
 } from './portrait';
 
@@ -245,21 +245,9 @@ export const useCharacterPortraitMutation = ({
   const movePortrait = useCallback(
     async (activeId: string, overId: string) => {
       const currentEntries = sortPortraitEntries(portraitEntries);
-      const activeEntry = currentEntries.find((entry) => entry.id === activeId);
-      const reorderedEntries = reorderPortraitEntries(currentEntries, activeId, overId);
-      if (
-        activeEntry == null ||
-        reorderedEntries.every((entry, index) => entry === currentEntries[index])
-      ) {
-        return;
-      }
-      const activeIndex = reorderedEntries.findIndex((entry) => entry.id === activeId);
-      const beforeEntryId = reorderedEntries[activeIndex + 1]?.id ?? null;
-      const optimisticEntries = reorderedEntries.map((entry, index) => {
-        const position = currentEntries[index];
-        if (position == null) return entry;
-        return { ...entry, pos: position.pos, posP: position.posP, posQ: position.posQ };
-      });
+      const plan = planEntryMove(currentEntries, activeId, overId);
+      if (plan == null) return;
+      const { activeEntry, beforeEntryId, optimisticEntries } = plan;
       setOperation({ type: 'MOVE', entryId: activeId });
       setError(null);
       await mutate(portraitQueryKey, optimisticEntries, false).catch(() => undefined);

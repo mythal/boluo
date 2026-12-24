@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import React, { type FC } from 'react';
+import type { ComponentPropsWithoutRef, FC, Ref } from 'react';
 
 interface Variant {
   variant?: 'normal' | 'error' | 'warning';
@@ -9,14 +9,15 @@ interface EnablePasswordManagerAutoComplete {
   enablePasswordManagerAutoComplete?: boolean;
 }
 
-type InputProps = React.ComponentPropsWithoutRef<'input'> &
-  Variant & { ref?: React.Ref<HTMLInputElement> } & EnablePasswordManagerAutoComplete;
-type TextAreaProps = React.ComponentPropsWithoutRef<'textarea'> &
-  Variant & { ref?: React.Ref<HTMLTextAreaElement> };
+type InputProps = ComponentPropsWithoutRef<'input'> &
+  Variant & { small?: boolean; ref?: Ref<HTMLInputElement> } & EnablePasswordManagerAutoComplete;
+type TextAreaProps = ComponentPropsWithoutRef<'textarea'> &
+  Variant & { ref?: Ref<HTMLTextAreaElement> };
 
-export const inputStyle = (variant: Variant['variant'] = 'normal') =>
+export const inputStyle = (variant: Variant['variant'] = 'normal', small = false) =>
   clsx(
-    'rounded-sm border border-solid px-3 py-2',
+    'rounded-sm border border-solid',
+    small ? 'px-2.5 py-1 text-sm' : 'px-3 py-2',
     'text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-1 ring-border-focus',
     'disabled:cursor-not-allowed disabled:brightness-125 disabled:contrast-50 dark:disabled:brightness-75',
     'shadow-[0_1px_0_0_inset]',
@@ -36,6 +37,7 @@ export const inputStyle = (variant: Variant['variant'] = 'normal') =>
 
 export const TextInput: FC<InputProps> = ({
   variant,
+  small = false,
   className,
   ref,
   enablePasswordManagerAutoComplete = false,
@@ -45,7 +47,7 @@ export const TextInput: FC<InputProps> = ({
     <input
       ref={ref}
       {...props}
-      className={clsx('TextInput', inputStyle(variant), className)}
+      className={clsx('TextInput', inputStyle(variant, small), className)}
       data-1p-ignore={!enablePasswordManagerAutoComplete}
     />
   );

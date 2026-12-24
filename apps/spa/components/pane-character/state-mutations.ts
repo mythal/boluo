@@ -8,7 +8,11 @@ import type {
   EntryMetadata,
   NewMessage,
 } from '@boluo/api';
-import { formatStAssignment, normalizeVariableLookupKey } from '@boluo/interpreter';
+import {
+  formatStAssignment,
+  normalizeVariableLookupKey,
+  normalizeVariableSpelling,
+} from '@boluo/interpreter';
 import { COUNTER_COMPONENT_TYPE, COUNTER_SCHEMA_VERSION } from './entry-components';
 
 export const COUNTER_LOG_DEBOUNCE_MS = 2000;
@@ -200,4 +204,22 @@ export const collectOtherScopeIdentifiers = (
     }
   }
   return used;
+};
+
+export const hasStateKeyConflict = ({
+  key,
+  savedKey,
+  aliases,
+  otherIdentifiers,
+}: {
+  key: string;
+  savedKey: string | undefined;
+  aliases: readonly string[];
+  otherIdentifiers: ReadonlySet<string>;
+}): boolean => {
+  const spelling = normalizeVariableSpelling(key);
+  // An alias may be the other-width spelling of the key, but not the key itself.
+  if (aliases.some((alias) => normalizeVariableSpelling(alias) === spelling)) return true;
+  // Existing states may already differ only in punctuation width; keep them editable.
+  return key !== savedKey && otherIdentifiers.has(normalizeVariableLookupKey(key));
 };

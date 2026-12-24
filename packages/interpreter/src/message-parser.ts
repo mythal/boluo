@@ -10,7 +10,7 @@ import type {
   PureExprOf,
 } from '@boluo/api';
 import type { AsTarget } from './parse-result';
-import { normalizeVariableLookupKey, type Variables } from './variables';
+import { lookupVariable, type Variables } from './variables';
 
 // Infrastructure
 
@@ -358,14 +358,9 @@ const variable: P<ExprOf<'Variable'>> = new P((state, env) => {
   const match = explicit ?? bare;
   if (match == null) return null;
   const name = explicit ? explicit[1]! : match[0];
-  const key = normalizeVariableLookupKey(name);
   // Probe values only identify references in the resulting AST; they are never evaluated.
   const value =
-    env.variableMode === 'probe'
-      ? 0
-      : env.variables && Object.prototype.hasOwnProperty.call(env.variables, key)
-        ? env.variables[key]
-        : undefined;
+    env.variableMode === 'probe' ? 0 : env.variables && lookupVariable(env.variables, name);
   if (value == null || !Number.isFinite(value)) return null;
   return [
     { type: 'Variable', name, value },

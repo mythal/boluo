@@ -40,7 +40,7 @@ export const prepareStateCommand = (
   let plans: CounterMutationPlan[] = [];
   let report: ComponentReport;
   if (command.type === 'Show') {
-    const result = counterSnapshot(entries, command.name);
+    const result = counterSnapshot(entries, command.names);
     if (!result.isOk) return { type: 'Error', parsed, error: result.err };
     report = { type: 'Snapshot', items: result.some };
   } else {

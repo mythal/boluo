@@ -22,6 +22,6 @@ export const isValidEntryKey = (key: string): boolean => {
   return (
     length >= 1 &&
     length <= ENTRY_KEY_MAX_LENGTH &&
-    /^[\p{L}\p{N}\p{M}\p{So}.。_%?？:：、・—-]+$/u.test(normalizedKey)
+    /^[\p{L}\p{N}\p{M}\p{So}.。_%?？:：、・—()（）-]+$/u.test(normalizedKey)
   );
 };

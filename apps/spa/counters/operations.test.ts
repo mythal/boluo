@@ -3,12 +3,13 @@ import type { EntryMaybeCounter } from './types';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  lookupVariable,
   normalizeVariableLookupKey,
   type StateAssignment,
-  type StateCommand,
 } from '@boluo/interpreter';
 import {
   buildVariableEnv,
+  findCounterEntry,
   planCounterMutations,
   mergeCounterEntries,
   counterSnapshot,
@@ -39,12 +40,14 @@ const hp = {
 
 const planCounterMutation = (
   scopeId: string,
-  command: StateAssignment | Extract<StateCommand, { type: 'Remove' }>,
+  command: StateAssignment | { type: 'Remove'; name: string },
   entries: readonly EntryMaybeCounter[],
 ) =>
   planCounterMutations(
     scopeId,
-    command.type === 'Remove' ? command : { type: 'Update', assignments: [command] },
+    command.type === 'Remove'
+      ? { type: 'Remove', names: [command.name] }
+      : { type: 'Update', assignments: [command] },
     entries,
   ).map((plans) => plans[0]!.operation);
 
@@ -225,10 +228,10 @@ test('snapshot uses entry order and aliases, preserving payloads without live co
     ['hp', 'mp'],
   );
   assert.deepEqual(
-    counterSnapshot(entries, 'missing'),
+    counterSnapshot(entries, ['missing']),
     new Err({ type: 'UnknownCounter', counterName: 'missing' }),
   );
-  const [snapshot] = counterSnapshot(entries, '血量').unwrap();
+  const [snapshot] = counterSnapshot(entries, ['血量']).unwrap();
   assert.deepEqual(snapshot, {
     component: { entryId: hp.id, scopeId: 'scope', key: 'hp', componentType: 'core/counter' },
     displayName: hp.displayName,
@@ -238,5 +241,116 @@ test('snapshot uses entry order and aliases, preserving payloads without live co
       data: { value: 12, max: 20, extra: 'preserve' },
     },
   });
+  assert.deepEqual(
+    counterSnapshot(entries, ['mp', 'hp', '血量'])
+      .unwrap()
+      .map((item) => item.component.key),
+    ['mp', 'hp'],
+  );
   assert.equal(entries[0], later);
+});
+
+test('multi-remove deduplicates aliases pointing to the same entry', () => {
+  const mp = { ...hp, id: 'mp-entry', key: 'mp', aliases: [] };
+  const plans = planCounterMutations('scope', { type: 'Remove', names: ['HP', 'mp', '血量'] }, [
+    hp,
+    mp,
+  ]).unwrap();
+  assert.equal(plans.length, 2);
+  assert.deepEqual(
+    plans.map((plan) => plan.change.component.key),
+    ['hp', 'mp'],
+  );
+});
+
+test('set assignments with max create or update max while preserving existing fields', () => {
+  const created = planCounterMutation(
+    'scope',
+    { type: 'Set', name: '生命值', value: 12, max: 10 },
+    [],
+  ).unwrap();
+  assert.ok(created.type === 'Create');
+  assert.deepEqual(created.components, {
+    'core/counter': { payloadType: 'JSON', schemaVersion: 1, data: { value: 12, max: 10 } },
+  });
+
+  const updated = planCounterMutations(
+    'scope',
+    {
+      type: 'Update',
+      assignments: [
+        { type: 'Set', name: 'hp', value: 12, max: 15 },
+        { type: 'Adjust', name: '血量', value: -2 },
+      ],
+    },
+    [hp],
+  ).unwrap();
+  assert.equal(updated.length, 1);
+  assert.deepEqual(updated[0]?.change.after, {
+    payloadType: 'JSON',
+    schemaVersion: 1,
+    data: { value: 10, max: 15, extra: 'preserve' },
+  });
+
+  assert.deepEqual(
+    planCounterMutation('scope', { type: 'Set', name: 'hp', value: 12, max: 10.5 }, [hp]),
+    new Err({ type: 'InvalidNumber', counterName: 'hp' }),
+  );
+});
+
+test('fullwidth and halfwidth colons and parentheses refer to the same state', () => {
+  for (const [key, typed] of [
+    ['科学（化学）', '科学(化学)'],
+    ['射击:手枪', '射击：手枪'],
+  ] as const) {
+    const entry = { ...hp, key, aliases: [] };
+    const [plan] = planCounterMutations(
+      'scope',
+      { type: 'Update', assignments: [{ type: 'Adjust', name: typed, value: 1 }] },
+      [entry],
+    ).unwrap();
+    assert.equal(plan?.operation.type, 'Update');
+    assert.equal(plan?.change.component.key, key);
+    assert.equal(lookupVariable(buildVariableEnv([entry]), typed), 12);
+  }
+
+  const created = planCounterMutations(
+    'scope',
+    {
+      type: 'Update',
+      assignments: [
+        { type: 'Set', name: '科学（化学）', value: 30 },
+        { type: 'Adjust', name: '科学(化学)', value: 5 },
+      ],
+    },
+    [],
+  ).unwrap();
+  assert.equal(created.length, 1);
+  assert.equal(created[0]?.change.component.key, '科学（化学）');
+});
+
+test('states differing only in punctuation width resolve alike for commands and variables', () => {
+  const state = (key: string, value: number) => ({
+    ...hp,
+    id: key,
+    key,
+    aliases: [],
+    counter: { ...hp.counter, data: { value } },
+  });
+  const half = state('射击(手枪)', 50);
+  const full = state('射击（手枪）', 60);
+  for (const entries of [
+    [half, full],
+    [full, half],
+  ]) {
+    const env = buildVariableEnv(entries);
+    for (const [name, entry, value] of [
+      ['射击(手枪)', half, 50],
+      ['射击（手枪）', full, 60],
+      ['射击（手枪)', half, 50],
+    ] as const) {
+      assert.equal(findCounterEntry(entries, name), entry, name);
+      assert.equal(lookupVariable(env, name), value, name);
+    }
+  }
 });

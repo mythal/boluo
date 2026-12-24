@@ -15,6 +15,8 @@ test('validates Entry display names using Unicode length', () => {
 test('validates Entry keys using server identifier rules', () => {
   assert.equal(isValidEntryKey('portrait-123-abcdef'), true);
   assert.equal(isValidEntryKey('肖像:正面'), true);
+  assert.equal(isValidEntryKey('艺术(摄影)'), true);
+  assert.equal(isValidEntryKey('科学（化学）'), true);
   assert.equal(isValidEntryKey('contains spaces'), false);
   assert.equal(isValidEntryKey(''), false);
   assert.equal(isValidEntryKey('x'.repeat(65)), false);

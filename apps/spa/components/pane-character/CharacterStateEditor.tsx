@@ -68,6 +68,7 @@ import { StateCommandExamples } from './StateCommandExamples';
 import { LogChannelSelect } from './LogChannelSelect';
 import {
   collectOtherScopeIdentifiers,
+  hasStateKeyConflict,
   MAX_ENTRY_ALIASES,
   sortCounterEntries,
 } from './state-mutations';
@@ -428,10 +429,12 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
   const keyValid = isValidEntryKey(trimmedKey);
   const keyConflict =
     keyValid &&
-    (otherIdentifiers.has(normalizeVariableLookupKey(trimmedKey)) ||
-      draft.aliases.some(
-        (alias) => normalizeVariableLookupKey(alias) === normalizeVariableLookupKey(trimmedKey),
-      ));
+    hasStateKeyConflict({
+      key: trimmedKey,
+      savedKey: selectedEntry?.key,
+      aliases: draft.aliases,
+      otherIdentifiers,
+    });
   const displayNameValid = isValidEntryDisplayName(draft.displayName);
   const numbersValid =
     typeof parsedValue === 'number' && parsedMax !== 'INVALID' && parsedMin !== 'INVALID';

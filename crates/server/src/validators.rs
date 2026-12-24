@@ -82,8 +82,8 @@ pub static IDENT: Validator<str> = Validator(&[
     ("Identifier length shall not be empty.", &min!(1)),
     ("Identifier length shall not be more than 64.", &max!(64)),
     (
-        "Identifier can only contain letters (including Unicode), numbers, emoji, and . ? _ - %.",
-        &is_match!(r"^[\p{L}\p{N}\p{M}\p{So}.。_%?？:：、・—-]+$"),
+        "Identifier can only contain letters (including Unicode), numbers, emoji, and . ? _ - % ( ).",
+        &is_match!(r"^[\p{L}\p{N}\p{M}\p{So}.。_%?？:：、・—()（）-]+$"),
     ),
 ]);
 
@@ -167,6 +167,8 @@ fn validator_test() {
     assert!(IDENT.run("血").is_ok());
     assert!(IDENT.run("🎲").is_ok());
     assert!(IDENT.run("魔力：不足").is_ok());
+    assert!(IDENT.run("艺术(摄影)").is_ok());
+    assert!(IDENT.run("科学（化学）").is_ok());
     assert!(IDENT.run("SAN・低下？").is_ok());
     assert!(IDENT.run("状態—毒🙂").is_ok());
     assert!(IDENT.run("สถานะ:อ่อนแรง").is_ok());

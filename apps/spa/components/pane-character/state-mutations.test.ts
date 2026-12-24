@@ -7,6 +7,7 @@ import {
   buildCounterBatchRemoveOperations,
   buildStateChangeNewMessage,
   collectOtherScopeIdentifiers,
+  hasStateKeyConflict,
   formatStateChangeCommand,
   sortAndInferLogChannels,
 } from './state-mutations';
@@ -201,4 +202,15 @@ test('buildCounterBatchRemoveOperations removes counter entries even with unsupp
       ],
     },
   ]);
+});
+
+test('hasStateKeyConflict allows other-width aliases and unchanged keys of existing states', () => {
+  const conflict = (key: string, savedKey: string | undefined, aliases: string[], other = '') =>
+    hasStateKeyConflict({ key, savedKey, aliases, otherIdentifiers: new Set([other]) });
+
+  assert.equal(conflict('射击:手枪', '射击:手枪', ['射击：手枪']), false);
+  assert.equal(conflict('hp', 'mp', ['HP']), true);
+  assert.equal(conflict('射击：手枪', '射击：手枪', [], '射击:手枪'), false);
+  assert.equal(conflict('射击：手枪', 'hp', [], '射击:手枪'), true);
+  assert.equal(conflict('射击：手枪', undefined, [], '射击:手枪'), true);
 });

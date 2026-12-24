@@ -254,3 +254,33 @@ test('preserves unknown assignments, matched prefixes, and flags stashed-draft n
   });
   assert.equal(switchCardPlan.stashDraft, true);
 });
+
+test('preserves staged /max bounds when stepping values in the hovercard', () => {
+  const hero = makeCharacter('hero', 'lin');
+  const entries = [makeCounterEntry('e-hp', 'hp', 10)];
+
+  const compose = { ...makeInitialComposeState(), source: '.st hp:11/15 mp:0/14' };
+  const insp = inspectComposeForCharacter({
+    compose,
+    character: hero,
+    channelCharacterId: hero.id,
+    defaultInGame: true,
+    characters: [hero],
+    entries,
+  });
+  assert.equal(insp.kind, 'matched-update');
+  const staged = insp.stagedByEntryId.get('e-hp');
+  assert.equal(staged?.mode === 'set' ? staged.max : undefined, 15);
+
+  const stepped = buildNextCharacterStageAction({
+    inspection: insp,
+    character: hero,
+    channelCharacterId: hero.id,
+    defaultInGame: true,
+    entries,
+    entryId: 'e-hp',
+    nextValue: 10,
+    isDelta: true,
+  });
+  assert.equal(stepped.source, '.st hp:10/15 mp:0/14');
+});

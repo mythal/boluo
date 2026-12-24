@@ -10,6 +10,7 @@ import type {
 } from '@boluo/api';
 import {
   normalizeVariableLookupKey,
+  normalizeVariableSpelling,
   type StateCommand,
   type StateAssignment,
   type VariableLookupKey,
@@ -30,9 +31,16 @@ export const findCounterEntry = <T extends Pick<EntryMetadata, 'key' | 'aliases'
   entries: readonly T[],
   name: string,
 ): T | undefined => {
-  const identifier = normalizeVariableLookupKey(name);
-  return entries.find((entry) =>
-    [entry.key, ...entry.aliases].some((name) => normalizeVariableLookupKey(name) === identifier),
+  const findBy = (normalize: (name: string) => VariableLookupKey, identifier: VariableLookupKey) =>
+    entries.find((entry) =>
+      [entry.key, ...entry.aliases].some((name) => normalize(name) === identifier),
+    );
+  const lookupKey = normalizeVariableLookupKey(name);
+  // Keep this order in step with buildVariableEnv and lookupVariable.
+  return (
+    findBy(normalizeVariableSpelling, normalizeVariableSpelling(name)) ??
+    findBy(normalizeVariableSpelling, lookupKey) ??
+    findBy(normalizeVariableLookupKey, lookupKey)
   );
 };
 
@@ -40,11 +48,14 @@ export const buildVariableEnv = (entries: readonly EntryMaybeCounter[]): Variabl
   const variables: Partial<Record<VariableLookupKey, number>> = Object.create(null) as Partial<
     Record<VariableLookupKey, number>
   >;
-  for (const entry of entries) {
-    const counter = readCounterPayload(entry.counter ?? null);
-    if (counter == null) continue;
-    for (const name of [entry.key, ...entry.aliases])
-      variables[normalizeVariableLookupKey(name)] = counter.value;
+  // Exact spellings go first, so a folded name never hides another entry's own name.
+  for (const normalize of [normalizeVariableSpelling, normalizeVariableLookupKey]) {
+    for (const entry of entries) {
+      const counter = readCounterPayload(entry.counter ?? null);
+      if (counter == null) continue;
+      for (const name of [entry.key, ...entry.aliases])
+        variables[normalize(name)] ??= counter.value;
+    }
   }
   return variables;
 };
@@ -58,7 +69,7 @@ const extractPayload = (component: EntryComponent | undefined): ComponentPayload
 
 const planCounterMutation = (
   scopeId: string,
-  command: StateAssignment | Extract<StateCommand, { type: 'Remove' }>,
+  command: StateAssignment | { type: 'Remove'; name: string },
   entry: EntryMaybeCounter | undefined,
   previous: CounterMutationPlan | undefined,
 ): Result<CounterMutationPlan, CounterOperationError> => {
@@ -74,11 +85,16 @@ const planCounterMutation = (
 
   let after: ComponentPayload | null = null;
   if (command.type !== 'Remove') {
-    if (!Number.isSafeInteger(command.value))
+    const max = command.type === 'Set' ? command.max : undefined;
+    if (!Number.isSafeInteger(command.value) || (max !== undefined && !Number.isSafeInteger(max)))
       return new Err({ type: 'InvalidNumber', counterName: name });
     const value = command.type === 'Adjust' ? counter!.value + command.value : command.value;
     if (!Number.isSafeInteger(value)) return new Err({ type: 'InvalidNumber', counterName: name });
-    after = { payloadType: 'JSON', schemaVersion: 1, data: { ...counter?.data, value } };
+    after = {
+      payloadType: 'JSON',
+      schemaVersion: 1,
+      data: { ...counter?.data, value, ...(max !== undefined ? { max } : {}) },
+    };
   }
 
   const change: ComponentChangePreview = {
@@ -134,10 +150,14 @@ export const planCounterMutations = (
   entries: readonly EntryMaybeCounter[],
 ): Result<CounterMutationPlan[], CounterOperationError> => {
   const plans = new Map<string, CounterMutationPlan>();
-  const operations = command.type === 'Update' ? command.assignments : [command];
+  const operations: Array<StateAssignment | { type: 'Remove'; name: string }> =
+    command.type === 'Update'
+      ? command.assignments
+      : command.names.map((name) => ({ type: 'Remove', name }));
   for (const operation of operations) {
     const entry = findCounterEntry(entries, operation.name);
     const key = entry?.id ?? `new:${normalizeVariableLookupKey(operation.name)}`;
+    if (operation.type === 'Remove' && plans.has(key)) continue;
     const result = planCounterMutation(scopeId, operation, entry, plans.get(key));
     if (!result.isOk) return result;
     plans.set(key, result.some);
@@ -147,14 +167,20 @@ export const planCounterMutations = (
 
 export const counterSnapshot = (
   entries: readonly EntryMaybeCounter[],
-  name?: string,
+  names?: readonly [string, ...string[]],
 ): Result<ComponentSnapshot[], CounterOperationError> => {
-  const selected = name
-    ? [findCounterEntry(entries, name)]
-    : entries.filter((entry) => entry.counter != null).sort((a, b) => a.pos - b.pos);
+  const selected = names
+    ? names.map((name) => ({ name, entry: findCounterEntry(entries, name) }))
+    : entries
+        .filter((entry) => entry.counter != null)
+        .sort((a, b) => a.pos - b.pos)
+        .map((entry) => ({ name: entry.key, entry }));
+  const seenIds = new Set<string>();
   const snapshots: ComponentSnapshot[] = [];
-  for (const entry of selected) {
-    if (!entry?.counter) return new Err({ type: 'UnknownCounter', counterName: name ?? '' });
+  for (const { entry, name } of selected) {
+    if (!entry?.counter) return new Err({ type: 'UnknownCounter', counterName: name });
+    if (seenIds.has(entry.id)) continue;
+    seenIds.add(entry.id);
     const component = entry.counter;
     if (component.payloadType !== 'JSON' || readCounterPayload(component) == null)
       return new Err({ type: 'UnsupportedComponent', counterName: entry.key });

@@ -22,6 +22,11 @@ export type StagedEntryOperation = CounterIntentOp & {
   identifier: string;
 };
 
+const toIntentOp = (assignment: StateAssignment): CounterIntentOp =>
+  assignment.type === 'Set'
+    ? { mode: 'set', value: assignment.value, max: assignment.max }
+    : { mode: 'adjust', delta: assignment.value };
+
 export type HovercardComposeInspection =
   | {
       kind: 'matched-update';
@@ -107,12 +112,7 @@ export const inspectComposeForCharacter = ({
         if (prev == null) {
           entryOrder.push(entry.id);
         }
-        const op = foldCounterIntentOp(
-          prev,
-          assignment.type === 'Set'
-            ? { mode: 'set', value: assignment.value }
-            : { mode: 'adjust', delta: assignment.value },
-        );
+        const op = foldCounterIntentOp(prev, toIntentOp(assignment));
         stagedByEntryId.set(entry.id, {
           ...op,
           nextValue: applyCounterIntentOp(counter.value, op),
@@ -195,12 +195,14 @@ export const buildNextCharacterStageAction = ({
     stagedByEntryId.set(entryId, op);
   };
 
-  if (nextValue === baseValue) {
+  const stagedMax = prev?.mode === 'set' ? prev.max : undefined;
+  const hasStagedMaxChange = stagedMax !== undefined && stagedMax !== counter.max;
+  if (nextValue === baseValue && !hasStagedMaxChange) {
     removeEntry();
   } else if (isDelta && prev?.mode !== 'set') {
     setEntry({ mode: 'adjust', delta: nextValue - baseValue, nextValue, identifier });
   } else {
-    setEntry({ mode: 'set', value: nextValue, nextValue, identifier });
+    setEntry({ mode: 'set', value: nextValue, max: stagedMax, nextValue, identifier });
   }
 
   const serializedParts: string[] = [];
@@ -210,14 +212,7 @@ export const buildNextCharacterStageAction = ({
     serializedParts.push(formatStAssignment(op.identifier, op));
   }
   for (const extra of extraAssignments) {
-    serializedParts.push(
-      formatStAssignment(
-        extra.name,
-        extra.type === 'Adjust'
-          ? { mode: 'adjust', delta: extra.value }
-          : { mode: 'set', value: extra.value },
-      ),
-    );
+    serializedParts.push(formatStAssignment(extra.name, toIntentOp(extra)));
   }
 
   if (serializedParts.length === 0) {

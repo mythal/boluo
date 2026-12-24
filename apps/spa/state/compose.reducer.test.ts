@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { parseModifiers } from '@boluo/interpreter';
-import { checkCompose, composeReducer, makeInitialComposeState } from './compose.reducer';
+import type { ComposeAction } from './compose.actions';
+import {
+  checkCompose,
+  composeReducer,
+  hasRestorableDraftBackup,
+  makeInitialComposeState,
+} from './compose.reducer';
 
 test('selects and clears a character portrait', () => {
   const selection = { characterId: 'character-a', portraitId: 'portrait-a' };
@@ -130,4 +136,222 @@ test('setAsTargetText with @ preserves semicolons and newlines as body and selec
   const parsed = parseModifiers(updated.source);
   assert.deepEqual(parsed.asTarget, { type: 'DefaultCharacter' });
   assert.equal(parsed.rest, 'Wait; what?\nSecond line');
+});
+
+test('stageStateCommand nests backups so rewritten drafts and cross-character .st edits are never lost', () => {
+  // 1. Draft 'hello' -> stage .st hp-2 -> user rewrites to 'new paragraph' -> stage .st hp-1
+  const hello = {
+    ...makeInitialComposeState(),
+    source: 'hello',
+    range: [5, 5] as [number, number],
+  };
+  const stagedFirst = composeReducer(hello, {
+    type: 'stageStateCommand',
+    payload: {
+      source: '.st hp-2',
+      stashDraft: true,
+      ensureEmptyRestore: false,
+    },
+  });
+  const rewritten = composeReducer(stagedFirst, {
+    type: 'setSource',
+    payload: { channelId: 'ch-1', source: 'new paragraph' },
+  });
+  const stagedSecond = composeReducer(rewritten, {
+    type: 'stageStateCommand',
+    payload: {
+      source: '.st hp-1',
+      stashDraft: true,
+      ensureEmptyRestore: false,
+    },
+  });
+  assert.equal(stagedSecond.source, '.st hp-1');
+  assert.equal(hasRestorableDraftBackup(stagedSecond), true);
+
+  const restoredNew = composeReducer(stagedSecond, { type: 'reset', payload: { restore: true } });
+  assert.equal(restoredNew.source, 'new paragraph');
+  assert.equal(hasRestorableDraftBackup(restoredNew), true);
+
+  const restoredHello = composeReducer(restoredNew, { type: 'sent', payload: {} });
+  assert.equal(restoredHello.source, 'hello');
+  assert.equal(restoredHello.backup, undefined);
+
+  // 2. Empty -> own character .st hp-1 -> Orc .as @orc; .st hp-2
+  const ownSt = composeReducer(makeInitialComposeState(), {
+    type: 'stageStateCommand',
+    payload: { source: '.st hp-1', stashDraft: false, ensureEmptyRestore: false },
+  });
+  const orcAfterOwn = composeReducer(ownSt, {
+    type: 'stageStateCommand',
+    payload: { source: '.as @orc; .st hp-2', stashDraft: true, ensureEmptyRestore: false },
+  });
+  const afterSendOrc1 = composeReducer(orcAfterOwn, { type: 'sent', payload: {} });
+  assert.equal(afterSendOrc1.source, '.st hp-1');
+  const afterSendOwn = composeReducer(afterSendOrc1, { type: 'sent', payload: {} });
+  assert.equal(afterSendOwn.source, '');
+  assert.equal(afterSendOwn.backup, undefined);
+
+  // 3. Empty -> Goblin (ensureEmptyRestore) -> Orc
+  const goblin = composeReducer(makeInitialComposeState(), {
+    type: 'stageStateCommand',
+    payload: { source: '.as @goblin; .st hp-1', stashDraft: false, ensureEmptyRestore: true },
+  });
+  const orcAfterGoblin = composeReducer(goblin, {
+    type: 'stageStateCommand',
+    payload: { source: '.as @orc; .st hp-2', stashDraft: true, ensureEmptyRestore: false },
+  });
+  const backToGoblin = composeReducer(orcAfterGoblin, { type: 'sent', payload: {} });
+  assert.equal(backToGoblin.source, '.as @goblin; .st hp-1');
+  const backToEmpty = composeReducer(backToGoblin, { type: 'sent', payload: {} });
+  assert.equal(backToEmpty.source, '');
+  assert.equal(backToEmpty.backup, undefined);
+
+  // 4. Draft 'hello' -> Goblin -> Orc
+  const goblinOverHello = composeReducer(hello, {
+    type: 'stageStateCommand',
+    payload: { source: '.as @goblin; .st hp-1', stashDraft: true, ensureEmptyRestore: false },
+  });
+  const orcOverGoblin = composeReducer(goblinOverHello, {
+    type: 'stageStateCommand',
+    payload: { source: '.as @orc; .st hp-2', stashDraft: true, ensureEmptyRestore: false },
+  });
+  const restoredGoblin = composeReducer(orcOverGoblin, { type: 'sent', payload: {} });
+  assert.equal(restoredGoblin.source, '.as @goblin; .st hp-1');
+  const restoredHelloFromStack = composeReducer(restoredGoblin, { type: 'sent', payload: {} });
+  assert.equal(restoredHelloFromStack.source, 'hello');
+  assert.equal(restoredHelloFromStack.backup, undefined);
+});
+
+test('stageStateCommand preserves nested backup when stashing an editMessage session', () => {
+  const preEditDraft = { ...makeInitialComposeState(), source: 'draft before edit' };
+  const editSession = {
+    ...makeInitialComposeState(),
+    previewId: 'msg-1',
+    source: 'editing msg 1',
+    edit: { time: '2026-08-27T00:00:00.000Z', p: 1, q: 1 },
+    backup: preEditDraft,
+  };
+
+  const staged = composeReducer(editSession, {
+    type: 'stageStateCommand',
+    payload: { source: '.st hp-1', stashDraft: true, ensureEmptyRestore: false },
+  });
+  assert.equal(staged.edit, null);
+  assert.equal(hasRestorableDraftBackup(staged), true);
+  assert.equal(staged.backup?.previewId, 'msg-1');
+  assert.equal(staged.backup?.backup?.source, 'draft before edit');
+
+  const restoredEdit = composeReducer(staged, { type: 'sent', payload: {} });
+  assert.equal(restoredEdit.previewId, 'msg-1');
+  assert.equal(restoredEdit.edit?.time, '2026-08-27T00:00:00.000Z');
+  assert.equal(restoredEdit.backup?.source, 'draft before edit');
+});
+
+test('stageStateCommand ensureEmptyRestore clears non-default prefix after send but drops placeholder on normal text', () => {
+  const empty = makeInitialComposeState();
+  const staged = composeReducer(empty, {
+    type: 'stageStateCommand',
+    payload: {
+      source: '.as @goblin; .st hp-1',
+      stashDraft: false,
+      ensureEmptyRestore: true,
+    },
+  });
+  assert.equal(hasRestorableDraftBackup(staged), false);
+  const afterSend = composeReducer(staged, { type: 'sent', payload: {} });
+  assert.equal(afterSend.source, '');
+  assert.equal(afterSend.backup, undefined);
+
+  const editedToSt = composeReducer(staged, {
+    type: 'setSource',
+    payload: { channelId: 'ch-1', source: '.as @goblin; .st hp-4' },
+  });
+  assert.notEqual(editedToSt.backup, undefined);
+
+  const editedToChat = composeReducer(staged, {
+    type: 'setSource',
+    payload: { channelId: 'ch-1', source: '.as @goblin; Growl!' },
+  });
+  assert.equal(editedToChat.backup, undefined);
+  const sentChat = composeReducer(editedToChat, { type: 'sent', payload: {} });
+  assert.equal(sentChat.source, '.as @goblin; ');
+});
+
+test('editMessage preserves nested backup stack from staged state commands and across consecutive edits', () => {
+  const makeMessage = (id: string, text: string) =>
+    ({
+      id,
+      modified: '2026-08-27T00:00:00.000Z',
+      text,
+      mediaId: null,
+      posP: 1,
+      posQ: 1,
+      characterId: null,
+      portraitId: null,
+      name: 'Lin',
+      color: '',
+      inGame: true,
+    }) as ComposeAction<'editMessage'>['payload']['message'];
+
+  const hello = {
+    ...makeInitialComposeState(),
+    source: 'hello',
+    range: [5, 5] as [number, number],
+  };
+  const staged = composeReducer(hello, {
+    type: 'stageStateCommand',
+    payload: { source: '.as @goblin; .st hp-2', stashDraft: true, ensureEmptyRestore: false },
+  });
+
+  const editing1 = composeReducer(staged, {
+    type: 'editMessage',
+    payload: { message: makeMessage('msg-1', 'old message 1') },
+  });
+  const editing2 = composeReducer(editing1, {
+    type: 'editMessage',
+    payload: { message: makeMessage('msg-2', 'old message 2') },
+  });
+
+  // Finishing edit returns to staged .st with nested 'hello' intact.
+  const afterEditSent = composeReducer(editing2, { type: 'sent', payload: { edit: true } });
+  assert.equal(afterEditSent.source, '.as @goblin; .st hp-2');
+  assert.equal(hasRestorableDraftBackup(afterEditSent), true);
+  assert.equal(afterEditSent.backup?.source, 'hello');
+
+  // Cancelling edit also returns to staged .st with nested 'hello' intact.
+  const afterEditCancel = composeReducer(editing2, { type: 'reset', payload: {} });
+  assert.equal(afterEditCancel.source, '.as @goblin; .st hp-2');
+  assert.equal(afterEditCancel.backup?.source, 'hello');
+
+  // Sending staged .st then restores 'hello'.
+  const restoredHello = composeReducer(afterEditSent, { type: 'sent', payload: {} });
+  assert.equal(restoredHello.source, 'hello');
+  assert.equal(restoredHello.backup, undefined);
+});
+
+test('cancelling a staged state command keeps the modifiers the user typed', () => {
+  const staged = composeReducer(
+    { ...makeInitialComposeState(), source: '.as @goblin; ' },
+    {
+      type: 'stageStateCommand',
+      payload: { source: '.as @goblin; .st hp-1', stashDraft: false, ensureEmptyRestore: false },
+    },
+  );
+  const cancelled = composeReducer(staged, {
+    type: 'stageStateCommand',
+    payload: { source: '', stashDraft: false, ensureEmptyRestore: false },
+  });
+  assert.equal(cancelled.source, '.as @goblin; ');
+});
+
+test('cancelling a staged state command drops the speaker prefix it added itself', () => {
+  const staged = composeReducer(makeInitialComposeState(), {
+    type: 'stageStateCommand',
+    payload: { source: '.as @goblin; .st hp-1', stashDraft: false, ensureEmptyRestore: true },
+  });
+  const cancelled = composeReducer(staged, {
+    type: 'stageStateCommand',
+    payload: { source: '', stashDraft: false, ensureEmptyRestore: false },
+  });
+  assert.equal(cancelled.source, '');
 });

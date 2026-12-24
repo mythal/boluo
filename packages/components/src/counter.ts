@@ -4,7 +4,13 @@ import type {
   ComponentChangePreview,
 } from '@boluo/types/bindings';
 
-export const readCounterPayload = (payload: ComponentPayload | null) => {
+export interface CounterData {
+  value: number;
+  min: number | null;
+  max: number | null;
+}
+
+export const readCounterPayload = (payload: ComponentPayload | null | undefined) => {
   if (payload?.payloadType !== 'JSON' || payload.schemaVersion !== 1) return null;
   const data = payload.data;
   if (

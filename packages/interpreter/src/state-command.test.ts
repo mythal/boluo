@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseStateCommandSyntax } from './state-command';
+import { formatStAssignment, formatStIdentifier, parseStateCommandSyntax } from './state-command';
 
 const parsedCommand = (source: string) => parseStateCommandSyntax(source, 0)?.command ?? null;
 const parsedAssignments = (source: string) => {
@@ -178,4 +178,18 @@ test('updates accept a repeated prefix at the start of each line', () => {
       JSON.stringify(source),
     );
   }
+});
+
+test('formatStIdentifier and formatStAssignment escape special punctuation and reserved keywords', () => {
+  assert.equal(formatStIdentifier('hp'), 'hp');
+  assert.equal(formatStIdentifier('生命力'), '生命力');
+  assert.equal(formatStIdentifier('hp-max'), '$[hp-max]');
+  assert.equal(formatStIdentifier('hp:cur'), '$[hp:cur]');
+  assert.equal(formatStIdentifier('show'), '$[show]');
+  assert.equal(formatStIdentifier('del'), '$[del]');
+  assert.equal(formatStAssignment('hp', { mode: 'adjust', delta: -3 }), 'hp-3');
+  assert.equal(formatStAssignment('hp', { mode: 'adjust', delta: 4 }), 'hp+4');
+  assert.equal(formatStAssignment('hp', { mode: 'set', value: 12 }), 'hp:12');
+  assert.equal(formatStAssignment('hp', { mode: 'set', value: -2 }), 'hp=-2');
+  assert.equal(formatStAssignment('hp-cur', { mode: 'adjust', delta: -1 }), '$[hp-cur]-1');
 });

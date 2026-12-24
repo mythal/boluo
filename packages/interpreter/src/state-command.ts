@@ -16,7 +16,8 @@ const quotedName = regex(/^\$\[([^\]\r\n]+)\]/u, true).then(([[, name], state]) 
   const trimmed = name!.trim();
   return trimmed ? [trimmed, state] : null;
 });
-const unquotedName = regex(/^[\p{L}\p{N}\p{M}\p{So}.。_%?？、・—]+/u, true).map(([name]) => name);
+const UNQUOTED_NAME = String.raw`[\p{L}\p{N}\p{M}\p{So}.。_%?？、・—]+`;
+const unquotedName = regex(new RegExp(`^${UNQUOTED_NAME}`, 'u'), true).map(([name]) => name);
 const name = choice([quotedName, unquotedName]);
 const unsignedNumber = regex(/^(?:\d+(?:\.\d+)?|\.\d+)/, true).map(([value]) => Number(value));
 const number = regex(/^[+-]?/, true)
@@ -124,4 +125,25 @@ export const parseStateCommandSyntax = (
     return { ...ranges, command: null, diagnostic: { type: 'InvalidStateCommand' } };
   }
   return { ...ranges, command };
+};
+
+const COMPLETE_UNQUOTED_NAME_RE = new RegExp(`^${UNQUOTED_NAME}$`, 'u');
+const SUBCOMMAND_RE = /^(?:show|del)$/i;
+
+export const formatStIdentifier = (identifier: string): string => {
+  const trimmed = identifier.trim();
+  return COMPLETE_UNQUOTED_NAME_RE.test(trimmed) && !SUBCOMMAND_RE.test(trimmed)
+    ? trimmed
+    : `$[${trimmed}]`;
+};
+
+export const formatStAssignment = (
+  identifier: string,
+  assignment: { mode: 'adjust'; delta: number } | { mode: 'set'; value: number },
+): string => {
+  const id = formatStIdentifier(identifier);
+  if (assignment.mode === 'adjust') {
+    return assignment.delta >= 0 ? `${id}+${assignment.delta}` : `${id}${assignment.delta}`;
+  }
+  return assignment.value < 0 ? `${id}=${assignment.value}` : `${id}:${assignment.value}`;
 };

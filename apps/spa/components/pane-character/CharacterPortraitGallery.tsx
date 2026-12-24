@@ -6,8 +6,8 @@ import { type FC, useMemo } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import {
   CharacterPortrait,
-  type CharacterPortraitSource,
   portraitSourceFromEntry,
+  resolvePortraitSource,
 } from './CharacterPortrait';
 import { sortPortraitEntries } from './portrait';
 
@@ -32,15 +32,7 @@ export const CharacterPortraitGallery: FC<Props> = ({
 }) => {
   const intl = useIntl();
   const entries = useMemo(() => sortPortraitEntries(portraitEntries), [portraitEntries]);
-  let mainSource: CharacterPortraitSource;
-  if (isLoading) {
-    mainSource = { type: 'LOADING' };
-  } else if (failed) {
-    mainSource = { type: 'ERROR' };
-  } else {
-    const mainEntry = entries[0];
-    mainSource = mainEntry == null ? { type: 'NONE' } : portraitSourceFromEntry(mainEntry);
-  }
+  const mainSource = resolvePortraitSource({ isLoading, failed, entry: entries[0] });
 
   return (
     <div

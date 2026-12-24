@@ -52,3 +52,10 @@ test('JSON null remains a payload rather than component absence', () => {
   const [change] = componentChangesFromHistory([{ ...row('example/text'), payload }]);
   assert.deepEqual(change?.after, payload);
 });
+
+test('resolves displayName from entry map when provided', () => {
+  const history = row();
+  const displayNames = new Map([['entry', 'Hit Points']]);
+  const [change] = componentChangesFromHistory([history], displayNames);
+  assert.equal(change?.displayName, 'Hit Points');
+});

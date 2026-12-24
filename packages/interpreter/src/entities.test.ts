@@ -73,3 +73,21 @@ test('unknown components and counter versions have an explicit text fallback', (
     );
   }
 });
+
+test('a report below command text is left out of the summary', () => {
+  const source = '.st hp-1d6 mp:10';
+  assert.equal(
+    toSimpleText(source, [
+      { type: 'Text', start: 4, len: 3 },
+      { type: 'Expr', start: 7, len: 3, node: { type: 'Roll', counter: 1, face: 6 } },
+      { type: 'Text', start: 10, len: 6 },
+      {
+        type: 'ComponentReport',
+        start: source.length,
+        len: 0,
+        report: { type: 'Change', items: [component] },
+      },
+    ]),
+    'hp-🎲 mp:10',
+  );
+});

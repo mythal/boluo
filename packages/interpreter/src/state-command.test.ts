@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { ExprNode } from '@boluo/api';
+import type { Formula } from './formula';
 import {
   formatStAssignment,
   formatStIdentifier,
@@ -401,7 +401,7 @@ test('long names parse without exponential backtracking', () => {
   assert.equal(formatStIdentifier(`${name}-x`), `$[${name}-x]`);
 });
 
-const formulaText = (node: ExprNode): string => {
+const formulaText = (node: Formula): string => {
   switch (node.type) {
     case 'Num':
       return `${node.value}`;
@@ -415,8 +415,6 @@ const formulaText = (node: ExprNode): string => {
       return `[${formulaText(node.node)}]`;
     case 'Binary':
       return `(${formulaText(node.l)}${node.op}${formulaText(node.r)})`;
-    default:
-      return node.type;
   }
 };
 const formulas = (source: string) => {

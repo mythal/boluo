@@ -15,12 +15,12 @@ import type {
   ComponentSnapshot,
 } from '@boluo/api';
 import {
+  bindFormula,
   buildVariables,
   containsDice,
   evaluate,
   findByVariableName,
   makeRng,
-  mapFormulaVariables,
   normalizeVariableLookupKey,
   type StateAssignment,
   type StateCommand,
@@ -188,27 +188,22 @@ export const planCounterUpdates = (
   const waitingForDice = new Set<string>();
 
   for (const [index, assignment] of assignments.entries()) {
-    const sentFormula = sent?.formulas[index];
-    let error: CounterOperationError | undefined;
     const variables: Array<{ name: string; value: number; waitsForDice: boolean }> = [];
-    const formula = mapFormulaVariables(sentFormula ?? assignment.expr, (variable) => {
-      const { name } = variable;
+    const bound = bindFormula<CounterOperationError>(assignment.expr, (name) => {
       const entry = findByVariableName(entries, name);
       const key = planKey(entry, name);
       const plan = plans.get(key);
       const payload = plan ? plan.change.after : extractPayload(entry?.counter);
       const counter = readCounterPayload(payload);
       if (counter == null) {
-        error ??= {
-          type: payload == null ? 'UnknownCounter' : 'UnsupportedComponent',
-          counterName: name,
-        };
-        return variable;
+        const type = payload == null ? 'UnknownCounter' : 'UnsupportedComponent';
+        return new Err({ type, counterName: name });
       }
       variables.push({ name, value: counter.value, waitsForDice: waitingForDice.has(key) });
-      return sentFormula == null ? { ...variable, value: counter.value } : variable;
+      return new Ok(counter.value);
     });
-    if (error) return new Err(error);
+    if (!bound.isOk) return bound;
+    const formula = sent?.formulas[index] ?? bound.some;
 
     const rolls = containsDice(formula);
     const pending = variables.find(({ waitsForDice }) => waitsForDice);

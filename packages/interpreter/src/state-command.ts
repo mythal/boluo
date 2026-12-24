@@ -1,6 +1,7 @@
-import type { ExprNode, Operator } from '@boluo/api';
+import type { Operator } from '@boluo/api';
 import { MAX_DICE_COUNTER, MAX_EXPRESSION_LAYER } from './eval';
 import { arithmetic, keepFilter, matchRoll } from './expression';
+import type { Formula } from './formula';
 import { createParserCombinators, Parser } from './parser-combinator';
 
 export interface SourceRange {
@@ -9,8 +10,7 @@ export interface SourceRange {
 }
 
 interface LocatedFormula {
-  /** Variables hold a placeholder value until the command is planned. */
-  expr: ExprNode;
+  expr: Formula;
   exprRange: SourceRange;
 }
 type BoundedFormula = LocatedFormula & { max?: number };
@@ -76,7 +76,7 @@ const number = maybe(sign)
   .map(([sign, value]) => (sign ?? 1) * value);
 const requiredSpaces = regex(/^\s+/, true);
 
-const roll = new Parser<ExprNode, void>((state) => {
+const roll = new Parser<Formula, void>((state) => {
   const syntax = matchRoll(state.rest);
   if (syntax?.face == null) return null;
   const { text, face, counter: explicitCounter } = syntax;
@@ -89,21 +89,21 @@ const roll = new Parser<ExprNode, void>((state) => {
     { text: state.text + text, rest: state.rest.slice(text.length) },
   ];
 });
-const fateRoll = regex(/^dF(?![\p{L}\p{N}\p{M}_])/u, true).map((): ExprNode => ({
+const fateRoll = regex(/^dF(?![\p{L}\p{N}\p{M}_])/u, true).map((): Formula => ({
   type: 'FateRoll',
 }));
-const dice = choice<ExprNode>([roll, fateRoll]);
+const dice = choice<Formula>([roll, fateRoll]);
 
-const binary = (op: Operator, l: ExprNode, r: ExprNode): ExprNode => ({ type: 'Binary', op, l, r });
+const binary = (op: Operator, l: Formula, r: Formula): Formula => ({ type: 'Binary', op, l, r });
 const makeFormula = (space: RegExp) => {
-  const atom: Parser<ExprNode, void> = lazy<ExprNode>(() => {
+  const atom: Parser<Formula, void> = lazy<Formula>(() => {
     const gap = regex(space, true);
-    const group = (open: RegExp, close: RegExp): Parser<ExprNode, void> =>
+    const group = (open: RegExp, close: RegExp): Parser<Formula, void> =>
       regex(open, true).skip(gap).with(formula.expr).skip(gap).skip(regex(close, true));
-    return choice<ExprNode>([
+    return choice<Formula>([
       dice,
       unsignedNumber.map((value) => ({ type: 'Num', value })),
-      choice<ExprNode>([group(/^\(/, /^\)/), group(/^（/, /^）/)]).map((node) =>
+      choice<Formula>([group(/^\(/, /^\)/), group(/^（/, /^）/)]).map((node) =>
         node.type === 'SubExpr' ? node : { type: 'SubExpr', node },
       ),
       sign.and(atom).map(([sign, node]) => {
@@ -111,10 +111,10 @@ const makeFormula = (space: RegExp) => {
         if (node.type === 'Num') return { type: 'Num', value: 0 - node.value };
         return { type: 'SubExpr', node: binary('-', { type: 'Num', value: 0 }, node) };
       }),
-      anyName.map((name) => ({ type: 'Variable', name, value: 0 })),
+      anyName.map((name) => ({ type: 'Variable', name })),
     ]);
   });
-  const formula = arithmetic<ExprNode, void>(atom, binary, {
+  const formula = arithmetic<Formula, void>(atom, binary, {
     additive: /^[-+＋－−]/,
     multiplicative: /^[*×÷/＊／]/,
     space,
@@ -126,7 +126,7 @@ const formula = makeFormula(/^[^\S\r\n]*/);
 // In 力量3d6*5敏捷70 a formula ends at the first character that cannot continue it.
 const tightFormula = makeFormula(/^/);
 
-const located = (expr: Parser<ExprNode, void>) =>
+const located = (expr: Parser<Formula, void>) =>
   new Parser<LocatedFormula, void>((state, env) => {
     const result = expr.run(state, env);
     if (result == null) return null;
@@ -142,7 +142,7 @@ const boundedValue = located(number.map((value) => ({ type: 'Num', value })))
   .and(number)
   .map(([value, max]) => ({ ...value, max }));
 const literalChain = number.skip(slash).skip(number).skip(slash).skip(number);
-const assignedValue = (formula: Parser<ExprNode, void>, after: Parser<unknown, void>) =>
+const assignedValue = (formula: Parser<Formula, void>, after: Parser<unknown, void>) =>
   new Parser<BoundedFormula, void>((state, env) => {
     if (literalChain.run(state, env)) return null;
     return boundedValue.skip(after).run(state, env) ?? located(formula).skip(after).run(state, env);
@@ -268,7 +268,7 @@ export type ParsedStateCommand = {
   | { command: null; diagnostic: { type: 'InvalidStateCommand' } }
 );
 
-const isValidFormula = (node: ExprNode, layer = 0): boolean => {
+const isValidFormula = (node: Formula, layer = 0): boolean => {
   if (layer > MAX_EXPRESSION_LAYER) return false;
   switch (node.type) {
     case 'Num':
@@ -277,7 +277,9 @@ const isValidFormula = (node: ExprNode, layer = 0): boolean => {
       return isValidFormula(node.l, layer + 1) && isValidFormula(node.r, layer + 1);
     case 'SubExpr':
       return isValidFormula(node.node, layer + 1);
-    default:
+    case 'Variable':
+    case 'Roll':
+    case 'FateRoll':
       return true;
   }
 };

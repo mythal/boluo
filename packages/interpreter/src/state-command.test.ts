@@ -1,8 +1,30 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatStAssignment, formatStIdentifier, parseStateCommandSyntax } from './state-command';
+import type { ExprNode } from '@boluo/api';
+import {
+  formatStAssignment,
+  formatStIdentifier,
+  parseStateCommandSyntax,
+  readLiteralAssignmentValue,
+  stateCommandBodyRanges,
+  type StateAssignment,
+} from './state-command';
 
-const parsedCommand = (source: string) => parseStateCommandSyntax(source, 0)?.command ?? null;
+// Literal assignments read better as plain numbers.
+const summarize = (assignment: StateAssignment) => {
+  const value = readLiteralAssignmentValue(assignment);
+  assert.ok(value != null, JSON.stringify(assignment.expr));
+  const { type, name } = assignment;
+  return assignment.type === 'Set' && assignment.max !== undefined
+    ? { type, name, value, max: assignment.max }
+    : { type, name, value };
+};
+const parsedCommand = (source: string) => {
+  const command = parseStateCommandSyntax(source, 0)?.command ?? null;
+  return command?.type === 'Update'
+    ? { ...command, assignments: command.assignments.map(summarize) }
+    : command;
+};
 const parsedAssignments = (source: string) => {
   const command = parsedCommand(source);
   assert.ok(command?.type === 'Update', source);
@@ -46,14 +68,7 @@ test('state command separators are unambiguous and explicit names preserve punct
   assert.deepEqual(parsedAssignments('.st $[ HP:满 ]=0'), [
     { type: 'Set', name: 'HP:满', value: 0 },
   ]);
-  for (const source of [
-    '.st hp:',
-    '.st hp::20',
-    '.st :hp=20',
-    '.st hp:12:34',
-    '.st hp-3-2',
-    '.st $[ ]=2',
-  ]) {
+  for (const source of ['.st hp:', '.st hp::20', '.st :hp=20', '.st hp:12:34', '.st $[ ]=2']) {
     assert.equal(
       parseStateCommandSyntax(source, 0)?.diagnostic?.type,
       'InvalidStateCommand',
@@ -90,7 +105,6 @@ test('state commands collect every assignment in source order', () => {
     '.st hp:12 mp:',
     '.st hp:12 mp=2.5',
     '.st hp:12 mp=9007199254740992',
-    '.st hp=1d6',
     '.st hp:12 trailing',
     '.st hp:12 $[mp',
   ]) {
@@ -243,7 +257,6 @@ test('set assignments support optional /max bounds across explicit, spaced, and 
     '.st hp:12/10/5',
     '.st hp:12/10.5',
     '.st hp:12/9007199254740992',
-    '.st hp-3/10',
   ]) {
     assert.equal(
       parseStateCommandSyntax(source, 0)?.diagnostic?.type,
@@ -353,7 +366,6 @@ test('supports namespaced colons, parenthesized skill names, and single-quoted i
     '.st 艺术(40',
     '.st 艺术()40',
     '.st (12)',
-    '.st hp:1d6',
   ]) {
     assert.equal(
       parseStateCommandSyntax(source, 0)?.diagnostic?.type,
@@ -387,4 +399,135 @@ test('long names parse without exponential backtracking', () => {
   assert.deepEqual(parsedCommand(`.st ${name}`), { type: 'Show', names: [name] });
   assert.deepEqual(parsedAssignments(`.st ${name}-1`), [{ type: 'Adjust', name, value: -1 }]);
   assert.equal(formatStIdentifier(`${name}-x`), `$[${name}-x]`);
+});
+
+const formulaText = (node: ExprNode): string => {
+  switch (node.type) {
+    case 'Num':
+      return `${node.value}`;
+    case 'Variable':
+      return `<${node.name}>`;
+    case 'FateRoll':
+      return 'dF';
+    case 'Roll':
+      return `${node.counter}d${node.face}${node.filter ? node.filter.join('') : ''}`;
+    case 'SubExpr':
+      return `[${formulaText(node.node)}]`;
+    case 'Binary':
+      return `(${formulaText(node.l)}${node.op}${formulaText(node.r)})`;
+    default:
+      return node.type;
+  }
+};
+const formulas = (source: string) => {
+  const command = parseStateCommandSyntax(source, 0)?.command;
+  if (command?.type !== 'Update') return command?.type ?? null;
+  return command.assignments
+    .map((item) => {
+      const operator = item.type === 'Set' ? '=' : item.sign > 0 ? '+=' : '-=';
+      const max = item.type === 'Set' && item.max !== undefined ? ` max ${item.max}` : '';
+      return `${item.name}${operator}${formulaText(item.expr)}${max}`;
+    })
+    .join('; ');
+};
+
+test('assignments accept dice, arithmetic, and variables', () => {
+  for (const [source, expected] of [
+    ['.st san-1d6', 'san-=1d6'],
+    ['.st san-d6', 'san-=1d6'],
+    ['.st san-1d%', 'san-=1d100'],
+    ['.st san-1-1d4', 'san-=1; san-=1d4'],
+    ['.st hp-3-2', 'hp-=3; hp-=2'],
+    ['.st hp-1d6+2 mp-1', 'hp-=1d6; hp+=2; mp-=1'],
+    ['.st hp-1d6*2', 'hp-=(1d6×2)'],
+    ['.st hp-=1d6+2', 'hp-=(1d6+2)'],
+    ['.st hp-(1d6+2)', 'hp-=[(1d6+2)]'],
+    ['.st hp+1d6-2', 'hp+=(1d6-2)'],
+    ['.st 中毒+1d4', '中毒+=1d4'],
+    ['.st luck+dF', 'luck+=dF'],
+    ['.st 力量=3d6*5', '力量=(3d6×5)'],
+    ['.st 力量:3d6*5', '力量=(3d6×5)'],
+    ['.st 力量 3d6 * 5 敏捷 2d6', '力量=(3d6×5); 敏捷=2d6'],
+    ['.st 力量3d6*5敏捷3d6*5', '力量=(3d6×5); 敏捷=(3d6×5)'],
+    ['.st 射击:手枪3d6+2', '射击:手枪=(3d6+2)'],
+    ['.st 力量=4d6kh3', '力量=4d6HIGH3'],
+    ['.st 力量=4d6dl1', '力量=4d6HIGH3'],
+    ['.st hp+2d20kh', 'hp+=2d20HIGH1'],
+    ['.st 闪避=敏捷/2', '闪避=(<敏捷>÷2)'],
+    ['.st 生命值=(体质+体型)/10', '生命值=([(<体质>+<体型>)]÷10)'],
+    ['.st 生命值=（体质＋体型）／10', '生命值=([(<体质>+<体型>)]÷10)'],
+    ['.st a=$[hp-cur]+射击:手枪', 'a=(<hp-cur>+<射击:手枪>)'],
+    ['.st hp:$[mp]', 'hp=<mp>'],
+    ['.st hp=-1d6', 'hp=[(0-1d6)]'],
+    ['.st fate=1 a=fate', 'fate=1; a=<fate>'],
+  ] as const) {
+    assert.equal(formulas(source), expected, source);
+  }
+});
+
+test('a slash sets the max only between two literal integers', () => {
+  for (const [source, expected] of [
+    ['.st 生命值:12/10', '生命值=12 max 10'],
+    ['.st 生命值12/10', '生命值=12 max 10'],
+    ['.st hp=12÷2', 'hp=(12÷2)'],
+    ['.st hp=1d6/2', 'hp=(1d6÷2)'],
+    ['.st hp=(12)/2', 'hp=([12]÷2)'],
+    ['.st san-1d6/2', 'san-=(1d6÷2)'],
+    ['.st hp:12/10/5', null],
+    ['.st hp12/10/5', null],
+  ] as const) {
+    assert.equal(formulas(source), expected, source);
+  }
+});
+
+test('dice never change how plain names are read', () => {
+  for (const [source, expected] of [
+    ['.st 射击:手枪', 'Show'],
+    ['.st 射击:手枪+5', '射击:手枪+=5'],
+    ['.st 射击:手枪60', '射击:手枪=60'],
+    ['.st 射击:手枪 60', '射击:手枪=60'],
+    ['.st hp mp', null],
+    ['.st hp: mp', null],
+    ['.st hp:d6', 'hp=1d6'],
+    ['.st san:d100', 'san=1d100'],
+    ['.st 射击:手枪:d6', '射击:手枪=1d6'],
+    ['.st $[hp:d]=6', 'hp:d=6'],
+    ['.st shield8', 'shield=8'],
+    ['.st hd6', 'hd=6'],
+    ['.st d:5', 'd=5'],
+    ['.st 敏捷70dex70', '敏捷=70; dex=70'],
+    ['.st str3d6 dex3d6', 'str=3d6; dex=3d6'],
+    ['.st str3d6dex3d6', null],
+    ['.st san3d6+2', 'san=(3d6+2)'],
+    ['.st hp=65d6', null],
+    ['.st hp=0d6', null],
+    ['.st hp=3d', null],
+    ['.st hp=3#1d6', null],
+    ['.st hp=2d6dl2', null],
+    ['.st hp=敏捷*0.5', null],
+    [`.st hp=1${'+1'.repeat(100)}`, null],
+    ['.st hp=1\n-2', null],
+  ] as const) {
+    assert.equal(formulas(source), expected, source);
+  }
+  assert.equal(formatStIdentifier('san3d6'), '$[san3d6]');
+  assert.equal(formatStIdentifier('.r'), '$[.r]');
+});
+
+test('expression ranges point into the original source', () => {
+  const source = '.st san - 1d6 mp:10/12\n  .st 力量3d6*5';
+  const parsed = parseStateCommandSyntax(source.slice(1), 1);
+  assert.equal(parsed, undefined);
+  const command = parseStateCommandSyntax(source, 0);
+  assert.ok(command?.command?.type === 'Update');
+  const slice = ({ start, len }: { start: number; len: number }) =>
+    source.slice(start, start + len);
+  assert.deepEqual(
+    command.command.assignments.map(({ exprRange }) => slice(exprRange)),
+    ['1d6', '10', '3d6*5'],
+  );
+  assert.deepEqual(stateCommandBodyRanges(source, command.body).map(slice), [
+    'san - 1d6 mp:10/12\n',
+    '力量3d6*5',
+  ]);
 });

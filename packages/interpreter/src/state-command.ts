@@ -1,15 +1,24 @@
-import { createParserCombinators, type Parser } from './parser-combinator';
+import type { ExprNode, Operator } from '@boluo/api';
+import { MAX_DICE_COUNTER, MAX_EXPRESSION_LAYER } from './eval';
+import { arithmetic, keepFilter, matchRoll } from './expression';
+import { createParserCombinators, Parser } from './parser-combinator';
 
-export type StateAssignment =
-  | { type: 'Set'; name: string; value: number; max?: number }
-  | { type: 'Adjust'; name: string; value: number };
+export interface SourceRange {
+  start: number;
+  len: number;
+}
+
+/** Variables in `expr` hold a placeholder value until the command is planned. */
+export type StateAssignment = { name: string; expr: ExprNode; exprRange: SourceRange } & (
+  { type: 'Set'; max?: number } | { type: 'Adjust'; sign: 1 | -1 }
+);
 
 export type StateCommand =
   | { type: 'Show'; names?: [string, ...string[]] }
   | { type: 'Update'; assignments: [StateAssignment, ...StateAssignment[]] }
   | { type: 'Remove'; names: [string, ...string[]] };
 
-const { choice, many, many1, maybe, regex, spaces, end } = createParserCombinators<void>();
+const { choice, lazy, many, many1, maybe, regex, spaces, end } = createParserCombinators<void>();
 
 const prefix = spaces.with(regex(/^[.。]st/i, true));
 const quoted = (pattern: RegExp) =>
@@ -31,7 +40,8 @@ const concat = (parts: Parser<string[], void>) => parts.map((texts) => texts.joi
 
 const nameChars = matchText(new RegExp(`^[${NAME_CHAR}]+`, 'u'));
 const compactNameChars = matchText(/^[\p{L}\p{M}_]+/u);
-const subNameStart = matchText(/^[\p{L}\p{M}_]/u);
+// Dice win over a sub-name, so hp:d6 rolls instead of naming hp:d.
+const subNameStart = matchText(/^(?!d[\d%]|dF(?![\p{L}\p{N}\p{M}_]))[\p{L}\p{M}_]/iu);
 const parenthesized = matchText(
   new RegExp(String.raw`^(?:\([${NAME_CHAR}-]+\)|（[${NAME_CHAR}-]+）)`, 'u'),
 );
@@ -41,64 +51,170 @@ const nameSegment = (start: Parser<string, void>, chars: Parser<string, void>) =
   concat(start.and(concat(many(choice([chars, parenthesized])))));
 const subName = (segment: Parser<string, void>) => concat(namespaceColon.and(segment));
 
+// Quotes are needed for a name containing dice, as in 力量3d6, or starting like a command, as in .r
+const unambiguous = (name: Parser<string, void>) =>
+  name.then(([matched, state]) => (/\dd[\d%]|^[.。]/i.test(matched) ? null : [matched, state]));
 // match hp, hp2, 艺术(摄影)
-const unquotedName = nameSegment(nameChars, nameChars);
+const unquotedName = unambiguous(nameSegment(nameChars, nameChars));
 // match 射击:手枪; a sub-name cannot start with a digit, so hp:12 stays an assignment
-const namespacedName = concat(
-  unquotedName.and(concat(many1(subName(nameSegment(subNameStart, nameChars))))),
+const namespacedName = unambiguous(
+  concat(unquotedName.and(concat(many1(subName(nameSegment(subNameStart, nameChars)))))),
 );
 const anyName = choice([quotedName, namespacedName, unquotedName]);
 
 const unsignedNumber = regex(/^(?:\d+(?:\.\d+)?|\.\d+)/, true).map(([value]) => Number(value));
-const sign = regex(/^[+＋－−-]/, true).map(([char]) => (char === '+' || char === '＋' ? 1 : -1));
+const sign = regex(/^[+＋－−-]/, true).map(([char]): 1 | -1 =>
+  char === '+' || char === '＋' ? 1 : -1,
+);
 const number = maybe(sign)
   .and(unsignedNumber)
   .map(([sign, value]) => (sign ?? 1) * value);
-const assignmentOperator = regex(/^[=＝:：]/, true);
-const adjustmentOperator = sign.skip(regex(/^[=＝]?/, true));
 const requiredSpaces = regex(/^\s+/, true);
-const maxSuffix = maybe(regex(/^[^\S\r\n]*[/／][^\S\r\n]*/, true).with(number));
-const makeSetAssignment = (name: string, value: number, max: number | null): StateAssignment =>
-  max == null ? { type: 'Set', name, value } : { type: 'Set', name, value, max };
+
+const roll = new Parser<ExprNode, void>((state) => {
+  const syntax = matchRoll(state.rest);
+  if (syntax?.face == null) return null;
+  const { text, face, counter: explicitCounter } = syntax;
+  const counter = explicitCounter ?? 1;
+  if (counter < 1 || counter > MAX_DICE_COUNTER || face < 1) return null;
+  const filter = syntax.filter && keepFilter(syntax.filter, counter);
+  if (filter === null || (filter && filter[1] < 1)) return null;
+  return [
+    { type: 'Roll', counter, face, ...(filter ? { filter } : {}) },
+    { text: state.text + text, rest: state.rest.slice(text.length) },
+  ];
+});
+const fateRoll = regex(/^dF(?![\p{L}\p{N}\p{M}_])/u, true).map((): ExprNode => ({
+  type: 'FateRoll',
+}));
+const dice = choice<ExprNode>([roll, fateRoll]);
+
+const binary = (op: Operator, l: ExprNode, r: ExprNode): ExprNode => ({ type: 'Binary', op, l, r });
+const makeFormula = (space: RegExp) => {
+  const atom: Parser<ExprNode, void> = lazy<ExprNode>(() => {
+    const gap = regex(space, true);
+    const group = (open: RegExp, close: RegExp): Parser<ExprNode, void> =>
+      regex(open, true).skip(gap).with(formula.expr).skip(gap).skip(regex(close, true));
+    return choice<ExprNode>([
+      dice,
+      unsignedNumber.map((value) => ({ type: 'Num', value })),
+      choice<ExprNode>([group(/^\(/, /^\)/), group(/^（/, /^）/)]).map((node) =>
+        node.type === 'SubExpr' ? node : { type: 'SubExpr', node },
+      ),
+      sign.and(atom).map(([sign, node]) => {
+        if (sign > 0) return node;
+        if (node.type === 'Num') return { type: 'Num', value: 0 - node.value };
+        return { type: 'SubExpr', node: binary('-', { type: 'Num', value: 0 }, node) };
+      }),
+      anyName.map((name) => ({ type: 'Variable', name, value: 0 })),
+    ]);
+  });
+  const formula = arithmetic<ExprNode, void>(atom, binary, {
+    additive: /^[-+＋－−]/,
+    multiplicative: /^[*×÷/＊／]/,
+    space,
+  });
+  return formula;
+};
+// Line breaks separate assignments, so a formula never continues on the next line.
+const formula = makeFormula(/^[^\S\r\n]*/);
+// In 力量3d6*5敏捷70 a formula ends at the first character that cannot continue it.
+const tightFormula = makeFormula(/^/);
+
+const located = (expr: Parser<ExprNode, void>) =>
+  new Parser<Pick<StateAssignment, 'expr' | 'exprRange'>, void>((state, env) => {
+    const result = expr.run(state, env);
+    if (result == null) return null;
+    const [node, next] = result;
+    const start = state.text.length;
+    return [{ expr: node, exprRange: { start, len: next.text.length - start } }, next];
+  });
+
+// match 12/20, but leave 12/20/2 to be rejected instead of reading it as a formula
+const slash = regex(/^[^\S\r\n]*[/／][^\S\r\n]*/, true);
+const boundedValue = located(number.map((value) => ({ type: 'Num', value })))
+  .skip(slash)
+  .and(number)
+  .map(([value, max]) => ({ ...value, max }));
+const literalChain = number.skip(slash).skip(number).skip(slash).skip(number);
+const assignedValue = (formula: Parser<ExprNode, void>, after: Parser<unknown, void>) =>
+  new Parser<Omit<StateAssignment & { type: 'Set' }, 'type' | 'name'>, void>((state, env) => {
+    if (literalChain.run(state, env)) return null;
+    return boundedValue.skip(after).run(state, env) ?? located(formula).skip(after).run(state, env);
+  });
 
 // Digits end a compact name: 力量60, 艺术(摄影)40, 射击:手枪60
 const compactSegment = nameSegment(compactNameChars, compactNameChars);
 const compactAssignmentName = concat(compactSegment.and(concat(many(subName(compactSegment)))));
 
 // Explicit and spaced assignments need a separator before the next item.
-// This prevents hp=1d6 from becoming two assignments: hp=1 and d=6.
+// This prevents hp=2mp=3 from becoming two assignments.
 const itemBoundary = regex(/^(?=[\s,，;；|]|$)/);
-const assignment = choice<StateAssignment>([
-  // match hp:12, hp:12/20, hp=-2, hp＝12, hp：12, '力量123':50, 射击:手枪:60/80
+// After a colon or a space, a bare word is more likely a name than a variable: 射击:手枪, hp mp.
+const formulaStart = choice<unknown>([dice, regex(/^[\d.+＋－−\-(（'‘’]|^\$\[/)]);
+const lookahead = (parser: Parser<unknown, void>) =>
+  new Parser<null, void>((state, env) => (parser.run(state, env) ? [null, state] : null));
+
+const set = ([name, value]: [
+  string,
+  Omit<StateAssignment & { type: 'Set' }, 'type' | 'name'>,
+]): StateAssignment[] => [{ type: 'Set', name, ...value }];
+const adjustment = located(formula.term);
+const assignment = choice<StateAssignment[]>([
+  // match hp:12, hp:12/20, hp=-2, 闪避=敏捷/2, hp:3d6*5, '力量123':50, 射击:手枪:60/80
   anyName
     .skip(spaces)
-    .skip(assignmentOperator)
-    .skip(spaces)
-    .and(number)
-    .and(maxSuffix)
-    .skip(itemBoundary)
-    .map(([[name, value], max]) => makeSetAssignment(name, value, max)),
-  // match hp-3, hp + 2, hp-=3, hp＋＝2, 射击:手枪+5, '力量123'+=3
+    .skip(
+      choice<unknown>([
+        regex(/^[=＝]\s*/, true),
+        regex(/^[:：]\s*/, true).skip(lookahead(formulaStart)),
+      ]),
+    )
+    .and(assignedValue(formula.expr, itemBoundary))
+    .map(set),
+  // match hp+2, hp += 1d6-1, hp-=1d6+2; the whole formula is added or subtracted
   anyName
     .skip(spaces)
-    .and(adjustmentOperator)
+    .and(
+      choice<1 | -1>([
+        regex(/^[+＋][=＝]?/, true).map(() => 1),
+        regex(/^[-－−][=＝]/, true).map(() => -1),
+      ]),
+    )
     .skip(spaces)
-    .and(number)
+    .and(located(formula.expr))
     .skip(itemBoundary)
-    .map(([[name, sign], value]) => ({ type: 'Adjust', name, value: sign * value })),
-  // match hp 12, hp 12/20, 射击:手枪 60
+    .map(([[name, sign], value]) => [{ type: 'Adjust', name, sign, ...value }]),
+  // match hp-3, hp - 1d6+2; like in arithmetic, each term applies on its own
+  anyName
+    .skip(spaces)
+    .skip(regex(/^[-－−]/, true))
+    .skip(spaces)
+    .and(adjustment)
+    .and(many(formula.additiveOperator.and(adjustment)))
+    .skip(itemBoundary)
+    .map(([[name, first], rest]) => [
+      { type: 'Adjust', name, sign: -1, ...first },
+      ...rest.map(([op, value]): StateAssignment => ({
+        type: 'Adjust',
+        name,
+        sign: op === '+' ? 1 : -1,
+        ...value,
+      })),
+    ]),
+  // match hp 12, hp 12/20, 射击:手枪 3d6
   anyName
     .skip(requiredSpaces)
-    .and(number)
-    .and(maxSuffix)
-    .skip(itemBoundary)
-    .map(([[name, value], max]) => makeSetAssignment(name, value, max)),
-  // match 力量60, 生命值12/10, 艺术(摄影)40, 射击:手枪60
+    .skip(lookahead(formulaStart))
+    .and(assignedValue(formula.expr, itemBoundary))
+    .map(set),
+  // match 力量60, 力量3d6*5, 生命值12/10, 艺术(摄影)40, 射击:手枪60
   // A sign belongs to an adjustment; do not reinterpret it as a compact assignment on backtracking.
+  // str3d6dex3d6 is ambiguous, so reject it instead of splitting it into str3 d6 dex3 d6.
   compactAssignmentName
-    .and(unsignedNumber)
-    .and(maxSuffix)
-    .map(([[name, value], max]) => makeSetAssignment(name, value, max)),
+    .skip(lookahead(regex(/^[\d.]/)))
+    .and(assignedValue(tightFormula.expr, regex(/^(?!d[\d%])/i)))
+    .map(set),
 ]);
 
 const assignmentSeparator = regex(/^(?:[^\S\n]*[,，;；|])?(?:\s*\n[^\S\n]*[.。]st)*\s*/i, true);
@@ -129,18 +245,13 @@ const commands: Parser<StateCommand, void>[] = [
       };
     }),
   // match .sthp12, .st 力量60敏捷70, .st hp:12, mp-3
-  many1(assignment.skip(assignmentSeparator)).map((assignments) => ({
+  many1(assignment.skip(assignmentSeparator)).map(([first, ...rest]) => ({
     type: 'Update',
-    assignments,
+    assignments: [first, ...rest].flat() as [StateAssignment, ...StateAssignment[]],
   })),
   bareShowName.map((name) => ({ type: 'Show', names: [name] })), // match .st hp, .st 射击:手枪
 ];
 const commandBody = choice(commands.map((command) => command.skip(end)));
-
-export interface SourceRange {
-  start: number;
-  len: number;
-}
 
 export type ParsedStateCommand = {
   prefix: SourceRange;
@@ -149,6 +260,41 @@ export type ParsedStateCommand = {
   | { command: StateCommand; diagnostic?: never }
   | { command: null; diagnostic: { type: 'InvalidStateCommand' } }
 );
+
+const isValidFormula = (node: ExprNode, layer = 0): boolean => {
+  if (layer > MAX_EXPRESSION_LAYER) return false;
+  switch (node.type) {
+    case 'Num':
+      return Number.isSafeInteger(node.value);
+    case 'Binary':
+      return isValidFormula(node.l, layer + 1) && isValidFormula(node.r, layer + 1);
+    case 'SubExpr':
+      return isValidFormula(node.node, layer + 1);
+    default:
+      return true;
+  }
+};
+
+/** The number an assignment sets or adds, or null if it needs evaluating. */
+export const readLiteralAssignmentValue = (assignment: StateAssignment): number | null => {
+  if (assignment.expr.type !== 'Num') return null;
+  return assignment.type === 'Adjust' && assignment.sign < 0
+    ? -assignment.expr.value
+    : assignment.expr.value;
+};
+
+/** Ranges of an update body without the `.st` prefixes repeated on later lines. */
+export const stateCommandBodyRanges = (source: string, body: SourceRange): SourceRange[] => {
+  const text = source.slice(body.start, body.start + body.len);
+  const ranges: SourceRange[] = [];
+  let start = 0;
+  for (const match of text.matchAll(/\n[^\S\n]*[.。]st[^\S\n]*/gi)) {
+    ranges.push({ start: body.start + start, len: match.index + 1 - start });
+    start = match.index + match[0].length;
+  }
+  ranges.push({ start: body.start + start, len: text.length - start });
+  return ranges.filter(({ len }) => len > 0);
+};
 
 // Called on the remainder after message modifiers. Ranges use original source offsets.
 export const parseStateCommandSyntax = (
@@ -177,13 +323,17 @@ export const parseStateCommandSyntax = (
     (command.type === 'Update' &&
       command.assignments.some(
         (assignment) =>
-          !Number.isSafeInteger(assignment.value) ||
+          !isValidFormula(assignment.expr) ||
           (assignment.type === 'Set' &&
             assignment.max !== undefined &&
             !Number.isSafeInteger(assignment.max)),
       ))
   ) {
     return { ...ranges, command: null, diagnostic: { type: 'InvalidStateCommand' } };
+  }
+  if (command.type === 'Update') {
+    // The parser counts from the start of the body.
+    for (const { exprRange } of command.assignments) exprRange.start += ranges.body.start;
   }
   return { ...ranges, command };
 };

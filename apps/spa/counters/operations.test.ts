@@ -10,7 +10,8 @@ import {
 import {
   buildVariableEnv,
   findCounterEntry,
-  planCounterMutations,
+  planCounterRemovals,
+  planCounterUpdates,
   mergeCounterEntries,
   counterSnapshot,
 } from './operations';
@@ -38,24 +39,38 @@ const hp = {
   },
 } satisfies EntryMaybeCounter;
 
+type LiteralAssignment = { name: string; value: number } & (
+  { type: 'Set'; max?: number } | { type: 'Adjust' }
+);
+
+const planUpdates = (assignments: LiteralAssignment[], entries: readonly EntryMaybeCounter[]) =>
+  planCounterUpdates(
+    'scope',
+    assignments.map(({ value, ...assignment }): StateAssignment => {
+      const number = assignment.type === 'Set' ? value : Math.abs(value);
+      const formula = {
+        expr: { type: 'Num', value: number },
+        exprRange: { start: 0, len: 0 },
+      } as const;
+      return assignment.type === 'Set'
+        ? { ...assignment, ...formula }
+        : { ...assignment, ...formula, sign: value < 0 ? -1 : 1 };
+    }),
+    entries,
+  ).map(({ plans }) => plans);
+
 const planCounterMutation = (
-  scopeId: string,
-  command: StateAssignment | { type: 'Remove'; name: string },
+  command: LiteralAssignment | { type: 'Remove'; name: string },
   entries: readonly EntryMaybeCounter[],
 ) =>
-  planCounterMutations(
-    scopeId,
-    command.type === 'Remove'
-      ? { type: 'Remove', names: [command.name] }
-      : { type: 'Update', assignments: [command] },
-    entries,
+  (command.type === 'Remove'
+    ? planCounterRemovals('scope', [command.name], entries)
+    : planUpdates([command], entries)
   ).map((plans) => plans[0]!.operation);
 
 test('aliases share a value and changing a value preserves unrelated JSON and the precondition', () => {
   assert.equal(buildVariableEnv([hp])[normalizeVariableLookupKey('血量')], 12);
-  const plan = planCounterMutation('scope', { type: 'Adjust', name: '血量', value: -15 }, [
-    hp,
-  ]).unwrap();
+  const plan = planCounterMutation({ type: 'Adjust', name: '血量', value: -15 }, [hp]).unwrap();
   assert.ok(plan.type === 'Update');
   assert.equal(plan.entryId, hp.id);
   assert.deepEqual(plan.changes, [
@@ -72,7 +87,7 @@ test('aliases share a value and changing a value preserves unrelated JSON and th
 });
 
 test('deletion only removes the number component', () => {
-  const plan = planCounterMutation('scope', { type: 'Remove', name: 'HP' }, [hp]).unwrap();
+  const plan = planCounterMutation({ type: 'Remove', name: 'HP' }, [hp]).unwrap();
   assert.ok(plan.type === 'Update');
   assert.deepEqual(plan.changes, [
     { action: 'REMOVE', componentType: 'core/counter', expectedVersion: 'counter-version' },
@@ -81,7 +96,7 @@ test('deletion only removes the number component', () => {
 
 test('new counters leave display names empty and retain their full keys', () => {
   for (const name of ['力', 'a', '😀', 'hp', 'x'.repeat(64)]) {
-    const plan = planCounterMutation('scope', { type: 'Set', name, value: 12 }, []).unwrap();
+    const plan = planCounterMutation({ type: 'Set', name, value: 12 }, []).unwrap();
     assert.ok(plan.type === 'Create');
     assert.equal(plan.key, name);
     assert.equal(plan.displayName, '');
@@ -93,7 +108,7 @@ test('new counters leave display names empty and retain their full keys', () => 
 
 test('adjusting an unknown counter fails', () => {
   assert.deepEqual(
-    planCounterMutation('scope', { type: 'Adjust', name: 'hp', value: -1 }, []),
+    planCounterMutation({ type: 'Adjust', name: 'hp', value: -1 }, []),
     new Err({ type: 'UnknownCounter', counterName: 'hp' }),
   );
 });
@@ -114,7 +129,7 @@ test('unsupported schemas cannot be referenced, displayed as counters or overwri
     new Err({ type: 'UnsupportedComponent', counterName: 'hp' }),
   );
   assert.deepEqual(
-    planCounterMutation('scope', { type: 'Set', name: 'hp', value: 1 }, [unsupported]),
+    planCounterMutation({ type: 'Set', name: 'hp', value: 1 }, [unsupported]),
     new Err({ type: 'UnsupportedComponent', counterName: 'hp' }),
   );
 });
@@ -122,7 +137,7 @@ test('unsupported schemas cannot be referenced, displayed as counters or overwri
 test('writes require safe integers while reading existing decimals remains supported', () => {
   for (const value of [1.5, Number.MAX_SAFE_INTEGER + 1, Infinity]) {
     assert.deepEqual(
-      planCounterMutation('scope', { type: 'Set', name: 'hp', value }, [hp]),
+      planCounterMutation({ type: 'Set', name: 'hp', value }, [hp]),
       new Err({ type: 'InvalidNumber', counterName: 'hp' }),
     );
   }
@@ -137,29 +152,23 @@ test('writes require safe integers while reading existing decimals remains suppo
   });
   assert.equal(buildVariableEnv([entry(1.5)])[normalizeVariableLookupKey('hp')], 1.5);
   assert.deepEqual(
-    planCounterMutation('scope', { type: 'Adjust', name: 'hp', value: 1 }, [
-      entry(Number.MAX_SAFE_INTEGER),
-    ]),
+    planCounterMutation({ type: 'Adjust', name: 'hp', value: 1 }, [entry(Number.MAX_SAFE_INTEGER)]),
     new Err({ type: 'InvalidNumber', counterName: 'hp' }),
   );
   assert.deepEqual(
-    planCounterMutation('scope', { type: 'Adjust', name: 'hp', value: 0.5 }, [entry(1.5)]),
+    planCounterMutation({ type: 'Adjust', name: 'hp', value: 0.5 }, [entry(1.5)]),
     new Err({ type: 'InvalidNumber', counterName: 'hp' }),
   );
 });
 
 test('multiple assignments accumulate by entry and alias, using one original version lock', () => {
-  const plans = planCounterMutations(
-    'scope',
-    {
-      type: 'Update',
-      assignments: [
-        { type: 'Adjust', name: 'HP', value: -3 },
-        { type: 'Set', name: 'mp', value: 10 },
-        { type: 'Adjust', name: '血量', value: -2 },
-        { type: 'Adjust', name: 'MP', value: 1 },
-      ],
-    },
+  const plans = planUpdates(
+    [
+      { type: 'Adjust', name: 'HP', value: -3 },
+      { type: 'Set', name: 'mp', value: 10 },
+      { type: 'Adjust', name: '血量', value: -2 },
+      { type: 'Adjust', name: 'MP', value: 1 },
+    ],
     [hp],
   ).unwrap();
   assert.equal(plans.length, 2);
@@ -203,14 +212,7 @@ test('multiple assignments accumulate by entry and alias, using one original ver
 
 test('metadata-only entries are restored without creating a duplicate entry', () => {
   const entries = mergeCounterEntries([hp], []);
-  const [plan] = planCounterMutations(
-    'scope',
-    {
-      type: 'Update',
-      assignments: [{ type: 'Set', name: '血量', value: 5 }],
-    },
-    entries,
-  ).unwrap();
+  const [plan] = planUpdates([{ type: 'Set', name: '血量', value: 5 }], entries).unwrap();
   assert.ok(plan?.operation.type === 'Update');
   assert.equal(plan.operation.entryId, hp.id);
   assert.equal(plan.operation.changes[0]?.expectedVersion, null);
@@ -252,10 +254,7 @@ test('snapshot uses entry order and aliases, preserving payloads without live co
 
 test('multi-remove deduplicates aliases pointing to the same entry', () => {
   const mp = { ...hp, id: 'mp-entry', key: 'mp', aliases: [] };
-  const plans = planCounterMutations('scope', { type: 'Remove', names: ['HP', 'mp', '血量'] }, [
-    hp,
-    mp,
-  ]).unwrap();
+  const plans = planCounterRemovals('scope', ['HP', 'mp', '血量'], [hp, mp]).unwrap();
   assert.equal(plans.length, 2);
   assert.deepEqual(
     plans.map((plan) => plan.change.component.key),
@@ -265,7 +264,6 @@ test('multi-remove deduplicates aliases pointing to the same entry', () => {
 
 test('set assignments with max create or update max while preserving existing fields', () => {
   const created = planCounterMutation(
-    'scope',
     { type: 'Set', name: '生命值', value: 12, max: 10 },
     [],
   ).unwrap();
@@ -274,15 +272,11 @@ test('set assignments with max create or update max while preserving existing fi
     'core/counter': { payloadType: 'JSON', schemaVersion: 1, data: { value: 12, max: 10 } },
   });
 
-  const updated = planCounterMutations(
-    'scope',
-    {
-      type: 'Update',
-      assignments: [
-        { type: 'Set', name: 'hp', value: 12, max: 15 },
-        { type: 'Adjust', name: '血量', value: -2 },
-      ],
-    },
+  const updated = planUpdates(
+    [
+      { type: 'Set', name: 'hp', value: 12, max: 15 },
+      { type: 'Adjust', name: '血量', value: -2 },
+    ],
     [hp],
   ).unwrap();
   assert.equal(updated.length, 1);
@@ -293,7 +287,7 @@ test('set assignments with max create or update max while preserving existing fi
   });
 
   assert.deepEqual(
-    planCounterMutation('scope', { type: 'Set', name: 'hp', value: 12, max: 10.5 }, [hp]),
+    planCounterMutation({ type: 'Set', name: 'hp', value: 12, max: 10.5 }, [hp]),
     new Err({ type: 'InvalidNumber', counterName: 'hp' }),
   );
 });
@@ -304,25 +298,17 @@ test('fullwidth and halfwidth colons and parentheses refer to the same state', (
     ['射击:手枪', '射击：手枪'],
   ] as const) {
     const entry = { ...hp, key, aliases: [] };
-    const [plan] = planCounterMutations(
-      'scope',
-      { type: 'Update', assignments: [{ type: 'Adjust', name: typed, value: 1 }] },
-      [entry],
-    ).unwrap();
+    const [plan] = planUpdates([{ type: 'Adjust', name: typed, value: 1 }], [entry]).unwrap();
     assert.equal(plan?.operation.type, 'Update');
     assert.equal(plan?.change.component.key, key);
     assert.equal(lookupVariable(buildVariableEnv([entry]), typed), 12);
   }
 
-  const created = planCounterMutations(
-    'scope',
-    {
-      type: 'Update',
-      assignments: [
-        { type: 'Set', name: '科学（化学）', value: 30 },
-        { type: 'Adjust', name: '科学(化学)', value: 5 },
-      ],
-    },
+  const created = planUpdates(
+    [
+      { type: 'Set', name: '科学（化学）', value: 30 },
+      { type: 'Adjust', name: '科学(化学)', value: 5 },
+    ],
     [],
   ).unwrap();
   assert.equal(created.length, 1);

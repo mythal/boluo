@@ -5,6 +5,7 @@ import { type CocRoll, type EvaluatedExprNode, type ExprNode, type FateResult } 
 
 export const TOO_MUCH_LAYER = 'TOO_MUCH_LAYER';
 export const MAX_DICE_COUNTER = 64;
+export const MAX_EXPRESSION_LAYER = 64;
 
 export const d6ToFateDice = (d6: number): number => {
   if (d6 >= 5) {
@@ -21,7 +22,7 @@ export const fateDice = (rng: Prando): number => {
 };
 
 export const evaluate = (node: ExprNode, rng: Prando, layer = 0): EvaluatedExprNode => {
-  if (layer > 64) {
+  if (layer > MAX_EXPRESSION_LAYER) {
     throw TOO_MUCH_LAYER;
   }
   if (node.type === 'Num' || node.type === 'Variable') {

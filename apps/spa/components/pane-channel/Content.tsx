@@ -72,18 +72,28 @@ export const Content = memo<Props>(
         ...evaluatedEntities.map((entity) => {
           const key = entity.start;
           switch (entity.type) {
-            case 'ComponentReport':
-              return entity.report.type === 'Change' && !isPreview && message?.hasEntryEffects ? (
-                <MessageComponentChanges
-                  key={key}
-                  messageId={message.id}
-                  messageRevision={message.rev}
-                  entity={entity}
-                  source={source}
-                />
+            case 'ComponentReport': {
+              const report =
+                entity.report.type === 'Change' && !isPreview && message?.hasEntryEffects ? (
+                  <MessageComponentChanges
+                    key={key}
+                    messageId={message.id}
+                    messageRevision={message.rev}
+                    entity={entity}
+                    source={source}
+                  />
+                ) : (
+                  <ComponentReport key={key} entity={entity} source={source} preview={isPreview} />
+                );
+              // Below the command text that shows the rolls.
+              return evaluatedEntities.length > 1 ? (
+                <span key={key} className="mt-1.5 block">
+                  {report}
+                </span>
               ) : (
-                <ComponentReport key={key} entity={entity} source={source} preview={isPreview} />
+                report
               );
+            }
             case 'Text':
               return <EntityText key={key} source={source} entity={entity} />;
             case 'Link':

@@ -55,6 +55,9 @@ pub struct ComponentChangePreview {
     pub display_name: CompactString,
     pub before: Option<ComponentPayload>,
     pub after: Option<ComponentPayload>,
+    /// The new value depends on dice that are not rolled yet, so the one in `after` is a placeholder.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub undecided: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
@@ -371,7 +374,8 @@ mod tests {
             serde_json::json!({"type": "Change", "items": [component, text_component]}),
             serde_json::json!({"type": "ChangePreview", "items": [
                 {"component": component, "displayName": "血量", "before": counter, "after": null},
-                {"component": text_component, "displayName": "Description", "before": null, "after": text}
+                {"component": text_component, "displayName": "Description", "before": null, "after": text},
+                {"component": component, "displayName": "血量", "before": null, "after": counter, "undecided": true}
             ]}),
             serde_json::json!({"type": "Snapshot", "items": [
                 {"component": component, "displayName": "Portrait", "payload": asset}

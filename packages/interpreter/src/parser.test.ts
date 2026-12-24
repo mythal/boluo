@@ -78,8 +78,18 @@ test('state commands integrate with message modifiers and retain original source
   assert.deepEqual(syntax.command, {
     type: 'Update',
     assignments: [
-      { type: 'Set', name: '力量', value: 60 },
-      { type: 'Set', name: '敏捷', value: 70 },
+      {
+        type: 'Set',
+        name: '力量',
+        expr: { type: 'Num', value: 60 },
+        exprRange: { start: source.indexOf('60'), len: 2 },
+      },
+      {
+        type: 'Set',
+        name: '敏捷',
+        expr: { type: 'Num', value: 70 },
+        exprRange: { start: source.indexOf('70'), len: 2 },
+      },
     ],
   });
   assert.equal(source.slice(syntax.prefix.start, syntax.prefix.start + syntax.prefix.len), '。ST');

@@ -284,3 +284,30 @@ test('preserves staged /max bounds when stepping values in the hovercard', () =>
   });
   assert.equal(stepped.source, '.st hp:10/15 mp:0/14');
 });
+
+test('leaves formulas in the compose box as an ordinary draft', () => {
+  const hero = makeCharacter('hero', 'lin');
+  const entries = [makeCounterEntry('e-hp', 'hp', 10)];
+  for (const source of ['.st hp-1d6', '.st mp:3 hp=hp/2']) {
+    const inspection = inspectComposeForCharacter({
+      compose: { ...makeInitialComposeState(), source },
+      character: hero,
+      channelCharacterId: hero.id,
+      defaultInGame: true,
+      characters: [hero],
+      entries,
+    });
+    assert.equal(inspection.kind, 'other-draft', source);
+    const plan = buildNextCharacterStageAction({
+      inspection,
+      character: hero,
+      channelCharacterId: hero.id,
+      defaultInGame: true,
+      entries,
+      entryId: 'e-hp',
+      nextValue: 9,
+      isDelta: true,
+    });
+    assert.deepEqual([plan.source, plan.stashDraft], ['.st hp-1', true]);
+  }
+});

@@ -78,9 +78,11 @@ export const formatDateString = (dateString: string): string => {
 
 const entityToExportEntity =
   (intl: IntlShape, rng: Prando, text: string, effects: EntryEffectHistory[]) =>
-  (entity: Entity): ExportEntity => {
+  (entity: Entity, index: number): ExportEntity => {
     if (entity.type === 'ComponentReport') {
-      return { ...entity, text: exportComponentReportText(intl, entity, effects) };
+      const report = exportComponentReportText(intl, entity, effects);
+      // Keep the report off the line that shows the rolls.
+      return { ...entity, text: index > 0 ? `\n${report}` : report };
     } else if (entity.type === 'Expr') {
       const { type, start, len } = entity;
       const node = evaluate(entity.node, rng);

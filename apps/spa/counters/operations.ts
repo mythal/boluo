@@ -1,5 +1,11 @@
 import { Ok, Err, type Result } from '@boluo/utils/result';
-import type { EntryMaybeCounter, CounterMutationPlan, CounterOperationError } from './types';
+import type {
+  CounterErrorReason,
+  EntryMaybeCounter,
+  CounterMutationPlan,
+  CounterOperationError,
+  ShownFormulas,
+} from './types';
 import type {
   EntryComponentMatch,
   EntryMetadata,
@@ -7,17 +13,20 @@ import type {
   ComponentChangePreview,
   ComponentPayload,
   ComponentSnapshot,
+  ExprNode,
+  ExprOf,
 } from '@boluo/api';
 import {
+  evaluate,
+  makeRng,
   normalizeVariableLookupKey,
   normalizeVariableSpelling,
-  type StateCommand,
   type StateAssignment,
   type VariableLookupKey,
   type Variables,
 } from '@boluo/interpreter';
 import { isValidEntryKey } from '../entries/metadata';
-import { readCounterPayload } from '@boluo/components/counter';
+import { type CounterData, readCounterPayload } from '@boluo/components/counter';
 
 export const mergeCounterEntries = (
   entries: readonly EntryMetadata[],
@@ -67,29 +76,35 @@ const extractPayload = (component: EntryComponent | undefined): ComponentPayload
   return { payloadType: 'JSON', schemaVersion: component.schemaVersion, data: component.data };
 };
 
+interface CounterWrite {
+  value: number;
+  max?: number;
+  /** The value is a placeholder until the dice are rolled. */
+  undecided?: boolean;
+}
+
 const planCounterMutation = (
   scopeId: string,
-  command: StateAssignment | { type: 'Remove'; name: string },
+  rawName: string,
+  write: (counter: CounterData | null) => Result<CounterWrite | null, CounterErrorReason>,
   entry: EntryMaybeCounter | undefined,
   previous: CounterMutationPlan | undefined,
 ): Result<CounterMutationPlan, CounterOperationError> => {
-  const name = command.name.trim().normalize('NFC');
+  const name = rawName.trim().normalize('NFC');
   if (!isValidEntryKey(name)) return new Err({ type: 'InvalidName', counterName: name });
   const before = extractPayload(entry?.counter);
   const current = previous ? previous.change.after : before;
   const counter = readCounterPayload(current);
   if (current != null && counter == null)
     return new Err({ type: 'UnsupportedComponent', counterName: name });
-  if (command.type !== 'Set' && counter == null)
-    return new Err({ type: 'UnknownCounter', counterName: name });
-
+  const result = write(counter);
+  if (!result.isOk) return new Err({ type: result.err, counterName: name });
+  const written = result.some;
   let after: ComponentPayload | null = null;
-  if (command.type !== 'Remove') {
-    const max = command.type === 'Set' ? command.max : undefined;
-    if (!Number.isSafeInteger(command.value) || (max !== undefined && !Number.isSafeInteger(max)))
+  if (written != null) {
+    const { value, max } = written;
+    if (!Number.isSafeInteger(value) || (max !== undefined && !Number.isSafeInteger(max)))
       return new Err({ type: 'InvalidNumber', counterName: name });
-    const value = command.type === 'Adjust' ? counter!.value + command.value : command.value;
-    if (!Number.isSafeInteger(value)) return new Err({ type: 'InvalidNumber', counterName: name });
     after = {
       payloadType: 'JSON',
       schemaVersion: 1,
@@ -107,6 +122,7 @@ const planCounterMutation = (
     displayName: entry?.displayName ?? '',
     before,
     after,
+    ...(written?.undecided ? { undecided: true } : {}),
   };
   if (entry == null) {
     return new Ok({
@@ -144,25 +160,162 @@ const planCounterMutation = (
   });
 };
 
-export const planCounterMutations = (
+const planKey = (entry: EntryMaybeCounter | undefined, name: string): string =>
+  entry?.id ?? `new:${normalizeVariableLookupKey(name)}`;
+
+export const planCounterRemovals = (
   scopeId: string,
-  command: Exclude<StateCommand, { type: 'Show' }>,
+  names: readonly string[],
   entries: readonly EntryMaybeCounter[],
 ): Result<CounterMutationPlan[], CounterOperationError> => {
   const plans = new Map<string, CounterMutationPlan>();
-  const operations: Array<StateAssignment | { type: 'Remove'; name: string }> =
-    command.type === 'Update'
-      ? command.assignments
-      : command.names.map((name) => ({ type: 'Remove', name }));
-  for (const operation of operations) {
-    const entry = findCounterEntry(entries, operation.name);
-    const key = entry?.id ?? `new:${normalizeVariableLookupKey(operation.name)}`;
-    if (operation.type === 'Remove' && plans.has(key)) continue;
-    const result = planCounterMutation(scopeId, operation, entry, plans.get(key));
+  for (const name of names) {
+    const entry = findCounterEntry(entries, name);
+    const key = planKey(entry, name);
+    if (plans.has(key)) continue;
+    const result = planCounterMutation(
+      scopeId,
+      name,
+      (counter) => (counter == null ? new Err('UnknownCounter') : new Ok(null)),
+      entry,
+      undefined,
+    );
     if (!result.isOk) return result;
     plans.set(key, result.some);
   }
   return new Ok([...plans.values()]);
+};
+
+const containsDice = (node: ExprNode): boolean => {
+  switch (node.type) {
+    case 'Num':
+    case 'Variable':
+      return false;
+    case 'Binary':
+      return containsDice(node.l) || containsDice(node.r);
+    case 'SubExpr':
+      return containsDice(node.node);
+    default:
+      return true;
+  }
+};
+
+const mapVariables = (
+  node: ExprNode,
+  map: (variable: ExprOf<'Variable'>) => ExprOf<'Variable'>,
+): ExprNode => {
+  switch (node.type) {
+    case 'Variable':
+      return map(node);
+    case 'Binary':
+      return { ...node, l: mapVariables(node.l, map), r: mapVariables(node.r, map) };
+    case 'SubExpr':
+      return { ...node, node: mapVariables(node.node, map) };
+    default:
+      return node;
+  }
+};
+
+export interface CounterUpdatePlan {
+  plans: CounterMutationPlan[];
+  /**
+   * The formula to show for each assignment, with variables filled in. Null if there is nothing
+   * to add to the source text: a plain number, or a value that waits for dice.
+   */
+  formulas: ShownFormulas;
+  hasDice: boolean;
+}
+
+/**
+ * Plans assignments in order, so each one sees the values set before it.
+ *
+ * Without `sent`, values that depend on dice are left undecided. With it, dice are rolled in the
+ * order the message shows them, and formulas already shown there keep their variable values.
+ */
+export const planCounterUpdates = (
+  scopeId: string,
+  assignments: readonly StateAssignment[],
+  entries: readonly EntryMaybeCounter[],
+  sent?: { formulas: ShownFormulas; seed: number[] },
+): Result<CounterUpdatePlan, CounterOperationError> => {
+  const plans = new Map<string, CounterMutationPlan>();
+  const formulas: ShownFormulas = [];
+  const rng = makeRng(sent?.seed ?? []);
+  const targets = new Set(
+    assignments.map(({ name }) => planKey(findCounterEntry(entries, name), name)),
+  );
+  let hasDice = false;
+
+  for (const [index, assignment] of assignments.entries()) {
+    const sentFormula = sent?.formulas[index];
+    let error: CounterOperationError | undefined;
+    let waitsForDice = false;
+    let hasVariable = false;
+    const fail = (type: CounterErrorReason, counterName: string) => {
+      error ??= { type, counterName };
+    };
+    let pendingName = '';
+    const formula = mapVariables(sentFormula ?? assignment.expr, (variable) => {
+      hasVariable = true;
+      const entry = findCounterEntry(entries, variable.name);
+      const key = planKey(entry, variable.name);
+      const plan = plans.get(key);
+      const payload = plan ? plan.change.after : extractPayload(entry?.counter);
+      const counter = readCounterPayload(payload);
+      if (counter == null) {
+        fail(payload == null ? 'UnknownCounter' : 'UnsupportedComponent', variable.name);
+        return variable;
+      }
+      if (plan?.change.undecided) {
+        waitsForDice = true;
+        pendingName ||= variable.name;
+      }
+      if (sentFormula == null) return { ...variable, value: counter.value };
+      // Keep what the message shows, unless that would overwrite someone else's change.
+      if (targets.has(key) && counter.value !== variable.value)
+        fail('InvalidNumber', variable.name);
+      return variable;
+    });
+    if (error) return new Err(error);
+
+    const rolls = containsDice(formula);
+    hasDice ||= rolls;
+    if (rolls && waitsForDice)
+      return new Err({ type: 'PendingRollReference', counterName: pendingName });
+    formulas.push((rolls || hasVariable) && !waitsForDice ? formula : null);
+    const formulaUndecided = sent == null && (rolls || waitsForDice);
+
+    const entry = findCounterEntry(entries, assignment.name);
+    const key = planKey(entry, assignment.name);
+    const previous = plans.get(key);
+    const max = assignment.type === 'Set' ? assignment.max : undefined;
+    const result = planCounterMutation(
+      scopeId,
+      assignment.name,
+      (counter) => {
+        if (assignment.type === 'Adjust' && assignment.sign < 0 && counter == null)
+          return new Err('UnknownCounter');
+        const undecided =
+          formulaUndecided || (assignment.type === 'Adjust' && previous?.change.undecided);
+        if (undecided) {
+          const before = readCounterPayload(extractPayload(entry?.counter));
+          return new Ok({ value: before?.value ?? 0, max, undecided: true });
+        }
+        const { value } = evaluate(formula, rng);
+        if (!Number.isSafeInteger(value)) return new Err('InvalidNumber');
+        return new Ok({
+          value:
+            assignment.type === 'Set' ? value : (counter?.value ?? 0) + assignment.sign * value,
+          max,
+        });
+      },
+      entry,
+      previous,
+    );
+    if (!result.isOk) return result;
+    plans.set(key, result.some);
+  }
+  return new Ok({ plans: [...plans.values()], formulas, hasDice });
 };
 
 export const counterSnapshot = (

@@ -4,6 +4,7 @@ import {
   formatStAssignment,
   parse,
   parseModifiers,
+  readLiteralAssignmentValue,
   type StateAssignment,
 } from '@boluo/interpreter';
 import { getShortestCharacterIdentifier } from '../../characters/directory';
@@ -22,10 +23,13 @@ export type StagedEntryOperation = CounterIntentOp & {
   identifier: string;
 };
 
-const toIntentOp = (assignment: StateAssignment): CounterIntentOp =>
-  assignment.type === 'Set'
-    ? { mode: 'set', value: assignment.value, max: assignment.max }
-    : { mode: 'adjust', delta: assignment.value };
+const toIntentOp = (assignment: StateAssignment): CounterIntentOp | null => {
+  const value = readLiteralAssignmentValue(assignment);
+  if (value == null) return null;
+  return assignment.type === 'Set'
+    ? { mode: 'set', value, max: assignment.max }
+    : { mode: 'adjust', delta: value };
+};
 
 export type HovercardComposeInspection =
   | {
@@ -33,7 +37,7 @@ export type HovercardComposeInspection =
       modifierPrefix: string;
       stagedByEntryId: Map<string, StagedEntryOperation>;
       entryOrder: string[];
-      extraAssignments: StateAssignment[];
+      extraAssignments: Array<{ name: string; op: CounterIntentOp }>;
     }
   | {
       kind: 'matched-prefix-or-invalid-st';
@@ -98,13 +102,16 @@ export const inspectComposeForCharacter = ({
       const modifierPrefix = compose.source.slice(0, stateCommand.prefix.start);
       const stagedByEntryId = new Map<string, StagedEntryOperation>();
       const entryOrder: string[] = [];
-      const extraAssignments: StateAssignment[] = [];
+      const extraAssignments: Array<{ name: string; op: CounterIntentOp }> = [];
 
       for (const assignment of stateCommand.command.assignments) {
+        const incoming = toIntentOp(assignment);
+        // The steppers cannot edit a formula, so treat it like any other draft.
+        if (incoming == null) return { kind: 'other-draft', stagedByEntryId: new Map() };
         const entry = findCounterEntry(entries, assignment.name);
         const counter = readCounterPayload(entry?.component);
         if (entry == null || counter == null) {
-          extraAssignments.push(assignment);
+          extraAssignments.push({ name: assignment.name, op: incoming });
           continue;
         }
         const prev = stagedByEntryId.get(entry.id);
@@ -112,7 +119,7 @@ export const inspectComposeForCharacter = ({
         if (prev == null) {
           entryOrder.push(entry.id);
         }
-        const op = foldCounterIntentOp(prev, toIntentOp(assignment));
+        const op = foldCounterIntentOp(prev, incoming);
         stagedByEntryId.set(entry.id, {
           ...op,
           nextValue: applyCounterIntentOp(counter.value, op),
@@ -212,7 +219,7 @@ export const buildNextCharacterStageAction = ({
     serializedParts.push(formatStAssignment(op.identifier, op));
   }
   for (const extra of extraAssignments) {
-    serializedParts.push(formatStAssignment(extra.name, toIntentOp(extra)));
+    serializedParts.push(formatStAssignment(extra.name, extra.op));
   }
 
   if (serializedParts.length === 0) {

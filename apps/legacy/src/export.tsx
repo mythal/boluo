@@ -73,10 +73,11 @@ export const exportMessage = (members: ChannelMemberWithUser[]) => {
     const rng = makeRng(seed);
     const exportEntities: ExportEntity[] = !rng
       ? []
-      : entities.map((item): ExportEntity => {
+      : entities.map((item, index): ExportEntity => {
           const entity = item;
           if (entity.type === 'ComponentReport') {
-            return { ...entity, text: componentReportToText(entity) };
+            const report = componentReportToText(entity);
+            return { ...entity, text: index > 0 ? `\n${report}` : report };
           } else if (entity.type === 'Expr') {
             const { type, start, len } = entity;
             const node = evaluate(entity.node, rng);

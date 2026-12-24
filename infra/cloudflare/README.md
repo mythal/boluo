@@ -14,5 +14,5 @@ export PULUMI_BACKEND_URL='postgres://...'
 export PULUMI_CONFIG_PASSPHRASE=...
 
 pulumi stack select main
-pulumi preview --refresh
+pulumi preview --refresh --run-program
 ```

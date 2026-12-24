@@ -515,7 +515,7 @@
               trap '${pkgs.coreutils}/bin/rm -rf "$preview_dir"' EXIT
 
               ${pulumiToolchain}/bin/pulumi login "$PULUMI_BACKEND_URL"
-              ${pulumiToolchain}/bin/pulumi --cwd infra/cloudflare preview --stack main --refresh --diff --json --non-interactive \
+              ${pulumiToolchain}/bin/pulumi --cwd infra/cloudflare preview --stack main --refresh --run-program --diff --json --non-interactive \
                 | ${pkgs.coreutils}/bin/tee "$preview_dir/preview.json"
 
               changes="$(${pkgs.jq}/bin/jq \
@@ -538,7 +538,7 @@
               : "''${PULUMI_BACKEND_URL:?PULUMI_BACKEND_URL must be set}"
 
               ${pulumiToolchain}/bin/pulumi login "$PULUMI_BACKEND_URL"
-              ${pulumiToolchain}/bin/pulumi --cwd infra/cloudflare up --stack main --refresh --yes --non-interactive
+              ${pulumiToolchain}/bin/pulumi --cwd infra/cloudflare up --stack main --refresh --run-program --yes --non-interactive
             '';
 
             deploy-server-staging = pkgs.writeShellScriptBin "deploy-server-staging" ''

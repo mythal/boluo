@@ -144,13 +144,8 @@ boluochatCom.dnsRecord('cname-acme-challenge-proxy-0', {
   type: 'CNAME',
 });
 
-// Application frontends and media across both zones.
-zonePair.dnsRecord('aaaa-app', ({ hostname }) => ({
-  content: '100::',
-  name: hostname('app'),
-  proxied: true,
-  type: 'AAAA',
-}));
+// Application frontends across both zones. Cloudflare creates read-only records
+// for Workers and R2 custom domains, so those are not declared here.
 boluochatCom.dnsRecord('cname-app-master', {
   content: 'master.boluo-app.pages.dev',
   name: 'app-master.boluochat.com',
@@ -163,12 +158,6 @@ boluochatCom.dnsRecord('cname-app-preview', {
   proxied: true,
   type: 'CNAME',
 });
-zonePair.dnsRecord('aaaa-next', ({ hostname }) => ({
-  content: '100::',
-  name: hostname('next'),
-  proxied: true,
-  type: 'AAAA',
-}));
 zonePair.dnsRecord('cname-old-master', ({ hostname }) => ({
   content: 'master.boluo-legacy.pages.dev',
   name: hostname('old-master'),
@@ -181,12 +170,6 @@ zonePair.dnsRecord('cname-old-preview', ({ hostname }) => ({
   proxied: true,
   type: 'CNAME',
 }));
-zonePair.dnsRecord('aaaa-site', ({ hostname }) => ({
-  content: '100::',
-  name: hostname('site'),
-  proxied: true,
-  type: 'AAAA',
-}));
 zonePair.dnsRecord('cname-legacy', ({ hostname, select }) => ({
   comment: select({
     boluo_chat: 'Cloudflare Pages',
@@ -197,24 +180,6 @@ zonePair.dnsRecord('cname-legacy', ({ hostname, select }) => ({
   proxied: true,
   type: 'CNAME',
 }));
-zonePair.dnsRecord('cname-media', ({ hostname }) => ({
-  content: 'public.r2.dev',
-  name: hostname('media'),
-  proxied: true,
-  type: 'CNAME',
-}));
-boluochatCom.dnsRecord('aaaa-avatars', {
-  content: '100::',
-  name: 'avatars.boluochat.com',
-  proxied: true,
-  type: 'AAAA',
-});
-boluochatCom.dnsRecord('aaaa-thumbs', {
-  content: '100::',
-  name: 'thumbs.boluochat.com',
-  proxied: true,
-  type: 'AAAA',
-});
 
 // Additional services and application aliases for boluo.chat.
 boluoChat.dnsRecord('a-fedi', {
@@ -262,12 +227,6 @@ boluoChat.dnsRecord('cname-cloudflare', {
   comment: '[boluo-infra production] Managed by Pulumi',
   content: 'production.boluo.chat',
   name: 'cloudflare.boluo.chat',
-  proxied: true,
-  type: 'CNAME',
-});
-boluoChat.dnsRecord('cname-media-dev', {
-  content: 'public.r2.dev',
-  name: 'media-dev.boluo.chat',
   proxied: true,
   type: 'CNAME',
 });

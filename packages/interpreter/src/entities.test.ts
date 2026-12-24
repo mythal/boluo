@@ -51,8 +51,7 @@ test('component report summaries include every change and preview item in order'
           component: { ...component, entryId: 'san', key: 'san' },
           displayName: '',
           before: { payloadType: 'JSON', schemaVersion: 1, data: { value: 60 } },
-          after: { payloadType: 'JSON', schemaVersion: 1, data: { value: 60 } },
-          undecided: true,
+          after: { payloadType: 'JSON', schemaVersion: 1, data: { value: null } },
         },
       ],
     }),
@@ -61,9 +60,10 @@ test('component report summaries include every change and preview item in order'
 });
 
 test('unknown components and counter versions have an explicit text fallback', () => {
-  for (const [componentType, schemaVersion] of [
-    ['example/text', 1],
-    ['core/counter', 2],
+  for (const [componentType, schemaVersion, value] of [
+    ['example/text', 1, 9],
+    ['core/counter', 2, 9],
+    ['core/counter', 1, null],
   ] as const) {
     assert.equal(
       summary({
@@ -72,7 +72,7 @@ test('unknown components and counter versions have an explicit text fallback', (
           {
             component: { ...component, entryId: 'entry', key: 'note', componentType },
             displayName: 'Note',
-            payload: { payloadType: 'JSON', schemaVersion, data: { text: 'Hello', value: 9 } },
+            payload: { payloadType: 'JSON', schemaVersion, data: { text: 'Hello', value } },
           },
         ],
       }),

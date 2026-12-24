@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { evaluate, makeRng, parse } from '@boluo/interpreter';
 import type { ComponentPayload, Entity } from '@boluo/api';
-import { readCounterPayload } from '@boluo/components/counter';
+import {
+  formatCounterValue,
+  readCounterPayload,
+  readCounterPreviewPayload,
+} from '@boluo/components/counter';
 import { prepareCounterMessage } from './prepare-message';
 import { prepareStateCommand } from './prepare-state-command';
 import type { EntryMaybeCounter } from './types';
@@ -37,9 +41,10 @@ const preview = (source: string, entries: EntryMaybeCounter[]) => {
     mode: 'preview',
   });
   if (prepared.type !== 'Ready') return prepared.type === 'Error' ? prepared.error : null;
-  return prepared.plans.map(({ change }) => {
-    const { value, max } = readCounterPayload(change.after)!;
-    return `${change.component.key}: ${change.undecided ? '??' : value}${max == null ? '' : `/${max}`}`;
+  return prepared.plans.map(({ change, operation }) => {
+    const { value, max } = readCounterPreviewPayload(change.after)!;
+    assert.equal(operation === null, value === null, 'only decided values can be written');
+    return `${change.component.key}: ${formatCounterValue(value)}${max == null ? '' : `/${max}`}`;
   });
 };
 

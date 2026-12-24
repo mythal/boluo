@@ -65,7 +65,9 @@ export const prepareCounterMessage = async ({
                     formulas: prepared.shownFormulas,
                     seed,
                   });
-                  return result.isOk ? result.some.plans.map(({ operation }) => operation) : null;
+                  if (!result.isOk) return null;
+                  const operations = result.some.plans.map(({ operation }) => operation);
+                  return operations.every((operation) => operation != null) ? operations : null;
                 },
               },
       };

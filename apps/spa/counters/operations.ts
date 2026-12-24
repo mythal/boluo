@@ -27,7 +27,11 @@ import {
   type Variables,
 } from '@boluo/interpreter';
 import { isValidEntryKey } from '../entries/metadata';
-import { type CounterData, readCounterPayload } from '@boluo/components/counter';
+import {
+  type CounterPreviewData,
+  readCounterPayload,
+  readCounterPreviewPayload,
+} from '@boluo/components/counter';
 
 export const mergeCounterEntries = (
   entries: readonly EntryMetadata[],
@@ -48,34 +52,41 @@ const extractPayload = (component: EntryComponent | undefined): ComponentPayload
 };
 
 interface CounterWrite {
-  value: number;
+  /** Null while it waits for dice. */
+  value: number | null;
   max?: number;
-  /** The value is a placeholder until the dice are rolled. */
-  undecided?: boolean;
 }
+
+const readCurrentCounter = (
+  entry: EntryMaybeCounter | undefined,
+  previous: CounterMutationPlan | undefined,
+): Result<(CounterPreviewData & { data?: object }) | null, 'UnsupportedComponent'> => {
+  const payload = previous ? previous.change.after : extractPayload(entry?.counter);
+  const counter = previous ? readCounterPreviewPayload(payload) : readCounterPayload(payload);
+  return payload != null && counter == null ? new Err('UnsupportedComponent') : new Ok(counter);
+};
 
 const planCounterMutation = (
   scopeId: string,
   rawName: string,
-  write: (counter: CounterData | null) => Result<CounterWrite | null, CounterErrorReason>,
+  write: (counter: CounterPreviewData | null) => Result<CounterWrite | null, CounterErrorReason>,
   entry: EntryMaybeCounter | undefined,
   previous: CounterMutationPlan | undefined,
 ): Result<CounterMutationPlan, CounterOperationError> => {
   const name = rawName.trim().normalize('NFC');
   if (!isValidEntryKey(name)) return new Err({ type: 'InvalidName', counterName: name });
   const before = extractPayload(entry?.counter);
-  const current = previous ? previous.change.after : before;
-  const counter = readCounterPayload(current);
-  if (current != null && counter == null)
-    return new Err({ type: 'UnsupportedComponent', counterName: name });
+  const current = readCurrentCounter(entry, previous);
+  if (!current.isOk) return new Err({ type: current.err, counterName: name });
+  const counter = current.some;
   const result = write(counter);
   if (!result.isOk) return new Err({ type: result.err, counterName: name });
   const written = result.some;
   let after: ComponentPayload | null = null;
   if (written != null) {
-    const { value, max, undecided } = written;
+    const { value, max } = written;
     if (
-      (!undecided && !Number.isSafeInteger(value)) ||
+      (value !== null && !Number.isSafeInteger(value)) ||
       (max !== undefined && !Number.isSafeInteger(max))
     )
       return new Err({ type: 'InvalidNumber', counterName: name });
@@ -96,8 +107,8 @@ const planCounterMutation = (
     displayName: entry?.displayName ?? '',
     before,
     after,
-    ...(written?.undecided ? { undecided: true } : {}),
   };
+  if (written?.value === null) return new Ok({ change, operation: null });
   if (entry == null) {
     return new Ok({
       change,
@@ -164,7 +175,7 @@ export interface CounterUpdatePlan {
   plans: CounterMutationPlan[];
   /**
    * The formula to show for each assignment, with variables filled in. Null if there is nothing
-   * to add to the source text: a plain number, or a value that waitsForDice for dice.
+   * to add to the source text: a plain number, or a value that waits for dice.
    */
   formulas: ShownFormulas;
   hasDice: boolean;
@@ -185,37 +196,30 @@ export const planCounterUpdates = (
   const plans = new Map<string, CounterMutationPlan>();
   const formulas: ShownFormulas = [];
   const rng = makeRng(sent?.seed ?? []);
-  const waitingForDice = new Set<string>();
 
   for (const [index, assignment] of assignments.entries()) {
-    const variables: Array<{ name: string; value: number; waitsForDice: boolean }> = [];
+    const variables: Array<{ name: string; value: number | null }> = [];
     const bound = bindFormula<CounterOperationError>(assignment.expr, (name) => {
       const entry = findByVariableName(entries, name);
-      const key = planKey(entry, name);
-      const plan = plans.get(key);
-      const payload = plan ? plan.change.after : extractPayload(entry?.counter);
-      const counter = readCounterPayload(payload);
-      if (counter == null) {
-        const type = payload == null ? 'UnknownCounter' : 'UnsupportedComponent';
-        return new Err({ type, counterName: name });
-      }
-      variables.push({ name, value: counter.value, waitsForDice: waitingForDice.has(key) });
-      return new Ok(counter.value);
+      const current = readCurrentCounter(entry, plans.get(planKey(entry, name)));
+      if (!current.isOk) return new Err({ type: current.err, counterName: name });
+      if (current.some == null) return new Err({ type: 'UnknownCounter', counterName: name });
+      const { value } = current.some;
+      variables.push({ name, value });
+      return new Ok(value);
     });
     if (!bound.isOk) return bound;
     const formula = sent?.formulas[index] ?? bound.some;
 
-    const rolls = containsDice(formula);
-    const pending = variables.find(({ waitsForDice }) => waitsForDice);
+    const rolls = containsDice(assignment.expr);
+    const pending = variables.find(({ value }) => value === null);
     if (rolls && pending)
       return new Err({ type: 'PendingRollReference', counterName: pending.name });
-    formulas.push((rolls || variables.length > 0) && !pending ? formula : null);
-    const formulaUndecided = sent == null && (rolls || pending != null);
+    formulas.push(rolls || variables.length > 0 ? formula : null);
+    const waitsForDice = formula === null || (sent == null && rolls);
 
-    const fractional = variables.find(
-      ({ value, waitsForDice }) => !waitsForDice && !Number.isInteger(value),
-    );
-    if (formulaUndecided && fractional)
+    const fractional = variables.find(({ value }) => value !== null && !Number.isInteger(value));
+    if (waitsForDice && fractional)
       return new Err({ type: 'InvalidNumber', counterName: fractional.name });
 
     const entry = findByVariableName(entries, assignment.name);
@@ -230,24 +234,16 @@ export const planCounterUpdates = (
           const nameMayIncludeValue = /\p{N}$/u.test(assignment.name.trim());
           if (assignment.sign < 0 || nameMayIncludeValue) return new Err('UnknownCounter');
         }
-        if (formulaUndecided || (assignment.type === 'Adjust' && waitingForDice.has(key))) {
-          if (
-            assignment.type === 'Adjust' &&
-            counter != null &&
-            !waitingForDice.has(key) &&
-            !Number.isInteger(counter.value)
-          )
-            return new Err('InvalidNumber');
-          waitingForDice.add(key);
-          const before = readCounterPayload(extractPayload(entry?.counter));
-          return new Ok({ value: before?.value ?? 0, max, undecided: true });
+        const base = assignment.type === 'Adjust' && counter != null ? counter.value : 0;
+        if (waitsForDice || base === null) {
+          return base === null || Number.isInteger(base)
+            ? new Ok({ value: null, max })
+            : new Err('InvalidNumber');
         }
-        waitingForDice.delete(key);
         const { value } = evaluate(formula, rng);
         if (!Number.isSafeInteger(value)) return new Err('InvalidNumber');
         return new Ok({
-          value:
-            assignment.type === 'Set' ? value : (counter?.value ?? 0) + assignment.sign * value,
+          value: assignment.type === 'Set' ? value : base + assignment.sign * value,
           max,
         });
       },

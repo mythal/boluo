@@ -19,7 +19,8 @@ export type CounterOperationError = { type: CounterErrorReason; counterName: str
 export type EntryMaybeCounter = EntryMetadata & { counter?: EntryComponent };
 
 export interface CounterMutationPlan {
-  operation: EntryBatchOperation;
+  /** Null while the new value waits for dice. */
+  operation: EntryBatchOperation | null;
   change: ComponentChangePreview;
 }
 

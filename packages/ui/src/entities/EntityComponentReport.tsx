@@ -1,6 +1,6 @@
 import { type ReactNode, type RefObject, type SyntheticEvent, useRef, useState } from 'react';
 import { componentRefsMatch } from '@boluo/components/ref';
-import { readCounterReportItem } from '@boluo/components/counter';
+import { formatCounterValue, readCounterReportItem } from '@boluo/components/counter';
 import type {
   ComponentRef,
   ComponentReport,
@@ -119,8 +119,6 @@ interface CounterSide {
   value: number;
   min?: number | null;
   max?: number | null;
-  /** The value is a placeholder until the dice are rolled. */
-  undecided?: boolean;
 }
 
 export const CounterArrowValue = ({
@@ -129,7 +127,7 @@ export const CounterArrowValue = ({
   className,
 }: {
   before: CounterSide | null;
-  after: CounterSide;
+  after: Omit<CounterSide, 'value'> & { value: number | null };
   className?: string;
 }) => {
   const afterMaxSuffix = after.max != null ? `/${after.max}` : '';
@@ -137,7 +135,7 @@ export const CounterArrowValue = ({
     return (
       <span className={clsx('inline-flex items-baseline gap-1 font-mono tabular-nums', className)}>
         <Result final noEqual>
-          {after.undecided ? '??' : after.value}
+          {formatCounterValue(after.value)}
         </Result>
         {afterMaxSuffix && <span className="text-text-muted font-normal">{afterMaxSuffix}</span>}
         <span className="text-text-muted font-sans text-xs whitespace-nowrap">
@@ -152,8 +150,7 @@ export const CounterArrowValue = ({
   const beforeMin = before.min ?? null;
   const afterMin = after.min ?? null;
   const minChanged = beforeMin !== afterMin;
-  const onlyMinChanged =
-    minChanged && !showBeforeMax && before.value === after.value && !after.undecided;
+  const onlyMinChanged = minChanged && !showBeforeMax && before.value === after.value;
   return (
     <span className={clsx('inline-flex items-baseline gap-1 font-mono tabular-nums', className)}>
       {!onlyMinChanged && (
@@ -168,7 +165,7 @@ export const CounterArrowValue = ({
       )}
       <span className="whitespace-nowrap">
         <Result final noEqual>
-          {after.undecided ? '??' : after.value}
+          {formatCounterValue(after.value)}
         </Result>
         {afterMaxSuffix && <span className="text-text-muted font-normal">{afterMaxSuffix}</span>}
       </span>
@@ -420,7 +417,7 @@ const ComponentReportRow = ({
 
   const valueContent = (
     <Result final noEqual>
-      {item.after.value}
+      {formatCounterValue(item.after.value)}
     </Result>
   );
 

@@ -2,8 +2,8 @@ import Prando from 'prando';
 import { type IntlShape } from 'react-intl';
 import { by, byReverse } from '@boluo/sort';
 import { type CocRoll, type EvaluatedExprNode, type ExprNode, type FateResult } from '@boluo/api';
+import type { Formula } from './formula';
 
-export const TOO_MUCH_LAYER = 'TOO_MUCH_LAYER';
 export const MAX_DICE_COUNTER = 64;
 export const MAX_EXPRESSION_LAYER = 64;
 
@@ -21,10 +21,29 @@ export const fateDice = (rng: Prando): number => {
   return d6ToFateDice(rng.nextInt(1, 6));
 };
 
-export const evaluate = (node: ExprNode, rng: Prando, layer = 0): EvaluatedExprNode => {
-  if (layer > MAX_EXPRESSION_LAYER) {
-    throw TOO_MUCH_LAYER;
+export const isTooDeep = (node: ExprNode | Formula, layer = 0): boolean => {
+  if (layer > MAX_EXPRESSION_LAYER) return true;
+  switch (node.type) {
+    case 'Binary':
+      return isTooDeep(node.l, layer + 1) || isTooDeep(node.r, layer + 1);
+    case 'SubExpr':
+    case 'Repeat':
+    case 'Max':
+    case 'Min':
+      return isTooDeep(node.node, layer + 1);
+    case 'CocRoll':
+      return node.target != null && isTooDeep(node.target, layer + 1);
+    case 'Num':
+    case 'Variable':
+    case 'Roll':
+    case 'FateRoll':
+    case 'DicePool':
+    case 'Unknown':
+      return false;
   }
+};
+
+const evaluateNode = (node: ExprNode, rng: Prando): EvaluatedExprNode => {
   if (node.type === 'Num' || node.type === 'Variable') {
     return node;
   } else if (node.type === 'Roll') {
@@ -135,14 +154,14 @@ export const evaluate = (node: ExprNode, rng: Prando, layer = 0): EvaluatedExprN
     }
     let targetValue: number | undefined = undefined;
     if (node.target) {
-      const inner = evaluate(node.target, rng, layer + 1);
+      const inner = evaluateNode(node.target, rng);
       targetValue = inner.value;
     }
 
     return { ...node, rolled, modifiers, value, targetValue };
   } else if (node.type === 'Binary') {
-    const l = evaluate(node.l, rng, layer + 1);
-    const r = evaluate(node.r, rng, layer + 1);
+    const l = evaluateNode(node.l, rng);
+    const r = evaluateNode(node.r, rng);
     let value;
     switch (node.op) {
       case '+':
@@ -162,25 +181,25 @@ export const evaluate = (node: ExprNode, rng: Prando, layer = 0): EvaluatedExprN
 
     return { ...node, l, r, value };
   } else if (node.type === 'Max') {
-    const inner = evaluate(node.node, rng, layer + 1);
+    const inner = evaluateNode(node.node, rng);
     if (inner.type !== 'Roll') {
       return inner;
     }
     return { type: 'Max', node: inner, value: Math.max(...inner.values) };
   } else if (node.type === 'Min') {
-    const inner = evaluate(node.node, rng, layer + 1);
+    const inner = evaluateNode(node.node, rng);
     if (inner.type !== 'Roll') {
       return inner;
     }
     return { type: 'Min', node: inner, value: Math.min(...inner.values) };
   } else if (node.type === 'SubExpr') {
-    const inner = evaluate(node.node, rng, layer + 1);
+    const inner = evaluateNode(node.node, rng);
     return { ...node, evaluatedNode: inner, value: inner.value };
   } else if (node.type === 'Repeat') {
     const evaluated = [];
     let value = 0;
     for (let i = 0; i < node.count; i++) {
-      const result = evaluate(node.node, rng, layer + 1);
+      const result = evaluateNode(node.node, rng);
       value += result.value;
       evaluated.push(result);
     }
@@ -189,6 +208,10 @@ export const evaluate = (node: ExprNode, rng: Prando, layer = 0): EvaluatedExprN
     return { type: 'Unknown', value: 0 };
   }
 };
+
+/** Never throws, since one bad message must not break the whole channel or an export. */
+export const evaluate = (node: ExprNode, rng: Prando): EvaluatedExprNode =>
+  isTooDeep(node) ? { type: 'Unknown', value: 0 } : evaluateNode(node, rng);
 
 export const makeRng = (seed: number[]): Prando => {
   let a = 0;

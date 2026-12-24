@@ -1,6 +1,7 @@
 import { createParserCombinators, type Parser, type State } from './parser-combinator';
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import type { ExprOf, EntityOf, Entity, ExprNode, PureExprNode, PureExprOf } from '@boluo/api';
+import { isTooDeep, MAX_EXPRESSION_LAYER } from './eval';
 import { arithmetic, keepFilter, matchRoll } from './expression';
 import type { AsTarget } from './parse-result';
 import { lookupVariable, type Variables } from './variables';
@@ -21,7 +22,8 @@ export const defaultMessageParseEnv: MessageParseEnv = {
 };
 
 // Parser
-const { P, lazy, many, choice, regex, spaces, smallSpaces } = createParserCombinators<ParseEnv>();
+const { P, recursive, many, choice, regex, spaces, smallSpaces } =
+  createParserCombinators<ParseEnv>();
 type P<T> = Parser<T, ParseEnv>;
 
 // Parsers
@@ -367,7 +369,7 @@ const subExprMapper = (node: ExprNode): ExprOf<'SubExpr'> =>
 const subExprPureMapper = (node: PureExprNode): PureExprOf<'SubExpr'> =>
   node.type === 'SubExpr' ? node : { type: 'SubExpr', node };
 
-const atom: P<ExprNode> = lazy(() => {
+const atom: P<ExprNode> = recursive(MAX_EXPRESSION_LAYER, () => {
   const subExpr = choice([
     regex(/^\(\s*/)
       .with(expr)
@@ -385,7 +387,7 @@ const atom: P<ExprNode> = lazy(() => {
   return choice([srRoll, roll, cocRoll, fateRoll, wodRoll, repeat, num, subExpr, variable]);
 });
 
-const atomPure: P<PureExprNode> = lazy(() => {
+const atomPure: P<PureExprNode> = recursive(MAX_EXPRESSION_LAYER, () => {
   const subExpr = choice<PureExprNode>([
     regex(/^\(\s*/)
       .with(exprPure)
@@ -447,7 +449,7 @@ const expression: P<Entity> = regex(EXPRESSION).then(([match, { text, rest }], e
     return null;
   }
   const [node, exprState] = exprResult;
-  if (exprState.rest !== '') {
+  if (exprState.rest !== '' || isTooDeep(node)) {
     return null;
   }
   const entity: EntityOf<'Expr'> = {
@@ -464,12 +466,11 @@ const exprNodeToEntity =
   ([node, next]: [ExprNode, State]): [Entity, State] => {
     const offset = state.rest.length - next.rest.length;
     const consumed = state.rest.substring(0, offset);
-    const entity: EntityOf<'Expr'> = {
-      type: 'Expr',
-      start: state.text.length,
-      len: offset,
-      node,
-    };
+    const span = { start: state.text.length, len: offset };
+    // Skip the whole expression, since evaluating only its tail would show a wrong result.
+    const entity: Entity = isTooDeep(node)
+      ? { type: 'Text', ...span }
+      : { type: 'Expr', ...span, node };
     return [entity, { text: state.text + consumed, rest: next.rest }];
   };
 

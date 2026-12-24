@@ -70,9 +70,19 @@ export const createParserCombinators = <Env = unknown>() => {
   class P<T> extends Parser<T, Env> {}
 
   // Build recursive grammar once, when first used rather than during module initialization.
-  const lazy = <T>(build: () => P<T>): P<T> => {
+  // Input nested deeper than maxDepth fails to parse instead of overflowing the call stack.
+  const recursive = <T>(maxDepth: number, build: () => P<T>): P<T> => {
     let parser: P<T> | undefined;
-    return new P((state, env) => (parser ??= build()).run(state, env));
+    let depth = 0;
+    return new P((state, env) => {
+      if (depth >= maxDepth) return null;
+      depth += 1;
+      try {
+        return (parser ??= build()).run(state, env);
+      } finally {
+        depth -= 1;
+      }
+    });
   };
 
   const maybe = <T>(p: P<T | null>) =>
@@ -125,5 +135,5 @@ export const createParserCombinators = <Env = unknown>() => {
   const spaces = regex(/^\s*/, true).map(() => null);
   const smallSpaces = regex(/^ {0,2}/, true).map(() => null);
 
-  return { P, lazy, maybe, many, many1, choice, regex, end, spaces, smallSpaces };
+  return { P, recursive, maybe, many, many1, choice, regex, end, spaces, smallSpaces };
 };

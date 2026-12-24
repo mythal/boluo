@@ -8,10 +8,15 @@ export interface SourceRange {
   len: number;
 }
 
-/** Variables in `expr` hold a placeholder value until the command is planned. */
-export type StateAssignment = { name: string; expr: ExprNode; exprRange: SourceRange } & (
-  { type: 'Set'; max?: number } | { type: 'Adjust'; sign: 1 | -1 }
-);
+interface LocatedFormula {
+  /** Variables hold a placeholder value until the command is planned. */
+  expr: ExprNode;
+  exprRange: SourceRange;
+}
+type BoundedFormula = LocatedFormula & { max?: number };
+type NamelessAssignment =
+  (BoundedFormula & { type: 'Set' }) | (LocatedFormula & { type: 'Adjust'; sign: 1 | -1 });
+export type StateAssignment = { name: string } & NamelessAssignment;
 
 export type StateCommand =
   | { type: 'Show'; names?: [string, ...string[]] }
@@ -122,7 +127,7 @@ const formula = makeFormula(/^[^\S\r\n]*/);
 const tightFormula = makeFormula(/^/);
 
 const located = (expr: Parser<ExprNode, void>) =>
-  new Parser<Pick<StateAssignment, 'expr' | 'exprRange'>, void>((state, env) => {
+  new Parser<LocatedFormula, void>((state, env) => {
     const result = expr.run(state, env);
     if (result == null) return null;
     const [node, next] = result;
@@ -138,7 +143,7 @@ const boundedValue = located(number.map((value) => ({ type: 'Num', value })))
   .map(([value, max]) => ({ ...value, max }));
 const literalChain = number.skip(slash).skip(number).skip(slash).skip(number);
 const assignedValue = (formula: Parser<ExprNode, void>, after: Parser<unknown, void>) =>
-  new Parser<Omit<StateAssignment & { type: 'Set' }, 'type' | 'name'>, void>((state, env) => {
+  new Parser<BoundedFormula, void>((state, env) => {
     if (literalChain.run(state, env)) return null;
     return boundedValue.skip(after).run(state, env) ?? located(formula).skip(after).run(state, env);
   });
@@ -155,66 +160,68 @@ const formulaStart = choice<unknown>([dice, regex(/^[\d.+＋－−\-(（'‘’]
 const lookahead = (parser: Parser<unknown, void>) =>
   new Parser<null, void>((state, env) => (parser.run(state, env) ? [null, state] : null));
 
-const set = ([name, value]: [
-  string,
-  Omit<StateAssignment & { type: 'Set' }, 'type' | 'name'>,
-]): StateAssignment[] => [{ type: 'Set', name, ...value }];
+const set = (value: BoundedFormula): NamelessAssignment[] => [{ type: 'Set', ...value }];
 const adjustment = located(formula.term);
+// Reads the name once and then tries each form, since a pasted sheet may hold dozens of items.
+const named = (name: Parser<string, void>, forms: Parser<NamelessAssignment[], void>) =>
+  name.and(forms).map(([name, items]) => items.map((item): StateAssignment => ({ name, ...item })));
 const assignment = choice<StateAssignment[]>([
-  // match hp:12, hp:12/20, hp=-2, 闪避=敏捷/2, hp:3d6*5, '力量123':50, 射击:手枪:60/80
-  anyName
-    .skip(spaces)
-    .skip(
-      choice<unknown>([
-        regex(/^[=＝]\s*/, true),
-        regex(/^[:：]\s*/, true).skip(lookahead(formulaStart)),
-      ]),
-    )
-    .and(assignedValue(formula.expr, itemBoundary))
-    .map(set),
-  // match hp+2, hp += 1d6-1, hp-=1d6+2; the whole formula is added or subtracted
-  anyName
-    .skip(spaces)
-    .and(
-      choice<1 | -1>([
-        regex(/^[+＋][=＝]?/, true).map(() => 1),
-        regex(/^[-－−][=＝]/, true).map(() => -1),
-      ]),
-    )
-    .skip(spaces)
-    .and(located(formula.expr))
-    .skip(itemBoundary)
-    .map(([[name, sign], value]) => [{ type: 'Adjust', name, sign, ...value }]),
-  // match hp-3, hp - 1d6+2; like in arithmetic, each term applies on its own
-  anyName
-    .skip(spaces)
-    .skip(regex(/^[-－−]/, true))
-    .skip(spaces)
-    .and(adjustment)
-    .and(many(formula.additiveOperator.and(adjustment)))
-    .skip(itemBoundary)
-    .map(([[name, first], rest]) => [
-      { type: 'Adjust', name, sign: -1, ...first },
-      ...rest.map(([op, value]): StateAssignment => ({
-        type: 'Adjust',
-        name,
-        sign: op === '+' ? 1 : -1,
-        ...value,
-      })),
+  named(
+    anyName,
+    choice<NamelessAssignment[]>([
+      // match hp:12, hp:12/20, hp=-2, 闪避=敏捷/2, hp:3d6*5, '力量123':50, 射击:手枪:60/80
+      spaces
+        .with(
+          choice<unknown>([
+            regex(/^[=＝]\s*/, true),
+            regex(/^[:：]\s*/, true).skip(lookahead(formulaStart)),
+          ]),
+        )
+        .with(assignedValue(formula.expr, itemBoundary))
+        .map(set),
+      // match hp+2, hp += 1d6-1, hp-=1d6+2; the whole formula is added or subtracted
+      spaces
+        .with(
+          choice<1 | -1>([
+            regex(/^[+＋][=＝]?/, true).map(() => 1),
+            regex(/^[-－−][=＝]/, true).map(() => -1),
+          ]),
+        )
+        .skip(spaces)
+        .and(located(formula.expr))
+        .skip(itemBoundary)
+        .map(([sign, value]) => [{ type: 'Adjust', sign, ...value }]),
+      // match hp-3, hp - 1d6+2; like in arithmetic, each term applies on its own
+      spaces
+        .with(regex(/^[-－−]/, true))
+        .skip(spaces)
+        .with(adjustment)
+        .and(many(formula.additiveOperator.and(adjustment)))
+        .skip(itemBoundary)
+        .map(([first, rest]) => [
+          { type: 'Adjust', sign: -1, ...first },
+          ...rest.map(([op, value]): NamelessAssignment => ({
+            type: 'Adjust',
+            sign: op === '+' ? 1 : -1,
+            ...value,
+          })),
+        ]),
+      // match hp 12, hp 12/20, 射击:手枪 3d6
+      requiredSpaces
+        .skip(lookahead(formulaStart))
+        .with(assignedValue(formula.expr, itemBoundary))
+        .map(set),
     ]),
-  // match hp 12, hp 12/20, 射击:手枪 3d6
-  anyName
-    .skip(requiredSpaces)
-    .skip(lookahead(formulaStart))
-    .and(assignedValue(formula.expr, itemBoundary))
-    .map(set),
+  ),
   // match 力量60, 力量3d6*5, 生命值12/10, 艺术(摄影)40, 射击:手枪60
   // A sign belongs to an adjustment; do not reinterpret it as a compact assignment on backtracking.
   // str3d6dex3d6 is ambiguous, so reject it instead of splitting it into str3 d6 dex3 d6.
-  compactAssignmentName
-    .skip(lookahead(regex(/^[\d.]/)))
-    .and(assignedValue(tightFormula.expr, regex(/^(?!d[\d%])/i)))
-    .map(set),
+  named(
+    compactAssignmentName,
+    lookahead(regex(/^[\d.]/))
+      .with(assignedValue(tightFormula.expr, regex(/^(?!d[\d%])/i)))
+      .map(set),
+  ),
 ]);
 
 const assignmentSeparator = regex(/^(?:[^\S\n]*[,，;；|])?(?:\s*\n[^\S\n]*[.。]st)*\s*/i, true);

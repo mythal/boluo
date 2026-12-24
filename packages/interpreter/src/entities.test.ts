@@ -47,9 +47,16 @@ test('component report summaries include every change and preview item in order'
           before: { payloadType: 'JSON', schemaVersion: 1, data: { value: 5 } },
           after: null,
         },
+        {
+          component: { ...component, entryId: 'san', key: 'san' },
+          displayName: '',
+          before: { payloadType: 'JSON', schemaVersion: 1, data: { value: 60 } },
+          after: { payloadType: 'JSON', schemaVersion: 1, data: { value: 60 } },
+          undecided: true,
+        },
       ],
     }),
-    'Preview: 血量: 9\nPreview: mp: deleted',
+    'Preview: 血量: 9\nPreview: mp: deleted\nPreview: san: ??',
   );
 });
 

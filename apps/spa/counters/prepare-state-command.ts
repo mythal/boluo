@@ -12,7 +12,7 @@ import {
   type StateAssignment,
   stateCommandBodyRanges,
 } from '@boluo/interpreter';
-import { counterSnapshot, planCounterRemovals, planCounterUpdates } from './operations';
+import { counterSnapshot, planCommand } from './operations';
 
 export const stateCommandError = (
   parsed: ParseResult,
@@ -72,28 +72,22 @@ export const prepareStateCommand = (
   if (syntax.diagnostic) return { type: 'Error', parsed, error: syntax.diagnostic };
 
   const command = syntax.command;
-  const changeReport = (plans: CounterMutationPlan[]): ComponentReport =>
-    mode === 'preview'
-      ? { type: 'ChangePreview', items: plans.map(({ change }) => change) }
-      : { type: 'Change', items: plans.map(({ change }) => change.component) };
   let plans: CounterMutationPlan[] = [];
   let report: ComponentReport;
   if (command.type === 'Show') {
     const result = counterSnapshot(entries, command.names);
     if (!result.isOk) return { type: 'Error', parsed, error: result.err };
     report = { type: 'Snapshot', items: result.some };
-  } else if (command.type === 'Remove') {
-    const result = planCounterRemovals(scopeId, command.names, entries);
-    if (!result.isOk) return { type: 'Error', parsed, error: result.err };
-    plans = result.some;
-    report = changeReport(plans);
   } else {
-    const result = planCounterUpdates(scopeId, command.assignments, entries);
+    const result = planCommand(scopeId, command, entries);
     if (!result.isOk) return { type: 'Error', parsed, error: result.err };
-    const { formulas } = result.some;
+    const { formulas, hasDice } = result.some;
     plans = result.some.plans;
-    report = changeReport(plans);
-    if (result.some.hasDice) {
+    report =
+      mode === 'preview'
+        ? { type: 'ChangePreview', items: plans.map(({ change }) => change) }
+        : { type: 'Change', items: plans.map(({ change }) => change.component) };
+    if (command.type === 'Update' && hasDice) {
       return {
         type: 'Ready',
         parsed: {

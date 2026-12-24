@@ -1,4 +1,5 @@
-import type { Entity, ExprNode } from '@boluo/api';
+import type { Entity } from '@boluo/api';
+import { containsVariable } from './expression-analysis';
 import type { ParseResult } from './parse-result';
 import type { State } from './parser-combinator';
 import {
@@ -59,28 +60,6 @@ const parseWithEnv = (
 
 export const parse = (source: string, env: MessageParseEnv = defaultMessageParseEnv): ParseResult =>
   parseWithEnv(source, env);
-
-const containsVariable = (node: ExprNode): boolean => {
-  switch (node.type) {
-    case 'Variable':
-      return true;
-    case 'Binary':
-      return containsVariable(node.l) || containsVariable(node.r);
-    case 'SubExpr':
-    case 'Repeat':
-      return containsVariable(node.node);
-    case 'CocRoll':
-      return node.target != null && containsVariable(node.target);
-    case 'Num':
-    case 'Roll':
-    case 'Max':
-    case 'Min':
-    case 'DicePool':
-    case 'FateRoll':
-    case 'Unknown':
-      return false;
-  }
-};
 
 export const needsVariableEnvironment = (source: string): boolean => {
   const parsed = parseWithEnv(source, defaultMessageParseEnv, 'probe');

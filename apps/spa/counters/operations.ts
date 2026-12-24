@@ -13,16 +13,17 @@ import type {
   ComponentChangePreview,
   ComponentPayload,
   ComponentSnapshot,
-  ExprNode,
-  ExprOf,
 } from '@boluo/api';
 import {
+  buildVariables,
+  containsDice,
   evaluate,
+  findByVariableName,
   makeRng,
+  mapFormulaVariables,
   normalizeVariableLookupKey,
-  normalizeVariableSpelling,
   type StateAssignment,
-  type VariableLookupKey,
+  type StateCommand,
   type Variables,
 } from '@boluo/interpreter';
 import { isValidEntryKey } from '../entries/metadata';
@@ -36,38 +37,8 @@ export const mergeCounterEntries = (
   return entries.map((entry) => ({ ...entry, counter: components.get(entry.id) }));
 };
 
-export const findCounterEntry = <T extends Pick<EntryMetadata, 'key' | 'aliases'>>(
-  entries: readonly T[],
-  name: string,
-): T | undefined => {
-  const findBy = (normalize: (name: string) => VariableLookupKey, identifier: VariableLookupKey) =>
-    entries.find((entry) =>
-      [entry.key, ...entry.aliases].some((name) => normalize(name) === identifier),
-    );
-  const lookupKey = normalizeVariableLookupKey(name);
-  // Keep this order in step with buildVariableEnv and lookupVariable.
-  return (
-    findBy(normalizeVariableSpelling, normalizeVariableSpelling(name)) ??
-    findBy(normalizeVariableSpelling, lookupKey) ??
-    findBy(normalizeVariableLookupKey, lookupKey)
-  );
-};
-
-export const buildVariableEnv = (entries: readonly EntryMaybeCounter[]): Variables => {
-  const variables: Partial<Record<VariableLookupKey, number>> = Object.create(null) as Partial<
-    Record<VariableLookupKey, number>
-  >;
-  // Exact spellings go first, so a folded name never hides another entry's own name.
-  for (const normalize of [normalizeVariableSpelling, normalizeVariableLookupKey]) {
-    for (const entry of entries) {
-      const counter = readCounterPayload(entry.counter ?? null);
-      if (counter == null) continue;
-      for (const name of [entry.key, ...entry.aliases])
-        variables[normalize(name)] ??= counter.value;
-    }
-  }
-  return variables;
-};
+export const buildVariableEnv = (entries: readonly EntryMaybeCounter[]): Variables =>
+  buildVariables(entries, (entry) => readCounterPayload(entry.counter)?.value);
 
 const extractPayload = (component: EntryComponent | undefined): ComponentPayload | null => {
   if (component == null) return null;
@@ -170,7 +141,7 @@ export const planCounterRemovals = (
 ): Result<CounterMutationPlan[], CounterOperationError> => {
   const plans = new Map<string, CounterMutationPlan>();
   for (const name of names) {
-    const entry = findCounterEntry(entries, name);
+    const entry = findByVariableName(entries, name);
     const key = planKey(entry, name);
     if (plans.has(key)) continue;
     const result = planCounterMutation(
@@ -186,41 +157,11 @@ export const planCounterRemovals = (
   return new Ok([...plans.values()]);
 };
 
-const containsDice = (node: ExprNode): boolean => {
-  switch (node.type) {
-    case 'Num':
-    case 'Variable':
-      return false;
-    case 'Binary':
-      return containsDice(node.l) || containsDice(node.r);
-    case 'SubExpr':
-      return containsDice(node.node);
-    default:
-      return true;
-  }
-};
-
-const mapVariables = (
-  node: ExprNode,
-  map: (variable: ExprOf<'Variable'>) => ExprOf<'Variable'>,
-): ExprNode => {
-  switch (node.type) {
-    case 'Variable':
-      return map(node);
-    case 'Binary':
-      return { ...node, l: mapVariables(node.l, map), r: mapVariables(node.r, map) };
-    case 'SubExpr':
-      return { ...node, node: mapVariables(node.node, map) };
-    default:
-      return node;
-  }
-};
-
 export interface CounterUpdatePlan {
   plans: CounterMutationPlan[];
   /**
    * The formula to show for each assignment, with variables filled in. Null if there is nothing
-   * to add to the source text: a plain number, or a value that waits for dice.
+   * to add to the source text: a plain number, or a value that waitsForDice for dice.
    */
   formulas: ShownFormulas;
   hasDice: boolean;
@@ -241,51 +182,46 @@ export const planCounterUpdates = (
   const plans = new Map<string, CounterMutationPlan>();
   const formulas: ShownFormulas = [];
   const rng = makeRng(sent?.seed ?? []);
+  const waitingForDice = new Set<string>();
   const targets = new Set(
-    assignments.map(({ name }) => planKey(findCounterEntry(entries, name), name)),
+    assignments.map(({ name }) => planKey(findByVariableName(entries, name), name)),
   );
-  let hasDice = false;
 
   for (const [index, assignment] of assignments.entries()) {
     const sentFormula = sent?.formulas[index];
     let error: CounterOperationError | undefined;
-    let waitsForDice = false;
-    let hasVariable = false;
-    const fail = (type: CounterErrorReason, counterName: string) => {
-      error ??= { type, counterName };
-    };
-    let pendingName = '';
-    const formula = mapVariables(sentFormula ?? assignment.expr, (variable) => {
-      hasVariable = true;
-      const entry = findCounterEntry(entries, variable.name);
-      const key = planKey(entry, variable.name);
+    const variables: Array<{ name: string; value: number; waitsForDice: boolean }> = [];
+    const formula = mapFormulaVariables(sentFormula ?? assignment.expr, (variable) => {
+      const { name } = variable;
+      const entry = findByVariableName(entries, name);
+      const key = planKey(entry, name);
       const plan = plans.get(key);
       const payload = plan ? plan.change.after : extractPayload(entry?.counter);
       const counter = readCounterPayload(payload);
       if (counter == null) {
-        fail(payload == null ? 'UnknownCounter' : 'UnsupportedComponent', variable.name);
+        error ??= {
+          type: payload == null ? 'UnknownCounter' : 'UnsupportedComponent',
+          counterName: name,
+        };
         return variable;
       }
-      if (plan?.change.undecided) {
-        waitsForDice = true;
-        pendingName ||= variable.name;
-      }
+      variables.push({ name, value: counter.value, waitsForDice: waitingForDice.has(key) });
       if (sentFormula == null) return { ...variable, value: counter.value };
       // Keep what the message shows, unless that would overwrite someone else's change.
       if (targets.has(key) && counter.value !== variable.value)
-        fail('InvalidNumber', variable.name);
+        error ??= { type: 'InvalidNumber', counterName: name };
       return variable;
     });
     if (error) return new Err(error);
 
     const rolls = containsDice(formula);
-    hasDice ||= rolls;
-    if (rolls && waitsForDice)
-      return new Err({ type: 'PendingRollReference', counterName: pendingName });
-    formulas.push((rolls || hasVariable) && !waitsForDice ? formula : null);
-    const formulaUndecided = sent == null && (rolls || waitsForDice);
+    const pending = variables.find(({ waitsForDice }) => waitsForDice);
+    if (rolls && pending)
+      return new Err({ type: 'PendingRollReference', counterName: pending.name });
+    formulas.push((rolls || variables.length > 0) && !pending ? formula : null);
+    const formulaUndecided = sent == null && (rolls || pending != null);
 
-    const entry = findCounterEntry(entries, assignment.name);
+    const entry = findByVariableName(entries, assignment.name);
     const key = planKey(entry, assignment.name);
     const previous = plans.get(key);
     const max = assignment.type === 'Set' ? assignment.max : undefined;
@@ -295,12 +231,12 @@ export const planCounterUpdates = (
       (counter) => {
         if (assignment.type === 'Adjust' && assignment.sign < 0 && counter == null)
           return new Err('UnknownCounter');
-        const undecided =
-          formulaUndecided || (assignment.type === 'Adjust' && previous?.change.undecided);
-        if (undecided) {
+        if (formulaUndecided || (assignment.type === 'Adjust' && waitingForDice.has(key))) {
+          waitingForDice.add(key);
           const before = readCounterPayload(extractPayload(entry?.counter));
           return new Ok({ value: before?.value ?? 0, max, undecided: true });
         }
+        waitingForDice.delete(key);
         const { value } = evaluate(formula, rng);
         if (!Number.isSafeInteger(value)) return new Err('InvalidNumber');
         return new Ok({
@@ -315,7 +251,31 @@ export const planCounterUpdates = (
     if (!result.isOk) return result;
     plans.set(key, result.some);
   }
-  return new Ok({ plans: [...plans.values()], formulas, hasDice });
+  return new Ok({
+    plans: [...plans.values()],
+    formulas,
+    hasDice: assignments.some(({ expr }) => containsDice(expr)),
+  });
+};
+
+export type MutatingCommand = Exclude<StateCommand, { type: 'Show' }>;
+
+export const planCommand = (
+  scopeId: string,
+  command: MutatingCommand,
+  entries: readonly EntryMaybeCounter[],
+  sent?: { formulas: ShownFormulas; seed: number[] },
+): Result<CounterUpdatePlan, CounterOperationError> => {
+  switch (command.type) {
+    case 'Remove':
+      return planCounterRemovals(scopeId, command.names, entries).map((plans) => ({
+        plans,
+        formulas: [],
+        hasDice: false,
+      }));
+    case 'Update':
+      return planCounterUpdates(scopeId, command.assignments, entries, sent);
+  }
 };
 
 export const counterSnapshot = (
@@ -323,7 +283,7 @@ export const counterSnapshot = (
   names?: readonly [string, ...string[]],
 ): Result<ComponentSnapshot[], CounterOperationError> => {
   const selected = names
-    ? names.map((name) => ({ name, entry: findCounterEntry(entries, name) }))
+    ? names.map((name) => ({ name, entry: findByVariableName(entries, name) }))
     : entries
         .filter((entry) => entry.counter != null)
         .sort((a, b) => a.pos - b.pos)

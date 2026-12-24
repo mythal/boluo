@@ -44,7 +44,7 @@ export const SpaceMemberListItem: FC<Props> = ({
           avatarId={user.avatarId}
           size="3rem"
           className="rounded-sm"
-          mediaUrl={appSettings?.mediaUrl}
+          mediaUrls={appSettings}
         />
       </a>
       <div>

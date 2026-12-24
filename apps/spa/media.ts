@@ -34,10 +34,6 @@ export const makeMediaPublicUrl = (raw: unknown) => {
   return url;
 };
 
-export function getMediaUrl(mediaPublicUrl: string, mediaId: string): string {
-  return `${mediaPublicUrl}/${mediaId}`;
-}
-
 async function uploadImageToS3(
   file: File,
   presignedUrl: string,

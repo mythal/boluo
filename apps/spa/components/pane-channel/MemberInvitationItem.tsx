@@ -51,7 +51,7 @@ export const MemberInvitationItem: FC<Props> = ({ user, spaceMember, channel, st
             id={user.id}
             avatarId={user.avatarId}
             className="rounded-sm"
-            mediaUrl={appSettings?.mediaUrl}
+            mediaUrls={appSettings}
           />
           {status?.kind === 'ONLINE' && <LampOnline isOn />}
         </div>

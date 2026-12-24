@@ -3,7 +3,7 @@ import { useQueryAsset } from '@boluo/hooks/useQueryAsset';
 import { PortraitCornerPreview } from '@boluo/ui/chat/PortraitCornerPreview';
 import { useIsTouch } from '@boluo/ui/hooks/useIsTouch';
 import { usePortraitPreviewTrigger } from '@boluo/ui/hooks/usePortraitPreviewTrigger';
-import { getMediaUrl } from '@boluo/utils/media';
+import { getThumbnailUrl } from '@boluo/utils/media';
 import { type ComponentProps, type FC, useEffect } from 'react';
 import { useIntl } from 'react-intl';
 import { useIsScrolling } from '../../hooks/useIsScrolling';
@@ -39,12 +39,13 @@ const AssetPortraitPreview: FC<
   const intl = useIntl();
   const { data: appSettings } = useQueryAppSettings();
   const { data: asset } = useQueryAsset(spaceId, assetId, IMMUTABLE_MEDIA_QUERY_CONFIG);
-  if (asset == null || !appSettings?.mediaUrl) return null;
+  const src = asset == null ? null : getThumbnailUrl(appSettings, asset.mediaId, 'small');
+  if (src == null) return null;
 
   return (
     <PortraitCornerPreview
       {...previewProps}
-      src={getMediaUrl(appSettings.mediaUrl, asset.mediaId)}
+      src={src}
       alt={intl.formatMessage({ defaultMessage: 'Portrait of {characterName}' }, { characterName })}
       buttonLabel={intl.formatMessage(
         { defaultMessage: 'View character card for {characterName}' },

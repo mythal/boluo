@@ -12,7 +12,8 @@ import {
 } from 'react';
 import Icon from '@boluo/ui/Icon';
 import { showFileSize } from '@boluo/utils/files';
-import { getMediaUrl, supportedMediaType } from '../../media';
+import { getMediaUrl, getThumbnailUrl } from '@boluo/utils/media';
+import { supportedMediaType } from '../../media';
 import { useQueryAppSettings } from '@boluo/hooks/useQueryAppSettings';
 import { type ImagePreviewSource, useImagePreview } from './ImagePreviewOverlay';
 import { useObjectUrl } from '../../hooks/useObjectUrl';
@@ -115,6 +116,13 @@ const ResolvedImageMedia = ({
 }) => {
   const { open } = useImagePreview();
   const [loadState, setLoadState] = useState<LoadState>('LOADING');
+  const [thumbnailFailed, setThumbnailFailed] = useState(false);
+  const originalUrl = previewSource.type === 'URL' ? previewSource.url : src;
+  const displayedSrc = thumbnailFailed ? originalUrl : src;
+  const handleError = () => {
+    if (displayedSrc === originalUrl) setLoadState('ERROR');
+    else setThumbnailFailed(true);
+  };
   const handlePreview = useCallback(
     (event: ReactMouseEvent<HTMLButtonElement>) => {
       event.preventDefault();
@@ -134,10 +142,10 @@ const ResolvedImageMedia = ({
         onPointerDown={(e) => e.stopPropagation()}
       >
         <img
-          src={src}
+          src={displayedSrc}
           alt="media"
           className="block h-full rounded-sm"
-          onError={() => setLoadState('ERROR')}
+          onError={handleError}
           onLoad={() => setLoadState('LOADED')}
         />
       </button>
@@ -156,17 +164,13 @@ export const MessageMedia = memo<Props>(({ media, className, children = null }: 
     media.type.startsWith('image/') &&
     supportedMediaType.includes(media.type);
   const objectUrl = useObjectUrl(isLocalImage ? media : null);
-  const src =
-    media instanceof File
-      ? objectUrl
-      : appSettings?.mediaUrl
-        ? getMediaUrl(appSettings.mediaUrl, media)
-        : null;
+  const src = media instanceof File ? objectUrl : getThumbnailUrl(appSettings, media, 'small');
+  const mediaUrl = appSettings?.mediaUrl;
   const previewSource = useMemo<ImagePreviewSource | null>(() => {
     if (media instanceof File) return { type: 'BLOB', blob: media };
-    if (src != null) return { type: 'URL', url: src };
+    if (mediaUrl) return { type: 'URL', url: getMediaUrl(mediaUrl, media) };
     return null;
-  }, [media, src]);
+  }, [media, mediaUrl]);
 
   if (media instanceof File && !isLocalImage) {
     return (

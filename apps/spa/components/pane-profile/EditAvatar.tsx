@@ -64,7 +64,7 @@ export const EditAvatar: FC<Props> = ({
           size="6rem"
           className="cursor-pointer rounded-md"
           onClick={triggerUpload}
-          mediaUrl={appSettings?.mediaUrl}
+          mediaUrls={appSettings}
         />
       )}
       <div className="absolute right-1 bottom-1 flex gap-1 opacity-0 group-hover:opacity-75 hover:opacity-100">

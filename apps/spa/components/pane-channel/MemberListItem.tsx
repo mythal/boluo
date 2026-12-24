@@ -96,7 +96,7 @@ export const MemberListItem: FC<Props> = ({
             id={user.id}
             avatarId={user.avatarId}
             className="rounded-sm"
-            mediaUrl={appSettings?.mediaUrl}
+            mediaUrls={appSettings}
           />
           {status && <LampOnline isOn={status.kind === 'ONLINE'} />}
         </div>

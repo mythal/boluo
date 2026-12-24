@@ -17,6 +17,7 @@ import {
 } from '@floating-ui/react';
 import { Avatar } from '@boluo/ui/users/Avatar';
 import { useQueryAppSettings } from '@boluo/hooks/useQueryAppSettings';
+import type { MediaUrls } from '@boluo/utils/media';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 import { FloatingBox } from '@boluo/ui/FloatingBox';
 import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
@@ -73,17 +74,10 @@ export const ContentWhisperTo: FC<Props> = ({ channelId, whisperToUsernames, inG
         members={members}
         characterById={characterById}
         add={addUsername}
-        mediaUrl={appSettings?.mediaUrl}
+        mediaUrls={appSettings}
       />
     );
-  }, [
-    addUsername,
-    channelMembers,
-    characterById,
-    inGame,
-    whisperToUsernames,
-    appSettings?.mediaUrl,
-  ]);
+  }, [addUsername, channelMembers, characterById, inGame, whisperToUsernames, appSettings]);
 
   const whisperToMembers: MemberWithUser[] = useMemo(() => {
     return whisperToUsernames.flatMap((username) => {
@@ -159,8 +153,8 @@ export const WhisperToItemAdd: FC<{
   members: MemberWithUser[];
   characterById: ReadonlyMap<string, Character>;
   add: (username: string) => void;
-  mediaUrl?: string | null | undefined;
-}> = ({ inGame, members, characterById, add, mediaUrl }) => {
+  mediaUrls?: MediaUrls | null | undefined;
+}> = ({ inGame, members, characterById, add, mediaUrls }) => {
   const [open, setOpen] = useState(false);
   const { refs, floatingStyles, context } = useFloating({
     placement: 'top-start',
@@ -200,7 +194,7 @@ export const WhisperToItemAdd: FC<{
                 member={member}
                 resolvedCharacterName={resolveMemberCharacter(member.channel, characterById).name}
                 add={handleAdd}
-                mediaUrl={mediaUrl}
+                mediaUrls={mediaUrls}
               />
             ))}
           </FloatingBox>
@@ -215,8 +209,8 @@ const MemberItem: FC<{
   resolvedCharacterName: string;
   inGame: boolean;
   add: (username: string) => void;
-  mediaUrl?: string | null | undefined;
-}> = ({ member, resolvedCharacterName, add, inGame, mediaUrl }) => {
+  mediaUrls?: MediaUrls | null | undefined;
+}> = ({ member, resolvedCharacterName, add, inGame, mediaUrls }) => {
   const characterName: ReactNode = resolvedCharacterName || (
     <span className="font-pixel text-text-muted text-[12.5px]">[empty]</span>
   );
@@ -235,7 +229,7 @@ const MemberItem: FC<{
         avatarId={member.user.avatarId}
         className="row-span-2 rounded-sm"
         size="2rem"
-        mediaUrl={mediaUrl}
+        mediaUrls={mediaUrls}
       />
 
       <div className="w-full truncate text-sm">{mainName}</div>

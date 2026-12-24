@@ -29,6 +29,8 @@ pub struct AppSettings {
     #[serde(default)]
     pub media_url: Option<String>,
     #[serde(default)]
+    pub thumbnail_url: Option<String>,
+    #[serde(default)]
     pub app_url: Option<String>,
     #[serde(default)]
     pub site_url: Option<String>,
@@ -37,10 +39,12 @@ pub struct AppSettings {
 impl AppSettings {
     pub fn new(ctx: &crate::context::AppContext) -> Self {
         let media_url = ctx.config.public_media_url.clone();
+        let thumbnail_url = ctx.config.public_thumbnail_url.clone();
         let app_url = ctx.config.app_url.clone();
         let site_url = ctx.config.site_url.clone();
         AppSettings {
             media_url,
+            thumbnail_url,
             app_url,
             site_url,
         }

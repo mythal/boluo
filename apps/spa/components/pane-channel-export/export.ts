@@ -11,7 +11,7 @@ import {
 import { indexCharactersById, resolveMemberCharacter } from '../../characters/memberCharacter';
 import { type ExportEntity, evaluate, makeRng, nodeToText } from '@boluo/interpreter';
 import { computeColors, parseGameColor } from '@boluo/color';
-import { getMediaUrl } from '../../media';
+import { getMediaUrl } from '@boluo/utils/media';
 import { type IntlShape } from 'react-intl';
 import { get, post } from '@boluo/api-browser';
 import { exportComponentReportText } from './component-report';

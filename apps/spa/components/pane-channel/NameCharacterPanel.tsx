@@ -359,7 +359,7 @@ export const NameCharacterPanel: FC<Props> = ({
           : 'border-border-subtle mt-3 border-t pt-3'
       }
     >
-      <UserCardContent user={user} mediaUrl={appSettings?.mediaUrl} />
+      <UserCardContent user={user} mediaUrls={appSettings} />
     </div>
   ) : null;
 

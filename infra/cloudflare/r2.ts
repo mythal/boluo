@@ -22,6 +22,28 @@ r2Bucket('boluo-development', {
   storageClass: 'Standard',
 });
 
+const thumbnails = r2Bucket('boluo-thumbnails', {
+  jurisdiction: 'default',
+  location: 'APAC',
+  name: 'boluo-thumbnails',
+  storageClass: 'Standard',
+});
+
+r2BucketLifecycle('boluo-thumbnails', {
+  bucketName: thumbnails.name,
+  jurisdiction: 'default',
+  rules: [
+    {
+      id: 'Delete thumbnails after 180 days',
+      conditions: { prefix: '' },
+      enabled: true,
+      deleteObjectsTransition: {
+        condition: { maxAge: 180 * 24 * 60 * 60, type: 'Age' },
+      },
+    },
+  ],
+});
+
 const HISTORY_RETENTION_SECONDS = 180 * 24 * 60 * 60;
 
 const sourceMaps = r2Bucket('boluo-source-maps', {

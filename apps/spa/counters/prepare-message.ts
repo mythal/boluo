@@ -58,7 +58,17 @@ export const prepareCounterMessage = async ({
             : {
                 spaceId,
                 scopeId: character.scopeId,
-                operations: prepared.plans.map(({ operation }) => operation),
+                resolve: (freshEntries) => {
+                  if (freshEntries == null) return prepared.plans.map(({ operation }) => operation);
+                  const retried = prepareStateCommand(parsed, {
+                    mode: 'message',
+                    scopeId: character.scopeId,
+                    entries: freshEntries,
+                  });
+                  return retried.type === 'Ready'
+                    ? retried.plans.map(({ operation }) => operation)
+                    : null;
+                },
               },
       };
     case 'Error':

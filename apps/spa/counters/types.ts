@@ -46,10 +46,20 @@ export type StateCommandPreparation = { parsed: ParseResult } & (
 export type CounterPreviewPreparation =
   StateCommandPreparation | { type: 'Pending'; parsed: ParseResult };
 
+export interface PreparedCounterBatch {
+  spaceId: string;
+  scopeId: string;
+  /**
+   * Builds the operations for a sent message. Pass fresh entries to rebuild them after a conflict.
+   * Returns null if the command can no longer be applied.
+   */
+  resolve: (entries?: readonly EntryMaybeCounter[]) => ApplyEntryBatch['operations'] | null;
+}
+
 export type PreparedCounterMessage =
-  | { type: 'Ready'; parsed: ParseResult; batch: Omit<ApplyEntryBatch, 'messageId'> | null }
+  | { type: 'Ready'; parsed: ParseResult; batch: PreparedCounterBatch | null }
   | { type: 'Error'; error: StateCommandError };
 
 export type CounterIssue = StateCommandError | { type: 'LoadingCounters' };
 
-export type CounterCommitResult = 'Applied' | 'WriteFailed';
+export type CounterCommitResult = 'Applied' | 'Conflict' | 'WriteFailed';

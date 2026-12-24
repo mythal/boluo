@@ -32,7 +32,8 @@ export const toSimpleText = (source: string, entities: Entity[]): string => {
   for (const entity of entities) {
     switch (entity.type) {
       case 'ComponentReport':
-        text += componentReportToText(entity);
+        // Next to command text, the report would only repeat which states changed.
+        if (text === '') text = componentReportToText(entity);
         break;
       case 'Text':
         text += source.slice(entity.start, entity.start + entity.len);

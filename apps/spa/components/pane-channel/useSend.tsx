@@ -39,7 +39,7 @@ import { hasBlockingComposeIssue } from '../../state/compose-issues';
 import { composeIssueMessage } from '../compose/feedback';
 
 import { useSWRConfig } from 'swr';
-import { commitCounterBatch, loadCounters } from '../../counters/api';
+import { commitCounterBatch, commitCounterMessage, loadCounters } from '../../counters/api';
 import { resolveCounterTarget } from '../../counters/useComposeCountersAtom';
 import { prepareCounterMessage } from '../../counters/prepare-message';
 import { counterIssueMessage } from '../../counters/feedback';
@@ -457,8 +457,11 @@ export const useSend = () => {
         });
       }
       if (result !== 'TIMEOUT' && result.isOk && counterBatch != null) {
-        const committed = await commitCounterBatch({ ...counterBatch, messageId: result.some.id });
-        if (committed === 'WriteFailed') {
+        const committed = await commitCounterMessage(counterBatch, result.some.id, {
+          commit: commitCounterBatch,
+          reload: loadCountersWithTimeout,
+        });
+        if (committed !== 'Applied') {
           setBanner({
             level: 'ERROR',
             content: intl.formatMessage({

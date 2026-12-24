@@ -1,7 +1,7 @@
 import type { PreparedCounterMessage, EntryMaybeCounter } from './types';
 import type { Character } from '@boluo/api';
 import { needsVariableEnvironment, parse } from '@boluo/interpreter';
-import { buildVariableEnv } from './operations';
+import { buildVariableEnv, planCounterRemovals, planCounterUpdates } from './operations';
 import { prepareStateCommand, stateCommandError } from './prepare-state-command';
 
 export const prepareCounterMessage = async ({
@@ -47,6 +47,7 @@ export const prepareCounterMessage = async ({
     scopeId: character.scopeId,
     entries,
   });
+  const command = parsed.stateCommand?.command;
   switch (prepared.type) {
     case 'Ready':
       return {
@@ -58,16 +59,22 @@ export const prepareCounterMessage = async ({
             : {
                 spaceId,
                 scopeId: character.scopeId,
-                resolve: (freshEntries) => {
-                  if (freshEntries == null) return prepared.plans.map(({ operation }) => operation);
-                  const retried = prepareStateCommand(parsed, {
-                    mode: 'message',
-                    scopeId: character.scopeId,
-                    entries: freshEntries,
-                  });
-                  return retried.type === 'Ready'
-                    ? retried.plans.map(({ operation }) => operation)
-                    : null;
+                resolve: (seed, latestEntries = entries) => {
+                  const result =
+                    command?.type === 'Remove'
+                      ? planCounterRemovals(character.scopeId, command.names, latestEntries)
+                      : command?.type === 'Update'
+                        ? planCounterUpdates(
+                            character.scopeId,
+                            command.assignments,
+                            latestEntries,
+                            {
+                              formulas: prepared.shownFormulas,
+                              seed,
+                            },
+                          ).map(({ plans }) => plans)
+                        : null;
+                  return result?.isOk ? result.some.map(({ operation }) => operation) : null;
                 },
               },
       };

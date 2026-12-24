@@ -124,10 +124,13 @@ interface CounterSide {
 export const CounterArrowValue = ({
   before,
   after,
+  undecided = false,
   className,
 }: {
   before: CounterSide | null;
   after: CounterSide;
+  /** The value in `after` is a placeholder until the dice are rolled. */
+  undecided?: boolean;
   className?: string;
 }) => {
   const afterMaxSuffix = after.max != null ? `/${after.max}` : '';
@@ -135,7 +138,7 @@ export const CounterArrowValue = ({
     return (
       <span className={clsx('inline-flex items-baseline gap-1 font-mono tabular-nums', className)}>
         <Result final noEqual>
-          {after.value}
+          {undecided ? '??' : after.value}
         </Result>
         {afterMaxSuffix && <span className="text-text-muted font-normal">{afterMaxSuffix}</span>}
         <span className="text-text-muted font-sans text-xs whitespace-nowrap">
@@ -150,7 +153,7 @@ export const CounterArrowValue = ({
   const beforeMin = before.min ?? null;
   const afterMin = after.min ?? null;
   const minChanged = beforeMin !== afterMin;
-  const onlyMinChanged = minChanged && !showBeforeMax && before.value === after.value;
+  const onlyMinChanged = minChanged && !showBeforeMax && before.value === after.value && !undecided;
   return (
     <span className={clsx('inline-flex items-baseline gap-1 font-mono tabular-nums', className)}>
       {!onlyMinChanged && (
@@ -165,7 +168,7 @@ export const CounterArrowValue = ({
       )}
       <span className="whitespace-nowrap">
         <Result final noEqual>
-          {after.value}
+          {undecided ? '??' : after.value}
         </Result>
         {afterMaxSuffix && <span className="text-text-muted font-normal">{afterMaxSuffix}</span>}
       </span>
@@ -401,6 +404,7 @@ const ComponentReportRow = ({
           <CounterArrowValue
             before={item.before}
             after={item.after}
+            undecided={component.undecided}
             className="flex-wrap justify-end"
           />
         </span>
@@ -409,7 +413,11 @@ const ComponentReportRow = ({
       <span className="contents">
         {name}
         <span className="col-span-2 text-right whitespace-nowrap">
-          <CounterArrowValue before={item.before} after={item.after} />
+          <CounterArrowValue
+            before={item.before}
+            after={item.after}
+            undecided={component.undecided}
+          />
         </span>
       </span>
     );
@@ -845,7 +853,7 @@ const ComponentReportGroup = ({
           'EntityComponentReport font-ui bg-surface-raised border-border-strong text-text-primary max-w-full min-w-36 flex-col overflow-hidden rounded-sm border align-middle text-sm whitespace-normal not-italic shadow-sm',
           isCompact ? '@container flex w-full max-w-3xl' : 'inline-flex',
         )}
-        title={source?.slice(entity.start, entity.start + entity.len)}
+        title={source?.slice(entity.start, entity.start + entity.len) || undefined}
       >
         <ComponentReportHeader
           title={title}

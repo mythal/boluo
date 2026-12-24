@@ -46,7 +46,7 @@ test('sending reads current values and versions for both changes and dice refere
   assert.ok(change.batch);
   assert.equal(change.batch.spaceId, 'space');
   assert.equal(change.batch.scopeId, 'scope');
-  const operations = change.batch.resolve();
+  const operations = change.batch.resolve([0, 0, 0, 0]);
   assert.equal(operations?.length, 2);
   const update = operations[0]!;
   assert.equal(update.type, 'Update');
@@ -219,7 +219,8 @@ const commitWithConflict = async (
   });
   assert.ok(prepared.type === 'Ready' && prepared.batch);
   const batches: ApplyEntryBatch[] = [];
-  const result = await commitCounterMessage(prepared.batch, 'message', {
+  const message = { id: 'message', seed: [1, 2, 3, 4] };
+  const result = await commitCounterMessage(prepared.batch, message, {
     commit: (batch) => {
       batches.push(batch);
       return Promise.resolve(results[batches.length - 1]!);

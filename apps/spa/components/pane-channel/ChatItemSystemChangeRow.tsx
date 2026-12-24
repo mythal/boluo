@@ -67,7 +67,11 @@ const ResolvedChangeBody: FC<{
                   showKey={false}
                 />
               </span>
-              <CounterArrowValue before={parsed.before} after={parsed.after} />
+              <CounterArrowValue
+                before={parsed.before}
+                after={parsed.after}
+                undecided={item.undecided}
+              />
             </span>
           );
         })}

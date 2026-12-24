@@ -4,11 +4,16 @@ import type {
   EntryBatchOperation,
   EntryComponent,
   EntryMetadata,
+  ExprNode,
 } from '@boluo/api';
 import type { ParseResult, ParsedStateCommand } from '@boluo/interpreter';
 
 export type CounterErrorReason =
-  'UnknownCounter' | 'UnsupportedComponent' | 'InvalidName' | 'InvalidNumber';
+  | 'UnknownCounter'
+  | 'UnsupportedComponent'
+  | 'InvalidName'
+  | 'InvalidNumber'
+  | 'PendingRollReference';
 
 export type CounterOperationError = { type: CounterErrorReason; counterName: string };
 
@@ -18,6 +23,8 @@ export interface CounterMutationPlan {
   operation: EntryBatchOperation;
   change: ComponentChangePreview;
 }
+
+export type ShownFormulas = Array<ExprNode | null>;
 
 export type ComposeCountersState =
   | { type: 'Idle' }
@@ -39,7 +46,11 @@ export type StateCommandError =
 
 export type StateCommandPreparation = { parsed: ParseResult } & (
   | { type: 'NotApplicable' }
-  | { type: 'Ready'; plans: CounterMutationPlan[] }
+  | {
+      type: 'Ready';
+      plans: CounterMutationPlan[];
+      /** By assignment; null where the message shows none. */ shownFormulas: ShownFormulas;
+    }
   | { type: 'Error'; error: StateCommandError }
 );
 
@@ -50,10 +61,14 @@ export interface PreparedCounterBatch {
   spaceId: string;
   scopeId: string;
   /**
-   * Builds the operations for a sent message. Pass fresh entries to rebuild them after a conflict.
+   * Builds the operations for a sent message, rolling dice with its seed.
+   * Pass fresh entries to rebuild them after a conflict.
    * Returns null if the command can no longer be applied.
    */
-  resolve: (entries?: readonly EntryMaybeCounter[]) => ApplyEntryBatch['operations'] | null;
+  resolve: (
+    seed: number[],
+    entries?: readonly EntryMaybeCounter[],
+  ) => ApplyEntryBatch['operations'] | null;
 }
 
 export type PreparedCounterMessage =

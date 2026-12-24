@@ -22,7 +22,7 @@ function ItemContent({ text, entities, seed }: Props) {
     const entity = 'offset' in item ? fromLegacyEntity(item) : item;
     if (entity.type === 'ComponentReport') {
       content.push(
-        <span key={key} className="whitespace-pre-wrap">
+        <span key={key} className={key > 0 ? 'block whitespace-pre-wrap' : 'whitespace-pre-wrap'}>
           {componentReportToText(entity)}
         </span>,
       );

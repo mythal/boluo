@@ -457,7 +457,7 @@ export const useSend = () => {
         });
       }
       if (result !== 'TIMEOUT' && result.isOk && counterBatch != null) {
-        const committed = await commitCounterMessage(counterBatch, result.some.id, {
+        const committed = await commitCounterMessage(counterBatch, result.some, {
           commit: commitCounterBatch,
           reload: loadCountersWithTimeout,
         });

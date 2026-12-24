@@ -1,7 +1,7 @@
 import type { CounterCommitResult, EntryMaybeCounter, PreparedCounterBatch } from './types';
 import { get, post } from '@boluo/api-browser';
 import { unwrap } from '@boluo/utils/result';
-import type { ApplyEntryBatch } from '@boluo/api';
+import type { ApplyEntryBatch, Message } from '@boluo/api';
 import { mergeCounterEntries } from './operations';
 
 export const loadCounters = async (spaceId: string, scopeId: string) => {
@@ -25,7 +25,7 @@ export const commitCounterBatch = async (batch: ApplyEntryBatch): Promise<Counte
 /** Applies the changes of a sent message, retrying once with fresh entries after a conflict. */
 export const commitCounterMessage = async (
   { spaceId, scopeId, resolve }: PreparedCounterBatch,
-  messageId: string,
+  { id: messageId, seed }: Pick<Message, 'id' | 'seed'>,
   {
     commit,
     reload,
@@ -35,7 +35,7 @@ export const commitCounterMessage = async (
   },
 ): Promise<CounterCommitResult> => {
   const attempt = async (entries?: readonly EntryMaybeCounter[]): Promise<CounterCommitResult> => {
-    const operations = resolve(entries);
+    const operations = resolve(seed, entries);
     return operations == null
       ? 'WriteFailed'
       : await commit({ spaceId, scopeId, messageId, operations });

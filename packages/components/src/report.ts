@@ -36,7 +36,7 @@ export const componentReportToText = (
         const counter = readCounterReportItem(item);
         const label = item.displayName || item.component.key;
         const value = counter
-          ? `${counter.after?.value ?? labels.deleted}${!preview && counter.after?.max != null ? ` / ${counter.after?.max}` : ''}`
+          ? `${'undecided' in item && item.undecided ? '??' : (counter.after?.value ?? labels.deleted)}${!preview && counter.after?.max != null ? ` / ${counter.after?.max}` : ''}`
           : labels.unsupportedComponent;
         return `${preview ? `${labels.preview}: ` : ''}${label}: ${value}`;
       })

@@ -2865,6 +2865,9 @@
   "wmFdws": {
     "message": "Move up"
   },
+  "woAobo": {
+    "message": "Counter “{name}” is still being rolled, so it cannot be used together with other dice."
+  },
   "wpyJqJ": {
     "message": "Next Secondary Pane"
   },

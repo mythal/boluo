@@ -30,6 +30,14 @@ export const counterIssueMessage = (intl: IntlShape, issue: CounterIssue): strin
         { defaultMessage: '“{name}” is not a valid counter name.' },
         { name: issue.counterName },
       );
+    case 'PendingRollReference':
+      return intl.formatMessage(
+        {
+          defaultMessage:
+            'Counter “{name}” is still being rolled, so it cannot be used together with other dice.',
+        },
+        { name: issue.counterName },
+      );
     case 'InvalidNumber':
       return intl.formatMessage(
         { defaultMessage: 'Counter “{name}” requires a safe integer value.' },

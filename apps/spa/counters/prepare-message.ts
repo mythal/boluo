@@ -1,7 +1,7 @@
 import type { PreparedCounterMessage, EntryMaybeCounter } from './types';
 import type { Character } from '@boluo/api';
 import { needsVariableEnvironment, parse } from '@boluo/interpreter';
-import { buildVariableEnv, planCounterRemovals, planCounterUpdates } from './operations';
+import { buildVariableEnv, planCommand } from './operations';
 import { prepareStateCommand, stateCommandError } from './prepare-state-command';
 
 export const prepareCounterMessage = async ({
@@ -54,27 +54,17 @@ export const prepareCounterMessage = async ({
         type: 'Ready',
         parsed: prepared.parsed,
         batch:
-          prepared.plans.length === 0
+          command == null || command.type === 'Show'
             ? null
             : {
                 spaceId,
                 scopeId: character.scopeId,
                 resolve: (seed, latestEntries = entries) => {
-                  const result =
-                    command?.type === 'Remove'
-                      ? planCounterRemovals(character.scopeId, command.names, latestEntries)
-                      : command?.type === 'Update'
-                        ? planCounterUpdates(
-                            character.scopeId,
-                            command.assignments,
-                            latestEntries,
-                            {
-                              formulas: prepared.shownFormulas,
-                              seed,
-                            },
-                          ).map(({ plans }) => plans)
-                        : null;
-                  return result?.isOk ? result.some.map(({ operation }) => operation) : null;
+                  const result = planCommand(character.scopeId, command, latestEntries, {
+                    formulas: prepared.shownFormulas,
+                    seed,
+                  });
+                  return result.isOk ? result.some.plans.map(({ operation }) => operation) : null;
                 },
               },
       };

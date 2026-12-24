@@ -32,5 +32,6 @@ export const readCounterReportItem = (item: ComponentSnapshot | ComponentChangeP
   const before = readCounterPayload(beforePayload);
   const after = readCounterPayload(afterPayload);
   if ((beforePayload !== null && !before) || (afterPayload !== null && !after)) return null;
-  return { before, after };
+  const undecided = 'undecided' in item && item.undecided === true;
+  return { before, after: after && { ...after, undecided } };
 };

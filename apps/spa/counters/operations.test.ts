@@ -9,7 +9,6 @@ import {
 } from '@boluo/interpreter';
 import {
   buildVariableEnv,
-  findCounterEntry,
   planCounterRemovals,
   planCounterUpdates,
   mergeCounterEntries,
@@ -313,30 +312,4 @@ test('fullwidth and halfwidth colons and parentheses refer to the same state', (
   ).unwrap();
   assert.equal(created.length, 1);
   assert.equal(created[0]?.change.component.key, '科学（化学）');
-});
-
-test('states differing only in punctuation width resolve alike for commands and variables', () => {
-  const state = (key: string, value: number) => ({
-    ...hp,
-    id: key,
-    key,
-    aliases: [],
-    counter: { ...hp.counter, data: { value } },
-  });
-  const half = state('射击(手枪)', 50);
-  const full = state('射击（手枪）', 60);
-  for (const entries of [
-    [half, full],
-    [full, half],
-  ]) {
-    const env = buildVariableEnv(entries);
-    for (const [name, entry, value] of [
-      ['射击(手枪)', half, 50],
-      ['射击（手枪）', full, 60],
-      ['射击（手枪)', half, 50],
-    ] as const) {
-      assert.equal(findCounterEntry(entries, name), entry, name);
-      assert.equal(lookupVariable(env, name), value, name);
-    }
-  }
 });

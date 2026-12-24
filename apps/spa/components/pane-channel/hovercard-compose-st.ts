@@ -1,6 +1,7 @@
 import type { Character, EntryComponentMatch } from '@boluo/api';
 import { readCounterPayload } from '@boluo/components/counter';
 import {
+  findByVariableName,
   formatStAssignment,
   parse,
   parseModifiers,
@@ -14,7 +15,6 @@ import {
   type CounterIntentOp,
   foldCounterIntentOp,
 } from '../../counters/intent';
-import { findCounterEntry } from '../../counters/operations';
 import { resolveCounterTarget } from '../../counters/useComposeCountersAtom';
 import { type ComposeState } from '../../state/compose.reducer';
 
@@ -108,7 +108,7 @@ export const inspectComposeForCharacter = ({
         const incoming = toIntentOp(assignment);
         // The steppers cannot edit a formula, so treat it like any other draft.
         if (incoming == null) return { kind: 'other-draft', stagedByEntryId: new Map() };
-        const entry = findCounterEntry(entries, assignment.name);
+        const entry = findByVariableName(entries, assignment.name);
         const counter = readCounterPayload(entry?.component);
         if (entry == null || counter == null) {
           extraAssignments.push({ name: assignment.name, op: incoming });

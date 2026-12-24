@@ -1,0 +1,25 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "boluo-thumbs",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+  "observability": {
+    "enabled": true,
+  },
+  "images": {
+    "binding": "IMAGES",
+  },
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "boluo",
+    },
+    {
+      "binding": "THUMBNAILS",
+      "bucket_name": "boluo-thumbnails",
+    },
+  ],
+  "vars": {
+    "MEDIA_URL": "https://media.boluochat.com",
+  },
+}

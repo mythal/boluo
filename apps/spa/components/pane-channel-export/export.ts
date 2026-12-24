@@ -11,7 +11,7 @@ import {
 import { indexCharactersById, resolveMemberCharacter } from '../../characters/memberCharacter';
 import { type ExportEntity, evaluate, makeRng, nodeToText } from '@boluo/interpreter';
 import { computeColors, parseGameColor } from '@boluo/color';
-import { getMediaUrl } from '../../media';
+import { getMediaUrl } from '@boluo/utils/media';
 import { type IntlShape } from 'react-intl';
 import { get, post } from '@boluo/api-browser';
 import { exportComponentReportText } from './component-report';
@@ -78,9 +78,11 @@ export const formatDateString = (dateString: string): string => {
 
 const entityToExportEntity =
   (intl: IntlShape, rng: Prando, text: string, effects: EntryEffectHistory[]) =>
-  (entity: Entity): ExportEntity => {
+  (entity: Entity, index: number): ExportEntity => {
     if (entity.type === 'ComponentReport') {
-      return { ...entity, text: exportComponentReportText(intl, entity, effects) };
+      const report = exportComponentReportText(intl, entity, effects);
+      // Keep the report off the line that shows the rolls.
+      return { ...entity, text: index > 0 ? `\n${report}` : report };
     } else if (entity.type === 'Expr') {
       const { type, start, len } = entity;
       const node = evaluate(entity.node, rng);
@@ -377,7 +379,7 @@ export function bbCodeTextBlob(context: ExportContext, messages: ExportMessage[]
       const fragment = entityBbCode(entity, contentColor);
       if (!splitByLineBreak) {
         currentLine += fragment;
-      } else if (entity.type === 'Text') {
+      } else if (entity.type === 'Text' || entity.type === 'ComponentReport') {
         const fragments = splitByLine(fragment);
         if (fragments.length === 0) {
           continue;

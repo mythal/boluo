@@ -1,9 +1,11 @@
 import type { Character, EntryComponentMatch } from '@boluo/api';
 import { readCounterPayload } from '@boluo/components/counter';
 import {
+  findByVariableName,
   formatStAssignment,
   parse,
   parseModifiers,
+  readLiteralAssignmentValue,
   type StateAssignment,
 } from '@boluo/interpreter';
 import { getShortestCharacterIdentifier } from '../../characters/directory';
@@ -13,7 +15,6 @@ import {
   type CounterIntentOp,
   foldCounterIntentOp,
 } from '../../counters/intent';
-import { findCounterEntry } from '../../counters/operations';
 import { resolveCounterTarget } from '../../counters/useComposeCountersAtom';
 import { type ComposeState } from '../../state/compose.reducer';
 
@@ -22,13 +23,21 @@ export type StagedEntryOperation = CounterIntentOp & {
   identifier: string;
 };
 
+const toIntentOp = (assignment: StateAssignment): CounterIntentOp | null => {
+  const value = readLiteralAssignmentValue(assignment);
+  if (value == null) return null;
+  return assignment.type === 'Set'
+    ? { mode: 'set', value, max: assignment.max }
+    : { mode: 'adjust', delta: value };
+};
+
 export type HovercardComposeInspection =
   | {
       kind: 'matched-update';
       modifierPrefix: string;
       stagedByEntryId: Map<string, StagedEntryOperation>;
       entryOrder: string[];
-      extraAssignments: StateAssignment[];
+      extraAssignments: Array<{ name: string; op: CounterIntentOp }>;
     }
   | {
       kind: 'matched-prefix-or-invalid-st';
@@ -93,13 +102,16 @@ export const inspectComposeForCharacter = ({
       const modifierPrefix = compose.source.slice(0, stateCommand.prefix.start);
       const stagedByEntryId = new Map<string, StagedEntryOperation>();
       const entryOrder: string[] = [];
-      const extraAssignments: StateAssignment[] = [];
+      const extraAssignments: Array<{ name: string; op: CounterIntentOp }> = [];
 
       for (const assignment of stateCommand.command.assignments) {
-        const entry = findCounterEntry(entries, assignment.name);
+        const incoming = toIntentOp(assignment);
+        // The steppers cannot edit a formula, so treat it like any other draft.
+        if (incoming == null) return { kind: 'other-draft', stagedByEntryId: new Map() };
+        const entry = findByVariableName(entries, assignment.name);
         const counter = readCounterPayload(entry?.component);
         if (entry == null || counter == null) {
-          extraAssignments.push(assignment);
+          extraAssignments.push({ name: assignment.name, op: incoming });
           continue;
         }
         const prev = stagedByEntryId.get(entry.id);
@@ -107,12 +119,7 @@ export const inspectComposeForCharacter = ({
         if (prev == null) {
           entryOrder.push(entry.id);
         }
-        const op = foldCounterIntentOp(
-          prev,
-          assignment.type === 'Set'
-            ? { mode: 'set', value: assignment.value }
-            : { mode: 'adjust', delta: assignment.value },
-        );
+        const op = foldCounterIntentOp(prev, incoming);
         stagedByEntryId.set(entry.id, {
           ...op,
           nextValue: applyCounterIntentOp(counter.value, op),
@@ -195,12 +202,14 @@ export const buildNextCharacterStageAction = ({
     stagedByEntryId.set(entryId, op);
   };
 
-  if (nextValue === baseValue) {
+  const stagedMax = prev?.mode === 'set' ? prev.max : undefined;
+  const hasStagedMaxChange = stagedMax !== undefined && stagedMax !== counter.max;
+  if (nextValue === baseValue && !hasStagedMaxChange) {
     removeEntry();
   } else if (isDelta && prev?.mode !== 'set') {
     setEntry({ mode: 'adjust', delta: nextValue - baseValue, nextValue, identifier });
   } else {
-    setEntry({ mode: 'set', value: nextValue, nextValue, identifier });
+    setEntry({ mode: 'set', value: nextValue, max: stagedMax, nextValue, identifier });
   }
 
   const serializedParts: string[] = [];
@@ -210,14 +219,7 @@ export const buildNextCharacterStageAction = ({
     serializedParts.push(formatStAssignment(op.identifier, op));
   }
   for (const extra of extraAssignments) {
-    serializedParts.push(
-      formatStAssignment(
-        extra.name,
-        extra.type === 'Adjust'
-          ? { mode: 'adjust', delta: extra.value }
-          : { mode: 'set', value: extra.value },
-      ),
-    );
+    serializedParts.push(formatStAssignment(extra.name, extra.op));
   }
 
   if (serializedParts.length === 0) {

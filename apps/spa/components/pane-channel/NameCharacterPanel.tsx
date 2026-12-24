@@ -42,7 +42,11 @@ import {
 } from '../pane-character/CharacterPortrait';
 import { COUNTER_COMPONENT_TYPE } from '../pane-character/entry-components';
 import { sortCounterEntries } from '../pane-character/state-mutations';
-import { buildNextCharacterStageAction, inspectComposeForCharacter } from './hovercard-compose-st';
+import {
+  buildNextCharacterStageAction,
+  inspectComposeForCharacter,
+  type StagedEntryOperation,
+} from './hovercard-compose-st';
 import { useSend } from './useSend';
 
 const MAX_HOVER_STATES = 6;
@@ -142,9 +146,10 @@ const EditableCharacterHoverStates: FC<{
   const isSending = useAtomValue(channelAtoms.sendingAtom);
   const composeIssues = useAtomValue(channelAtoms.composeIssuesAtom);
   const { counters, mutate: mutateCounters } = useHoverCounters(spaceId, character.scopeId);
-  const [pendingSentValues, setPendingSentValues] = useState<ReadonlyMap<string, number> | null>(
-    null,
-  );
+  const [pendingSentOps, setPendingSentOps] = useState<ReadonlyMap<
+    string,
+    StagedEntryOperation
+  > | null>(null);
   const [isFocusWithin, setIsFocusWithin] = useState(false);
 
   const entries = useMemo(() => counters.map(({ entry }) => entry), [counters]);
@@ -168,8 +173,8 @@ const EditableCharacterHoverStates: FC<{
     [channelCharacterId, character, characters, composeState, defaultInGame, entries],
   );
 
-  const submitting = isSending || pendingSentValues != null;
-  const showActions = inspection.kind === 'matched-update' || pendingSentValues != null;
+  const submitting = isSending || pendingSentOps != null;
+  const showActions = inspection.kind === 'matched-update' || pendingSentOps != null;
   const isAdjusting = isFocusWithin || showActions;
 
   useLayoutEffect(() => {
@@ -217,17 +222,13 @@ const EditableCharacterHoverStates: FC<{
 
   const handleSubmit = async () => {
     if (submitting || hasBlockingComposeIssue(composeIssues)) return;
-    const sentSnapshot = new Map<string, number>();
-    for (const [id, op] of inspection.stagedByEntryId) {
-      sentSnapshot.set(id, op.nextValue);
-    }
-    setPendingSentValues(sentSnapshot);
+    setPendingSentOps(inspection.stagedByEntryId);
     setIsFocusWithin(false);
     try {
       await send();
       await mutateCounters();
     } finally {
-      setPendingSentValues(null);
+      setPendingSentOps(null);
     }
   };
 
@@ -237,10 +238,11 @@ const EditableCharacterHoverStates: FC<{
       onViewAll={onViewAll}
       onFocusWithinChange={setIsFocusWithin}
       rowProps={({ entry, counter }) => {
-        const stagedOp = inspection.stagedByEntryId.get(entry.id);
+        const stagedOp = (pendingSentOps ?? inspection.stagedByEntryId).get(entry.id);
         return {
-          value: pendingSentValues?.get(entry.id) ?? stagedOp?.nextValue ?? counter.value,
-          dirty: pendingSentValues == null && stagedOp != null,
+          value: stagedOp?.nextValue ?? counter.value,
+          max: (stagedOp?.mode === 'set' ? stagedOp.max : undefined) ?? counter.max,
+          dirty: pendingSentOps == null && stagedOp != null,
           disabled: submitting,
           onChangeValue: (nextValue, meta) => handleChangeValue(entry.id, nextValue, meta),
         };
@@ -359,7 +361,7 @@ export const NameCharacterPanel: FC<Props> = ({
           : 'border-border-subtle mt-3 border-t pt-3'
       }
     >
-      <UserCardContent user={user} mediaUrl={appSettings?.mediaUrl} />
+      <UserCardContent user={user} mediaUrls={appSettings} />
     </div>
   ) : null;
 

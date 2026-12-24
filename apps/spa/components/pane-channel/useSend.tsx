@@ -39,7 +39,7 @@ import { hasBlockingComposeIssue } from '../../state/compose-issues';
 import { composeIssueMessage } from '../compose/feedback';
 
 import { useSWRConfig } from 'swr';
-import { commitCounterBatch, loadCounters } from '../../counters/api';
+import { commitCounterBatch, commitCounterMessage, loadCounters } from '../../counters/api';
 import { resolveCounterTarget } from '../../counters/useComposeCountersAtom';
 import { prepareCounterMessage } from '../../counters/prepare-message';
 import { counterIssueMessage } from '../../counters/feedback';
@@ -50,6 +50,11 @@ const loadCountersWithTimeout: typeof loadCounters = async (spaceId, scopeId) =>
   const entries = await Promise.race([loadCounters(spaceId, scopeId), timeout(SEND_TIMEOUT)]);
   if (entries === 'TIMEOUT') throw new Error('Loading counters timed out');
   return entries;
+};
+
+const commitCounterBatchWithTimeout: typeof commitCounterBatch = async (batch) => {
+  const result = await Promise.race([commitCounterBatch(batch), timeout(SEND_TIMEOUT)]);
+  return result === 'TIMEOUT' ? 'WriteFailed' : result;
 };
 
 export const useSend = () => {
@@ -457,8 +462,11 @@ export const useSend = () => {
         });
       }
       if (result !== 'TIMEOUT' && result.isOk && counterBatch != null) {
-        const committed = await commitCounterBatch({ ...counterBatch, messageId: result.some.id });
-        if (committed === 'WriteFailed') {
+        const committed = await commitCounterMessage(counterBatch, result.some, {
+          commit: commitCounterBatchWithTimeout,
+          reload: loadCountersWithTimeout,
+        });
+        if (committed !== 'Applied') {
           setBanner({
             level: 'ERROR',
             content: intl.formatMessage({

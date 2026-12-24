@@ -508,6 +508,30 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
+  production_thumbs:
+    name: Production thumbnail Worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    if: github.ref_name == 'production'
+    environment:
+      name: production
+      deployment: false
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+
+      - name: Node.js Setup
+        uses: ./.github/actions/node-setup
+
+      - name: Deploy thumbnail Worker to production
+        working-directory: apps/thumbs
+        run: npx wrangler deploy --tag "$GITHUB_SHA"
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
   production_grafana:
     name: Production Grafana resources
     runs-on: ubuntu-latest

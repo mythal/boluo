@@ -1,4 +1,4 @@
-import type { Character, EntryComponentMatch } from '@boluo/api';
+import type { Channel, Character, EntryComponentMatch } from '@boluo/api';
 import { readCounterPayload } from '@boluo/components/counter';
 import { useQueryEntries } from '@boluo/hooks/useQueryEntries';
 import Check from '@boluo/icons/Check';
@@ -34,7 +34,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { formatStAssignment, normalizeVariableLookupKey } from '@boluo/interpreter';
+import { normalizeVariableLookupKey } from '@boluo/interpreter';
 import clsx from 'clsx';
 import {
   type FC,
@@ -64,8 +64,11 @@ import {
   type StateBaseline,
   type StateDraftValues,
 } from './character-state-editor-session';
+import { StateCommandExamples } from './StateCommandExamples';
+import { LogChannelSelect } from './LogChannelSelect';
 import {
   collectOtherScopeIdentifiers,
+  hasStateKeyConflict,
   MAX_ENTRY_ALIASES,
   sortCounterEntries,
 } from './state-mutations';
@@ -79,7 +82,10 @@ interface CharacterStateEditorProps {
   spaceId: string;
   character: Character;
   entries: EntryComponentMatch[] | undefined;
+  initialEntryId: string | null;
+  channels: readonly Channel[];
   logChannelId: string | null;
+  onChangeLogChannelId: (channelId: string | null) => void;
   onExit: () => void;
   ref?: Ref<CharacterStateEditorHandle>;
 }
@@ -286,11 +292,34 @@ const CounterNumberField: FC<{
   </div>
 );
 
+const DeleteConfirmBar: FC<{
+  busy: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+  children: ReactNode;
+}> = ({ busy, onCancel, onConfirm, children }) => (
+  <div className="border-state-danger-border bg-state-danger-bg/40 shrink-0 space-y-2 border-t p-2.5">
+    <p className="text-state-danger-text text-xs font-medium wrap-anywhere">{children}</p>
+    <div className="flex items-center justify-end gap-1.5">
+      <Button small disabled={busy} onClick={onCancel}>
+        <FormattedMessage defaultMessage="Cancel" />
+      </Button>
+      <Button small variant="danger" disabled={busy} onClick={onConfirm}>
+        <Trash className="h-3.5 w-3.5" />
+        <FormattedMessage defaultMessage="Confirm" />
+      </Button>
+    </div>
+  </div>
+);
+
 export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
   spaceId,
   character,
   entries,
+  initialEntryId,
+  channels,
   logChannelId,
+  onChangeLogChannelId,
   onExit,
   ref,
 }) => {
@@ -304,9 +333,12 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
       entries,
     });
 
-  const [selection, setSelection] = useState<SelectionTarget>({ type: 'AUTO_FIRST' });
-  const [narrowManageListOpen, setNarrowManageListOpen] = useState(true);
+  const [selection, setSelection] = useState<SelectionTarget>(
+    initialEntryId != null ? { type: 'EXISTING', entryId: initialEntryId } : { type: 'AUTO_FIRST' },
+  );
+  const [narrowManageListOpen, setNarrowManageListOpen] = useState(initialEntryId == null);
   const [quickCreateName, setQuickCreateName] = useState('');
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
   const [bulkDelete, setBulkDelete] = useState<BulkDeleteState | null>(null);
 
   const [editSession, setEditSession] = useState<EditorDraftState | null>(null);
@@ -339,6 +371,7 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
 
   const clearEditorSession = useCallback(() => {
     setEditSession(null);
+    setConfirmingDeleteId(null);
     setAliasError(null);
     setPendingNav(null);
     clearError();
@@ -396,10 +429,12 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
   const keyValid = isValidEntryKey(trimmedKey);
   const keyConflict =
     keyValid &&
-    (otherIdentifiers.has(normalizeVariableLookupKey(trimmedKey)) ||
-      draft.aliases.some(
-        (alias) => normalizeVariableLookupKey(alias) === normalizeVariableLookupKey(trimmedKey),
-      ));
+    hasStateKeyConflict({
+      key: trimmedKey,
+      savedKey: selectedEntry?.key,
+      aliases: draft.aliases,
+      otherIdentifiers,
+    });
   const displayNameValid = isValidEntryDisplayName(draft.displayName);
   const numbersValid =
     typeof parsedValue === 'number' && parsedMax !== 'INVALID' && parsedMin !== 'INVALID';
@@ -689,6 +724,7 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
     if (selectedEntry == null) return;
     const idx = sortedEntries.findIndex((entry) => entry.id === selectedEntry.id);
     const ok = await deleteStates([selectedEntry]);
+    setConfirmingDeleteId(null);
     if (!ok) return;
     const remaining = sortedEntries.filter((entry) => entry.id !== selectedEntry.id);
     selectFallback(remaining[Math.min(idx, remaining.length - 1)]);
@@ -833,28 +869,16 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
 
           {activeBulkDelete != null ? (
             activeBulkDelete.confirming ? (
-              <div className="border-state-danger-border bg-state-danger-bg/40 shrink-0 space-y-2 border-t p-2.5">
-                <p className="text-state-danger-text text-xs font-medium">
-                  <FormattedMessage
-                    defaultMessage="Delete {count, plural, one {# state} other {# states}} permanently?"
-                    values={{ count: bulkSelectedEntries.length }}
-                  />
-                </p>
-                <div className="flex items-center justify-end gap-1.5">
-                  <Button small disabled={busy} onClick={() => setConfirmingBulkDelete(false)}>
-                    <FormattedMessage defaultMessage="Cancel" />
-                  </Button>
-                  <Button
-                    small
-                    variant="danger"
-                    disabled={busy}
-                    onClick={() => void handleConfirmBulkDelete()}
-                  >
-                    <Trash className="h-3.5 w-3.5" />
-                    <FormattedMessage defaultMessage="Confirm" />
-                  </Button>
-                </div>
-              </div>
+              <DeleteConfirmBar
+                busy={busy}
+                onCancel={() => setConfirmingBulkDelete(false)}
+                onConfirm={() => void handleConfirmBulkDelete()}
+              >
+                <FormattedMessage
+                  defaultMessage="Delete {count, plural, one {# state} other {# states}} permanently?"
+                  values={{ count: bulkSelectedEntries.length }}
+                />
+              </DeleteConfirmBar>
             ) : (
               <div className="border-border-subtle flex min-h-13 shrink-0 items-center border-t px-2.5 py-2">
                 <Button
@@ -1055,17 +1079,6 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
                         }
                       />
                       <CounterNumberField
-                        id="character-state-max"
-                        label={<FormattedMessage defaultMessage="Max" />}
-                        value={maxInput}
-                        invalid={parsedMax === 'INVALID'}
-                        placeholder={intl.formatMessage({ defaultMessage: 'None' })}
-                        disabled={busy}
-                        onChange={(maxInput) =>
-                          updateSession((current) => ({ ...current, maxInput }))
-                        }
-                      />
-                      <CounterNumberField
                         id="character-state-min"
                         label={<FormattedMessage defaultMessage="Min" />}
                         value={minInput}
@@ -1076,7 +1089,27 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
                           updateSession((current) => ({ ...current, minInput }))
                         }
                       />
+                      <CounterNumberField
+                        id="character-state-max"
+                        label={<FormattedMessage defaultMessage="Max" />}
+                        value={maxInput}
+                        invalid={parsedMax === 'INVALID'}
+                        placeholder={intl.formatMessage({ defaultMessage: 'None' })}
+                        disabled={busy}
+                        onChange={(maxInput) =>
+                          updateSession((current) => ({ ...current, maxInput }))
+                        }
+                      />
                     </div>
+
+                    {!isCreating && !isRemotelyDeleted && (
+                      <LogChannelSelect
+                        channels={channels}
+                        channelId={logChannelId}
+                        onChange={onChangeLogChannelId}
+                        disabled={busy}
+                      />
+                    )}
 
                     <div className="border-border-subtle space-y-4 border-t pt-4">
                       <div className="space-y-1.5">
@@ -1232,19 +1265,11 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
                         </p>
                       </div>
 
-                      <div className="text-text-muted flex flex-wrap items-center gap-1.5 text-xs">
-                        <FormattedMessage defaultMessage="Command" />
-                        <code className="bg-surface-muted border-border-default rounded-sm border px-1.5 py-0.5 font-mono">
-                          .st{' '}
-                          {formatStAssignment(trimmedKey || 'key', { mode: 'adjust', delta: -1 })}
-                        </code>
-                        {draft.aliases[0] != null && (
-                          <code className="bg-surface-muted border-border-default rounded-sm border px-1.5 py-0.5 font-mono">
-                            .st{' '}
-                            {formatStAssignment(draft.aliases[0], { mode: 'adjust', delta: -1 })}
-                          </code>
-                        )}
-                      </div>
+                      <StateCommandExamples
+                        key={selectedEntryId ?? 'new'}
+                        name={trimmedKey || 'key'}
+                        alias={draft.aliases[0]}
+                      />
                     </div>
 
                     {isRemotelyDeleted && (
@@ -1269,14 +1294,25 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
               </div>
             </div>
 
-            {effectiveSelection != null && (
+            {selectedEntry != null && confirmingDeleteId === selectedEntry.id ? (
+              <DeleteConfirmBar
+                busy={busy}
+                onCancel={() => setConfirmingDeleteId(null)}
+                onConfirm={() => void handleDelete()}
+              >
+                <FormattedMessage
+                  defaultMessage='Delete "{name}" permanently?'
+                  values={{ name: entryLabel(selectedEntry) }}
+                />
+              </DeleteConfirmBar>
+            ) : effectiveSelection != null ? (
               <div className="border-border-subtle bg-pane-bg flex min-h-13 shrink-0 flex-wrap items-center gap-2 border-t px-5 py-2">
                 {!(isCreating || isRemotelyDeleted) && (
                   <Button
                     small
                     variant="danger"
                     disabled={busy}
-                    onClick={() => void handleDelete()}
+                    onClick={() => setConfirmingDeleteId(selectedEntryId)}
                   >
                     <Trash className="h-3.5 w-3.5" />
                     <FormattedMessage defaultMessage="Delete state" />
@@ -1316,7 +1352,7 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
                   </Button>
                 </div>
               </div>
-            )}
+            ) : null}
           </form>
         )}
       </div>

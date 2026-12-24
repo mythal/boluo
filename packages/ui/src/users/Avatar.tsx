@@ -1,11 +1,11 @@
 import { type FC, useMemo } from 'react';
-import { getMediaUrl } from '@boluo/utils/media';
+import { getThumbnailUrl, type MediaUrls } from '@boluo/utils/media';
 import { useIntl } from 'react-intl';
 
 interface Props {
   id: string;
   name: string;
-  mediaUrl: string | null | undefined;
+  mediaUrls: MediaUrls | null | undefined;
   avatarId: string | null;
   onClick?: () => void;
   className?: string;
@@ -14,7 +14,7 @@ interface Props {
 
 export const Avatar: FC<Props> = (props) => {
   const intl = useIntl();
-  const { id, size = '1em', name, className, avatarId, onClick, mediaUrl } = props;
+  const { id, size = '1em', name, className, avatarId, onClick, mediaUrls } = props;
   const style = useMemo(() => {
     if (size == null || size === '') {
       return undefined;
@@ -24,16 +24,9 @@ export const Avatar: FC<Props> = (props) => {
 
   const alt = intl.formatMessage({ defaultMessage: 'Avatar of {name}' }, { name });
 
-  if (avatarId && mediaUrl) {
-    return (
-      <img
-        alt={alt}
-        style={style}
-        onClick={onClick}
-        className={className}
-        src={getMediaUrl(mediaUrl, avatarId)}
-      />
-    );
+  const avatarUrl = avatarId ? getThumbnailUrl(mediaUrls, avatarId, 'small') : null;
+  if (avatarUrl != null) {
+    return <img alt={alt} style={style} onClick={onClick} className={className} src={avatarUrl} />;
   }
 
   const src = `https://avatars.boluochat.com/${encodeURIComponent(id + name)}`;

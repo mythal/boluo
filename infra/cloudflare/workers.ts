@@ -9,6 +9,11 @@ boluochatCom.workersCustomDomain('avatars', {
   service: 'boluo-avatars',
 });
 
+boluochatCom.workersCustomDomain('thumbs', {
+  hostname: 'thumbs.boluochat.com',
+  service: 'boluo-thumbs',
+});
+
 zonePair.workersCustomDomain('site', ({ hostname }) => ({
   hostname: hostname('site'),
   service: 'boluo-site-production',

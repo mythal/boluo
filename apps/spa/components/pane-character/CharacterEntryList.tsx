@@ -8,7 +8,6 @@ import { CircleIndicator } from '@boluo/ui/CircleIndicator';
 import { ErrorMessageBox } from '@boluo/ui/ErrorMessageBox';
 import { Failed } from '@boluo/ui/Failed';
 import { Loading } from '@boluo/ui/Loading';
-import { Select } from '@boluo/ui/Select';
 import { Spinner } from '@boluo/ui/Spinner';
 import {
   CharacterStateGrid,
@@ -19,6 +18,7 @@ import {
 import { type FC, useMemo } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { entryLabel } from '../../entries/metadata';
+import { LogChannelSelect } from './LogChannelSelect';
 import { COUNTER_LOG_DEBOUNCE_MS, sortCounterEntries } from './state-mutations';
 
 export interface CharacterEntryListProps {
@@ -29,7 +29,7 @@ export interface CharacterEntryListProps {
   channels: readonly Channel[];
   logChannelId: string | null;
   onChangeLogChannelId: (channelId: string | null) => void;
-  onEdit?: () => void;
+  onEdit?: (entryId: string | null) => void;
   isEnteringEditor?: boolean;
   adjustValue: (entryId: string, nextValue: number, meta?: CounterStateValueMeta) => void;
   pendingEntryIds: ReadonlySet<string>;
@@ -56,7 +56,6 @@ export const CharacterEntryList: FC<CharacterEntryListProps> = ({
 }) => {
   const intl = useIntl();
   const sortedEntries = useMemo(() => sortCounterEntries(entries), [entries]);
-  const logToLabel = intl.formatMessage({ defaultMessage: 'Log to' });
 
   return (
     <section className="space-y-1.5">
@@ -87,27 +86,19 @@ export const CharacterEntryList: FC<CharacterEntryListProps> = ({
 
         <div className="flex flex-wrap items-center gap-1.5">
           {canEdit && (
-            <label className="flex items-center gap-1 text-xs">
-              <span className="text-text-muted shrink-0 text-[11px]">{logToLabel}</span>
-              <div className="w-36">
-                <Select
-                  small
-                  aria-label={logToLabel}
-                  value={logChannelId ?? ''}
-                  onChange={(event) => onChangeLogChannelId(event.target.value || null)}
-                >
-                  <option value="">{intl.formatMessage({ defaultMessage: "Don't log" })}</option>
-                  {channels.map((channel) => (
-                    <option key={channel.id} value={channel.id}>
-                      #{channel.name}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-            </label>
+            <LogChannelSelect
+              channels={channels}
+              channelId={logChannelId}
+              onChange={onChangeLogChannelId}
+            />
           )}
           {canEdit && onEdit != null && (
-            <ButtonInline small onClick={onEdit} disabled={isEnteringEditor} className="gap-1">
+            <ButtonInline
+              small
+              onClick={() => onEdit(null)}
+              disabled={isEnteringEditor}
+              className="gap-1"
+            >
               <Edit className="h-3 w-3" />
               <span>
                 <FormattedMessage defaultMessage="Edit states" />
@@ -164,6 +155,7 @@ export const CharacterEntryList: FC<CharacterEntryListProps> = ({
                 dirty={pendingEntryIds.has(entry.id)}
                 readOnly={!canEdit}
                 disabled={isEnteringEditor}
+                onEdit={canEdit && onEdit != null ? () => onEdit(entry.id) : undefined}
                 onChangeValue={
                   canEdit ? (nextValue, meta) => adjustValue(entry.id, nextValue, meta) : undefined
                 }

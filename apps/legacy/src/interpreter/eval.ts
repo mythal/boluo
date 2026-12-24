@@ -31,7 +31,7 @@ export const evaluate = (node: ExprNode, rng: Prando, layer = 0): EvaluatedExprN
     }
     const values: number[] = [];
     if (node.face === 1) {
-      values.push(node.counter);
+      values.push(...Array<number>(node.counter).fill(1));
     } else {
       for (let i = 0; i < node.counter; i++) {
         const x = rng.nextInt(1, node.face);
@@ -153,7 +153,8 @@ export const evaluate = (node: ExprNode, rng: Prando, layer = 0): EvaluatedExprN
         value = l.value * r.value;
         break;
       case '÷':
-        value = Math.floor(l.value / r.value);
+        // Dice are rolled after sending, so division must always have a result.
+        value = r.value === 0 ? 0 : Math.floor(l.value / r.value);
         break;
     }
 

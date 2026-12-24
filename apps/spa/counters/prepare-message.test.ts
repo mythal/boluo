@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { commitCounterMessage } from './api';
 import { prepareCounterMessage } from './prepare-message';
-import type { EntryMaybeCounter } from './types';
+import type { ApplyEntryBatch } from '@boluo/api';
+import type { CounterCommitResult, EntryMaybeCounter } from './types';
 
 test('sending reads current values and versions for both changes and dice references', async () => {
   const entry: EntryMaybeCounter = {
@@ -44,8 +46,9 @@ test('sending reads current values and versions for both changes and dice refere
   assert.ok(change.batch);
   assert.equal(change.batch.spaceId, 'space');
   assert.equal(change.batch.scopeId, 'scope');
-  assert.equal(change.batch.operations.length, 2);
-  const update = change.batch.operations[0]!;
+  const operations = change.batch.resolve([0, 0, 0, 0]);
+  assert.equal(operations?.length, 2);
+  const update = operations[0]!;
   assert.equal(update.type, 'Update');
   assert.deepEqual(update.changes, [
     {
@@ -180,5 +183,89 @@ test('command preconditions fail before loading any entries', async () => {
       type: 'Error',
       error,
     });
+  }
+});
+
+const counterEntry = (key: string, value: number, version = 'v1'): EntryMaybeCounter => ({
+  id: key,
+  scopeId: 'scope',
+  key,
+  aliases: [],
+  displayName: '',
+  referenceNoteId: null,
+  tags: [],
+  posP: 1,
+  posQ: 1,
+  pos: 1,
+  metadataVersion: 'metadata',
+  created: '',
+  modified: '',
+  counter: { payloadType: 'JSON', schemaVersion: 1, version, modified: '', data: { value } },
+});
+
+const commitWithConflict = async (
+  source: string,
+  entries: EntryMaybeCounter[],
+  reload: () => Promise<EntryMaybeCounter[]>,
+  results: CounterCommitResult[] = ['Conflict', 'Applied'],
+) => {
+  const prepared = await prepareCounterMessage({
+    source,
+    editing: false,
+    spaceId: 'space',
+    character: { scopeId: 'scope' },
+    defaultDiceFace: 20,
+    loadEntries: () => Promise.resolve(entries),
+  });
+  assert.ok(prepared.type === 'Ready' && prepared.batch);
+  const batches: ApplyEntryBatch[] = [];
+  const message = { id: 'message', seed: [1, 2, 3, 4] };
+  const result = await commitCounterMessage(prepared.batch, message, {
+    commit: (batch) => {
+      batches.push(batch);
+      return Promise.resolve(results[batches.length - 1]!);
+    },
+    reload,
+  });
+  return { result, batches };
+};
+
+test('a conflict is retried once with fresh values and versions', async () => {
+  const retried = await commitWithConflict('.st hp-3', [counterEntry('hp', 10)], () =>
+    Promise.resolve([counterEntry('hp', 8, 'v2')]),
+  );
+  assert.equal(retried.result, 'Applied');
+  assert.deepEqual(
+    retried.batches.map(({ messageId, operations: [operation] }) => {
+      assert.ok(operation?.type === 'Update' && operation.changes[0]?.action === 'SET');
+      const change = operation.changes[0];
+      assert.ok(change.payloadType === 'JSON');
+      return [messageId, change.expectedVersion, change.data];
+    }),
+    [
+      ['message', 'v1', { value: 7 }],
+      ['message', 'v2', { value: 5 }],
+    ],
+  );
+
+  const twice = await commitWithConflict(
+    '.st hp-3',
+    [counterEntry('hp', 10)],
+    () => Promise.resolve([counterEntry('hp', 8, 'v2')]),
+    ['Conflict', 'Conflict'],
+  );
+  assert.equal(twice.result, 'Conflict');
+  assert.equal(twice.batches.length, 2);
+});
+
+test('a conflict is not retried when entries are gone or cannot be reloaded', async () => {
+  for (const reload of [() => Promise.resolve([]), () => Promise.reject(new Error('offline'))]) {
+    const { result, batches } = await commitWithConflict(
+      '.st hp-3',
+      [counterEntry('hp', 10)],
+      reload,
+    );
+    assert.equal(result, 'WriteFailed');
+    assert.equal(batches.length, 1);
   }
 });

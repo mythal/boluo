@@ -40,6 +40,7 @@ pub struct AppConfig {
     /// Never enable in production.
     pub insecure_cookies: bool,
     pub public_media_url: Option<String>,
+    pub public_thumbnail_url: Option<String>,
     pub app_url: Option<String>,
     pub site_url: Option<String>,
     pub discourse_sso_secret: Option<String>,
@@ -56,6 +57,7 @@ impl Default for AppConfig {
             debug: false,
             insecure_cookies: false,
             public_media_url: None,
+            public_thumbnail_url: None,
             app_url: None,
             site_url: None,
             discourse_sso_secret: None,

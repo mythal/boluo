@@ -1,5 +1,5 @@
 import type { ComponentReportEntity } from '@boluo/types/bindings';
-import { readCounterReportItem } from './counter';
+import { formatCounterValue, readCounterReportItem } from './counter';
 
 export interface ComponentReportTextLabels {
   counterUpdate: string;
@@ -36,7 +36,7 @@ export const componentReportToText = (
         const counter = readCounterReportItem(item);
         const label = item.displayName || item.component.key;
         const value = counter
-          ? `${counter.after?.value ?? labels.deleted}${!preview && counter.after?.max != null ? ` / ${counter.after?.max}` : ''}`
+          ? `${counter.after ? formatCounterValue(counter.after.value) : labels.deleted}${!preview && counter.after?.max != null ? ` / ${counter.after?.max}` : ''}`
           : labels.unsupportedComponent;
         return `${preview ? `${labels.preview}: ` : ''}${label}: ${value}`;
       })

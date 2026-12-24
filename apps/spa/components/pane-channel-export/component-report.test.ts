@@ -96,6 +96,22 @@ test('exports committed changes by identity, without bounds and with unconfirmed
   assert.equal(exportComponentReportText(intl, report, []), 'hp: Change not confirmed');
 });
 
+test('exports limit changes even when the value stays the same', () => {
+  const data = { value: 9, min: 0, max: 25 };
+  const limitsChanged: EntryEffectHistory = {
+    ...effect,
+    componentHistory: effect.componentHistory.map((change) => ({
+      ...change,
+      beforePayload: { payloadType: 'JSON', schemaVersion: 1, data: { value: 9, max: 20 } },
+      payload: { payloadType: 'JSON', schemaVersion: 1, data },
+    })),
+  };
+  assert.equal(
+    exportComponentReportText(intl, report, [limitsChanged]),
+    'hp: 9 → 9 (Min No limit → 0, Max 20 → 25)',
+  );
+});
+
 test('preserves each recorded change and distinguishes removal from JSON null', () => {
   const removed: EntryEffectHistory = {
     ...effect,
@@ -175,6 +191,50 @@ test('exports actual changes as text and preserves full history in JSON', async 
   ).text();
   assert.match(text, /hp: 12 → 9/);
   assert.doesNotMatch(text, /\.st hp-3|min:|max:/);
+});
+
+test('BBCode gives the report below a roll its own header when splitting lines', async () => {
+  const message: Message = {
+    id: 'message',
+    senderId: 'user',
+    channelId: 'channel',
+    name: 'Player',
+    seed: [1, 2, 3, 4],
+    text: 'hp-3',
+    entities: [
+      { type: 'Text', start: 0, len: 4 },
+      { type: 'ComponentReport', ...report },
+    ],
+    created: effect.created,
+    modified: effect.created,
+    pos: 1,
+    posP: 1,
+    posQ: 1,
+    color: '#000000',
+    hasEntryEffects: true,
+    inGame: true,
+  };
+  const text = await bbCodeTextBlob(
+    {
+      intl,
+      options: {
+        format: 'bbcode',
+        range: 'all',
+        includeOutGame: true,
+        includeArchived: true,
+        simple: true,
+        splitByLineBreak: true,
+        colorOutGame: false,
+      },
+    },
+    [exportMessage(intl, '', [])(message, [effect])],
+  ).text();
+  const lines = text.trim().split('\n');
+  assert.equal(lines.length, 2);
+  assert.match(lines[1]!, /12 → 9/);
+  for (const line of lines) {
+    assert.match(line, /^\[color=silver\]<.+>\[\/color\] \[color=.+\].+\[\/color\]$/);
+  }
 });
 
 test('CSV headers align with action, in-game status, and message content', async () => {

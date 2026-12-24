@@ -47,16 +47,23 @@ test('component report summaries include every change and preview item in order'
           before: { payloadType: 'JSON', schemaVersion: 1, data: { value: 5 } },
           after: null,
         },
+        {
+          component: { ...component, entryId: 'san', key: 'san' },
+          displayName: '',
+          before: { payloadType: 'JSON', schemaVersion: 1, data: { value: 60 } },
+          after: { payloadType: 'JSON', schemaVersion: 1, data: { value: null } },
+        },
       ],
     }),
-    'Preview: 血量: 9\nPreview: mp: deleted',
+    'Preview: 血量: 9\nPreview: mp: deleted\nPreview: san: ??',
   );
 });
 
 test('unknown components and counter versions have an explicit text fallback', () => {
-  for (const [componentType, schemaVersion] of [
-    ['example/text', 1],
-    ['core/counter', 2],
+  for (const [componentType, schemaVersion, value] of [
+    ['example/text', 1, 9],
+    ['core/counter', 2, 9],
+    ['core/counter', 1, null],
   ] as const) {
     assert.equal(
       summary({
@@ -65,11 +72,29 @@ test('unknown components and counter versions have an explicit text fallback', (
           {
             component: { ...component, entryId: 'entry', key: 'note', componentType },
             displayName: 'Note',
-            payload: { payloadType: 'JSON', schemaVersion, data: { text: 'Hello', value: 9 } },
+            payload: { payloadType: 'JSON', schemaVersion, data: { text: 'Hello', value } },
           },
         ],
       }),
       'Note: Unsupported component',
     );
   }
+});
+
+test('a report below command text is left out of the summary', () => {
+  const source = '.st hp-1d6 mp:10';
+  assert.equal(
+    toSimpleText(source, [
+      { type: 'Text', start: 4, len: 3 },
+      { type: 'Expr', start: 7, len: 3, node: { type: 'Roll', counter: 1, face: 6 } },
+      { type: 'Text', start: 10, len: 6 },
+      {
+        type: 'ComponentReport',
+        start: source.length,
+        len: 0,
+        report: { type: 'Change', items: [component] },
+      },
+    ]),
+    'hp-🎲 mp:10',
+  );
 });

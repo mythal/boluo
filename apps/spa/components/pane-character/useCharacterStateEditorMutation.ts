@@ -91,9 +91,8 @@ export const useCharacterStateEditorMutation = ({ spaceId, character, entries }:
         nextDisplayName !== normalizeEntryDisplayName(base.displayName) ||
         nextAliases.length !== base.aliases.length ||
         nextAliases.some((alias, index) => alias !== base.aliases[index]);
-      const valueChanged = draft.value !== base.value;
       const counterChanged =
-        valueChanged ||
+        draft.value !== base.value ||
         (draft.min ?? null) !== (base.min ?? null) ||
         (draft.max ?? null) !== (base.max ?? null);
 
@@ -133,7 +132,7 @@ export const useCharacterStateEditorMutation = ({ spaceId, character, entries }:
         if (counterChanged) {
           const { componentVersion } = currentBaseline;
           const log =
-            valueChanged && logChannelId != null
+            logChannelId != null
               ? {
                   spaceId,
                   channelId: logChannelId,

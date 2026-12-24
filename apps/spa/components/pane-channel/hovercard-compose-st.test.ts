@@ -254,3 +254,60 @@ test('preserves unknown assignments, matched prefixes, and flags stashed-draft n
   });
   assert.equal(switchCardPlan.stashDraft, true);
 });
+
+test('preserves staged /max bounds when stepping values in the hovercard', () => {
+  const hero = makeCharacter('hero', 'lin');
+  const entries = [makeCounterEntry('e-hp', 'hp', 10)];
+
+  const compose = { ...makeInitialComposeState(), source: '.st hp:11/15 mp:0/14' };
+  const insp = inspectComposeForCharacter({
+    compose,
+    character: hero,
+    channelCharacterId: hero.id,
+    defaultInGame: true,
+    characters: [hero],
+    entries,
+  });
+  assert.equal(insp.kind, 'matched-update');
+  const staged = insp.stagedByEntryId.get('e-hp');
+  assert.equal(staged?.mode === 'set' ? staged.max : undefined, 15);
+
+  const stepped = buildNextCharacterStageAction({
+    inspection: insp,
+    character: hero,
+    channelCharacterId: hero.id,
+    defaultInGame: true,
+    entries,
+    entryId: 'e-hp',
+    nextValue: 10,
+    isDelta: true,
+  });
+  assert.equal(stepped.source, '.st hp:10/15 mp:0/14');
+});
+
+test('leaves formulas in the compose box as an ordinary draft', () => {
+  const hero = makeCharacter('hero', 'lin');
+  const entries = [makeCounterEntry('e-hp', 'hp', 10)];
+  for (const source of ['.st hp-1d6', '.st mp:3 hp=hp/2']) {
+    const inspection = inspectComposeForCharacter({
+      compose: { ...makeInitialComposeState(), source },
+      character: hero,
+      channelCharacterId: hero.id,
+      defaultInGame: true,
+      characters: [hero],
+      entries,
+    });
+    assert.equal(inspection.kind, 'other-draft', source);
+    const plan = buildNextCharacterStageAction({
+      inspection,
+      character: hero,
+      channelCharacterId: hero.id,
+      defaultInGame: true,
+      entries,
+      entryId: 'e-hp',
+      nextValue: 9,
+      isDelta: true,
+    });
+    assert.deepEqual([plan.source, plan.stashDraft], ['.st hp-1', true]);
+  }
+});

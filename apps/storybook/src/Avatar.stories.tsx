@@ -22,7 +22,7 @@ export const WithAvatarImage: Story = {
     id: 'smol-latern',
     name: '小灯',
     avatarId: '6e8bcc86-6521-11f0-8003-4a6d51bbb76e',
-    mediaUrl: 'https://media.boluochat.com',
+    mediaUrls: { mediaUrl: 'https://media.boluochat.com' },
   },
 };
 

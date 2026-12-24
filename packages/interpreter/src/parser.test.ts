@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { parse, needsVariableEnvironment } from './parser';
+import type { ExprNode } from '@boluo/api';
+import { evaluate, makeRng } from './eval';
 import { normalizeVariableLookupKey } from './variables';
 
 test('message modifiers are reflected in the combined parse result', () => {
@@ -68,6 +70,37 @@ test('variable environment detection uses the grammar without requiring values',
   assert.ok(parse('{hp}').entities.every((entity) => entity.type === 'Text'));
 });
 
+test('expressions nested too deeply are rejected without overflowing the stack', () => {
+  const nested = (depth: number) => '('.repeat(depth) + '1' + ')'.repeat(depth);
+  const hasExpr = (source: string) => parse(source).entities.some(({ type }) => type === 'Expr');
+  const isUpdate = (source: string) => parse(source).stateCommand?.command?.type === 'Update';
+  // Run twice, since a rejected input must not use up the depth allowed for the next one.
+  for (let round = 0; round < 2; round += 1) {
+    assert.equal(hasExpr(`.r ${'('.repeat(5000)}`), false);
+    assert.equal(hasExpr(`.rc ${'('.repeat(5000)}`), hasExpr('.rc ('));
+    assert.equal(isUpdate(`.st hp=${nested(5000)}`), false);
+    assert.equal(isUpdate(`.st hp=${'-'.repeat(5000)}1`), false);
+    assert.equal(hasExpr(`.r ${nested(20)}`), true);
+    assert.equal(isUpdate(`.st hp=${nested(20)}`), true);
+  }
+});
+
+test('expressions too long to evaluate stay plain text', () => {
+  const chain = (terms: number) => Array(terms).fill('1').join('+');
+  const types = (source: string) => parse(source).entities.map(({ type }) => type);
+  assert.deepEqual(types(`.r ${chain(65)}`), ['Expr']);
+  for (const source of [`.r ${chain(66)}`, `.rc ${chain(66)}`, `{${chain(66)}}`]) {
+    assert.deepEqual(types(source), ['Text'], source);
+  }
+  assert.ok(parse(`.st hp=${chain(66)}`).stateCommand?.diagnostic);
+});
+
+test('evaluating a stored expression that is too deep gives an unknown result', () => {
+  let node: ExprNode = { type: 'Num', value: 1 };
+  for (let depth = 0; depth < 100_000; depth += 1) node = { type: 'SubExpr', node };
+  assert.deepEqual(evaluate(node, makeRng([1, 2, 3, 4])), { type: 'Unknown', value: 0 });
+});
+
 test('state commands integrate with message modifiers and retain original source ranges', () => {
   const source = '.as @英雄; 。ST力量60敏捷70';
   const parsed = parse(source);
@@ -78,8 +111,18 @@ test('state commands integrate with message modifiers and retain original source
   assert.deepEqual(syntax.command, {
     type: 'Update',
     assignments: [
-      { type: 'Set', name: '力量', value: 60 },
-      { type: 'Set', name: '敏捷', value: 70 },
+      {
+        type: 'Set',
+        name: '力量',
+        expr: { type: 'Num', value: 60 },
+        exprRange: { start: source.indexOf('60'), len: 2 },
+      },
+      {
+        type: 'Set',
+        name: '敏捷',
+        expr: { type: 'Num', value: 70 },
+        exprRange: { start: source.indexOf('70'), len: 2 },
+      },
     ],
   });
   assert.equal(source.slice(syntax.prefix.start, syntax.prefix.start + syntax.prefix.len), '。ST');

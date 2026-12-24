@@ -1292,6 +1292,9 @@
   "PfPUv3": {
     "message": "Whether broadcast your input preview."
   },
+  "PfW4AI": {
+    "message": "No limit"
+  },
   "PhSNcj": {
     "message": "Layers of an unknown kind became drafts, which only the GM sees."
   },
@@ -2639,6 +2642,9 @@
   "rxjl9U": {
     "message": "Archive this channel"
   },
+  "s3IOQQ": {
+    "message": "Edit {name}"
+  },
   "s6Rg3u": {
     "message": "Oops! Something went wrong, but it wasn't your fault"
   },
@@ -2650,6 +2656,9 @@
   },
   "sWVioT": {
     "message": "Objects"
+  },
+  "sbuQNp": {
+    "message": "Delete \"{name}\" permanently?"
   },
   "sfFk7R": {
     "message": "Played by"
@@ -2855,6 +2864,9 @@
   },
   "wmFdws": {
     "message": "Move up"
+  },
+  "woAobo": {
+    "message": "Counter “{name}” is still being rolled, so it cannot be used together with other dice."
   },
   "wpyJqJ": {
     "message": "Next Secondary Pane"

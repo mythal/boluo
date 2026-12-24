@@ -129,7 +129,7 @@ export const SidebarUserOperations: FC<Props> = ({ currentUser }) => {
             name={currentUser.nickname}
             avatarId={currentUser.avatarId}
             className={clsx('h-6 w-6 rounded')}
-            mediaUrl={appSettings?.mediaUrl}
+            mediaUrls={appSettings}
           />
           <div className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">
             {currentUser.nickname}

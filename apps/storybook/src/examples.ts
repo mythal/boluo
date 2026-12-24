@@ -1,6 +1,6 @@
 import type { User } from '@boluo/api';
 
-export const mediaUrl = 'https://media.boluochat.com';
+export const mediaUrls = { mediaUrl: 'https://media.boluochat.com' };
 
 export const baseUser: User = {
   id: 'iroha',

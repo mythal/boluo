@@ -201,3 +201,23 @@ export const collectOtherScopeIdentifiers = (
   }
   return used;
 };
+
+export const hasStateKeyConflict = ({
+  key,
+  savedKey,
+  aliases,
+  otherIdentifiers,
+}: {
+  key: string;
+  savedKey: string | undefined;
+  aliases: readonly string[];
+  otherIdentifiers: ReadonlySet<string>;
+}): boolean => {
+  const isRenamed = key !== savedKey;
+  const lookupKey = normalizeVariableLookupKey(key);
+  return (
+    isRenamed &&
+    (otherIdentifiers.has(lookupKey) ||
+      aliases.some((alias) => normalizeVariableLookupKey(alias) === lookupKey))
+  );
+};

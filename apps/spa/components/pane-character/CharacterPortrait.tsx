@@ -6,7 +6,7 @@ import HatGlasses from '@boluo/icons/HatGlasses';
 import Refresh from '@boluo/icons/Refresh';
 import { Button } from '@boluo/ui/Button';
 import { Spinner } from '@boluo/ui/Spinner';
-import { getMediaUrl } from '@boluo/utils/media';
+import { getThumbnailUrl, type ThumbnailSize } from '@boluo/utils/media';
 import clsx from 'clsx';
 import { type FC, type ReactNode, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
@@ -33,6 +33,13 @@ export const characterPortraitSizeClassName = {
   card: 'w-24',
   popover: 'w-18',
 } as const satisfies Record<NonNullable<Props['size']>, string>;
+
+const thumbnailSizes = {
+  main: 'large',
+  gallery: 'large',
+  card: 'small',
+  popover: 'small',
+} as const satisfies Record<NonNullable<Props['size']>, ThumbnailSize>;
 
 export const portraitSourceFromEntry = (entry: EntryComponentMatch): CharacterPortraitSource => {
   const portrait = parsePortraitComponent(entry.component);
@@ -161,7 +168,9 @@ const AssetPortrait: FC<{
       </PortraitFrame>
     );
   }
-  if (assetError != null || settingsError != null || asset == null || !appSettings?.mediaUrl) {
+  const imageUrl =
+    asset == null ? null : getThumbnailUrl(appSettings, asset.mediaId, thumbnailSizes[size]);
+  if (assetError != null || settingsError != null || imageUrl == null) {
     return (
       <PortraitFrame size={size}>
         <PortraitFallback failed compact={size !== 'main'} />
@@ -169,7 +178,6 @@ const AssetPortrait: FC<{
     );
   }
 
-  const imageUrl = getMediaUrl(appSettings.mediaUrl, asset.mediaId);
   return (
     <PortraitFrame size={size}>
       <ResolvedPortraitImage

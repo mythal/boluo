@@ -1,16 +1,10 @@
 import { createParserCombinators, type Parser, type State } from './parser-combinator';
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import type {
-  ExprOf,
-  EntityOf,
-  Entity,
-  Operator,
-  ExprNode,
-  PureExprNode,
-  PureExprOf,
-} from '@boluo/api';
+import type { ExprOf, EntityOf, Entity, ExprNode, PureExprNode, PureExprOf } from '@boluo/api';
+import { isTooDeep, MAX_EXPRESSION_LAYER } from './eval';
+import { arithmetic, keepFilter, matchRoll } from './expression';
 import type { AsTarget } from './parse-result';
-import { normalizeVariableLookupKey, type Variables } from './variables';
+import { lookupVariable, type Variables } from './variables';
 
 // Infrastructure
 
@@ -28,7 +22,8 @@ export const defaultMessageParseEnv: MessageParseEnv = {
 };
 
 // Parser
-const { P, lazy, many, choice, regex, spaces, smallSpaces } = createParserCombinators<ParseEnv>();
+const { P, recursive, many, choice, regex, spaces, smallSpaces } =
+  createParserCombinators<ParseEnv>();
 type P<T> = Parser<T, ParseEnv>;
 
 // Parsers
@@ -289,33 +284,21 @@ const cocRoll: P<ExprOf<'CocRoll'>> = regex(/^[Cc][Oo][Cc]([Bb][Bb]?|[Pp][Pp]?)?
   },
 );
 
-const roll: P<ExprNode> = regex(/^(\d{0,3})[dD](\d{0,4})(?:([kKLlHh])(\d{1,3}))?(?![a-zA-Z])/).then(
-  ([match, state], env) => {
-    const [, before, after, filter, filterCounter] = match;
-    let counter = before === '' ? 1 : Number(before);
-    if (counter < 1) {
-      counter = 1;
-    }
-    let face = after === '' ? env.defaultDiceFace : Number(after);
-    if (face < 1) {
-      face = env.defaultDiceFace;
-    }
-    const node: ExprOf<'Roll'> = {
-      type: 'Roll',
-      counter,
-      face,
-    };
-    if (filter && filterCounter) {
-      let type: 'LOW' | 'HIGH' = 'HIGH';
-      if (filter === 'l' || filter === 'L') {
-        type = 'LOW';
-      }
-      const counter = parseInt(filterCounter);
-      node.filter = [type, counter];
-    }
-    return [node, state];
-  },
-);
+const roll: P<ExprNode> = new P((state, env) => {
+  const syntax = matchRoll(state.rest);
+  if (syntax == null) return null;
+  const node: ExprOf<'Roll'> = {
+    type: 'Roll',
+    counter: Math.max(syntax.counter ?? 1, 1),
+    face: syntax.face || env.defaultDiceFace,
+  };
+  if (syntax.filter) {
+    const filter = keepFilter(syntax.filter, node.counter);
+    if (filter == null) return null;
+    node.filter = filter;
+  }
+  return [node, { ...state, rest: state.rest.slice(syntax.text.length) }];
+});
 
 const str = (s: string, appendText = false): P<string> =>
   new P(({ text, rest }) => {
@@ -329,24 +312,6 @@ const str = (s: string, appendText = false): P<string> =>
     return [s, { text, rest }];
   });
 
-const operator1: P<Operator> = regex(/^[-+]/).map(([op]): Operator => {
-  if (op === '+') {
-    return '+';
-  } else if (op === '-') {
-    return '-';
-  }
-  throw Error('unreachable');
-});
-
-const operator2: P<Operator> = regex(/^[*/×÷]/).map(([op]): Operator => {
-  if (op === '×' || op === '*') {
-    return '×';
-  } else if (op === '÷' || op === '/') {
-    return '÷';
-  }
-  throw Error('unreachable');
-});
-
 const num: P<ExprOf<'Num'>> = regex(/^\d{1,5}/).map(([n]): ExprOf<'Num'> => ({
   type: 'Num',
   value: Number(n),
@@ -358,37 +323,15 @@ const variable: P<ExprOf<'Variable'>> = new P((state, env) => {
   const match = explicit ?? bare;
   if (match == null) return null;
   const name = explicit ? explicit[1]! : match[0];
-  const key = normalizeVariableLookupKey(name);
   // Probe values only identify references in the resulting AST; they are never evaluated.
   const value =
-    env.variableMode === 'probe'
-      ? 0
-      : env.variables && Object.prototype.hasOwnProperty.call(env.variables, key)
-        ? env.variables[key]
-        : undefined;
+    env.variableMode === 'probe' ? 0 : env.variables && lookupVariable(env.variables, name);
   if (value == null || !Number.isFinite(value)) return null;
   return [
     { type: 'Variable', name, value },
     { ...state, rest: state.rest.slice(match[0].length) },
   ];
 });
-
-const chainl1 = <T, O>(op: P<O>, p: P<T>, cons: (op: O, l: T, r: T) => T): P<T> => {
-  const tail = spaces.with(op.skip(spaces).and(p));
-  return new P((state, env) => {
-    const first = p.run(state, env);
-    if (first == null) return null;
-    let [node, next] = first;
-    for (;;) {
-      const result = tail.run(next, env);
-      // Keep the state before the operator if its right operand cannot be parsed.
-      if (result == null) return [node, next];
-      const [[operator, right], after] = result;
-      node = cons(operator, node, right);
-      next = after;
-    }
-  });
-};
 
 const ExprMinMax = (node: ExprNode, type: 'Min' | 'Max'): ExprNode => {
   if (node.type === 'Roll') {
@@ -426,7 +369,7 @@ const subExprMapper = (node: ExprNode): ExprOf<'SubExpr'> =>
 const subExprPureMapper = (node: PureExprNode): PureExprOf<'SubExpr'> =>
   node.type === 'SubExpr' ? node : { type: 'SubExpr', node };
 
-const atom: P<ExprNode> = lazy(() => {
+const atom: P<ExprNode> = recursive(MAX_EXPRESSION_LAYER, () => {
   const subExpr = choice([
     regex(/^\(\s*/)
       .with(expr)
@@ -444,7 +387,7 @@ const atom: P<ExprNode> = lazy(() => {
   return choice([srRoll, roll, cocRoll, fateRoll, wodRoll, repeat, num, subExpr, variable]);
 });
 
-const atomPure: P<PureExprNode> = lazy(() => {
+const atomPure: P<PureExprNode> = recursive(MAX_EXPRESSION_LAYER, () => {
   const subExpr = choice<PureExprNode>([
     regex(/^\(\s*/)
       .with(exprPure)
@@ -482,38 +425,16 @@ const repeat: P<ExprNode> = regex(/^(\d{1,2})#/).then(([match, state], env) => {
   ];
 });
 
-const expr2: P<ExprNode> = chainl1<ExprNode, Operator>(operator2, atom, (op, l, r) => ({
-  type: 'Binary',
-  l,
-  r,
-  op,
-}));
-const expr: P<ExprNode> = chainl1<ExprNode, Operator>(operator1, expr2, (op, l, r) => ({
+const { expr }: { expr: P<ExprNode> } = arithmetic<ExprNode, ParseEnv>(atom, (op, l, r) => ({
   type: 'Binary',
   l,
   r,
   op,
 }));
 
-const exprPure2: P<PureExprNode> = chainl1<PureExprNode, Operator>(
-  operator2,
+const { expr: exprPure }: { expr: P<PureExprNode> } = arithmetic<PureExprNode, ParseEnv>(
   atomPure,
-  (op, l, r) => ({
-    type: 'Binary',
-    l,
-    r,
-    op,
-  }),
-);
-const exprPure: P<PureExprNode> = chainl1<PureExprNode, Operator>(
-  operator1,
-  exprPure2,
-  (op, l, r) => ({
-    type: 'Binary',
-    l,
-    r,
-    op,
-  }),
+  (op, l, r) => ({ type: 'Binary', l, r, op }),
 );
 
 const EXPRESSION = /^{(.+?)}|^【(.+?)】|^｛(.+?)｝/;
@@ -528,7 +449,7 @@ const expression: P<Entity> = regex(EXPRESSION).then(([match, { text, rest }], e
     return null;
   }
   const [node, exprState] = exprResult;
-  if (exprState.rest !== '') {
+  if (exprState.rest !== '' || isTooDeep(node)) {
     return null;
   }
   const entity: EntityOf<'Expr'> = {
@@ -545,12 +466,11 @@ const exprNodeToEntity =
   ([node, next]: [ExprNode, State]): [Entity, State] => {
     const offset = state.rest.length - next.rest.length;
     const consumed = state.rest.substring(0, offset);
-    const entity: EntityOf<'Expr'> = {
-      type: 'Expr',
-      start: state.text.length,
-      len: offset,
-      node,
-    };
+    const span = { start: state.text.length, len: offset };
+    // Skip the whole expression, since evaluating only its tail would show a wrong result.
+    const entity: Entity = isTooDeep(node)
+      ? { type: 'Text', ...span }
+      : { type: 'Expr', ...span, node };
     return [entity, { text: state.text + consumed, rest: next.rest }];
   };
 
@@ -629,6 +549,16 @@ export const parseMessageContent = (
 ): [Entity[], State] | null => {
   const parser = mode === 'check' ? checkCommand : mode === 'roll' ? rollCommand : message;
   return parser.run(state, { ...env, variableMode });
+};
+
+// Quote names the expression parser would read differently, such as d20 or hp-cur.
+export const formatVariableReference = (name: string): string => {
+  const trimmed = name.trim();
+  const result = expr.run(
+    { text: '', rest: trimmed },
+    { ...defaultMessageParseEnv, variableMode: 'probe' },
+  );
+  return result?.[0].type === 'Variable' && result[1].rest === '' ? trimmed : `$[${trimmed}]`;
 };
 
 interface MeModifier {

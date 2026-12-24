@@ -1,9 +1,11 @@
+import Edit from '@boluo/icons/Edit';
 import Minus from '@boluo/icons/Minus';
 import Plus from '@boluo/icons/Plus';
 import clsx from 'clsx';
 import { type FC, type ReactNode, useEffect, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Badge } from '../Badge';
+import { EntryName } from '../entities/EntityComponentReport';
 import { clampCounterStep, parseInlineCounterInput } from './counterInput';
 
 export interface CounterStateValueMeta {
@@ -19,6 +21,7 @@ export interface CounterStateRowProps {
   min?: number | null;
   max?: number | null;
   onChangeValue?: (nextValue: number, meta: CounterStateValueMeta) => void;
+  onEdit?: () => void;
   readOnly?: boolean;
   disabled?: boolean;
   dirty?: boolean;
@@ -35,6 +38,7 @@ export const CounterStateRow: FC<CounterStateRowProps> = ({
   min = null,
   max = null,
   onChangeValue,
+  onEdit,
   readOnly = false,
   disabled = false,
   dirty = false,
@@ -79,6 +83,7 @@ export const CounterStateRow: FC<CounterStateRowProps> = ({
   const atMax = max != null && value >= max;
   const interactive = !readOnly && !disabled && onChangeValue != null;
 
+  const editLabel = intl.formatMessage({ defaultMessage: 'Edit {name}' }, { name: label });
   const keyLabel = intl.formatMessage({ defaultMessage: 'Key' });
   const aliasesLabel = intl.formatMessage({ defaultMessage: 'Aliases' });
   const tooltipLines = [
@@ -124,15 +129,35 @@ export const CounterStateRow: FC<CounterStateRowProps> = ({
     <div
       data-state-key={entryKey}
       className={clsx(
-        'CounterStateRow relative grid grid-cols-subgrid items-center overflow-hidden px-2 py-1 transition-colors',
+        'CounterStateRow group/state relative grid grid-cols-subgrid items-center overflow-hidden px-2 py-1 transition-colors',
         gridCellClassName,
         isUnderflow ? 'bg-state-warning-bg/40' : 'bg-surface-default hover:bg-surface-muted/45',
         className,
       )}
     >
-      <div className="min-w-0 pr-1.5" title={tooltipLines}>
+      <div className="min-w-0 pr-1.5">
         <div className="flex min-w-0 items-center justify-between gap-1">
-          <span className="text-text-primary truncate text-xs font-medium">{label}</span>
+          <div className="flex min-w-0 items-center">
+            <EntryName
+              entryKey={entryKey}
+              displayName={trimmedDisplayName}
+              titleLabel={tooltipLines}
+              compact
+              className="text-text-primary truncate text-xs font-medium"
+            />
+            {onEdit != null && (
+              <button
+                type="button"
+                disabled={disabled}
+                title={editLabel}
+                aria-label={editLabel}
+                onClick={onEdit}
+                className="text-text-muted hover:enabled:text-text-primary focus-visible:outline-border-focus h-5 w-0 shrink-0 cursor-pointer overflow-hidden rounded-xs group-focus-within/state:w-5 group-hover/state:w-5 focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Edit className="mx-auto h-3 w-3" />
+              </button>
+            )}
+          </div>
           {isUnderflow && (
             <Badge variant="warning" small className="shrink-0">
               <FormattedMessage defaultMessage="Underflow" />

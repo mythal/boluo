@@ -13,6 +13,7 @@ export type AddChannelMember = {
 
 export type AppSettings = {
   mediaUrl?: string | null;
+  thumbnailUrl?: string | null;
   appUrl?: string | null;
   siteUrl?: string | null;
 };

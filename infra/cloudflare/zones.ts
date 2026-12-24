@@ -209,6 +209,12 @@ boluochatCom.dnsRecord('aaaa-avatars', {
   proxied: true,
   type: 'AAAA',
 });
+boluochatCom.dnsRecord('aaaa-thumbs', {
+  content: '100::',
+  name: 'thumbs.boluochat.com',
+  proxied: true,
+  type: 'AAAA',
+});
 
 // Additional services and application aliases for boluo.chat.
 boluoChat.dnsRecord('a-fedi', {

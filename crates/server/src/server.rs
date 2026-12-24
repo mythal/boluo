@@ -464,6 +464,9 @@ struct ServeArgs {
     insecure_cookies: bool,
     #[clap(long, env = "PUBLIC_MEDIA_URL")]
     public_media_url: Option<String>,
+    /// Base URL of the thumbnail Worker. Clients load original images when unset.
+    #[clap(long, env = "PUBLIC_THUMBNAIL_URL")]
+    public_thumbnail_url: Option<String>,
     #[clap(long, env = "APP_URL")]
     app_url: Option<String>,
     #[clap(long, env = "SITE_URL")]
@@ -762,6 +765,7 @@ async fn run_server(worker_threads: usize, max_blocking_threads: usize) {
         debug: args.debug,
         insecure_cookies: args.insecure_cookies,
         public_media_url: args.public_media_url.clone(),
+        public_thumbnail_url: args.public_thumbnail_url.clone(),
         app_url: args.app_url.clone(),
         site_url: args.site_url.clone(),
         discourse_sso_secret: args.discourse_sso_secret.clone(),

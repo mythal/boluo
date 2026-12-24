@@ -22,5 +22,5 @@ export const NameUserPanel: FC<Props> = ({ userId }) => {
     return <UserCardError />;
   }
 
-  return <UserCard user={user} mediaUrl={appSettings.mediaUrl} />;
+  return <UserCard user={user} mediaUrls={appSettings} />;
 };

@@ -67,7 +67,7 @@ export const CharacterUsageList: FC<Props> = ({ spaceId, characterId }) => {
                   avatarId={user.avatarId}
                   size="2rem"
                   className="shrink-0 rounded-sm"
-                  mediaUrl={appSettings?.mediaUrl}
+                  mediaUrls={appSettings}
                 />
                 <div className="min-w-0">
                   <div className="truncate text-sm font-medium">{user.nickname}</div>

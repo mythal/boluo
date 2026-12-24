@@ -21,7 +21,7 @@ export const PaneProfileView: FC<Props> = ({ user }) => {
           name={user.nickname}
           size="6rem"
           className={clsx('rounded-md @xs:float-right')}
-          mediaUrl={appSettings?.mediaUrl}
+          mediaUrls={appSettings}
         />
         <div className="">
           <ShowUsername username={user.username} />

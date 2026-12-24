@@ -1,13 +1,14 @@
 import { type User } from '@boluo/api';
 import { FloatingBox } from '@boluo/ui/FloatingBox';
+import type { MediaUrls } from '@boluo/utils/media';
 import { Avatar } from './Avatar';
 
 interface Props {
   user: User;
-  mediaUrl: string | null | undefined;
+  mediaUrls: MediaUrls | null | undefined;
 }
 
-export const UserCardContent = ({ user, mediaUrl }: Props) => {
+export const UserCardContent = ({ user, mediaUrls }: Props) => {
   return (
     <div className="flex max-w-50 gap-2 overflow-clip md:max-w-sm">
       <div className="flex-none">
@@ -17,7 +18,7 @@ export const UserCardContent = ({ user, mediaUrl }: Props) => {
           id={user.id}
           name={user.nickname}
           avatarId={user.avatarId}
-          mediaUrl={mediaUrl}
+          mediaUrls={mediaUrls}
         />
       </div>
       <div className="flex flex-col gap-1">
@@ -29,10 +30,10 @@ export const UserCardContent = ({ user, mediaUrl }: Props) => {
   );
 };
 
-export const UserCard = ({ user, mediaUrl }: Props) => {
+export const UserCard = ({ user, mediaUrls }: Props) => {
   return (
     <FloatingBox className="p-3">
-      <UserCardContent user={user} mediaUrl={mediaUrl} />
+      <UserCardContent user={user} mediaUrls={mediaUrls} />
     </FloatingBox>
   );
 };

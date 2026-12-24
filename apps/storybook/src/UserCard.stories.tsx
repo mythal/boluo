@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { UserCard } from '@boluo/ui/users/UserCard';
 import {
   baseUser,
-  mediaUrl,
+  mediaUrls,
   userWithAvatar,
   userMinimal,
   userWithLongBio,
@@ -27,7 +27,7 @@ export const Default: Story = {
 export const WithAvatar: Story = {
   args: {
     user: userWithAvatar,
-    mediaUrl,
+    mediaUrls,
   },
 };
 

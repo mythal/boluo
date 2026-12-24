@@ -361,7 +361,7 @@ export const MemberCard: React.FC<Props> = ({
             id={user.id}
             avatarId={user.avatarId}
             name={user.nickname}
-            mediaUrl={appSettings?.mediaUrl}
+            mediaUrls={appSettings}
           />
           <div className="min-w-0 flex-1 space-y-1">
             <Names

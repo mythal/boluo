@@ -379,7 +379,7 @@ export function bbCodeTextBlob(context: ExportContext, messages: ExportMessage[]
       const fragment = entityBbCode(entity, contentColor);
       if (!splitByLineBreak) {
         currentLine += fragment;
-      } else if (entity.type === 'Text') {
+      } else if (entity.type === 'Text' || entity.type === 'ComponentReport') {
         const fragments = splitByLine(fragment);
         if (fragments.length === 0) {
           continue;

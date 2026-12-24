@@ -467,6 +467,9 @@ test('a slash sets the max only between two literal integers', () => {
   for (const [source, expected] of [
     ['.st 生命值:12/10', '生命值=12 max 10'],
     ['.st 生命值12/10', '生命值=12 max 10'],
+    ['.st hp=10/2 + 3', 'hp=((10÷2)+3)'],
+    ['.st hp 10/2 *3', 'hp=((10÷2)×3)'],
+    ['.st hp=10/2 mp+3', 'hp=10 max 2; mp+=3'],
     ['.st hp=12÷2', 'hp=(12÷2)'],
     ['.st hp=1d6/2', 'hp=(1d6÷2)'],
     ['.st hp=(12)/2', 'hp=([12]÷2)'],
@@ -488,6 +491,8 @@ test('dice never change how plain names are read', () => {
     ['.st hp: mp', null],
     ['.st hp:d6', 'hp=1d6'],
     ['.st san:d100', 'san=1d100'],
+    ['.st 射击:d6mm 60', null],
+    ['.st 射击:dodge60', '射击:dodge=60'],
     ['.st 射击:手枪:d6', '射击:手枪=1d6'],
     ['.st $[hp:d]=6', 'hp:d=6'],
     ['.st shield8', 'shield=8'],

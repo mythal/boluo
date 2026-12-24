@@ -135,11 +135,12 @@ const located = (expr: Parser<Formula, void>) =>
     return [{ expr: node, exprRange: { start, len: next.text.length - start } }, next];
   });
 
-// match 12/20, but leave 12/20/2 to be rejected instead of reading it as a formula
+// match 12/20, but read 10/2 + 3 as a formula, and leave 12/20/2 to be rejected
 const slash = regex(/^[^\S\r\n]*[/／][^\S\r\n]*/, true);
 const boundedValue = located(number.map((value) => ({ type: 'Num', value })))
   .skip(slash)
   .and(number)
+  .skip(regex(/^(?![^\S\r\n]*[-+＋－−*×÷/＊／])/))
   .map(([value, max]) => ({ ...value, max }));
 const literalChain = number.skip(slash).skip(number).skip(slash).skip(number);
 const assignedValue = (formula: Parser<Formula, void>, after: Parser<unknown, void>) =>
@@ -150,7 +151,8 @@ const assignedValue = (formula: Parser<Formula, void>, after: Parser<unknown, vo
 
 // Digits end a compact name: 力量60, 艺术(摄影)40, 射击:手枪60
 const compactSegment = nameSegment(compactNameChars, compactNameChars);
-const compactAssignmentName = concat(compactSegment.and(concat(many(subName(compactSegment)))));
+const compactSubName = subName(nameSegment(subNameStart, compactNameChars));
+const compactAssignmentName = concat(compactSegment.and(concat(many(compactSubName))));
 
 // Explicit and spaced assignments need a separator before the next item.
 // This prevents hp=2mp=3 from becoming two assignments.

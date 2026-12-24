@@ -308,7 +308,7 @@ export function bbCodeTextBlob(
       const fragment = entityBbCode(entity, message.sender.color);
       if (!headerAfterWrap) {
         currentLine += fragment;
-      } else if (entity.type === 'Text') {
+      } else if (entity.type === 'Text' || entity.type === 'ComponentReport') {
         const fragments = fragment.split(/\r?\n/);
         if (fragments.length === 0) {
           continue;

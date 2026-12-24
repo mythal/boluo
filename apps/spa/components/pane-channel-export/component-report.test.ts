@@ -193,6 +193,50 @@ test('exports actual changes as text and preserves full history in JSON', async 
   assert.doesNotMatch(text, /\.st hp-3|min:|max:/);
 });
 
+test('BBCode gives the report below a roll its own header when splitting lines', async () => {
+  const message: Message = {
+    id: 'message',
+    senderId: 'user',
+    channelId: 'channel',
+    name: 'Player',
+    seed: [1, 2, 3, 4],
+    text: 'hp-3',
+    entities: [
+      { type: 'Text', start: 0, len: 4 },
+      { type: 'ComponentReport', ...report },
+    ],
+    created: effect.created,
+    modified: effect.created,
+    pos: 1,
+    posP: 1,
+    posQ: 1,
+    color: '#000000',
+    hasEntryEffects: true,
+    inGame: true,
+  };
+  const text = await bbCodeTextBlob(
+    {
+      intl,
+      options: {
+        format: 'bbcode',
+        range: 'all',
+        includeOutGame: true,
+        includeArchived: true,
+        simple: true,
+        splitByLineBreak: true,
+        colorOutGame: false,
+      },
+    },
+    [exportMessage(intl, '', [])(message, [effect])],
+  ).text();
+  const lines = text.trim().split('\n');
+  assert.equal(lines.length, 2);
+  assert.match(lines[1]!, /12 → 9/);
+  for (const line of lines) {
+    assert.match(line, /^\[color=silver\]<.+>\[\/color\] \[color=.+\].+\[\/color\]$/);
+  }
+});
+
 test('CSV headers align with action, in-game status, and message content', async () => {
   const message: ExportMessage = {
     id: 'message',

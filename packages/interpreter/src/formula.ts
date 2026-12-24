@@ -32,20 +32,25 @@ export const containsDice = (node: Formula): boolean => {
   }
 };
 
+/** Returns null if a variable has no value yet. */
 export const bindFormula = <E>(
   node: Formula,
-  readVariable: (name: string) => Result<number, E>,
-): Result<BoundFormula, E> => {
+  readVariable: (name: string) => Result<number | null, E>,
+): Result<BoundFormula | null, E> => {
   switch (node.type) {
     case 'Variable':
-      return readVariable(node.name).map((value) => ({ ...node, value }));
+      return readVariable(node.name).map((value) => (value === null ? null : { ...node, value }));
     case 'Binary': {
       const l = bindFormula(node.l, readVariable);
       if (!l.isOk) return l;
-      return bindFormula(node.r, readVariable).map((r) => ({ ...node, l: l.some, r }));
+      return bindFormula(node.r, readVariable).map((r) =>
+        l.some === null || r === null ? null : { ...node, l: l.some, r },
+      );
     }
     case 'SubExpr':
-      return bindFormula(node.node, readVariable).map((inner) => ({ ...node, node: inner }));
+      return bindFormula(node.node, readVariable).map((inner) =>
+        inner === null ? null : { ...node, node: inner },
+      );
     case 'Num':
     case 'Roll':
     case 'FateRoll':

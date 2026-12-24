@@ -222,8 +222,6 @@ export type ComponentChangePreview = {
   displayName: string;
   before: ComponentPayload | null;
   after: ComponentPayload | null;
-  /**  The new value depends on dice that are not rolled yet, so the one in `after` is a placeholder. */
-  undecided?: boolean;
 };
 
 export type ComponentPayload =

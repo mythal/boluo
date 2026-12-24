@@ -65,7 +65,7 @@ const planCounterMutation = (
   (command.type === 'Remove'
     ? planCounterRemovals('scope', [command.name], entries)
     : planUpdates([command], entries)
-  ).map((plans) => plans[0]!.operation);
+  ).map((plans) => plans[0]!.operation!);
 
 test('aliases share a value and changing a value preserves unrelated JSON and the precondition', () => {
   assert.equal(buildVariableEnv([hp])[normalizeVariableLookupKey('血量')], 12);
@@ -122,6 +122,11 @@ test('unsupported schemas cannot be referenced, displayed as counters or overwri
       data: { value: 12 },
     },
   };
+  const withoutValue = { ...hp, counter: { ...hp.counter, data: { value: null } } };
+  assert.deepEqual(
+    planCounterMutation({ type: 'Adjust', name: 'hp', value: 1 }, [withoutValue]),
+    new Err({ type: 'UnsupportedComponent', counterName: 'hp' }),
+  );
   assert.equal(buildVariableEnv([unsupported])[normalizeVariableLookupKey('hp')], undefined);
   assert.deepEqual(
     counterSnapshot([unsupported]),
@@ -184,7 +189,7 @@ test('multiple assignments accumulate by entry and alias, using one original ver
     data: { value: 7, max: 20, extra: 'preserve' },
   });
   assert.equal(health.change.component.entryId, hp.id);
-  assert.ok(health.operation.type === 'Update');
+  assert.ok(health.operation?.type === 'Update');
   assert.deepEqual(health.operation.changes, [
     {
       action: 'SET',
@@ -195,7 +200,7 @@ test('multiple assignments accumulate by entry and alias, using one original ver
       data: { value: 7, max: 20, extra: 'preserve' },
     },
   ]);
-  assert.ok(magic.operation.type === 'Create');
+  assert.ok(magic.operation?.type === 'Create');
   assert.equal(magic.operation.key, 'mp');
   assert.deepEqual(magic.operation.components, {
     'core/counter': { payloadType: 'JSON', schemaVersion: 1, data: { value: 11 } },
@@ -212,7 +217,7 @@ test('multiple assignments accumulate by entry and alias, using one original ver
 test('metadata-only entries are restored without creating a duplicate entry', () => {
   const entries = mergeCounterEntries([hp], []);
   const [plan] = planUpdates([{ type: 'Set', name: '血量', value: 5 }], entries).unwrap();
-  assert.ok(plan?.operation.type === 'Update');
+  assert.ok(plan?.operation?.type === 'Update');
   assert.equal(plan.operation.entryId, hp.id);
   assert.equal(plan.operation.changes[0]?.expectedVersion, null);
   assert.equal(plan.change.before, null);
@@ -298,7 +303,7 @@ test('fullwidth and halfwidth colons and parentheses refer to the same state', (
   ] as const) {
     const entry = { ...hp, key, aliases: [] };
     const [plan] = planUpdates([{ type: 'Adjust', name: typed, value: 1 }], [entry]).unwrap();
-    assert.equal(plan?.operation.type, 'Update');
+    assert.equal(plan?.operation?.type, 'Update');
     assert.equal(plan?.change.component.key, key);
     assert.equal(lookupVariable(buildVariableEnv([entry]), typed), 12);
   }

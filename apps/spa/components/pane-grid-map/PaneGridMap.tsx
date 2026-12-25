@@ -15,11 +15,11 @@ import { useAtom } from 'jotai';
 import { atomWithStorage, createJSONStorage } from 'jotai/utils';
 import { type FC, useCallback, useMemo, useRef, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
-import { useGridMapAccess } from '../../grid-maps/access';
+import { useSpaceScopeAccess } from '../../scopes/access';
 import { GRID_MAP_COMPONENT_TYPE, readGridMap } from '../../grid-maps/payload';
 import { gridMapLaser, useCurrentUserMapColor, useGridMapPeerLasers } from '../../grid-maps/laser';
 import { gridMapPointer, useGridMapPeers } from '../../grid-maps/pointer';
-import { blockingError } from '../../grid-maps/queryError';
+import { blockingError } from '../../scopes/queryError';
 import { useGridMapAutosave } from '../../grid-maps/useGridMapAutosave';
 import { useAwarenessPublisher } from '../../awareness/hooks';
 import { PaneBox } from '../PaneBox';
@@ -200,7 +200,7 @@ const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, ref
 export const PaneGridMap: FC<Props> = ({ spaceId, scopeId, entryId }) => {
   const entryQuery = useQueryEntry(spaceId, scopeId, entryId);
   const entry = entryQuery.data;
-  const accessState = useGridMapAccess(spaceId);
+  const accessState = useSpaceScopeAccess(spaceId);
   const component = entry?.components[GRID_MAP_COMPONENT_TYPE];
   const read = useMemo(() => (component == null ? null : readGridMap(component)), [component]);
   const loadError =

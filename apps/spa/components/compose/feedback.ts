@@ -1,5 +1,5 @@
 import type { ComposeIssue } from '../../state/compose-issues';
-import { counterIssueMessage } from '../../counters/feedback';
+import { commandIssueMessage } from '../../counters/feedback';
 import { type IntlShape } from 'react-intl';
 import { formatMediaError } from '../../media';
 
@@ -7,6 +7,8 @@ export interface ComposeFeedbackItem {
   key: string;
   kind: 'error' | 'status';
   message: string;
+  /** The preview already shows it, so it does not open by itself. */
+  isShownInPreview?: boolean;
 }
 
 export interface FeedbackPopoverState {
@@ -23,7 +25,10 @@ export const updateFeedbackPopover = (
   const errorKeys = items.some((item) => item.kind === 'status')
     ? [...new Set([...previous.errorKeys, ...currentErrorKeys])]
     : currentErrorKeys;
-  const hasNewError = currentErrorKeys.some((key) => !previous.errorKeys.includes(key));
+  const hasNewError = items.some(
+    ({ kind, key, isShownInPreview }) =>
+      kind === 'error' && !isShownInPreview && !previous.errorKeys.includes(key),
+  );
   const open = items.length > 0 && (hasNewError || previous.open);
   if (
     open === previous.open &&
@@ -37,12 +42,14 @@ export const updateFeedbackPopover = (
 const isPending = (issue: ComposeIssue): boolean =>
   issue.type === 'SENDING' ||
   issue.type === 'LoadingCounters' ||
+  issue.type === 'LoadingPresets' ||
   (issue.type === 'CharacterReferenceUnavailable' && issue.reason === 'Loading');
 
 const issueKey = (issue: ComposeIssue): string => {
   if (issue.type === 'CharacterReferenceUnavailable') {
     return JSON.stringify([issue.type, issue.identifier, issue.reason]);
   }
+  if ('preset' in issue) return JSON.stringify(issue);
   if ('counterName' in issue) return JSON.stringify([issue.type, issue.counterName]);
   return issue.type;
 };
@@ -57,6 +64,7 @@ export const composeFeedback = (
       key: issueKey(issue),
       kind: isPending(issue) ? 'status' : 'error',
       message: composeIssueMessage(intl, issue),
+      isShownInPreview: issue.type === 'MissingArgument',
     }));
 
 export const composeIssueMessage = (intl: IntlShape, issue: ComposeIssue): string => {
@@ -88,6 +96,6 @@ export const composeIssueMessage = (intl: IntlShape, issue: ComposeIssue): strin
     case 'MEDIA_TYPE_NOT_SUPPORTED':
       return formatMediaError(intl, issue.type);
     default:
-      return counterIssueMessage(intl, issue);
+      return commandIssueMessage(intl, issue);
   }
 };

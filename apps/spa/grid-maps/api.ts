@@ -16,9 +16,6 @@ export const createGridMapEntry = (spaceId: string, scopeId: string, name: strin
     messageId: null,
   });
 
-export const ensureSharedScope = (spaceId: string) =>
-  post('/spaces/ensure_scope', null, { spaceId, purpose: 'shared' });
-
 export const saveGridMap = ({ spaceId, scopeId, entryId }: GridMapRef, request: SaveRequest) =>
   patch('/entries/components', null, {
     spaceId,

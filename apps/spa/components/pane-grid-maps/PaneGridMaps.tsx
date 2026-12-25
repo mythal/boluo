@@ -13,10 +13,10 @@ import { type FC, useMemo, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { useSWRConfig } from 'swr';
 import { matchesEntryComponentQueries } from '@boluo/hooks/entryQueryKeys';
-import { useGridMapAccess } from '../../grid-maps/access';
+import { useSpaceScopeAccess } from '../../scopes/access';
 import { GRID_MAP_COMPONENT_TYPE, readGridMapSize } from '../../grid-maps/payload';
 import { unusedName } from '../../grid-maps/names';
-import { spaceScopesKey } from '../../grid-maps/scopes';
+import { spaceScopesKey } from '../../scopes/space-scopes';
 import { useIsMobileViewport } from '../../breakpoint';
 import { useOpenPane } from '../../hooks/useOpenPane';
 import { isSamePane } from '../../state/panes';
@@ -70,7 +70,7 @@ const GridMapItem: FC<{ map: ListedMap; active: boolean; onSelect: () => void }>
 };
 
 export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
-  const accessState = useGridMapAccess(spaceId);
+  const accessState = useSpaceScopeAccess(spaceId);
   const access = accessState.status === 'ready' ? accessState.access : null;
   const sharedScopeId = access?.sharedScopeId ?? undefined;
   const mainMaps = useQueryEntriesByComponent(

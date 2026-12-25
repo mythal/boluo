@@ -1,4 +1,4 @@
-import { areCounterQueriesValidating, refreshEntries } from '../../entries/cache';
+import { areScopeEntriesValidating, refreshEntries } from '../../entries/cache';
 import { matchesMessageComponentHistory } from '../../entries/useMessageComponentHistory';
 import {
   type Character,
@@ -39,18 +39,26 @@ import { hasBlockingComposeIssue } from '../../state/compose-issues';
 import { composeIssueMessage } from '../compose/feedback';
 
 import { useSWRConfig } from 'swr';
-import { commitCounterBatch, commitCounterMessage, loadCounters } from '../../counters/api';
+import { commitCounterBatch, commitCounterMessage } from '../../counters/api';
 import { resolveCounterTarget } from '../../counters/useComposeCountersAtom';
 import { prepareCounterMessage } from '../../counters/prepare-message';
-import { counterIssueMessage } from '../../counters/feedback';
+import { waitForEditPermission } from '../../counters/wait-for-edit-permission';
+import { commandIssueMessage } from '../../counters/feedback';
+import { loadScopeEntries } from '../../entries/scope-entries';
+import { readCachedSharedScope } from '../../scopes/space-scopes';
+import { scriptOutcome, scriptRunner } from '../../script-rolls/script-runs';
+import { loadSpacePresets } from '../../presets/useSpacePresetsAtom';
 
 const SEND_TIMEOUT = 8000;
 
-const loadCountersWithTimeout: typeof loadCounters = async (spaceId, scopeId) => {
-  const entries = await Promise.race([loadCounters(spaceId, scopeId), timeout(SEND_TIMEOUT)]);
-  if (entries === 'TIMEOUT') throw new Error('Loading counters timed out');
-  return entries;
+const withSendTimeout = async <T,>(task: Promise<T>): Promise<T> => {
+  const result = await Promise.race([task, timeout(SEND_TIMEOUT)]);
+  if (result === 'TIMEOUT') throw new Error('Loading timed out before sending');
+  return result;
 };
+
+const loadEntriesForSend = (spaceId: string, scopeId: string) =>
+  withSendTimeout(loadScopeEntries(spaceId, scopeId));
 
 const commitCounterBatchWithTimeout: typeof commitCounterBatch = async (batch) => {
   const result = await Promise.race([commitCounterBatch(batch), timeout(SEND_TIMEOUT)]);
@@ -65,6 +73,7 @@ export const useSend = () => {
     composeAtom,
     composeIssuesAtom,
     countersStateAtom,
+    spacePresetsAtom,
     defaultDiceFaceRef,
     sendingAtom,
     followBottomRequestAtom,
@@ -138,33 +147,35 @@ export const useSend = () => {
       (hasTarget && needsVariableEnvironment(composeState.source));
     let availableCharacters = characters;
     let resolveCharacter = resolve;
+    let characterLoadFailed = false;
     if (availableCharacters == null && needsTargetCharacter) {
       const fetched = await Promise.race([
         fetchPortrayableCharacters(myMember.space.spaceId),
         timeout(SEND_TIMEOUT),
       ]);
       if (fetched === 'TIMEOUT' || !fetched.isOk) {
-        setBanner({
-          level: 'ERROR',
-          content:
-            asTarget?.type === 'CharacterReference'
-              ? composeIssueMessage(intl, {
-                  type: 'CharacterReferenceUnavailable',
-                  identifier: asTarget.identifier,
-                  reason: 'Error',
-                })
-              : counterIssueMessage(intl, { type: 'LoadFailed' }),
-        });
-        return;
+        if (asTarget?.type === 'CharacterReference') {
+          setBanner({
+            level: 'ERROR',
+            content: composeIssueMessage(intl, {
+              type: 'CharacterReferenceUnavailable',
+              identifier: asTarget.identifier,
+              reason: 'Error',
+            }),
+          });
+          return;
+        }
+        characterLoadFailed = true;
+      } else {
+        const fetchedCharacters = fetched.some;
+        const sharedCharacters = await mutate(
+          portrayableCharactersKey(myMember.space.spaceId),
+          (current: Character[] | undefined) => current ?? fetchedCharacters,
+          { revalidate: false },
+        );
+        availableCharacters = sharedCharacters ?? fetchedCharacters;
+        resolveCharacter = createCharacterResolver(availableCharacters);
       }
-      const fetchedCharacters = fetched.some;
-      const sharedCharacters = await mutate(
-        portrayableCharactersKey(myMember.space.spaceId),
-        (current: Character[] | undefined) => current ?? fetchedCharacters,
-        { revalidate: false },
-      );
-      availableCharacters = sharedCharacters ?? fetchedCharacters;
-      resolveCharacter = createCharacterResolver(availableCharacters);
     }
     const { speaker, issue: speakerIssue } = resolveSpeaker({
       nickname,
@@ -193,20 +204,53 @@ export const useSend = () => {
       !countersState.isRefreshing &&
       !countersState.lastRefreshFailed &&
       countersState.scopeId === character?.scopeId &&
-      !areCounterQueriesValidating(cache, myMember.space.spaceId, character.scopeId)
+      !areScopeEntriesValidating(cache, myMember.space.spaceId, character.scopeId)
         ? countersState.entries
         : undefined;
     const prepared = await prepareCounterMessage({
       source: composeState.source,
       editing: composeState.edit != null,
       spaceId: myMember.space.spaceId,
-      character,
+      character: characterLoadFailed ? 'LoadFailed' : character,
       defaultDiceFace: defaultDiceFaceRef.current,
       cachedEntries,
-      loadEntries: loadCountersWithTimeout,
+      staleEntries:
+        countersState.type === 'Ready' && countersState.scopeId === character?.scopeId
+          ? countersState.entries
+          : undefined,
+      loadEntries: loadEntriesForSend,
+      spacePresets: store.get(spacePresetsAtom),
+      loadSpacePresets: () =>
+        withSendTimeout(
+          loadSpacePresets(
+            myMember.space.spaceId,
+            readCachedSharedScope(cache, myMember.space.spaceId)?.scope.id,
+          ),
+        ),
+      loadCanEdit: () => {
+        if (character == null) return Promise.resolve(null);
+        const { scopeId } = character;
+        // Without this, a state that failed to load would stay so while waiting.
+        if (countersState.type === 'Error') {
+          void refreshEntries(mutate, myMember.space.spaceId, scopeId);
+        }
+        return waitForEditPermission(store, countersStateAtom, scopeId, SEND_TIMEOUT);
+      },
+      scripts: {
+        // The download goes on after the timeout, so sending again may work.
+        prepare: async (scriptAssetId) => {
+          const { spaceId } = myMember.space;
+          const missing = await Promise.race([
+            scriptRunner.prepare({ spaceId, scriptAssetId }),
+            timeout(SEND_TIMEOUT),
+          ]);
+          return missing === 'TIMEOUT' ? 'Engine' : missing;
+        },
+        run: (node) => scriptOutcome(myMember.space.spaceId, node),
+      },
     });
     if (prepared.type === 'Error') {
-      setBanner({ level: 'ERROR', content: counterIssueMessage(intl, prepared.error) });
+      setBanner({ level: 'ERROR', content: commandIssueMessage(intl, prepared.error) });
       return;
     }
     if (needsCounterRefresh && character != null) {
@@ -464,7 +508,7 @@ export const useSend = () => {
       if (result !== 'TIMEOUT' && result.isOk && counterBatch != null) {
         const committed = await commitCounterMessage(counterBatch, result.some, {
           commit: commitCounterBatchWithTimeout,
-          reload: loadCountersWithTimeout,
+          reload: loadEntriesForSend,
         });
         if (committed !== 'Applied') {
           setBanner({
@@ -487,6 +531,7 @@ export const useSend = () => {
     resolve,
     characters,
     countersStateAtom,
+    spacePresetsAtom,
     cache,
     mutate,
     store,

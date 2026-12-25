@@ -1,6 +1,4 @@
-import type Prando from 'prando';
 import {
-  type Entity,
   type Channel,
   type ChannelMemberWithUser,
   type Character,
@@ -9,7 +7,11 @@ import {
   type EntryEffectHistory,
 } from '@boluo/api';
 import { indexCharactersById, resolveMemberCharacter } from '../../characters/memberCharacter';
-import { type ExportEntity, evaluate, makeRng, nodeToText } from '@boluo/interpreter';
+import { type ExportEntity, nodeToText, type ScriptNode } from '@boluo/interpreter';
+import { scriptProblemText, type ScriptOutcome, scriptRollToText } from '@boluo/interpreter/script';
+import { type EvaluatedEntity, evaluateEntities, rolledScripts } from '../../script-rolls/evaluate';
+import { runKey, scriptOutcome } from '../../script-rolls/script-runs';
+import { resolveEntities } from '../../script-rolls/state-changes';
 import { computeColors, parseGameColor } from '@boluo/color';
 import { getMediaUrl } from '@boluo/utils/media';
 import { type IntlShape } from 'react-intl';
@@ -31,6 +33,8 @@ export interface ExportOptions {
 export interface ExportResult {
   filename: string;
   blob: Blob;
+  /** Why some rolls have no result, each reason once. */
+  scriptFailures: string[];
 }
 
 export interface ExportContext {
@@ -76,22 +80,25 @@ export const formatDateString = (dateString: string): string => {
   return generateDetailDate(date);
 };
 
+export type ReadOutcome = (node: ScriptNode) => ScriptOutcome;
+
 const entityToExportEntity =
-  (intl: IntlShape, rng: Prando, text: string, effects: EntryEffectHistory[]) =>
-  (entity: Entity, index: number): ExportEntity => {
+  (intl: IntlShape, readOutcome: ReadOutcome, text: string, effects: EntryEffectHistory[]) =>
+  (entity: EvaluatedEntity, index: number): ExportEntity => {
     if (entity.type === 'ComponentReport') {
       const report = exportComponentReportText(intl, entity, effects);
       // Keep the report off the line that shows the rolls.
       return { ...entity, text: index > 0 ? `\n${report}` : report };
-    } else if (entity.type === 'Expr') {
-      const { type, start, len } = entity;
-      const node = evaluate(entity.node, rng);
+    } else if (entity.type === 'EvaluatedExpr') {
+      const { node, start, len } = entity;
       return {
-        type,
+        type: 'Expr',
         start,
         len,
         node,
-        exprText: nodeToText(intl, node),
+        exprText: nodeToText(intl, node, (script) =>
+          scriptRollToText(intl, script, readOutcome(script)),
+        ),
         text: text.substring(start, start + len).trimEnd(),
       };
     } else if (entity.type === 'Link') {
@@ -127,6 +134,7 @@ export const exportMessage = (
   publicMediaUrl: string,
   members: ChannelMemberWithUser[],
   characterById?: ReadonlyMap<string, Character>,
+  readOutcome: ReadOutcome = () => ({ type: 'Unavailable', reason: 'Script' }),
 ) => {
   const memberMap: Record<string, ExportMember | undefined> = {};
   for (const member of members) {
@@ -157,13 +165,9 @@ export const exportMessage = (
       entities,
       seed,
     } = message;
-    const rng = makeRng(seed);
-
-    let exportEntities: ExportEntity[] = [];
-    if (rng) {
-      const entityMapper = entityToExportEntity(intl, rng, text, effects);
-      exportEntities = entities.map(entityMapper);
-    }
+    const exportEntities = resolveEntities(entities, seed, readOutcome, effects.length > 0).map(
+      entityToExportEntity(intl, readOutcome, text, effects),
+    );
     let whisperTo: ExportMessage['whisperTo'] = null;
     if (message.whisperToUsers) {
       whisperTo = message.whisperToUsers
@@ -457,6 +461,29 @@ export function txtBlob(
   return new Blob([text], { type: 'text/plain;charset=utf-8;' });
 }
 
+const runScripts = async (
+  intl: IntlShape,
+  spaceId: string,
+  messages: readonly Message[],
+): Promise<{ readOutcome: ReadOutcome; failures: string[] }> => {
+  const outcomes = new Map<string, ScriptOutcome>();
+  const failures = new Set<string>();
+  const nodes = messages.flatMap(({ entities, seed }) => rolledScripts(entities, seed));
+  await Promise.all(
+    nodes.map(async (node) => {
+      const outcome = await scriptOutcome(spaceId, node);
+      outcomes.set(runKey(node), outcome);
+      const problem = scriptProblemText(intl, outcome);
+      if (problem !== null) failures.add(`${node.name}: ${problem}`);
+    }),
+  );
+  return {
+    readOutcome: (node) =>
+      outcomes.get(runKey(node)) ?? { type: 'Unavailable', reason: 'Unfinished' },
+    failures: [...failures],
+  };
+};
+
 export const exportChannel = async (
   intl: IntlShape,
   publicMediaUrl: string,
@@ -506,6 +533,7 @@ export const exportChannel = async (
     }
     return true;
   });
+  const runningScripts = runScripts(intl, channel.spaceId, sourceMessages);
   const effectsByMessage = new Map<string, EntryEffectHistory[]>();
   const messageIds = sourceMessages
     .filter((message) => message.hasEntryEffects)
@@ -519,7 +547,8 @@ export const exportChannel = async (
       effectsByMessage.set(message.messageId, message.effects);
     }
   }
-  const convertMessage = exportMessage(intl, publicMediaUrl, members, characterById);
+  const { readOutcome, failures } = await runningScripts;
+  const convertMessage = exportMessage(intl, publicMediaUrl, members, characterById, readOutcome);
   const messages = sourceMessages.map((message) =>
     convertMessage(message, effectsByMessage.get(message.id) ?? []),
   );
@@ -547,5 +576,6 @@ export const exportChannel = async (
   return {
     filename: `[${fileNameDateTimeFormat(now)}]${channel.name}.${ext}`,
     blob,
+    scriptFailures: failures,
   };
 };

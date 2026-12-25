@@ -3,7 +3,11 @@ import { MessageComponentChanges } from './MessageComponentChanges';
 import clsx from 'clsx';
 import { memo, type ReactNode, useMemo, type MouseEventHandler } from 'react';
 import type { Entity, Entities, EvaluatedExpr } from '@boluo/api';
-import { evaluate, makeRng } from '@boluo/interpreter';
+import { ScriptOutcomesContext } from '@boluo/ui/entities/script-outcome';
+import { useChannel } from '../../hooks/useChannel';
+import { rolledScripts } from '../../script-rolls/evaluate';
+import { resolveEntities } from '../../script-rolls/state-changes';
+import { useScriptStates } from '../../script-rolls/useScriptStates';
 import { EntityExpr } from '@boluo/ui/entities/EntityExpr';
 import { EntityEvaluatedExpr } from '@boluo/ui/entities/EntityEvaluatedExpr';
 import { ZERO_WIDTH_SPACE } from '../../const';
@@ -12,6 +16,8 @@ import { EntityCodeBlock } from '@boluo/ui/entities/EntityCodeBlock';
 import { EntityEmphasis } from '@boluo/ui/entities/EntityEmphasis';
 import { EntityLink } from '@boluo/ui/entities/EntityLink';
 import { EntityStrong } from '@boluo/ui/entities/EntityStrong';
+import { PartialPresetCall } from '@boluo/ui/entities/PartialPresetCall';
+import type { PartialCall } from '@boluo/interpreter';
 import { EntityText } from '@boluo/ui/entities/EntityText';
 import { EntityStrongEmphasis } from '@boluo/ui/entities/EntityStrongEmphasis';
 import { EntityUnknown } from '@boluo/ui/entities/EntityUnknown';
@@ -22,6 +28,7 @@ interface Props {
   isAction: boolean;
   isArchived: boolean;
   isPreview?: boolean;
+  partialCalls?: readonly PartialCall[];
   message?: { id: string; rev?: number; hasEntryEffects: boolean };
   seed?: number[];
   nameNode: ReactNode;
@@ -38,31 +45,24 @@ export const Content = memo<Props>(
     nameNode,
     message,
     isPreview = false,
+    partialCalls,
     seed,
     onContextMenu,
     onDoubleClick,
   }: Props) => {
-    const evaluatedEntities: Array<Entity | EvaluatedExpr> = useMemo(() => {
-      if (seed == null || seed.length !== 4) {
-        return entities;
-      }
-      const rng = makeRng(seed);
-      const extendedEntities: Array<Entity | EvaluatedExpr> = [];
-      for (const entity of entities) {
-        if (entity.type === 'Expr') {
-          const evaluated = evaluate(entity.node, rng);
-          extendedEntities.push({
-            type: 'EvaluatedExpr',
-            node: evaluated,
-            start: entity.start,
-            len: entity.len,
-          });
-        } else {
-          extendedEntities.push(entity);
-        }
-      }
-      return extendedEntities;
-    }, [entities, seed]);
+    const spaceId = useChannel()?.spaceId;
+    const isRolled = seed != null && seed.length === 4;
+    const scripts = useMemo(
+      () => (isRolled ? rolledScripts(entities, seed) : []),
+      [entities, isRolled, seed],
+    );
+    const scriptOutcomes = useScriptStates(spaceId, scripts);
+    const hasEntryEffects = message?.hasEntryEffects ?? false;
+    const evaluatedEntities: Array<Entity | EvaluatedExpr> = useMemo(
+      () =>
+        isRolled ? resolveEntities(entities, seed, scriptOutcomes.read, hasEntryEffects) : entities,
+      [entities, isRolled, seed, scriptOutcomes, hasEntryEffects],
+    );
     const entityNodeList = useMemo(() => {
       if (evaluatedEntities.length === 0) {
         return <span>{ZERO_WIDTH_SPACE}</span>;
@@ -94,8 +94,11 @@ export const Content = memo<Props>(
                 report
               );
             }
-            case 'Text':
+            case 'Text': {
+              const call = partialCalls?.find(({ start }) => start === entity.start);
+              if (call) return <PartialPresetCall key={key} call={call} />;
               return <EntityText key={key} source={source} entity={entity} />;
+            }
             case 'Link':
               return <EntityLink key={key} source={source} entity={entity} />;
             case 'StrongEmphasis':
@@ -131,7 +134,7 @@ export const Content = memo<Props>(
         nodeList.push(<span key="space">{ZERO_WIDTH_SPACE}</span>);
       }
       return nodeList;
-    }, [evaluatedEntities, source, isAction, message, isPreview]);
+    }, [evaluatedEntities, source, isAction, message, isPreview, partialCalls]);
     return (
       <span
         className={clsx(
@@ -144,7 +147,7 @@ export const Content = memo<Props>(
       >
         {isAction && <span className="text-text-muted mr-1">*</span>}
         {isAction && nameNode}
-        {entityNodeList}
+        <ScriptOutcomesContext value={scriptOutcomes}>{entityNodeList}</ScriptOutcomesContext>
       </span>
     );
   },

@@ -1,7 +1,8 @@
 import type { IntlShape } from 'react-intl';
-import type { CounterIssue } from './types';
+import { presetIssueMessage } from '../presets/feedback';
+import type { CommandIssue } from './types';
 
-export const counterIssueMessage = (intl: IntlShape, issue: CounterIssue): string => {
+export const commandIssueMessage = (intl: IntlShape, issue: CommandIssue): string => {
   switch (issue.type) {
     case 'LoadingCounters':
       return intl.formatMessage({ defaultMessage: 'Loading counters…' });
@@ -43,5 +44,12 @@ export const counterIssueMessage = (intl: IntlShape, issue: CounterIssue): strin
         { defaultMessage: 'Counter “{name}” requires a safe integer value.' },
         { name: issue.counterName },
       );
+    case 'PresetEntry':
+      return intl.formatMessage(
+        { defaultMessage: '“{name}” is a dice preset, not a counter.' },
+        { name: issue.counterName },
+      );
+    default:
+      return presetIssueMessage(intl, issue);
   }
 };

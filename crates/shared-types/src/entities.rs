@@ -1,6 +1,7 @@
 use crate::components::{ComponentPayload, ComponentRef};
 use compact_str::CompactString;
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 #[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
 #[serde(untagged)]
@@ -121,6 +122,10 @@ pub enum ExprNode {
     CocRoll(Box<CocRoll>),
     #[specta(type = DicePool)]
     DicePool(Box<DicePool>),
+    #[specta(type = CountRoll)]
+    CountRoll(Box<CountRoll>),
+    #[specta(type = ScriptRoll)]
+    ScriptRoll(Box<ScriptRoll>),
     FateRoll,
     Repeat(Repeat),
     #[default]
@@ -164,6 +169,108 @@ pub struct DicePool {
     critical: Option<i32>,
     #[serde(default)]
     fumble: Option<i32>,
+}
+
+/// A dice pool scored die by die. The scores of every matching rule add up.
+#[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
+pub struct CountRoll {
+    counter: PureExprNode,
+    face: i32,
+    /// A die showing at least this value adds another die. 0 never adds dice.
+    again: i32,
+    rules: Vec<CountRule>,
+    /// Name of the preset this roll came from, for display only.
+    #[serde(default)]
+    #[specta(type = Option<String>)]
+    name: Option<CompactString>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
+pub struct CountRule {
+    op: CountRuleOp,
+    value: PureExprNode,
+    /// 1, -1, or 0 to only mark and count the die.
+    score: i8,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, Copy, specta::Type)]
+pub enum CountRuleOp {
+    #[serde(rename = "=")]
+    Equal,
+    #[serde(rename = "!=")]
+    NotEqual,
+    #[serde(rename = ">")]
+    Greater,
+    #[serde(rename = "<")]
+    Less,
+    #[serde(rename = ">=")]
+    GreaterOrEqual,
+    #[serde(rename = "<=")]
+    LessOrEqual,
+}
+
+/// A roll computed by a script. The script and what it reads never change.
+#[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ScriptRoll {
+    #[specta(type = String)]
+    name: CompactString,
+    /// Decides what scripts can do, and their limits.
+    api_version: u32,
+    script_asset_id: Uuid,
+    args: Vec<ScriptArg>,
+    /// The declared states, with their values when the message was sent.
+    states: Vec<ScriptState>,
+}
+
+/// An argument of a script. Scripts get the value of a number, but roll dice themselves.
+#[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum ScriptArg {
+    Number {
+        #[specta(type = String)]
+        name: CompactString,
+        value: PureExprNode,
+    },
+    Dice {
+        #[specta(type = String)]
+        name: CompactString,
+        value: DiceExprNode,
+    },
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
+pub struct ScriptState {
+    #[specta(type = String)]
+    name: CompactString,
+    value: f64,
+}
+
+/// An expression that may roll dice, given to a script.
+#[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
+#[serde(tag = "type")]
+pub enum DiceExprNode {
+    Binary(DiceBinary),
+    Variable {
+        #[specta(type = String)]
+        name: CompactString,
+        value: f64,
+    },
+    Num {
+        value: f64,
+    },
+    SubExpr {
+        node: Box<DiceExprNode>,
+    },
+    Roll(Roll),
+    FateRoll,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
+pub struct DiceBinary {
+    l: Box<DiceExprNode>,
+    r: Box<DiceExprNode>,
+    op: Operator,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
@@ -267,6 +374,8 @@ pub enum EvaluatedExprNode {
     CocRoll(CocRollResult),
     FateRoll(FateResult),
     DicePool(DicePoolResult),
+    CountRoll(CountRollResult),
+    ScriptRoll(ScriptRollResult),
     Repeat(RepeatResult),
     Unknown {
         value: f64,
@@ -285,6 +394,46 @@ pub struct DicePoolResult {
     roll: DicePool,
     value: f64,
     values: Vec<f64>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CountRollResult {
+    #[serde(flatten)]
+    roll: CountRoll,
+    /// The requested number of starting dice, before the limit.
+    counter_value: f64,
+    /// In the same order as `rules`.
+    rule_results: Vec<CountRuleResult>,
+    /// The starting dice, followed by each round of added dice.
+    rounds: Vec<Vec<CountDie>>,
+    /// The roll stopped while more dice were still to be added.
+    added_dice_limited: bool,
+    value: f64,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
+pub struct CountRuleResult {
+    value: f64,
+    /// How many dice match the rule.
+    count: u32,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
+pub struct CountDie {
+    value: f64,
+    score: i32,
+    marked: bool,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
+pub struct ScriptRollResult {
+    #[serde(flatten)]
+    roll: ScriptRoll,
+    /// Seeds the dice of the script. Taken from the sequence of the message.
+    seed: Vec<u32>,
+    /// Not a number until the script has run.
+    value: f64,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
@@ -381,6 +530,85 @@ mod tests {
             let entity: super::Entity = serde_json::from_value(json.clone()).unwrap();
             assert_eq!(serde_json::to_value(entity).unwrap(), json);
         }
+    }
+
+    #[test]
+    fn count_roll_round_trips() {
+        let strength = serde_json::json!({ "type": "Variable", "name": "力量", "value": 3.0 });
+        let rules: Vec<_> = [
+            ("=", 1),
+            ("!=", -1),
+            (">", 0),
+            ("<", 1),
+            (">=", 1),
+            ("<=", 1),
+        ]
+        .into_iter()
+        .map(|(op, score)| {
+            serde_json::json!({
+                "op": op, "value": { "type": "Num", "value": 7.0 }, "score": score
+            })
+        })
+        .collect();
+        let json = serde_json::json!({
+            "type": "CountRoll", "counter": strength, "face": 10, "again": 0,
+            "rules": rules, "name": "共鸣判定"
+        });
+        let node: ExprNode = serde_json::from_value(json.clone()).unwrap();
+        assert_eq!(serde_json::to_value(node).unwrap(), json);
+    }
+
+    #[test]
+    fn script_rolls_round_trip() {
+        let json = serde_json::json!({
+            "type": "ScriptRoll",
+            "name": "理智检定",
+            "apiVersion": 1,
+            "scriptAssetId": "00000000-0000-0000-0000-000000000001",
+            "args": [
+                { "name": "成功", "type": "number", "value": {
+                    "type": "Binary", "op": "+",
+                    "l": { "type": "Num", "value": 1.0 },
+                    "r": { "type": "Variable", "name": "力量", "value": 3.0 }
+                } },
+                { "name": "失败", "type": "dice", "value": { "type": "SubExpr", "node": {
+                    "type": "Binary", "op": "-",
+                    "l": { "type": "Roll", "counter": 2, "face": 6, "filter": ["HIGH", 1] },
+                    "r": { "type": "FateRoll" }
+                } } }
+            ],
+            "states": [{ "name": "san", "value": 60.0 }]
+        });
+        let node: ExprNode = serde_json::from_value(json.clone()).unwrap();
+        assert_eq!(serde_json::to_value(node).unwrap(), json);
+    }
+
+    #[test]
+    fn only_dice_arguments_of_a_script_may_contain_dice() {
+        let is_accepted = |arg_type: &str| {
+            let json = serde_json::json!({
+                "type": "ScriptRoll",
+                "name": "伤害",
+                "apiVersion": 1,
+                "scriptAssetId": "00000000-0000-0000-0000-000000000001",
+                "args": [{ "name": "骰", "type": arg_type, "value": {
+                    "type": "Roll", "counter": 1, "face": 6
+                } }],
+                "states": []
+            });
+            serde_json::from_value::<ExprNode>(json).is_ok()
+        };
+        assert!(is_accepted("dice"));
+        assert!(!is_accepted("number"));
+    }
+
+    #[test]
+    fn count_roll_without_a_preset_name_is_accepted() {
+        let json = serde_json::json!({
+            "type": "CountRoll", "counter": { "type": "Num", "value": 8 },
+            "face": 10, "again": 10, "rules": []
+        });
+        assert!(serde_json::from_value::<ExprNode>(json).is_ok());
     }
 
     #[test]

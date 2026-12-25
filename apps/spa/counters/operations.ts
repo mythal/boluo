@@ -1,14 +1,11 @@
 import { Ok, Err, type Result } from '@boluo/utils/result';
 import type {
   CounterErrorReason,
-  EntryMaybeCounter,
   CounterMutationPlan,
   CounterOperationError,
   ShownFormulas,
 } from './types';
 import type {
-  EntryComponentMatch,
-  EntryMetadata,
   EntryComponent,
   ComponentChangePreview,
   ComponentPayload,
@@ -27,22 +24,23 @@ import {
   type Variables,
 } from '@boluo/interpreter';
 import { isValidEntryKey } from '../entries/metadata';
+import type { ScopeEntry } from '../entries/scope-entries';
+import { ROLL_COMPONENT_TYPE } from '@boluo/components/roll';
 import {
+  COUNTER_COMPONENT_TYPE,
   type CounterPreviewData,
   readCounterPayload,
   readCounterPreviewPayload,
 } from '@boluo/components/counter';
 
-export const mergeCounterEntries = (
-  entries: readonly EntryMetadata[],
-  counters: readonly EntryComponentMatch[],
-): EntryMaybeCounter[] => {
-  const components = new Map(counters.map((entry) => [entry.id, entry.component]));
-  return entries.map((entry) => ({ ...entry, counter: components.get(entry.id) }));
-};
+const counterOf = (entry: ScopeEntry | undefined): EntryComponent | undefined =>
+  entry?.components[COUNTER_COMPONENT_TYPE];
 
-export const buildVariableEnv = (entries: readonly EntryMaybeCounter[]): Variables =>
-  buildVariables(entries, (entry) => readCounterPayload(entry.counter)?.value);
+const isPresetOnly = (entry: ScopeEntry | undefined): boolean =>
+  entry?.components[ROLL_COMPONENT_TYPE] != null && counterOf(entry) == null;
+
+export const buildVariableEnv = (entries: readonly ScopeEntry[]): Variables =>
+  buildVariables(entries, (entry) => readCounterPayload(counterOf(entry))?.value);
 
 const extractPayload = (component: EntryComponent | undefined): ComponentPayload | null => {
   if (component == null) return null;
@@ -58,10 +56,14 @@ interface CounterWrite {
 }
 
 const readCurrentCounter = (
-  entry: EntryMaybeCounter | undefined,
+  entry: ScopeEntry | undefined,
   previous: CounterMutationPlan | undefined,
-): Result<(CounterPreviewData & { data?: object }) | null, 'UnsupportedComponent'> => {
-  const payload = previous ? previous.change.after : extractPayload(entry?.counter);
+): Result<
+  (CounterPreviewData & { data?: object }) | null,
+  'UnsupportedComponent' | 'PresetEntry'
+> => {
+  if (isPresetOnly(entry)) return new Err('PresetEntry');
+  const payload = previous ? previous.change.after : extractPayload(counterOf(entry));
   const counter = previous ? readCounterPreviewPayload(payload) : readCounterPayload(payload);
   return payload != null && counter == null ? new Err('UnsupportedComponent') : new Ok(counter);
 };
@@ -70,18 +72,20 @@ const planCounterMutation = (
   scopeId: string,
   rawName: string,
   write: (counter: CounterPreviewData | null) => Result<CounterWrite | null, CounterErrorReason>,
-  entry: EntryMaybeCounter | undefined,
+  entry: ScopeEntry | undefined,
   previous: CounterMutationPlan | undefined,
 ): Result<CounterMutationPlan, CounterOperationError> => {
   const name = rawName.trim().normalize('NFC');
   if (!isValidEntryKey(name)) return new Err({ type: 'InvalidName', counterName: name });
-  const before = extractPayload(entry?.counter);
+  const before = extractPayload(counterOf(entry));
   const current = readCurrentCounter(entry, previous);
   if (!current.isOk) return new Err({ type: current.err, counterName: name });
   const counter = current.some;
   const result = write(counter);
   if (!result.isOk) return new Err({ type: result.err, counterName: name });
   const written = result.some;
+  if (written != null && entry?.components[ROLL_COMPONENT_TYPE] != null)
+    return new Err({ type: 'PresetEntry', counterName: name });
   let after: ComponentPayload | null = null;
   if (written != null) {
     const { value, max } = written;
@@ -102,7 +106,7 @@ const planCounterMutation = (
       entryId: entry?.id ?? null,
       scopeId,
       key: entry?.key ?? previous?.change.component.key ?? name,
-      componentType: 'core/counter',
+      componentType: COUNTER_COMPONENT_TYPE,
     },
     displayName: entry?.displayName ?? '',
     before,
@@ -118,7 +122,7 @@ const planCounterMutation = (
         aliases: [],
         displayName: '',
         referenceNoteId: null,
-        components: { 'core/counter': after! },
+        components: { [COUNTER_COMPONENT_TYPE]: after! },
       },
     });
   }
@@ -131,13 +135,13 @@ const planCounterMutation = (
         after == null
           ? {
               action: 'REMOVE',
-              componentType: 'core/counter',
-              expectedVersion: entry.counter?.version ?? null,
+              componentType: COUNTER_COMPONENT_TYPE,
+              expectedVersion: counterOf(entry)?.version ?? null,
             }
           : {
               action: 'SET',
-              componentType: 'core/counter',
-              expectedVersion: entry.counter?.version ?? null,
+              componentType: COUNTER_COMPONENT_TYPE,
+              expectedVersion: counterOf(entry)?.version ?? null,
               ...after,
             },
       ],
@@ -145,13 +149,13 @@ const planCounterMutation = (
   });
 };
 
-const planKey = (entry: EntryMaybeCounter | undefined, name: string): string =>
+const planKey = (entry: ScopeEntry | undefined, name: string): string =>
   entry?.id ?? `new:${normalizeVariableLookupKey(name)}`;
 
 export const planCounterRemovals = (
   scopeId: string,
   names: readonly string[],
-  entries: readonly EntryMaybeCounter[],
+  entries: readonly ScopeEntry[],
 ): Result<CounterMutationPlan[], CounterOperationError> => {
   const plans = new Map<string, CounterMutationPlan>();
   for (const name of names) {
@@ -169,6 +173,29 @@ export const planCounterRemovals = (
     plans.set(key, result.some);
   }
   return new Ok([...plans.values()]);
+};
+
+export const planPendingChanges = (
+  scopeId: string,
+  names: readonly string[],
+  entries: readonly ScopeEntry[],
+): Result<ComponentChangePreview[], CounterOperationError> => {
+  const changes: ComponentChangePreview[] = [];
+  for (const name of names) {
+    const result = planCounterMutation(
+      scopeId,
+      name,
+      (counter) => {
+        if (counter == null) return new Err('UnknownCounter');
+        return Number.isInteger(counter.value) ? new Ok({ value: null }) : new Err('InvalidNumber');
+      },
+      findByVariableName(entries, name),
+      undefined,
+    );
+    if (!result.isOk) return result;
+    changes.push(result.some.change);
+  }
+  return new Ok(changes);
 };
 
 export interface CounterUpdatePlan {
@@ -190,7 +217,7 @@ export interface CounterUpdatePlan {
 export const planCounterUpdates = (
   scopeId: string,
   assignments: readonly StateAssignment[],
-  entries: readonly EntryMaybeCounter[],
+  entries: readonly ScopeEntry[],
   sent?: { formulas: ShownFormulas; seed: number[] },
 ): Result<CounterUpdatePlan, CounterOperationError> => {
   const plans = new Map<string, CounterMutationPlan>();
@@ -268,7 +295,7 @@ export type MutatingCommand = Exclude<StateCommand, { type: 'Show' }>;
 export const planCommand = (
   scopeId: string,
   command: MutatingCommand,
-  entries: readonly EntryMaybeCounter[],
+  entries: readonly ScopeEntry[],
   sent?: { formulas: ShownFormulas; seed: number[] },
 ): Result<CounterUpdatePlan, CounterOperationError> => {
   switch (command.type) {
@@ -286,16 +313,18 @@ export const planCommand = (
 /** Adding and subtracting can build on someone else's change; setting and removing would discard it. */
 export const canRepeatCommand = (
   command: MutatingCommand,
-  original: readonly EntryMaybeCounter[],
-  latest: readonly EntryMaybeCounter[],
+  original: readonly ScopeEntry[],
+  latest: readonly ScopeEntry[],
 ): boolean => {
   const isUnchanged = (name: string, canBuildOn: boolean): boolean => {
     const before = findByVariableName(original, name);
     const after = findByVariableName(latest, name);
     if (before != null && after?.id !== before.id) return false;
-    if (before?.counter == null) return canBuildOn || after?.counter == null;
-    if (after?.counter == null) return false;
-    return canBuildOn || after.counter.version === before.counter.version;
+    const counterBefore = counterOf(before);
+    const counterAfter = counterOf(after);
+    if (counterBefore == null) return canBuildOn || counterAfter == null;
+    if (counterAfter == null) return false;
+    return canBuildOn || counterAfter.version === counterBefore.version;
   };
   switch (command.type) {
     case 'Remove':
@@ -306,22 +335,25 @@ export const canRepeatCommand = (
 };
 
 export const counterSnapshot = (
-  entries: readonly EntryMaybeCounter[],
+  entries: readonly ScopeEntry[],
   names?: readonly [string, ...string[]],
 ): Result<ComponentSnapshot[], CounterOperationError> => {
   const selected = names
     ? names.map((name) => ({ name, entry: findByVariableName(entries, name) }))
     : entries
-        .filter((entry) => entry.counter != null)
+        .filter((entry) => counterOf(entry) != null)
         .sort((a, b) => a.pos - b.pos)
         .map((entry) => ({ name: entry.key, entry }));
   const seenIds = new Set<string>();
   const snapshots: ComponentSnapshot[] = [];
   for (const { entry, name } of selected) {
-    if (!entry?.counter) return new Err({ type: 'UnknownCounter', counterName: name });
+    const component = counterOf(entry);
+    if (entry == null || component == null) {
+      const type = isPresetOnly(entry) ? 'PresetEntry' : 'UnknownCounter';
+      return new Err({ type, counterName: name });
+    }
     if (seenIds.has(entry.id)) continue;
     seenIds.add(entry.id);
-    const component = entry.counter;
     if (component.payloadType !== 'JSON' || readCounterPayload(component) == null)
       return new Err({ type: 'UnsupportedComponent', counterName: entry.key });
     snapshots.push({
@@ -329,7 +361,7 @@ export const counterSnapshot = (
         entryId: entry.id,
         scopeId: entry.scopeId,
         key: entry.key,
-        componentType: 'core/counter',
+        componentType: COUNTER_COMPONENT_TYPE,
       },
       displayName: entry.displayName,
       payload: {

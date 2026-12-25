@@ -7,6 +7,7 @@ import ThumbDown from '@boluo/icons/legacy/ThumbDown';
 import ThumbUp from '@boluo/icons/legacy/ThumbUp';
 import {
   type CocRollResult,
+  type CountRollResult,
   type DicePoolResult,
   type EvaluatedExprNode,
   type ExprNode,
@@ -17,13 +18,19 @@ import {
 import {
   cocRollSubTypeDisplay,
   cocSuccessLevelDisplay,
-  evaluate,
-  MAX_DICE_COUNTER,
-  TOO_MUCH_LAYER,
-} from '../../interpreter/eval';
+  countRollNotices,
+  SCRIPT_NOTICE,
+} from '../../interpreter/node-to-text';
 import { useSelector } from '../../store';
 import { cls } from '../../utils/classnames';
 import Icon from '../atoms/Icon';
+import {
+  countRollDice,
+  countRollLegendText,
+  countRollRoundsText,
+} from '@boluo/interpreter/count-roll';
+import { scriptCallText } from '@boluo/interpreter/script';
+import { evaluate, isTooDeep, MAX_DICE_COUNTER } from '@boluo/interpreter/evaluate';
 
 interface Props {
   node: ExprNode;
@@ -125,6 +132,26 @@ const DicePoolNode: React.FC<{ node: DicePoolResult }> = ({ node }) => {
       {expand && <React.Fragment>[{node.values.join(', ')}]</React.Fragment>} ≥ {node.min} ⇒{' '}
       {node.value}
       {additionCounter}
+    </Roll>
+  );
+};
+
+const CountRollNode: React.FC<{ node: CountRollResult }> = ({ node }) => {
+  const defaultExpand = useSelector((state) => Boolean(state.profile?.settings.expandDice));
+  const [expand, setExpand] = useState(defaultExpand);
+
+  const handleMouse: MouseEventHandler = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setExpand(!expand);
+  };
+  return (
+    <Roll onClick={handleMouse} className="roll">
+      <Icon icon={Cubes} />
+      {node.name && `${node.name} `}
+      {countRollDice(node)} {expand && `${countRollRoundsText(node)} `}
+      {countRollLegendText(node)} ⇒ {node.value}
+      {countRollNotices(node).map((notice) => ` (${notice})`)}
     </Roll>
   );
 };
@@ -255,6 +282,15 @@ const Node: React.FC<{ node: EvaluatedExprNode }> = ({ node }) => {
     return <CocRollNode node={node} />;
   } else if (node.type === 'DicePool') {
     return <DicePoolNode node={node} />;
+  } else if (node.type === 'CountRoll') {
+    return <CountRollNode node={node} />;
+  } else if (node.type === 'ScriptRoll') {
+    return (
+      <Roll className="roll">
+        <Icon icon={D20} />
+        {scriptCallText(node)} <span className="ml-1">{SCRIPT_NOTICE}</span>
+      </Roll>
+    );
   } else if (node.type === 'Binary') {
     return (
       <React.Fragment>
@@ -289,17 +325,11 @@ const Node: React.FC<{ node: EvaluatedExprNode }> = ({ node }) => {
 };
 
 export const ExprEntity = React.memo<Props>(({ node, rng }) => {
-  const showEvaluated = node.type === 'SubExpr' || node.type === 'Binary';
-  let evaluated: EvaluatedExprNode;
-  try {
-    evaluated = evaluate(node, rng ?? fakeRng);
-  } catch (e) {
-    if (e === TOO_MUCH_LAYER) {
-      return <span className={errorClassName}>表达式嵌套太深</span>;
-    } else {
-      throw e;
-    }
+  if (isTooDeep(node)) {
+    return <span className={errorClassName}>表达式嵌套太深</span>;
   }
+  const showEvaluated = node.type === 'SubExpr' || node.type === 'Binary';
+  const evaluated = evaluate(node, rng ?? fakeRng);
   return (
     <React.Fragment>
       <Node node={evaluated} />

@@ -522,7 +522,7 @@ impl Resolver {
             .and_then(|value| value.to_str().ok())
             .map(str::to_owned)
             .ok_or_else(|| anyhow::anyhow!("proxy probe response is missing its signature"))?;
-        let body = read_limited_body(response, PROXY_PROBE_RESPONSE_LIMIT).await?;
+        let body = read_body(response, PROXY_PROBE_RESPONSE_LIMIT).await?;
         verify_probe_body(signer, &body, &signature)?;
         let response: ProbeResponse = sonic_rs::from_slice(&body)?;
         if response.proxy_url != claims.proxy_url || response.nonce != claims.nonce {
@@ -739,30 +739,15 @@ async fn fetch_limited(
     limit: usize,
 ) -> anyhow::Result<Vec<u8>> {
     let response = client.get(url).send().await?.error_for_status()?;
-    read_limited_body(response, limit)
+    read_body(response, limit)
         .await
         .with_context(|| format!("failed to read proxy list from {url}"))
 }
 
-async fn read_limited_body(
-    mut response: reqwest::Response,
-    limit: usize,
-) -> anyhow::Result<Vec<u8>> {
-    if response
-        .content_length()
-        .is_some_and(|length| length > limit as u64)
-    {
-        anyhow::bail!("HTTP response body exceeds {limit} bytes");
-    }
-
-    let mut body = Vec::new();
-    while let Some(chunk) = response.chunk().await? {
-        if body.len().saturating_add(chunk.len()) > limit {
-            anyhow::bail!("HTTP response body exceeds {limit} bytes");
-        }
-        body.extend_from_slice(&chunk);
-    }
-    Ok(body)
+async fn read_body(response: reqwest::Response, limit: usize) -> anyhow::Result<Vec<u8>> {
+    crate::http_client::read_limited_body(response, limit)
+        .await?
+        .with_context(|| format!("HTTP response body exceeds {limit} bytes"))
 }
 
 #[derive(Deserialize)]

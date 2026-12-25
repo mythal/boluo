@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { unstable_serialize, type Cache, type ScopedMutator } from 'swr';
 import { entryQueryKeys } from '@boluo/hooks/entryQueryKeys';
-import { areCounterQueriesValidating, refreshEntries } from './cache';
+import { areScopeEntriesValidating, refreshEntries } from './cache';
 import { matchesMessageComponentHistory } from './useMessageComponentHistory';
 
 test('entry refresh covers lists and details without touching other scopes or spaces', async () => {
@@ -39,11 +39,11 @@ test('message history refresh matches all revisions of only the affected message
   assert.equal(matches('/entries/effects_by_messages'), false);
 });
 
-test('areCounterQueriesValidating checks only byScope and core/counter for the given scope', () => {
+test('areScopeEntriesValidating checks only the queries that states are read from', () => {
   const store = new Map<string, unknown>();
   const cache = store as unknown as Cache<unknown>;
 
-  assert.equal(areCounterQueriesValidating(cache, 'space', 'scope'), false);
+  assert.equal(areScopeEntriesValidating(cache, 'space', 'scope'), false);
 
   store.set(unstable_serialize(entryQueryKeys.byComponent('space', 'scope', 'core/portrait')), {
     isValidating: true,
@@ -54,12 +54,12 @@ test('areCounterQueriesValidating checks only byScope and core/counter for the g
   store.set(unstable_serialize(entryQueryKeys.byScope('space', 'scope')), {
     isValidating: false,
   });
-  assert.equal(areCounterQueriesValidating(cache, 'space', 'scope'), false);
+  assert.equal(areScopeEntriesValidating(cache, 'space', 'scope'), false);
 
   store.set(unstable_serialize(entryQueryKeys.byScope('space', 'scope')), {
     isValidating: true,
   });
-  assert.equal(areCounterQueriesValidating(cache, 'space', 'scope'), true);
+  assert.equal(areScopeEntriesValidating(cache, 'space', 'scope'), true);
 
   store.set(unstable_serialize(entryQueryKeys.byScope('space', 'scope')), {
     isValidating: false,
@@ -67,5 +67,11 @@ test('areCounterQueriesValidating checks only byScope and core/counter for the g
   store.set(unstable_serialize(entryQueryKeys.byComponent('space', 'scope', 'core/counter')), {
     isValidating: true,
   });
-  assert.equal(areCounterQueriesValidating(cache, 'space', 'scope'), true);
+  assert.equal(areScopeEntriesValidating(cache, 'space', 'scope'), true);
+
+  store.clear();
+  store.set(unstable_serialize(entryQueryKeys.byComponent('space', 'scope', 'core/roll')), {
+    isValidating: true,
+  });
+  assert.equal(areScopeEntriesValidating(cache, 'space', 'scope'), true);
 });

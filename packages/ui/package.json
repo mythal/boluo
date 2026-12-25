@@ -5,6 +5,7 @@
     "@boluo/color": "0.0.0",
     "@boluo/components": "0.0.0",
     "@boluo/icons": "0.0.0",
+    "@boluo/interpreter": "0.0.0",
     "@boluo/types": "0.0.0",
     "@boluo/utils": "0.0.0",
     "@floating-ui/react": "^0.27.19",

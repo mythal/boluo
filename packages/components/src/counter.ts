@@ -4,6 +4,9 @@ import type {
   ComponentChangePreview,
 } from '@boluo/types/bindings';
 
+export const COUNTER_COMPONENT_TYPE = 'core/counter';
+export const COUNTER_SCHEMA_VERSION = 1;
+
 export interface CounterData {
   value: number;
   min: number | null;
@@ -38,7 +41,7 @@ export const formatCounterValue = (value: number | null): string =>
   value === null ? '??' : String(value);
 
 export const readCounterReportItem = (item: ComponentSnapshot | ComponentChangePreview) => {
-  if (item.component.componentType !== 'core/counter') return null;
+  if (item.component.componentType !== COUNTER_COMPONENT_TYPE) return null;
   const beforePayload = 'before' in item ? item.before : null;
   const afterPayload = 'payload' in item ? item.payload : item.after;
   const before = readCounterPayload(beforePayload);

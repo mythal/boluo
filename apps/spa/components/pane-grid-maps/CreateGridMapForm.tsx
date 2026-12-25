@@ -14,13 +14,14 @@ import { TextInput } from '@boluo/ui/TextInput';
 import { type FC, type SubmitEvent, useId, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { isValidEntryDisplayName, normalizeEntryDisplayName } from '../../entries/metadata';
-import { createGridMapEntry, ensureSharedScope } from '../../grid-maps/api';
-import type { CreateTarget, GridMapAccess } from '../../grid-maps/access';
+import { createGridMapEntry } from '../../grid-maps/api';
+import { ensureSharedScope } from '../../scopes/space-scopes';
+import type { CreateTarget, SpaceScopeAccess } from '../../scopes/access';
 import { GridMapSize } from '../pane-grid-map/GridMapSize';
 
 interface Props {
   spaceId: string;
-  access: GridMapAccess;
+  access: SpaceScopeAccess;
   imported?: ReadGridMapFile;
   onCreated: (entry: Entry) => void;
   onCancel: () => void;

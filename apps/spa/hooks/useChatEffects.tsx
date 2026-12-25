@@ -1,5 +1,5 @@
 import { refreshEntries } from '../entries/cache';
-import { refreshUntilSharedScopeKnown } from '../grid-maps/scopes';
+import { refreshUntilSharedScopeKnown } from '../scopes/space-scopes';
 import { matchesCharactersBySpace } from '@boluo/hooks/useQueryCharacters';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { useEffect } from 'react';
@@ -71,7 +71,7 @@ export const applyEffect = async (
     case 'ENTRY_CHANGED':
       await Promise.all([
         refreshEntries(mutate, effect.spaceId, effect.scopeId, effect.entryId),
-        refreshUntilSharedScopeKnown(cache, mutate, effect.spaceId),
+        refreshUntilSharedScopeKnown(cache, mutate, effect.spaceId, effect.scopeId),
       ]);
       return;
   }

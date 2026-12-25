@@ -14,3 +14,24 @@ pub fn builder() -> reqwest::ClientBuilder {
 
     reqwest::Client::builder().tls_backend_preconfigured(tls_config)
 }
+
+/// Reads the body, but stops at the limit. Returns `None` if the body is larger.
+pub async fn read_limited_body(
+    mut response: reqwest::Response,
+    limit: usize,
+) -> reqwest::Result<Option<Vec<u8>>> {
+    if response
+        .content_length()
+        .is_some_and(|length| length > limit as u64)
+    {
+        return Ok(None);
+    }
+    let mut body = Vec::new();
+    while let Some(chunk) = response.chunk().await? {
+        if body.len().saturating_add(chunk.len()) > limit {
+            return Ok(None);
+        }
+        body.extend_from_slice(&chunk);
+    }
+    Ok(Some(body))
+}

@@ -1,14 +1,17 @@
 import HelpCircle from '@boluo/icons/HelpCircle';
 import { useState, type FC } from 'react';
 import { FormattedMessage } from 'react-intl';
+import { DiceHelp } from './DiceHelp';
 import { PaneBox } from './PaneBox';
 import { PaneHeaderBox } from './PaneHeaderBox';
 import { devMode } from '../state/dev.atoms';
+import { routeAtom } from '../state/view.atoms';
 import { useAtomValue } from 'jotai';
 import { Button } from '@boluo/ui/Button';
 
 export const PaneHelp: FC = () => {
   const dev = useAtomValue(devMode);
+  const route = useAtomValue(routeAtom);
   const [crashOnRendering, setCrashOnRendering] = useState(false);
   if (crashOnRendering) {
     throw new Error('Crash on rendering');
@@ -22,9 +25,9 @@ export const PaneHelp: FC = () => {
       }
     >
       <div className="p-pane">
-        Coming soon
+        <DiceHelp spaceId={route.type === 'SPACE' ? route.spaceId : null} />
         {dev && (
-          <div className="flex gap-1">
+          <div className="mt-4 flex gap-1">
             <Button
               onClick={() => {
                 throw new Error('Crash!');

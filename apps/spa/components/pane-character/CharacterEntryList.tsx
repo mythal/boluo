@@ -17,9 +17,9 @@ import {
 } from '@boluo/ui/states/CounterStateRow';
 import { type FC, useMemo } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { entryLabel } from '../../entries/metadata';
+import { entryLabel, sortEntries } from '../../entries/metadata';
 import { LogChannelSelect } from './LogChannelSelect';
-import { COUNTER_LOG_DEBOUNCE_MS, sortCounterEntries } from './state-mutations';
+import { COUNTER_LOG_DEBOUNCE_MS } from './state-mutations';
 
 export interface CharacterEntryListProps {
   entries: EntryComponentMatch[] | undefined;
@@ -55,7 +55,7 @@ export const CharacterEntryList: FC<CharacterEntryListProps> = ({
   adjustError,
 }) => {
   const intl = useIntl();
-  const sortedEntries = useMemo(() => sortCounterEntries(entries), [entries]);
+  const sortedEntries = useMemo(() => sortEntries(entries), [entries]);
 
   return (
     <section className="space-y-1.5">

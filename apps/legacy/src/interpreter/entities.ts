@@ -38,6 +38,7 @@ export type RollResult = ApiRollResult;
 export type CocRollResult = ApiCocRollResult;
 export type FateResult = ApiFateResult;
 export type DicePoolResult = ApiDicePoolResult;
+export type CountRollResult = Extract<ApiEvaluatedExprNode, { type: 'CountRoll' }>;
 export type RepeatResult = ApiRepeatResult;
 
 export interface ExportExpr extends Span {

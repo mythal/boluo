@@ -39,7 +39,12 @@ export const arithmetic = <T, Env>(
     additive = /^[-+]/,
     multiplicative = /^[*/×÷]/,
     space = /^\s*/,
-  }: Partial<OperatorSymbols> & { space?: RegExp } = {},
+    beforeAdditive,
+  }: Partial<OperatorSymbols> & {
+    space?: RegExp;
+    /** Where this fails, `+` and `-` do not continue the expression. */
+    beforeAdditive?: Parser<unknown, Env>;
+  } = {},
 ) => {
   const { regex } = createParserCombinators<Env>();
   const gap = regex(space, true);
@@ -48,7 +53,9 @@ export const arithmetic = <T, Env>(
       .with(regex(symbols, true))
       .skip(gap)
       .map(([symbol]) => toOperator(symbol));
-  const additiveOperator = operator(additive);
+  const additiveOperator = beforeAdditive
+    ? beforeAdditive.with(operator(additive))
+    : operator(additive);
   const term = chainl1(operator(multiplicative), atom, binary);
   return { additiveOperator, term, expr: chainl1(additiveOperator, term, binary) };
 };

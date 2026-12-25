@@ -4,7 +4,12 @@ import {
   parseStateCommandSyntax,
   type ParseResult,
 } from '@boluo/interpreter';
-import type { ComposeCountersState, CounterIssue, CounterPreviewPreparation } from './types';
+import type { ComposeCountersState, CommandIssue, CounterPreviewPreparation } from './types';
+import { buildDraftNameEnv, neededSpacePresets } from './parse-env';
+import { loadedEntries } from '../entries/scope-entries';
+import { prepareStateRoll } from '../script-rolls/state-changes';
+import { toPresetCallIssue } from '../presets/lookup';
+import type { SpacePresetsState } from '../presets/types';
 import { prepareStateCommand, stateCommandError } from './prepare-state-command';
 
 export const prepareCounterPreview = (
@@ -20,7 +25,11 @@ export const prepareCounterPreview = (
   },
 ): CounterPreviewPreparation => {
   if (parsed.text !== source) return { type: 'Pending', parsed };
-  if (!parsed.stateCommand) return { type: 'NotApplicable', parsed };
+  if (!parsed.stateCommand) {
+    return loadState.type === 'Ready'
+      ? prepareStateRoll(parsed, { ...loadState, editing, mode: 'preview' })
+      : { type: 'NotApplicable', parsed };
+  }
   const error = stateCommandError(parsed, editing, true);
   if (error) return { type: 'Error', parsed, error };
   if (loadState.type === 'Unavailable')
@@ -42,11 +51,40 @@ export const prepareCounterPreview = (
   return prepared;
 };
 
-export const resolveCounterIssue = (
+const resolvePresetIssue = (
   source: string,
   editing: boolean,
   loadState: ComposeCountersState,
-): CounterIssue | null => {
+  spacePresets: SpacePresetsState,
+): CommandIssue | null => {
+  if (loadState.type === 'Idle') return null;
+  const entries = loadedEntries(loadState);
+  const needed = neededSpacePresets(source, entries, spacePresets);
+  if (needed?.type === 'Loading') return { type: 'LoadingPresets' };
+  if (needed?.type === 'Error') return { type: 'PresetsLoadFailed' };
+  const parsed = parse(source, {
+    defaultDiceFace: 20,
+    ...buildDraftNameEnv(loadState, spacePresets),
+  });
+  const { presetIssue } = parsed;
+  if (presetIssue === undefined) {
+    if (loadState.type !== 'Ready') return null;
+    const prepared = prepareStateRoll(parsed, { ...loadState, editing, mode: 'preview' });
+    if (prepared.type !== 'Error') return null;
+    return loadState.canEdit === null ? { type: 'LoadingCounters' } : prepared.error;
+  }
+  // Fresh data may solve the issue, so let sending try again.
+  if (loadState.type === 'Ready' && loadState.lastRefreshFailed) return { type: 'LoadFailed' };
+  if (needed?.type === 'Ready' && needed.lastRefreshFailed) return { type: 'PresetsLoadFailed' };
+  return toPresetCallIssue(presetIssue, loadState.type === 'Ready');
+};
+
+export const resolveCommandIssue = (
+  source: string,
+  editing: boolean,
+  loadState: ComposeCountersState,
+  spacePresets: SpacePresetsState,
+): CommandIssue | null => {
   const modifiers = parseModifiers(source);
   if (parseStateCommandSyntax(modifiers.rest, modifiers.text.length)) {
     const preparation = prepareCounterPreview(parse(source), { source, editing, loadState });
@@ -56,5 +94,5 @@ export const resolveCounterIssue = (
   }
   if (loadState.type === 'Loading') return { type: 'LoadingCounters' };
   if (loadState.type === 'Error') return { type: 'LoadFailed' };
-  return null;
+  return resolvePresetIssue(source, editing, loadState, spacePresets);
 };

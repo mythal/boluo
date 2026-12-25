@@ -1,28 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createIntl, type MessageDescriptor } from 'react-intl';
+import type { MessageDescriptor } from 'react-intl';
+import { intl } from '../../test-helpers/intl';
 import { composeFeedback, updateFeedbackPopover } from './feedback';
 import type { ComposeIssue } from '../../state/compose-issues';
-
-const baseIntl = createIntl({ locale: 'en' });
-const intl = {
-  ...baseIntl,
-  formatMessage: ((
-    message: MessageDescriptor,
-    values?: Parameters<typeof baseIntl.formatMessage>[1],
-    options?: Parameters<typeof baseIntl.formatMessage>[2],
-  ) =>
-    baseIntl.formatMessage(
-      {
-        ...message,
-        id:
-          message.id ??
-          (typeof message.defaultMessage === 'string' ? message.defaultMessage : 'test'),
-      },
-      values,
-      options,
-    )) as typeof baseIntl.formatMessage,
-};
 
 test('feedback keeps simultaneous errors and distinguishes pending states from errors', () => {
   const items = composeFeedback(intl, [
@@ -71,6 +52,16 @@ test('error identity distinguishes references and survives translated message ch
     translated.map(({ key }) => key),
   );
   assert.ok(items.every(({ kind }) => kind === 'error'));
+});
+
+test('a missing argument is shown in the preview instead of opening the popover', () => {
+  const issue = { type: 'MissingArgument', preset: 'WoD', parameter: 'dice' } as const;
+  const items = composeFeedback(intl, [issue]);
+  assert.equal(items[0]?.kind, 'error');
+  const closed = updateFeedbackPopover({ errorKeys: [], open: false }, items);
+  assert.equal(closed.open, false);
+  const others = composeFeedback(intl, [issue, { type: 'NO_NAME' }]);
+  assert.equal(updateFeedbackPopover(closed, others).open, true);
 });
 
 test('dismissed errors stay closed through pending validation, but new or resolved errors can reopen', () => {

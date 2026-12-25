@@ -94,7 +94,7 @@ const PaneChannelSettingsForm: FC<{ channel: Channel }> = ({ channel }) => {
           <ChannelNameField spaceId={channel.spaceId} channelName={channel.name} />
           <ChannelTypeField />
           <DefaultDiceField />
-          <DefaultRollCommandField />
+          <DefaultRollCommandField spaceId={channel.spaceId} />
           <TopicField />
           <IsSecretField />
           <IsArchivedField />

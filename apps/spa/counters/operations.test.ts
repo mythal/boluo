@@ -1,5 +1,4 @@
 import { Err } from '@boluo/utils/result';
-import type { EntryMaybeCounter } from './types';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -7,11 +6,11 @@ import {
   normalizeVariableLookupKey,
   type StateAssignment,
 } from '@boluo/interpreter';
+import { joinEntryComponents, type ScopeEntry } from '../entries/scope-entries';
 import {
   buildVariableEnv,
   planCounterRemovals,
   planCounterUpdates,
-  mergeCounterEntries,
   counterSnapshot,
 } from './operations';
 
@@ -29,20 +28,22 @@ const hp = {
   metadataVersion: 'metadata',
   created: '',
   modified: '',
-  counter: {
-    payloadType: 'JSON',
-    schemaVersion: 1,
-    version: 'counter-version',
-    modified: '',
-    data: { value: 12, max: 20, extra: 'preserve' },
+  components: {
+    'core/counter': {
+      payloadType: 'JSON',
+      schemaVersion: 1,
+      version: 'counter-version',
+      modified: '',
+      data: { value: 12, max: 20, extra: 'preserve' },
+    },
   },
-} satisfies EntryMaybeCounter;
+} satisfies ScopeEntry;
 
 type LiteralAssignment = { name: string; value: number } & (
   { type: 'Set'; max?: number } | { type: 'Adjust' }
 );
 
-const planUpdates = (assignments: LiteralAssignment[], entries: readonly EntryMaybeCounter[]) =>
+const planUpdates = (assignments: LiteralAssignment[], entries: readonly ScopeEntry[]) =>
   planCounterUpdates(
     'scope',
     assignments.map(({ value, ...assignment }): StateAssignment => {
@@ -60,7 +61,7 @@ const planUpdates = (assignments: LiteralAssignment[], entries: readonly EntryMa
 
 const planCounterMutation = (
   command: LiteralAssignment | { type: 'Remove'; name: string },
-  entries: readonly EntryMaybeCounter[],
+  entries: readonly ScopeEntry[],
 ) =>
   (command.type === 'Remove'
     ? planCounterRemovals('scope', [command.name], entries)
@@ -115,14 +116,19 @@ test('adjusting an unknown counter fails', () => {
 test('unsupported schemas cannot be referenced, displayed as counters or overwritten', () => {
   const unsupported = {
     ...hp,
-    counter: {
-      ...hp.counter,
-      payloadType: 'JSON' as const,
-      schemaVersion: 2,
-      data: { value: 12 },
+    components: {
+      'core/counter': {
+        ...hp.components['core/counter'],
+        payloadType: 'JSON' as const,
+        schemaVersion: 2,
+        data: { value: 12 },
+      },
     },
   };
-  const withoutValue = { ...hp, counter: { ...hp.counter, data: { value: null } } };
+  const withoutValue = {
+    ...hp,
+    components: { 'core/counter': { ...hp.components['core/counter'], data: { value: null } } },
+  };
   assert.deepEqual(
     planCounterMutation({ type: 'Adjust', name: 'hp', value: 1 }, [withoutValue]),
     new Err({ type: 'UnsupportedComponent', counterName: 'hp' }),
@@ -145,13 +151,15 @@ test('writes require safe integers while reading existing decimals remains suppo
       new Err({ type: 'InvalidNumber', counterName: 'hp' }),
     );
   }
-  const entry = (value: number): EntryMaybeCounter => ({
+  const entry = (value: number): ScopeEntry => ({
     ...hp,
-    counter: {
-      ...hp.counter,
-      payloadType: 'JSON',
-      schemaVersion: 1,
-      data: { value, min: -0.5, max: 20.5 },
+    components: {
+      'core/counter': {
+        ...hp.components['core/counter'],
+        payloadType: 'JSON',
+        schemaVersion: 1,
+        data: { value, min: -0.5, max: 20.5 },
+      },
     },
   });
   assert.equal(buildVariableEnv([entry(1.5)])[normalizeVariableLookupKey('hp')], 1.5);
@@ -215,7 +223,8 @@ test('multiple assignments accumulate by entry and alias, using one original ver
 });
 
 test('metadata-only entries are restored without creating a duplicate entry', () => {
-  const entries = mergeCounterEntries([hp], []);
+  const { components: _, ...metadata } = hp;
+  const entries = joinEntryComponents([metadata], []);
   const [plan] = planUpdates([{ type: 'Set', name: '血量', value: 5 }], entries).unwrap();
   assert.ok(plan?.operation?.type === 'Update');
   assert.equal(plan.operation.entryId, hp.id);
@@ -225,7 +234,7 @@ test('metadata-only entries are restored without creating a duplicate entry', ()
 
 test('snapshot uses entry order and aliases, preserving payloads without live component metadata', () => {
   const later = { ...hp, id: 'later', key: 'mp', aliases: [], pos: 2 };
-  const empty = { ...hp, id: 'empty', key: 'empty', aliases: [], counter: undefined };
+  const empty = { ...hp, id: 'empty', key: 'empty', aliases: [], components: {} };
   const entries = [later, empty, hp];
   assert.deepEqual(
     counterSnapshot(entries)

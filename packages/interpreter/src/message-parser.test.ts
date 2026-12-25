@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Entity } from '@boluo/api';
-import { evaluate, makeRng } from './eval';
+import { evaluate, makeRng } from './evaluate';
 import { parseMessageContent, parseModifiers } from './message-parser';
 
 const parse = (source: string) => {

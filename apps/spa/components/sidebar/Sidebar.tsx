@@ -15,7 +15,7 @@ import { SidebarChannels } from './SidebarChannels';
 import { SidebarCharacters } from './SidebarCharacters';
 import { SidebarConnectionSelector } from './SidebarConnectionSelector';
 import { SidebarContentLoading } from './SidebarContentLoading';
-import { SidebarGridMaps } from './SidebarGridMaps';
+import { SidebarGadgets } from './SidebarGadgets';
 import { SidebarGuestContent } from './SidebarGuestContent';
 import { SidebarSpaceList } from './SidebarSpaceList';
 import { SpaceOptions } from './SidebarSpaceOptions';
@@ -44,7 +44,7 @@ const SidebarContent: FC<{ spaceId: string; currentUser: User | undefined | null
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           <SidebarChannels spaceId={space.id} />
           <SidebarCharacters key={space.id} spaceId={space.id} currentUser={currentUser} />
-          <SidebarGridMaps spaceId={space.id} />
+          <SidebarGadgets spaceId={space.id} />
         </div>
       )}
       {contentState === 'SPACES' && (

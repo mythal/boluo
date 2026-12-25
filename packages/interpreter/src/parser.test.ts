@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { parse, needsVariableEnvironment } from './parser';
 import type { ExprNode } from '@boluo/api';
-import { evaluate, makeRng } from './eval';
+import { evaluate, makeRng } from './evaluate';
 import { normalizeVariableLookupKey } from './variables';
 
 test('message modifiers are reflected in the combined parse result', () => {
@@ -52,7 +52,6 @@ test('variable environment detection uses the grammar without requiring values',
     '`{hp}`',
     'https://example.com/hp',
     '.st hp=',
-    '{hp+}',
   ])
     assert.equal(needsVariableEnvironment(source), false, source);
   for (const source of [
@@ -65,6 +64,8 @@ test('variable environment detection uses the grammar without requiring values',
     '.r 2#(d20+hp)',
     '.r coc hp',
     '{hp+} then {mp}',
+    // Would be an unreadable call if `hp` were a preset.
+    '{hp+}',
   ])
     assert.equal(needsVariableEnvironment(source), true, source);
   assert.ok(parse('{hp}').entities.every((entity) => entity.type === 'Text'));
@@ -99,6 +100,17 @@ test('evaluating a stored expression that is too deep gives an unknown result', 
   let node: ExprNode = { type: 'Num', value: 1 };
   for (let depth = 0; depth < 100_000; depth += 1) node = { type: 'SubExpr', node };
   assert.deepEqual(evaluate(node, makeRng([1, 2, 3, 4])), { type: 'Unknown', value: 0 });
+});
+
+test('nodes from newer versions give an unknown result and leave the others right', () => {
+  const future = { type: 'Future' } as unknown as ExprNode;
+  const unknown = { type: 'Unknown', value: 0 };
+  assert.deepEqual(evaluate(future, makeRng([1, 2, 3, 4])), unknown);
+  const one: ExprNode = { type: 'Num', value: 1 };
+  assert.deepEqual(
+    evaluate({ type: 'Binary', op: '+', l: future, r: one }, makeRng([1, 2, 3, 4])),
+    { type: 'Binary', op: '+', l: unknown, r: one, value: 1 },
+  );
 });
 
 test('state commands integrate with message modifiers and retain original source ranges', () => {

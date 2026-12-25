@@ -2,12 +2,18 @@ import { atom, type Atom } from 'jotai';
 import { parseModifiers } from '@boluo/interpreter';
 import { resolveSpeaker, type SpeakerIssue } from '../characters/resolveSpeaker';
 import type { ComposeError, ComposeState } from './compose.reducer';
-import type { CounterIssue } from '../counters/types';
+import type { CommandIssue } from '../counters/types';
 
-export type ComposeIssue = ComposeError | CounterIssue | SpeakerIssue | { type: 'SENDING' };
+export type ComposeIssue = ComposeError | CommandIssue | SpeakerIssue | { type: 'SENDING' };
 
 export const isBlockingComposeIssue = (issue: ComposeIssue): boolean => {
-  if (issue.type === 'LoadingCounters' || issue.type === 'LoadFailed') return false;
+  switch (issue.type) {
+    case 'LoadingCounters':
+    case 'LoadFailed':
+    case 'LoadingPresets':
+    case 'PresetsLoadFailed':
+      return false;
+  }
   if (
     issue.type === 'CharacterReferenceUnavailable' &&
     (issue.reason === 'Loading' || issue.reason === 'Error')
@@ -29,12 +35,12 @@ export const createComposeIssuesAtom = (
   {
     composeAtom,
     checkComposeAtom,
-    counterIssueAtom,
+    commandIssueAtom,
     sendingAtom,
   }: {
     composeAtom: Atom<ComposeState>;
     checkComposeAtom: Atom<ComposeError | null>;
-    counterIssueAtom: Atom<CounterIssue | null>;
+    commandIssueAtom: Atom<CommandIssue | null>;
     sendingAtom: Atom<boolean>;
   },
   speakerOptions: SpeakerOptions,
@@ -49,11 +55,11 @@ export const createComposeIssuesAtom = (
       originalMessageAttribution: compose.originalMessageAttribution,
     });
     const composeError = get(checkComposeAtom);
-    const counterIssue = get(counterIssueAtom);
+    const commandIssue = get(commandIssueAtom);
     const issues: ComposeIssue[] = [];
     if (composeError) issues.push(composeError);
     if (speakerIssue) issues.push(speakerIssue);
-    if (counterIssue) issues.push(counterIssue);
+    if (commandIssue) issues.push(commandIssue);
     if (get(sendingAtom)) issues.push({ type: 'SENDING' });
     return issues;
   });

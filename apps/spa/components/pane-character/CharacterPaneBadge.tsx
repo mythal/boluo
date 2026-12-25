@@ -5,7 +5,7 @@ import { formatCounterSide } from '@boluo/ui/entities/EntityComponentReport';
 import { type FC, useMemo } from 'react';
 import type { CharacterPane } from '../../state/pane-specs';
 import { PASSIVE_QUERY_CONFIG } from '../pane/queryConfig';
-import { COUNTER_COMPONENT_TYPE } from './entry-components';
+import { COUNTER_COMPONENT_TYPE } from '@boluo/components/counter';
 
 export const CharacterPaneBadge: FC<{ pane: CharacterPane }> = ({ pane }) => {
   const { data: character } = useQueryCharacter(

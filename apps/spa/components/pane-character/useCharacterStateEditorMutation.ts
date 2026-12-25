@@ -1,23 +1,20 @@
 import type { Character, Entry, EntryComponentMatch } from '@boluo/api';
 import { patch, post, put } from '@boluo/api-browser';
-import { readCounterPayload } from '@boluo/components/counter';
+import { COUNTER_COMPONENT_TYPE, readCounterPayload } from '@boluo/components/counter';
 import { entryQueryKeys } from '@boluo/hooks/entryQueryKeys';
 import { explainError } from '@boluo/locale/errors';
 import { unwrap } from '@boluo/utils/result';
 import { useCallback, useMemo, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { useSWRConfig } from 'swr';
+import { buildRemoveOperations } from '../../entries/batch';
 import { refreshEntries } from '../../entries/cache';
-import { normalizeEntryDisplayName } from '../../entries/metadata';
+import { normalizeEntryDisplayName, sortEntries } from '../../entries/metadata';
 import { planEntryMove } from '../../entries/reorder';
+import { entriesFromMatches } from '../../entries/scope-entries';
 import type { StateBaseline, StateDraftValues } from './character-state-editor-session';
-import { COUNTER_COMPONENT_TYPE } from './entry-components';
 import { withStateChangeLog } from './state-change-log';
-import {
-  buildCounterBatchRemoveOperations,
-  buildCounterPayload,
-  sortCounterEntries,
-} from './state-mutations';
+import { buildCounterPayload } from './state-mutations';
 
 export interface SaveStateResult {
   ok: boolean;
@@ -204,7 +201,7 @@ export const useCharacterStateEditorMutation = ({ spaceId, character, entries }:
       activeId: string,
       overId: string,
     ): Promise<{ moved: Entry; previousMetadataVersion: string } | null> => {
-      const currentEntries = sortCounterEntries(entries);
+      const currentEntries = sortEntries(entries);
       const plan = planEntryMove(currentEntries, activeId, overId);
       if (plan == null) return null;
       const { activeEntry, beforeEntryId, optimisticEntries } = plan;
@@ -233,7 +230,9 @@ export const useCharacterStateEditorMutation = ({ spaceId, character, entries }:
 
   const deleteStates = useCallback(
     async (targets: readonly EntryComponentMatch[]): Promise<boolean> => {
-      const operations = buildCounterBatchRemoveOperations(targets);
+      const operations = buildRemoveOperations(entriesFromMatches(targets), [
+        COUNTER_COMPONENT_TYPE,
+      ]);
       if (operations.length === 0) return false;
       setBusy(true);
       setError(null);

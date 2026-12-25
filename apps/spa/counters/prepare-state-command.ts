@@ -1,8 +1,8 @@
+import type { ScopeEntry } from '../entries/scope-entries';
 import type {
   StateCommandError,
   StateCommandPreparation,
   CounterMutationPlan,
-  EntryMaybeCounter,
   ShownFormulas,
 } from './types';
 import type { ComponentReport, Entity } from '@boluo/api';
@@ -62,7 +62,7 @@ export const prepareStateCommand = (
     scopeId,
     mode,
   }: {
-    entries: readonly EntryMaybeCounter[];
+    entries: readonly ScopeEntry[];
     scopeId: string;
     mode: 'preview' | 'message';
   },

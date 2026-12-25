@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { evaluate, makeRng } from './eval';
+import { evaluate, makeRng } from './evaluate';
 import {
   formatVariableReference,
   parseMessageContent,

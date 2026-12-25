@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isValidEntryDisplayName, isValidEntryKey, normalizeEntryDisplayName } from './metadata';
+import type { IntlShape } from 'react-intl';
+import {
+  collectOtherScopeIdentifiers,
+  entryAliasIssue,
+  hasEntryKeyConflict,
+  isValidEntryDisplayName,
+  isValidEntryKey,
+  normalizeEntryDisplayName,
+} from './metadata';
 
 test('validates Entry display names using Unicode length', () => {
   assert.equal(isValidEntryDisplayName(''), true);
@@ -34,4 +42,47 @@ test('display names normalize consistently for validation, comparison, and submi
   assert.equal(normalizeEntryDisplayName('Cafe\u0301'), normalizeEntryDisplayName('Café'));
   assert.equal(normalizeEntryDisplayName('  '), '');
   assert.equal(normalizeEntryDisplayName('Ａ B'), 'Ａ B');
+});
+
+test('collectOtherScopeIdentifiers excludes current entry and normalizes case', () => {
+  const used = collectOtherScopeIdentifiers(
+    [
+      { id: '1', key: 'HP', aliases: ['生命'] },
+      { id: '2', key: 'MP', aliases: ['Mana'] },
+    ],
+    '1',
+  );
+  assert.equal(used.has('hp'), false);
+  assert.equal(used.has('mp'), true);
+  assert.equal(used.has('mana'), true);
+});
+
+test('hasEntryKeyConflict allows other-width aliases and unchanged keys of existing states', () => {
+  const conflict = (key: string, savedKey: string | undefined, aliases: string[], other = '') =>
+    hasEntryKeyConflict({ key, savedKey, aliases, otherIdentifiers: new Set([other]) });
+
+  assert.equal(conflict('射击:手枪', '射击:手枪', ['射击：手枪']), false);
+  assert.equal(conflict('hp', 'mp', ['HP']), true);
+  assert.equal(conflict('射击：手枪', '射击：手枪', [], '射击:手枪'), false);
+  assert.equal(conflict('射击：手枪', 'hp', [], '射击:手枪'), true);
+  assert.equal(conflict('射击：手枪', undefined, [], '射击:手枪'), true);
+});
+
+test('entryAliasIssue explains the first reason an alias cannot be added', () => {
+  const intl = {
+    formatMessage: ({ defaultMessage }: { defaultMessage: string }) => defaultMessage,
+  } as unknown as IntlShape;
+  const issue = (alias: string, aliases: string[] = ['生命']) =>
+    entryAliasIssue(intl, {
+      alias,
+      key: 'HP',
+      aliases,
+      otherIdentifiers: new Set(['mp']),
+      isValid: isValidEntryKey,
+      invalidMessage: 'invalid',
+    });
+  assert.equal(issue('health'), null);
+  assert.equal(issue('two words'), 'invalid');
+  for (const used of ['hp', 'MP', '生命']) assert.match(issue(used) ?? '', /already in use/);
+  assert.match(issue('two words', ['a', 'b', 'c', 'd']) ?? '', /Maximum of/);
 });

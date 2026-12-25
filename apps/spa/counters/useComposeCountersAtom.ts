@@ -2,14 +2,13 @@ import { useAtomValue, useStore, atom, type Atom } from 'jotai';
 import { selectAtom } from 'jotai/utils';
 import { useLayoutEffect, useMemo } from 'react';
 import { parseModifiers, needsVariableEnvironment } from '@boluo/interpreter';
-import { useQueryEntries } from '@boluo/hooks/useQueryEntries';
-import { useQueryEntriesByComponent } from '@boluo/hooks/useQueryEntriesByComponent';
+import { useScopeEntries } from '../entries/useScopeEntries';
+import { useCharacterEditPermission } from '../characters/permissions';
 import { useMember } from '../hooks/useMember';
 import { resolveSpeakerMode, type SpeakerAttribution } from '../characters/resolveSpeaker';
 import { usePortrayableCharacters } from '../hooks/usePortrayableCharacters';
 import { shallowEqual } from '@boluo/utils/equal';
 import type { ComposeState } from '../state/compose.reducer';
-import { mergeCounterEntries } from './operations';
 
 import type { Character } from '@boluo/api';
 import type { AsTarget } from '@boluo/interpreter';
@@ -160,21 +159,12 @@ export const useComposeCountersAtom = (
   );
   const targetScopeId = character?.scopeId;
   const {
-    data: counters,
-    error,
-    isValidating: countersValidating,
-  } = useQueryEntriesByComponent(member?.space.spaceId, targetScopeId, 'core/counter');
-  const {
-    data: scopeEntries,
-    error: scopeError,
-    isValidating: scopeValidating,
-  } = useQueryEntries(member?.space.spaceId, targetScopeId);
-  const entries = useMemo(
-    () => (scopeEntries && counters ? mergeCounterEntries(scopeEntries, counters) : undefined),
-    [scopeEntries, counters],
-  );
-  const isScopeRefreshing = countersValidating || scopeValidating;
-  const hasScopeError = error != null || scopeError != null;
+    data: entries,
+    error: entriesError,
+    isValidating,
+  } = useScopeEntries(member?.space.spaceId, targetScopeId);
+  const canEdit = useCharacterEditPermission(character);
+  const hasScopeError = entriesError != null;
   const scope = useMemo((): CounterQuerySnapshot['scope'] => {
     if (targetScopeId == null) return null;
     if (entries != null) {
@@ -184,7 +174,8 @@ export const useComposeCountersAtom = (
           type: 'Ready',
           scopeId: targetScopeId,
           entries,
-          isRefreshing: isScopeRefreshing,
+          canEdit,
+          isRefreshing: isValidating,
           lastRefreshFailed: hasScopeError,
         },
       };
@@ -193,7 +184,7 @@ export const useComposeCountersAtom = (
       scopeId: targetScopeId,
       state: hasScopeError ? ERROR_COUNTERS_STATE : LOADING_COUNTERS_STATE,
     };
-  }, [targetScopeId, entries, isScopeRefreshing, hasScopeError]);
+  }, [targetScopeId, entries, canEdit, isValidating, hasScopeError]);
   const snapshot = useMemo(
     (): CounterQuerySnapshot => ({
       defaultInGame,

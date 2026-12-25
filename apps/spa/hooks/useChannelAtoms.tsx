@@ -18,9 +18,11 @@ import { usePaneSlotContext } from '../state/view.context';
 import { resolveSpeakerMode } from '../characters/resolveSpeaker';
 
 import { useComposeCountersAtom } from '../counters/useComposeCountersAtom';
-import { buildVariableEnv } from '../counters/operations';
-import type { ComposeCountersState, CounterIssue } from '../counters/types';
-import { prepareCounterPreview, resolveCounterIssue } from '../counters/prepare-preview';
+import { buildDraftNameEnv } from '../counters/parse-env';
+import type { ComposeCountersState, CommandIssue } from '../counters/types';
+import { prepareCounterPreview, resolveCommandIssue } from '../counters/prepare-preview';
+import type { SpacePresetsState } from '../presets/types';
+import { useSpacePresetsAtom } from '../presets/useSpacePresetsAtom';
 
 export type ChannelFilter = 'ALL' | 'IN_GAME' | 'OOC';
 
@@ -43,7 +45,8 @@ export interface ChannelAtoms {
   composeStashToastIdAtom: PrimitiveAtom<string | null>;
   sendingAtom: PrimitiveAtom<boolean>;
   countersStateAtom: Atom<ComposeCountersState>;
-  counterIssueAtom: Atom<CounterIssue | null>;
+  spacePresetsAtom: Atom<SpacePresetsState>;
+  commandIssueAtom: Atom<CommandIssue | null>;
   composeAtom: WritableAtom<ComposeState, [ComposeActionUnion], void>;
   checkComposeAtom: Atom<ComposeError | null>;
   parsedAtom: Atom<ComposeParseResult>;
@@ -92,6 +95,8 @@ export const useMakeChannelAtoms = (
   }, [defaultDiceFace]);
   const composeAtom = useChannelComposeAtom(channelId, instanceId, isolated);
   const countersStateAtom = useComposeCountersAtom(composeAtom, defaultInGame);
+  const member = useMember();
+  const spacePresetsAtom = useSpacePresetsAtom(member?.space.spaceId);
   const checkComposeAtom: Atom<ComposeError | null> = useMemo(
     () => selectAtom(composeAtom, checkCompose(characterName, defaultInGame)),
     [characterName, composeAtom, defaultInGame],
@@ -101,6 +106,7 @@ export const useMakeChannelAtoms = (
     | 'composeAtom'
     | 'checkComposeAtom'
     | 'countersStateAtom'
+    | 'spacePresetsAtom'
     | 'inGameAtom'
     | 'defaultDiceFaceRef'
     | 'composeIssuesAtom'
@@ -120,9 +126,13 @@ export const useMakeChannelAtoms = (
         const source = get(sourceAtom);
         const editing = get(editingAtom);
         const loadState = get(countersStateAtom);
-        const variables = buildVariableEnv(loadState.type === 'Ready' ? loadState.entries : []);
+        const spacePresets = get(spacePresetsAtom);
         const result = await asyncParse(
-          { source, defaultDiceFace: defaultDiceFaceRef.current, variables },
+          {
+            source,
+            defaultDiceFace: defaultDiceFaceRef.current,
+            ...buildDraftNameEnv(loadState, spacePresets),
+          },
           signal,
         );
         const prepared = prepareCounterPreview(result, {
@@ -146,8 +156,13 @@ export const useMakeChannelAtoms = (
       return cachedParseResultRef.current;
     });
     /* eslint-enable react-hooks/refs */
-    const counterIssueAtom = atom((get): CounterIssue | null =>
-      resolveCounterIssue(get(sourceAtom), get(editingAtom), get(countersStateAtom)),
+    const commandIssueAtom = atom((get): CommandIssue | null =>
+      resolveCommandIssue(
+        get(sourceAtom),
+        get(editingAtom),
+        get(countersStateAtom),
+        get(spacePresetsAtom),
+      ),
     );
     const asTargetAtom = selectAtom(composeAtom, ({ source }) => {
       try {
@@ -201,7 +216,7 @@ export const useMakeChannelAtoms = (
       composeAtom,
       composeStashToastIdAtom: atom<string | null>(null),
       parsedAtom,
-      counterIssueAtom,
+      commandIssueAtom,
       sendingAtom: atom(false),
       isActionAtom,
       asTargetTextAtom,
@@ -229,7 +244,7 @@ export const useMakeChannelAtoms = (
       followBottomRequestAtom: atom(0),
       highlightMessageAtom: atom<string | null>(null),
     };
-  }, [channelId, composeAtom, countersStateAtom]);
+  }, [channelId, composeAtom, countersStateAtom, spacePresetsAtom]);
   const originalMessageInGameAtom = useMemo(
     () =>
       selectAtom(
@@ -253,7 +268,6 @@ export const useMakeChannelAtoms = (
       }),
     [atoms.parsedAtom, defaultInGame, originalMessageInGameAtom],
   );
-  const member = useMember();
   const { resolve } = usePortrayableCharacters(member?.space.spaceId);
   const nickname = member?.user.nickname ?? '';
   const channelCharacterId = member?.channel.characterId ?? null;
@@ -263,7 +277,7 @@ export const useMakeChannelAtoms = (
         {
           composeAtom,
           checkComposeAtom,
-          counterIssueAtom: atoms.counterIssueAtom,
+          commandIssueAtom: atoms.commandIssueAtom,
           sendingAtom: atoms.sendingAtom,
         },
         {
@@ -277,7 +291,7 @@ export const useMakeChannelAtoms = (
     [
       composeAtom,
       checkComposeAtom,
-      atoms.counterIssueAtom,
+      atoms.commandIssueAtom,
       atoms.sendingAtom,
       nickname,
       defaultInGame,
@@ -291,6 +305,7 @@ export const useMakeChannelAtoms = (
     checkComposeAtom,
     composeAtom,
     countersStateAtom,
+    spacePresetsAtom,
     inGameAtom,
     defaultDiceFaceRef,
     composeIssuesAtom,

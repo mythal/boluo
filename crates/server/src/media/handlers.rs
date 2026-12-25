@@ -200,6 +200,37 @@ async fn put_object(
     Ok(())
 }
 
+pub(crate) async fn get_object(
+    storage: &crate::s3::Storage,
+    media_id: Uuid,
+    max_bytes: usize,
+) -> Result<Vec<u8>, AppError> {
+    let key = media_id.as_hyphenated().to_string();
+    let url = storage
+        .bucket()
+        .get_object(Some(storage.credentials()), &key)
+        .sign(std::time::Duration::from_secs(60));
+    let response = storage
+        .client()
+        .get(url.as_str())
+        .send()
+        .await
+        .map_err(error_unexpected!("Failed to read object"))?;
+    if response.status() == reqwest::StatusCode::NOT_FOUND {
+        return Err(AppError::NotFound("Media"));
+    }
+    if !response.status().is_success() {
+        return Err(AppError::Unexpected(anyhow::anyhow!(
+            "S3 GET failed with status {}",
+            response.status()
+        )));
+    }
+    crate::http_client::read_limited_body(response, max_bytes)
+        .await
+        .map_err(error_unexpected!("Failed to read object"))?
+        .ok_or(AppError::PayloadTooLarge)
+}
+
 fn put_object_presigned(
     storage: &crate::s3::Storage,
     key: &str,

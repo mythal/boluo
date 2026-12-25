@@ -67,6 +67,7 @@ const ExportForm: FC<{ channel: Channel }> = ({ channel }) => {
   const { data: appSettings } = useQueryAppSettings();
   const mediaUrl = appSettings?.mediaUrl;
   const [error, setError] = useState<unknown>(null);
+  const [scriptFailures, setScriptFailures] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitSuccessful, setIsSubmitSuccessful] = useState(false);
   const [formData, setFormData] = useState<ExportSchema>(defaultValues);
@@ -84,11 +85,18 @@ const ExportForm: FC<{ channel: Channel }> = ({ channel }) => {
       return;
     }
     setError(null);
+    setScriptFailures([]);
     setIsSubmitting(true);
     setIsSubmitSuccessful(false);
     const exportOptions = parseExportOptions(formData);
     try {
-      const { blob, filename } = await exportChannel(intl, mediaUrl, channel, exportOptions);
+      const { blob, filename, scriptFailures } = await exportChannel(
+        intl,
+        mediaUrl,
+        channel,
+        exportOptions,
+      );
+      setScriptFailures(scriptFailures);
       const link = linkRef.current;
       if (!link) return;
       const url = URL.createObjectURL(blob);
@@ -123,6 +131,19 @@ const ExportForm: FC<{ channel: Channel }> = ({ channel }) => {
               code={errorCode(error)}
               title={<FormattedMessage defaultMessage="Failed to export the channel" />}
             />
+          </div>
+        )}
+        {scriptFailures.length > 0 && (
+          <div
+            role="alert"
+            className="bg-state-warning-bg col-span-full rounded-sm px-4 py-2 text-sm wrap-anywhere"
+          >
+            <FormattedMessage defaultMessage="The file was exported, but some rolls have no result:" />
+            <ul className="list-disc pl-5">
+              {scriptFailures.map((failure) => (
+                <li key={failure}>{failure}</li>
+              ))}
+            </ul>
           </div>
         )}
         <label htmlFor={id + 'format'} className="justify-self-end select-none">

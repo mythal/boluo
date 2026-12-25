@@ -17,7 +17,7 @@ import {
   type QueuedCounterBatch,
   sealAllQueuedBatches,
 } from './counter-adjuster-queue';
-import { COUNTER_COMPONENT_TYPE } from './entry-components';
+import { COUNTER_COMPONENT_TYPE } from '@boluo/components/counter';
 import { withStateChangeLog } from './state-change-log';
 import { buildCounterBatchOperations, COUNTER_LOG_DEBOUNCE_MS } from './state-mutations';
 

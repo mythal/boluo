@@ -1,22 +1,18 @@
-import type {
-  ApplyEntryBatch,
-  ComponentChangePreview,
-  EntryBatchOperation,
-  EntryComponent,
-  EntryMetadata,
-} from '@boluo/api';
+import type { ApplyEntryBatch, ComponentChangePreview, EntryBatchOperation } from '@boluo/api';
 import type { BoundFormula, ParseResult, ParsedStateCommand } from '@boluo/interpreter';
+import type { ScopeEntry } from '../entries/scope-entries';
+import type { PresetCallIssue } from '../presets/types';
+import type { StateRollPreparation } from '../script-rolls/state-changes';
 
 export type CounterErrorReason =
   | 'UnknownCounter'
   | 'UnsupportedComponent'
   | 'InvalidName'
   | 'InvalidNumber'
-  | 'PendingRollReference';
+  | 'PendingRollReference'
+  | 'PresetEntry';
 
 export type CounterOperationError = { type: CounterErrorReason; counterName: string };
-
-export type EntryMaybeCounter = EntryMetadata & { counter?: EntryComponent };
 
 export interface CounterMutationPlan {
   /** Null while the new value waits for dice. */
@@ -34,7 +30,9 @@ export type ComposeCountersState =
   | {
       type: 'Ready';
       scopeId: string;
-      entries: EntryMaybeCounter[];
+      entries: ScopeEntry[];
+      /** Whether the user can change the states. Null while unknown. */
+      canEdit: boolean | null;
       isRefreshing: boolean;
       lastRefreshFailed: boolean;
     };
@@ -55,7 +53,7 @@ export type StateCommandPreparation = { parsed: ParseResult } & (
 );
 
 export type CounterPreviewPreparation =
-  StateCommandPreparation | { type: 'Pending'; parsed: ParseResult };
+  StateCommandPreparation | StateRollPreparation | { type: 'Pending'; parsed: ParseResult };
 
 export interface PreparedCounterBatch {
   spaceId: string;
@@ -63,18 +61,18 @@ export interface PreparedCounterBatch {
   /**
    * Builds the operations for a sent message, rolling dice with its seed.
    * Pass fresh entries to rebuild them after a conflict.
-   * Returns null if the command can no longer be applied.
+   * Returns null if the command can no longer be applied, and nothing if there is no change.
    */
   resolve: (
     seed: number[],
-    entries?: readonly EntryMaybeCounter[],
-  ) => ApplyEntryBatch['operations'] | null;
+    entries?: readonly ScopeEntry[],
+  ) => Promise<ApplyEntryBatch['operations'] | null>;
 }
 
 export type PreparedCounterMessage =
   | { type: 'Ready'; parsed: ParseResult; batch: PreparedCounterBatch | null }
-  | { type: 'Error'; error: StateCommandError };
+  | { type: 'Error'; error: StateCommandError | PresetCallIssue };
 
-export type CounterIssue = StateCommandError | { type: 'LoadingCounters' };
+export type CommandIssue = StateCommandError | PresetCallIssue | { type: 'LoadingCounters' };
 
 export type CounterCommitResult = 'Applied' | 'Conflict' | 'WriteFailed';

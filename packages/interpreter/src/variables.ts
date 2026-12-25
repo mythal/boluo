@@ -4,7 +4,9 @@ export type VariableLookupKey = string & {
   readonly [variableLookupKeyBrand]: true;
 };
 
-export type Variables = Readonly<Partial<Record<VariableLookupKey, number>>>;
+export type NameTable<T> = Readonly<Partial<Record<VariableLookupKey, T>>>;
+
+export type Variables = NameTable<number>;
 
 const HALFWIDTH_PUNCTUATION: Record<string, string> = { '：': ':', '（': '(', '）': ')' };
 
@@ -31,13 +33,12 @@ export const findByVariableName = <T extends Named>(
   );
 };
 
-export const buildVariables = <T extends Named>(
+/** The first entry with a name takes it, even if it has no value. */
+export const buildVariables = <T extends Named, V>(
   entries: readonly T[],
-  readValue: (entry: T) => number | undefined,
-): Variables => {
-  const variables: Partial<Record<VariableLookupKey, number>> = Object.create(null) as Partial<
-    Record<VariableLookupKey, number>
-  >;
+  readValue: (entry: T) => V | undefined,
+): NameTable<V> => {
+  const variables = Object.create(null) as Partial<Record<VariableLookupKey, V>>;
   for (const entry of entries) {
     for (const name of [entry.key, ...entry.aliases]) {
       const key = normalizeVariableLookupKey(name);
@@ -47,7 +48,12 @@ export const buildVariables = <T extends Named>(
   return variables;
 };
 
-export const lookupVariable = (variables: Variables, name: string): number | undefined => {
+export const lookupVariable = <V>(variables: NameTable<V>, name: string): V | undefined => {
   const key = normalizeVariableLookupKey(name);
   return Object.prototype.hasOwnProperty.call(variables, key) ? variables[key] : undefined;
+};
+
+export const readVariable = (variables: Variables, name: string): number | undefined => {
+  const value = lookupVariable(variables, name);
+  return Number.isFinite(value) ? value : undefined;
 };

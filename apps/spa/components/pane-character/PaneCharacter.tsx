@@ -1,4 +1,5 @@
 import type { Channel, Character, EntryComponentMatch } from '@boluo/api';
+import { COUNTER_COMPONENT_TYPE } from '@boluo/components/counter';
 import { computeColors, parseGameColor } from '@boluo/color';
 import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/react';
 import { useQueryChannelList } from '@boluo/hooks/useQueryChannelList';
@@ -32,7 +33,11 @@ import {
   useState,
 } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { entryLabel } from '../../entries/metadata';
+import { entryLabel, sortEntries } from '../../entries/metadata';
+import { buildVariableEnv } from '../../counters/operations';
+import { entriesFromMatches } from '../../entries/scope-entries';
+import { usePresetEntries } from '../../entries/useScopeEntries';
+import { blockingError } from '../../scopes/queryError';
 import { useIsMobileViewport } from '../../breakpoint';
 import { useCanEditCharacter } from '../../characters/permissions';
 import { useResolvedTheme } from '../../hooks/useResolvedTheme';
@@ -43,6 +48,8 @@ import {
 } from '../../state/view.atoms';
 import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
+import { LazyPresetEditor } from '../presets/LazyPresetEditor';
+import type { PresetEditorHandle } from '../presets/PresetEditor';
 import { CharacterAccessSummary } from './CharacterAccessFields';
 import { CharacterArchiveButton } from './CharacterArchiveButton';
 import { CharacterEditForm } from './CharacterEditForm';
@@ -54,9 +61,9 @@ import {
 } from './CharacterPortrait';
 import { CharacterPortraitEditor, type PendingPortraitCrop } from './CharacterPortraitEditor';
 import { CharacterPortraitGallery } from './CharacterPortraitGallery';
+import { CharacterPresetSection } from './CharacterPresetSection';
 import { CharacterStateEditor, type CharacterStateEditorHandle } from './CharacterStateEditor';
 import { CharacterUsageList } from './CharacterUsageList';
-import { COUNTER_COMPONENT_TYPE } from './entry-components';
 import { PORTRAIT_COMPONENT_TYPE, sortPortraitEntries } from './portrait';
 import { sortAndInferLogChannels } from './state-mutations';
 import { useCharacterMutations } from './useCharacterMutations';
@@ -90,6 +97,7 @@ interface CharacterViewContentProps {
   logChannelId: string | null;
   onChangeLogChannelId: (channelId: string | null) => void;
   onEditStates?: (entryId: string | null) => void;
+  presetSection: ReactNode;
   mainPortrait: ReactNode;
   portraitThumbStrip: ReactNode;
   identityMeta: ReactNode;
@@ -107,6 +115,7 @@ const CharacterViewContent: FC<CharacterViewContentProps> = ({
   logChannelId,
   onChangeLogChannelId,
   onEditStates,
+  presetSection,
   mainPortrait,
   portraitThumbStrip,
   identityMeta,
@@ -178,6 +187,7 @@ const CharacterViewContent: FC<CharacterViewContentProps> = ({
           </div>
           <div className="min-w-0 space-y-3">
             {stateSection}
+            {presetSection}
             <div className="border-border-subtle border-t pt-2.5">{descriptionBlock(false)}</div>
           </div>
         </div>
@@ -193,7 +203,10 @@ const CharacterViewContent: FC<CharacterViewContentProps> = ({
               {portraitThumbStrip}
             </div>
           </div>
-          <div className="border-border-subtle border-t pt-2.5">{stateSection}</div>
+          <div className="border-border-subtle space-y-3 border-t pt-2.5">
+            {stateSection}
+            {presetSection}
+          </div>
           <CharacterUsageList spaceId={spaceId} characterId={character.id} />
         </div>
       )}
@@ -210,6 +223,7 @@ type CharacterPaneState =
   | { type: 'VIEW' }
   | { type: 'EDIT_CHARACTER' }
   | { type: 'EDIT_STATES'; initialEntryId: string | null }
+  | { type: 'EDIT_PRESET'; existingEntryId: string | null }
   | { type: 'EDIT_PORTRAITS'; returnTo: 'VIEW' | 'EDIT_CHARACTER' };
 
 const ArchivedStatus: FC = () => (
@@ -264,6 +278,12 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
     error: portraitEntriesError,
     isLoading: portraitEntriesLoading,
   } = useQueryEntriesByComponent(spaceId, character?.scopeId, PORTRAIT_COMPONENT_TYPE);
+  const presetQuery = usePresetEntries(spaceId, character?.scopeId);
+  const presets = useMemo(() => sortEntries(presetQuery.data), [presetQuery.data]);
+  const stateVariables = useMemo(
+    () => buildVariableEnv(entriesFromMatches(counterEntries ?? [])),
+    [counterEntries],
+  );
   const { data: channelList } = useQueryChannelList(spaceId);
   const { data: usages } = useQueryCharacterUsages(spaceId, characterId);
   const isMobile = useIsMobileViewport();
@@ -285,7 +305,7 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
   const [manualLogChannelId, setManualLogChannelId] = useState<string | null | undefined>(
     undefined,
   );
-  const stateEditorRef = useRef<CharacterStateEditorHandle | null>(null);
+  const editorRef = useRef<CharacterStateEditorHandle | PresetEditorHandle | null>(null);
 
   const { sortedChannels, inferredChannelId } = useMemo(
     () =>
@@ -483,9 +503,9 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
       setPortraitCrop(null);
     } else if (paneState.type === 'EDIT_PORTRAITS') {
       setPaneState({ type: paneState.returnTo });
-    } else if (paneState.type === 'EDIT_STATES') {
-      if (stateEditorRef.current != null) {
-        stateEditorRef.current.requestExit();
+    } else if (paneState.type === 'EDIT_STATES' || paneState.type === 'EDIT_PRESET') {
+      if (editorRef.current != null) {
+        editorRef.current.requestExit();
       } else {
         setPaneState({ type: 'VIEW' });
       }
@@ -527,6 +547,12 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
             <FormattedMessage defaultMessage="Edit character" />
           ) : paneState.type === 'EDIT_STATES' ? (
             <FormattedMessage defaultMessage="Edit states" />
+          ) : paneState.type === 'EDIT_PRESET' ? (
+            paneState.existingEntryId === null ? (
+              <FormattedMessage defaultMessage="New preset" />
+            ) : (
+              <FormattedMessage defaultMessage="Edit preset" />
+            )
           ) : (
             <FormattedMessage defaultMessage="Edit portraits" />
           )}
@@ -536,7 +562,9 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
 
   return (
     <PaneBox
-      scroll={paneState.type === 'EDIT_STATES' ? 'children' : 'pane'}
+      scroll={
+        paneState.type === 'EDIT_STATES' || paneState.type === 'EDIT_PRESET' ? 'children' : 'pane'
+      }
       header={
         <PaneHeaderBox
           operators={operators}
@@ -550,7 +578,7 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
       {paneState.type === 'EDIT_STATES' ? (
         <div className="pt-pane-header-fade flex h-full min-h-0 flex-col">
           <CharacterStateEditor
-            ref={stateEditorRef}
+            ref={editorRef}
             spaceId={spaceId}
             character={character}
             entries={counterEntries}
@@ -558,6 +586,18 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
             channels={sortedChannels}
             logChannelId={logChannelId}
             onChangeLogChannelId={setManualLogChannelId}
+            onExit={() => setPaneState({ type: 'VIEW' })}
+          />
+        </div>
+      ) : paneState.type === 'EDIT_PRESET' ? (
+        <div className="pt-pane-header-fade flex h-full min-h-0 flex-col">
+          <LazyPresetEditor
+            ref={editorRef}
+            spaceId={spaceId}
+            scopeId={character.scopeId}
+            existingEntryId={paneState.existingEntryId}
+            presets={presets}
+            variables={stateVariables}
             onExit={() => setPaneState({ type: 'VIEW' })}
           />
         </div>
@@ -622,6 +662,18 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
             canEditCharacter
               ? (initialEntryId) => setPaneState({ type: 'EDIT_STATES', initialEntryId })
               : undefined
+          }
+          presetSection={
+            <CharacterPresetSection
+              presets={presets}
+              isLoading={presetQuery.data == null}
+              errorCode={blockingError(presetQuery)?.code}
+              onEdit={
+                canEditCharacter
+                  ? (existingEntryId) => setPaneState({ type: 'EDIT_PRESET', existingEntryId })
+                  : undefined
+              }
+            />
           }
           mainPortrait={
             <>

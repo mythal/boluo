@@ -1,5 +1,6 @@
 import type { ExprOf, Operator } from '@boluo/api';
 import { Ok, type Result } from '@boluo/utils/result';
+import { childNodes } from './child-nodes';
 
 interface UnboundVariable {
   type: 'Variable';
@@ -17,20 +18,8 @@ export type Formula<Variable extends UnboundVariable = UnboundVariable> =
 
 export type BoundFormula = Formula<ExprOf<'Variable'>>;
 
-export const containsDice = (node: Formula): boolean => {
-  switch (node.type) {
-    case 'Num':
-    case 'Variable':
-      return false;
-    case 'Roll':
-    case 'FateRoll':
-      return true;
-    case 'Binary':
-      return containsDice(node.l) || containsDice(node.r);
-    case 'SubExpr':
-      return containsDice(node.node);
-  }
-};
+export const containsDice = (node: Formula): boolean =>
+  node.type === 'Roll' || node.type === 'FateRoll' || childNodes(node).some(containsDice);
 
 /** Returns null if a variable has no value yet. */
 export const bindFormula = <E>(

@@ -6,6 +6,13 @@ use uuid::Uuid;
 use crate::error::ModelError;
 use crate::spaces::SpaceAccess;
 
+pub const MAX_SCRIPT_BYTES: i32 = 64 * 1024;
+
+pub fn is_script_mime_type(mime_type: &str) -> bool {
+    let essence = mime_type.split(';').next().unwrap_or_default().trim();
+    essence.eq_ignore_ascii_case("text/javascript")
+}
+
 #[derive(
     Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, specta::Type, sqlx::Type,
 )]
@@ -139,18 +146,18 @@ impl Asset {
         db: &mut sqlx::Transaction<'_, sqlx::Postgres>,
         asset_id: Uuid,
     ) -> Result<bool, ModelError> {
-        let Some(space_id) =
-            sqlx::query_scalar::<_, Uuid>("SELECT space_id FROM assets WHERE id = $1 FOR UPDATE")
-                .bind(asset_id)
-                .fetch_optional(&mut **db)
-                .await?
-        else {
+        let Some(asset) = Self::get_by_id_for_update(db, asset_id).await? else {
             return Ok(false);
         };
+        if is_script_mime_type(&asset.mime_type) {
+            return Err(ModelError::Conflict(
+                "Scripts can't be deleted because old messages may use them".to_string(),
+            ));
+        }
         let is_entry_component = sqlx::query_scalar::<_, bool>(
             "SELECT EXISTS(SELECT 1 FROM entry_components_asset WHERE space_id = $1 AND asset_id = $2)",
         )
-        .bind(space_id)
+        .bind(asset.space_id)
         .bind(asset_id)
         .fetch_one(&mut **db)
         .await?;

@@ -1,0 +1,376 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import type { ExprNode } from '@boluo/api';
+import { describeValue } from './describe-value';
+import type { MessageParseEnv } from './message-parser';
+import {
+  isPresetCommand,
+  isTextWithoutNames,
+  needsVariableEnvironment,
+  parse,
+  presetCallNames,
+} from './parser';
+import { bindRollFormula, type Preset, type Presets } from './preset';
+import { parseRollFormula } from './roll-formula';
+import { normalizeVariableLookupKey, type Variables } from './variables';
+
+const variables = (values: Record<string, number>): Variables =>
+  Object.fromEntries(
+    Object.entries(values).map(([name, value]) => [normalizeVariableLookupKey(name), value]),
+  );
+const presets = (...definitions: Array<[name: string, params: string[], formula: string]>) =>
+  Object.fromEntries(
+    definitions.map(([name, params, source]): [string, Preset] => {
+      const formula = parseRollFormula(source);
+      assert.ok(formula, source);
+      const data = { kind: 'formula', params: params.map((name) => ({ name })), formula } as const;
+      return [normalizeVariableLookupKey(name), { name, data }];
+    }),
+  ) as Presets;
+
+const env: MessageParseEnv = {
+  defaultDiceFace: 20,
+  variables: variables({ 聆听: 2, 五感: 3, 力量: 4, 等级: 99 }),
+  presets: {
+    ...presets(
+      ['共鸣判定', ['等级', '判定值'], '(等级)d10s<=(判定值) s=1 f=10'],
+      ['三角机构', [], '6d4s=3'],
+      ['双倍', ['x'], 'x*2'],
+      ['攻击', ['x'], '1d20+力量+x'],
+      ['治疗', ['x'], '1d8+感知'],
+      ['目标', ['x'], 'coc x'],
+      ['两组', ['x'], '2#(x)d10e10s>=7'],
+    ),
+    [normalizeVariableLookupKey('脚本')]: { name: '脚本', data: null },
+  },
+};
+const nodes = (source: string, environment = env): ExprNode[] => {
+  const { entities, presetIssue } = parse(source, environment);
+  assert.equal(presetIssue, undefined, source);
+  return entities.flatMap((entity) => (entity.type === 'Expr' ? [entity.node] : []));
+};
+const issue = (source: string, environment = env) => parse(source, environment).presetIssue;
+const expanded = (source: string, name = '共鸣判定'): ExprNode => {
+  const [node] = nodes(`.r ${source}`);
+  assert.ok(node?.type === 'CountRoll');
+  return { ...node, name };
+};
+const parts = (source: string) => {
+  const { entities } = parse(source, env);
+  return entities.map(({ type, start, len }) => [type, source.slice(start, start + len)]);
+};
+
+test('a call expands into an ordinary node that carries the name', () => {
+  assert.deepEqual(nodes('.r 共鸣判定 3 7'), [expanded('3d10s<=7 s=1 f=10')]);
+  assert.deepEqual(nodes('.r 三角机构'), [expanded('6d4s=3', '三角机构')]);
+  assert.deepEqual(nodes('.r 目标 60'), nodes('.r coc 60'));
+  assert.deepEqual(nodes('.r 攻击 1'), nodes('.r (1d20+力量+1)'));
+  assert.deepEqual(nodes('.r 两组 5'), [
+    { type: 'Repeat', count: 2, node: expanded('5d10e10s>=7', '两组') },
+  ]);
+});
+
+test('arguments are arithmetic, whatever the spacing', () => {
+  assert.deepEqual(nodes('.r 共鸣判定 聆听 五感+聆听'), [
+    expanded('(聆听)d10s<=(五感+聆听) s=1 f=10'),
+  ]);
+  for (const source of ['3 7-1', '3 7 - 1', '3 7 -1', '3 7- 1', '(3) (7-1)', '3(7-1)']) {
+    assert.deepEqual(nodes(`.r 共鸣判定 ${source}`), [expanded('3d10s<=(7-1) s=1 f=10')], source);
+  }
+  assert.deepEqual(nodes('.r 共鸣判定 2 + 1 7'), [expanded('(2+1)d10s<=7 s=1 f=10')]);
+});
+
+test('a sign after a space and before a value starts the next argument', () => {
+  const args = (source: string) =>
+    nodes(`.r 共鸣判定 ${source}`).map((node) => {
+      assert.ok(node.type === 'CountRoll', source);
+      return [node.counter, node.rules[0]!.value].map((value) => describeValue(value));
+    });
+  for (const [source, count, target] of [
+    ['3 -1', '3', '-1'],
+    ['3 +1', '3', '1'],
+    ['-1 7', '-1', '7'],
+    ['+2 7', '2', '7'],
+    ['-1 -2', '-1', '-2'],
+    ['(-1) (3 -1)', '-1', '(3-1)'],
+    ['(3 -1) 7', '(3-1)', '7'],
+    ['3-1 7', '(3-1)', '7'],
+    ['3 - 1 7', '(3-1)', '7'],
+    ['3- 1 7', '(3-1)', '7'],
+    ['聆听 -1', '聆听[2]', '-1'],
+    // Nothing follows the last argument, so there is nothing to separate.
+    ['3 聆听 -1', '3', '(聆听[2]-1)'],
+    ['3 -聆听', '3', '(0-聆听[2])'],
+  ] as const) {
+    assert.deepEqual(args(source), [[count, target]], source);
+  }
+  assert.deepEqual(nodes('.r 攻击 -1'), nodes('.r (1d20+力量-1)'));
+  assert.deepEqual(nodes('.r 攻击 +1'), nodes('.r (1d20+力量+1)'));
+  assert.deepEqual(nodes('.r 攻击 力量 -1'), nodes('.r (1d20+力量+(力量-1))'));
+  for (const source of ['- 1 7', '--1 7', '-']) {
+    assert.equal(issue(`.r 共鸣判定 ${source}`)?.type, 'MissingArgument', source);
+  }
+});
+
+test('signs are only read in arguments', () => {
+  for (const source of ['.r -1', '.r 1d20+-1', '.r coc -1']) {
+    assert.ok(!JSON.stringify(nodes(source)).includes('-1'), source);
+  }
+});
+
+test('brackets around the call apply arithmetic to its result', () => {
+  const call = expanded('3d10s<=7 s=1 f=10');
+  const group = { type: 'SubExpr', node: call } as const;
+  const one = { type: 'Num', value: 1 } as const;
+  assert.deepEqual(nodes('.r (共鸣判定 3 7) - 1'), [{ type: 'Binary', op: '-', l: group, r: one }]);
+  assert.deepEqual(nodes('.r 1 + 共鸣判定 3 7'), [{ type: 'Binary', op: '+', l: one, r: call }]);
+  assert.deepEqual(nodes('.r 2#共鸣判定 3 7'), [{ type: 'Repeat', count: 2, node: call }]);
+  assert.deepEqual(nodes('.ww 共鸣判定 3 7'), [call]);
+  assert.deepEqual(nodes('.rh 共鸣判定 3 7'), [call]);
+});
+
+test('arguments and results are substituted as trees, not as text', () => {
+  assert.deepEqual(nodes('.r 双倍 1+2'), nodes('.r ((1+2)*2)'));
+  assert.deepEqual(nodes('.r 10 - 双倍 1+2'), nodes('.r 10 - ((1+2)*2)'));
+});
+
+test('text after the last argument is the reason', () => {
+  assert.deepEqual(parts('.r 共鸣判定 3 7 开锁'), [
+    ['Expr', '共鸣判定 3 7'],
+    ['Text', ' 开锁'],
+  ]);
+  for (const source of [
+    '.r 共鸣判定 3 7 共鸣判定',
+    '.r 共鸣判定 3 7，共鸣判定 3',
+    '.r 1d100 共鸣判定',
+    '.r 三角机构 共鸣判定',
+    '.r 3d10s<=7 共鸣判定 3',
+  ]) {
+    assert.equal(nodes(source).filter(({ type }) => type !== 'Num').length, 1, source);
+  }
+  assert.equal(nodes('.r 开锁 共鸣判定 3 7').length, 1);
+});
+
+test('parameters hide states inside the formula, but not inside arguments', () => {
+  assert.deepEqual(nodes('.r 共鸣判定 等级 7'), [expanded('(等级)d10s<=7 s=1 f=10')]);
+  assert.deepEqual(nodes('.r 共鸣判定 3 7'), [expanded('3d10s<=7 s=1 f=10')]);
+});
+
+test('names match without regard to case', () => {
+  const environment = { ...env, presets: presets(['Reso', ['Level'], '(level)d10e10s>=8']) };
+  const [node] = nodes('.r reSO 5', environment);
+  assert.ok(node?.type === 'CountRoll');
+  assert.equal(node.name, 'Reso');
+  assert.deepEqual(node.counter, { type: 'Num', value: 5 });
+});
+
+test('a call that cannot be rolled says what is missing', () => {
+  const preset = '共鸣判定';
+  for (const [source, expected] of [
+    ['共鸣判定', { type: 'MissingArgument', parameter: '等级' }],
+    ['共鸣判定 - 1', { type: 'MissingArgument', parameter: '等级' }],
+    ['共鸣判定 3', { type: 'MissingArgument', parameter: '判定值' }],
+    ['共鸣判定 3 - 1', { type: 'MissingArgument', parameter: '判定值' }],
+    ['共鸣判定 3，7', { type: 'MissingArgument', parameter: '判定值' }],
+    ['(共鸣判定 3) - 1', { type: 'MissingArgument', parameter: '判定值' }],
+    ['1d6 + 共鸣判定 3', { type: 'MissingArgument', parameter: '判定值' }],
+    ['开锁 共鸣判定 3', { type: 'MissingArgument', parameter: '判定值' }],
+    ['共鸣判定 3 开锁', { type: 'MissingPresetState', state: '开锁', parameter: '判定值' }],
+    ['共鸣判定 3 7+开锁', { type: 'MissingPresetState', state: '开锁', parameter: '判定值' }],
+    ['共鸣判定 1d6 7', { type: 'InvalidArgument', parameter: '等级' }],
+    ['(共鸣判定 1d6 7) - 1', { type: 'InvalidArgument', parameter: '等级' }],
+    ['共鸣判定 d6 7', { type: 'InvalidArgument', parameter: '等级' }],
+    ['共鸣判定 3 (1+d6)', { type: 'InvalidArgument', parameter: '判定值' }],
+    ['共鸣判定 3 123456', { type: 'InvalidArgument', parameter: '判定值' }],
+    ['双倍 1.5', { type: 'InvalidArgument', preset: '双倍', parameter: 'x' }],
+    ['双倍 1．5', { type: 'InvalidArgument', preset: '双倍', parameter: 'x' }],
+    ['双倍 1+0.5', { type: 'InvalidArgument', preset: '双倍', parameter: 'x' }],
+    ['共鸣判定 1.5 7', { type: 'InvalidArgument', parameter: '等级' }],
+    ['共鸣判定 三角机构 7', { type: 'InvalidArgument', parameter: '等级' }],
+    ['共鸣判定 双倍 3 7', { type: 'InvalidArgument', parameter: '等级' }],
+    ['(共鸣判定 3 7', { type: 'UnreadableCall' }],
+    ['(共鸣判定 3 7 开锁) - 1', { type: 'UnreadableCall' }],
+    [`共鸣判定 3 ${'1+'.repeat(80)}1`, { type: 'TooComplexPreset' }],
+  ] as const) {
+    for (const command of ['.r', '.ww']) {
+      assert.deepEqual(issue(`${command} ${source}`), { preset, ...expected }, source);
+      const { entities } = parse(`${command} ${source}`, env);
+      assert.ok(
+        !entities.some((entity) => entity.type === 'Expr' && entity.node.type === 'Unknown'),
+        source,
+      );
+    }
+  }
+  assert.deepEqual(issue('.r 治疗 1'), {
+    type: 'MissingPresetState',
+    preset: '治疗',
+    state: '感知',
+    parameter: null,
+  });
+  assert.deepEqual(issue('.r 脚本 1'), { type: 'UnsupportedPreset', preset: '脚本' });
+});
+
+test('a sentence may end after an argument', () => {
+  for (const rest of ['.', '. 然后', '。5 个人']) {
+    assert.deepEqual(nodes(`.r 双倍 1${rest}`)[0], nodes('.r 双倍 1')[0], rest);
+  }
+});
+
+test('without states, only what a call uses has to exist', () => {
+  const stateless = { ...env, variables: undefined };
+  assert.equal(nodes('.r 共鸣判定 3 7', stateless).length, 1);
+  assert.equal(issue('.r 共鸣判定 聆听 7', stateless)?.type, 'MissingPresetState');
+  assert.equal(issue('.r 攻击 1', stateless)?.type, 'MissingPresetState');
+});
+
+test('text outside a roll command only calls a preset in braces', () => {
+  const withoutPresets = { ...env, presets: undefined };
+  for (const source of [
+    '共鸣判定 3 7',
+    '共鸣判定 3',
+    '.me 共鸣判定 3',
+    '.ra 共鸣判定 3',
+    '.r 1d100 共鸣判定 3',
+    '.r `共鸣判定 3`',
+    '.r 进行共鸣判定 3',
+    '.st 共鸣判定 3',
+  ]) {
+    assert.deepEqual(parse(source, env), parse(source, withoutPresets), source);
+  }
+});
+
+test('braces call a preset anywhere in a message', () => {
+  const roll = expanded('共鸣判定 3 7');
+  for (const source of [
+    '我想做 {共鸣判定 3 7}',
+    '【共鸣判定 3 7】开锁',
+    '.me 试着开锁｛共鸣判定 3 7｝',
+    '.r {共鸣判定 3 7} 开锁',
+    '.r 1d100 共鸣判定 {共鸣判定 3 7}',
+    '.ra 60 {共鸣判定 3 7}',
+    '.r `共鸣判定 3` {共鸣判定 3 7}',
+  ]) {
+    assert.deepEqual(nodes(source).at(-1), roll, source);
+  }
+  assert.deepEqual(nodes('{共鸣判定 3 7}，再来 {共鸣判定 3 7}'), [roll, roll]);
+  assert.deepEqual(parts('砍 {(双倍 3)+1} 下'), [
+    ['Text', '砍 '],
+    ['Expr', '{(双倍 3)+1}'],
+    ['Text', ' 下'],
+  ]);
+});
+
+test('a call in braces that cannot be rolled says why, and stays as text', () => {
+  const preset = '共鸣判定';
+  for (const [source, expected] of [
+    ['做 {共鸣判定}', { type: 'MissingArgument', parameter: '等级' }],
+    ['{共鸣判定 3 7} {共鸣判定 3}', { type: 'MissingArgument', parameter: '判定值' }],
+    ['{共鸣判定 3 7 开锁}', { type: 'UnreadableCall' }],
+    ['{共鸣判定 3 7} {共鸣判定 3 7 开锁}', { type: 'UnreadableCall' }],
+    ['.r 双倍 3 {(共鸣判定 3 7}', { type: 'UnreadableCall' }],
+  ] as const) {
+    assert.deepEqual(issue(source), { preset, ...expected }, source);
+    const { entities } = parse(source, env);
+    assert.ok(!entities.some((entity) => entity.type === 'Expr' && entity.node.type === 'Unknown'));
+  }
+  assert.equal(issue('他说 {笑死 共鸣判定}'), undefined);
+});
+
+test('a call without all arguments tells which are missing, and keeps the text around it', () => {
+  const show = (source: string) =>
+    (parse(source, env).partialCalls ?? []).map(({ before, after, preset, params }) => {
+      const args = params.map(({ name, text }) => `${text ?? '??'}(${name})`);
+      return `${before}[${[preset, ...args].join(' ')}]${after}`;
+    });
+  for (const [source, expected] of [
+    ['.r 共鸣判定', ['[共鸣判定 ??(等级) ??(判定值)]']],
+    ['.r 共鸣判定 ', ['[共鸣判定 ??(等级) ??(判定值)] ']],
+    ['做 {共鸣判定} 吧', ['[共鸣判定 ??(等级) ??(判定值)]']],
+    ['做 {共鸣判定 聆听+1} 吧', ['[共鸣判定 聆听+1(等级) ??(判定值)]']],
+    ['.r (共鸣判定 3) - 1', ['([共鸣判定 3(等级) ??(判定值)]) - 1']],
+    ['{1d6 + (共鸣判定 3)}', ['1d6 + ([共鸣判定 3(等级) ??(判定值)])']],
+    [
+      '{共鸣判定} {共鸣判定 3}',
+      ['[共鸣判定 ??(等级) ??(判定值)]', '[共鸣判定 3(等级) ??(判定值)]'],
+    ],
+    ['{共鸣判定 1d6 7}', ['[共鸣判定 ??(等级) ??(判定值)] 1d6 7']],
+    ['{共鸣判定 开锁 7}', ['[共鸣判定 ??(等级) 7(判定值)]']],
+    ['{共鸣判定 3 7}', []],
+    ['{共鸣判定 3 7 开锁}', []],
+    ['{脚本}', []],
+  ] as const) {
+    assert.deepEqual(show(source), expected, source);
+  }
+});
+
+test('a dot before a preset rolls it, unless a command reads the message', () => {
+  for (const source of ['.共鸣判定 3 7', '。共鸣判定 3 7', ' .共鸣判定 3 7', '.in .共鸣判定 3 7']) {
+    assert.deepEqual(nodes(source), nodes('.r 共鸣判定 3 7'), source);
+    assert.equal(parse(source, env).isRoll, true, source);
+  }
+  const secret = parse('.h .共鸣判定 3 7', env);
+  assert.ok(secret.isRoll && secret.whisperToUsernames);
+  assert.deepEqual(parse('.三角机构 开锁', env).modifiers, [{ type: 'Roll', start: 0, len: 1 }]);
+  assert.deepEqual(parts('.三角机构 开锁'), [
+    ['Expr', '三角机构'],
+    ['Text', ' 开锁'],
+  ]);
+  assert.equal(issue('.共鸣判定 3')?.type, 'MissingArgument');
+  for (const source of ['.共鸣判定吧 3 7', '. 共鸣判定 3 7', '..共鸣判定 3 7', '.开锁', '.d20']) {
+    const { isRoll, entities } = parse(source, env);
+    assert.equal(isRoll, false, source);
+    assert.ok(!entities.some(({ type }) => type === 'Expr'), source);
+  }
+  for (const [name, expected] of [
+    ['技能', true],
+    ['sc', true],
+    ['insane', true],
+    ['mental', true],
+    ['wwx', true],
+    // `.r` needs no space after it.
+    ['rage', false],
+    ['me', false],
+    ['hr', false],
+  ] as const) {
+    assert.equal(isPresetCommand(`.${name} 5`, name), expected, name);
+  }
+  // `.st` also needs no space, but only before a complete update.
+  assert.equal(isPresetCommand('.stunt', 'stunt'), true);
+  assert.equal(isPresetCommand('.stunt 5', 'stunt'), false);
+});
+
+test('names that may call a preset are known before presets are loaded', () => {
+  for (const [source, expected] of [
+    ['.r 共鸣判定 3 7', ['共鸣判定']],
+    ['.r (共鸣判定 聆听 7) - 1', ['共鸣判定', '聆听']],
+    ['.r (共鸣判定 3 7) - 1', ['共鸣判定']],
+    ['.r 1d100 共鸣判定', []],
+    ['.r 3d10s<=7', []],
+    ['共鸣判定 3 7', []],
+    ['开锁 {共鸣判定 3 7}', ['共鸣判定']],
+    ['.r 1d100 开锁 {共鸣判定 3 7}', ['共鸣判定']],
+    ['.st 共鸣判定 3', []],
+    ['.共鸣判定 3 7', ['共鸣判定']],
+    ['.in 。共鸣判定 聆听 7', ['共鸣判定']],
+    ['.me 共鸣判定', []],
+    ['...共鸣判定', []],
+  ] as const) {
+    assert.deepEqual(presetCallNames(source), expected, source);
+    if (expected.length > 0) assert.equal(needsVariableEnvironment(source), true, source);
+  }
+});
+
+test('only messages without dice or commands may be meant as text', () => {
+  for (const source of ['.hello', '{note}', '{note} 1d20']) {
+    assert.equal(isTextWithoutNames(source), true, source);
+  }
+  for (const source of ['{1d20+hp}', '{$[hp]}', '.me HP: {$[hp]}', '.r hello', '.st hp 3']) {
+    assert.equal(isTextWithoutNames(source), false, source);
+  }
+});
+
+test('adding a negative number is written as a subtraction', () => {
+  const read = () => ({ type: 'Num', value: -1 }) as const;
+  assert.deepEqual(bindRollFormula(parseRollFormula('5+x')!, read), nodes('.r 5-1')[0]);
+  assert.deepEqual(bindRollFormula(parseRollFormula('5-x')!, read), nodes('.r 5+1')[0]);
+});

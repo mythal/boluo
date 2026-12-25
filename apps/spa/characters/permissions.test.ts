@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { AccessPolicy } from '@boluo/api';
-import { canEditResource } from '../access/permissions';
+import { canEditResource, canEditWithMembership } from '../access/permissions';
 import { isCharacterAccessSelectionInvalid } from './permissions';
 
 const canEdit = (
@@ -52,4 +52,16 @@ test('only rejects an access selection after authorization data loads successful
   assert.equal(isCharacterAccessSelectionInvalid(false, true, false), false);
   assert.equal(isCharacterAccessSelectionInvalid(false, false, false), true);
   assert.equal(isCharacterAccessSelectionInvalid(false, false, true), false);
+});
+
+test('an unknown membership only matters if the permission depends on it', () => {
+  const resource = { ownerId: 'owner', userId: 'admin' };
+  const admin = { ...resource, canManageSpace: true };
+  assert.equal(canEditWithMembership({ ...admin, accessPolicy: 'PUBLIC' }, null), true);
+  assert.equal(canEditWithMembership({ ...admin, accessPolicy: 'COLLABORATIVE' }, null), true);
+  assert.equal(canEditWithMembership({ ...admin, accessPolicy: 'SECRET' }, null), null);
+  const member = { ...resource, canManageSpace: false, accessPolicy: 'COLLABORATIVE' as const };
+  assert.equal(canEditWithMembership(member, null), null);
+  const outsider = { isResourceMember: false, isGameMaster: false };
+  assert.equal(canEditWithMembership(member, outsider), false);
 });

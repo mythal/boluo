@@ -18,6 +18,7 @@ import { type ChildrenProps } from '@boluo/types';
 import { useOpenPane } from '../../hooks/useOpenPane';
 import { usePaneClose } from '../../hooks/usePaneClose';
 import { useQuerySpace } from '@boluo/hooks/useQuerySpace';
+import { DicePresetsLink } from '../DicePresetsLink';
 import { DiceSelect } from '@boluo/ui/DiceSelect';
 import { ErrorDisplay } from '../ErrorDisplay';
 import { InviteSpaceMember } from '../InviteSpaceMember';
@@ -169,7 +170,7 @@ const PublicityField: FC = () => {
 
 const DEFAULT_DICE_TYPE = 'd20';
 
-const FieldDefaultDice: FC = () => {
+const FieldDefaultDice: FC<{ spaceId: string }> = ({ spaceId }) => {
   const {
     field: { onChange, value },
   } = useController<FormSchema, 'defaultDiceType'>({
@@ -184,6 +185,16 @@ const FieldDefaultDice: FC = () => {
         </div>
         <DiceSelect value={value ?? DEFAULT_DICE_TYPE} onChange={onChange} />
       </label>
+      <div className="pt-1">
+        <HelpText>
+          <FormattedMessage
+            defaultMessage="For more complex rolls, use <link>dice presets</link>."
+            values={{
+              link: (chunks) => <DicePresetsLink spaceId={spaceId}>{chunks}</DicePresetsLink>,
+            }}
+          />
+        </HelpText>
+      </div>
     </div>
   );
 };
@@ -249,7 +260,7 @@ const PaneSpaceSettingsForm: FC<{ space: Space }> = ({ space }) => {
               <FormattedMessage defaultMessage="Basic" />
             </SectionTitle>
             <NameField />
-            <FieldDefaultDice />
+            <FieldDefaultDice spaceId={space.id} />
             <DescriptionField />
             <InvitationField spaceId={space.id} />
           </div>

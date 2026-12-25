@@ -1,12 +1,14 @@
+import type { ScopeEntry } from '../entries/scope-entries';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { commitCounterMessage } from './api';
 import { prepareCounterMessage } from './prepare-message';
+import { noScripts } from '../test-helpers/scripts';
 import type { ApplyEntryBatch } from '@boluo/api';
-import type { CounterCommitResult, EntryMaybeCounter } from './types';
+import type { CounterCommitResult } from './types';
 
 test('sending reads current values and versions for both changes and dice references', async () => {
-  const entry: EntryMaybeCounter = {
+  const entry: ScopeEntry = {
     id: 'hp',
     scopeId: 'scope',
     key: 'hp',
@@ -20,12 +22,14 @@ test('sending reads current values and versions for both changes and dice refere
     metadataVersion: 'metadata',
     created: '',
     modified: '',
-    counter: {
-      payloadType: 'JSON',
-      schemaVersion: 1,
-      version: 'fresh-version',
-      modified: '',
-      data: { value: 8 },
+    components: {
+      'core/counter': {
+        payloadType: 'JSON',
+        schemaVersion: 1,
+        version: 'fresh-version',
+        modified: '',
+        data: { value: 8 },
+      },
     },
   };
   let reads = 0;
@@ -34,6 +38,10 @@ test('sending reads current values and versions for both changes and dice refere
     spaceId: 'space',
     character: { scopeId: 'scope' },
     defaultDiceFace: 20,
+    loadCanEdit: () => Promise.resolve(true),
+    scripts: noScripts,
+    spacePresets: { type: 'Loading' } as const,
+    loadSpacePresets: () => Promise.resolve([]),
     loadEntries: (spaceId: string, scopeId: string) => {
       assert.equal(spaceId, 'space');
       assert.equal(scopeId, 'scope');
@@ -46,7 +54,7 @@ test('sending reads current values and versions for both changes and dice refere
   assert.ok(change.batch);
   assert.equal(change.batch.spaceId, 'space');
   assert.equal(change.batch.scopeId, 'scope');
-  const operations = change.batch.resolve([0, 0, 0, 0]);
+  const operations = await change.batch.resolve([0, 0, 0, 0]);
   assert.equal(operations?.length, 2);
   const update = operations[0]!;
   assert.equal(update.type, 'Update');
@@ -75,9 +83,13 @@ test('failed counter reads block sending, while ordinary text needs no read', as
     spaceId: 'space',
     character: { scopeId: 'scope' },
     defaultDiceFace: 20,
-    loadEntries: (): Promise<EntryMaybeCounter[]> => Promise.reject(new Error('offline')),
+    loadCanEdit: () => Promise.resolve(true),
+    scripts: noScripts,
+    spacePresets: { type: 'Loading' } as const,
+    loadSpacePresets: () => Promise.resolve([]),
+    loadEntries: (): Promise<ScopeEntry[]> => Promise.reject(new Error('offline')),
   };
-  for (const source of ['.st hp12', '.r hp']) {
+  for (const source of ['.st hp12', '.r hp', 'HP: {$[hp]}']) {
     assert.deepEqual(await prepareCounterMessage({ ...options, source }), {
       type: 'Error',
       error: { type: 'LoadFailed' },
@@ -89,7 +101,7 @@ test('failed counter reads block sending, while ordinary text needs no read', as
 });
 
 test('variable references reuse cachedEntries, while all .st commands always reload', async () => {
-  const cachedEntry: EntryMaybeCounter = {
+  const cachedEntry: ScopeEntry = {
     id: 'hp',
     scopeId: 'scope',
     key: 'hp',
@@ -103,22 +115,26 @@ test('variable references reuse cachedEntries, while all .st commands always rel
     metadataVersion: 'metadata',
     created: '',
     modified: '',
-    counter: {
-      payloadType: 'JSON',
-      schemaVersion: 1,
-      version: 'cached-version',
-      modified: '',
-      data: { value: 12 },
+    components: {
+      'core/counter': {
+        payloadType: 'JSON',
+        schemaVersion: 1,
+        version: 'cached-version',
+        modified: '',
+        data: { value: 12 },
+      },
     },
   };
-  const freshEntry: EntryMaybeCounter = {
+  const freshEntry: ScopeEntry = {
     ...cachedEntry,
-    counter: {
-      payloadType: 'JSON',
-      schemaVersion: 1,
-      version: 'fresh-version',
-      modified: '',
-      data: { value: 8 },
+    components: {
+      'core/counter': {
+        payloadType: 'JSON',
+        schemaVersion: 1,
+        version: 'fresh-version',
+        modified: '',
+        data: { value: 8 },
+      },
     },
   };
   let reads = 0;
@@ -127,6 +143,10 @@ test('variable references reuse cachedEntries, while all .st commands always rel
     spaceId: 'space',
     character: { scopeId: 'scope' },
     defaultDiceFace: 20,
+    loadCanEdit: () => Promise.resolve(true),
+    scripts: noScripts,
+    spacePresets: { type: 'Loading' } as const,
+    loadSpacePresets: () => Promise.resolve([]),
     cachedEntries: [cachedEntry],
     loadEntries: () => {
       reads++;
@@ -172,7 +192,11 @@ test('command preconditions fail before loading any entries', async () => {
     spaceId: 'space',
     character: { scopeId: 'scope' },
     defaultDiceFace: 20,
-    loadEntries: (): Promise<EntryMaybeCounter[]> => assert.fail('must not load entries'),
+    loadCanEdit: () => Promise.resolve(true),
+    scripts: noScripts,
+    spacePresets: { type: 'Loading' } as const,
+    loadSpacePresets: () => Promise.resolve([]),
+    loadEntries: (): Promise<ScopeEntry[]> => assert.fail('must not load entries'),
   };
   for (const [overrides, error] of [
     [{ source: '.st hp1.5' }, { type: 'InvalidStateCommand' }],
@@ -186,7 +210,7 @@ test('command preconditions fail before loading any entries', async () => {
   }
 });
 
-const counterEntry = (key: string, value: number, version = 'v1'): EntryMaybeCounter => ({
+const counterEntry = (key: string, value: number, version = 'v1'): ScopeEntry => ({
   id: key,
   scopeId: 'scope',
   key,
@@ -200,13 +224,21 @@ const counterEntry = (key: string, value: number, version = 'v1'): EntryMaybeCou
   metadataVersion: 'metadata',
   created: '',
   modified: '',
-  counter: { payloadType: 'JSON', schemaVersion: 1, version, modified: '', data: { value } },
+  components: {
+    'core/counter': {
+      payloadType: 'JSON',
+      schemaVersion: 1,
+      version,
+      modified: '',
+      data: { value },
+    },
+  },
 });
 
 const commitWithConflict = async (
   source: string,
-  entries: EntryMaybeCounter[],
-  reload: () => Promise<EntryMaybeCounter[]>,
+  entries: ScopeEntry[],
+  reload: () => Promise<ScopeEntry[]>,
   results: CounterCommitResult[] = ['Conflict', 'Applied'],
 ) => {
   const prepared = await prepareCounterMessage({
@@ -215,6 +247,10 @@ const commitWithConflict = async (
     spaceId: 'space',
     character: { scopeId: 'scope' },
     defaultDiceFace: 20,
+    loadCanEdit: () => Promise.resolve(true),
+    scripts: noScripts,
+    spacePresets: { type: 'Loading' } as const,
+    loadSpacePresets: () => Promise.resolve([]),
     loadEntries: () => Promise.resolve(entries),
   });
   assert.ok(prepared.type === 'Ready' && prepared.batch);

@@ -51,6 +51,7 @@ import type {
 export interface Get {
   // assets
   '/assets/query': { query: QueryAsset; result: Asset };
+  '/assets/script': { query: QueryAsset; result: string };
   '/assets/by_space': { query: ListAssets; result: Asset[] };
   '/assets/by_creator': { query: null; result: Asset[] };
   // users

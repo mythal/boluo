@@ -1,20 +1,63 @@
+import { Err, type Result } from '@boluo/utils/result';
 import { createParserCombinators, type Parser, type State } from './parser-combinator';
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import type { ExprOf, EntityOf, Entity, ExprNode, PureExprNode, PureExprOf } from '@boluo/api';
-import { isTooDeep, MAX_EXPRESSION_LAYER } from './eval';
+import type {
+  CountRoll,
+  CountRule,
+  CountRuleOp,
+  DiceExprNode,
+  ExprOf,
+  EntityOf,
+  Entity,
+  ExprNode,
+  PureExprNode,
+  PureExprOf,
+  ScriptArg,
+} from '@boluo/api';
+import type { PureRollFormula, RollFormula, ScriptRollParam } from '@boluo/components/roll';
+import { childNodes } from './child-nodes';
+import { isTooDeep, MAX_DICE_COUNTER, MAX_EXPRESSION_LAYER } from './evaluate';
 import { arithmetic, keepFilter, matchRoll } from './expression';
-import type { AsTarget } from './parse-result';
-import { lookupVariable, type Variables } from './variables';
+import type { AsTarget, PartialCall } from './parse-result';
+import { callScript, expandPreset, type Preset, type PresetIssue, type Presets } from './preset';
+import { lookupVariable, readVariable, type Variables } from './variables';
 
 // Infrastructure
 
 export interface MessageParseEnv {
   defaultDiceFace: number;
   variables?: Variables;
+  /** Callable by name in roll commands and in braces. */
+  presets?: Presets;
+}
+
+export interface PresetCall {
+  preset: string;
+  issue: PresetIssue | null;
+  partial?: {
+    params: PartialCall['params'];
+    restLengthAtStart: number;
+    restLengthAtEnd: number;
+  };
+}
+
+export interface PresetCalls {
+  /** Every name that would be a call if there were a preset for it. */
+  names: Set<string>;
+  /** The node each call was read as. Backtracking may leave nodes that are not in the message. */
+  nodes: Map<ExprNode, PresetCall>;
 }
 
 interface ParseEnv extends MessageParseEnv {
   variableMode?: 'resolve' | 'probe';
+  calls?: PresetCalls;
+  /** Whether a name can call a preset here. Always so in braces. */
+  canCall?: boolean;
+  /**
+   * Arguments may have signs, such as `-1`. With `split`, more arguments follow, so ` -1` starts
+   * the next one, while ` - 1` and `-1` right after a value subtract.
+   */
+  signs?: 'read' | 'split';
 }
 
 export const defaultMessageParseEnv: MessageParseEnv = {
@@ -22,7 +65,7 @@ export const defaultMessageParseEnv: MessageParseEnv = {
 };
 
 // Parser
-const { P, recursive, many, choice, regex, spaces, smallSpaces } =
+const { P, recursive, maybe, many, choice, regex, spaces, smallSpaces } =
   createParserCombinators<ParseEnv>();
 type P<T> = Parser<T, ParseEnv>;
 
@@ -146,7 +189,7 @@ const autoUrl: P<Entity> = regex(URL_REGEX).then(([match, { text, rest }]) => {
 // \s(?=\S) match single space and stop.
 // [^...]: stop characters.
 const TEXT_REGEX =
-  /\d+|\s(?=\S)|[，。、)）」】\]：！？]+\s*|[\s\S][^\d*{【@[(/（#\s，。、）)」】\]：！？]*\s*/;
+  /\d+|\s(?=\S)|[，。、)）」】\]：！？]+\s*|[\s\S][^\d*{【｛@[(/（#\s，。、）)」】\]：！？]*\s*/;
 
 const span: P<EntityOf<'Text'>> = regex(TEXT_REGEX).then(([match, { text, rest }]) => {
   const [content] = match;
@@ -284,7 +327,7 @@ const cocRoll: P<ExprOf<'CocRoll'>> = regex(/^[Cc][Oo][Cc]([Bb][Bb]?|[Pp][Pp]?)?
   },
 );
 
-const roll: P<ExprNode> = new P((state, env) => {
+const roll: P<ExprOf<'Roll'>> = new P((state, env) => {
   const syntax = matchRoll(state.rest);
   if (syntax == null) return null;
   const node: ExprOf<'Roll'> = {
@@ -317,16 +360,18 @@ const num: P<ExprOf<'Num'>> = regex(/^\d{1,5}/).map(([n]): ExprOf<'Num'> => ({
   value: Number(n),
 }));
 
+export const BARE_NAME = /^[\p{L}_][\p{L}\p{N}\p{M}_]*/u;
+
 const variable: P<ExprOf<'Variable'>> = new P((state, env) => {
   const explicit = state.rest.match(/^\$\[([^\]\r\n]+)\]/u);
-  const bare = state.rest.match(/^[\p{L}_][\p{L}\p{N}\p{M}_]*/u);
+  const bare = state.rest.match(BARE_NAME);
   const match = explicit ?? bare;
   if (match == null) return null;
   const name = explicit ? explicit[1]! : match[0];
   // Probe values only identify references in the resulting AST; they are never evaluated.
   const value =
-    env.variableMode === 'probe' ? 0 : env.variables && lookupVariable(env.variables, name);
-  if (value == null || !Number.isFinite(value)) return null;
+    env.variableMode === 'probe' ? 0 : env.variables && readVariable(env.variables, name);
+  if (value === undefined) return null;
   return [
     { type: 'Variable', name, value },
     { ...state, rest: state.rest.slice(match[0].length) },
@@ -363,46 +408,80 @@ const max: P<ExprNode> = regex(/^[Mm][Aa][Xx]\s*/)
   .then(([_, state], env) => atom.run(state, env))
   .map((node) => ExprMinMax(node, 'Max'));
 
-const subExprMapper = (node: ExprNode): ExprOf<'SubExpr'> =>
-  node.type === 'SubExpr' ? node : { type: 'SubExpr', node };
+const BRACKETS = [
+  [/^\(\s*/, /^\s*\)/],
+  [/^（\s*/, /^\s*）/],
+  [/^\[\s*/, /^\s*]/],
+] as const;
 
-const subExprPureMapper = (node: PureExprNode): PureExprOf<'SubExpr'> =>
-  node.type === 'SubExpr' ? node : { type: 'SubExpr', node };
+const insideBrackets = <T>(inner: P<T>): P<T> =>
+  new P((state, env) => inner.run(state, env.signs === 'split' ? { ...env, signs: 'read' } : env));
+
+const grouped = <T extends ExprNode>(inner: P<T>, group: (node: T) => T): P<T> =>
+  choice(
+    BRACKETS.map(([open, close]) =>
+      regex(open)
+        .with(insideBrackets(inner))
+        .skip(regex(close))
+        .map((node) => (node.type === 'SubExpr' ? node : group(node))),
+    ),
+  );
 
 const atom: P<ExprNode> = recursive(MAX_EXPRESSION_LAYER, () => {
-  const subExpr = choice([
-    regex(/^\(\s*/)
-      .with(expr)
-      .skip(regex(/^\s*\)/))
-      .map(subExprMapper), // match (...)
-    regex(/^（\s*/)
-      .with(expr)
-      .skip(regex(/^\s*）/))
-      .map(subExprMapper), // match （...）
-    regex(/^\[\s*/)
-      .with(expr)
-      .skip(regex(/^\s*]/))
-      .map(subExprMapper), // match [...]
+  // A group is the number of dice if a pool follows, as in (力量+敏捷)d10s>=8.
+  const groupOrPool = grouped<ExprNode>(expr, (node) => ({ type: 'SubExpr', node })).then(
+    ([node, state], env): [ExprNode, State] => {
+      const counter = node.type === 'SubExpr' ? node.node : node;
+      if (!isPure(counter)) return [node, state];
+      const pool = poolSuffix.run(state, env);
+      return pool ? [{ type: 'CountRoll', counter, ...pool[0] }, pool[1]] : [node, state];
+    },
+  );
+  return choice([
+    srRoll,
+    // Before ordinary dice, which would stop at the space in `6d4 s=3`.
+    numberPool,
+    roll,
+    cocRoll,
+    fateRoll,
+    wodRoll,
+    repeat,
+    // Not the 8 of `8d10a8`, which cannot be read as dice.
+    num.skip(regex(/^(?!d\d)/i)),
+    groupOrPool,
+    presetCall,
+    variable,
   ]);
-  return choice([srRoll, roll, cocRoll, fateRoll, wodRoll, repeat, num, subExpr, variable]);
 });
 
+const SIGN = /^[-+](?=[^\s+-])/;
+
+const signed = <T extends ExprNode>(
+  operand: () => P<T>,
+  negate: (node: T) => T,
+): P<T | ExprOf<'Num'>> =>
+  new P((state, env) => {
+    const sign = env.signs && state.rest.match(SIGN)?.[0];
+    const result = sign && operand().run(advance(state, 1), env);
+    if (!result) return null;
+    const [node, next] = result;
+    if (sign === '+') return [node, next];
+    return [node.type === 'Num' ? { type: 'Num', value: -node.value } : negate(node), next];
+  });
+
+const ZERO: ExprOf<'Num'> = { type: 'Num', value: 0 };
+
+const nextArgument = new P((state, env) =>
+  env.signs === 'split' && /^\s+[-+]\S/.test(state.rest) ? null : [null, state],
+);
+
 const atomPure: P<PureExprNode> = recursive(MAX_EXPRESSION_LAYER, () => {
-  const subExpr = choice<PureExprNode>([
-    regex(/^\(\s*/)
-      .with(exprPure)
-      .skip(regex(/^\s*\)/))
-      .map(subExprPureMapper), // match (...)
-    regex(/^（\s*/)
-      .with(exprPure)
-      .skip(regex(/^\s*）/))
-      .map(subExprPureMapper), // match （...）
-    regex(/^\[\s*/)
-      .with(exprPure)
-      .skip(regex(/^\s*]/))
-      .map(subExprPureMapper), // match [...]
-  ]);
-  return choice<PureExprNode>([num, subExpr, variable]);
+  const subExpr = grouped<PureExprNode>(exprPure, (node) => ({ type: 'SubExpr', node }));
+  const negative = signed<PureExprNode>(
+    () => atomPure,
+    (node) => ({ type: 'SubExpr', node: { type: 'Binary', op: '-', l: ZERO, r: node } }),
+  );
+  return choice<PureExprNode>([num, subExpr, variable, negative]);
 });
 
 const repeat: P<ExprNode> = regex(/^(\d{1,2})#/).then(([match, state], env) => {
@@ -435,7 +514,291 @@ const { expr }: { expr: P<ExprNode> } = arithmetic<ExprNode, ParseEnv>(atom, (op
 const { expr: exprPure }: { expr: P<PureExprNode> } = arithmetic<PureExprNode, ParseEnv>(
   atomPure,
   (op, l, r) => ({ type: 'Binary', l, r, op }),
+  { beforeAdditive: nextArgument },
 );
+
+const atomDice: P<DiceExprNode> = recursive(MAX_EXPRESSION_LAYER, () => {
+  const dice = roll.then(([node, state]): [DiceExprNode, State] | null =>
+    node.counter > MAX_DICE_COUNTER ? null : [node, state],
+  );
+  return choice<DiceExprNode>([
+    dice,
+    fateRoll,
+    num,
+    grouped<DiceExprNode>(exprDice, (node) => ({ type: 'SubExpr', node })),
+    variable,
+    signed<DiceExprNode>(
+      () => atomDice,
+      (node) => ({ type: 'SubExpr', node: { type: 'Binary', op: '-', l: ZERO, r: node } }),
+    ),
+  ]);
+});
+
+/** The value of a `dice` parameter. */
+const { expr: exprDice }: { expr: P<DiceExprNode> } = arithmetic<DiceExprNode, ParseEnv>(
+  atomDice,
+  (op, l, r) => ({ type: 'Binary', l, r, op }),
+  { beforeAdditive: nextArgument },
+);
+
+const advance = (state: State, length: number): State => ({
+  ...state,
+  rest: state.rest.slice(length),
+});
+
+interface ArgumentParser<Arg> {
+  name: string;
+  parser: P<Arg>;
+}
+
+const scriptArgument = ({ name, type }: ScriptRollParam): ArgumentParser<ScriptArg> => ({
+  name,
+  parser:
+    type === 'dice'
+      ? exprDice.map((value) => ({ type, name, value }))
+      : exprPure.map((value) => ({ type, name, value })),
+});
+
+// Arguments are read without looking up states, so a missing one is reported by name
+// instead of ending the call early.
+const readArguments = <Arg>(
+  preset: string,
+  params: ReadonlyArray<ArgumentParser<Arg>>,
+  state: State,
+  env: ParseEnv,
+): { args: Arg[]; texts: string[]; next: State; issue: PresetIssue | null } => {
+  const args: Arg[] = [];
+  const texts: string[] = [];
+  const stop = (issue: PresetIssue | null) => ({ args, texts, next: state, issue });
+  for (const [index, { name: parameter, parser }] of params.entries()) {
+    const gap = state.rest.match(/^(?:\s+|(?=[(（[]))/);
+    const result =
+      gap &&
+      parser.run(advance(state, gap[0].length), {
+        defaultDiceFace: env.defaultDiceFace,
+        variableMode: 'probe',
+        signs: index < params.length - 1 ? 'split' : 'read',
+      });
+    if (result == null) return stop({ type: 'MissingArgument', preset, parameter });
+    if (!argumentEnd.run(result[1], env))
+      return stop({ type: 'InvalidArgument', preset, parameter });
+    args.push(result[0]);
+    texts.push(state.rest.slice(0, state.rest.length - result[1].rest.length).trim());
+    state = result[1];
+  }
+  return stop(null);
+};
+
+const bindArguments = (
+  preset: string,
+  params: ReadonlyArray<{ name: string }>,
+  args: readonly ExprNode[],
+  env: ParseEnv,
+): PresetIssue | null => {
+  const bind = (node: ExprNode, parameter: string): PresetIssue | null => {
+    if (node.type === 'Variable') {
+      const value = env.variables && readVariable(env.variables, node.name);
+      if (value !== undefined) {
+        node.value = value;
+        return null;
+      }
+      const isState = isPlainName(node.name) && !lookupVariable(env.presets ?? {}, node.name);
+      return isState
+        ? { type: 'MissingPresetState', preset, state: node.name, parameter }
+        : { type: 'InvalidArgument', preset, parameter };
+    }
+    for (const child of childNodes(node)) {
+      const issue = bind(child, parameter);
+      if (issue) return issue;
+    }
+    return null;
+  };
+  for (const [index, arg] of args.entries()) {
+    const issue = bind(arg, params[index]!.name);
+    if (issue) return issue;
+  }
+  return null;
+};
+
+interface CallReading {
+  result: Result<[ExprNode, State], PresetIssue>;
+  partial?: Omit<NonNullable<PresetCall['partial']>, 'restLengthAtStart'>;
+}
+
+const readCallWith = <Arg>(
+  name: string,
+  parsers: ReadonlyArray<ArgumentParser<Arg>>,
+  nodeOf: (arg: Arg) => ExprNode,
+  call: (args: Arg[]) => Result<ExprNode, PresetIssue>,
+  state: State,
+  env: ParseEnv,
+): CallReading => {
+  const { args, texts, next, issue: unread } = readArguments(name, parsers, state, env);
+  const issue = unread ?? bindArguments(name, parsers, args.map(nodeOf), env);
+  if (issue) {
+    const failed = 'parameter' in issue ? issue.parameter : null;
+    const params = parsers.map((param, index) => ({
+      name: param.name,
+      text: param.name === failed ? null : (texts[index] ?? null),
+    }));
+    return { result: new Err(issue), partial: { params, restLengthAtEnd: next.rest.length } };
+  }
+  return { result: call(args).map((node) => [node, next]) };
+};
+
+const readCall = ({ name, data }: Preset, state: State, env: ParseEnv): CallReading => {
+  if (data == null) return { result: new Err({ type: 'UnsupportedPreset', preset: name }) };
+  const variables = env.variables ?? {};
+  return data.kind === 'script'
+    ? readCallWith(
+        name,
+        data.params.map(scriptArgument),
+        ({ value }) => value,
+        (args) => callScript(name, data, args, variables),
+        state,
+        env,
+      )
+    : readCallWith(
+        name,
+        data.params.map((param) => ({ name: param.name, parser: exprPure })),
+        (node) => node,
+        (args) => expandPreset(name, data, args, variables),
+        state,
+        env,
+      );
+};
+
+const CLOSING = /[)）\]]/;
+const OPENING = /[(（[]/;
+// An unreadable call takes everything up to the bracket around it, so the bracket still closes.
+const unreadableLength = (rest: string): number => {
+  let depth = 0;
+  for (let index = 0; index < rest.length; index += 1) {
+    if (OPENING.test(rest[index]!)) depth += 1;
+    else if (CLOSING.test(rest[index]!) && (depth -= 1) < 0) return index;
+  }
+  return rest.length;
+};
+
+const presetCall: P<ExprNode> = new P((state, env) => {
+  const name = state.rest.match(BARE_NAME)?.[0];
+  if (name === undefined || !env.canCall || env.calls === undefined) return null;
+  env.calls.names.add(name);
+  const preset = lookupVariable(env.presets ?? {}, name);
+  if (preset === undefined) return null;
+  const { result, partial } = readCall(preset, advance(state, name.length), env);
+  const node: ExprNode = result.isOk ? result.some[0] : { type: 'Unknown' };
+  const issue = result.isOk ? null : result.err;
+  env.calls.nodes.set(node, {
+    preset: preset.name,
+    issue,
+    ...(partial && { partial: { ...partial, restLengthAtStart: state.rest.length } }),
+  });
+  return [
+    node.type === 'Binary' ? { type: 'SubExpr', node } : node,
+    result.isOk ? result.some[1] : advance(state, unreadableLength(state.rest)),
+  ];
+});
+
+const DEFAULT_POOL_FACE = 10;
+const DEFAULT_SUCCESS = 8;
+
+// A number, or a parenthesized expression that may use character states.
+const poolValue: P<PureExprNode> = choice<PureExprNode>([
+  num,
+  regex(/^(?=[(（[])/)
+    .with(atomPure)
+    .map((node) => (node.type === 'SubExpr' ? node.node : node)),
+]);
+
+// Keyed by the NFKC form, which turns fullwidth symbols into ASCII.
+const COUNT_RULE_OP: Record<string, CountRuleOp> = {
+  '=': '=',
+  '!=': '!=',
+  '≠': '!=',
+  '>': '>',
+  '<': '<',
+  '>=': '>=',
+  '≥': '>=',
+  '<=': '<=',
+  '≤': '<=',
+};
+
+const RULE_SCORE: Record<string, CountRule['score']> = { s: 1, f: -1, b: 0 };
+
+const countRule: P<CountRule> = regex(/^\s*([sfb])([!！][=＝]|[>＞<＜][=＝]?|[=＝≠≥≤])/i)
+  .and(poolValue)
+  .map(([[, letter, symbol], value]) => ({
+    op: COUNT_RULE_OP[symbol!.normalize('NFKC')]!,
+    value,
+    score: RULE_SCORE[letter!.toLowerCase()]!,
+  }));
+
+const wordEnd: P<unknown> = regex(/^(?![a-z\d])/i);
+/** Not in the middle of 3d6 or 1.5, which would pass 3 or 1. */
+const argumentEnd: P<unknown> = regex(/^(?![a-z\d]|[.．]\d)/i);
+
+const DEFAULT_COUNT_RULE: CountRule = {
+  op: '>=',
+  value: { type: 'Num', value: DEFAULT_SUCCESS },
+  score: 1,
+};
+
+const PURE_TYPES: ReadonlySet<ExprNode['type']> = new Set(['Num', 'Variable', 'Binary', 'SubExpr']);
+
+export function isPure(node: ExprNode): node is PureExprNode;
+export function isPure(node: RollFormula): node is PureRollFormula;
+export function isPure(node: ExprNode | RollFormula): boolean;
+export function isPure(node: ExprNode | RollFormula): boolean {
+  return PURE_TYPES.has(node.type) && childNodes(node).every((child) => isPure(child));
+}
+
+type PoolSuffix = Pick<CountRoll, 'face' | 'again' | 'rules'>;
+
+// Chat text may look like a pool, as in "3a12 房间", so anything doubtful is not a roll.
+const isUsablePool = ({ face, again }: PoolSuffix): boolean =>
+  face >= 1 && again !== 1 && again <= face;
+
+const diceSuffix: P<PoolSuffix> = regex(/^d(\d{1,4})(?:e(\d{1,4}))?/i)
+  .and(many(countRule))
+  .then(([[[, face, again], rules], state]) => {
+    // Without a success condition, these are ordinary dice.
+    if (!rules.some(({ score }) => score > 0)) return null;
+    const pool = { face: Number(face), again: Number(again ?? 0), rules };
+    return isUsablePool(pool) ? [pool, state] : null;
+  });
+
+const botFace: P<number> = regex(/^\s*m(\d{1,4})/i).map(([, face]) => Number(face));
+
+const botSuccess: P<CountRule> = regex(/^\s*([kq])/i)
+  .and(poolValue)
+  .map(([[, letter], value]) => ({
+    op: letter!.toLowerCase() === 'k' ? '>=' : '<=',
+    value,
+    score: 1,
+  }));
+
+const botSuffix: P<PoolSuffix> = regex(/^a(\d{1,4})/i)
+  .and(maybe(botFace))
+  .and(maybe(botSuccess))
+  .and(maybe(botFace))
+  .then(([[[[[, again], faceBefore], success], faceAfter], state]) => {
+    if (faceBefore !== null && faceAfter !== null) return null;
+    const face = faceBefore ?? faceAfter ?? DEFAULT_POOL_FACE;
+    if (success === null && face < DEFAULT_SUCCESS) return null;
+    const pool = { face, again: Number(again), rules: [success ?? DEFAULT_COUNT_RULE] };
+    return isUsablePool(pool) ? [pool, state] : null;
+  });
+
+const poolSuffix: P<PoolSuffix> = choice([diceSuffix, botSuffix]).skip(wordEnd);
+
+const numberPool: P<ExprOf<'CountRoll'>> = choice<ExprOf<'Num'>>([
+  num,
+  // `d10s>=7` is a single die, like `d10`.
+  regex(/^(?=d)/i).map(() => ({ type: 'Num', value: 1 })),
+])
+  .and(poolSuffix)
+  .map(([counter, pool]) => ({ type: 'CountRoll', counter, ...pool }));
 
 const EXPRESSION = /^{(.+?)}|^【(.+?)】|^｛(.+?)｝/;
 const expression: P<Entity> = regex(EXPRESSION).then(([match, { text, rest }], env) => {
@@ -444,13 +807,23 @@ const expression: P<Entity> = regex(EXPRESSION).then(([match, { text, rest }], e
   if (!content) {
     return null;
   }
-  const exprResult = expr.run({ text: '', rest: content }, env);
-  if (!exprResult) {
-    return null;
-  }
-  const [node, exprState] = exprResult;
-  if (exprState.rest !== '' || isTooDeep(node)) {
-    return null;
+  const calls: PresetCalls | undefined = env.calls && { names: env.calls.names, nodes: new Map() };
+  const exprResult = expr.run({ text: '', rest: content }, { ...env, calls, canCall: true });
+  calls?.nodes.forEach(({ partial }) => {
+    if (!partial) return;
+    partial.restLengthAtStart += rest.length + 1;
+    partial.restLengthAtEnd += rest.length + 1;
+  });
+  let node = exprResult?.[0];
+  if (node === undefined || exprResult?.[1].rest !== '' || isTooDeep(node)) {
+    const [call] = calls?.nodes.values() ?? [];
+    if (call === undefined) return null;
+    // Braces that call a preset are meant to be a roll, so say why they are not.
+    node = { type: 'Unknown' };
+    const issue = call.issue ?? { type: 'UnreadableCall', preset: call.preset };
+    env.calls?.nodes.set(node, { ...call, issue });
+  } else {
+    calls?.nodes.forEach((call, node) => env.calls?.nodes.set(node, call));
   }
   const entity: EntityOf<'Expr'> = {
     type: 'Expr',
@@ -461,18 +834,19 @@ const expression: P<Entity> = regex(EXPRESSION).then(([match, { text, rest }], e
   return [entity, { text: text + entire, rest }];
 });
 
-const exprNodeToEntity =
-  (state: State) =>
-  ([node, next]: [ExprNode, State]): [Entity, State] => {
-    const offset = state.rest.length - next.rest.length;
-    const consumed = state.rest.substring(0, offset);
-    const span = { start: state.text.length, len: offset };
+const asEntity = (parser: P<ExprNode>): P<Entity> =>
+  new P((state, env) => {
+    const result = parser.run(state, env);
+    if (result == null) return null;
+    const [node, { rest }] = result;
+    const len = state.rest.length - rest.length;
+    const span = { start: state.text.length, len };
     // Skip the whole expression, since evaluating only its tail would show a wrong result.
     const entity: Entity = isTooDeep(node)
       ? { type: 'Text', ...span }
       : { type: 'Expr', ...span, node };
-    return [entity, { text: state.text + consumed, rest: next.rest }];
-  };
+    return [entity, { text: state.text + state.rest.slice(0, len), rest }];
+  });
 
 const entity = choice<Entity>([
   codeBlock,
@@ -490,39 +864,69 @@ const message: P<Entity[]> = many(entity).map((entityList) =>
   entityList.reduce(mergeTextEntitiesReducer, []),
 );
 
-const checkCommand: P<Entity[]> = new P((state, env) => {
-  const result = exprPure.run(state, env);
-  if (result == null) {
-    return message.run(state, env);
+// The rest of the message is the reason for the roll.
+const rollThenMessage = (roll: P<ExprNode>): P<Entity[]> =>
+  asEntity(roll)
+    .and(message)
+    .map(([entity, reason]) => [entity, ...reason]);
+
+const checkCommand: P<Entity[]> = choice([
+  rollThenMessage(exprPure.map((target) => ({ type: 'CocRoll', subType: 'NORMAL', target }))),
+  message,
+]);
+
+// Dice with something unknown attached, as in `8d10a8`. Reading on from the middle would roll `10a8`.
+const unreadableDice: P<Entity> = regex(/^\d*d\d+[a-z][a-z\d<>=≤≥≠!:]*/i).then(
+  ([[text], { text: before, rest }]) => [
+    { type: 'Text', start: before.length, len: text.length },
+    { text: before + text, rest },
+  ],
+);
+
+const rollEntity = choice<Entity>([
+  codeBlock,
+  code,
+  strongEmphasis,
+  strong,
+  emphasis,
+  link,
+  autoUrl,
+  expression,
+  asEntity(expr),
+  unreadableDice,
+  span,
+]);
+
+const rollCommand: P<Entity[]> = new P((state, env) => {
+  const entities: Entity[] = [];
+  for (;;) {
+    const result = rollEntity.run(state, env);
+    if (result == null) break;
+    const [entity, next] = result;
+    entities.push(entity);
+    state = next;
+    // After a roll comes its reason, which may well mention a preset.
+    if (entity.type === 'Expr' && !isPure(entity.node)) env = { ...env, canCall: false };
   }
-  const [target, next] = result;
-  const [entity, after] = exprNodeToEntity(state)([
-    { type: 'CocRoll', subType: 'NORMAL', target },
-    next,
-  ]);
-  const remainder = message.run(after, env);
-  return remainder == null ? [[entity], after] : [[entity, ...remainder[0]], remainder[1]];
+  return [entities.reduce(mergeTextEntitiesReducer, []), state];
 });
 
-const exprEntity: P<Entity> = new P((state, env) => {
-  const result = expr.run(state, env);
-  return result == null ? null : exprNodeToEntity(state)(result);
-});
+const bareCount: P<PureExprNode> = expr
+  .skip(wordEnd)
+  .then(([node, state]) => (isPure(node) ? [node, state] : null));
 
-const rollCommand: P<Entity[]> = many(
-  choice<Entity>([
-    codeBlock,
-    code,
-    strongEmphasis,
-    strong,
-    emphasis,
-    link,
-    autoUrl,
-    expression,
-    exprEntity,
-    span,
-  ]),
-).map((entityList) => entityList.reduce(mergeTextEntitiesReducer, []));
+const poolCommand: P<Entity[]> = choice([
+  rollThenMessage(
+    bareCount.map((counter) => ({
+      type: 'CountRoll',
+      counter,
+      face: DEFAULT_POOL_FACE,
+      again: 10,
+      rules: [DEFAULT_COUNT_RULE],
+    })),
+  ),
+  rollCommand,
+]);
 
 const mergeTextEntitiesReducer = (entities: Entity[], entity: Entity) => {
   if (entity.type !== 'Text') {
@@ -543,22 +947,43 @@ const mergeTextEntitiesReducer = (entities: Entity[], entity: Entity) => {
 
 export const parseMessageContent = (
   state: State,
-  mode: 'message' | 'roll' | 'check',
+  mode: 'message' | 'roll' | 'check' | 'pool',
   env: MessageParseEnv = defaultMessageParseEnv,
   variableMode: 'resolve' | 'probe' = 'resolve',
+  calls?: PresetCalls,
 ): [Entity[], State] | null => {
-  const parser = mode === 'check' ? checkCommand : mode === 'roll' ? rollCommand : message;
-  return parser.run(state, { ...env, variableMode });
+  const parsers = { message, roll: rollCommand, check: checkCommand, pool: poolCommand };
+  return parsers[mode].run(state, {
+    ...env,
+    variableMode,
+    calls,
+    canCall: mode === 'roll' || mode === 'pool',
+  });
+};
+
+const UNBOUND_ENV: ParseEnv = { ...defaultMessageParseEnv, variableMode: 'probe' };
+
+/** Reads a whole expression. The values of its variables are placeholders. */
+export const parseUnboundExpression = (source: string): ExprNode | null => {
+  const result = expr.run({ text: '', rest: source }, UNBOUND_ENV);
+  return result?.[1].rest === '' ? result[0] : null;
+};
+
+/** Reads the value of a `dice` parameter. The values of its variables are placeholders. */
+export const parseDiceArgument = (source: string): DiceExprNode | null => {
+  const result = exprDice.run({ text: '', rest: source.trim() }, { ...UNBOUND_ENV, signs: 'read' });
+  return result?.[1].rest === '' && !isTooDeep(result[0]) ? result[0] : null;
+};
+
+export const isPlainName = (name: string): boolean => {
+  const result = expr.run({ text: '', rest: `${name} 1` }, UNBOUND_ENV);
+  return result?.[0].type === 'Variable' && result[0].name === name && result[1].rest === ' 1';
 };
 
 // Quote names the expression parser would read differently, such as d20 or hp-cur.
 export const formatVariableReference = (name: string): string => {
   const trimmed = name.trim();
-  const result = expr.run(
-    { text: '', rest: trimmed },
-    { ...defaultMessageParseEnv, variableMode: 'probe' },
-  );
-  return result?.[0].type === 'Variable' && result[1].rest === '' ? trimmed : `$[${trimmed}]`;
+  return parseUnboundExpression(trimmed)?.type === 'Variable' ? trimmed : `$[${trimmed}]`;
 };
 
 interface MeModifier {
@@ -574,6 +999,11 @@ interface RollModifier {
 }
 interface CheckModifier {
   type: 'Check';
+  start: number;
+  len: number;
+}
+interface PoolModifier {
+  type: 'Pool';
   start: number;
   len: number;
 }
@@ -611,6 +1041,7 @@ export type Modifier =
   | MeModifier
   | RollModifier
   | CheckModifier
+  | PoolModifier
   | WhisperModifier
   | MuteModifier
   | InGameModifier
@@ -645,6 +1076,14 @@ const checkModifier: P<Modifier> = regex(/^[.。]ra/i).then(([match, { text, res
   const entire = match[0];
   return [
     { type: 'Check', start: text.length, len: entire.length },
+    { text: text + entire, rest },
+  ];
+});
+
+const poolModifier: P<Modifier> = regex(/^[.。]ww(?![a-z_])/i).then(([match, { text, rest }]) => {
+  const entire = match[0];
+  return [
+    { type: 'Pool', start: text.length, len: entire.length },
     { text: text + entire, rest },
   ];
 });
@@ -796,6 +1235,7 @@ interface ParseModifersResult {
   whisper: WhisperModifier | false;
   isRoll: boolean;
   isCheck: boolean;
+  isPool: boolean;
   inGame: InGameModifier | AsModifier | false;
   isWhisper: boolean;
   as: AsModifier | false;
@@ -812,6 +1252,7 @@ const modifiersParser: P<Modifier[]> = many(
         whisperModifier,
         checkModifier,
         rollModifier,
+        poolModifier,
         inGameModifier,
         outGameModifier,
         asModifier,
@@ -841,6 +1282,7 @@ export const parseModifiers = (
     (modifier) =>
       modifier.type === 'Roll' ||
       modifier.type === 'Check' ||
+      modifier.type === 'Pool' ||
       (modifier.type === 'Whisper' && modifier.roll),
   );
   const whisper = modifiers.find((modifier) => modifier.type === 'Whisper') || false;
@@ -851,6 +1293,7 @@ export const parseModifiers = (
     action,
     isRoll,
     isCheck: modifiers.some((modifier) => modifier.type === 'Check'),
+    isPool: modifiers.some((modifier) => modifier.type === 'Pool'),
     isWhisper,
     mute,
     whisper,

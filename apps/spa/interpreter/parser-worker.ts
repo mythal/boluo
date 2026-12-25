@@ -1,10 +1,11 @@
 import { recordError } from '../error';
-import { parse, type ParseResult, type Variables } from '@boluo/interpreter';
+import { parse, type ParseResult, type Presets, type Variables } from '@boluo/interpreter';
 
 export interface ParserArguments {
   source: string;
   defaultDiceFace: number;
   variables?: Variables;
+  presets?: Presets;
 }
 
 export type ParserWorkerResponse =
@@ -13,13 +14,14 @@ export type ParserWorkerResponse =
 const worker = self as unknown as Worker;
 worker.addEventListener(
   'message',
-  ({ data: { source, defaultDiceFace, variables } }: MessageEvent<ParserArguments>) => {
+  ({ data: { source, defaultDiceFace, variables, presets } }: MessageEvent<ParserArguments>) => {
     try {
       worker.postMessage({
         type: 'result',
         data: parse(source, {
           defaultDiceFace: defaultDiceFace || 20,
           variables,
+          presets,
         }),
       });
     } catch (e) {

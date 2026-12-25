@@ -103,6 +103,7 @@ test('resolveComposeCountersState reflects preloaded data synchronously and guar
     type: 'Ready' as const,
     scopeId: character.scopeId,
     entries: [],
+    canEdit: true,
     isRefreshing: false,
     lastRefreshFailed: false,
   };

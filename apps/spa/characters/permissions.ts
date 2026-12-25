@@ -1,5 +1,5 @@
 import type { AccessPolicy, Character } from '@boluo/api';
-import { canEditResource } from '../access/permissions';
+import { canEditResource, canEditWithMembership } from '../access/permissions';
 import { useQueryChannelList } from '@boluo/hooks/useQueryChannelList';
 import { useQueryChannelMembers } from '@boluo/hooks/useQueryChannelMembers';
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
@@ -13,35 +13,49 @@ export const isCharacterAccessSelectionInvalid = (
   isAllowed: boolean,
 ): boolean => !isLoading && !hasError && !isAllowed;
 
-export const useCanEditCharacter = (character: Character | undefined): boolean => {
+/** Returns null while something needed to tell has not loaded. */
+export const useCharacterEditPermission = (character: Character | undefined): boolean | null => {
   const { data: currentUser } = useQueryCurrentUser();
   const { data: space } = useQuerySpace(character?.spaceId);
   const { data: mySpaceMember } = useMySpaceMember(character?.spaceId ?? null);
-  const { data: accessChannelMembers } = useQueryChannelMembers(
+  const { data: accessChannelMembers, error: accessChannelError } = useQueryChannelMembers(
     character?.accessChannelId,
     character?.spaceId,
   );
 
   if (character == null) return false;
-  const myAccessChannelMember = accessChannelMembers?.members.find(
-    ({ user }) => user.id === currentUser?.id,
-  );
-  const hasAccessChannel = character.accessChannelId != null;
-  const isResourceMember =
-    mySpaceMember != null && (!hasAccessChannel || myAccessChannelMember != null);
-
-  return canEditResource({
+  if (currentUser === undefined || space === undefined || mySpaceMember === undefined) return null;
+  const context = {
     accessPolicy: character.accessPolicy,
     ownerId: character.ownerId,
     userId: currentUser?.id,
-    isResourceMember,
-    isGameMaster: hasAccessChannel
-      ? myAccessChannelMember?.channel.isMaster === true
-      : mySpaceMember?.isGameMaster === true,
     canManageSpace:
       mySpaceMember?.isAdmin === true || (currentUser != null && currentUser.id === space?.ownerId),
+  };
+  if (character.accessChannelId == null) {
+    return canEditResource({
+      ...context,
+      isResourceMember: mySpaceMember != null,
+      isGameMaster: mySpaceMember?.isGameMaster === true,
+    });
+  }
+  // Only members and the owner of the Space may list the members of a private channel.
+  const isOutsider =
+    accessChannelMembers === undefined && accessChannelError?.code === 'NO_PERMISSION';
+  if (accessChannelMembers === undefined && !isOutsider) {
+    return canEditWithMembership(context, null);
+  }
+  const myAccessChannelMember = accessChannelMembers?.members.find(
+    ({ user }) => user.id === currentUser?.id,
+  );
+  return canEditWithMembership(context, {
+    isResourceMember: mySpaceMember != null && myAccessChannelMember != null,
+    isGameMaster: myAccessChannelMember?.channel.isMaster === true,
   });
 };
+
+export const useCanEditCharacter = (character: Character | undefined): boolean =>
+  useCharacterEditPermission(character) === true;
 
 export const useCharacterAccessOptions = (character: Character) => {
   const currentUserQuery = useQueryCurrentUser();

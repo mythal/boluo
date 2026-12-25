@@ -16,7 +16,7 @@ import type {
 } from '@boluo/api';
 import type { PureRollFormula, RollFormula, ScriptRollParam } from '@boluo/components/roll';
 import { childNodes } from './child-nodes';
-import { isTooDeep, MAX_DICE_COUNTER, MAX_EXPRESSION_LAYER } from './evaluate';
+import { isTooComplex, MAX_DICE_COUNTER, MAX_EXPRESSION_LAYER } from './evaluate';
 import { arithmetic, keepFilter, matchRoll } from './expression';
 import type { AsTarget, PartialCall } from './parse-result';
 import { callScript, expandPreset, type Preset, type PresetIssue, type Presets } from './preset';
@@ -815,12 +815,13 @@ const expression: P<Entity> = regex(EXPRESSION).then(([match, { text, rest }], e
     partial.restLengthAtEnd += rest.length + 1;
   });
   let node = exprResult?.[0];
-  if (node === undefined || exprResult?.[1].rest !== '' || isTooDeep(node)) {
+  if (node === undefined || exprResult?.[1].rest !== '' || isTooComplex(node)) {
     const [call] = calls?.nodes.values() ?? [];
     if (call === undefined) return null;
     // Braces that call a preset are meant to be a roll, so say why they are not.
+    const type = node && isTooComplex(node) ? 'TooComplexPreset' : 'UnreadableCall';
     node = { type: 'Unknown' };
-    const issue = call.issue ?? { type: 'UnreadableCall', preset: call.preset };
+    const issue = call.issue ?? { type, preset: call.preset };
     env.calls?.nodes.set(node, { ...call, issue });
   } else {
     calls?.nodes.forEach((call, node) => env.calls?.nodes.set(node, call));
@@ -834,18 +835,32 @@ const expression: P<Entity> = regex(EXPRESSION).then(([match, { text, rest }], e
   return [entity, { text: text + entire, rest }];
 });
 
+const findCall = (node: ExprNode, calls: PresetCalls | undefined): PresetCall | undefined => {
+  const call = calls?.nodes.get(node);
+  if (call) return call;
+  for (const child of childNodes(node)) {
+    const inner = findCall(child, calls);
+    if (inner) return inner;
+  }
+  return undefined;
+};
+
 const asEntity = (parser: P<ExprNode>): P<Entity> =>
-  new P((state, env) => {
+  new P<Entity>((state, env) => {
     const result = parser.run(state, env);
     if (result == null) return null;
     const [node, { rest }] = result;
     const len = state.rest.length - rest.length;
     const span = { start: state.text.length, len };
     // Skip the whole expression, since evaluating only its tail would show a wrong result.
-    const entity: Entity = isTooDeep(node)
-      ? { type: 'Text', ...span }
-      : { type: 'Expr', ...span, node };
-    return [entity, { text: state.text + state.rest.slice(0, len), rest }];
+    const next = { text: state.text + state.rest.slice(0, len), rest };
+    if (!isTooComplex(node)) return [{ type: 'Expr', ...span, node }, next];
+    const call = findCall(node, env.calls);
+    if (call === undefined) return [{ type: 'Text', ...span }, next];
+    const unknown: ExprNode = { type: 'Unknown' };
+    const issue: PresetIssue = call.issue ?? { type: 'TooComplexPreset', preset: call.preset };
+    env.calls?.nodes.set(unknown, { ...call, issue });
+    return [{ type: 'Expr', ...span, node: unknown }, next];
   });
 
 const entity = choice<Entity>([
@@ -972,7 +987,7 @@ export const parseUnboundExpression = (source: string): ExprNode | null => {
 /** Reads the value of a `dice` parameter. The values of its variables are placeholders. */
 export const parseDiceArgument = (source: string): DiceExprNode | null => {
   const result = exprDice.run({ text: '', rest: source.trim() }, { ...UNBOUND_ENV, signs: 'read' });
-  return result?.[1].rest === '' && !isTooDeep(result[0]) ? result[0] : null;
+  return result?.[1].rest === '' && !isTooComplex(result[0]) ? result[0] : null;
 };
 
 export const isPlainName = (name: string): boolean => {

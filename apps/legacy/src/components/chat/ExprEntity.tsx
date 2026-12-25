@@ -30,7 +30,7 @@ import {
   countRollRoundsText,
 } from '@boluo/interpreter/count-roll';
 import { scriptCallText } from '@boluo/interpreter/script';
-import { evaluate, isTooDeep, MAX_DICE_COUNTER } from '@boluo/interpreter/evaluate';
+import { evaluate, isTooComplex, MAX_DICE_COUNTER } from '@boluo/interpreter/evaluate';
 
 interface Props {
   node: ExprNode;
@@ -325,8 +325,8 @@ const Node: React.FC<{ node: EvaluatedExprNode }> = ({ node }) => {
 };
 
 export const ExprEntity = React.memo<Props>(({ node, rng }) => {
-  if (isTooDeep(node)) {
-    return <span className={errorClassName}>表达式嵌套太深</span>;
+  if (isTooComplex(node)) {
+    return <span className={errorClassName}>表达式太复杂</span>;
   }
   const showEvaluated = node.type === 'SubExpr' || node.type === 'Binary';
   const evaluated = evaluate(node, rng ?? fakeRng);

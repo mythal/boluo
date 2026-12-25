@@ -1,6 +1,6 @@
 import type { Operator } from '@boluo/api';
 import { childNodes } from './child-nodes';
-import { isTooDeep, MAX_DICE_COUNTER, MAX_EXPRESSION_LAYER } from './evaluate';
+import { isTooComplex, MAX_DICE_COUNTER, MAX_EXPRESSION_LAYER } from './evaluate';
 import { arithmetic, keepFilter, matchRoll } from './expression';
 import type { Formula } from './formula';
 import { createParserCombinators, Parser } from './parser-combinator';
@@ -323,7 +323,7 @@ export const parseStateCommandSyntax = (
     (command.type === 'Update' &&
       command.assignments.some(
         (assignment) =>
-          isTooDeep(assignment.expr) ||
+          isTooComplex(assignment.expr) ||
           !hasSafeNumbers(assignment.expr) ||
           (assignment.type === 'Set' &&
             assignment.max !== undefined &&

@@ -9,6 +9,9 @@ export function childNodes(node: ExprNode | Formula): readonly ExprNode[];
 export function childNodes(node: ExprNode | RollFormula): ReadonlyArray<ExprNode | RollFormula>;
 export function childNodes(
   node: ExprNode | Formula | RollFormula,
+): ReadonlyArray<ExprNode | Formula | RollFormula>;
+export function childNodes(
+  node: ExprNode | Formula | RollFormula,
 ): ReadonlyArray<ExprNode | Formula | RollFormula> {
   switch (node.type) {
     case 'Binary':

@@ -1,6 +1,7 @@
 import Prando from 'prando';
 import { by, byReverse } from '@boluo/sort';
 import type { EvaluatedExprNode, ExprNode, FateResult, Roll } from '@boluo/api';
+import type { RollFormula } from '@boluo/components/roll';
 import { childNodes } from './child-nodes';
 import { evaluateCountRoll } from './count-roll';
 import type { Formula } from './formula';
@@ -10,6 +11,8 @@ import { drawScriptSeed, type ScriptNode } from './script';
 export const MAX_DICE_COUNTER = 64;
 const MAX_DICE_FACE = 121072;
 export const MAX_EXPRESSION_LAYER = 64;
+const MAX_EVALUATED_LEAVES = 10_000;
+const MAX_SCRIPT_RUNS = 20;
 
 export const d6ToFateDice = (d6: number): number => {
   if (d6 >= 5) {
@@ -25,8 +28,27 @@ export const fateDice = (rng: Rng): number => {
   return d6ToFateDice(rng.nextInt(1, 6));
 };
 
-export const isTooDeep = (node: ExprNode | Formula, layer = 0): boolean =>
+type AnyExpr = ExprNode | Formula | RollFormula;
+
+const isTooDeep = (node: AnyExpr, layer = 0): boolean =>
   layer > MAX_EXPRESSION_LAYER || childNodes(node).some((child) => isTooDeep(child, layer + 1));
+
+const countEvaluatedLeaves = (node: AnyExpr): number => {
+  const count = childNodes(node).reduce((sum, child) => sum + countEvaluatedLeaves(child), 0) || 1;
+  return node.type === 'Repeat' ? node.count * count : count;
+};
+
+const countScriptRuns = (node: AnyExpr): number => {
+  if (node.type === 'ScriptRoll') return 1;
+  const count = childNodes(node).reduce((sum, child) => sum + countScriptRuns(child), 0);
+  return node.type === 'Repeat' ? node.count * count : count;
+};
+
+/** Evaluating such an expression could freeze the page of everyone who sees it. */
+export const isTooComplex = (node: AnyExpr): boolean =>
+  isTooDeep(node) ||
+  countEvaluatedLeaves(node) > MAX_EVALUATED_LEAVES ||
+  countScriptRuns(node) > MAX_SCRIPT_RUNS;
 
 /** Dice beyond the limits are not rolled, and give 0. */
 export const isWithinDiceLimits = ({ counter, face }: Pick<Roll, 'counter' | 'face'>): boolean =>
@@ -217,7 +239,7 @@ export const evaluate = (
   rng: Rng,
   readScript: (node: ScriptNode) => number = () => NaN,
 ): EvaluatedExprNode =>
-  isTooDeep(node) ? { type: 'Unknown', value: 0 } : evaluateNode(node, rng, readScript);
+  isTooComplex(node) ? { type: 'Unknown', value: 0 } : evaluateNode(node, rng, readScript);
 
 export const scriptNodes = (node: EvaluatedExprNode): ScriptNode[] => {
   switch (node.type) {

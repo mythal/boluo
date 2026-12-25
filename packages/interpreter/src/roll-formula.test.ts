@@ -28,7 +28,7 @@ const generate = (seed: number): RollFormula => {
   const int = (min: number, max: number) => rng.nextInt(min, max);
   const pick = <T>(items: readonly T[]): T => items[int(0, items.length - 1)]!;
 
-  // `last` marks the end of an expression. A repeat extends that far.
+  // `last` marks the end of an expression. A repeat or the target of a coc check extends that far.
   type Atom<T> = (depth: number, last: boolean) => T;
   const chain = <T>(atom: Atom<T>, binary: (op: Operator, l: T, r: T) => T, depth: number): T => {
     const term = (last: boolean): T => {
@@ -81,7 +81,7 @@ const generate = (seed: number): RollFormula => {
       case 3: {
         const subType = pick(['NORMAL', 'BONUS', 'BONUS_2', 'PENALTY', 'PENALTY_2'] as const);
         const base = { type: 'CocRoll', subType } as const;
-        return int(0, 1) ? base : { ...base, target: pureAtom(depth) };
+        return last && int(0, 1) ? { ...base, target: pure(depth) } : base;
       }
       case 4: {
         const wod = { face: 10, min: 8, addition: int(4, 10), critical: 10 };
@@ -133,6 +133,11 @@ test('defaults become explicit, and text is written in one form', () => {
     ['4d6dl1', '4d6kh3'],
     ['5d6 + 2 × 力量', '5d6+2*力量'],
     ['$[力量]', '力量'],
+    ['coc 力量 + 20', 'coc 力量+20'],
+    ['coc 力量 * 2 / 3', 'coc 力量*2/3'],
+    ['(coc 力量) + 20', '(coc 力量)+20'],
+    ['coc 力量 + d6', 'coc 力量+1d6'],
+    ['coc 力量 + w 8', 'coc 力量+w 8'],
     ['$[d20]+1', '$[d20]+1'],
   ] as const) {
     const formula = parseRollFormula(source);

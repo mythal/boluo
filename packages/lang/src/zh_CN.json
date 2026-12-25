@@ -101,6 +101,9 @@
   "0EJGBZ": {
     "message": "你确认要踢走 {nickname} ({username}) 吗？"
   },
+  "0Exaxi": {
+    "message": "变更状态"
+  },
   "0HT+Ib": {
     "message": "已归档"
   },
@@ -196,6 +199,9 @@
   },
   "3ImDYr": {
     "message": "包括已归档"
+  },
+  "3LmOu6": {
+    "message": "消息已发送，但无法确认状态是否已变更。请先用 .st 查看再重试。"
   },
   "3OI9Og": {
     "message": "效果"
@@ -417,6 +423,9 @@
   "7ifIhk": {
     "message": "保存话题"
   },
+  "7iqUza": {
+    "message": "消息错误"
+  },
   "7q87xo": {
     "message": "频道设置"
   },
@@ -540,6 +549,9 @@
   },
   "AbXVP4": {
     "message": "创建于"
+  },
+  "AcAA5x": {
+    "message": "组件"
   },
   "AtML1q": {
     "message": "主持人"
@@ -889,6 +901,9 @@
   "Jc0JUv": {
     "message": "输入框崩溃了。您最后的输入是："
   },
+  "JesxLz": {
+    "message": "不支持状态“{name}”。"
+  },
   "Jg2YlR": {
     "message": "没有可见图层"
   },
@@ -948,6 +963,9 @@
   },
   "KQ9L9d": {
     "message": "放大"
+  },
+  "KQvWvD": {
+    "message": "已删除"
   },
   "KUUb8m": {
     "message": "不支持的媒体类型。"
@@ -1100,6 +1118,9 @@
   "NZyhSX": {
     "message": "新闻"
   },
+  "Na5Qdq": {
+    "message": "无法加载组件变更。"
+  },
   "NbUns0": {
     "message": "文件已导出，但部分掷骰没有结果："
   },
@@ -1127,8 +1148,14 @@
   "OLFHJL": {
     "message": "极难成功"
   },
+  "ORGv1Q": {
+    "message": "已创建"
+  },
   "OWhbRI": {
     "message": "按下按钮时将插入的命令。"
+  },
+  "OZEgJY": {
+    "message": "复制真名 {key}"
   },
   "OtUXSR": {
     "message": "请输入信息"
@@ -1354,6 +1381,9 @@
   },
   "TGa2IL": {
     "message": "标记并统计 1 的个数但不影响成功数"
+  },
+  "TJo5E6": {
+    "message": "预览"
   },
   "TTQQOr": {
     "message": "编辑文字"
@@ -1711,6 +1741,9 @@
   "bGay8d": {
     "message": "位面设置"
   },
+  "bLakAH": {
+    "message": "正在加载状态…"
+  },
   "bLvY5j": {
     "message": "没有匹配的角色。"
   },
@@ -1764,6 +1797,9 @@
   },
   "cXUE4o": {
     "message": "基本信息"
+  },
+  "cajPLU": {
+    "message": "准备消息时输入内容有变动，请重新发送。"
   },
   "ccU6l/": {
     "message": "在线"
@@ -2135,6 +2171,9 @@
   "kIUNDX": {
     "message": "默认使用的骰子"
   },
+  "kIf5T2": {
+    "message": "无法识别指令，可以试试 .st hp12、.st hp-3 或 .st show。"
+  },
   "kLjOdv": {
     "message": "请使用 2–32 个字符。"
   },
@@ -2152,6 +2191,9 @@
   },
   "kSJCAA": {
     "message": "预设所属"
+  },
+  "kTBy6r": {
+    "message": "状态“{name}”的值必须是整数而且不能过大。"
   },
   "kWRZBe": {
     "message": "条目元数据"
@@ -2179,6 +2221,9 @@
   },
   "l+qC1C": {
     "message": "包括名字"
+  },
+  "l/m0AW": {
+    "message": "正在加载结果…"
   },
   "l54lJz": {
     "message": "{count} 个角色"
@@ -2367,6 +2412,9 @@
   "qGHWyb": {
     "message": "{count}条消息已过滤"
   },
+  "qGYN0e": {
+    "message": "状态"
+  },
   "qJxfnu": {
     "message": "脚本引擎加载失败"
   },
@@ -2388,6 +2436,9 @@
   },
   "qYC/HB": {
     "message": "{label} — 点击复制"
+  },
+  "qadmdI": {
+    "message": "无法发送消息，请重试。"
   },
   "qbB8pg": {
     "message": "位面描述"
@@ -2422,8 +2473,14 @@
   "r4YqDx": {
     "message": "例如 CSS 容器查询。"
   },
+  "r5RhP0": {
+    "message": "无法提交修改，已把你编辑的内容存为草稿。"
+  },
   "r5pj/5": {
     "message": "拖动"
+  },
+  "rELDbB": {
+    "message": "刷新"
   },
   "rK7cTy": {
     "message": "初始频道名称"
@@ -2597,6 +2654,9 @@
   "uln7eT": {
     "message": "缩小"
   },
+  "ulwJ59": {
+    "message": "无"
+  },
   "v3aFf1": {
     "message": "创建位面"
   },
@@ -2746,6 +2806,9 @@
   },
   "yPSHpK": {
     "message": "根据情况决定的数值，比如难度。"
+  },
+  "yRiTuw": {
+    "message": "“{name}”不能用作状态名。"
   },
   "ypY7vw": {
     "message": "关闭副栏"
@@ -2967,6 +3030,9 @@
   "kAEQyV": {
     "message": "OK"
   },
+  "kAqPxQ": {
+    "message": "没有组件。"
+  },
   "sijZe+": {
     "message": "精彩"
   },
@@ -2993,6 +3059,9 @@
   },
   "X/9XdX": {
     "message": "上方"
+  },
+  "X0da4E": {
+    "message": "菠萝有新版本了。"
   },
   "XOFG0H": {
     "message": "锚点"
@@ -3049,6 +3118,9 @@
   "BrUNNQ": {
     "message": "全部"
   },
+  "BtSU44": {
+    "message": "要变更状态请发送新消息。"
+  },
   "CjZaGb": {
     "message": "清除当前图层上的格子内容。"
   },
@@ -3079,6 +3151,9 @@
   "Eplo9U": {
     "message": "拖动格子或选区，按住 {mod} 可复制，按住 {alt} 可设置朝向。"
   },
+  "EtKLpO": {
+    "message": "无法加载状态，请重试。"
+  },
   "MsRPMB": {
     "message": "拖动格子自动绘制或移除相连的墙线。"
   },
@@ -3102,6 +3177,9 @@
   },
   "0+FOzY": {
     "message": "开启 GM 模式？"
+  },
+  "0+aJ0l": {
+    "message": "不支持的组件"
   },
   "02hJ/S": {
     "message": "保留的骰子"
@@ -3151,6 +3229,9 @@
   "IfraBa": {
     "message": "地图日志"
   },
+  "Igiyjo": {
+    "message": "无法提交修改，已恢复你编辑的内容。"
+  },
   "JTy3zU": {
     "message": "GM 模式"
   },
@@ -3195,6 +3276,9 @@
   },
   "aRXRjQ": {
     "message": "遮盖下方图层，GM 模式下可透视。"
+  },
+  "aSUtuL": {
+    "message": "没有状态“{name}”。"
   },
   "b0uyRh": {
     "message": "更新图层"
@@ -3261,6 +3345,9 @@
   "RFLe4+": {
     "description": "Show all layers in 3D view",
     "message": "全部"
+  },
+  "RIkCNT": {
+    "message": "使用 .st 指令需要先选择角色。"
   },
   "/XyDYf": {
     "message": "真正的收税官，被捆在钱箱旁，手里还死攥着收据本。"
@@ -3346,8 +3433,17 @@
   "j1QBvu": {
     "message": "保持打开"
   },
+  "j1Qcf7": {
+    "message": "无法确认变更"
+  },
   "tiWkkl": {
     "message": "连续选择并放置。"
+  },
+  "tlCGm1": {
+    "message": "是动作"
+  },
+  "ts5w+M": {
+    "message": "未确认"
   },
   "7hIikv": {
     "message": "设置朝向"
@@ -3652,6 +3748,9 @@
   },
   "Ip2vhT": {
     "message": "所有预设"
+  },
+  "Ir04Gk": {
+    "message": "消息状态"
   },
   "Iskkcs": {
     "message": "希望"

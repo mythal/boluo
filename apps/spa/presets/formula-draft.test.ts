@@ -44,6 +44,7 @@ test('each form writes back the expression it was read from, piece by piece', ()
     ['coc', 'Coc'],
     ['coc 60', 'Coc'],
     ['cocb (skill+20)', 'Coc'],
+    ['coc skill+20', 'Coc'],
     ['cocpp skill', 'Coc'],
   ] as const) {
     const formula = draft(source);
@@ -96,10 +97,10 @@ test('fields that cannot be used are named', () => {
   assert.deepEqual([...readFields({ ...coc, target: '1d6' }).invalid], ['target']);
 });
 
-test('a sum as the target of a coc check is put in parentheses', () => {
+test('the target of a coc check may be a sum', () => {
   const formula = draft('coc skill');
   const edited = editFields(formula, { ...fieldsAs(formula, 'Coc'), target: 'skill+20' });
-  assert.equal(edited.text, 'coc (skill+20)');
+  assert.equal(edited.text, 'coc skill+20');
   assert.equal(fieldsAs(editFormulaText(edited, edited.text), 'Coc').target, 'skill+20');
 });
 

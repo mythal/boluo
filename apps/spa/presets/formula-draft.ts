@@ -1,5 +1,5 @@
 import type { CocRollSubType, CountRuleOp } from '@boluo/api';
-import type { CountRuleFormula, PureRollFormula, RollFormula } from '@boluo/components/roll';
+import type { CountRuleFormula, RollFormula } from '@boluo/components/roll';
 import {
   countRollSyntax,
   formatRollFormula,
@@ -144,13 +144,9 @@ const readDice = ({ count, face, keep, keepCount, modifier }: DiceFields): Field
 
 const readCoc = ({ subType, target }: CocFields): FieldsReading => {
   if (target.trim() === '') return reading({ type: 'CocRoll', subType }, {});
-  const value = parsePureRollFormula(target);
-  // Anything longer needs parentheses, since `coc 60+20` adds 20 to the roll.
-  const grouped: PureRollFormula | null =
-    value?.type === 'Binary' ? { type: 'SubExpr', node: value } : value;
-  return reading(grouped && { type: 'CocRoll', subType, target: grouped }, {
-    target: value !== null,
-  });
+  const value = parseRollFormula(target);
+  if (value === null || !isPure(value)) return reading(null, { target: false });
+  return reading({ type: 'CocRoll', subType, target: value }, {});
 };
 
 export const readFields = (fields: FormulaFields): FieldsReading => {
@@ -171,12 +167,6 @@ export const newRule = (score: number, op: CountRuleOp, value: string): RuleFiel
   value,
 });
 
-export function withoutGroup(formula: PureRollFormula): PureRollFormula;
-export function withoutGroup(formula: RollFormula): RollFormula;
-export function withoutGroup(formula: RollFormula): RollFormula {
-  return formula.type === 'SubExpr' ? withoutGroup(formula.node) : formula;
-}
-
 const formFields = (formula: RollFormula): FormulaFields | null => {
   switch (formula.type) {
     case 'CountRoll':
@@ -190,7 +180,7 @@ const formFields = (formula: RollFormula): FormulaFields | null => {
         ),
       };
     case 'CocRoll': {
-      const target = formula.target ? formatRollFormula(withoutGroup(formula.target)) : '';
+      const target = formula.target ? formatRollFormula(formula.target) : '';
       return { type: 'Coc', subType: formula.subType, target };
     }
     default: {

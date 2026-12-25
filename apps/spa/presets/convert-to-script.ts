@@ -17,7 +17,9 @@ import {
   splitVariables,
   turnIntoScript,
 } from './draft';
-import { withoutGroup } from './formula-draft';
+
+const withoutGroup = (formula: RollFormula): RollFormula =>
+  formula.type === 'SubExpr' ? withoutGroup(formula.node) : formula;
 
 const IDENTIFIER = /^[\p{ID_Start}_$][\p{ID_Continue}$]*$/u;
 

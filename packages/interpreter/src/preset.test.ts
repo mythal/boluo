@@ -39,6 +39,8 @@ const env: MessageParseEnv = {
       ['攻击', ['x'], '1d20+力量+x'],
       ['治疗', ['x'], '1d8+感知'],
       ['目标', ['x'], 'coc x'],
+      ['过关', [], 'coc 60'],
+      ['简单', [], 'coc 60+20'],
       ['两组', ['x'], '2#(x)d10e10s>=7'],
     ),
     [normalizeVariableLookupKey('脚本')]: { name: '脚本', data: null },
@@ -64,6 +66,10 @@ test('a call expands into an ordinary node that carries the name', () => {
   assert.deepEqual(nodes('.r 共鸣判定 3 7'), [expanded('3d10s<=7 s=1 f=10')]);
   assert.deepEqual(nodes('.r 三角机构'), [expanded('6d4s=3', '三角机构')]);
   assert.deepEqual(nodes('.r 目标 60'), nodes('.r coc 60'));
+  assert.deepEqual(nodes('.r 过关+20'), nodes('.r coc 60+20'));
+  assert.deepEqual(nodes('{过关+20}'), nodes('.r coc 60+20'));
+  assert.deepEqual(nodes('.r 简单/2'), nodes('.r coc (60+20)/2'));
+  assert.deepEqual(nodes('.r 简单-10'), nodes('.r coc 60+20-10'));
   assert.deepEqual(nodes('.r 攻击 1'), nodes('.r (1d20+力量+1)'));
   assert.deepEqual(nodes('.r 两组 5'), [
     { type: 'Repeat', count: 2, node: expanded('5d10e10s>=7', '两组') },

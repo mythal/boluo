@@ -504,12 +504,24 @@ const repeat: P<ExprNode> = regex(/^(\d{1,2})#/).then(([match, state], env) => {
   ];
 });
 
-const { expr }: { expr: P<ExprNode> } = arithmetic<ExprNode, ParseEnv>(atom, (op, l, r) => ({
-  type: 'Binary',
-  l,
-  r,
-  op,
-}));
+const lastCocRoll = (node: ExprNode): ExprOf<'CocRoll'> | null => {
+  if (node.type === 'Binary') return lastCocRoll(node.r);
+  return node.type === 'CocRoll' ? node : null;
+};
+
+const isAdditive = (op: ExprOf<'Binary'>['op']): boolean => op === '+' || op === '-';
+const isSum = (node: ExprNode): boolean => node.type === 'Binary' && isAdditive(node.op);
+
+const { expr }: { expr: P<ExprNode> } = arithmetic<ExprNode, ParseEnv>(atom, (op, l, r) => {
+  const coc = lastCocRoll(l);
+  if (!coc?.target || !isPure(r)) return { type: 'Binary', l, r, op };
+  // Only the target of a preset can already be a sum here.
+  const isScaledSum = isSum(coc.target) && !isAdditive(op);
+  const target: PureExprNode = isScaledSum ? { type: 'SubExpr', node: coc.target } : coc.target;
+  // Preset calls are found by their node, so it has to stay the same object.
+  coc.target = { type: 'Binary', l: target, r, op };
+  return l;
+});
 
 const { expr: exprPure }: { expr: P<PureExprNode> } = arithmetic<PureExprNode, ParseEnv>(
   atomPure,
@@ -885,10 +897,12 @@ const rollThenMessage = (roll: P<ExprNode>): P<Entity[]> =>
     .and(message)
     .map(([entity, reason]) => [entity, ...reason]);
 
-const checkCommand: P<Entity[]> = choice([
-  rollThenMessage(exprPure.map((target) => ({ type: 'CocRoll', subType: 'NORMAL', target }))),
-  message,
-]);
+/** `.ra 60` rolls the same as `.r coc 60`. */
+const check: P<ExprNode> = new P((state, env) =>
+  atomPure.run(state, env) ? expr.run({ ...state, rest: `coc ${state.rest}` }, env) : null,
+);
+
+const checkCommand: P<Entity[]> = choice([rollThenMessage(check), message]);
 
 // Dice with something unknown attached, as in `8d10a8`. Reading on from the middle would roll `10a8`.
 const unreadableDice: P<Entity> = regex(/^\d*d\d+[a-z][a-z\d<>=≤≥≠!:]*/i).then(

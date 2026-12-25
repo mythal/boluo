@@ -17,9 +17,9 @@ import { useChannelComposeAtom } from '../state/compose.atoms';
 import { usePaneSlotContext } from '../state/view.context';
 import { resolveSpeakerMode } from '../characters/resolveSpeaker';
 
-import { useComposeCountersAtom } from '../counters/useComposeCountersAtom';
+import { useComposeCountersAtoms } from '../counters/useComposeCountersAtom';
 import { buildDraftNameEnv } from '../counters/parse-env';
-import type { ComposeCountersState, CommandIssue } from '../counters/types';
+import type { ComposeCountersState, SpeakerCountersState, CommandIssue } from '../counters/types';
 import { prepareCounterPreview, resolveCommandIssue } from '../counters/prepare-preview';
 import type { SpacePresetsState } from '../presets/types';
 import { useSpacePresetsAtom } from '../presets/useSpacePresetsAtom';
@@ -45,6 +45,7 @@ export interface ChannelAtoms {
   composeStashToastIdAtom: PrimitiveAtom<string | null>;
   sendingAtom: PrimitiveAtom<boolean>;
   countersStateAtom: Atom<ComposeCountersState>;
+  speakerCountersAtom: Atom<SpeakerCountersState>;
   spacePresetsAtom: Atom<SpacePresetsState>;
   commandIssueAtom: Atom<CommandIssue | null>;
   composeAtom: WritableAtom<ComposeState, [ComposeActionUnion], void>;
@@ -94,7 +95,10 @@ export const useMakeChannelAtoms = (
     defaultDiceFaceRef.current = defaultDiceFace;
   }, [defaultDiceFace]);
   const composeAtom = useChannelComposeAtom(channelId, instanceId, isolated);
-  const countersStateAtom = useComposeCountersAtom(composeAtom, defaultInGame);
+  const { countersStateAtom, speakerCountersAtom } = useComposeCountersAtoms(
+    composeAtom,
+    defaultInGame,
+  );
   const member = useMember();
   const spacePresetsAtom = useSpacePresetsAtom(member?.space.spaceId);
   const checkComposeAtom: Atom<ComposeError | null> = useMemo(
@@ -106,6 +110,7 @@ export const useMakeChannelAtoms = (
     | 'composeAtom'
     | 'checkComposeAtom'
     | 'countersStateAtom'
+    | 'speakerCountersAtom'
     | 'spacePresetsAtom'
     | 'inGameAtom'
     | 'defaultDiceFaceRef'
@@ -305,6 +310,7 @@ export const useMakeChannelAtoms = (
     checkComposeAtom,
     composeAtom,
     countersStateAtom,
+    speakerCountersAtom,
     spacePresetsAtom,
     inGameAtom,
     defaultDiceFaceRef,

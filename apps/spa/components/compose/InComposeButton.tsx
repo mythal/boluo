@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import { type ReactNode } from 'react';
 
 interface Props {
-  onClick: () => void;
+  onClick: (isTouch: boolean) => void;
   children: ReactNode;
   disabled?: boolean;
   pressed?: boolean;
@@ -22,11 +22,11 @@ export const InComposeButton = ({ onClick, children, label, pressed, disabled = 
         'pressed:bg-action-secondary-bg-active',
         'disabled:bg-action-secondary-bg-disabled/50 disabled:text-action-secondary-text-disabled disabled:cursor-not-allowed',
       )}
-      onClick={onClick}
+      onClick={() => onClick(false)}
       onTouchEnd={(e) => {
         // https://stackoverflow.com/a/71725297
         e.preventDefault();
-        onClick();
+        onClick(true);
       }}
     >
       {children}

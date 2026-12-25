@@ -1,7 +1,7 @@
 import type { CocRollSubType, ExprNode, Operator } from '@boluo/api';
 import type { CountRuleFormula, PureRollFormula, RollFormula } from '@boluo/components/roll';
 import { childNodes } from './child-nodes';
-import { isTooDeep, isWithinDiceLimits } from './evaluate';
+import { isTooComplex, isWithinDiceLimits } from './evaluate';
 import { formatVariableReference, isPure, parseUnboundExpression } from './message-parser';
 import { bindRollFormula } from './preset';
 import { normalizeVariableLookupKey } from './variables';
@@ -63,7 +63,7 @@ const unbind = (node: ExprNode): RollFormula | null => {
 
 export const parseRollFormula = (source: string): RollFormula | null => {
   const node = parseUnboundExpression(source.trim());
-  return node == null || isTooDeep(node) ? null : unbind(node);
+  return node == null || isTooComplex(node) ? null : unbind(node);
 };
 
 /** Reads a value inside a dice pool, such as the number of dice. */

@@ -3,6 +3,7 @@ import test from 'node:test';
 import Prando from 'prando';
 import type { CountRuleOp, Operator } from '@boluo/api';
 import type { CountRuleFormula, PureRollFormula, RollFormula } from '@boluo/components/roll';
+import { isTooComplex } from './evaluate';
 import { isPlainName } from './message-parser';
 import {
   formatRollFormula,
@@ -101,8 +102,13 @@ const generate = (seed: number): RollFormula => {
 
 test('text generated from a formula reads back as the same formula', () => {
   const seen = new Set<string>();
+  let skipped = 0;
   for (let seed = 1; seed <= 5000; seed += 1) {
     const formula = generate(seed);
+    if (isTooComplex(formula)) {
+      skipped += 1;
+      continue;
+    }
     const text = formatRollFormula(formula);
     assert.deepEqual(parseRollFormula(text), formula, text);
     const visit = (node: RollFormula) => {
@@ -113,6 +119,7 @@ test('text generated from a formula reads back as the same formula', () => {
     visit(formula);
   }
   assert.equal(seen.size, 10);
+  assert.ok(skipped < 250, `${skipped} skipped`);
 });
 
 test('defaults become explicit, and text is written in one form', () => {

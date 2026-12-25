@@ -45,6 +45,20 @@ const nodes = (source: string): ExprNode[] => {
   return entities.flatMap((entity) => (entity.type === 'Expr' ? [entity.node] : []));
 };
 const issue = (source: string) => parse(source, env).presetIssue;
+test('an expression runs scripts only a few times', () => {
+  assert.equal(nodes('.r 20#欲望骰 3')[0]?.type, 'Repeat');
+  const expected = { type: 'TooComplexPreset', preset: '欲望骰' };
+  for (const source of [
+    '.r 21#欲望骰 3',
+    '.r 3#7#欲望骰 3',
+    '.r 11#((欲望骰 3) + (欲望骰 3))',
+    '.r 1d6 + 21#欲望骰 3',
+    '{21#欲望骰 3}',
+  ]) {
+    assert.deepEqual(issue(source), expected, source);
+  }
+});
+
 const diceArg = (source: string): DiceExprNode => {
   const [node] = nodes(`.r 伤害 ${source}`);
   assert.ok(node?.type === 'ScriptRoll', source);

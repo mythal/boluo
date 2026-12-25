@@ -7,7 +7,7 @@ import type {
   ScriptRollData,
 } from '@boluo/components/roll';
 import { Err, Ok, type Result } from '@boluo/utils/result';
-import { isTooDeep } from './evaluate';
+import { isTooComplex } from './evaluate';
 import {
   readVariable,
   type NameTable,
@@ -140,7 +140,7 @@ export const callScript = (
     args,
     states: values,
   };
-  return isTooDeep(node) ? new Err({ type: 'TooComplexPreset', preset: name }) : new Ok(node);
+  return isTooComplex(node) ? new Err({ type: 'TooComplexPreset', preset: name }) : new Ok(node);
 };
 
 /** `args` are in the order of the parameters. */
@@ -168,5 +168,5 @@ export const expandPreset = (
   if (missing !== null) {
     return new Err(missingState(name, missing));
   }
-  return isTooDeep(node) ? new Err({ type: 'TooComplexPreset', preset: name }) : new Ok(node);
+  return isTooComplex(node) ? new Err({ type: 'TooComplexPreset', preset: name }) : new Ok(node);
 };

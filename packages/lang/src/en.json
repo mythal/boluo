@@ -1632,6 +1632,9 @@
   "PO83gc": {
     "message": "Last seen"
   },
+  "PSYN8i": {
+    "message": "Click the icon to insert the default dice, which can be set in the channel settings"
+  },
   "PTQWtj": {
     "message": "Enable GM mode"
   },
@@ -2391,6 +2394,9 @@
   "bqyi2y": {
     "message": "Please {login} to verify your email."
   },
+  "brU5mk": {
+    "message": "Insert default dice"
+  },
   "bwPmqV": {
     "message": "A fumble loses the most that the failure could lose"
   },
@@ -3016,6 +3022,9 @@
   },
   "mP2QZ7": {
     "message": "Subtract"
+  },
+  "mPEd0M": {
+    "message": "Or long-press the icon. Set the command in the channel settings."
   },
   "mWMv02": {
     "message": "Pick the background color for cells."

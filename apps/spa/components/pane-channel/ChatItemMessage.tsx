@@ -19,6 +19,7 @@ import { ChatItemMessageWhisperIndicator } from './ChatItemMessageWhisperIndicat
 import { SystemChangeMessageBody } from './ChatItemSystemChangeRow';
 import { extractPureComponentChangeEntity } from './pureComponentChange';
 import { Name } from './Name';
+import { LONG_PRESS_DURATION_MS } from '../../hooks/useLongPressProgress';
 import { useReadObserve } from '../../hooks/useReadObserve';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -47,8 +48,6 @@ import {
 } from '../../channel-ping/hooks';
 import type { MessagePing } from '../../channel-ping/store';
 import { selectAtom } from 'jotai/utils';
-
-const LONG_PRESS_DURATION = 300;
 
 const useMessageLongPress = (
   toolbarDisplayAtom: ReturnType<typeof makeMessageToolbarDisplayAtom>,
@@ -99,7 +98,7 @@ const useMessageLongPress = (
         longPressActivatedToolbarRef.current = false;
         setLongPressStart(null);
         store.set(toolbarDisplayAtom, { type: 'MORE' });
-      }, LONG_PRESS_DURATION);
+      }, LONG_PRESS_DURATION_MS);
     },
     [clearLongPressTimeout, store, toolbarDisplayAtom],
   );
@@ -312,7 +311,7 @@ const ChatItemMessageComponent: FC<Props> = ({
           sendBySelf={sendBySelf}
           timestamp={timestamp}
           longPressStart={longPressStart}
-          longPressDuration={LONG_PRESS_DURATION}
+          longPressDuration={LONG_PRESS_DURATION_MS}
         />
       </Delay>
     );

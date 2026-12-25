@@ -1151,6 +1151,9 @@
   "PO83gc": {
     "message": "上次出现"
   },
+  "PSYN8i": {
+    "message": "点击图标插入默认骰子，可在频道设置配置"
+  },
   "PbDoyX": {
     "message": "开启覆盖"
   },
@@ -1738,6 +1741,9 @@
   "bqyi2y": {
     "message": "请{login}以验证邮箱。"
   },
+  "brU5mk": {
+    "message": "插入默认骰子"
+  },
   "bwPmqV": {
     "message": "大失败时损失失败损失的最大值"
   },
@@ -2224,6 +2230,9 @@
   },
   "mP2QZ7": {
     "message": "减选"
+  },
+  "mPEd0M": {
+    "message": "可长按图标插入。在频道设置可配置指令。"
   },
   "mYgmal": {
     "message": "角色外身份"

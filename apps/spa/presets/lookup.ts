@@ -3,12 +3,16 @@ import { readRollPayload, ROLL_COMPONENT_TYPE } from '@boluo/components/roll';
 import {
   buildVariables,
   findByVariableName,
+  isUsablePreset,
+  lookupVariable,
   type MessageParseEnv,
   type Preset,
   presetCallNames,
   type PresetIssue,
   type Presets,
+  type UsablePreset,
 } from '@boluo/interpreter';
+import { sortEntries } from '../entries/metadata';
 import type { ScopeEntry } from '../entries/scope-entries';
 import type { PresetCallIssue } from './types';
 
@@ -26,6 +30,22 @@ export const buildPresets = (
       return roll && { name: key, data: readRollPayload(roll) };
     },
   );
+
+export const availablePresets = (
+  characterEntries: readonly ScopeEntry[],
+  spacePresets: readonly ScopeEntry[],
+): UsablePreset[] => {
+  const presets = buildPresets(characterEntries, spacePresets);
+  const listed = [...sortEntries(characterEntries), ...sortEntries(spacePresets)].flatMap(
+    ({ key }) => lookupVariable(presets, key) ?? [],
+  );
+  return [...new Set(listed)].filter(isUsablePreset);
+};
+
+export const needsArguments = (presets: Presets, command: string): boolean => {
+  const data = lookupVariable(presets, command)?.data;
+  return data != null && data.params.length > 0;
+};
 
 export const needsSpacePresets = (
   source: string,

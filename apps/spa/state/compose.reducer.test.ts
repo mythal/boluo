@@ -355,3 +355,42 @@ test('cancelling a staged state command drops the speaker prefix it added itself
   });
   assert.equal(cancelled.source, '');
 });
+
+test('adding dice leaves the cursor before the closing brace', () => {
+  const addDice = (marked: string, wholeMessage?: string) => {
+    const [start, end = start] = [marked.indexOf('|'), marked.lastIndexOf('|')];
+    const source = marked.replaceAll('|', '');
+    const range: [number, number] = [start, end === start ? end : end - 1];
+    const next = composeReducer(
+      { ...makeInitialComposeState(), source, range },
+      { type: 'addDice', payload: { command: 'd', wholeMessage } },
+    );
+    assert.equal(next.focused, true);
+    assert.equal(next.range[0], next.range[1]);
+    return `${next.source.slice(0, next.range[0])}|${next.source.slice(next.range[0])}`;
+  };
+  for (const [before, after] of [
+    ['|', '{d|} '],
+    ['攻击|', '攻击 {d|} '],
+    ['攻击 |', '攻击 {d|} '],
+    ['攻击|很准', '攻击 {d|} 很准'],
+    ['|攻击|很准', '攻击 {d|} 很准'],
+    // Again, without typing in between.
+    ['{d|} ', '{d} {d|} '],
+    ['{1d|6} 和', '{1d6} {d|} 和'],
+    ['{d| 没写完', '{d {d|} 没写完'],
+    // A roll command needs no braces for its own roll.
+    ['.r|', '.r d|'],
+    ['.r |', '.r d|'],
+    ['.rh |', '.rh d|'],
+    ['.in .r | 攻击', '.in .r d| 攻击'],
+    ['.r |攻击', '.r d| 攻击'],
+    ['.r d20 |', '.r d20 {d|} '],
+    ['.ra |', '.ra {d|} '],
+    ['.me |', '.me {d|} '],
+  ] as const) {
+    assert.equal(addDice(before), after, before);
+  }
+  assert.equal(addDice('|', '.sc '), '.sc |');
+  assert.equal(addDice('攻击|', '.sc '), '攻击 {d|} ');
+});

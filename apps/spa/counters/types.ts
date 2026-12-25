@@ -22,8 +22,7 @@ export interface CounterMutationPlan {
 
 export type ShownFormulas = Array<BoundFormula | null>;
 
-export type ComposeCountersState =
-  | { type: 'Idle' }
+export type SpeakerCountersState =
   | { type: 'Loading' }
   | { type: 'Error' }
   | { type: 'Unavailable' }
@@ -36,6 +35,8 @@ export type ComposeCountersState =
       isRefreshing: boolean;
       lastRefreshFailed: boolean;
     };
+
+export type ComposeCountersState = SpeakerCountersState | { type: 'Idle' };
 
 export type StateCommandError =
   | NonNullable<ParsedStateCommand['diagnostic']>

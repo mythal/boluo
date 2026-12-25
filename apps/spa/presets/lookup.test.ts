@@ -12,6 +12,7 @@ import { hasBlockingComposeIssue } from '../state/compose-issues';
 import { noScripts } from '../test-helpers/scripts';
 import { intl } from '../test-helpers/intl';
 import { presetIssueMessage } from './feedback';
+import { availablePresets, buildPresets, needsArguments } from './lookup';
 import type { SpacePresetsState } from './types';
 
 const metadata = (key: string, aliases: string[] = []): EntryMetadata => ({
@@ -134,6 +135,20 @@ test("a Character's own names come before Space presets", async () => {
   const shared = await roll('.r 共鸣判定 聆听 7', { entries: [state('聆听', 2)] });
   assert.ok(shared?.type === 'CountRoll');
   assert.deepEqual(shared.counter, { type: 'Variable', name: '聆听', value: 2 });
+});
+
+test('only presets with parameters need arguments', () => {
+  const presets = buildPresets([state('力量', 3)], [resonance, preset('三角机构', [], '6d4s=3')]);
+  for (const [command, expected] of [
+    ['共鸣判定', true],
+    ['GM', true],
+    ['三角机构', false],
+    ['力量', false],
+    ['d', false],
+    ['共鸣判定 3 7', false],
+  ] as const) {
+    assert.equal(needsArguments(presets, command), expected, command);
+  }
 });
 
 test('Space presets are only loaded when a name may call one', async () => {
@@ -316,4 +331,15 @@ test('messages name what is missing', () => {
     presetIssueMessage(intl, { type: 'MissingPresetState', state: '聆听', ...base }),
     /聆听/,
   );
+});
+
+test('presets of the space that the character replaces are not listed', () => {
+  const character = [preset('attack', [], '1d20')];
+  const space = [preset('attack', [], '1d6'), preset('dodge', ['bonus'], '1d20+bonus')];
+  const listed = availablePresets(character, space);
+  assert.deepEqual(
+    listed.map(({ name }) => name),
+    ['attack', 'dodge'],
+  );
+  assert.deepEqual(listed[0], availablePresets(character, [])[0]);
 });

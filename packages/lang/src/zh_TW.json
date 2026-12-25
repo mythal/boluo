@@ -1154,6 +1154,9 @@
   "PO83gc": {
     "message": "上次出現"
   },
+  "PSYN8i": {
+    "message": "點擊圖示插入預設骰子，可在頻道設定配置"
+  },
   "PbDoyX": {
     "message": "啟用覆寫"
   },
@@ -1732,6 +1735,9 @@
   "bqyi2y": {
     "message": "請{login}以驗證您的電子郵件。"
   },
+  "brU5mk": {
+    "message": "插入預設骰子"
+  },
   "bwPmqV": {
     "message": "大失敗時損失失敗損失的最大值"
   },
@@ -2215,6 +2221,9 @@
   },
   "mP2QZ7": {
     "message": "減選"
+  },
+  "mPEd0M": {
+    "message": "可長按圖示插入。在頻道設定可配置指令。"
   },
   "mYgmal": {
     "message": "角色外身分"

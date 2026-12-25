@@ -13,12 +13,12 @@ import type { ComposeState } from '../state/compose.reducer';
 import type { Character } from '@boluo/api';
 import type { AsTarget } from '@boluo/interpreter';
 import { createCharacterDirectory, resolveCharacterIdentifier } from '../characters/directory';
-import type { ComposeCountersState } from './types';
+import type { ComposeCountersState, SpeakerCountersState } from './types';
 
 const IDLE_COUNTERS_STATE: ComposeCountersState = { type: 'Idle' };
-const LOADING_COUNTERS_STATE: ComposeCountersState = { type: 'Loading' };
-const ERROR_COUNTERS_STATE: ComposeCountersState = { type: 'Error' };
-const UNAVAILABLE_COUNTERS_STATE: ComposeCountersState = { type: 'Unavailable' };
+const LOADING_COUNTERS_STATE: SpeakerCountersState = { type: 'Loading' };
+const ERROR_COUNTERS_STATE: SpeakerCountersState = { type: 'Error' };
+const UNAVAILABLE_COUNTERS_STATE: SpeakerCountersState = { type: 'Unavailable' };
 
 export interface ComposeTargetInputs {
   asTarget: AsTarget | null;
@@ -98,14 +98,14 @@ export interface CounterQuerySnapshot {
   channelCharacterId: string | null;
   characters: readonly Character[] | undefined;
   hasCharacterError: boolean;
-  scope: { scopeId: string; state: ComposeCountersState } | null;
+  scope: { scopeId: string; state: SpeakerCountersState } | null;
 }
 
-export const resolveComposeCountersState = (
+/** The entries of the character that the draft speaks as, whether the draft uses them or not. */
+export const resolveSpeakerCountersState = (
   compose: ComposeCounterInputs,
   snapshot: CounterQuerySnapshot,
-): ComposeCountersState => {
-  if (!needsVariableEnvironment(compose.source)) return IDLE_COUNTERS_STATE;
+): SpeakerCountersState => {
   const targetInputs = selectComposeTargetInputs(compose);
   const { hasTarget, character } = resolveCounterTarget({
     target: targetInputs.asTarget,
@@ -124,6 +124,14 @@ export const resolveComposeCountersState = (
   return snapshot.scope.state;
 };
 
+export const resolveComposeCountersState = (
+  compose: ComposeCounterInputs,
+  snapshot: CounterQuerySnapshot,
+): ComposeCountersState =>
+  needsVariableEnvironment(compose.source)
+    ? resolveSpeakerCountersState(compose, snapshot)
+    : IDLE_COUNTERS_STATE;
+
 const EMPTY_QUERY_SNAPSHOT: CounterQuerySnapshot = {
   defaultInGame: false,
   channelCharacterId: null,
@@ -132,10 +140,15 @@ const EMPTY_QUERY_SNAPSHOT: CounterQuerySnapshot = {
   scope: null,
 };
 
-export const useComposeCountersAtom = (
+export interface ComposeCountersAtoms {
+  countersStateAtom: Atom<ComposeCountersState>;
+  speakerCountersAtom: Atom<SpeakerCountersState>;
+}
+
+export const useComposeCountersAtoms = (
   composeAtom: Atom<ComposeState>,
   defaultInGame: boolean,
-): Atom<ComposeCountersState> => {
+): ComposeCountersAtoms => {
   const member = useMember();
   const { characters, error: characterError } = usePortrayableCharacters(member?.space.spaceId);
   const targetInputsAtom = useMemo(
@@ -201,12 +214,19 @@ export const useComposeCountersAtom = (
     () => selectAtom(composeAtom, selectComposeCounterInputs, shallowEqual),
     [composeAtom],
   );
-  const countersAtom = useMemo(
-    () => atom((get) => resolveComposeCountersState(get(counterInputsAtom), get(snapshotAtom))),
+  const atoms = useMemo(
+    (): ComposeCountersAtoms => ({
+      countersStateAtom: atom((get) =>
+        resolveComposeCountersState(get(counterInputsAtom), get(snapshotAtom)),
+      ),
+      speakerCountersAtom: atom((get) =>
+        resolveSpeakerCountersState(get(counterInputsAtom), get(snapshotAtom)),
+      ),
+    }),
     [counterInputsAtom, snapshotAtom],
   );
   useLayoutEffect(() => {
     store.set(snapshotAtom, snapshot);
   }, [store, snapshotAtom, snapshot]);
-  return countersAtom;
+  return atoms;
 };

@@ -200,29 +200,37 @@ const handleRestoreFailedEdit = (
   action: ComposeAction<'restoreFailedEdit'>,
 ): ComposeState => ({ ...action.payload, composingAt: null });
 
+/** A position inside `{…}` moves behind it. */
+const outsideBraces = (source: string, position: number): number => {
+  const before = source.slice(0, position);
+  if (before.lastIndexOf('{') <= before.lastIndexOf('}')) return position;
+  const [inside] = source.slice(position).match(/^[^{}]*}/) ?? [''];
+  return position + inside.length;
+};
+
+const endsWithRollCommand = (text: string): boolean => {
+  const { isRoll, isCheck, rest } = parseModifiers(text);
+  return isRoll && !isCheck && rest.trim() === '';
+};
+
 const handleAddDice = (
   state: ComposeState,
-  { payload: { defaultRollCommand } }: ComposeAction<'addDice'>,
+  { payload: { command, wholeMessage } }: ComposeAction<'addDice'>,
 ): ComposeState => {
-  let { source } = state;
-  let range = state.range;
-  if (source.trim().length === 0) {
-    source = `{${defaultRollCommand}} `;
-    range = [source.length, source.length];
-  } else if (!state.range) {
-    source += ` {${defaultRollCommand}} `;
-    range = [source.length, source.length];
-  } else {
-    const [a, b] = state.range;
-    if (a === b) {
-      const left = source.substring(0, a);
-      const right = source.substring(a);
-      source = `${left} {${defaultRollCommand}} `;
-      range = [source.length, source.length];
-      source += right;
-    }
+  const { source } = state;
+  if (wholeMessage !== undefined && source.trim() === '') {
+    const end = wholeMessage.length;
+    return { ...state, source: wholeMessage, range: [end, end], focused: true };
   }
-  return { ...state, source, range };
+  const position = outsideBraces(source, state.range[1]);
+  const left = source.trim() === '' ? '' : source.slice(0, position);
+  const right = source.trim() === '' ? '' : source.slice(position);
+  const [open, close] = endsWithRollCommand(left) ? ['', ''] : ['{', '}'];
+  const head = `${left}${/\S$/.test(left) ? ' ' : ''}${open}${command}`;
+  const isSeparated = /^\s/.test(right) || (close === '' && right === '');
+  const tail = `${close}${isSeparated ? '' : ' '}${right}`;
+  // The cursor goes before the closing brace, to complete the roll.
+  return { ...state, source: head + tail, range: [head.length, head.length], focused: true };
 };
 
 const handleLink = (state: ComposeState, _: ComposeAction<'link'>): ComposeState => {

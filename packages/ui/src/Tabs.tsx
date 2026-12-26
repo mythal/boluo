@@ -205,10 +205,10 @@ export const TabList = <T extends string = string>({
       data-variant={variant}
       onKeyDown={handleKeyDown}
       className={clsx(
-        'TabList tab-scroll-fade scrollbar-hidden relative snap-x snap-proximity flex-nowrap items-center overflow-x-auto [--tab-px:0.625rem]',
+        'TabList scrollbar-hidden relative snap-x snap-proximity flex-nowrap items-center overflow-x-auto [--tab-px:0.625rem]',
         isUnderline
           ? clsx(
-              'tab-list-underline border-border-subtle flex gap-1 border-b',
+              'border-border-subtle flex gap-1 border-b',
               inset === 'pane' && 'bg-pane-bg px-[calc(var(--spacing-pane)-var(--tab-px))]',
             )
           : 'bg-surface-muted border-border-default inline-flex max-w-full gap-0.5 rounded-md border p-0.5',
@@ -237,9 +237,9 @@ export const TabList = <T extends string = string>({
               'focus-visible:outline-border-focus inline-flex shrink-0 cursor-pointer snap-start items-center gap-1.5 px-(--tab-px) font-medium whitespace-nowrap transition-colors select-none focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:opacity-45',
               isUnderline
                 ? clsx(
-                    'rounded-t-sm py-2 text-sm',
+                    'relative rounded-t-sm py-2 text-sm',
                     active
-                      ? 'text-text-primary'
+                      ? 'text-text-primary after:border-brand-strong after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:border-b-2 forced-colors:after:border-[CanvasText]'
                       : 'text-text-muted hover:text-text-primary hover:bg-surface-interactive-hover',
                   )
                 : clsx(

@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import {
   type FC,
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type ReactNode,
   type Ref,
   useCallback,
@@ -648,6 +649,20 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
       command: clearSelection(map, layer, selection, effectiveGmMode),
     });
 
+  // Shortcuts work only while the editor itself has focus, which a clicked button would keep.
+  const returnFocusAfterClick = (event: ReactMouseEvent<HTMLDivElement>) => {
+    const clickedWithKeyboard = event.detail === 0;
+    if (suspended || clickedWithKeyboard) return;
+    const control = (event.target as Element).closest('button, input[type="radio"]');
+    if (control == null) return;
+    const isInPortal = !event.currentTarget.contains(control);
+    const isInDialog = control.closest('[role="dialog"], [role="alertdialog"]') != null;
+    const opensMenu = control.getAttribute('aria-expanded') === 'false';
+    const hasMovedFocusItself = document.activeElement !== control;
+    if (isInPortal || isInDialog || opensMenu || hasMovedFocusItself) return;
+    focusEditor();
+  };
+
   const selectionActions = (
     <SelectionActions
       bgColor={state.colors.bg}
@@ -685,6 +700,9 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
       }}
       onClear={clearCurrentSelection}
       onDeselect={() => dispatch({ type: 'setSelection', selection: emptySelection })}
+      // The canvas stops clicks here from reaching the editor.
+      onClick={returnFocusAfterClick}
+      onDone={focusEditor}
     />
   );
 
@@ -872,6 +890,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
             : handleKeyDown
         }
         onKeyUp={suspended ? undefined : handleKeyUp}
+        onClick={returnFocusAfterClick}
         onBlur={(event) => {
           if (event.target === event.currentTarget) setSpaceHeld(false);
         }}

@@ -108,6 +108,16 @@ static APP_VERSION: LazyLock<String> = LazyLock::new(|| {
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
+/// Where requests for pages go. Exported map files link to their format spec under `/docs/`, which
+/// only the new site has.
+fn redirect_target(path: &str, site_url: Option<&str>) -> String {
+    let host = match site_url {
+        Some(site_url) if path.starts_with("/docs/") => site_url,
+        _ => "https://old.boluochat.com",
+    };
+    format!("{host}{path}")
+}
+
 async fn router(
     ctx: &context::AppContext,
     req: Request<Incoming>,
@@ -115,7 +125,7 @@ async fn router(
     let path = req.uri().path().to_string();
 
     if !path.starts_with("/api/") {
-        let target = "https://old.boluochat.com".to_string() + &path;
+        let target = redirect_target(&path, ctx.config.site_url.as_deref());
         return hyper::Response::builder()
             .status(302)
             .header("Location", target)
@@ -298,6 +308,28 @@ fn request_id(
             hyper::header::HeaderValue::from_str(&uuid::Uuid::now_v7().to_string())
                 .expect("UUID is a valid header value")
         })
+}
+
+#[cfg(test)]
+mod redirect_tests {
+    use super::*;
+
+    #[test]
+    fn redirects_docs_to_the_new_site_and_other_pages_to_the_old_one() {
+        let site_url = Some("https://site.example");
+        assert_eq!(
+            redirect_target("/docs/grid-map/v1.md", site_url),
+            "https://site.example/docs/grid-map/v1.md"
+        );
+        assert_eq!(
+            redirect_target("/space/1", site_url),
+            "https://old.boluochat.com/space/1"
+        );
+        assert_eq!(
+            redirect_target("/docs/grid-map/v1.md", None),
+            "https://old.boluochat.com/docs/grid-map/v1.md"
+        );
+    }
 }
 
 #[cfg(test)]

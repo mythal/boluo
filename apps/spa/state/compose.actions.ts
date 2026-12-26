@@ -12,7 +12,8 @@ export type ComposeActionMap = {
   toggleInGame: { defaultInGame: boolean };
   setInGame: { inGame: boolean };
   toggleBroadcast: Empty;
-  addDice: { defaultRollCommand: string };
+  /** `wholeMessage` is used instead if nothing has been written yet. */
+  addDice: { command: string; wholeMessage?: string };
   link: { text: string; href: string };
   bold: { text: string };
   recoverState: ComposeState;

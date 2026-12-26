@@ -26,6 +26,11 @@ export interface GridMapsPane {
   spaceId: string;
 }
 
+export interface DicePresetsPane {
+  type: 'DICE_PRESETS';
+  spaceId: string;
+}
+
 export interface GridMapSandboxPane {
   type: 'GRID_MAP_SANDBOX';
   spaceId: string;
@@ -113,6 +118,7 @@ export type PaneData =
   | CharacterPane
   | CharactersPane
   | GridMapsPane
+  | DicePresetsPane
   | GridMapSandboxPane
   | GridMapPane
   | SettingsPane
@@ -246,6 +252,13 @@ const PANE_DESCRIPTORS: { [K in PaneType]: PaneDescriptor<K> } = {
     size: DIRECTORY_SIZE_SPEC,
     urlCode: 'gms',
     getIdentityKey: (p) => `GRID_MAPS:${p.spaceId}`,
+    urlFields: ['spaceId'],
+  },
+  DICE_PRESETS: {
+    role: 'panel',
+    size: DIRECTORY_SIZE_SPEC,
+    urlCode: 'dps',
+    getIdentityKey: (p) => `DICE_PRESETS:${p.spaceId}`,
     urlFields: ['spaceId'],
   },
   GRID_MAP_SANDBOX: {

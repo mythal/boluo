@@ -1,5 +1,6 @@
 import type { Operator } from '@boluo/api';
-import { isTooDeep, MAX_DICE_COUNTER, MAX_EXPRESSION_LAYER } from './eval';
+import { childNodes } from './child-nodes';
+import { isTooComplex, MAX_DICE_COUNTER, MAX_EXPRESSION_LAYER } from './evaluate';
 import { arithmetic, keepFilter, matchRoll } from './expression';
 import type { Formula } from './formula';
 import { createParserCombinators, Parser } from './parser-combinator';
@@ -271,20 +272,8 @@ export type ParsedStateCommand = {
   | { command: null; diagnostic: { type: 'InvalidStateCommand' } }
 );
 
-const hasSafeNumbers = (node: Formula): boolean => {
-  switch (node.type) {
-    case 'Num':
-      return Number.isSafeInteger(node.value);
-    case 'Binary':
-      return hasSafeNumbers(node.l) && hasSafeNumbers(node.r);
-    case 'SubExpr':
-      return hasSafeNumbers(node.node);
-    case 'Variable':
-    case 'Roll':
-    case 'FateRoll':
-      return true;
-  }
-};
+const hasSafeNumbers = (node: Formula): boolean =>
+  node.type === 'Num' ? Number.isSafeInteger(node.value) : childNodes(node).every(hasSafeNumbers);
 
 /** The number an assignment sets or adds, or null if it needs evaluating. */
 export const readLiteralAssignmentValue = (assignment: StateAssignment): number | null => {
@@ -334,7 +323,7 @@ export const parseStateCommandSyntax = (
     (command.type === 'Update' &&
       command.assignments.some(
         (assignment) =>
-          isTooDeep(assignment.expr) ||
+          isTooComplex(assignment.expr) ||
           !hasSafeNumbers(assignment.expr) ||
           (assignment.type === 'Set' &&
             assignment.max !== undefined &&

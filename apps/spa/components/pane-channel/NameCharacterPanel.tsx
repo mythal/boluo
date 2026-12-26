@@ -27,6 +27,7 @@ import {
   type ReactNode,
 } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
+import { sortEntries } from '../../entries/metadata';
 import { useCanEditCharacter } from '../../characters/permissions';
 import { type ChannelAtoms, ChannelAtomsContext } from '../../hooks/useChannelAtoms';
 import { useChannelId } from '../../hooks/useChannelId';
@@ -40,8 +41,7 @@ import {
   CharacterPortrait,
   type CharacterPortraitSource,
 } from '../pane-character/CharacterPortrait';
-import { COUNTER_COMPONENT_TYPE } from '../pane-character/entry-components';
-import { sortCounterEntries } from '../pane-character/state-mutations';
+import { COUNTER_COMPONENT_TYPE } from '@boluo/components/counter';
 import {
   buildNextCharacterStageAction,
   inspectComposeForCharacter,
@@ -82,7 +82,7 @@ const useHoverCounters = (spaceId: string, scopeId: string) => {
   const { data, mutate } = useQueryEntriesByComponent(spaceId, scopeId, COUNTER_COMPONENT_TYPE);
   const counters = useMemo(
     () =>
-      sortCounterEntries(data).flatMap((entry): HoverCounter[] => {
+      sortEntries(data).flatMap((entry): HoverCounter[] => {
         const counter = readCounterPayload(entry.component);
         return counter == null ? [] : [{ entry, counter }];
       }),

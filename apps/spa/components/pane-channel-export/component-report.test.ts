@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createIntl, type MessageDescriptor } from 'react-intl';
+import { intl } from '../../test-helpers/intl';
 import type {
   ChannelMemberWithUser,
   Character,
@@ -20,25 +20,6 @@ import {
   type ExportMessage,
 } from './export';
 
-const baseIntl = createIntl({ locale: 'en' });
-const intl = {
-  ...baseIntl,
-  formatMessage: ((
-    message: MessageDescriptor,
-    values?: Parameters<typeof baseIntl.formatMessage>[1],
-    options?: Parameters<typeof baseIntl.formatMessage>[2],
-  ) =>
-    baseIntl.formatMessage(
-      {
-        ...message,
-        id:
-          message.id ??
-          (typeof message.defaultMessage === 'string' ? message.defaultMessage : 'test'),
-      },
-      values,
-      options,
-    )) as typeof baseIntl.formatMessage,
-};
 const component = { scopeId: 'scope', entryId: 'hp-id', key: 'hp', componentType: 'core/counter' };
 const payload = (value: number): ComponentPayload => ({
   payloadType: 'JSON',

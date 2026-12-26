@@ -4,15 +4,12 @@ import type {
   Character,
   ComponentPayload,
   EntryBatchOperation,
-  EntryComponentMatch,
-  EntryMetadata,
   NewMessage,
 } from '@boluo/api';
-import { formatStAssignment, normalizeVariableLookupKey } from '@boluo/interpreter';
-import { COUNTER_COMPONENT_TYPE, COUNTER_SCHEMA_VERSION } from './entry-components';
+import { formatStAssignment } from '@boluo/interpreter';
+import { COUNTER_COMPONENT_TYPE, COUNTER_SCHEMA_VERSION } from '@boluo/components/counter';
 
 export const COUNTER_LOG_DEBOUNCE_MS = 2000;
-export const MAX_ENTRY_ALIASES = 4;
 
 export interface CounterValueSpec {
   value: number;
@@ -30,10 +27,6 @@ export interface PendingCounterAdjustment {
   min: number | null;
   max: number | null;
 }
-
-export const sortCounterEntries = (
-  entries: readonly EntryComponentMatch[] | undefined,
-): EntryComponentMatch[] => [...(entries ?? [])].sort((a, b) => a.pos - b.pos);
 
 export const buildCounterPayload = ({ value, min, max }: CounterValueSpec): ComponentPayload => {
   const data: Record<string, number> = { value };
@@ -124,22 +117,6 @@ export const buildCounterBatchOperations = (
     ],
   }));
 
-export const buildCounterBatchRemoveOperations = (
-  entries: readonly EntryComponentMatch[],
-): EntryBatchOperation[] =>
-  entries.map((entry) => ({
-    type: 'Update',
-    entryId: entry.id,
-    onEmpty: 'Delete',
-    changes: [
-      {
-        action: 'REMOVE',
-        componentType: COUNTER_COMPONENT_TYPE,
-        expectedVersion: entry.component.version,
-      },
-    ],
-  }));
-
 const isOpenToPlayers = (accessPolicy: AccessPolicy | undefined): boolean =>
   accessPolicy === 'PUBLIC' || accessPolicy === 'COLLABORATIVE';
 
@@ -185,39 +162,4 @@ export const sortAndInferLogChannels = ({
     return { sortedChannels, inferredChannelId: visibleJoined };
   }
   return { sortedChannels, inferredChannelId: null };
-};
-
-export const collectOtherScopeIdentifiers = (
-  entries: readonly Pick<EntryMetadata, 'id' | 'key' | 'aliases'>[],
-  excludeEntryId?: string | null,
-): Set<string> => {
-  const used = new Set<string>();
-  for (const entry of entries) {
-    if (excludeEntryId != null && entry.id === excludeEntryId) continue;
-    used.add(normalizeVariableLookupKey(entry.key));
-    for (const alias of entry.aliases) {
-      if (alias.trim() !== '') used.add(normalizeVariableLookupKey(alias));
-    }
-  }
-  return used;
-};
-
-export const hasStateKeyConflict = ({
-  key,
-  savedKey,
-  aliases,
-  otherIdentifiers,
-}: {
-  key: string;
-  savedKey: string | undefined;
-  aliases: readonly string[];
-  otherIdentifiers: ReadonlySet<string>;
-}): boolean => {
-  const isRenamed = key !== savedKey;
-  const lookupKey = normalizeVariableLookupKey(key);
-  return (
-    isRenamed &&
-    (otherIdentifiers.has(lookupKey) ||
-      aliases.some((alias) => normalizeVariableLookupKey(alias) === lookupKey))
-  );
 };

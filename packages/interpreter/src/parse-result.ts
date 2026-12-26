@@ -1,4 +1,5 @@
 import type { ParsedStateCommand } from './state-command';
+import type { PresetIssue } from './preset';
 import type { Entities } from '@boluo/api';
 import type { Modifier } from './message-parser';
 
@@ -6,6 +7,17 @@ export type AsTarget =
   | { type: 'TemporaryName'; name: string }
   | { type: 'DefaultCharacter' }
   | { type: 'CharacterReference'; identifier: string };
+
+export interface PartialCall {
+  /** Where the text entity that holds the call starts. */
+  start: number;
+  /** The rest of that text, around the call. */
+  before: string;
+  after: string;
+  preset: string;
+  /** `text` is null where a usable argument is missing. */
+  params: Array<{ name: string; text: string | null }>;
+}
 
 export interface ParseResult {
   text: string;
@@ -20,6 +32,8 @@ export interface ParseResult {
   whisperToUsernames: string[] | null;
   broadcast: boolean;
   stateCommand?: ParsedStateCommand;
+  presetIssue?: PresetIssue;
+  partialCalls?: PartialCall[];
 }
 
 export const emptyParseResult: ParseResult = {

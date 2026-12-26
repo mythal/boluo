@@ -1,13 +1,41 @@
 use hyper::Request;
 use hyper::body::Body;
+use hyper::header::{self, HeaderValue};
 
-use super::Asset;
 use super::api::{CreateAsset, DeleteAsset, ListAssets, QueryAsset, UpdateAsset};
+use super::{Asset, MAX_SCRIPT_BYTES, is_script_mime_type};
 use crate::csrf::{authenticate, authenticate_optional};
 use crate::error::{AppError, Find};
-use crate::interface::{Response, missing, parse_body, parse_query, response};
+use crate::interface::{Response, missing, ok_response, parse_body, parse_query, response};
 use crate::media::models::Media;
 use crate::spaces::{SpaceMember, resolve_space_access};
+
+/// Sends the source of a script. Unlike the public media URL, this can be read by
+/// `fetch` without a CORS rule for the storage bucket.
+async fn script(
+    ctx: &crate::context::AppContext,
+    req: Request<impl Body>,
+) -> Result<Response, AppError> {
+    let asset = query(ctx, req).await?;
+    if !is_script_mime_type(&asset.mime_type) {
+        return Err(AppError::BadRequest(
+            "This Asset is not a script".to_string(),
+        ));
+    }
+    let object =
+        crate::media::get_object(ctx.storage(), asset.media_id, MAX_SCRIPT_BYTES as usize).await?;
+    let source = std::str::from_utf8(&object)
+        .map_err(|_| AppError::BadRequest("The script is not valid UTF-8".to_string()))?;
+    let mut response = ok_response(source);
+    let headers = response.headers_mut();
+    headers.insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("private, max-age=31536000, immutable"),
+    );
+    // The CORS headers name the origin of the request.
+    headers.insert(header::VARY, HeaderValue::from_static("Origin"));
+    Ok(response)
+}
 
 async fn query(
     ctx: &crate::context::AppContext,
@@ -162,6 +190,7 @@ pub async fn router(
 
     match (path, req.method().clone()) {
         ("/query", Method::GET) => response(query(ctx, req).await).await,
+        ("/script", Method::GET) => script(ctx, req).await,
         ("/by_space", Method::GET) => response(by_space(ctx, req).await).await,
         ("/by_creator", Method::GET) => response(by_creator(ctx, req).await).await,
         ("/create", Method::POST) => response(create(ctx, req).await).await,

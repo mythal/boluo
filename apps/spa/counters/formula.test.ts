@@ -1,3 +1,4 @@
+import { noScripts } from '../test-helpers/scripts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { evaluate, makeRng, parse } from '@boluo/interpreter';
@@ -9,9 +10,9 @@ import {
 } from '@boluo/components/counter';
 import { prepareCounterMessage } from './prepare-message';
 import { prepareStateCommand } from './prepare-state-command';
-import type { EntryMaybeCounter } from './types';
+import type { ScopeEntry } from '../entries/scope-entries';
 
-const counter = (key: string, value: number, max?: number, version = 'v1'): EntryMaybeCounter => ({
+const counter = (key: string, value: number, max?: number, version = 'v1'): ScopeEntry => ({
   id: `${key}-id`,
   scopeId: 'scope',
   key,
@@ -25,16 +26,18 @@ const counter = (key: string, value: number, max?: number, version = 'v1'): Entr
   metadataVersion: 'metadata',
   created: '',
   modified: '',
-  counter: {
-    payloadType: 'JSON',
-    schemaVersion: 1,
-    version,
-    modified: '',
-    data: max === undefined ? { value } : { value, max },
+  components: {
+    'core/counter': {
+      payloadType: 'JSON',
+      schemaVersion: 1,
+      version,
+      modified: '',
+      data: max === undefined ? { value } : { value, max },
+    },
   },
 });
 
-const preview = (source: string, entries: EntryMaybeCounter[]) => {
+const preview = (source: string, entries: ScopeEntry[]) => {
   const prepared = prepareStateCommand(parse(source), {
     entries,
     scopeId: 'scope',
@@ -48,21 +51,25 @@ const preview = (source: string, entries: EntryMaybeCounter[]) => {
   });
 };
 
-const prepareMessage = async (source: string, entries: EntryMaybeCounter[]) => {
+const prepareMessage = async (source: string, entries: ScopeEntry[]) => {
   const prepared = await prepareCounterMessage({
     source,
     editing: false,
     spaceId: 'space',
     character: { scopeId: 'scope' },
     defaultDiceFace: 20,
+    loadCanEdit: () => Promise.resolve(true),
+    scripts: noScripts,
     loadEntries: () => Promise.resolve(entries),
+    spacePresets: { type: 'Loading' } as const,
+    loadSpacePresets: () => assert.fail('must not load presets'),
   });
   assert.ok(prepared.type === 'Ready' && prepared.batch);
   const { batch, parsed } = prepared;
   return {
     entities: parsed.entities,
-    resolve: (seed: number[], latest?: EntryMaybeCounter[]) =>
-      batch.resolve(seed, latest)?.map((operation) => {
+    resolve: async (seed: number[], latest?: ScopeEntry[]) =>
+      (await batch.resolve(seed, latest))?.map((operation) => {
         const payload =
           operation.type === 'Create'
             ? operation.components?.['core/counter']
@@ -147,7 +154,7 @@ test('applied values match the dice that the message shows', async () => {
     const [lost, db, str, siz, fate] = entities.flatMap((entity) =>
       entity.type === 'Expr' ? [evaluate(entity.node, rng).value] : [],
     ) as [number, number, number, number, number];
-    const applied = resolve(seed);
+    const applied = await resolve(seed);
     assert.deepEqual(applied, [60 - lost + db, str, siz, Math.floor((str + siz) / 10), fate]);
     results.add(JSON.stringify(applied));
   }
@@ -174,19 +181,19 @@ test('a retry builds on other changes and keeps the values the message shows', a
   const entries = [counter('hp', 10), counter('db', 2), counter('敏捷', 60)];
 
   const adjusted = await prepareMessage('.st hp-1d6+db', entries);
-  const first = adjusted.resolve(seed)![0]!;
+  const first = (await adjusted.resolve(seed))![0]!;
   const latest = [counter('hp', 7, undefined, 'v2'), counter('db', 5, undefined, 'v2')];
-  assert.deepEqual(adjusted.resolve(seed, latest), [first - 3]);
+  assert.deepEqual(await adjusted.resolve(seed, latest), [first - 3]);
 
   const withoutOperand = [counter('hp', 7, undefined, 'v2')];
-  assert.deepEqual(adjusted.resolve(seed, withoutOperand), [first - 3]);
+  assert.deepEqual(await adjusted.resolve(seed, withoutOperand), [first - 3]);
 
   const derived = await prepareMessage('.st 闪避=敏捷/2', entries);
-  assert.deepEqual(derived.resolve(seed, [counter('敏捷', 80, undefined, 'v2')]), [40]);
+  assert.deepEqual(await derived.resolve(seed, [counter('敏捷', 80, undefined, 'v2')]), [40]);
 
   const added = await prepareMessage('.st 中毒+2', entries);
   const createdBySomeoneElse = counter('中毒', 3);
-  assert.deepEqual(added.resolve(seed, [...entries, createdBySomeoneElse]), [5]);
+  assert.deepEqual(await added.resolve(seed, [...entries, createdBySomeoneElse]), [5]);
 });
 
 test('a retry never overwrites, deletes, or recreates what someone else changed', async () => {
@@ -194,26 +201,34 @@ test('a retry never overwrites, deletes, or recreates what someone else changed'
   const entries = [counter('hp', 10, 12), counter('mp', 5)];
   const changed = [counter('hp', 3, 12, 'v2'), counter('mp', 5)];
   for (const source of ['.st hp:12', '.st del hp', '.st hp=hp-1d6', '.st mp-1 hp:12']) {
-    assert.equal((await prepareMessage(source, entries)).resolve(seed, changed), null, source);
+    assert.equal(
+      await (await prepareMessage(source, entries)).resolve(seed, changed),
+      null,
+      source,
+    );
   }
   for (const source of ['.st hp+3', '.st hp-3', '.st hp:12']) {
     const { resolve } = await prepareMessage(source, entries);
     for (const [change, latest] of [
       ['entry deleted', []],
-      ['value removed by .st del', [{ ...counter('hp', 10, 12), counter: undefined }]],
+      ['value removed by .st del', [{ ...counter('hp', 10, 12), components: {} }]],
       ['deleted and created again', [{ ...counter('hp', 10, 12), id: 'another-id' }]],
     ] as const) {
-      assert.equal(resolve(seed, [...latest, counter('mp', 5)]), null, `${source}: ${change}`);
+      assert.equal(
+        await resolve(seed, [...latest, counter('mp', 5)]),
+        null,
+        `${source}: ${change}`,
+      );
     }
   }
   const { resolve } = await prepareMessage('.st 新状态:3', entries);
-  assert.equal(resolve(seed, [...entries, counter('新状态', 8)]), null);
+  assert.equal(await resolve(seed, [...entries, counter('新状态', 8)]), null);
 
-  const withoutValue = { ...counter('空', 0), counter: undefined };
+  const withoutValue = { ...counter('空', 0), components: {} };
   const restored = await prepareMessage('.st 空:3', [withoutValue]);
-  assert.deepEqual(restored.resolve(seed, [withoutValue]), [3]);
-  assert.equal(restored.resolve(seed, [{ ...withoutValue, id: 'another-id' }]), null);
+  assert.deepEqual(await restored.resolve(seed, [withoutValue]), [3]);
+  assert.equal(await restored.resolve(seed, [{ ...withoutValue, id: 'another-id' }]), null);
 
   const unrelated = await prepareMessage('.st hp:12', entries);
-  assert.deepEqual(unrelated.resolve(seed, [counter('hp', 10, 12)]), [12]);
+  assert.deepEqual(await unrelated.resolve(seed, [counter('hp', 10, 12)]), [12]);
 });

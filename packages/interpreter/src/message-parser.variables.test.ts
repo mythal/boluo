@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { evaluate, makeRng } from './eval';
+import { evaluate, makeRng } from './evaluate';
 import {
   formatVariableReference,
   parseMessageContent,
@@ -93,6 +93,59 @@ test('CoC targets accept variable snapshots including zero', () => {
     const result = evaluate(node, makeRng([1, 2, 3, 4]));
     assert.ok(result.type === 'CocRoll');
     assert.equal(result.targetValue, value);
+  }
+});
+
+test('arithmetic after a CoC target belongs to the target, as in a check', () => {
+  const target = (source: string) => {
+    const node = expr(source);
+    assert.ok(node.type === 'CocRoll', source);
+    return node.target;
+  };
+  for (const text of ['侦查+20', '侦查 - 20', '侦查/2', '(侦查+20)*2', '60+20']) {
+    const [check] = parseContent(text, 'check');
+    assert.ok(check?.type === 'Expr' && check.node.type === 'CocRoll' && check.node.target);
+    for (const name of ['coc', 'cocb', 'cocbb', 'cocp', 'cocpp']) {
+      assert.deepEqual(target(`${name} ${text}`), check.node.target, `${name} ${text}`);
+    }
+  }
+});
+
+test('dice after a CoC target are added to the roll, however they are written', () => {
+  const dice = ['1d6', 'd6', '2*1d6', '2*(1d6)', '2#d6', '5d10s>=8', 'w 8', 'sr 5', 'dF', 'coc 50'];
+  for (const text of dice) {
+    const node = expr(`coc 侦查+20+${text}`);
+    assert.deepEqual(
+      node,
+      { type: 'Binary', op: '+', l: expr('coc 侦查+20'), r: expr(text) },
+      text,
+    );
+    const [check] = parseContent(`侦查+20+${text}`, 'check');
+    assert.ok(check?.type === 'Expr');
+    assert.deepEqual(check.node, node, text);
+  }
+  for (const source of ['(coc 侦查)+20', 'coc+20'])
+    assert.equal(expr(source).type, 'Binary', source);
+});
+
+test('a CoC roll after other dice takes what follows as its target', () => {
+  assert.deepEqual(expr('1d6+coc 侦查+20'), {
+    type: 'Binary',
+    op: '+',
+    l: expr('1d6'),
+    r: expr('coc 侦查+20'),
+  });
+});
+
+test('text right after a CoC target does not change it', () => {
+  for (const [text, reason] of [
+    ['60D级文件', 'D级文件'],
+    ['60+8d10a8', '+8d10a8'],
+  ] as const) {
+    const [check, rest] = parseContent(text, 'check');
+    assert.ok(check?.type === 'Expr' && rest?.type === 'Text', text);
+    assert.deepEqual(check.node, expr('coc 60'));
+    assert.equal(text.slice(rest.start, rest.start + reason.length), reason);
   }
 });
 

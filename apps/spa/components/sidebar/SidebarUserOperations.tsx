@@ -5,11 +5,12 @@ import Settings from '@boluo/icons/Settings';
 import UserIcon from '@boluo/icons/User';
 import { atom, useAtom, useAtomValue } from 'jotai';
 import { atomWithStorage } from 'jotai/utils';
-import { type FC, useCallback, useMemo } from 'react';
+import { type FC, useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { toggle } from '@boluo/utils/function';
 import { useIsMobileViewport } from '../../breakpoint';
 import { useOpenPane } from '../../hooks/useOpenPane';
+import { getHelpBadgeState, helpBadgeSeenAtom } from '../../state/help.atoms';
 import { openPanesAtom } from '../../state/view.atoms';
 import { Avatar } from '@boluo/ui/users/Avatar';
 import { SidebarGroupHeader } from './SidebarGroupHeader';
@@ -40,10 +41,23 @@ export const isProfileOpenAtom = atom<(id: string) => boolean>((get) => {
   return (id: string) => panes.some((pane) => pane.type === 'PROFILE' && pane.userId === id);
 });
 
+const noopSubscribe = () => () => {};
+const useIsHydrated = () =>
+  useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
+
 export const SidebarUserOperations: FC<Props> = ({ currentUser }) => {
   const { data: appSettings } = useQueryAppSettings();
+  const isHydrated = useIsHydrated();
+  const [mountNow] = useState(() => Date.now());
   const isLoginOpen = useAtomValue(isLoginOpenAtom);
   const isHelpOpen = useAtomValue(isHelpOpenAtom);
+  const helpBadgeSeen = useAtomValue(helpBadgeSeenAtom);
+  const helpBadgeState =
+    isHydrated && !isHelpOpen ? getHelpBadgeState(helpBadgeSeen, mountNow) : 'hidden';
   const isSettingsOpen = useAtomValue(isSettingsOpenAtom);
   const isProfileOpen = useAtomValue(isProfileOpenAtom);
   const [folded, setFolded] = useAtom(isUserOperationsFoldedAtom);
@@ -99,10 +113,27 @@ export const SidebarUserOperations: FC<Props> = ({ currentUser }) => {
         toggle={canToggle}
         onClick={toggleHelp}
       >
-        <FormattedMessage defaultMessage="Help" />
+        <span className="inline-flex items-center gap-1.5">
+          <FormattedMessage defaultMessage="Help" />
+          {helpBadgeState !== 'hidden' && (
+            <span
+              className={clsx(
+                'rounded-xs border px-1 py-0 text-[10px] leading-3.5 font-medium transition-colors',
+                helpBadgeState === 'unseen'
+                  ? 'border-brand-strong/25 bg-brand-strong/10 text-brand-strong'
+                  : 'border-border-default bg-surface-muted/60 text-text-muted',
+              )}
+            >
+              <FormattedMessage
+                defaultMessage="New"
+                description="Small badge on the Help sidebar item"
+              />
+            </span>
+          )}
+        </span>
       </SidebarItem>
     ),
-    [canToggle, isHelpOpen, toggleHelp],
+    [canToggle, helpBadgeState, isHelpOpen, toggleHelp],
   );
   return (
     <div className={'pt-2'}>

@@ -4,7 +4,6 @@ import Plus from '@boluo/icons/Plus';
 import clsx from 'clsx';
 import { type FC, type ReactNode, useEffect, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { Badge } from '../Badge';
 import { EntryName } from '../entities/EntityComponentReport';
 import { clampCounterStep, parseInlineCounterInput } from './counterInput';
 
@@ -27,6 +26,25 @@ export interface CounterStateRowProps {
   dirty?: boolean;
   className?: string;
 }
+
+const BoundLabel: FC<{
+  label: string;
+  exceeded: boolean;
+  className?: string;
+  children: string;
+}> = ({ label, exceeded, className, children }) => (
+  <span
+    title={label}
+    className={clsx(
+      'font-mono text-[11px] tabular-nums',
+      exceeded ? 'text-state-warning-text font-semibold' : 'text-text-muted',
+      className,
+    )}
+  >
+    <span aria-hidden="true">{children}</span>
+    <span className="sr-only">{label}</span>
+  </span>
+);
 
 const gridCellClassName = 'border-border-subtle col-span-4 border-r border-b';
 
@@ -77,6 +95,7 @@ export const CounterStateRow: FC<CounterStateRowProps> = ({
   const label = trimmedDisplayName || entryKey;
   const isUnderflow = min != null && value < min;
   const isOverflow = max != null && value > max;
+  const isOutOfRange = isUnderflow || isOverflow;
   const progressRatio = max != null && max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
 
   const atMin = min != null && value <= min;
@@ -131,7 +150,7 @@ export const CounterStateRow: FC<CounterStateRowProps> = ({
       className={clsx(
         'CounterStateRow group/state relative grid grid-cols-subgrid items-center overflow-hidden px-2 py-1 transition-colors',
         gridCellClassName,
-        isUnderflow ? 'bg-state-warning-bg/40' : 'bg-surface-default hover:bg-surface-muted/45',
+        isOutOfRange ? 'bg-state-warning-bg/40' : 'bg-surface-default hover:bg-surface-muted/45',
         className,
       )}
     >
@@ -159,9 +178,13 @@ export const CounterStateRow: FC<CounterStateRowProps> = ({
             )}
           </div>
           {isUnderflow && (
-            <Badge variant="warning" small className="shrink-0">
-              <FormattedMessage defaultMessage="Underflow" />
-            </Badge>
+            <BoundLabel
+              label={`${intl.formatMessage({ defaultMessage: 'Min' })} ${min}`}
+              exceeded
+              className="shrink-0"
+            >
+              {`${min} ≤`}
+            </BoundLabel>
           )}
         </div>
         {invalid && (
@@ -221,14 +244,13 @@ export const CounterStateRow: FC<CounterStateRowProps> = ({
       )}
 
       {max != null ? (
-        <span
-          className={clsx(
-            'pl-0.5 text-left font-mono text-[11px] tabular-nums',
-            isOverflow ? 'text-state-warning-text font-semibold' : 'text-text-muted',
-          )}
+        <BoundLabel
+          label={`${intl.formatMessage({ defaultMessage: 'Max' })} ${max}`}
+          exceeded={isOverflow}
+          className="pl-0.5 text-left"
         >
-          /{max}
-        </span>
+          {`/${max}`}
+        </BoundLabel>
       ) : (
         <span aria-hidden="true" />
       )}
@@ -276,7 +298,7 @@ export const CounterStateRow: FC<CounterStateRowProps> = ({
           <div
             className={clsx(
               'h-full transition-[width] duration-150',
-              isUnderflow ? 'bg-state-warning-border' : 'bg-brand-strong/75',
+              isOutOfRange ? 'bg-state-warning-border' : 'bg-brand-strong/75',
             )}
             style={{ width: `${Math.round(progressRatio * 100)}%` }}
           />

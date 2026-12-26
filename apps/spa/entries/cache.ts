@@ -4,6 +4,7 @@ import {
   matchesEntryComponentQueries,
   matchesEntryQueries,
 } from '@boluo/hooks/entryQueryKeys';
+import { NAMED_COMPONENT_TYPES } from './scope-entries';
 
 const isKeyValidating = (cache: Cache<unknown>, key: readonly string[]): boolean => {
   const state = cache.get(unstable_serialize(key));
@@ -15,13 +16,15 @@ const isKeyValidating = (cache: Cache<unknown>, key: readonly string[]): boolean
   );
 };
 
-export const areCounterQueriesValidating = (
+export const areScopeEntriesValidating = (
   cache: Cache<unknown>,
   spaceId: string,
   scopeId: string,
 ): boolean =>
   isKeyValidating(cache, entryQueryKeys.byScope(spaceId, scopeId)) ||
-  isKeyValidating(cache, entryQueryKeys.byComponent(spaceId, scopeId, 'core/counter'));
+  NAMED_COMPONENT_TYPES.some((type) =>
+    isKeyValidating(cache, entryQueryKeys.byComponent(spaceId, scopeId, type)),
+  );
 
 export const refreshEntries = async (
   mutate: ScopedMutator,

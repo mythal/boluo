@@ -4,6 +4,7 @@
   "dependencies": {
     "@boluo/api": "0.0.0",
     "@boluo/components": "0.0.0",
+    "@boluo/script-engine": "0.0.0",
     "@boluo/sort": "0.0.0",
     "@boluo/utils": "0.0.0",
     "prando": "^6.0.1",
@@ -18,7 +19,12 @@
     "typescript": "^6"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./coc-roll": "./src/coc-roll.ts",
+    "./count-roll": "./src/count-roll.ts",
+    "./evaluate": "./src/evaluate.ts",
+    "./script": "./src/script.ts",
+    "./script-runtime": "./src/script-runtime.ts"
   },
   "homepage": "https://github.com/mythal/boluo",
   "license": "AGPL-3.0",

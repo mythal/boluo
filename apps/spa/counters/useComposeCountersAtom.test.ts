@@ -7,6 +7,7 @@ import {
   areComposeTargetInputsEqual,
   resolveComposeCountersState,
   resolveCounterTarget,
+  resolveSpeakerCountersState,
   selectComposeTargetInputs,
   type CounterQuerySnapshot,
 } from './useComposeCountersAtom';
@@ -103,6 +104,7 @@ test('resolveComposeCountersState reflects preloaded data synchronously and guar
     type: 'Ready' as const,
     scopeId: character.scopeId,
     entries: [],
+    canEdit: true,
     isRefreshing: false,
     lastRefreshFailed: false,
   };
@@ -119,6 +121,13 @@ test('resolveComposeCountersState reflects preloaded data synchronously and guar
 
   assert.deepEqual(resolveComposeCountersState({ source: '' }, snapshot), { type: 'Idle' });
   assert.equal(resolveComposeCountersState({ source: '.ra hp' }, snapshot), readyState);
+  // The dice menu lists the presets of the character before anything is typed.
+  for (const source of ['', 'plain text', '.r 1d6']) {
+    assert.equal(resolveSpeakerCountersState({ source }, snapshot), readyState);
+  }
+  assert.deepEqual(resolveSpeakerCountersState({ source: '.as Narrator; hello' }, snapshot), {
+    type: 'Unavailable',
+  });
   assert.deepEqual(resolveComposeCountersState({ source: '.as @madoka; .ra hp' }, snapshot), {
     type: 'Loading',
   });

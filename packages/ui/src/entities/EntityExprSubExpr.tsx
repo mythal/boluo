@@ -11,7 +11,7 @@ interface Props {
 export const EntityExprSubExpr = ({ node }: Props) => {
   const isTopLevel = useIsTopLevel();
   let resultNode: ReactNode = null;
-  if (isTopLevel && 'value' in node) {
+  if (isTopLevel && 'evaluatedNode' in node) {
     resultNode = <Result final>{node.value}</Result>;
   }
   const inner = 'evaluatedNode' in node ? node.evaluatedNode : node.node;

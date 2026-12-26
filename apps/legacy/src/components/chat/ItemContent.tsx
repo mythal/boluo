@@ -1,7 +1,7 @@
+import { makeRng } from '@boluo/interpreter/evaluate';
 import type Prando from 'prando';
 import * as React from 'react';
 import { type Entity, fromLegacyEntity, componentReportToText } from '../../interpreter/entities';
-import { makeRng } from '../../interpreter/eval';
 import { type LegacyEntity } from '../../interpreter/legacy-entities';
 import { Code } from '../atoms/Code';
 import ExternalLink from '../atoms/ExternalLink';
@@ -27,7 +27,7 @@ function ItemContent({ text, entities, seed }: Props) {
         </span>,
       );
     } else if (entity.type === 'Expr') {
-      rng = rng ?? makeRng(seed);
+      if (seed?.length === 4) rng ??= makeRng(seed);
       content.push(
         <span className="font-legacy-mono" key={key}>
           <ExprEntity node={entity.node} rng={rng} top />

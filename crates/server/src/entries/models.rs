@@ -8,10 +8,12 @@ use time::OffsetDateTime;
 use unicode_normalization::UnicodeNormalization;
 use uuid::Uuid;
 
+use crate::assets::{MAX_SCRIPT_BYTES, is_script_mime_type};
 use crate::characters::{normalize_aliases, normalize_ident};
 use crate::error::{ModelError, ValidationFailed};
 
 pub(crate) const CORE_PORTRAIT_COMPONENT_TYPE: &str = "core/portrait";
+pub(crate) const CORE_SCRIPT_COMPONENT_TYPE: &str = "core/script";
 // This is intentionally a soft limit. A rare concurrent overage is acceptable.
 const MAX_PORTRAIT_COMPONENTS_PER_SCOPE: i64 = 6;
 const PORTRAIT_COMPONENT_LIMIT_ERROR: &str =
@@ -439,12 +441,20 @@ fn validate_component_payload(
     component_type: &str,
     payload: &EntryComponentPayloadInput,
 ) -> Result<(), ValidationFailed> {
-    if component_type == CORE_PORTRAIT_COMPONENT_TYPE
-        && !matches!(payload, EntryComponentPayloadInput::Asset { .. })
-    {
-        return Err(ValidationFailed(
-            "A core/portrait Component requires an Asset payload.",
-        ));
+    if !matches!(payload, EntryComponentPayloadInput::Asset { .. }) {
+        match component_type {
+            CORE_PORTRAIT_COMPONENT_TYPE => {
+                return Err(ValidationFailed(
+                    "A core/portrait Component requires an Asset payload.",
+                ));
+            }
+            CORE_SCRIPT_COMPONENT_TYPE => {
+                return Err(ValidationFailed(
+                    "A core/script Component requires an Asset payload.",
+                ));
+            }
+            _ => {}
+        }
     }
     payload.validate()
 }
@@ -527,18 +537,33 @@ async fn validate_asset_component(
     component_type: &str,
     asset_id: Uuid,
 ) -> Result<(), ModelError> {
-    if component_type != CORE_PORTRAIT_COMPONENT_TYPE {
+    if !matches!(
+        component_type,
+        CORE_PORTRAIT_COMPONENT_TYPE | CORE_SCRIPT_COMPONENT_TYPE
+    ) {
         return Ok(());
     }
-    let mime_type =
-        sqlx::query_file_scalar!("sql/entries/get_portrait_asset_mime_type.sql", asset_id,)
-            .fetch_optional(&mut **db)
-            .await?
-            .ok_or(ModelError::NotFound("Asset"))?;
-    if !mime_type.starts_with("image/") {
-        return Err(
-            ValidationFailed("A core/portrait Component must reference an image Asset.").into(),
-        );
+    let media = sqlx::query_file!("sql/entries/get_asset_media.sql", asset_id)
+        .fetch_optional(&mut **db)
+        .await?
+        .ok_or(ModelError::NotFound("Asset"))?;
+    if component_type == CORE_PORTRAIT_COMPONENT_TYPE {
+        if !media.mime_type.starts_with("image/") {
+            return Err(ValidationFailed(
+                "A core/portrait Component must reference an image Asset.",
+            )
+            .into());
+        }
+        return Ok(());
+    }
+    if !is_script_mime_type(&media.mime_type) {
+        return Err(ValidationFailed(
+            "A core/script Component must reference a text/javascript Asset.",
+        )
+        .into());
+    }
+    if media.size > MAX_SCRIPT_BYTES {
+        return Err(ValidationFailed("A script may be at most 64 KB.").into());
     }
     Ok(())
 }
@@ -1699,6 +1724,93 @@ mod tests {
                 &EntryComponentPayloadInput::json(json!({})),
             )
             .is_err()
+        );
+        assert!(
+            validate_component_payload(
+                CORE_SCRIPT_COMPONENT_TYPE,
+                &EntryComponentPayloadInput::json(json!({})),
+            )
+            .is_err()
+        );
+    }
+
+    #[sqlx::test(migrator = "crate::db::MIGRATOR")]
+    async fn db_test_script_component_validation_and_retention(pool: sqlx::PgPool) {
+        let user = user(&pool).await;
+        let space = Space::create(
+            &pool,
+            format!("script_{}", &Uuid::new_v4().simple().to_string()[..8]),
+            &user.id,
+            "Script component test".to_string(),
+            None,
+            Some("d20"),
+        )
+        .await
+        .expect("create space failed");
+        let mut transaction = pool.begin().await.expect("begin failed");
+        let mut assets = Vec::new();
+        for (mime_type, size) in [
+            ("text/javascript", MAX_SCRIPT_BYTES),
+            ("text/javascript", MAX_SCRIPT_BYTES + 1),
+            ("image/webp", 1024),
+        ] {
+            let media = Media::create(
+                &mut *transaction,
+                &Uuid::now_v7(),
+                mime_type,
+                user.id,
+                "script.js",
+                "script.js",
+                String::new(),
+                size,
+                "test",
+            )
+            .await
+            .expect("create media failed");
+            let asset = Asset::create(
+                &mut transaction,
+                space.id,
+                media.id,
+                user.id,
+                "Script",
+                AssetPolicy::Unlisted,
+            )
+            .await
+            .expect("create Asset failed");
+            assets.push(asset.id);
+        }
+        let mut results = Vec::new();
+        for (index, asset_id) in assets.iter().enumerate() {
+            let result = Entry::create(
+                &mut transaction,
+                space.scope_id,
+                format!("script_{index}"),
+                Vec::new(),
+                format!("Script {index}"),
+                None,
+                BTreeMap::from([(
+                    CORE_SCRIPT_COMPONENT_TYPE.to_string(),
+                    EntryComponentPayloadInput::Asset {
+                        asset_id: *asset_id,
+                    },
+                )]),
+                Vec::new(),
+                None,
+            )
+            .await;
+            results.push(result.is_ok());
+        }
+        assert_eq!(results, [true, false, false]);
+
+        // The oversized script is used by no Entry, but old messages may refer to it.
+        assert!(matches!(
+            Asset::delete(&mut transaction, assets[1]).await,
+            Err(ModelError::Conflict(_))
+        ));
+        assert!(
+            Asset::delete(&mut transaction, assets[2])
+                .await
+                .expect("delete unused image failed")
         );
     }
 

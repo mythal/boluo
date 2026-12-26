@@ -8,7 +8,6 @@ import Plus from '@boluo/icons/Plus';
 import Save from '@boluo/icons/Save';
 import Trash from '@boluo/icons/Trash';
 import Undo2 from '@boluo/icons/Undo2';
-import X from '@boluo/icons/X';
 import { Badge } from '@boluo/ui/Badge';
 import { Button } from '@boluo/ui/Button';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
@@ -34,7 +33,6 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { normalizeVariableLookupKey } from '@boluo/interpreter';
 import clsx from 'clsx';
 import {
   type FC,
@@ -47,10 +45,14 @@ import {
 } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import {
+  collectOtherScopeIdentifiers,
+  entryAliasIssue,
   entryLabel,
+  hasEntryKeyConflict,
   isValidEntryDisplayName,
   isValidEntryKey,
   normalizeEntryDisplayName,
+  sortEntries,
 } from '../../entries/metadata';
 import {
   applyEditorSessionUpdate,
@@ -64,14 +66,13 @@ import {
   type StateBaseline,
   type StateDraftValues,
 } from './character-state-editor-session';
+import { DeleteConfirmBar } from '../entries/DeleteConfirmBar';
+import { EntryAliasesField } from '../entries/EntryAliasesField';
+import { FieldError, FieldHint, FieldLabel } from '../entries/Field';
+import { Notice } from '../entries/Notice';
+import { UnsavedChangesBar } from '../entries/UnsavedChangesBar';
 import { StateCommandExamples } from './StateCommandExamples';
 import { LogChannelSelect } from './LogChannelSelect';
-import {
-  collectOtherScopeIdentifiers,
-  hasStateKeyConflict,
-  MAX_ENTRY_ALIASES,
-  sortCounterEntries,
-} from './state-mutations';
 import { useCharacterStateEditorMutation } from './useCharacterStateEditorMutation';
 
 export interface CharacterStateEditorHandle {
@@ -274,9 +275,9 @@ const CounterNumberField: FC<{
   onChange: (value: string) => void;
 }> = ({ id, label, value, invalid, placeholder, disabled, onChange }) => (
   <div className="min-w-0 space-y-1.5">
-    <label htmlFor={id} className="text-text-secondary block text-sm font-medium">
+    <FieldLabel small htmlFor={id}>
       {label}
-    </label>
+    </FieldLabel>
     <TextInput
       small
       id={id}
@@ -292,26 +293,6 @@ const CounterNumberField: FC<{
   </div>
 );
 
-const DeleteConfirmBar: FC<{
-  busy: boolean;
-  onCancel: () => void;
-  onConfirm: () => void;
-  children: ReactNode;
-}> = ({ busy, onCancel, onConfirm, children }) => (
-  <div className="border-state-danger-border bg-state-danger-bg/40 shrink-0 space-y-2 border-t p-2.5">
-    <p className="text-state-danger-text text-xs font-medium wrap-anywhere">{children}</p>
-    <div className="flex items-center justify-end gap-1.5">
-      <Button small disabled={busy} onClick={onCancel}>
-        <FormattedMessage defaultMessage="Cancel" />
-      </Button>
-      <Button small variant="danger" disabled={busy} onClick={onConfirm}>
-        <Trash className="h-3.5 w-3.5" />
-        <FormattedMessage defaultMessage="Confirm" />
-      </Button>
-    </div>
-  </div>
-);
-
 export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
   spaceId,
   character,
@@ -324,7 +305,7 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
   ref,
 }) => {
   const intl = useIntl();
-  const sortedEntries = useMemo(() => sortCounterEntries(entries), [entries]);
+  const sortedEntries = useMemo(() => sortEntries(entries), [entries]);
   const { data: scopeEntries } = useQueryEntries(spaceId, character.scopeId);
   const { busy, error, clearError, createState, saveState, moveState, deleteStates } =
     useCharacterStateEditorMutation({
@@ -429,7 +410,7 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
   const keyValid = isValidEntryKey(trimmedKey);
   const keyConflict =
     keyValid &&
-    hasStateKeyConflict({
+    hasEntryKeyConflict({
       key: trimmedKey,
       savedKey: selectedEntry?.key,
       aliases: draft.aliases,
@@ -446,44 +427,21 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
     numbersValid &&
     !busy;
 
-  const validateAliasCandidate = (
-    raw: string,
-  ): { ok: true; alias: string } | { ok: false; error: string } => {
-    const candidate = raw.trim();
-    if (draft.aliases.length >= MAX_ENTRY_ALIASES) {
-      return {
-        ok: false,
-        error: intl.formatMessage(
-          { defaultMessage: 'Maximum of {max} aliases reached.' },
-          { max: MAX_ENTRY_ALIASES },
-        ),
-      };
-    }
-    if (!isValidEntryKey(candidate)) {
-      return {
-        ok: false,
-        error: intl.formatMessage({
-          defaultMessage:
-            'Use 1–64 letters, numbers, emoji, or supported punctuation, without spaces.',
-        }),
-      };
-    }
-    const normalized = normalizeVariableLookupKey(candidate);
-    if (
-      normalized === normalizeVariableLookupKey(trimmedKey) ||
-      draft.aliases.some((alias) => normalizeVariableLookupKey(alias) === normalized) ||
-      otherIdentifiers.has(normalized)
-    ) {
-      return {
-        ok: false,
-        error: intl.formatMessage({ defaultMessage: 'This identifier is already in use.' }),
-      };
-    }
-    return { ok: true, alias: candidate };
-  };
+  const aliasIssue = (alias: string): string | null =>
+    entryAliasIssue(intl, {
+      alias,
+      key: trimmedKey,
+      aliases: draft.aliases,
+      otherIdentifiers,
+      isValid: isValidEntryKey,
+      invalidMessage: intl.formatMessage({
+        defaultMessage:
+          'Use 1–64 letters, numbers, emoji, or supported punctuation, without spaces.',
+      }),
+    });
 
   const displayNameTrimmed = normalizeEntryDisplayName(draft.displayName);
-  const showDisplayNameSuggestion = validateAliasCandidate(displayNameTrimmed).ok;
+  const showDisplayNameSuggestion = aliasIssue(displayNameTrimmed) === null;
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
@@ -633,13 +591,14 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
   const handleSave = async (): Promise<boolean> => {
     if (!canSave || typeof parsedValue !== 'number') return false;
     let nextAliases = draft.aliases;
-    if (aliasDraft.trim() !== '') {
-      const check = validateAliasCandidate(aliasDraft);
-      if (!check.ok) {
-        setAliasError(check.error);
+    const alias = aliasDraft.trim();
+    if (alias !== '') {
+      const issue = aliasIssue(alias);
+      if (issue !== null) {
+        setAliasError(issue);
         return false;
       }
-      nextAliases = [...draft.aliases, check.alias];
+      nextAliases = [...draft.aliases, alias];
     }
     const payload: StateDraftValues = {
       ...draft,
@@ -682,16 +641,17 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
   };
 
   const handleCommitAlias = () => {
-    if (aliasDraft.trim() === '') return;
-    const check = validateAliasCandidate(aliasDraft);
-    if (!check.ok) {
-      setAliasError(check.error);
+    const alias = aliasDraft.trim();
+    if (alias === '') return;
+    const issue = aliasIssue(alias);
+    if (issue !== null) {
+      setAliasError(issue);
       return;
     }
     updateSession((current) => ({
       ...current,
       aliasDraft: '',
-      draft: { ...current.draft, aliases: [...current.draft.aliases, check.alias] },
+      draft: { ...current.draft, aliases: [...current.draft.aliases, alias] },
     }));
     setAliasError(null);
   };
@@ -734,24 +694,12 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
   return (
     <div className="border-border-subtle flex min-h-0 flex-1 flex-col border-t">
       {pendingNav != null && (
-        <div className="border-state-warning-border bg-state-warning-bg/70 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-3 py-2 text-xs">
-          <span className="text-state-warning-text font-medium">
-            <FormattedMessage defaultMessage="You have unsaved changes." />
-          </span>
-          <div className="flex items-center gap-1.5">
-            <Button small disabled={busy} onClick={() => applyNavigation(pendingNav)}>
-              <FormattedMessage defaultMessage="Discard" />
-            </Button>
-            <Button
-              small
-              variant="primary"
-              disabled={!canSave}
-              onClick={() => void handleSaveAndContinue()}
-            >
-              <FormattedMessage defaultMessage="Save & continue" />
-            </Button>
-          </div>
-        </div>
+        <UnsavedChangesBar
+          busy={busy}
+          canSave={canSave}
+          onDiscard={() => applyNavigation(pendingNav)}
+          onSave={() => void handleSaveAndContinue()}
+        />
       )}
 
       <div className="grid min-h-0 flex-1 grid-cols-1 @[32rem]:grid-cols-[14.5rem_minmax(0,1fr)]">
@@ -1039,12 +987,9 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
                 ) : (
                   <>
                     <div className="space-y-1.5">
-                      <label
-                        htmlFor="character-state-display-name"
-                        className="text-text-secondary block text-sm font-medium"
-                      >
+                      <FieldLabel small htmlFor="character-state-display-name">
                         <FormattedMessage defaultMessage="Display name" />
-                      </label>
+                      </FieldLabel>
                       <TextInput
                         small
                         id="character-state-display-name"
@@ -1113,12 +1058,9 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
 
                     <div className="border-border-subtle space-y-4 border-t pt-4">
                       <div className="space-y-1.5">
-                        <label
-                          htmlFor="character-state-key"
-                          className="text-text-secondary block text-sm font-medium"
-                        >
+                        <FieldLabel small htmlFor="character-state-key">
                           <FormattedMessage defaultMessage="Key" />
-                        </label>
+                        </FieldLabel>
                         <TextInput
                           small
                           id="character-state-key"
@@ -1131,139 +1073,38 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
                             updateDraft((current) => ({ ...current, key: event.target.value }))
                           }
                         />
-                        <p className="text-text-muted text-xs leading-relaxed">
+                        <FieldHint small>
                           <FormattedMessage defaultMessage="Primary identifier used by the system, without spaces." />
-                        </p>
+                        </FieldHint>
                         {trimmedKey !== '' && !keyValid && (
-                          <span className="text-state-danger-text block text-xs">
+                          <FieldError small>
                             <FormattedMessage defaultMessage="Use 1–64 letters, numbers, emoji, or supported punctuation, without spaces." />
-                          </span>
+                          </FieldError>
                         )}
                         {keyConflict && (
-                          <span className="text-state-danger-text block text-xs">
+                          <FieldError small>
                             <FormattedMessage defaultMessage="This identifier is already in use." />
-                          </span>
+                          </FieldError>
                         )}
                       </div>
 
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <label
-                            htmlFor="character-state-alias-input"
-                            className="text-text-secondary text-sm font-medium"
-                          >
-                            <FormattedMessage defaultMessage="Aliases" />
-                          </label>
-                          <span className="text-text-muted font-mono text-xs tabular-nums">
-                            {draft.aliases.length} / {MAX_ENTRY_ALIASES}
-                          </span>
-                        </div>
-
-                        {(draft.aliases.length > 0 || showDisplayNameSuggestion) && (
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {draft.aliases.map((alias) => (
-                              <Badge
-                                key={alias}
-                                title={intl.formatMessage({ defaultMessage: 'Remove alias' })}
-                                aria-label={intl.formatMessage(
-                                  { defaultMessage: 'Remove alias {alias}' },
-                                  { alias },
-                                )}
-                                onClick={
-                                  busy
-                                    ? undefined
-                                    : () => {
-                                        updateDraft((current) => ({
-                                          ...current,
-                                          aliases: current.aliases.filter((item) => item !== alias),
-                                        }));
-                                        setAliasError(null);
-                                      }
-                                }
-                                className="items-center gap-1.5 px-2 py-0.5 font-mono text-sm!"
-                              >
-                                <span>{alias}</span>
-                                <X className="text-text-muted h-3.5 w-3.5 shrink-0" />
-                              </Badge>
-                            ))}
-                            {showDisplayNameSuggestion && (
-                              <Badge
-                                onClick={
-                                  busy
-                                    ? undefined
-                                    : () => {
-                                        updateDraft((current) => ({
-                                          ...current,
-                                          aliases: [...current.aliases, displayNameTrimmed],
-                                        }));
-                                        setAliasError(null);
-                                      }
-                                }
-                                className="border-dashed px-2 py-0.5 text-sm!"
-                              >
-                                <FormattedMessage
-                                  defaultMessage='+ Add "{name}" as alias'
-                                  values={{ name: displayNameTrimmed }}
-                                />
-                              </Badge>
-                            )}
-                          </div>
-                        )}
-
-                        <div className="flex items-center gap-1.5">
-                          <TextInput
-                            small
-                            id="character-state-alias-input"
-                            className="min-w-0 flex-1 font-mono"
-                            disabled={busy || draft.aliases.length >= MAX_ENTRY_ALIASES}
-                            variant={aliasError != null ? 'error' : 'normal'}
-                            placeholder={
-                              draft.aliases.length >= MAX_ENTRY_ALIASES
-                                ? intl.formatMessage(
-                                    { defaultMessage: 'Maximum of {max} aliases reached.' },
-                                    { max: MAX_ENTRY_ALIASES },
-                                  )
-                                : intl.formatMessage({ defaultMessage: 'Enter an alias' })
-                            }
-                            value={aliasDraft}
-                            onChange={(event) => {
-                              const nextAliasDraft = event.target.value;
-                              updateSession((current) => ({
-                                ...current,
-                                aliasDraft: nextAliasDraft,
-                              }));
-                              if (aliasError != null) setAliasError(null);
-                            }}
-                            onKeyDown={(event) => {
-                              if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-                              if (event.key === 'Enter') {
-                                event.preventDefault();
-                                handleCommitAlias();
-                              }
-                            }}
-                          />
-                          <Button
-                            small
-                            disabled={
-                              busy ||
-                              draft.aliases.length >= MAX_ENTRY_ALIASES ||
-                              aliasDraft.trim() === ''
-                            }
-                            onClick={handleCommitAlias}
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                            <FormattedMessage defaultMessage="Add" />
-                          </Button>
-                        </div>
-
-                        {aliasError != null && (
-                          <span className="text-state-danger-text block text-xs">{aliasError}</span>
-                        )}
-
-                        <p className="text-text-muted text-xs leading-relaxed">
-                          <FormattedMessage defaultMessage="Also matched by commands—handy for shorthands or localized names." />
-                        </p>
-                      </div>
+                      <EntryAliasesField
+                        small
+                        aliases={draft.aliases}
+                        pendingAlias={aliasDraft}
+                        error={aliasError}
+                        suggestion={showDisplayNameSuggestion ? displayNameTrimmed : null}
+                        disabled={busy}
+                        onChange={(aliases) => {
+                          updateDraft((current) => ({ ...current, aliases }));
+                          setAliasError(null);
+                        }}
+                        onPendingAliasChange={(aliasDraft) => {
+                          updateSession((current) => ({ ...current, aliasDraft }));
+                          if (aliasError != null) setAliasError(null);
+                        }}
+                        onCommit={handleCommitAlias}
+                      />
 
                       <StateCommandExamples
                         key={selectedEntryId ?? 'new'}
@@ -1279,9 +1120,9 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
                     )}
 
                     {hasRemoteUpdate && (
-                      <div className="border-state-warning-border bg-state-warning-bg/50 text-state-warning-text rounded-sm border px-3 py-2 text-xs">
+                      <Notice>
                         <FormattedMessage defaultMessage="This state was updated elsewhere. Saving may conflict; click Reset to load the latest values." />
-                      </div>
+                      </Notice>
                     )}
 
                     {error != null && (

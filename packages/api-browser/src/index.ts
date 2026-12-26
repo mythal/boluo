@@ -4,7 +4,7 @@ import { store } from '@boluo/store';
 import type { Result } from '@boluo/utils/result';
 import { isCrossOrigin, isEmbedded } from '@boluo/utils/browser';
 import { type ApiError } from '@boluo/api/errors';
-import type { LoginReturn } from '@boluo/types/bindings';
+import type { LoginReturn, Media } from '@boluo/types/bindings';
 import type { StringKeyOf } from '@boluo/types';
 import { originMap } from '@boluo/api/origin-map';
 
@@ -164,6 +164,14 @@ export function patch<P extends StringKeyOf<Patch>>(
     body: JSON.stringify(payload),
   });
   return appFetch(url, params);
+}
+
+/** Sends a file through the server instead of straight to the storage. */
+export function uploadMedia(file: Blob, filename: string): Promise<Result<Media, ApiError>> {
+  const baseUrl = store.get(apiUrlAtom);
+  const query = { filename, mimeType: file.type, size: file.size };
+  const params = addToken({ credentials: 'include', method: 'POST', body: file });
+  return appFetch(makeUri(baseUrl, '/media/upload', query), params);
 }
 
 export function mediaUrl(id: string, download = false): string {

@@ -135,7 +135,10 @@ function Wod() {
         <Code>.r w_8 10</Code> 10个骰子，加骰下限设为8
       </Text>
       <Text className="font-bold">oWoD</Text>
-      <Text>待添加</Text>
+      <Text>
+        <Code>{'5d10s>=6 f=1'}</Code> 这类可以改成功线、扣除成功的骰池，以及 <Code>.ww</Code>{' '}
+        指令，请在新版中输入。这里只能显示结果。
+      </Text>
     </div>
   );
 }

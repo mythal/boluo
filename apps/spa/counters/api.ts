@@ -1,16 +1,7 @@
-import type { CounterCommitResult, EntryMaybeCounter, PreparedCounterBatch } from './types';
-import { get, post } from '@boluo/api-browser';
-import { unwrap } from '@boluo/utils/result';
+import type { ScopeEntry } from '../entries/scope-entries';
+import type { CounterCommitResult, PreparedCounterBatch } from './types';
+import { post } from '@boluo/api-browser';
 import type { ApplyEntryBatch, Message } from '@boluo/api';
-import { mergeCounterEntries } from './operations';
-
-export const loadCounters = async (spaceId: string, scopeId: string) => {
-  const [entries, counters] = await Promise.all([
-    get('/entries/by_scope', { spaceId, scopeId }).then(unwrap),
-    get('/entries/by_component', { spaceId, scopeId, componentType: 'core/counter' }).then(unwrap),
-  ]);
-  return mergeCounterEntries(entries, counters);
-};
 
 export const commitCounterBatch = async (batch: ApplyEntryBatch): Promise<CounterCommitResult> => {
   try {
@@ -31,14 +22,14 @@ export const commitCounterMessage = async (
     reload,
   }: {
     commit: (batch: ApplyEntryBatch) => Promise<CounterCommitResult>;
-    reload: (spaceId: string, scopeId: string) => Promise<EntryMaybeCounter[]>;
+    reload: (spaceId: string, scopeId: string) => Promise<ScopeEntry[]>;
   },
 ): Promise<CounterCommitResult> => {
-  const attempt = async (entries?: readonly EntryMaybeCounter[]): Promise<CounterCommitResult> => {
-    const operations = resolve(seed, entries);
-    return operations == null
-      ? 'WriteFailed'
-      : await commit({ spaceId, scopeId, messageId, operations });
+  const attempt = async (entries?: readonly ScopeEntry[]): Promise<CounterCommitResult> => {
+    const operations = await resolve(seed, entries);
+    if (operations == null) return 'WriteFailed';
+    if (operations.length === 0) return 'Applied';
+    return commit({ spaceId, scopeId, messageId, operations });
   };
   const result = await attempt();
   if (result !== 'Conflict') return result;

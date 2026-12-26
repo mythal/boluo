@@ -4,10 +4,7 @@ import type { AccessPolicy, Channel } from '@boluo/api';
 import { clampCounterStep, parseInlineCounterInput } from '@boluo/ui/states/counterInput';
 import {
   buildCounterBatchOperations,
-  buildCounterBatchRemoveOperations,
   buildStateChangeNewMessage,
-  collectOtherScopeIdentifiers,
-  hasStateKeyConflict,
   formatStateChangeCommand,
   sortAndInferLogChannels,
 } from './state-mutations';
@@ -118,19 +115,6 @@ test('restricted characters never infer a log channel', () => {
   }
 });
 
-test('collectOtherScopeIdentifiers excludes current entry and normalizes case', () => {
-  const used = collectOtherScopeIdentifiers(
-    [
-      { id: '1', key: 'HP', aliases: ['生命'] },
-      { id: '2', key: 'MP', aliases: ['Mana'] },
-    ],
-    '1',
-  );
-  assert.equal(used.has('hp'), false);
-  assert.equal(used.has('mp'), true);
-  assert.equal(used.has('mana'), true);
-});
-
 test('formatStateChangeCommand falls back to an assignment for unchanged values', () => {
   assert.equal(
     formatStateChangeCommand([
@@ -139,78 +123,4 @@ test('formatStateChangeCommand falls back to an assignment for unchanged values'
     ]),
     '.st $[hp:base]-3 mp:5',
   );
-});
-
-test('buildCounterBatchRemoveOperations removes counter entries even with unsupported payloads', () => {
-  const ops = buildCounterBatchRemoveOperations([
-    {
-      id: 'e1',
-      scopeId: 's1',
-      key: 'hp',
-      displayName: 'HP',
-      aliases: [],
-      pos: 1,
-      metadataVersion: 'mv1',
-      component: {
-        type: 'core/counter',
-        version: 'cv1',
-        payloadType: 'JSON',
-        schemaVersion: 1,
-        data: { value: 10, min: 0, max: 20 },
-      },
-    } as never,
-    {
-      id: 'e2',
-      scopeId: 's1',
-      key: 'unsupported',
-      displayName: 'Unsupported',
-      aliases: [],
-      pos: 2,
-      metadataVersion: 'mv2',
-      component: {
-        type: 'core/counter',
-        version: 'cv2',
-        payloadType: 'JSON',
-        schemaVersion: 99,
-        data: { broken: true },
-      },
-    } as never,
-  ]);
-  assert.deepEqual(ops, [
-    {
-      type: 'Update',
-      entryId: 'e1',
-      onEmpty: 'Delete',
-      changes: [
-        {
-          action: 'REMOVE',
-          componentType: 'core/counter',
-          expectedVersion: 'cv1',
-        },
-      ],
-    },
-    {
-      type: 'Update',
-      entryId: 'e2',
-      onEmpty: 'Delete',
-      changes: [
-        {
-          action: 'REMOVE',
-          componentType: 'core/counter',
-          expectedVersion: 'cv2',
-        },
-      ],
-    },
-  ]);
-});
-
-test('hasStateKeyConflict allows other-width aliases and unchanged keys of existing states', () => {
-  const conflict = (key: string, savedKey: string | undefined, aliases: string[], other = '') =>
-    hasStateKeyConflict({ key, savedKey, aliases, otherIdentifiers: new Set([other]) });
-
-  assert.equal(conflict('射击:手枪', '射击:手枪', ['射击：手枪']), false);
-  assert.equal(conflict('hp', 'mp', ['HP']), true);
-  assert.equal(conflict('射击：手枪', '射击：手枪', [], '射击:手枪'), false);
-  assert.equal(conflict('射击：手枪', 'hp', [], '射击:手枪'), true);
-  assert.equal(conflict('射击：手枪', undefined, [], '射击:手枪'), true);
 });

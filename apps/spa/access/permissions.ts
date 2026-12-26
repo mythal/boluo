@@ -35,3 +35,13 @@ export const canEditResource = ({
       return isGameMaster;
   }
 };
+
+/** Like `canEditResource`, but returns null if it depends on a membership that is unknown. */
+export const canEditWithMembership = (
+  context: Omit<ResourceAccessContext, 'isResourceMember' | 'isGameMaster'>,
+  membership: Pick<ResourceAccessContext, 'isResourceMember' | 'isGameMaster'> | null,
+): boolean | null => {
+  if (membership !== null) return canEditResource({ ...context, ...membership });
+  // Being a member never takes a permission away.
+  return canEditResource({ ...context, isResourceMember: false, isGameMaster: false }) || null;
+};

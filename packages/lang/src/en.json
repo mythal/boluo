@@ -5,6 +5,9 @@
   "+CI3C/": {
     "message": "When you type 1{value}, you can simplify it to 1d."
   },
+  "+E1hxb": {
+    "message": "Failed to load the script"
+  },
   "+IZVq/": {
     "message": "Hazards"
   },
@@ -20,8 +23,17 @@
   "+a+2ug": {
     "message": "Members"
   },
+  "+gP4Cz": {
+    "message": "Critical success"
+  },
   "+gtziB": {
     "message": "Select all similar cells on the layer"
+  },
+  "+iftdt": {
+    "message": "Rolls what was given for the parameter, such as 1d6"
+  },
+  "+kuxmm": {
+    "message": "+1"
   },
   "+tsDQE": {
     "message": "Search keyword"
@@ -31,6 +43,9 @@
   },
   "/+v5jy": {
     "message": "{seconds} seconds ago"
+  },
+  "/DDi9b": {
+    "message": "Add up the dice."
   },
   "/DfISw": {
     "message": "Cancel edit"
@@ -44,6 +59,9 @@
   "/I//hN": {
     "message": "Failed to load messages ({errorCode})"
   },
+  "/ObIfn": {
+    "message": "Repeat 3 times"
+  },
   "/Pxx1J": {
     "message": "Wall style"
   },
@@ -56,17 +74,32 @@
   "/XyDYf": {
     "message": "The real tollkeeper, tied beside his cashbox. Still clutching his receipt book."
   },
+  "/YbEaz": {
+    "message": "Number of dice"
+  },
   "/aDI29": {
     "message": "Eyedropper"
   },
   "/bl2zA": {
     "message": "Reset sandbox"
   },
+  "/cnM5s": {
+    "message": "Roll the same dice 3 times"
+  },
+  "/dFnV2": {
+    "message": "Without dice, roll two and keep the lower one. That is never a critical"
+  },
   "/dnkxm": {
     "message": "{width}×{height} flat-top hex grid"
   },
   "/eROgG": {
     "message": "Maps are experimental. Map data will be cleared in a later version, so do not use them to keep anything important."
+  },
+  "/hbQy9": {
+    "message": "Two equal dice are a critical success, whatever the difficulty"
+  },
+  "/ieCtW": {
+    "message": "“{name}” is not used. Try {pool} or {sum}."
   },
   "/jxJyw": {
     "message": "The position you are trying to place the message is changed."
@@ -77,20 +110,38 @@
   "/uQkH6": {
     "message": "Fit to View"
   },
+  "/vk7+t": {
+    "message": "Enter whole numbers, or dice such as 1d6."
+  },
+  "/zSpYv": {
+    "message": "Full success"
+  },
   "0+FOzY": {
     "message": "Enable GM mode?"
   },
   "0+aJ0l": {
     "message": "Unsupported component"
   },
+  "02hJ/S": {
+    "message": "Dice to keep"
+  },
   "03KVTC": {
     "message": "Choose portrait image"
+  },
+  "08F21F": {
+    "message": "Roll"
+  },
+  "08d23j": {
+    "message": "Text formatting"
   },
   "0Azlrb": {
     "message": "Manage"
   },
   "0D1tiC": {
     "message": "Character “@{identifier}” is unavailable or cannot be portrayed."
+  },
+  "0Dze7N": {
+    "message": "The higher die decides between Hope and Fear"
   },
   "0EJGBZ": {
     "message": "Are you sure you want to kick {nickname} ({username})?"
@@ -104,8 +155,18 @@
   "0JXAsk": {
     "message": "Away"
   },
+  "0KvRJ0": {
+    "description": "Parameter of a sanity check: the loss on a success. Letters, digits and underscores only.",
+    "message": "on_success"
+  },
   "0QeqCg": {
     "message": "An unexpected error occurred. Please try again later."
+  },
+  "0TMiEq": {
+    "message": "Adjust by a number (also +2)"
+  },
+  "0afcdM": {
+    "message": "A high enough die adds another one"
   },
   "0ah2ud": {
     "message": "Space"
@@ -125,20 +186,38 @@
   "198Skw": {
     "message": "Customization"
   },
+  "1Btw52": {
+    "message": "Use states as values, and parentheses to add to the result"
+  },
   "1Hyx+j": {
     "message": "Move to Main Pane"
+  },
+  "1M0hqR": {
+    "message": "At least one condition must be “+1 success”."
   },
   "1QosTr": {
     "message": "Used by"
   },
+  "1UCM81": {
+    "message": "Help topics"
+  },
   "1Wpign": {
     "message": "View all {count} characters…"
+  },
+  "1aImHy": {
+    "message": "Each die of 6 or more is a success. Each pair of tens adds two more"
+  },
+  "1cAsZN": {
+    "message": "There is no state “{state}”."
   },
   "1eF8/3": {
     "message": "Save metadata"
   },
   "1iEPTM": {
     "message": "General"
+  },
+  "1lv+rn": {
+    "message": "The critical value must be 3 or more"
   },
   "1lwscG": {
     "message": "Color out-of-game messages"
@@ -155,15 +234,24 @@
   "2Kided": {
     "message": "Larger brush"
   },
+  "2VUPdI": {
+    "message": "The script was stopped because it ran for too long"
+  },
   "2esRTb": {
     "description": "Map edit, as in \"Undo Copy\"",
     "message": "Copy"
+  },
+  "2hZu3H": {
+    "message": "The lowest"
   },
   "2mSiu0": {
     "message": "Draft History ({count})"
   },
   "2pzTGC": {
     "message": "Critical"
+  },
+  "2r69wT": {
+    "message": "Add different dice together"
   },
   "2tXtyi": {
     "message": "Please verify your email to continue."
@@ -189,6 +277,15 @@
   "3OI9Og": {
     "message": "Effects"
   },
+  "3OkRut": {
+    "message": "Temporary speaker (.as)"
+  },
+  "3RfEBr": {
+    "message": "No dice: automatic failure"
+  },
+  "3UIQL0": {
+    "message": "Use expressions, sub-expressions, or dice (e.g. .st san-1d6, .st hp-(1d6+2))"
+  },
   "3VG8rb": {
     "message": "An unknown error occurred"
   },
@@ -207,6 +304,9 @@
   "3dRjlT": {
     "message": "This is the latest version of Boluo, which is still under active development. If you prefer the legacy version, please visit"
   },
+  "3f2Jjz": {
+    "message": "Takes the loss off the state san once the message is sent"
+  },
   "3h2W5i": {
     "description": "Move tool layer mode",
     "message": "Auto"
@@ -217,8 +317,14 @@
   "3kOdlB": {
     "message": "No topic set"
   },
+  "3mRkEj": {
+    "message": "Math (+ - * / ()) and d% for d100"
+  },
   "3py9Sd": {
     "message": "Mini Member List"
+  },
+  "3uboj3": {
+    "message": "Show all states (.st hp for one)"
   },
   "3v7ncn": {
     "message": "Nudge a copy of the selection"
@@ -260,6 +366,12 @@
   "4udfbj": {
     "message": "Export Channel"
   },
+  "50/dtE": {
+    "message": "Scripts can take dice and change states"
+  },
+  "53Ul9A": {
+    "message": "A round with criticals counts as 10, and those dice are rolled again"
+  },
   "56x7wR": {
     "message": "verify it"
   },
@@ -277,6 +389,9 @@
   },
   "5IP7AP": {
     "message": "Width"
+  },
+  "5If1cN": {
+    "message": "How many dice to keep"
   },
   "5KOxCm": {
     "message": "Pan sideways"
@@ -309,14 +424,26 @@
   "5sg7KC": {
     "message": "Password"
   },
+  "5tF0pf": {
+    "message": "Faces must be from 1 to 9999."
+  },
+  "5x94v5": {
+    "message": "Change to {code}"
+  },
   "62nsdy": {
     "message": "Retry"
+  },
+  "64Cyi8": {
+    "message": "Trial roll"
   },
   "64owOH": {
     "message": "Network error. Please retry."
   },
   "64sfSN": {
     "message": "Nevermind"
+  },
+  "66X0tT": {
+    "message": "What a script can use"
   },
   "682RsH": {
     "description": "Layer shift setting",
@@ -327,6 +454,13 @@
   },
   "6DeXXB": {
     "message": "A chat application designed specifically for playing RPGs."
+  },
+  "6GNEJT": {
+    "message": "The power table: a row for each power from 0, a column for each roll from 3"
+  },
+  "6GvNe5": {
+    "description": "Name of a dice preset for D&D. Letters, digits and underscores only.",
+    "message": "Advantage"
   },
   "6JNvt/": {
     "message": "Must be at least {min} characters."
@@ -380,11 +514,17 @@
   "7A4cbw": {
     "message": "Thick"
   },
+  "7Dma2z": {
+    "message": "100 is a fumble, and so is 96 or more if sanity is below 50"
+  },
   "7HkNHe": {
     "message": "Map name"
   },
   "7KDJn8": {
     "message": "Loading user information..."
+  },
+  "7SnYCV": {
+    "message": "Speak in-game with a temporary name"
   },
   "7UOvbT": {
     "message": "Offline"
@@ -395,14 +535,14 @@
   "7hIikv": {
     "message": "Set facing"
   },
+  "7iG5X3": {
+    "message": "A loss is bestial if a hunger die shows 1"
+  },
   "7ifIhk": {
     "message": "Save Topic"
   },
   "7iqUza": {
     "message": "Message error"
-  },
-  "7lEmQ8": {
-    "message": "Underflow"
   },
   "7q87xo": {
     "message": "Channel Settings"
@@ -425,6 +565,15 @@
   "82Y7Sa": {
     "message": "Sending..."
   },
+  "82sHmt": {
+    "message": "Loading dice presets…"
+  },
+  "84k5Hj": {
+    "message": "Script error on line {line}: {message}"
+  },
+  "8Go5P2": {
+    "message": "Gadgets"
+  },
   "8HQJF3": {
     "message": "Paste CSS variables or any custom CSS to override the theme."
   },
@@ -433,6 +582,13 @@
   },
   "8MYOsd": {
     "message": "Invalid token. Please retry."
+  },
+  "8ScfM0": {
+    "description": "Parameter of a dice preset for Sword World: the row of the power table. Letters, digits and underscores only.",
+    "message": "power"
+  },
+  "8bcT5s": {
+    "message": "A round without criticals counts as its highest die, and is the last"
   },
   "8be59M": {
     "message": "Email verified successfully!"
@@ -446,8 +602,20 @@
   "8pN86+": {
     "message": "{name} is composing…"
   },
+  "8tntrC": {
+    "message": "−1"
+  },
+  "8typ4g": {
+    "message": "Code block"
+  },
+  "8wX1Qo": {
+    "message": "Start from a template"
+  },
   "8xlYPW": {
     "message": "🌲 Forest"
+  },
+  "9/QqCV": {
+    "message": "A roll that reaches the critical value adds another roll"
   },
   "94Fg25": {
     "message": "Select all"
@@ -491,6 +659,9 @@
   "9QMGqU": {
     "message": "Enter an alias"
   },
+  "9R7hk/": {
+    "message": "No presets yet."
+  },
   "9RSyVF": {
     "message": "Swap with Main Pane"
   },
@@ -523,6 +694,12 @@
   },
   "9fv+qV": {
     "message": "Layer"
+  },
+  "9m+UE8": {
+    "message": "Visible only to the Game Master and selected players, with live broadcast paused automatically. Pick recipients via Whisper on the preview bar, or use .h (GM only), .h(@user), or .rh (secret roll)."
+  },
+  "9rO7vl": {
+    "message": "The same, but count dice of 7 or more"
   },
   "9to/Le": {
     "message": "Change Avatar"
@@ -566,6 +743,12 @@
   "AdwtPc": {
     "message": "Clear facing"
   },
+  "Aj6ic0": {
+    "message": "Mark"
+  },
+  "Aq8JVH": {
+    "message": "Bestial failure"
+  },
   "AtML1q": {
     "message": "Master"
   },
@@ -599,6 +782,12 @@
   "BXm1Zr": {
     "message": "Failed to crop the image. Please try again."
   },
+  "BZFUuB": {
+    "message": "Could not load dice presets. Please try again."
+  },
+  "Bamg4a": {
+    "message": "D&D disadvantage"
+  },
   "BbIXbk": {
     "message": "Image crop area. Drag to move, scroll or pinch to zoom, or use arrow keys to move."
   },
@@ -612,6 +801,9 @@
     "description": "Map edit, as in \"Undo Move\"",
     "message": "Move"
   },
+  "BkOSF2": {
+    "message": "Parameters"
+  },
   "Bm9rWe": {
     "message": "Failed to delete the message"
   },
@@ -624,11 +816,23 @@
   "BrGSW1": {
     "message": "Pick color, text, and layer from a cell."
   },
+  "BrUNNQ": {
+    "message": "All dice"
+  },
   "BtSU44": {
     "message": "Send a new message to change counters."
   },
   "BzWmz8": {
     "message": "Space Name"
+  },
+  "C0C1zp": {
+    "message": "Switch speaker for a single message:"
+  },
+  "C5t9XW": {
+    "message": "Dice that change states must be rolled alone."
+  },
+  "C7JPMG": {
+    "message": "Leave empty to only roll"
   },
   "C81/uG": {
     "message": "Logout"
@@ -636,8 +840,15 @@
   "C8md4k": {
     "message": "Paint the other color with the brush"
   },
+  "CHH1Vw": {
+    "description": "Name of a dice preset. Letters, digits and underscores only.",
+    "message": "Resonance"
+  },
   "CNLipo": {
     "message": "Verification failed. Please try again or contact support."
+  },
+  "CTNU17": {
+    "message": "12 always succeeds, and 2 always fails"
   },
   "CW4O0j": {
     "message": "Character"
@@ -673,11 +884,29 @@
   "CoTP+E": {
     "message": "You are not a member of this channel"
   },
+  "CoV72R": {
+    "message": "Each round rolls the dice that the last one added"
+  },
+  "CsuOrV": {
+    "message": "Add a die at"
+  },
   "CtZMCP": {
     "message": "Secret"
   },
+  "Ctau0N": {
+    "message": "At most 256 dice in total"
+  },
+  "CuC/VZ": {
+    "message": "Remove a state"
+  },
   "CuNepY": {
     "message": "Create Channel"
+  },
+  "CxjNta": {
+    "message": "Use parentheses."
+  },
+  "D/ncl6": {
+    "message": "The modifier must be a number or a name."
   },
   "D1leIq": {
     "message": "Maximum number of layers reached."
@@ -688,6 +917,12 @@
   "D3x69s": {
     "message": "Whisper to the Master only"
   },
+  "D4dfyu": {
+    "message": "Set value and max (.st hp:12 keeps max)"
+  },
+  "D6CT/g": {
+    "message": "Click the dice button to insert the default roll, or open its menu for presets."
+  },
   "DBJ7fx": {
     "message": "Exit Tiled View"
   },
@@ -696,6 +931,9 @@
   },
   "DCJXG6": {
     "message": "Lock wall direction"
+  },
+  "DDbFhF": {
+    "message": "Mark a message as an action with Action on the preview bar or .me."
   },
   "DDt0b6": {
     "message": "Previous Secondary Pane"
@@ -706,14 +944,27 @@
   "DM1Mdv": {
     "message": "Looking"
   },
+  "DN9xZD": {
+    "message": "Dice presets shared by everyone in this space. You can also give a character its own presets, which come first."
+  },
   "DfVT/P": {
     "message": "The map could not be created."
   },
   "DgLeYa": {
     "message": "Delete Space"
   },
+  "Dkkmwm": {
+    "message": "Bold"
+  },
+  "Dr6TZE": {
+    "message": "Emoklore"
+  },
   "Dww9Lw": {
     "message": "Cone"
+  },
+  "DykfCH": {
+    "description": "Name of a dice preset. Letters, digits and underscores only.",
+    "message": "Shadowrun"
   },
   "E6UIpK": {
     "message": "State change log"
@@ -724,11 +975,20 @@
   "EFWGgA": {
     "message": "Maps"
   },
+  "EION96": {
+    "message": "Penalty 2"
+  },
   "EQjIkI": {
     "message": "Could not load access options. Retry the request or save without changing permissions."
   },
+  "ER0H6Q": {
+    "message": "Hunger dice"
+  },
   "ESsJuV": {
     "message": "Ford"
+  },
+  "ETRVIq": {
+    "message": "A script may be at most 64 KB."
   },
   "EWw/tK": {
     "message": "Apply"
@@ -763,11 +1023,21 @@
   "FGo9HD": {
     "message": "My Spaces"
   },
+  "FMBych": {
+    "message": "You cannot change the states of this character."
+  },
   "FN6jdd": {
     "message": "Hi, {username}!"
   },
   "FQG1rw": {
     "message": "Crop Portrait"
+  },
+  "FRJRYm": {
+    "message": "Shadowrun 10d6 (srp 10 explodes on 6)"
+  },
+  "FaPI50": {
+    "description": "Name of a dice preset for Delta Green. Letters, digits and underscores only.",
+    "message": "DeltaGreen"
   },
   "Fabdmy": {
     "message": "Collapse Sidebar"
@@ -787,8 +1057,20 @@
   "FhCmKd": {
     "message": "Paint background or text color on cells."
   },
+  "FkyUgl": {
+    "message": "nWoD 10d10 (w_8 10 explodes on 8+)"
+  },
+  "FoKklC": {
+    "message": "Keep from 1 up to the number of dice."
+  },
   "FqI37D": {
     "message": "Oldest First"
+  },
+  "FqLpUP": {
+    "message": "Sword World 2.5"
+  },
+  "FwKDd8": {
+    "message": "Roll again"
   },
   "G/yZLu": {
     "message": "Remove"
@@ -799,11 +1081,20 @@
   "GDWtm4": {
     "message": "e.g. Guard, Narrator"
   },
+  "GE0v5f": {
+    "message": "Edit on a character card, or in chat with .st:"
+  },
   "GEhexi": {
     "message": "In Dark Mode"
   },
   "GFExhi": {
     "message": "Empty layer"
+  },
+  "GGttO+": {
+    "message": "Critical win"
+  },
+  "GM/hd6": {
+    "message": "Invitation"
   },
   "GMPXuF": {
     "message": "Everyone can join this space"
@@ -832,6 +1123,9 @@
   "GeE71v": {
     "message": "{width}×{height} pointy-top hex grid"
   },
+  "Gm39j+": {
+    "message": "Add dice at 2 or more, up to the faces."
+  },
   "GvzQaI": {
     "message": "Select a state on the left or create a new one."
   },
@@ -850,6 +1144,12 @@
   "H5g3Pq": {
     "message": "Failed to load user information."
   },
+  "H6w2q9": {
+    "message": "Bonus 1"
+  },
+  "H7uPvO": {
+    "message": "“{preset}” needs a value for “{parameter}”."
+  },
   "HAbqG9": {
     "message": "Temporary names cannot start with @."
   },
@@ -859,8 +1159,14 @@
   "HBmwuW": {
     "message": "Bulk delete"
   },
+  "HFNgGI": {
+    "message": "Success with Fear"
+  },
   "HH8O0c": {
     "message": "Request failed, possible network anomaly."
+  },
+  "HOcvb9": {
+    "message": "Adds one success"
   },
   "HOuWsl": {
     "message": "Developer Options"
@@ -886,8 +1192,14 @@
   "HpyhN3": {
     "message": "Boluo"
   },
+  "HuUvJo": {
+    "message": "sanity lost"
+  },
   "Hvp+/6": {
     "message": "Replace"
+  },
+  "HySjPs": {
+    "message": "Adds another die"
   },
   "HzfrYu": {
     "message": "Grid"
@@ -904,11 +1216,26 @@
   "I90sbW": {
     "message": "just now"
   },
+  "IAQ2vo": {
+    "message": "Two sixes are a critical"
+  },
+  "IDwn4N": {
+    "message": "Secret roll to Game Master ({whisperLink})"
+  },
   "IEBWYE": {
     "message": "Exile"
   },
+  "IJjTab": {
+    "message": "Speak as an existing character"
+  },
+  "IJjWgs": {
+    "message": "Call of Cthulhu"
+  },
   "IN8rCW": {
     "message": "Invalid invitation link"
+  },
+  "IOmGeP": {
+    "message": "Character state (special names: $[name]; {statesLink})"
   },
   "IPvPs7": {
     "message": "Send verification email"
@@ -919,11 +1246,18 @@
   "IRTk25": {
     "message": "Swap with Secondary Pane"
   },
+  "ISwhtQ": {
+    "message": "Double Cross"
+  },
   "IVGDSG": {
     "message": "Archived Channels"
   },
   "IW0/M8": {
     "message": "Auto Select"
+  },
+  "IYa0UC": {
+    "description": "Parameter of a dice preset for Double Cross: the critical value. Letters, digits and underscores only.",
+    "message": "critical"
   },
   "Ibwf8a": {
     "message": "The compose box crashed."
@@ -934,14 +1268,23 @@
   "Igiyjo": {
     "message": "The edit could not be submitted. Your edits have been restored."
   },
+  "Ip2vhT": {
+    "message": "All presets"
+  },
   "Ir04Gk": {
     "message": "Message status"
+  },
+  "Iskkcs": {
+    "message": "Hope"
   },
   "IvBid4": {
     "message": "Use the {enter} key to send messages"
   },
   "IvjoDS": {
     "message": "Connected"
+  },
+  "J4BUcq": {
+    "message": "Use braces to roll in the middle of a message"
   },
   "J6vpgG": {
     "message": "Add alias"
@@ -958,6 +1301,9 @@
   "JFOsky": {
     "message": "Undo {command}"
   },
+  "JGsTIG": {
+    "message": "Refresh the page to use “{preset}”."
+  },
   "JLn2iU": {
     "message": "Show coordinates"
   },
@@ -969,6 +1315,9 @@
   },
   "JTy3zU": {
     "message": "GM mode"
+  },
+  "JWUSrI": {
+    "message": "Dice pool"
   },
   "JXdbo8": {
     "message": "Done"
@@ -985,6 +1334,13 @@
   "JgGOIp": {
     "message": "Maximum of {max} aliases reached."
   },
+  "Jh7SwL": {
+    "description": "Name of a dice preset for D&D. Letters, digits and underscores only.",
+    "message": "Disadvantage"
+  },
+  "JjaEd5": {
+    "message": "Expression"
+  },
   "JkS37H": {
     "message": "Undo"
   },
@@ -996,6 +1352,9 @@
   },
   "JqiqNj": {
     "message": "Something went wrong"
+  },
+  "JriM4G": {
+    "message": "A 2 adds nothing. On the first roll it is an automatic failure"
   },
   "Jxxkva": {
     "message": "You can change default message color in the Settings."
@@ -1026,6 +1385,9 @@
   },
   "KFfRH2": {
     "message": "Entire space"
+  },
+  "KIQp+q": {
+    "message": "Names of parameters and states work too, such as {code}."
   },
   "KKXHO+": {
     "message": "Mask layer"
@@ -1084,8 +1446,14 @@
   "L01rMU": {
     "message": "By default member will speak on their own behalf."
   },
+  "L52u5M": {
+    "message": "Write these after the dice. Conditions add up."
+  },
   "LNrIhY": {
     "message": "Failed to load character information."
+  },
+  "LQGjTS": {
+    "message": "Limited to {max} starting dice"
   },
   "LQcfcb": {
     "message": "Email verification failed"
@@ -1110,6 +1478,12 @@
   },
   "LY1k1w": {
     "message": "Knee-deep. Locals wade here to dodge the toll."
+  },
+  "LZOYYM": {
+    "message": "Type of parameter {number}"
+  },
+  "LZVNRe": {
+    "message": "The number of dice must be a number or a name."
   },
   "LaoRGw": {
     "message": "Toggle"
@@ -1147,6 +1521,9 @@
   "MjKIej": {
     "message": "Send failed"
   },
+  "Mjuljj": {
+    "message": "If every die of the first round is 1, the check fails with a result of 0"
+  },
   "Mmft+L": {
     "message": "Wait"
   },
@@ -1159,8 +1536,15 @@
   "Mqn9K5": {
     "message": "Person not found"
   },
+  "MrPG4M": {
+    "description": "Name of a dice preset for Shinobigami. Letters, digits and underscores only.",
+    "message": "Shinobigami"
+  },
   "Mri6ex": {
     "message": "View character card for {characterName}"
+  },
+  "Ms+oRx": {
+    "message": "Each state can only be listed once."
   },
   "MsRPMB": {
     "message": "Drag across cells to draw or remove connected walls."
@@ -1173,6 +1557,9 @@
   },
   "N0vHIt": {
     "message": "Choose later"
+  },
+  "N1WvPd": {
+    "message": "Script error: {message}"
   },
   "N2IrpM": {
     "message": "Confirm"
@@ -1195,8 +1582,18 @@
   "NM9P2n": {
     "message": "Could not refresh."
   },
+  "NMRYej": {
+    "message": "SealDice-style notation has limited support."
+  },
   "NNQzoi": {
     "message": "Searching..."
+  },
+  "NRB7si": {
+    "message": "Fear"
+  },
+  "NSsyL1": {
+    "description": "Name of a dice preset. Letters, digits and underscores only.",
+    "message": "WoD_old"
   },
   "NXI/XL": {
     "message": "Auto"
@@ -1210,14 +1607,23 @@
   "Na5Qdq": {
     "message": "Could not load component changes."
   },
+  "NbUns0": {
+    "message": "The file was exported, but some rolls have no result:"
+  },
   "Nk36gs": {
     "message": "Select and reorder portrait {number}"
+  },
+  "NlX5pT": {
+    "message": "For more complex rolls, use <link>dice presets</link>."
   },
   "Nnf7Nd": {
     "message": "Show {layer}"
   },
   "No0obH": {
     "message": "Switch to serif font for In-Game messages."
+  },
+  "O0UaP9": {
+    "message": "Sanity never drops below 0"
   },
   "O4vq3K": {
     "message": "unmasked {range}"
@@ -1243,11 +1649,23 @@
   "OZEgJY": {
     "message": "Copy entry key {key}"
   },
+  "OZLSiX": {
+    "message": "“{name}” is a dice preset, not a counter."
+  },
+  "OZUW4z": {
+    "message": "Dice"
+  },
+  "OlF3Sv": {
+    "message": "Open characters"
+  },
   "OtUXSR": {
     "message": "Type a message"
   },
   "OvcIVw": {
     "message": "This state was updated elsewhere. Saving may conflict; click Reset to load the latest values."
+  },
+  "Ow9mpz": {
+    "message": "It can also be a <link>dice preset</link>."
   },
   "Oz5LRn": {
     "message": "Permission"
@@ -1257,6 +1675,9 @@
   },
   "OzDi+j": {
     "message": "Split Vertically"
+  },
+  "P++Ru7": {
+    "message": "Comparison"
   },
   "P/m0Nh": {
     "message": "Invalid layer settings were reset."
@@ -1271,14 +1692,23 @@
     "description": "Bandit token, at most four characters",
     "message": "Thug"
   },
+  "PCJkO/": {
+    "message": "WoD (old)"
+  },
   "PDUk3J": {
     "message": "New layer"
+  },
+  "PFVYT1": {
+    "message": "Each parameter needs its own name."
   },
   "PHZ3YP": {
     "message": "Critical: {critical}, Fumble: {fumble}, Success: {success}, Add: {addition}"
   },
   "PO83gc": {
     "message": "Last seen"
+  },
+  "PSYN8i": {
+    "message": "Click the icon to insert the default dice, which can be set in the channel settings"
   },
   "PTQWtj": {
     "message": "Enable GM mode"
@@ -1301,6 +1731,9 @@
   "PiX/VH": {
     "message": "Split the message into multiple ones at line breaks"
   },
+  "Pj+Qm4": {
+    "message": "Keeps the highest dice"
+  },
   "PpzpBO": {
     "message": "Click to view"
   },
@@ -1318,6 +1751,12 @@
   },
   "Q+Af6H": {
     "message": "Out of Game"
+  },
+  "Q4oEdd": {
+    "message": "Read from states:"
+  },
+  "Q5BkhS": {
+    "message": "Write the expression above, for example:"
   },
   "Q8Qw5B": {
     "message": "Description"
@@ -1361,6 +1800,9 @@
   "Qm8yuu": {
     "message": "[Unread]"
   },
+  "Qnr850": {
+    "message": "Use letters, digits, and underscores, and nothing like d20."
+  },
   "QssJ8m": {
     "message": "Select cells to move, copy, fill, or clear."
   },
@@ -1383,14 +1825,24 @@
   "RIkCNT": {
     "message": "Select a character to use .st commands."
   },
+  "RPO780": {
+    "message": "In Game / Out of Game & Actions"
+  },
   "RPtjwV": {
     "message": "Move to Secondary Pane"
+  },
+  "RQ1Hqu": {
+    "description": "Kind of dice roll",
+    "message": "Other"
   },
   "RQ4EKT": {
     "message": "Layout"
   },
   "RZme30": {
     "message": "Entry key"
+  },
+  "RaI5Aa": {
+    "message": "1 bonus die (cocbb for 2)"
   },
   "RdhaUj": {
     "description": "Layer shift setting",
@@ -1401,6 +1853,12 @@
   },
   "RvUa7+": {
     "message": "No Name"
+  },
+  "RwHnqG": {
+    "message": "Automatic failure"
+  },
+  "RyPiMy": {
+    "message": "Enter whole numbers."
   },
   "Ryulue": {
     "message": "Failed to query the space"
@@ -1423,11 +1881,24 @@
   "SHMAcP": {
     "message": "Please check your network connection and try again."
   },
+  "SKGrh+": {
+    "message": "Rounds down. Dividing by zero gives zero"
+  },
+  "SO7OZt": {
+    "message": "The script was stopped because it used too much memory"
+  },
+  "SR7T+k": {
+    "message": "Delta Green"
+  },
   "SV/vC8": {
     "message": "Detach to new column"
   },
   "SVwJTM": {
     "message": "Export"
+  },
+  "SXwea7": {
+    "description": "Parameter of a dice preset. Letters, digits and underscores only.",
+    "message": "difficulty"
   },
   "SYLStO": {
     "message": "Description must be at most {maxLength} characters."
@@ -1471,6 +1942,10 @@
   "SxCvYA": {
     "message": "Scroll"
   },
+  "SyCNzR": {
+    "description": "Name of a dice preset for Triangle Agency. Letters, digits and underscores only.",
+    "message": "Triangle"
+  },
   "T2ZVQY": {
     "message": "Lines"
   },
@@ -1483,8 +1958,14 @@
   "TBI2DU": {
     "message": "Avatar of {name}"
   },
+  "TBSfkF": {
+    "message": "Hunger dice replace ordinary dice, so the total stays the same"
+  },
   "TDaF6J": {
     "message": "Dismiss"
+  },
+  "TGa2IL": {
+    "message": "Mark and count each 1 without changing the successes"
   },
   "TJo5E6": {
     "message": "Preview"
@@ -1507,6 +1988,9 @@
   "TZbufw": {
     "message": "Portrait gallery"
   },
+  "TdMWSo": {
+    "message": "10 or more is a full success, 7 to 9 is a partial one"
+  },
   "TdbPNK": {
     "message": "Me"
   },
@@ -1524,6 +2008,9 @@
   },
   "U+dGE5": {
     "message": "Colors"
+  },
+  "U/4N/P": {
+    "message": "Effect"
   },
   "U1+ED7": {
     "message": "Brush size"
@@ -1544,14 +2031,26 @@
   "UGMxlG": {
     "message": "Only the owner can view, edit, and portray it."
   },
+  "UJ91+L": {
+    "message": "Shown below the result, line by line"
+  },
   "UKhyJG": {
     "message": "File size must be less than {sizeLimit}M."
+  },
+  "UKqa2Q": {
+    "message": "CoC sanity check"
   },
   "UMbBzo": {
     "message": "Move"
   },
   "UQHVfk": {
     "message": "Increase {name}"
+  },
+  "USepg5": {
+    "message": "100 always fails"
+  },
+  "UZ8pxn": {
+    "message": "Changes states. Use set instead of delta for a fixed value"
   },
   "UdtpV7": {
     "message": "Topic"
@@ -1574,8 +2073,19 @@
   "Ul0kVB": {
     "message": "Permanently delete this space and all of its channels."
   },
+  "Un20Qh": {
+    "description": "Name of a dice preset for Daggerheart. Letters, digits and underscores only.",
+    "message": "Daggerheart"
+  },
+  "Uzzz0w": {
+    "message": "Ordinary dice"
+  },
   "V/JHlm": {
     "message": "Forgot password?"
+  },
+  "V2pb1i": {
+    "description": "Parameter of a dice preset for Double Cross: added to the result. Letters, digits and underscores only.",
+    "message": "skill"
   },
   "V512b5": {
     "message": "This character was updated elsewhere. Close and reopen the editor to load the latest version."
@@ -1591,6 +2101,15 @@
   },
   "VKjzDV": {
     "message": "As character “{name}”"
+  },
+  "VNe4/5": {
+    "message": "Daggerheart"
+  },
+  "VbRPQ/": {
+    "message": "Count dice of 7 or less; a 1 counts twice, a 10 removes one"
+  },
+  "VhFANb": {
+    "message": "“{preset}” is too complex."
   },
   "VkgzB/": {
     "message": "Layer settings"
@@ -1622,17 +2141,33 @@
   "W55alU": {
     "message": "Your edits replaced {count, plural, one {# cell} other {# cells}} that someone else changed at the same time."
   },
+  "W5oy9K": {
+    "description": "Parameter of a dice preset for Sword World: the critical value. Letters, digits and underscores only.",
+    "message": "critical"
+  },
   "W6nwjo": {
     "message": "Draft"
   },
   "WASph7": {
     "message": "Kick this member"
   },
+  "WGSprq": {
+    "message": "Remove condition"
+  },
   "WJSlkx": {
     "message": "New message from {name}"
   },
+  "WLr79I": {
+    "message": "Typing previews broadcast live by default. Click Mute on the preview bar or start with .mute to hide your draft until sent."
+  },
+  "WTrOy3": {
+    "message": "Chat"
+  },
   "WUV28A": {
     "message": "Saving…"
+  },
+  "WVBas7": {
+    "message": "States to change"
   },
   "WZlcDP": {
     "message": "Character key"
@@ -1649,11 +2184,21 @@
   "We16k/": {
     "message": "Are you sure to leave the \"{spaceName}\" space?"
   },
+  "WhTZxF": {
+    "message": "State changes: {changes}"
+  },
   "Wi3NTK": {
     "message": "This application requires many modern features that are not supported by your browser."
   },
+  "Wi5+s+": {
+    "description": "Parameter of a dice preset. Letters, digits and underscores only.",
+    "message": "level"
+  },
   "Wj4YzT": {
     "message": "Back to Homepage"
+  },
+  "WpwrMM": {
+    "message": "Fate dice (also .r fate, {code})"
   },
   "WwpJ5A": {
     "message": "Send Password Reset Email"
@@ -1676,8 +2221,14 @@
   "X2YA3V": {
     "message": "The data submitted did not pass validation."
   },
+  "X3vhKm": {
+    "message": "“{preset}” needs the state “{state}”."
+  },
   "X5rIjZ": {
     "message": "Danger Zone"
+  },
+  "XK053Y": {
+    "message": "value is the result. Add summary for notes beside it, or detail for lines below"
   },
   "XNFrxS": {
     "message": "Square brush"
@@ -1706,6 +2257,13 @@
   "XzgtzD": {
     "message": "This is Boluo, a chat app designed for tabletop roleplaying games."
   },
+  "Y/0Ym3": {
+    "message": "Character states (.st)"
+  },
+  "Y40WEU": {
+    "description": "Small badge on the Help sidebar item",
+    "message": "New"
+  },
   "Y5AMsq": {
     "message": "The map could not be exported."
   },
@@ -1721,6 +2279,9 @@
   "YETHtM": {
     "message": "Interface"
   },
+  "YF9nMF": {
+    "message": "Dice presets could not be loaded."
+  },
   "YNPiTV": {
     "message": "Are you sure you want to leave {channelName}?"
   },
@@ -1729,6 +2290,12 @@
   },
   "YUUBpT": {
     "message": "Swap upper and lower panes"
+  },
+  "YanWGN": {
+    "message": "Roll inline (【...】 works too)"
+  },
+  "YbstOx": {
+    "message": "a0 adds no dice, and m6 rolls d6"
   },
   "YcEdRD": {
     "message": "+ Add \"{name}\" as alias"
@@ -1781,11 +2348,20 @@
   "ZgsEsn": {
     "message": "No permission"
   },
+  "ZktDR6": {
+    "message": "Blades in the Dark"
+  },
   "Zs4hlI": {
     "message": "Edit portraits"
   },
   "ZsKE8Z": {
     "message": "Create a character to use portraits, colors, and stats."
+  },
+  "ZtHwiC": {
+    "message": "Keeps the lowest dice"
+  },
+  "ZugATZ": {
+    "message": "A failure with 100 or two equal digits is a fumble"
   },
   "ZvI2/H": {
     "message": "Release to Load"
@@ -1793,11 +2369,23 @@
   "a+BhVZ": {
     "message": "Regenerated"
   },
+  "a+uIar": {
+    "message": "Check against 60 (same as .r coc 60; accepts state names)"
+  },
   "a5msuh": {
     "message": "Yes"
   },
+  "a8uStd": {
+    "message": "Could not read this expression."
+  },
   "aA8bDw": {
     "message": "Text"
+  },
+  "aCBNuJ": {
+    "message": "Messy critical"
+  },
+  "aErw0v": {
+    "message": "Basics & modifiers"
   },
   "aFiZEL": {
     "message": "Pan"
@@ -1807,6 +2395,9 @@
   },
   "aGFEPy": {
     "message": "Hexagonal brush"
+  },
+  "aHplL3": {
+    "message": "Could not load “{preset}”. Please try again."
   },
   "aJ/bsX": {
     "message": "Drag to reorder"
@@ -1847,6 +2438,9 @@
   "auoUaU": {
     "message": "Close Other Columns"
   },
+  "avaU5X": {
+    "message": "Write code for special rules."
+  },
   "aw8eqe": {
     "message": "Use {key} to make a line break."
   },
@@ -1858,6 +2452,9 @@
   },
   "b8jGMU": {
     "message": "Markers"
+  },
+  "bBG510": {
+    "message": "The highest die decides: 6 is a full success, 4 or 5 is a partial one"
   },
   "bF0HPN": {
     "message": "There is a resource conflict."
@@ -1871,11 +2468,18 @@
   "bLvY5j": {
     "message": "No matching characters."
   },
+  "bOwc1Y": {
+    "description": "Name of a dice preset for Call of Cthulhu. Letters, digits and underscores only.",
+    "message": "SanityCheck"
+  },
   "bQjlzg": {
     "message": "GM notes"
   },
   "bT0FEQ": {
     "message": "Are you sure you want to delete the \"{channelName}\" channel?"
+  },
+  "bWBik0": {
+    "message": "args has the parameters, and states has the states listed above"
   },
   "bcYdbQ": {
     "message": "View archived ({count})…"
@@ -1883,6 +2487,9 @@
   "bicImP": {
     "description": "Short for the text color, on a button next to its swatch",
     "message": "Text"
+  },
+  "bnUXb+": {
+    "message": "Kind of preset"
   },
   "bqgrvW": {
     "message": "Text tool mode"
@@ -1893,6 +2500,12 @@
   "bqyi2y": {
     "message": "Please {login} to verify your email."
   },
+  "brU5mk": {
+    "message": "Insert default dice"
+  },
+  "bwPmqV": {
+    "message": "A fumble loses the most that the failure could lose"
+  },
   "c+gFrm": {
     "message": "Remove alias {alias}"
   },
@@ -1902,8 +2515,17 @@
   "cCTI4h": {
     "message": "Whether to allow everyone on the Internet to view this space"
   },
+  "cIb1Fs": {
+    "message": "Calculating…"
+  },
   "cLIHUg": {
     "message": "Hard Success"
+  },
+  "cRlfTi": {
+    "message": "The script returned an invalid result: {message}"
+  },
+  "cXB7xq": {
+    "message": "Edit preset"
   },
   "cXUE4o": {
     "message": "Basic information"
@@ -1928,6 +2550,9 @@
   },
   "crnknf": {
     "message": "Drag to move the view."
+  },
+  "cxkY9n": {
+    "message": "Script"
   },
   "cyR7Kh": {
     "message": "Back"
@@ -1971,6 +2596,12 @@
   "domxPs": {
     "message": "Whisper"
   },
+  "dp1XW8": {
+    "message": "Marked and counted only"
+  },
+  "dsrCKP": {
+    "message": "One success for each die of 7 or more"
+  },
   "dxoEf8": {
     "message": "Edit to draft a command"
   },
@@ -1982,6 +2613,9 @@
   },
   "e08nsD": {
     "message": "Up to {maxCount} portraits."
+  },
+  "e16Vgh": {
+    "message": "Stopped adding dice at {max}"
   },
   "e3Ttmb": {
     "message": "In Game"
@@ -2022,14 +2656,27 @@
   "eiFdmY": {
     "message": "Sandbox"
   },
+  "emaKlI": {
+    "description": "Parameter of a dice preset. Letters, digits and underscores only.",
+    "message": "target"
+  },
   "eqOw+7": {
     "message": "Dev Mode"
+  },
+  "erGILC": {
+    "message": "Removes one success"
   },
   "erWbTR": {
     "message": "Grab from the uppermost visible layer under the pointer and switch to it."
   },
   "etAoRt": {
     "message": "Access and permissions"
+  },
+  "eyCmbr": {
+    "message": "Fate dice"
+  },
+  "f+G5p8": {
+    "message": "This preset was updated elsewhere. Reset to load it."
   },
   "f00p/7": {
     "message": "Upload failed"
@@ -2040,17 +2687,32 @@
   "f2CunY": {
     "message": "Custom theme overrides"
   },
+  "f39KOE": {
+    "message": "More templates"
+  },
+  "f6ooze": {
+    "message": "Roll 8d10, count dice of 8 or more, and add a die for each 10"
+  },
+  "f7bZnh": {
+    "message": "Rolling dice"
+  },
   "f81+gv": {
     "message": "Try refreshing the page. If the problem persists, clear your browser cache or try another browser."
   },
   "fF376U": {
     "message": "Current"
   },
+  "fGrFXI": {
+    "message": "Inline code"
+  },
   "fN3hgg": {
     "message": "Character name is required."
   },
   "fNCCY7": {
     "message": "Basic"
+  },
+  "fOAnBx": {
+    "message": "WoD (new)"
   },
   "fP1VQf": {
     "message": "Save {count, plural, one {# cell} other {# cells}}"
@@ -2066,6 +2728,12 @@
   },
   "ff2VGL": {
     "message": "Sending…"
+  },
+  "ffORyI": {
+    "message": "Click your name in the preview area to switch your channel default, active portrait, or temporary name."
+  },
+  "fg8dzN": {
+    "message": "Add condition"
   },
   "fnihsY": {
     "message": "Leave"
@@ -2085,8 +2753,17 @@
   "fxvXUy": {
     "message": "Reveal"
   },
+  "fyxX+T": {
+    "message": "A success with 1 or two equal digits is a critical"
+  },
   "fz/t+s": {
     "message": "Fill"
+  },
+  "fzY9eN": {
+    "message": "The target must be a number or a name."
+  },
+  "g2V+es": {
+    "message": "Italic"
   },
   "g4nsRX": {
     "message": "You cannot edit a character with this permission and access scope."
@@ -2110,14 +2787,33 @@
   "gIq7HF": {
     "message": "This character identifier is already in use."
   },
+  "gKH8N6": {
+    "description": "Name of a dice preset for Blades in the Dark. Letters, digits and underscores only.",
+    "message": "Blades"
+  },
+  "gNyPvp": {
+    "message": "Call of Cthulhu check"
+  },
+  "gb7/yU": {
+    "message": "Delete preset"
+  },
   "gduNan": {
     "message": "In Light Mode"
   },
   "gk+yeE": {
     "message": "Failed to query character"
   },
+  "gnlzuS": {
+    "message": "Turn into a script"
+  },
+  "h1UCWi": {
+    "message": "Failure with Fear"
+  },
   "hCMGkK": {
     "message": "You are not logged in"
+  },
+  "hEkvFh": {
+    "message": "The highest"
   },
   "hFAjsX": {
     "message": "Bottom"
@@ -2143,6 +2839,9 @@
   "hYOE+U": {
     "message": "Invite"
   },
+  "hegj34": {
+    "message": "The power must be from 0 to 100"
+  },
   "hgvaRE": {
     "message": "Please provide this ID when reporting the prolblem."
   },
@@ -2154,6 +2853,12 @@
   },
   "hmZ3Bz": {
     "message": "Media"
+  },
+  "ho0AzM": {
+    "message": "Modifier"
+  },
+  "houvR/": {
+    "message": "Failure with Hope"
   },
   "hrgo+E": {
     "message": "Archive"
@@ -2194,8 +2899,14 @@
   "iU6/rV": {
     "message": "Move Pane"
   },
+  "iWQZxe": {
+    "message": "Count dice of 6 or more, and remove one success for each 1"
+  },
   "iXpep1": {
     "message": "Recent"
+  },
+  "ib/UBn": {
+    "message": "Toggle In Game / Out of Game with the mask button, Esc, or .in / .out."
   },
   "ihr8Vi": {
     "message": "Select and reorder main portrait"
@@ -2203,14 +2914,23 @@
   "ihuEhY": {
     "message": "This image could not be loaded."
   },
+  "iiapgw": {
+    "message": "Click any code to copy. Commands starting with . also accept full-width 。."
+  },
   "in/qBz": {
     "message": "Clues"
   },
   "itPgxd": {
     "message": "Profile"
   },
+  "iwUd4K": {
+    "message": "Penalty 1"
+  },
   "iySl5e": {
     "message": "You are already a member of this channel."
+  },
+  "izN69r": {
+    "message": "This preset was deleted elsewhere. Save to recreate it."
   },
   "j1QBvu": {
     "message": "Keep open"
@@ -2233,8 +2953,15 @@
   "jHB3e1": {
     "message": "Two-Copper Crossing"
   },
+  "jJpcM3": {
+    "description": "Parameter of a dice preset. Letters, digits and underscores only.",
+    "message": "dice"
+  },
   "jRANBd": {
     "message": "Edit message"
+  },
+  "jU1Zqb": {
+    "message": "Triangle Agency"
   },
   "jd7fUZ": {
     "message": "Resend in {countdown} seconds"
@@ -2247,6 +2974,9 @@
   },
   "jsy7pk": {
     "message": "Try Again"
+  },
+  "jtkAEn": {
+    "message": "the highest possible total"
   },
   "jvo0vs": {
     "message": "Save"
@@ -2265,6 +2995,9 @@
   },
   "kFck7X": {
     "message": "Game Master"
+  },
+  "kFkPWB": {
+    "message": "Number"
   },
   "kGQJcD": {
     "message": "Reorder"
@@ -2287,6 +3020,12 @@
   "kQAf2d": {
     "message": "Select"
   },
+  "kQIcEv": {
+    "message": "Success with Hope"
+  },
+  "kSJCAA": {
+    "message": "Presets of"
+  },
   "kTBy6r": {
     "message": "Counter “{name}” requires a safe integer value."
   },
@@ -2296,12 +3035,19 @@
   "kY/guG": {
     "message": "Shift other layers while editing or switching layers."
   },
+  "kZo8jt": {
+    "description": "No bonus or penalty dice",
+    "message": "None"
+  },
   "kakC49": {
     "description": "Drag with the middle mouse button",
     "message": "Middle-drag"
   },
   "kdRsn5": {
     "message": "The message you were editing was deleted. Your edits have been saved as a draft."
+  },
+  "kdYFGS": {
+    "message": "Manage dice presets"
   },
   "kdvHW7": {
     "message": "The map data in this file is damaged."
@@ -2329,6 +3075,9 @@
   },
   "l54lJz": {
     "message": "{count} characters"
+  },
+  "lBCBJr": {
+    "message": "Vampire V5"
   },
   "lBfi+/": {
     "message": "{width}×{height} square grid"
@@ -2363,11 +3112,22 @@
   "ls1q+v": {
     "message": "Don't log"
   },
+  "lwlucY": {
+    "description": "Parameter of a dice preset for Vampire 5th edition. Letters, digits and underscores only.",
+    "message": "hunger"
+  },
   "lx+ssX": {
     "message": "Leave Space"
   },
   "lymGEA": {
     "message": "Hide panel"
+  },
+  "m1xh4i": {
+    "description": "Parameter of a sanity check: the loss on a failure. Letters, digits and underscores only.",
+    "message": "on_failure"
+  },
+  "mE01ts": {
+    "message": "Shown beside the result"
   },
   "mIAmit": {
     "message": "Flames have caught the tarred planks. The middle won’t hold past two rounds."
@@ -2384,6 +3144,12 @@
   "mP2QZ7": {
     "message": "Subtract"
   },
+  "mPEd0M": {
+    "message": "Or long-press the icon. Set the command in the channel settings."
+  },
+  "mQTh8R": {
+    "message": "Keep highest 3 (h3; lowest: kl1 / l1)"
+  },
   "mWMv02": {
     "message": "Pick the background color for cells."
   },
@@ -2396,20 +3162,38 @@
   "maXODv": {
     "message": "Advance the badge by one (1 → 2, A → B)."
   },
+  "meo2kq": {
+    "message": "Partial success"
+  },
   "mjd7mQ": {
     "message": "Delete the map \"{mapName}\"?"
+  },
+  "mkYf4o": {
+    "message": "No state changes."
+  },
+  "mppqCZ": {
+    "message": "Count the successes."
   },
   "mqpKKj": {
     "message": "Laser"
   },
+  "mrrjzw": {
+    "message": "Define the function roll in JavaScript. Only value is required."
+  },
   "muMPUp": {
     "message": "Fumble"
+  },
+  "my8z+8": {
+    "message": "Shinobigami / Insane"
   },
   "myq2ZL": {
     "message": "Normal"
   },
   "n1Whvj": {
     "message": "Switch"
+  },
+  "n2rb4I": {
+    "message": "Roll 1d100. Succeeds at or below the target."
   },
   "n3GPkg": {
     "message": "If you are still unable to resolve the issue, please report it as a bug."
@@ -2435,6 +3219,9 @@
   "nKu0Ba": {
     "message": "Must be logged in."
   },
+  "nOk9mh": {
+    "message": "List"
+  },
   "nUvTYS": {
     "message": "Cone angle"
   },
@@ -2456,11 +3243,23 @@
   "nwLzkK": {
     "message": "Edit states"
   },
+  "o+/d7l": {
+    "message": "Arithmetic with parentheses"
+  },
+  "o4MdZ2": {
+    "message": "Remove parameter"
+  },
   "o76nyY": {
     "message": "Uses key if empty"
   },
   "oGBmRj": {
     "message": "Failed to query the channel members"
+  },
+  "oLjGCE": {
+    "message": "Conditions for each die"
+  },
+  "oSV2PJ": {
+    "message": "Dice presets"
   },
   "oSgCYv": {
     "message": "You are not a member of this space"
@@ -2471,11 +3270,20 @@
   "oVARYX": {
     "message": "Must be at most {max} characters."
   },
+  "oVoEq0": {
+    "message": "“{preset}” needs a character with the state “{state}”."
+  },
+  "oWFvcA": {
+    "message": "1 penalty die (cocpp for 2)"
+  },
   "oYpY9a": {
     "message": "Type a number to set (use =-2 for negative), or -15 / +4 to adjust"
   },
   "oaP8SV": {
     "message": "You have denied notification permission."
+  },
+  "obxo0F": {
+    "message": "Names cannot be empty, or look like 1x or d20."
   },
   "oeO284": {
     "message": "{name} and {count} others are composing…"
@@ -2486,11 +3294,23 @@
   "oyVaSe": {
     "message": "State list"
   },
+  "p03rjn": {
+    "message": "This preset was deleted elsewhere."
+  },
+  "p3CoCZ": {
+    "message": "Make “{name}” a parameter"
+  },
+  "p4JIw8": {
+    "message": "Start with at most 64 dice"
+  },
   "p556q3": {
     "message": "Copied"
   },
   "p7SSd4": {
     "message": "Place in Secondary Pane"
+  },
+  "pAMWbU": {
+    "message": "Compatibility & other systems (Fate, WoD, Shadowrun, .ww)"
   },
   "pAYUk1": {
     "message": "Character info"
@@ -2501,6 +3321,9 @@
   "pBQ5bd": {
     "message": "Editing"
   },
+  "pBaFbo": {
+    "message": "Start with .r; trailing text is the reason"
+  },
   "pFDYA0": {
     "message": "Oversized toll cap slipping down, iron key on her belt. Yelling at #1 for burning their livelihood."
   },
@@ -2510,8 +3333,18 @@
   "pJ78jg": {
     "message": "OOC"
   },
+  "pO6v38": {
+    "description": "Name of a dice preset for Sword World. Letters, digits and underscores only.",
+    "message": "SwordWorld"
+  },
+  "pOEiwx": {
+    "message": "Cannot be used in this version"
+  },
   "pRdcb3": {
     "message": "Mask {number}"
+  },
+  "pT8JhU": {
+    "message": "Bonus and penalty dice"
   },
   "plSpjt": {
     "message": "Pick a palette color"
@@ -2531,11 +3364,20 @@
   "q7JBy1": {
     "message": "Change Settings"
   },
+  "qB4s5L": {
+    "message": "Add parameter"
+  },
+  "qFZem4": {
+    "message": "Conditions need a number or a name."
+  },
   "qGHWyb": {
     "message": "{count} filtered messages"
   },
   "qGYN0e": {
     "message": "Counters"
+  },
+  "qJxfnu": {
+    "message": "Failed to load the script engine"
   },
   "qOH6mx": {
     "message": "Serif"
@@ -2545,6 +3387,10 @@
   },
   "qQ4pEa": {
     "message": "Whisper to {targets}"
+  },
+  "qT+oX7": {
+    "description": "Parameter of a dice preset: added to the roll. Letters, digits and underscores only.",
+    "message": "modifier"
   },
   "qXRz37": {
     "message": "Use portrait {number}"
@@ -2563,6 +3409,9 @@
   },
   "qj1uhz": {
     "message": "Disconnect"
+  },
+  "qk5JQG": {
+    "message": "Adds up numbers"
   },
   "qnWbsU": {
     "message": "Failed to archive the message"
@@ -2603,6 +3452,12 @@
   "rK7cTy": {
     "message": "Initial Channel Name"
   },
+  "rMXbTN": {
+    "message": "The script could not finish"
+  },
+  "rTwa1P": {
+    "message": "Channel's default die (e.g. 2d)"
+  },
   "rYQKZm": {
     "message": "log in"
   },
@@ -2624,11 +3479,18 @@
   "rihWTl": {
     "message": "Structure"
   },
+  "rjq4RM": {
+    "message": "Live broadcast & Mute"
+  },
   "rl4pg7": {
     "message": "Reorder channel"
   },
   "ro9oGh": {
     "message": "Verifying your email..."
+  },
+  "rrdyGF": {
+    "description": "Example name of a character state",
+    "message": "STR"
   },
   "rtHotP": {
     "message": "Try the sandbox. Your edits won’t be saved."
@@ -2642,6 +3504,9 @@
   "rxjl9U": {
     "message": "Archive this channel"
   },
+  "rzbYbE": {
+    "message": "Target"
+  },
   "s3IOQQ": {
     "message": "Edit {name}"
   },
@@ -2653,6 +3518,12 @@
   },
   "sCLWs8": {
     "message": "The grid type was missing, so a square grid was used."
+  },
+  "sJuYcw": {
+    "message": "Refresh the page to edit this preset."
+  },
+  "sSv6IR": {
+    "message": "Roll the preset “skill” with the values 3 and 7"
   },
   "sWVioT": {
     "message": "Objects"
@@ -2672,14 +3543,26 @@
   "snC7V6": {
     "message": "Mine"
   },
+  "snF2D3": {
+    "message": "Every condition that the die meets changes its score"
+  },
   "snqrYf": {
     "message": "You are not logged in, {signUp} or {login}."
   },
   "sol2mE": {
     "message": "Not found, Perhaps resource was deleted."
   },
+  "su42C3": {
+    "message": "Link (URLs auto-link)"
+  },
+  "suiVpW": {
+    "message": "Add a die for each 10 or more"
+  },
   "sy+pv5": {
     "message": "Email"
+  },
+  "szSXSK": {
+    "message": "Count dice of 7 or more, and add a die for each 10"
   },
   "t0WZaq": {
     "message": "The channel where the game is played. By default member will speak as a character."
@@ -2687,14 +3570,23 @@
   "t44Zkc": {
     "message": "Copy Source"
   },
+  "t5pzqC": {
+    "message": "Compare with"
+  },
   "t5xj3B": {
     "message": "New Space"
   },
   "t8MBPA": {
     "message": "A terrain layer was added, as no layer was visible to players."
   },
+  "tG0xyM": {
+    "message": "Remove one success for each 1"
+  },
   "tLEjBS": {
     "message": "PNG, JPEG, GIF, or WebP. Up to {sizeLimit} MB."
+  },
+  "tQJZIf": {
+    "message": "Save a roll under a name, in a character or in the space. Trying out the preset form is also a handy way to learn dice syntax."
   },
   "tVy4/L": {
     "message": "Roll dice"
@@ -2707,6 +3599,9 @@
   },
   "tb1a3K": {
     "message": "Could not save."
+  },
+  "tcAs6X": {
+    "message": "Refresh the page to see this roll"
   },
   "teLZyZ": {
     "message": "Height"
@@ -2726,6 +3621,14 @@
   "tsYjjp": {
     "message": "Pan when nothing is selected"
   },
+  "tteWtB": {
+    "description": "Dice are never added to the pool",
+    "message": "Never"
+  },
+  "tujzNd": {
+    "description": "Name of a dice preset for Double Cross. Letters, digits and underscores only.",
+    "message": "DoubleCross"
+  },
   "tyqELd": {
     "message": "View all ({count})"
   },
@@ -2743,6 +3646,9 @@
   },
   "uDEzrF": {
     "message": "Brush shape"
+  },
+  "uIzrUX": {
+    "message": "“{first}” and “{second}” are the same state."
   },
   "uMhpKe": {
     "message": "Color"
@@ -2774,6 +3680,15 @@
   "ulwJ59": {
     "message": "Absent"
   },
+  "ut8lCa": {
+    "message": "Characters store states, dice presets, and multiple portraits you can switch between on the fly. You can also create shared public characters for everyone to use."
+  },
+  "uwI1AT": {
+    "message": "Faces"
+  },
+  "uzEXIg": {
+    "message": "Numbers can also be expressions in parentheses, such as {code}."
+  },
   "v3aFf1": {
     "message": "Create Space"
   },
@@ -2796,11 +3711,23 @@
   "vMrnt6": {
     "message": "An error occurred while parsing the data."
   },
+  "vNQ4IP": {
+    "message": "Separate the names with commas."
+  },
+  "vOIBBW": {
+    "message": "Roll 6d4 and count the 3s"
+  },
   "vRORF/": {
     "message": "Settings of \"{spaceName}\" Space"
   },
   "vXCeIi": {
     "message": "Failed"
+  },
+  "vZg8Mw": {
+    "message": "The number of dice must be from 1 to 64."
+  },
+  "vhimqi": {
+    "message": "Could not read “{preset}”. Check the brackets."
   },
   "viXE32": {
     "message": "Private"
@@ -2825,6 +3752,9 @@
   },
   "w1H8r+": {
     "message": "Visible to everyone."
+  },
+  "w5Fttq": {
+    "message": "How the die is highlighted"
   },
   "wAd2/k": {
     "message": "Mark as an action."
@@ -2877,6 +3807,9 @@
   "wuhALE": {
     "message": "Pointy-top hex"
   },
+  "wwc5E4": {
+    "message": "Build a roll with a form."
+  },
   "wzayM2": {
     "message": "Difficult terrain…"
   },
@@ -2910,6 +3843,9 @@
   "xWN20+": {
     "message": "You can't see"
   },
+  "xb1i6i": {
+    "message": "Drop lowest 1 (highest: dh1)"
+  },
   "xbi38c": {
     "message": "Zoom in"
   },
@@ -2928,8 +3864,14 @@
   "xpqynr": {
     "message": "No more messages"
   },
+  "xr+Iwd": {
+    "message": "D&D advantage"
+  },
   "xrKHS6": {
     "message": "Success"
+  },
+  "y1De/5": {
+    "message": "Example parameters"
   },
   "y1Z3or": {
     "message": "Language"
@@ -2943,6 +3885,9 @@
   "y6m2Mg": {
     "message": "Show panel"
   },
+  "yCkBLV": {
+    "message": "New preset"
+  },
   "yEUkjg": {
     "description": "Drag with the right mouse button",
     "message": "Right-drag"
@@ -2953,15 +3898,27 @@
   "yHeCAc": {
     "message": "Move to Floating Window"
   },
+  "yKLSS7": {
+    "message": "The critical value must be 2 or more"
+  },
   "yMbKju": {
     "message": "Zoom"
+  },
+  "yPSHpK": {
+    "message": "Values that depend on the situation, such as a difficulty."
   },
   "yRiTuw": {
     "message": "“{name}” is not a valid counter name."
   },
+  "yT0Woj": {
+    "message": "“{parameter}” must be a whole number or a state."
+  },
   "ycSKl/": {
     "description": "Layer icon for lighting or sun",
     "message": "Light"
+  },
+  "ylkVp1": {
+    "message": "Bonus 2"
   },
   "ym8eQe": {
     "message": "Secondary Pane Menu"
@@ -2977,6 +3934,9 @@
   },
   "yyEekH": {
     "message": "Portrait could not be loaded."
+  },
+  "yztwyB": {
+    "message": "Set multiple states at once"
   },
   "z/ipXX": {
     "message": "Oops"
@@ -2996,6 +3956,9 @@
   "zByy9l": {
     "message": "Channel Topic"
   },
+  "zGJx6Q": {
+    "message": "States cannot be changed while editing a message."
+  },
   "zINlao": {
     "message": "Owner"
   },
@@ -3014,6 +3977,12 @@
   "zQvVDJ": {
     "message": "All"
   },
+  "zTyKUX": {
+    "message": "A win with a pair of tens is critical, or messy if a hunger die shows 10"
+  },
+  "zU3NsV": {
+    "message": "Each of the 4 Fudge dice is 1 to 3 minus 2, so take 8 off their sum"
+  },
   "zX9mV/": {
     "message": "Square"
   },
@@ -3028,6 +3997,9 @@
   },
   "zvdG5D": {
     "message": "This identifier is already in use."
+  },
+  "zyWQPR": {
+    "message": "Parameter {number}"
   },
   "zywf7W": {
     "message": "Fit to Screen"

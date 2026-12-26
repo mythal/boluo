@@ -4,6 +4,7 @@ import { useQueryCharacter } from '@boluo/hooks/useQueryCharacter';
 import { useQueryEntry } from '@boluo/hooks/useQueryEntry';
 import { useQuerySpace } from '@boluo/hooks/useQuerySpace';
 import { useQueryUser } from '@boluo/hooks/useQueryUser';
+import Dice from '@boluo/icons/Dice';
 import Drama from '@boluo/icons/Drama';
 import Edit from '@boluo/icons/Edit';
 import Flag from '@boluo/icons/Flag';
@@ -75,10 +76,11 @@ const PaneSettings = lazy(() => import('../pane-settings/PaneSettings'));
 const PaneLogin = lazy(() => import('../PaneLogin'));
 const PaneSignUp = lazy(() => import('../PaneSignUp'));
 const PaneResetPassword = lazy(() => import('../PaneResetPassword'));
-const PaneHelp = lazy(() => import('../PaneHelp'));
+const PaneHelp = lazy(() => import('../pane-help/PaneHelp'));
 const PaneCharacter = lazy(() => import('../pane-character/PaneCharacter'));
 const PaneCharacters = lazy(() => import('../pane-characters/PaneCharacters'));
 const PaneGridMaps = lazy(() => import('../pane-grid-maps/PaneGridMaps'));
+const PaneDicePresets = lazy(() => import('../pane-dice-presets/PaneDicePresets'));
 const PaneGridMapSandbox = lazy(() => import('../pane-grid-map/PaneGridMapSandbox'));
 const PaneGridMap = lazy(() => import('../pane-grid-map/PaneGridMap'));
 const PaneDeleteChannel = lazy(() => import('../pane-delete-channel/PaneDeleteChannel'));
@@ -292,6 +294,13 @@ const PANE_UI_REGISTRY: { [K in PaneType]: PaneUiEntry<K> } = {
     TitleMeta: makeStaticTitleMeta(
       (intl) => intl.formatMessage({ defaultMessage: 'Maps' }),
       <Mountain />,
+    ),
+  },
+  DICE_PRESETS: {
+    render: (pane) => <PaneDicePresets key={pane.spaceId} spaceId={pane.spaceId} />,
+    TitleMeta: makeStaticTitleMeta(
+      (intl) => intl.formatMessage({ defaultMessage: 'Dice presets' }),
+      <Dice />,
     ),
   },
   GRID_MAP_SANDBOX: {

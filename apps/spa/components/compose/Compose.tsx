@@ -124,7 +124,10 @@ export const Compose = ({ member, channelAtoms }: Props) => {
   const textAreaAnchorRef = useRef<HTMLDivElement>(null);
   const fileButton = useMemo(() => <FileButton />, []);
   const inGameSwitchButton = useMemo(() => <InGameSwitchButton />, []);
-  const addDiceButton = useMemo(() => <AddDiceButton />, []);
+  const addDiceButton = useMemo(
+    () => <AddDiceButton spaceId={member.space.spaceId} />,
+    [member.space.spaceId],
+  );
   const sendButton = useMemo(
     () => <SendButton send={send} isEditing={isEditing} />,
     [isEditing, send],

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+export const LONG_PRESS_DURATION_MS = 300;
+
 export const useLongPressProgress = (
   startAt: number | null,
   duration: number,

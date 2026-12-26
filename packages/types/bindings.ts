@@ -262,6 +262,50 @@ export type ConnectionError =
   | 'UNEXPECTED'
   | 'BAD_REQUEST';
 
+export type CountDie = {
+  value: number;
+  score: number;
+  marked: boolean;
+};
+
+/**  A dice pool scored die by die. The scores of every matching rule add up. */
+export type CountRoll = {
+  counter: PureExprNode;
+  face: number;
+  /**  A die showing at least this value adds another die. 0 never adds dice. */
+  again: number;
+  rules: CountRule[];
+  /**  Name of the preset this roll came from, for display only. */
+  name?: string | null;
+};
+
+export type CountRollResult = {
+  /**  The requested number of starting dice, before the limit. */
+  counterValue: number;
+  /**  In the same order as `rules`. */
+  ruleResults: CountRuleResult[];
+  /**  The starting dice, followed by each round of added dice. */
+  rounds: CountDie[][];
+  /**  The roll stopped while more dice were still to be added. */
+  addedDiceLimited: boolean;
+  value: number;
+} & CountRoll;
+
+export type CountRule = {
+  op: CountRuleOp;
+  value: PureExprNode;
+  /**  1, -1, or 0 to only mark and count the die. */
+  score: number;
+};
+
+export type CountRuleOp = '=' | '!=' | '>' | '<' | '>=' | '<=';
+
+export type CountRuleResult = {
+  value: number;
+  /**  How many dice match the rule. */
+  count: number;
+};
+
 export type CreateAsset = {
   spaceId: string;
   mediaId: string;
@@ -335,6 +379,25 @@ export type DeleteEntry = {
   expectedMetadataVersion: string;
   messageId: string | null;
 };
+
+export type DiceBinary = {
+  l: DiceExprNode;
+  r: DiceExprNode;
+  op: Operator;
+};
+
+/**  An expression that may roll dice, given to a script. */
+export type DiceExprNode =
+  | ({
+      type: 'Binary';
+    } & DiceBinary)
+  | ({ type: 'Variable'; name: string; value: number } & { node?: never })
+  | ({ type: 'Num'; value: number } & { name?: never; node?: never })
+  | ({ type: 'SubExpr'; node: DiceExprNode } & { name?: never; value?: never })
+  | ({
+      type: 'Roll';
+    } & Roll)
+  | ({ type: 'FateRoll' } & { name?: never; node?: never; value?: never });
 
 export type DicePool = {
   counter: number;
@@ -661,6 +724,12 @@ export type EvaluatedExprNode =
       type: 'DicePool';
     } & DicePoolResult)
   | ({
+      type: 'CountRoll';
+    } & CountRollResult)
+  | ({
+      type: 'ScriptRoll';
+    } & ScriptRollResult)
+  | ({
       type: 'Repeat';
     } & RepeatResult)
   | ({ type: 'Unknown'; value: number } & { name?: never; node?: never });
@@ -707,6 +776,12 @@ export type ExprNode =
   | ({
       type: 'DicePool';
     } & DicePool)
+  | ({
+      type: 'CountRoll';
+    } & CountRoll)
+  | ({
+      type: 'ScriptRoll';
+    } & ScriptRoll)
   | ({ type: 'FateRoll' } & { name?: never; node?: never; value?: never })
   | ({
       type: 'Repeat';
@@ -1257,6 +1332,34 @@ export type Scope = {
 };
 
 export type ScopeKind = 'SPACE' | 'CHARACTER';
+
+/**  An argument of a script. Scripts get the value of a number, but roll dice themselves. */
+export type ScriptArg =
+  | { type: 'number'; name: string; value: PureExprNode }
+  | { type: 'dice'; name: string; value: DiceExprNode };
+
+/**  A roll computed by a script. The script and what it reads never change. */
+export type ScriptRoll = {
+  name: string;
+  /**  Decides what scripts can do, and their limits. */
+  apiVersion: number;
+  scriptAssetId: string;
+  args: ScriptArg[];
+  /**  The declared states, with their values when the message was sent. */
+  states: ScriptState[];
+};
+
+export type ScriptRollResult = {
+  /**  Seeds the dice of the script. Taken from the sequence of the message. */
+  seed: number[];
+  /**  Not a number until the script has run. */
+  value: number;
+} & ScriptRoll;
+
+export type ScriptState = {
+  name: string;
+  value: number;
+};
 
 export type SearchDirection = 'asc' | 'desc';
 

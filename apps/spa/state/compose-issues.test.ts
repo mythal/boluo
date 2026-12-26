@@ -7,16 +7,16 @@ import {
   isBlockingComposeIssue,
 } from './compose-issues';
 import { makeInitialComposeState, type ComposeError } from './compose.reducer';
-import type { CounterIssue } from '../counters/types';
+import type { CommandIssue } from '../counters/types';
 
 test('shared compose issues track draft, counter and sending state independently', () => {
   const store = createStore();
   const composeAtom = atom({ ...makeInitialComposeState(), source: '.as @missing; .st' });
   const checkComposeAtom = atom<ComposeError | null>(null);
-  const counterIssueAtom = atom<CounterIssue | null>({ type: 'MissingCharacter' });
+  const commandIssueAtom = atom<CommandIssue | null>({ type: 'MissingCharacter' });
   const sendingAtom = atom(false);
   const issuesAtom = createComposeIssuesAtom(
-    { composeAtom, checkComposeAtom, counterIssueAtom, sendingAtom },
+    { composeAtom, checkComposeAtom, commandIssueAtom, sendingAtom },
     {
       nickname: 'Player',
       defaultInGame: true,
@@ -39,7 +39,7 @@ test('shared compose issues track draft, counter and sending state independently
   ]);
   store.set(composeAtom, { ...store.get(composeAtom), source: '.out hello' });
   store.set(checkComposeAtom, null);
-  store.set(counterIssueAtom, null);
+  store.set(commandIssueAtom, null);
   store.set(sendingAtom, false);
   assert.deepEqual(store.get(issuesAtom), []);
 });

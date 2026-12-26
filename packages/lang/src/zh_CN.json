@@ -5,6 +5,9 @@
   "+CI3C/": {
     "message": "需要输入1{value}时可以简化成 1d。"
   },
+  "+E1hxb": {
+    "message": "脚本加载失败"
+  },
   "+OyBM6": {
     "message": "这个邮箱地址已经被使用。"
   },
@@ -14,14 +17,26 @@
   "+a+2ug": {
     "message": "成员"
   },
+  "+gP4Cz": {
+    "message": "大成功"
+  },
   "+gtziB": {
     "message": "选中本图层所有相同的格子"
+  },
+  "+iftdt": {
+    "message": "掷出参数里填的骰子，比如 1d6"
+  },
+  "+kuxmm": {
+    "message": "成功 +1"
   },
   "+tsDQE": {
     "message": "搜索关键词"
   },
   "/+v5jy": {
     "message": "{seconds} 秒前"
+  },
+  "/DDi9b": {
+    "message": "把点数加起来。"
   },
   "/DfISw": {
     "message": "取消编辑"
@@ -50,14 +65,29 @@
   "/eROgG": {
     "message": "地图是实验功能。地图数据会在后续版本中清除，请勿用于保存重要内容。"
   },
+  "/hbQy9": {
+    "message": "两颗相同时无条件大成功"
+  },
+  "/ieCtW": {
+    "message": "还没有用到“{name}”，可以写成 {pool} 或 {sum}。"
+  },
   "/jxJyw": {
     "message": "试图放置消息的位置发生了变化。"
   },
   "/uQkH6": {
     "message": "适应视图"
   },
+  "/vk7+t": {
+    "message": "请填整数或 1d6 这样的骰子。"
+  },
+  "/zSpYv": {
+    "message": "完全成功"
+  },
   "03KVTC": {
     "message": "选择肖像图片"
+  },
+  "08F21F": {
+    "message": "掷骰"
   },
   "0Azlrb": {
     "message": "管理"
@@ -65,8 +95,14 @@
   "0D1tiC": {
     "message": "角色“@{identifier}”不可用或无法扮演。"
   },
+  "0Dze7N": {
+    "message": "哪颗大就算希望或恐惧"
+  },
   "0EJGBZ": {
     "message": "你确认要踢走 {nickname} ({username}) 吗？"
+  },
+  "0Exaxi": {
+    "message": "变更状态"
   },
   "0HT+Ib": {
     "message": "已归档"
@@ -74,8 +110,14 @@
   "0JXAsk": {
     "message": "离开"
   },
+  "0KvRJ0": {
+    "message": "成功损失"
+  },
   "0QeqCg": {
     "message": "发生意外错误。请稍后再试。"
+  },
+  "0afcdM": {
+    "message": "点数够大就再加一颗骰子"
   },
   "0ah2ud": {
     "message": "位面"
@@ -92,17 +134,29 @@
   "198Skw": {
     "message": "个性化"
   },
+  "1Btw52": {
+    "message": "参数可以使用状态，用括号包住后还能继续加减"
+  },
   "1QosTr": {
     "message": "使用者"
   },
   "1Wpign": {
     "message": "查看全部 {count} 个角色…"
   },
+  "1aImHy": {
+    "message": "每颗 6 以上的骰子算一个成功，每一对 10 再加两个成功"
+  },
+  "1cAsZN": {
+    "message": "没有状态“{state}”。"
+  },
   "1eF8/3": {
     "message": "保存元数据"
   },
   "1iEPTM": {
     "message": "通用"
+  },
+  "1lv+rn": {
+    "message": "暴击值至少为 3"
   },
   "1lwscG": {
     "message": "为游戏外消息上色"
@@ -116,17 +170,26 @@
   "2Kided": {
     "message": "放大画笔"
   },
+  "2VUPdI": {
+    "message": "脚本因运行太久而停止"
+  },
   "3DjjtO": {
     "message": "系统区分条目的主要标识符，不能含空格。"
   },
   "2esRTb": {
     "message": "复制"
   },
+  "2hZu3H": {
+    "message": "最低的"
+  },
   "2mSiu0": {
     "message": "草稿记录 ({count})"
   },
   "2pzTGC": {
     "message": "大成功"
+  },
+  "2r69wT": {
+    "message": "不同的骰子相加"
   },
   "2tXtyi": {
     "message": "请验证您的电子邮件以继续。"
@@ -137,8 +200,14 @@
   "3ImDYr": {
     "message": "包括已归档"
   },
+  "3LmOu6": {
+    "message": "消息已发送，但无法确认状态是否已变更。请先用 .st 查看再重试。"
+  },
   "3OI9Og": {
     "message": "效果"
+  },
+  "3RfEBr": {
+    "message": "没有骰子时自动失败"
   },
   "3VG8rb": {
     "message": "发生未知错误"
@@ -157,6 +226,9 @@
   },
   "3dRjlT": {
     "message": "这里是新版本的菠萝，仍在活跃开发中。如果你更想回到旧版，请访问"
+  },
+  "3f2Jjz": {
+    "message": "消息发送后从状态 san 里扣掉损失"
   },
   "3hzR9A": {
     "message": "协作"
@@ -197,6 +269,12 @@
   "4udfbj": {
     "message": "导出频道"
   },
+  "50/dtE": {
+    "message": "脚本预设可以接收骰子参数并变更状态"
+  },
+  "53Ul9A": {
+    "message": "有暴击的一轮算 10 点并重掷暴击的骰子"
+  },
   "56x7wR": {
     "message": "验证"
   },
@@ -211,6 +289,9 @@
   },
   "5IP7AP": {
     "message": "宽"
+  },
+  "5If1cN": {
+    "message": "保留几个骰子"
   },
   "5KOxCm": {
     "message": "横向平移"
@@ -239,6 +320,12 @@
   "5sg7KC": {
     "message": "密码"
   },
+  "5tF0pf": {
+    "message": "面数要在 1 到 9999 之间。"
+  },
+  "5x94v5": {
+    "message": "改成 {code}"
+  },
   "5zHF5n": {
     "message": "打开新窗格"
   },
@@ -254,6 +341,9 @@
   "64sfSN": {
     "message": "罢了"
   },
+  "66X0tT": {
+    "message": "脚本可以使用的内容"
+  },
   "682RsH": {
     "message": "常驻"
   },
@@ -262,6 +352,13 @@
   },
   "6DeXXB": {
     "message": "专为游玩 TRPG 设计的聊天应用"
+  },
+  "6GNEJT": {
+    "message": "威力表的行是从 0 开始的威力，列是从 3 开始的点数"
+  },
+  "6GvNe5": {
+    "description": "Name of a dice preset for D&D. Letters, digits and underscores only.",
+    "message": "优势"
   },
   "6JNvt/": {
     "message": "至少需要 {min} 个字符。"
@@ -308,6 +405,9 @@
   "7A4cbw": {
     "message": "粗线"
   },
+  "7Dma2z": {
+    "message": "掷出 100 是大失败，理智低于 50 时 96 以上都是大失败"
+  },
   "7HkNHe": {
     "message": "地图名称"
   },
@@ -322,6 +422,9 @@
   },
   "7ifIhk": {
     "message": "保存话题"
+  },
+  "7iqUza": {
+    "message": "消息错误"
   },
   "7q87xo": {
     "message": "频道设置"
@@ -350,6 +453,13 @@
   "8MYOsd": {
     "message": "令牌不对，请重试。"
   },
+  "8ScfM0": {
+    "description": "Parameter of a dice preset for Sword World: the row of the power table. Letters, digits and underscores only.",
+    "message": "威力"
+  },
+  "8bcT5s": {
+    "message": "没有暴击的一轮取最高的骰子并就此结束"
+  },
   "8be59M": {
     "message": "邮箱验证成功！"
   },
@@ -359,8 +469,14 @@
   "8pN86+": {
     "message": "{name} 在撰写…"
   },
+  "8tntrC": {
+    "message": "成功 −1"
+  },
   "8xlYPW": {
     "message": "🌲 森林"
+  },
+  "9/QqCV": {
+    "message": "达到暴击值时再掷一次并累加结果"
   },
   "94Fg25": {
     "message": "全选"
@@ -398,6 +514,9 @@
   "9fv+qV": {
     "message": "图层"
   },
+  "9rO7vl": {
+    "message": "同上但改为 7 以上算成功"
+  },
   "9to/Le": {
     "message": "更改头像"
   },
@@ -430,6 +549,9 @@
   },
   "AbXVP4": {
     "message": "创建于"
+  },
+  "AcAA5x": {
+    "message": "组件"
   },
   "AtML1q": {
     "message": "主持人"
@@ -476,6 +598,12 @@
   "BzWmz8": {
     "message": "位面名称"
   },
+  "C5t9XW": {
+    "message": "会变更状态的骰子只能单独骰。"
+  },
+  "C7JPMG": {
+    "message": "留空则只掷骰"
+  },
   "C81/uG": {
     "message": "登出"
   },
@@ -484,6 +612,9 @@
   },
   "CNLipo": {
     "message": "验证失败。请重试或联系开发者。"
+  },
+  "CTNU17": {
+    "message": "12 必定成功而 2 必定失败"
   },
   "CW4O0j": {
     "message": "角色"
@@ -503,11 +634,23 @@
   "CoTP+E": {
     "message": "您不是该频道的成员"
   },
+  "CoV72R": {
+    "message": "每一轮掷上一轮加出来的骰子"
+  },
   "CtZMCP": {
     "message": "秘密"
   },
+  "Ctau0N": {
+    "message": "总共最多 256 颗骰子"
+  },
   "CuNepY": {
     "message": "创建频道"
+  },
+  "CxjNta": {
+    "message": "请用圆括号。"
+  },
+  "D/ncl6": {
+    "message": "加值要填数字或名字。"
   },
   "D2E+9y": {
     "message": "正在加载角色……"
@@ -533,6 +676,9 @@
   "DgLeYa": {
     "message": "删除空间"
   },
+  "Dr6TZE": {
+    "message": "共鸣性怪异"
+  },
   "Dww9Lw": {
     "message": "锥形"
   },
@@ -542,8 +688,14 @@
   "EFWGgA": {
     "message": "地图"
   },
+  "EION96": {
+    "message": "惩罚 2"
+  },
   "EQjIkI": {
     "message": "无法加载访问选项。请重试请求，或者在不更改权限的情况下保存。"
+  },
+  "ER0H6Q": {
+    "message": "欲望骰"
   },
   "EWw/tK": {
     "message": "应用"
@@ -563,6 +715,9 @@
   "FGo9HD": {
     "message": "我的位面"
   },
+  "FMBych": {
+    "message": "你不能变更这个角色的状态。"
+  },
   "FN6jdd": {
     "message": "贵安，{username}！"
   },
@@ -577,6 +732,9 @@
   },
   "FqI37D": {
     "message": "最古开始"
+  },
+  "FqLpUP": {
+    "message": "剑世界 2.5"
   },
   "G/yZLu": {
     "message": "移除"
@@ -608,6 +766,9 @@
   "GeE71v": {
     "message": "{width}×{height} 尖顶六角格"
   },
+  "Gm39j+": {
+    "message": "加骰线要在 2 到面数之间。"
+  },
   "GyGMin": {
     "message": "隐藏{layer}"
   },
@@ -620,6 +781,9 @@
   "H5g3Pq": {
     "message": "加载用户信息失败。"
   },
+  "H6w2q9": {
+    "message": "奖励 1"
+  },
   "HAbqG9": {
     "message": "临时名字不能以 @ 开头。"
   },
@@ -628,6 +792,9 @@
   },
   "HH8O0c": {
     "message": "请求失败，可能是网络异常。"
+  },
+  "HOcvb9": {
+    "message": "加一个成功"
   },
   "HOuWsl": {
     "message": "开发者选项"
@@ -650,8 +817,14 @@
   "HpyhN3": {
     "message": "菠萝"
   },
+  "HuUvJo": {
+    "message": "理智损失"
+  },
   "Hvp+/6": {
     "message": "替换"
+  },
+  "HySjPs": {
+    "message": "加骰一颗"
   },
   "HzfrYu": {
     "message": "网格"
@@ -661,6 +834,9 @@
   },
   "I90sbW": {
     "message": "刚刚"
+  },
+  "IAQ2vo": {
+    "message": "两颗 6 是大成功"
   },
   "IEBWYE": {
     "message": "放逐"
@@ -679,6 +855,9 @@
   },
   "IW0/M8": {
     "message": "自动选择"
+  },
+  "IYa0UC": {
+    "message": "暴击值"
   },
   "Ibwf8a": {
     "message": "输入框已经崩溃。"
@@ -704,6 +883,9 @@
   "JFOsky": {
     "message": "撤销 {command}"
   },
+  "JGsTIG": {
+    "message": "请刷新页面后再使用“{preset}”。"
+  },
   "JLn2iU": {
     "message": "显示坐标"
   },
@@ -719,6 +901,9 @@
   "Jc0JUv": {
     "message": "输入框崩溃了。您最后的输入是："
   },
+  "JesxLz": {
+    "message": "不支持状态“{name}”。"
+  },
   "Jg2YlR": {
     "message": "没有可见图层"
   },
@@ -733,6 +918,9 @@
   },
   "JqiqNj": {
     "message": "出错了"
+  },
+  "JriM4G": {
+    "message": "掷出 2 时没有伤害，如果是第一次掷骰则自动失败"
   },
   "Jxxkva": {
     "message": "可以在设置中更改默认消息颜色。"
@@ -764,6 +952,9 @@
   "KFfRH2": {
     "message": "整个位面"
   },
+  "KIQp+q": {
+    "message": "可以写参数和状态的名字，比如 {code}。"
+  },
   "KLiK/x": {
     "message": "覆盖"
   },
@@ -772,6 +963,9 @@
   },
   "KQ9L9d": {
     "message": "放大"
+  },
+  "KQvWvD": {
+    "message": "已删除"
   },
   "KUUb8m": {
     "message": "不支持的媒体类型。"
@@ -803,8 +997,14 @@
   "L01rMU": {
     "message": "成员默认将作为本人发言。"
   },
+  "L52u5M": {
+    "message": "可以在骰子后面组合这些规则，成功数会累加。"
+  },
   "LNrIhY": {
     "message": "加载角色信息失败。"
+  },
+  "LQGjTS": {
+    "message": "起始骰子最多 {max} 颗"
   },
   "LQcfcb": {
     "message": "邮箱验证失败"
@@ -851,6 +1051,9 @@
   "MjKIej": {
     "message": "发送失败"
   },
+  "Mjuljj": {
+    "message": "第一轮全是 1 时判定失败且结果为 0"
+  },
   "MoRJdV": {
     "message": "用哪个按键发送消息？"
   },
@@ -860,14 +1063,24 @@
   "Mqn9K5": {
     "message": "找不到人"
   },
+  "MrPG4M": {
+    "description": "Name of a dice preset for Shinobigami. Letters, digits and underscores only.",
+    "message": "忍神"
+  },
   "Mri6ex": {
     "message": "查看 {characterName} 的角色卡"
+  },
+  "Ms+oRx": {
+    "message": "每个状态只能写一次。"
   },
   "Mtd9LO": {
     "message": "超时"
   },
   "N0vHIt": {
     "message": "稍后选择"
+  },
+  "N1WvPd": {
+    "message": "脚本出错：{message}"
   },
   "N97hnL": {
     "message": "没有权限"
@@ -887,8 +1100,14 @@
   "NM9P2n": {
     "message": "无法刷新。"
   },
+  "NMRYej": {
+    "message": "有限兼容海豹式格式。"
+  },
   "NNQzoi": {
     "message": "正在搜索…"
+  },
+  "NRB7si": {
+    "message": "恐惧"
   },
   "NXI/XL": {
     "message": "自动"
@@ -899,14 +1118,26 @@
   "NZyhSX": {
     "message": "新闻"
   },
+  "Na5Qdq": {
+    "message": "无法加载组件变更。"
+  },
+  "NbUns0": {
+    "message": "文件已导出，但部分掷骰没有结果："
+  },
   "Nk36gs": {
     "message": "选择并重新排序第 {number} 张肖像"
+  },
+  "NlX5pT": {
+    "message": "更复杂的骰子可以用<link>骰子预设</link>。"
   },
   "Nnf7Nd": {
     "message": "显示{layer}"
   },
   "No0obH": {
     "message": "对游戏内消息使用衬线字体。"
+  },
+  "O0UaP9": {
+    "message": "理智不会低于 0"
   },
   "O5epsB": {
     "message": "取"
@@ -917,8 +1148,14 @@
   "OLFHJL": {
     "message": "极难成功"
   },
+  "ORGv1Q": {
+    "message": "已创建"
+  },
   "OWhbRI": {
     "message": "按下按钮时将插入的命令。"
+  },
+  "OZEgJY": {
+    "message": "复制真名 {key}"
   },
   "OtUXSR": {
     "message": "请输入信息"
@@ -941,6 +1178,9 @@
   "PO83gc": {
     "message": "上次出现"
   },
+  "PSYN8i": {
+    "message": "点击图标插入默认骰子，可在频道设置配置"
+  },
   "PbDoyX": {
     "message": "开启覆盖"
   },
@@ -959,6 +1199,9 @@
   "PiX/VH": {
     "message": "在换行处将消息拆分成多条"
   },
+  "Pj+Qm4": {
+    "message": "保留最大的几颗骰子"
+  },
   "PpzpBO": {
     "message": "点击查看"
   },
@@ -976,6 +1219,12 @@
   },
   "Q+Af6H": {
     "message": "游戏外"
+  },
+  "Q4oEdd": {
+    "message": "从状态读取："
+  },
+  "Q5BkhS": {
+    "message": "可以直接在上面写这样的表达式："
   },
   "Q8Qw5B": {
     "message": "描述"
@@ -1010,6 +1259,9 @@
   "Qm8yuu": {
     "message": "[未读]"
   },
+  "Qnr850": {
+    "message": "只能使用文字、数字和下划线且不能写成 d20 这样的骰子。"
+  },
   "QudmKz": {
     "message": "切换连接"
   },
@@ -1040,6 +1292,12 @@
   "RvUa7+": {
     "message": "无名称"
   },
+  "RwHnqG": {
+    "message": "自动失败"
+  },
+  "RyPiMy": {
+    "message": "请填整数。"
+  },
   "Ryulue": {
     "message": "查询位面失败"
   },
@@ -1060,6 +1318,15 @@
   },
   "SHMAcP": {
     "message": "请检查你的网络连接并重试。"
+  },
+  "SKGrh+": {
+    "message": "除法向下取整，除以 0 时得 0"
+  },
+  "SO7OZt": {
+    "message": "脚本因占用内存过多而停止"
+  },
+  "SR7T+k": {
+    "message": "绿色三角洲"
   },
   "SVwJTM": {
     "message": "导出"
@@ -1106,8 +1373,17 @@
   "TBI2DU": {
     "message": "{name} 的头像"
   },
+  "TBSfkF": {
+    "message": "欲望骰会替换普通骰但总数不变"
+  },
   "TDaF6J": {
     "message": "知道了"
+  },
+  "TGa2IL": {
+    "message": "标记并统计 1 的个数但不影响成功数"
+  },
+  "TJo5E6": {
+    "message": "预览"
   },
   "TTQQOr": {
     "message": "编辑文字"
@@ -1117,6 +1393,9 @@
   },
   "TZbufw": {
     "message": "肖像图库"
+  },
+  "TdMWSo": {
+    "message": "10 以上完全成功而 7 到 9 部分成功"
   },
   "TdbPNK": {
     "message": "自己"
@@ -1151,8 +1430,14 @@
   "UGMxlG": {
     "message": "仅所有者可以查看、编辑和扮演。"
   },
+  "UJ91+L": {
+    "message": "逐行显示在结果下方"
+  },
   "UKhyJG": {
     "message": "文件大小不能超过 {sizeLimit}M。"
+  },
+  "UKqa2Q": {
+    "message": "CoC 理智检定"
   },
   "UMbBzo": {
     "message": "移动"
@@ -1178,8 +1463,15 @@
   "Ul0kVB": {
     "message": "永久删除此空间及其所有频道。"
   },
+  "Un20Qh": {
+    "description": "Name of a dice preset for Daggerheart. Letters, digits and underscores only.",
+    "message": "匕首之心"
+  },
   "V/JHlm": {
     "message": "忘记密码？"
+  },
+  "V2pb1i": {
+    "message": "技能值"
   },
   "V512b5": {
     "message": "此角色已在其他位置更新。请关闭并重新打开编辑器以加载最新版本。"
@@ -1192,6 +1484,15 @@
   },
   "VKjzDV": {
     "message": "以角色“{name}”身份"
+  },
+  "VNe4/5": {
+    "message": "匕首之心"
+  },
+  "VbRPQ/": {
+    "message": "7 以下算成功，其中 1 算两个而 10 抵消一个"
+  },
+  "VhFANb": {
+    "message": "“{preset}”太复杂了。"
   },
   "Vl357u": {
     "message": "时间范围"
@@ -1214,6 +1515,10 @@
   "W55alU": {
     "message": "你的修改覆盖了其他人同时修改的 {count} 个格子。"
   },
+  "W5oy9K": {
+    "description": "Parameter of a dice preset for Sword World: the critical value. Letters, digits and underscores only.",
+    "message": "暴击值"
+  },
   "WASph7": {
     "message": "踢走这个成员"
   },
@@ -1222,6 +1527,9 @@
   },
   "WUV28A": {
     "message": "保存中…"
+  },
+  "WVBas7": {
+    "message": "变更的状态"
   },
   "WZlcDP": {
     "message": "真名"
@@ -1234,6 +1542,9 @@
   },
   "We16k/": {
     "message": "确认要离开「{spaceName}」位面吗？"
+  },
+  "WhTZxF": {
+    "message": "变更状态：{changes}"
   },
   "Wi3NTK": {
     "message": "应用需要许多现代功能，但您的浏览器并不支持。"
@@ -1256,8 +1567,14 @@
   "X2YA3V": {
     "message": "提交的数据没有通过核查。"
   },
+  "X3vhKm": {
+    "message": "“{preset}”需要状态“{state}”。"
+  },
   "X5rIjZ": {
     "message": "危险操作"
+  },
+  "XK053Y": {
+    "message": "value 是结果，还可以用 summary 在旁边加说明或用 detail 在下方列出过程"
   },
   "XNFrxS": {
     "message": "方形笔刷"
@@ -1340,11 +1657,20 @@
   "ZgsEsn": {
     "message": "没有权限"
   },
+  "ZktDR6": {
+    "message": "暗夜刀锋"
+  },
   "Zs4hlI": {
     "message": "编辑肖像"
   },
   "ZsKE8Z": {
     "message": "创建角色以使用肖像、颜色和数值。"
+  },
+  "ZtHwiC": {
+    "message": "保留最小的几颗骰子"
+  },
+  "ZugATZ": {
+    "message": "失败时掷出 100 或两位相同的数字算大失败"
   },
   "ZsZAvL": {
     "message": "拖动移动子窗格"
@@ -1358,8 +1684,14 @@
   "a5msuh": {
     "message": "是"
   },
+  "a8uStd": {
+    "message": "无法识别这个表达式。"
+  },
   "aA8bDw": {
     "message": "文字"
+  },
+  "aCBNuJ": {
+    "message": "失控大成功"
   },
   "aFiZEL": {
     "message": "平移"
@@ -1369,6 +1701,9 @@
   },
   "aGFEPy": {
     "message": "六边形笔刷"
+  },
+  "aHplL3": {
+    "message": "无法加载“{preset}”，请重试。"
   },
   "aLncO3": {
     "message": "秘密频道"
@@ -1394,23 +1729,41 @@
   "b8jGMU": {
     "message": "标记"
   },
+  "yT0Woj": {
+    "message": "“{parameter}”要填整数或状态。"
+  },
+  "bBG510": {
+    "message": "最高的一颗是 6 时完全成功，是 4 或 5 时部分成功"
+  },
   "bF0HPN": {
     "message": "数据条目间存在冲突。"
   },
   "bGay8d": {
     "message": "位面设置"
   },
+  "bLakAH": {
+    "message": "正在加载状态…"
+  },
   "bLvY5j": {
     "message": "没有匹配的角色。"
   },
+  "bOwc1Y": {
+    "message": "理智检定"
+  },
   "bT0FEQ": {
     "message": "你确定要删除「{channelName}」频道吗？"
+  },
+  "bWBik0": {
+    "message": "args 里是参数，states 里是上面填写的状态"
   },
   "bcYdbQ": {
     "message": "查看已归档 ({count})…"
   },
   "bicImP": {
     "message": "文字"
+  },
+  "bnUXb+": {
+    "message": "预设的种类"
   },
   "bqgrvW": {
     "message": "文字工具模式"
@@ -1421,17 +1774,32 @@
   "bqyi2y": {
     "message": "请{login}以验证邮箱。"
   },
+  "brU5mk": {
+    "message": "插入默认骰子"
+  },
+  "bwPmqV": {
+    "message": "大失败时损失失败损失的最大值"
+  },
   "c65UQI": {
     "message": "频道名称需要至少 2 个字符。"
   },
   "cCTI4h": {
     "message": "是否允许互联网上的任何人查看此位面"
   },
+  "cIb1Fs": {
+    "message": "计算中…"
+  },
   "cLIHUg": {
     "message": "困难成功"
   },
+  "cRlfTi": {
+    "message": "脚本返回的结果无效：{message}"
+  },
   "cXUE4o": {
     "message": "基本信息"
+  },
+  "cajPLU": {
+    "message": "准备消息时输入内容有变动，请重新发送。"
   },
   "ccU6l/": {
     "message": "在线"
@@ -1484,6 +1852,12 @@
   "domxPs": {
     "message": "悄悄话"
   },
+  "dp1XW8": {
+    "message": "只标记并计数"
+  },
+  "dsrCKP": {
+    "message": "每颗 7 以上的骰子算一个成功"
+  },
   "dzosaH": {
     "message": "删除频道"
   },
@@ -1492,6 +1866,9 @@
   },
   "e08nsD": {
     "message": "最多 {maxCount} 张肖像。"
+  },
+  "e16Vgh": {
+    "message": "达到 {max} 颗上限后停止加骰"
   },
   "e3Ttmb": {
     "message": "游戏内"
@@ -1523,8 +1900,17 @@
   "eqOw+7": {
     "message": "开发模式"
   },
+  "erGILC": {
+    "message": "扣除一个成功"
+  },
   "etAoRt": {
     "message": "访问与权限"
+  },
+  "eyCmbr": {
+    "message": "命运骰"
+  },
+  "f+G5p8": {
+    "message": "这个预设已在别处更新，点“重置”可以加载新版本。"
   },
   "f00p/7": {
     "message": "上传失败"
@@ -1534,6 +1920,12 @@
   },
   "f2CunY": {
     "message": "自定义主题覆盖"
+  },
+  "f39KOE": {
+    "message": "更多模板"
+  },
+  "f6ooze": {
+    "message": "掷 8d10，8 以上算成功且每个 10 加骰一颗"
   },
   "f81+gv": {
     "message": "尝试刷新页面。如果问题仍然存在，请清除浏览器缓存或试试换个浏览器。"
@@ -1571,8 +1963,14 @@
   "fxvXUy": {
     "message": "揭开"
   },
+  "fyxX+T": {
+    "message": "成功时掷出 1 或两位相同的数字算大成功"
+  },
   "fz/t+s": {
     "message": "填充"
+  },
+  "fzY9eN": {
+    "message": "目标值要填数字或名字。"
   },
   "g4nsRX": {
     "message": "您不能使用当前权限和访问范围编辑角色。"
@@ -1592,14 +1990,30 @@
   "gIq7HF": {
     "message": "此角色标识符已被占用。"
   },
+  "gKH8N6": {
+    "description": "Name of a dice preset for Blades in the Dark. Letters, digits and underscores only.",
+    "message": "暗夜刀锋"
+  },
+  "gNyPvp": {
+    "message": "克苏鲁的呼唤检定"
+  },
   "gduNan": {
     "message": "在亮色模式"
   },
   "gk+yeE": {
     "message": "无法查询角色"
   },
+  "gnlzuS": {
+    "message": "转成脚本"
+  },
+  "h1UCWi": {
+    "message": "失败（恐惧）"
+  },
   "hCMGkK": {
     "message": "您尚未登录"
+  },
+  "hEkvFh": {
+    "message": "最高的"
   },
   "hFIEcy": {
     "message": "请求格式不正确。"
@@ -1622,6 +2036,9 @@
   "hYOE+U": {
     "message": "邀请"
   },
+  "hegj34": {
+    "message": "威力要在 0 到 100 之间"
+  },
   "hgvaRE": {
     "message": "请在提交 bug 时附带这个 ID"
   },
@@ -1633,6 +2050,12 @@
   },
   "hmZ3Bz": {
     "message": "媒体"
+  },
+  "ho0AzM": {
+    "message": "加值"
+  },
+  "houvR/": {
+    "message": "失败（希望）"
   },
   "hrgo+E": {
     "message": "归档"
@@ -1670,6 +2093,9 @@
   "iU6/rV": {
     "message": "移动窗格"
   },
+  "iWQZxe": {
+    "message": "6 以上算成功但每个 1 抵消一个成功"
+  },
   "iXpep1": {
     "message": "最近使用"
   },
@@ -1679,8 +2105,14 @@
   "itPgxd": {
     "message": "个人资料"
   },
+  "iwUd4K": {
+    "message": "惩罚 1"
+  },
   "iySl5e": {
     "message": "你已经加入了该频道。"
+  },
+  "izN69r": {
+    "message": "这个预设已在别处被删除，保存后会重新创建。"
   },
   "j3v6aj": {
     "message": "频道范围会使用该频道的成员关系和游戏主持人身份。"
@@ -1694,6 +2126,9 @@
   "jRANBd": {
     "message": "编辑消息"
   },
+  "jU1Zqb": {
+    "message": "三角机构"
+  },
   "jd7fUZ": {
     "message": "在{countdown}秒后可以重发"
   },
@@ -1705,6 +2140,9 @@
   },
   "jsy7pk": {
     "message": "重试"
+  },
+  "jtkAEn": {
+    "message": "可能的最大值"
   },
   "jvo0vs": {
     "message": "保存"
@@ -1718,6 +2156,9 @@
   "kFck7X": {
     "message": "游戏主持人"
   },
+  "kFkPWB": {
+    "message": "数字"
+  },
   "kGQJcD": {
     "message": "排序"
   },
@@ -1726,6 +2167,9 @@
   },
   "kIUNDX": {
     "message": "默认使用的骰子"
+  },
+  "kIf5T2": {
+    "message": "无法识别指令，可以试试 .st hp12、.st hp-3 或 .st show。"
   },
   "kLjOdv": {
     "message": "请使用 2–32 个字符。"
@@ -1739,6 +2183,15 @@
   "kQAf2d": {
     "message": "选区"
   },
+  "kQIcEv": {
+    "message": "成功（希望）"
+  },
+  "kSJCAA": {
+    "message": "预设所属"
+  },
+  "kTBy6r": {
+    "message": "状态“{name}”的值必须是整数而且不能过大。"
+  },
   "kWRZBe": {
     "message": "条目元数据"
   },
@@ -1747,6 +2200,9 @@
   },
   "kdRsn5": {
     "message": "您正在编辑的消息已被删除，草稿已保存。"
+  },
+  "kdYFGS": {
+    "message": "管理骰子预设"
   },
   "kdvHW7": {
     "message": "文件中的地图数据已损坏。"
@@ -1763,8 +2219,14 @@
   "l+qC1C": {
     "message": "包括名字"
   },
+  "l/m0AW": {
+    "message": "正在加载结果…"
+  },
   "l54lJz": {
     "message": "{count} 个角色"
+  },
+  "lBCBJr": {
+    "message": "吸血鬼 V5"
   },
   "lBfi+/": {
     "message": "{width}×{height} 方格"
@@ -1796,6 +2258,12 @@
   "lymGEA": {
     "message": "隐藏面板"
   },
+  "m1xh4i": {
+    "message": "失败损失"
+  },
+  "mE01ts": {
+    "message": "显示在结果旁边"
+  },
   "mKBUXD": {
     "message": "选择角色"
   },
@@ -1805,23 +2273,44 @@
   "mP2QZ7": {
     "message": "减选"
   },
+  "mPEd0M": {
+    "message": "可长按图标插入。在频道设置可配置指令。"
+  },
   "mYgmal": {
     "message": "角色外身份"
   },
   "maXODv": {
     "message": "脚标加一（1 → 2，A → B）。"
   },
+  "meo2kq": {
+    "message": "部分成功"
+  },
   "mjd7mQ": {
     "message": "删除地图“{mapName}”？"
+  },
+  "mkYf4o": {
+    "message": "没有变更状态。"
+  },
+  "mppqCZ": {
+    "message": "数出有几个成功。"
   },
   "mqpKKj": {
     "message": "激光笔"
   },
+  "mrrjzw": {
+    "message": "用 JavaScript 定义 roll 函数，返回值里只有 value 是必填的。"
+  },
   "muMPUp": {
     "message": "大失败"
   },
+  "my8z+8": {
+    "message": "忍神 / Insane"
+  },
   "n1Whvj": {
     "message": "切换"
+  },
+  "n2rb4I": {
+    "message": "掷 1d100 且不大于目标值时成功。"
   },
   "n3GPkg": {
     "message": "如果还是有问题，请作为Bug报告。"
@@ -1868,8 +2357,14 @@
   "oVARYX": {
     "message": "至多 {max} 个字符。"
   },
+  "oVoEq0": {
+    "message": "“{preset}”需要有状态“{state}”的角色。"
+  },
   "oaP8SV": {
     "message": "您已拒绝通知权限。"
+  },
+  "obxo0F": {
+    "message": "名字不能留空，也不能以数字开头或 d20 这样写。"
   },
   "oeO284": {
     "message": "{name} 以及{count}人正在撰写…"
@@ -1892,6 +2387,10 @@
   "pJ78jg": {
     "message": "游戏外"
   },
+  "pO6v38": {
+    "description": "Name of a dice preset for Sword World. Letters, digits and underscores only.",
+    "message": "剑世界"
+  },
   "plSpjt": {
     "message": "选取调色板颜色"
   },
@@ -1910,6 +2409,12 @@
   "qGHWyb": {
     "message": "{count}条消息已过滤"
   },
+  "qGYN0e": {
+    "message": "状态"
+  },
+  "qJxfnu": {
+    "message": "脚本引擎加载失败"
+  },
   "qOH6mx": {
     "message": "衬线体"
   },
@@ -1919,11 +2424,18 @@
   "qQ4pEa": {
     "message": "对 {targets} 悄悄话"
   },
+  "qT+oX7": {
+    "description": "Parameter of a dice preset: added to the roll. Letters, digits and underscores only.",
+    "message": "加值"
+  },
   "qXRz37": {
     "message": "使用第 {number} 张肖像"
   },
   "qYC/HB": {
     "message": "{label} — 点击复制"
+  },
+  "qadmdI": {
+    "message": "无法发送消息，请重试。"
   },
   "qbB8pg": {
     "message": "位面描述"
@@ -1933,6 +2445,9 @@
   },
   "qj1uhz": {
     "message": "断开连接"
+  },
+  "qk5JQG": {
+    "message": "求和"
   },
   "qnWbsU": {
     "message": "归档消息失败"
@@ -1955,11 +2470,20 @@
   "r4YqDx": {
     "message": "例如 CSS 容器查询。"
   },
+  "r5RhP0": {
+    "message": "无法提交修改，已把你编辑的内容存为草稿。"
+  },
   "r5pj/5": {
     "message": "拖动"
   },
+  "rELDbB": {
+    "message": "刷新"
+  },
   "rK7cTy": {
     "message": "初始频道名称"
+  },
+  "rMXbTN": {
+    "message": "脚本未能完成"
   },
   "rYQKZm": {
     "message": "登录"
@@ -1982,6 +2506,10 @@
   "ro9oGh": {
     "message": "正在验证邮箱…"
   },
+  "rrdyGF": {
+    "description": "Example name of a character state",
+    "message": "力量"
+  },
   "ruIdSD": {
     "message": "图片上传超时。"
   },
@@ -1991,6 +2519,9 @@
   "rxjl9U": {
     "message": "归档此频道"
   },
+  "rzbYbE": {
+    "message": "目标值"
+  },
   "s6Rg3u": {
     "message": "哎呀！出了错，但不是你这边的问题"
   },
@@ -1999,6 +2530,9 @@
   },
   "sCLWs8": {
     "message": "文件未指定网格类型，已按方格处理。"
+  },
+  "sJuYcw": {
+    "message": "请刷新页面后再编辑。"
   },
   "sNa4oH": {
     "message": "关闭窗格"
@@ -2021,14 +2555,23 @@
   "snC7V6": {
     "message": "我的"
   },
+  "snF2D3": {
+    "message": "骰子每符合一条条件就改变一次得分"
+  },
   "snqrYf": {
     "message": "你没有登录，{signUp} 或者 {login}。"
   },
   "sol2mE": {
     "message": "未找到，记录可能已删除。"
   },
+  "suiVpW": {
+    "message": "每颗 10 以上的骰子加骰一颗"
+  },
   "sy+pv5": {
     "message": "邮箱"
+  },
+  "szSXSK": {
+    "message": "7 以上算成功且每个 10 加骰一颗"
   },
   "t0WZaq": {
     "message": "进行游戏的频道，成员默认以角色身份发言"
@@ -2042,6 +2585,9 @@
   "t8MBPA": {
     "message": "没有玩家可见的图层，已添加一个地形图层。"
   },
+  "tG0xyM": {
+    "message": "每个 1 抵消一个成功"
+  },
   "tLEjBS": {
     "message": "PNG、JPEG、GIF 或 WebP，最大 {sizeLimit} MB。"
   },
@@ -2053,6 +2599,9 @@
   },
   "tb1a3K": {
     "message": "保存失败"
+  },
+  "tcAs6X": {
+    "message": "刷新页面后才能查看这次掷骰"
   },
   "teLZyZ": {
     "message": "高"
@@ -2102,6 +2651,9 @@
   "uln7eT": {
     "message": "缩小"
   },
+  "ulwJ59": {
+    "message": "无"
+  },
   "v3aFf1": {
     "message": "创建位面"
   },
@@ -2111,11 +2663,23 @@
   "vMrnt6": {
     "message": "解析时发生了错误。"
   },
+  "vNQ4IP": {
+    "message": "状态名用逗号隔开。"
+  },
+  "vOIBBW": {
+    "message": "掷 6d4 并统计 3 的个数"
+  },
   "vRORF/": {
     "message": "「{spaceName}」位面设置"
   },
   "vXCeIi": {
     "message": "失败"
+  },
+  "vZg8Mw": {
+    "message": "骰子数要在 1 到 64 之间。"
+  },
+  "vhimqi": {
+    "message": "无法识别“{preset}”，请检查括号。"
   },
   "viXE32": {
     "message": "非公开"
@@ -2165,6 +2729,9 @@
   "wuhALE": {
     "message": "尖顶六边形"
   },
+  "wwc5E4": {
+    "message": "用表单拼出骰子。"
+  },
   "wzayM2": {
     "message": "困难地形…"
   },
@@ -2204,8 +2771,14 @@
   "xpqynr": {
     "message": "没有更多消息"
   },
+  "xr+Iwd": {
+    "message": "D&D 优势"
+  },
   "xrKHS6": {
     "message": "成功"
+  },
+  "y1De/5": {
+    "message": "参数示例"
   },
   "y1Z3or": {
     "message": "语言"
@@ -2227,6 +2800,12 @@
   },
   "yMbKju": {
     "message": "缩放"
+  },
+  "yPSHpK": {
+    "message": "根据情况决定的数值，比如难度。"
+  },
+  "yRiTuw": {
+    "message": "“{name}”不能用作状态名。"
   },
   "ypY7vw": {
     "message": "关闭副栏"
@@ -2269,6 +2848,12 @@
   },
   "zQvVDJ": {
     "message": "所有"
+  },
+  "zTyKUX": {
+    "message": "成功且有一对 10 是大成功，其中有欲望骰掷出 10 则是失控大成功"
+  },
+  "zU3NsV": {
+    "message": "4 颗命运骰每颗是 1 到 3 减 2，所以总和要减 8"
   },
   "zX9mV/": {
     "message": "方格"
@@ -2336,6 +2921,10 @@
   "RPtjwV": {
     "message": "收回副栏"
   },
+  "RQ1Hqu": {
+    "description": "Kind of dice roll",
+    "message": "其他"
+  },
   "SV/vC8": {
     "message": "拆分为独立列"
   },
@@ -2344,6 +2933,9 @@
   },
   "YUUBpT": {
     "message": "交换上下窗格"
+  },
+  "YbstOx": {
+    "message": "用 a0 关闭加骰并用 m6 换成六面骰"
   },
   "d5DHzi": {
     "message": "切换为平铺视图"
@@ -2369,11 +2961,17 @@
   "yHeCAc": {
     "message": "转为浮动小窗"
   },
+  "yKLSS7": {
+    "message": "暴击值至少为 2"
+  },
   "ym8eQe": {
     "message": "副栏菜单"
   },
   "zByy9l": {
     "message": "频道话题"
+  },
+  "zGJx6Q": {
+    "message": "编辑消息时不能变更状态。"
   },
   "+zd6eR": {
     "message": "连接错误"
@@ -2381,17 +2979,26 @@
   "1Hyx+j": {
     "message": "移到主栏"
   },
+  "1M0hqR": {
+    "message": "至少要有一条“成功 +1”。"
+  },
   "G6hiSy": {
     "message": "窗格布局"
   },
   "IRTk25": {
     "message": "与副栏互换"
   },
+  "ISwhtQ": {
+    "message": "双十字"
+  },
   "p7SSd4": {
     "message": "移到副栏"
   },
   "auoUaU": {
     "message": "关闭其他列"
+  },
+  "avaU5X": {
+    "message": "用代码编写特殊规则。"
   },
   "RQ4EKT": {
     "message": "布局"
@@ -2405,6 +3012,9 @@
   "DM1Mdv": {
     "message": "正在看"
   },
+  "DN9xZD": {
+    "message": "位面成员共用的骰子预设。也可以给角色创建专属的优先预设。"
+  },
   "Mmft+L": {
     "message": "停一下"
   },
@@ -2416,6 +3026,9 @@
   },
   "kAEQyV": {
     "message": "OK"
+  },
+  "kAqPxQ": {
+    "message": "没有组件。"
   },
   "sijZe+": {
     "message": "精彩"
@@ -2443,6 +3056,9 @@
   },
   "X/9XdX": {
     "message": "上方"
+  },
+  "X0da4E": {
+    "message": "菠萝有新版本了。"
   },
   "XOFG0H": {
     "message": "锚点"
@@ -2489,14 +3105,27 @@
   "kY/guG": {
     "message": "编辑或切换图层时错开其他图层。"
   },
+  "kZo8jt": {
+    "description": "No bonus or penalty dice",
+    "message": "无"
+  },
   "BrGSW1": {
     "message": "从格子吸取颜色、文字与所在图层。"
+  },
+  "BrUNNQ": {
+    "message": "全部"
+  },
+  "BtSU44": {
+    "message": "要变更状态请发送新消息。"
   },
   "CjZaGb": {
     "message": "清除当前图层上的格子内容。"
   },
   "FhCmKd": {
     "message": "绘制格子的背景色或文字颜色。"
+  },
+  "FoKklC": {
+    "message": "保留的数量要在 1 到骰子数之间。"
   },
   "QssJ8m": {
     "message": "框选格子以移动、复制、填充或清除。"
@@ -2513,8 +3142,14 @@
   "crnknf": {
     "message": "拖动以平移视图。"
   },
+  "cxkY9n": {
+    "message": "脚本"
+  },
   "Eplo9U": {
     "message": "拖动格子或选区，按住 {mod} 可复制，按住 {alt} 可设置朝向。"
+  },
+  "EtKLpO": {
+    "message": "无法加载状态，请重试。"
   },
   "MsRPMB": {
     "message": "拖动格子自动绘制或移除相连的墙线。"
@@ -2539,6 +3174,12 @@
   },
   "0+FOzY": {
     "message": "开启 GM 模式？"
+  },
+  "0+aJ0l": {
+    "message": "不支持的组件"
+  },
+  "02hJ/S": {
+    "message": "保留的骰子"
   },
   "1q5bsd": {
     "message": "至少需要保留一个非草稿图层。"
@@ -2573,6 +3214,9 @@
   "GFExhi": {
     "message": "空图层"
   },
+  "GGttO+": {
+    "message": "大成功"
+  },
   "H/r5m6": {
     "message": "下移"
   },
@@ -2582,8 +3226,14 @@
   "IfraBa": {
     "message": "地图日志"
   },
+  "Igiyjo": {
+    "message": "无法提交修改，已恢复你编辑的内容。"
+  },
   "JTy3zU": {
     "message": "GM 模式"
+  },
+  "JWUSrI": {
+    "message": "骰池"
   },
   "KKXHO+": {
     "message": "遮罩图层"
@@ -2624,6 +3274,9 @@
   "aRXRjQ": {
     "message": "遮盖下方图层，GM 模式下可透视。"
   },
+  "aSUtuL": {
+    "message": "没有状态“{name}”。"
+  },
   "b0uyRh": {
     "message": "更新图层"
   },
@@ -2645,6 +3298,9 @@
   "pRdcb3": {
     "message": "遮罩 {number}"
   },
+  "pT8JhU": {
+    "message": "奖励骰和惩罚骰"
+  },
   "rZ8j6D": {
     "message": "用迷雾填满地图"
   },
@@ -2660,6 +3316,9 @@
   "w1H8r+": {
     "message": "对所有人可见。"
   },
+  "w5Fttq": {
+    "message": "骰子的显示样式"
+  },
   "wKm0jS": {
     "message": "遮盖下方图层；玩家可擦除格子以揭开。"
   },
@@ -2673,6 +3332,9 @@
     "description": "Layer icon for lighting or sun",
     "message": "光照"
   },
+  "ylkVp1": {
+    "message": "奖励 2"
+  },
   "CiWjWE": {
     "description": "3D layer bar",
     "message": "图层"
@@ -2681,11 +3343,20 @@
     "description": "Show all layers in 3D view",
     "message": "全部"
   },
+  "RIkCNT": {
+    "message": "使用 .st 指令需要先选择角色。"
+  },
   "/XyDYf": {
     "message": "真正的收税官，被捆在钱箱旁，手里还死攥着收据本。"
   },
   "/bl2zA": {
     "message": "重置沙盘"
+  },
+  "/cnM5s": {
+    "message": "同样的骰子掷 3 次"
+  },
+  "/dFnV2": {
+    "message": "没有骰子时掷两颗取低且不会大成功"
   },
   "3+htlk": {
     "message": "桥烧起来了，过桥费还涨了。试着拖拖棋子、切到 3D，或开 GM 模式看看锁着的门后面。"
@@ -2702,8 +3373,17 @@
   "ESsJuV": {
     "message": "浅滩"
   },
+  "ETRVIq": {
+    "message": "脚本不能超过 64 KB。"
+  },
   "LY1k1w": {
     "message": "水深及膝，本地人常走这儿逃过桥费。"
+  },
+  "LZOYYM": {
+    "message": "第 {number} 个参数的类型"
+  },
+  "LZVNRe": {
+    "message": "骰子数要填数字或名字。"
   },
   "MSN3jT": {
     "message": "放哨中，正纠结旁边的蘑菇能不能吃。"
@@ -2750,14 +3430,32 @@
   "j1QBvu": {
     "message": "保持打开"
   },
+  "j1Qcf7": {
+    "message": "无法确认变更"
+  },
   "tiWkkl": {
     "message": "连续选择并放置。"
+  },
+  "tlCGm1": {
+    "message": "是动作"
+  },
+  "ts5w+M": {
+    "message": "未确认"
   },
   "7hIikv": {
     "message": "设置朝向"
   },
+  "7iG5X3": {
+    "message": "失败时有欲望骰掷出 1 是兽性失败"
+  },
   "AdwtPc": {
     "message": "清除朝向"
+  },
+  "Aj6ic0": {
+    "message": "仅标记"
+  },
+  "Aq8JVH": {
+    "message": "兽性失败"
   },
   "BcV9Dt": {
     "message": "用移动工具设置或清除朝向"
@@ -2780,6 +3478,10 @@
   "FQG1rw": {
     "message": "裁剪肖像"
   },
+  "FaPI50": {
+    "description": "Name of a dice preset for Delta Green. Letters, digits and underscores only.",
+    "message": "绿色三角洲"
+  },
   "ihuEhY": {
     "message": "无法加载此图片。"
   },
@@ -2794,9 +3496,6 @@
   },
   "5lUmnb": {
     "message": "最多 32 个字符，留空则显示真名。"
-  },
-  "7lEmQ8": {
-    "message": "下溢"
   },
   "9QMGqU": {
     "message": "输入新别名"
@@ -2831,6 +3530,10 @@
   "JgGOIp": {
     "message": "已达 {max} 个别名上限。"
   },
+  "Jh7SwL": {
+    "description": "Name of a dice preset for D&D. Letters, digits and underscores only.",
+    "message": "劣势"
+  },
   "LTDPn/": {
     "message": "有未保存的修改。"
   },
@@ -2848,6 +3551,12 @@
   },
   "UQHVfk": {
     "message": "增加 {name}"
+  },
+  "USepg5": {
+    "message": "100 一定失败"
+  },
+  "UZ8pxn": {
+    "message": "变更状态，把 delta 换成 set 可以直接设为某个值"
   },
   "YcEdRD": {
     "message": "+ 将「{name}」加入别名"
@@ -2876,6 +3585,9 @@
   "ls1q+v": {
     "message": "不记录"
   },
+  "lwlucY": {
+    "message": "欲望"
+  },
   "kJoEDV": {
     "message": "新状态"
   },
@@ -2890,6 +3602,9 @@
   },
   "nwLzkK": {
     "message": "编辑状态"
+  },
+  "o+/d7l": {
+    "message": "带括号的运算"
   },
   "o76nyY": {
     "message": "留空时显示真名"
@@ -2908,6 +3623,9 @@
   },
   "OvcIVw": {
     "message": "该状态已被其他人更新，保存时可能产生冲突；点击「重置」可载入最新值。"
+  },
+  "Ow9mpz": {
+    "message": "也可以填<link>骰子预设</link>。"
   },
   "j7WSfa": {
     "message": "有未保存的更改"
@@ -2935,6 +3653,9 @@
   },
   "HBmwuW": {
     "message": "批量删除"
+  },
+  "HFNgGI": {
+    "message": "成功（恐惧）"
   },
   "HV3kfD": {
     "message": "在左侧勾选需要批量删除的状态，按住 Shift 可连续选择。"
@@ -2971,5 +3692,348 @@
   },
   "woAobo": {
     "message": "状态“{name}”的骰子还没掷出，不能和其他骰子一起计算。"
+  },
+  "/YbEaz": {
+    "message": "骰子数"
+  },
+  "64Cyi8": {
+    "message": "试掷"
+  },
+  "82sHmt": {
+    "message": "正在加载骰子预设…"
+  },
+  "84k5Hj": {
+    "message": "脚本第 {line} 行出错：{message}"
+  },
+  "8Go5P2": {
+    "message": "奇械"
+  },
+  "8wX1Qo": {
+    "message": "从模板开始"
+  },
+  "9R7hk/": {
+    "message": "还没有预设。"
+  },
+  "BZFUuB": {
+    "message": "无法加载骰子预设，请重试。"
+  },
+  "Bamg4a": {
+    "message": "D&D 劣势"
+  },
+  "BkOSF2": {
+    "message": "参数"
+  },
+  "CHH1Vw": {
+    "description": "Name of a dice preset. Letters, digits and underscores only.",
+    "message": "共鸣判定"
+  },
+  "CsuOrV": {
+    "message": "加骰线"
+  },
+  "DykfCH": {
+    "description": "Name of a dice preset. Letters, digits and underscores only.",
+    "message": "暗影狂奔"
+  },
+  "FwKDd8": {
+    "message": "再掷一次"
+  },
+  "H7uPvO": {
+    "message": "“{preset}”缺少“{parameter}”的值。"
+  },
+  "Ip2vhT": {
+    "message": "所有预设"
+  },
+  "Ir04Gk": {
+    "message": "消息状态"
+  },
+  "Iskkcs": {
+    "message": "希望"
+  },
+  "J4BUcq": {
+    "message": "用花括号在消息中间掷骰"
+  },
+  "JjaEd5": {
+    "message": "表达式"
+  },
+  "NSsyL1": {
+    "description": "Name of a dice preset. Letters, digits and underscores only.",
+    "message": "WoD旧"
+  },
+  "OZLSiX": {
+    "message": "“{name}”是骰子预设而不是状态。"
+  },
+  "OZUW4z": {
+    "message": "骰子"
+  },
+  "P++Ru7": {
+    "message": "比较方式"
+  },
+  "PCJkO/": {
+    "message": "WoD（旧）"
+  },
+  "PFVYT1": {
+    "message": "参数不能重名。"
+  },
+  "SXwea7": {
+    "description": "Parameter of a dice preset. Letters, digits and underscores only.",
+    "message": "难度"
+  },
+  "SyCNzR": {
+    "description": "Name of a dice preset for Triangle Agency. Letters, digits and underscores only.",
+    "message": "三角机构"
+  },
+  "U/4N/P": {
+    "message": "效果"
+  },
+  "Uzzz0w": {
+    "message": "普通骰"
+  },
+  "WGSprq": {
+    "message": "移除条件"
+  },
+  "Wi5+s+": {
+    "description": "Parameter of a dice preset. Letters, digits and underscores only.",
+    "message": "等级"
+  },
+  "YF9nMF": {
+    "message": "无法加载骰子预设。"
+  },
+  "cXB7xq": {
+    "message": "编辑预设"
+  },
+  "emaKlI": {
+    "description": "Parameter of a dice preset. Letters, digits and underscores only.",
+    "message": "判定值"
+  },
+  "fOAnBx": {
+    "message": "WoD（新）"
+  },
+  "fg8dzN": {
+    "message": "添加条件"
+  },
+  "gb7/yU": {
+    "message": "删除预设"
+  },
+  "jJpcM3": {
+    "description": "Parameter of a dice preset. Letters, digits and underscores only.",
+    "message": "数量"
+  },
+  "o4MdZ2": {
+    "message": "移除参数"
+  },
+  "oLjGCE": {
+    "message": "每颗骰子的条件"
+  },
+  "oSV2PJ": {
+    "message": "骰子预设"
+  },
+  "p03rjn": {
+    "message": "这个预设已在别处被删除。"
+  },
+  "p3CoCZ": {
+    "message": "把“{name}”变成参数"
+  },
+  "p4JIw8": {
+    "message": "起始骰子最多 64 颗"
+  },
+  "pOEiwx": {
+    "message": "当前版本无法使用"
+  },
+  "qB4s5L": {
+    "message": "添加参数"
+  },
+  "qFZem4": {
+    "message": "条件要填数字或名字。"
+  },
+  "sSv6IR": {
+    "message": "用 3 和 7 作为参数掷预设“skill”"
+  },
+  "t5pzqC": {
+    "message": "比较的值"
+  },
+  "tteWtB": {
+    "description": "Dice are never added to the pool",
+    "message": "从不"
+  },
+  "tujzNd": {
+    "message": "双十字"
+  },
+  "uwI1AT": {
+    "message": "面数"
+  },
+  "uzEXIg": {
+    "message": "数字可以换成 {code} 这样带括号的表达式。"
+  },
+  "yCkBLV": {
+    "message": "新建预设"
+  },
+  "zyWQPR": {
+    "message": "参数 {number}"
+  },
+  "uIzrUX": {
+    "message": "“{first}”和“{second}”是同一个状态。"
+  },
+  "/ObIfn": {
+    "message": "重复 3 次"
+  },
+  "08d23j": {
+    "message": "文本格式"
+  },
+  "0TMiEq": {
+    "message": "数值增减（也支持 +2）"
+  },
+  "1UCM81": {
+    "message": "帮助主题"
+  },
+  "3OkRut": {
+    "message": "临时发言身份（.as）"
+  },
+  "3mRkEj": {
+    "message": "四则运算与括号，d% 即 d100"
+  },
+  "3uboj3": {
+    "message": "展示全部状态（单个用 .st hp）"
+  },
+  "7SnYCV": {
+    "message": "免建卡，以临时名字戏内发言"
+  },
+  "8typ4g": {
+    "message": "代码块"
+  },
+  "9m+UE8": {
+    "message": "仅主持人与指定玩家可见，且自动关闭实时广播。点预览栏「悄悄话」选人，或用 .h（仅主持人）、.h(@用户)、.rh（暗骰）。"
+  },
+  "C0C1zp": {
+    "message": "单条消息临时切换身份："
+  },
+  "CuC/VZ": {
+    "message": "删除状态"
+  },
+  "D4dfyu": {
+    "message": "设值与上限（.st hp:12 保留上限）"
+  },
+  "D6CT/g": {
+    "message": "点击输入框的骰子按钮插入默认指令，或展开选择预设。"
+  },
+  "DDbFhF": {
+    "message": "点预览栏「动作」或以 .me 开头发送角色动作。"
+  },
+  "Dkkmwm": {
+    "message": "粗体"
+  },
+  "FRJRYm": {
+    "message": "暗影狂奔 10d6（srp 10 出 6 加骰）"
+  },
+  "FkyUgl": {
+    "message": "nWoD 10d10（w_8 10 为 8 加骰）"
+  },
+  "GE0v5f": {
+    "message": "可在角色卡编辑，或用 .st 指令修改："
+  },
+  "GM/hd6": {
+    "message": "邀请"
+  },
+  "IDwn4N": {
+    "message": "暗骰，仅主持人可见（{whisperLink}）"
+  },
+  "IJjTab": {
+    "message": "以已有角色发言（输入时自动提示）"
+  },
+  "IJjWgs": {
+    "message": "克苏鲁的呼唤"
+  },
+  "IOmGeP": {
+    "message": "引用角色状态（特殊名用 $[名]；{statesLink}）"
+  },
+  "OlF3Sv": {
+    "message": "打开角色列表"
+  },
+  "RPO780": {
+    "message": "游戏内 / 游戏外与动作"
+  },
+  "RaI5Aa": {
+    "message": "1 个奖励骰（cocbb 为 2 个）"
+  },
+  "WLr79I": {
+    "message": "默认实时广播输入预览。点击预览栏「不广播」或以 .mute 开头，发送前隐藏草稿。"
+  },
+  "WTrOy3": {
+    "message": "聊天"
+  },
+  "WpwrMM": {
+    "message": "Fate 骰（同 .r fate、{code}）"
+  },
+  "Y/0Ym3": {
+    "message": "角色状态（.st）"
+  },
+  "YanWGN": {
+    "message": "行内投骰，【...】同样有效"
+  },
+  "a+uIar": {
+    "message": "检定目标 60（同 .r coc 60，支持状态名）"
+  },
+  "aErw0v": {
+    "message": "基础与修饰"
+  },
+  "f7bZnh": {
+    "message": "发起投骰"
+  },
+  "fGrFXI": {
+    "message": "行内代码"
+  },
+  "g2V+es": {
+    "message": "斜体"
+  },
+  "ib/UBn": {
+    "message": "用面具按钮、Esc 或 .in / .out 切换游戏内/外。"
+  },
+  "mQTh8R": {
+    "message": "取最高 3 个（h3；取最低用 kl1 / l1）"
+  },
+  "nOk9mh": {
+    "message": "列表"
+  },
+  "oWFvcA": {
+    "message": "1 个惩罚骰（cocpp 为 2 个）"
+  },
+  "pBaFbo": {
+    "message": "行首投骰，后面文字作为理由"
+  },
+  "rTwa1P": {
+    "message": "使用频道默认骰（如 2d）"
+  },
+  "rjq4RM": {
+    "message": "实时广播与不广播"
+  },
+  "su42C3": {
+    "message": "链接（网址自动识别）"
+  },
+  "xb1i6i": {
+    "message": "弃最低 1 个（弃最高用 dh1）"
+  },
+  "tQJZIf": {
+    "message": "给常用的掷骰起名并保存到角色或位面里，也可以摆弄预设表单来熟悉骰子语法。"
+  },
+  "pAMWbU": {
+    "message": "兼容写法与其他规则（Fate、WoD、Shadowrun、.ww）"
+  },
+  "iiapgw": {
+    "message": "点击代码即可复制。以 . 开头的指令也可使用中文句号「。」。"
+  },
+  "ut8lCa": {
+    "message": "角色包含状态、专属骰子预设，以及可按情况切换的多张肖像；也可以建立公共角色供大家共用。"
+  },
+  "ffORyI": {
+    "message": "点击预览区名字可切换频道默认角色、当前肖像或临时名字。"
+  },
+  "yztwyB": {
+    "message": "批量赋值（支持空格、逗号或换行分隔）"
+  },
+  "3UIQL0": {
+    "message": "支持算式、子式与骰子（如 .st san-1d6、.st hp-(1d6+2)）"
+  },
+  "Y40WEU": {
+    "message": "新",
+    "description": "Small badge on the Help sidebar item"
   }
 }

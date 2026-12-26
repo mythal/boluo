@@ -49,7 +49,6 @@ export const canvasEventShield = {
   onPointerDown: stopPropagation,
   onPointerMove: stopPropagation,
   onPointerUp: stopPropagation,
-  onClick: stopPropagation,
 };
 
 export const localPosition = (

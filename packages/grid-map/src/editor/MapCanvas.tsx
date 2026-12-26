@@ -1613,7 +1613,8 @@ export const MapCanvas: FC<Props> = ({
   };
 
   const handleClick = (event: ReactMouseEvent<HTMLDivElement>) => {
-    if (activeTool !== 'select' || event.detail < 2) return;
+    const isOnOverlay = event.target !== event.currentTarget;
+    if (isOnOverlay || activeTool !== 'select' || event.detail < 2) return;
     const point = cellAtPointer(localPosition(event, containerRef.current));
     if (point == null) return;
     const similar = selectSimilar(map, state.layer, point, event.detail === 2, gmMode);
@@ -1681,7 +1682,6 @@ export const MapCanvas: FC<Props> = ({
           interactive={!laserHeld && !gestureActive}
           onHoverClear={() => hoverAt(null)}
           onToggle={() => dispatch({ type: 'setCoordinates', mode: axesShown ? 'hover' : 'axes' })}
-          onFocusEditor={onFocusEditor}
         />
       )}
       {notesOverlay.marginRails.length > 0 && (
@@ -1779,7 +1779,6 @@ interface RulerCornerButtonProps {
   readonly interactive: boolean;
   readonly onHoverClear: () => void;
   readonly onToggle: () => void;
-  readonly onFocusEditor: () => void;
 }
 
 const RulerCornerButton: FC<RulerCornerButtonProps> = ({
@@ -1790,7 +1789,6 @@ const RulerCornerButton: FC<RulerCornerButtonProps> = ({
   interactive,
   onHoverClear,
   onToggle,
-  onFocusEditor,
 }) => {
   const inset = axesShown ? 1 : 0;
   const { setReference, getReferenceProps, tooltip } = useEditorTooltip({
@@ -1833,11 +1831,7 @@ const RulerCornerButton: FC<RulerCornerButtonProps> = ({
           },
           onPointerMove: (event) => event.stopPropagation(),
           onPointerUp: (event) => event.stopPropagation(),
-          onClick: (event) => {
-            event.stopPropagation();
-            onToggle();
-            if (event.detail > 0) onFocusEditor();
-          },
+          onClick: onToggle,
         })}
       >
         <Icon icon={Rulers} noStrut className="h-4 w-4" />

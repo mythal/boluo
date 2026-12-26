@@ -700,8 +700,6 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
       }}
       onClear={clearCurrentSelection}
       onDeselect={() => dispatch({ type: 'setSelection', selection: emptySelection })}
-      // The canvas stops clicks here from reaching the editor.
-      onClick={returnFocusAfterClick}
       onDone={focusEditor}
     />
   );

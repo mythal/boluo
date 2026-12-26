@@ -57,7 +57,6 @@ import {
   type Dispatch,
   type FC,
   type KeyboardEvent as ReactKeyboardEvent,
-  type MouseEventHandler,
   type ReactNode,
   type RefObject,
   type Ref,
@@ -1492,7 +1491,6 @@ interface SelectionActionsProps {
   onMoveToLayer: (layerId: LayerId) => void;
   onClear: () => void;
   onDeselect: () => void;
-  onClick: MouseEventHandler<HTMLDivElement>;
   onDone: () => void;
 }
 
@@ -1662,7 +1660,6 @@ export const SelectionActions: FC<SelectionActionsProps> = ({
   onMoveToLayer,
   onClear,
   onDeselect,
-  onClick,
   onDone,
 }) => {
   const intl = useIntl();
@@ -1671,7 +1668,6 @@ export const SelectionActions: FC<SelectionActionsProps> = ({
       role="toolbar"
       aria-label={intl.formatMessage(selectionActionMessages.group)}
       className="flex flex-wrap items-center gap-1 p-1"
-      onClick={onClick}
     >
       <Tooltip
         label={intl.formatMessage(selectionActionMessages.duplicate)}

@@ -464,6 +464,7 @@ interface PinnablePopoverProps {
   pinned: boolean;
   onPinnedChange: (pinned: boolean) => void;
   onClose: () => void;
+  onDone: () => void;
   /** A press in here leaves it open, as one in itself does. */
   companion?: RefObject<HTMLElement | null>;
   children: ReactNode;
@@ -479,6 +480,7 @@ const PinnablePopover: FC<PinnablePopoverProps> = ({
   pinned,
   onPinnedChange,
   onClose,
+  onDone,
   companion,
   children,
 }) => {
@@ -487,9 +489,9 @@ const PinnablePopover: FC<PinnablePopoverProps> = ({
     open: true,
     onOpenChange: (open, _event, reason) => {
       if (open) return;
-      // Escape would leave the focus nowhere, if it is in here.
-      const hasFocus = refs.floating.current?.contains(document.activeElement);
-      if (reason === 'escape-key' && hasFocus) anchor?.focus();
+      const focusWillBeLost =
+        reason === 'escape-key' && refs.floating.current?.contains(document.activeElement);
+      if (focusWillBeLost) onDone();
       onClose();
     },
     elements: { reference: anchor },
@@ -589,6 +591,7 @@ const ColorPopoverButton: FC<{
           pinned={pinned}
           onPinnedChange={setPinned}
           onClose={() => setOpen(false)}
+          onDone={onDone}
         >
           <div className="flex w-52 flex-col gap-1.5">
             {withTarget && (
@@ -774,6 +777,7 @@ export const TextControls: FC<TextControlsProps> = ({
       pinned={symbolsPinned}
       onPinnedChange={setSymbolsPinned}
       onClose={closeSymbols}
+      onDone={onDone}
       companion={fieldsRef}
     >
       {symbolGrid}

@@ -3906,9 +3906,6 @@
   "uIzrUX": {
     "message": "「{first}」和「{second}」是同一個狀態。"
   },
-  "+aITpP": {
-    "message": "取最大骰值（最小用 min）"
-  },
   "/ObIfn": {
     "message": "重複 3 次"
   },

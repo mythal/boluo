@@ -83,10 +83,6 @@ const BASIC_ITEMS: HelpSyntaxItem[] = [
     description: <FormattedMessage defaultMessage="Repeat 3 times" />,
   },
   {
-    code: 'max 2d6+3',
-    description: <FormattedMessage defaultMessage="Max die values (min for minimum)" />,
-  },
-  {
     code: '.r 1d20 + STR',
     description: (
       <FormattedMessage

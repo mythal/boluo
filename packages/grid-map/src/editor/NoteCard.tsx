@@ -2,14 +2,7 @@ import Edit from '@boluo/icons/Edit';
 import X from '@boluo/icons/X';
 import Icon from '@boluo/ui/Icon';
 import clsx from 'clsx';
-import {
-  type FC,
-  type MouseEvent as ReactMouseEvent,
-  type ReactNode,
-  type RefObject,
-  useLayoutEffect,
-  useRef,
-} from 'react';
+import { type FC, type ReactNode, type RefObject, useLayoutEffect, useRef } from 'react';
 import { useIntl } from 'react-intl';
 import { formatCoordinate } from '../coordinates';
 import { type GridKind } from '../geometry';
@@ -68,7 +61,7 @@ export const DraftBadge: FC = () => {
 interface NoteIconButtonProps {
   readonly label: string;
   readonly compact?: boolean;
-  readonly onClick: (event: ReactMouseEvent<HTMLButtonElement>) => void;
+  readonly onClick: () => void;
   readonly className?: string;
   readonly children: ReactNode;
 }

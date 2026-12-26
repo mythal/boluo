@@ -8,28 +8,18 @@ import Pin from '@boluo/icons/Pin';
 import Plus from '@boluo/icons/Plus';
 import Trash from '@boluo/icons/Trash';
 import { Button } from '@boluo/ui/Button';
-import { FloatingBox } from '@boluo/ui/FloatingBox';
-import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
 import Icon from '@boluo/ui/Icon';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
 import { TextArea, TextInput } from '@boluo/ui/TextInput';
 import {
-  FloatingFocusManager,
   FloatingNode,
-  FloatingPortal,
   FloatingTree,
   type Middleware,
-  autoUpdate,
   flip,
   offset,
   shift,
-  useClick,
-  useDismiss,
-  useFloating,
   useFloatingNodeId,
   useFloatingParentNodeId,
-  useInteractions,
-  useRole,
 } from '@floating-ui/react';
 import clsx from 'clsx';
 import {
@@ -37,7 +27,6 @@ import {
   type FC,
   type FormEvent,
   type ReactNode,
-  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -76,6 +65,7 @@ import {
   layerIconComponent,
   resolveLayerIcon,
 } from './layerIcons';
+import { EditorMenu, useEditorMenu } from './EditorMenu';
 import {
   formatLayerName,
   gmModeMessages,
@@ -307,7 +297,6 @@ const AddLayerMenu: FC<AddLayerMenuProps> = ({ state, anchor, dispatch, onDone }
   const descId = useId();
   const fillId = useId();
   const nodeId = useFloatingNodeId();
-  const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<LayerKind>('normal');
   const [editedName, setEditedName] = useState<string | null>(null);
   const [icon, setIcon] = useState<LayerIcon | null>(null);
@@ -325,32 +314,16 @@ const AddLayerMenu: FC<AddLayerMenuProps> = ({ state, anchor, dispatch, onDone }
     setFillMask(true);
   };
 
-  const changeOpen = (next: boolean) => {
-    if (next) {
-      resetForm();
-    } else {
-      onDone?.();
-    }
-    setOpen(next);
-  };
-
-  const { refs, floatingStyles, context } = useFloating({
+  const menu = useEditorMenu({
     nodeId,
-    open,
-    onOpenChange: changeOpen,
     placement: 'right-start',
-    middleware: [...LIST_POPOVER_MIDDLEWARE],
-    whileElementsMounted: autoUpdate,
+    middleware: LIST_POPOVER_MIDDLEWARE,
+    positionReference: anchor,
+    returnFocusToEditor: onDone,
+    onOpenChange: (open) => {
+      if (open) resetForm();
+    },
   });
-  useLayoutEffect(() => {
-    if (anchor != null) refs.setPositionReference(anchor);
-  }, [anchor, refs]);
-  const { setReference, setFloating } = useFloatingSetters(refs);
-  const { getReferenceProps, getFloatingProps } = useInteractions([
-    useClick(context, { enabled: !disabled }),
-    useDismiss(context),
-    useRole(context, { role: 'dialog' }),
-  ]);
 
   const trimmedName = nameText.trim();
   const canCreate = !disabled && trimmedName !== '';
@@ -368,8 +341,7 @@ const AddLayerMenu: FC<AddLayerMenuProps> = ({ state, anchor, dispatch, onDone }
       fillMask,
     });
     if (created != null) execute(created.command, created.layerId);
-    setOpen(false);
-    onDone?.();
+    menu.close();
   };
 
   const label = disabled
@@ -378,102 +350,95 @@ const AddLayerMenu: FC<AddLayerMenuProps> = ({ state, anchor, dispatch, onDone }
 
   return (
     <FloatingNode id={nodeId}>
-      <Tooltip label={label} disabled={open}>
+      <Tooltip label={label} disabled={menu.open}>
         <button
-          ref={setReference}
           type="button"
           disabled={disabled}
           aria-label={label}
-          aria-expanded={open}
+          aria-expanded={menu.open}
           className={clsx(
             'focus-visible:ring-border-focus flex h-6 w-6 shrink-0 items-center justify-center rounded-sm focus-visible:ring-2',
             disabled
               ? 'text-text-muted cursor-not-allowed opacity-40'
-              : open
+              : menu.open
                 ? 'bg-surface-selectable-selected text-text-primary cursor-pointer'
                 : 'text-text-secondary hover:bg-surface-selectable-hover hover:text-text-primary cursor-pointer',
           )}
-          {...getReferenceProps()}
+          {...menu.triggerProps}
         >
           <Icon icon={Plus} />
         </button>
       </Tooltip>
-      {open && (
-        <FloatingPortal>
-          <FloatingFocusManager context={context} modal={false} returnFocus={false}>
-            <FloatingBox
-              ref={setFloating}
-              style={floatingStyles}
-              aria-label={intl.formatMessage(layerManageMessages.addLayer)}
-              className="z-overlay max-h-[calc(100dvh-16px)] w-68 max-w-[calc(100vw-16px)] overflow-y-auto p-3 text-sm"
-              {...getFloatingProps()}
-            >
-              <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-                <h3 className="text-text-primary text-xs font-semibold">
-                  {intl.formatMessage(layerManageMessages.addLayer)}
-                </h3>
+      {menu.open && (
+        <EditorMenu
+          menu={menu}
+          label={intl.formatMessage(layerManageMessages.addLayer)}
+          className="z-overlay max-h-[calc(100dvh-16px)] w-68 max-w-[calc(100vw-16px)] overflow-y-auto p-3 text-sm"
+        >
+          <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+            <h3 className="text-text-primary text-xs font-semibold">
+              {intl.formatMessage(layerManageMessages.addLayer)}
+            </h3>
 
-                <KindSelector value={kind} onChange={setKind} />
+            <KindSelector value={kind} onChange={setKind} />
 
-                <div className="flex flex-col gap-1">
-                  <label htmlFor={nameId} className="text-text-secondary text-xs font-medium">
-                    {intl.formatMessage(layerManageMessages.name)}
-                  </label>
-                  <TextInput
-                    id={nameId}
-                    autoFocus
-                    value={nameText}
-                    maxLength={MAX_CUSTOM_LAYER_NAME_LENGTH}
-                    onFocus={(event) => event.currentTarget.select()}
-                    onChange={(event) => setEditedName(event.target.value)}
-                    className="w-full py-1! text-sm"
-                  />
-                </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor={nameId} className="text-text-secondary text-xs font-medium">
+                {intl.formatMessage(layerManageMessages.name)}
+              </label>
+              <TextInput
+                id={nameId}
+                autoFocus
+                value={nameText}
+                maxLength={MAX_CUSTOM_LAYER_NAME_LENGTH}
+                onFocus={(event) => event.currentTarget.select()}
+                onChange={(event) => setEditedName(event.target.value)}
+                className="w-full py-1! text-sm"
+              />
+            </div>
 
-                <IconGrid value={selectedIcon} onChange={setIcon} />
+            <IconGrid value={selectedIcon} onChange={setIcon} />
 
-                <div className="flex flex-col gap-1">
-                  <label htmlFor={descId} className="text-text-secondary text-xs font-medium">
-                    {intl.formatMessage(layerManageMessages.description)}
-                  </label>
-                  <TextArea
-                    id={descId}
-                    rows={2}
-                    value={descText}
-                    maxLength={MAX_LAYER_DESCRIPTION_LENGTH}
-                    placeholder={intl.formatMessage(layerManageMessages.descriptionPlaceholder)}
-                    onChange={(event) => setDescText(event.target.value)}
-                    className="w-full resize-none py-1! text-xs"
-                  />
-                </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor={descId} className="text-text-secondary text-xs font-medium">
+                {intl.formatMessage(layerManageMessages.description)}
+              </label>
+              <TextArea
+                id={descId}
+                rows={2}
+                value={descText}
+                maxLength={MAX_LAYER_DESCRIPTION_LENGTH}
+                placeholder={intl.formatMessage(layerManageMessages.descriptionPlaceholder)}
+                onChange={(event) => setDescText(event.target.value)}
+                className="w-full resize-none py-1! text-xs"
+              />
+            </div>
 
-                {kind === 'mask' && (
-                  <label
-                    htmlFor={fillId}
-                    className="text-text-secondary flex cursor-pointer items-center gap-2 text-xs select-none"
-                  >
-                    <input
-                      id={fillId}
-                      type="checkbox"
-                      checked={fillMask}
-                      onChange={(event) => setFillMask(event.target.checked)}
-                    />
-                    <span>{intl.formatMessage(layerManageMessages.fillMapWithFog)}</span>
-                  </label>
-                )}
+            {kind === 'mask' && (
+              <label
+                htmlFor={fillId}
+                className="text-text-secondary flex cursor-pointer items-center gap-2 text-xs select-none"
+              >
+                <input
+                  id={fillId}
+                  type="checkbox"
+                  checked={fillMask}
+                  onChange={(event) => setFillMask(event.target.checked)}
+                />
+                <span>{intl.formatMessage(layerManageMessages.fillMapWithFog)}</span>
+              </label>
+            )}
 
-                <div className="border-border-default flex justify-end gap-1.5 border-t pt-2">
-                  <Button small type="button" onClick={() => changeOpen(false)}>
-                    {intl.formatMessage(layerManageMessages.cancel)}
-                  </Button>
-                  <Button small variant="primary" type="submit" disabled={!canCreate}>
-                    {intl.formatMessage(layerManageMessages.create)}
-                  </Button>
-                </div>
-              </form>
-            </FloatingBox>
-          </FloatingFocusManager>
-        </FloatingPortal>
+            <div className="border-border-default flex justify-end gap-1.5 border-t pt-2">
+              <Button small type="button" onClick={() => menu.close()}>
+                {intl.formatMessage(layerManageMessages.cancel)}
+              </Button>
+              <Button small variant="primary" type="submit" disabled={!canCreate}>
+                {intl.formatMessage(layerManageMessages.create)}
+              </Button>
+            </div>
+          </form>
+        </EditorMenu>
       )}
     </FloatingNode>
   );
@@ -502,7 +467,6 @@ const LayerSettingsMenu: FC<LayerSettingsMenuProps> = ({
   const descId = useId();
   const nodeId = useFloatingNodeId();
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
-  const [open, setOpen] = useState(false);
   const formattedName = formatLayerName(intl, layer.name);
   // Null until edited, so that others' changes keep showing and are not reverted on close.
   const [nameDraft, setNameDraft] = useState<string | null>(null);
@@ -526,43 +490,22 @@ const LayerSettingsMenu: FC<LayerSettingsMenuProps> = ({
     );
   };
 
-  const changeOpen = (next: boolean) => {
-    if (next) {
-      resetDrafts();
-    } else {
-      commitMeta();
-      onDone?.();
-    }
-    setOpen(next);
-  };
-
-  const { refs, floatingStyles, middlewareData, update, context } = useFloating({
+  const menu = useEditorMenu({
     nodeId,
-    open,
-    onOpenChange: changeOpen,
     placement: 'right-start',
     middleware: [...LIST_POPOVER_MIDDLEWARE, rowArrow(trigger, anchor)],
-    whileElementsMounted: autoUpdate,
+    positionReference: anchor,
+    triggerRef: setTrigger,
+    returnFocusToEditor: onDone,
+    onOpenChange: (open) => {
+      if (open) resetDrafts();
+      else commitMeta();
+    },
   });
-  useLayoutEffect(() => {
-    if (anchor != null) refs.setPositionReference(anchor);
-  }, [anchor, refs]);
+  const { open, update, middlewareData } = menu;
   useLayoutEffect(() => {
     if (open) update();
   }, [open, index, state.map.layers.length, update]);
-  const { setReference, setFloating } = useFloatingSetters(refs);
-  const setTriggerRef = useCallback(
-    (node: HTMLButtonElement | null) => {
-      setReference(node);
-      setTrigger(node);
-    },
-    [setReference],
-  );
-  const { getReferenceProps, getFloatingProps } = useInteractions([
-    useClick(context),
-    useDismiss(context),
-    useRole(context, { role: 'dialog' }),
-  ]);
 
   const activeIcon = resolveLayerIcon(layer);
   const canUp = index < state.map.layers.length - 1;
@@ -585,18 +528,16 @@ const LayerSettingsMenu: FC<LayerSettingsMenuProps> = ({
 
   const remove = () => {
     execute(removeLayerCommand(state.map, layer.id));
-    setOpen(false);
-    onDone?.();
+    menu.close();
   };
 
   return (
     <FloatingNode id={nodeId}>
-      <Tooltip label={settingsLabel} placement="right" disabled={open}>
+      <Tooltip label={settingsLabel} placement="right" disabled={menu.open}>
         <button
-          ref={setTriggerRef}
           type="button"
           aria-label={`${settingsLabel}: ${formattedName}`}
-          aria-expanded={open}
+          aria-expanded={menu.open}
           onClick={(event) => event.stopPropagation()}
           className={clsx(
             'flex h-7 w-6 shrink-0 cursor-pointer items-center justify-center rounded-sm',
@@ -604,116 +545,110 @@ const LayerSettingsMenu: FC<LayerSettingsMenuProps> = ({
               ? 'bg-surface-selectable-selected text-text-primary'
               : 'text-text-secondary hover:bg-surface-selectable-hover hover:text-text-primary',
           )}
-          {...getReferenceProps()}
+          {...menu.triggerProps}
         >
           <Icon icon={Ellipsis} />
         </button>
       </Tooltip>
-      {open && (
-        <FloatingPortal>
-          <FloatingFocusManager context={context} modal={false} returnFocus={false}>
-            <FloatingBox
-              ref={setFloating}
-              style={floatingStyles}
-              aria-label={settingsLabel}
-              className="z-overlay w-68 max-w-[calc(100vw-16px)] text-sm"
-              {...getFloatingProps()}
-            >
-              {arrowData?.side != null && arrowData.top != null && (
-                <span
-                  aria-hidden
-                  style={{ top: arrowData.top }}
-                  className={clsx(
-                    'bg-surface-unit border-border-strong pointer-events-none absolute h-2.5 w-2.5 -translate-y-1/2 rotate-45 transition-[top] duration-150 ease-out motion-reduce:transition-none',
-                    arrowData.side === 'right'
-                      ? '-left-[5.5px] border-b border-l'
-                      : '-right-[5.5px] border-t border-r',
-                  )}
-                />
+      {menu.open && (
+        <EditorMenu
+          menu={menu}
+          label={settingsLabel}
+          className="z-overlay w-68 max-w-[calc(100vw-16px)] text-sm"
+        >
+          {arrowData?.side != null && arrowData.top != null && (
+            <span
+              aria-hidden
+              style={{ top: arrowData.top }}
+              className={clsx(
+                'bg-surface-unit border-border-strong pointer-events-none absolute h-2.5 w-2.5 -translate-y-1/2 rotate-45 transition-[top] duration-150 ease-out motion-reduce:transition-none',
+                arrowData.side === 'right'
+                  ? '-left-[5.5px] border-b border-l'
+                  : '-right-[5.5px] border-t border-r',
               )}
-              <div className="flex max-h-[calc(100dvh-16px)] flex-col gap-3 overflow-y-auto p-3">
-                <div className="flex flex-col gap-1">
-                  <label htmlFor={nameId} className="text-text-secondary text-xs font-medium">
-                    {intl.formatMessage(layerManageMessages.name)}
-                  </label>
-                  <TextInput
-                    id={nameId}
-                    value={nameDraft ?? formattedName}
-                    maxLength={MAX_CUSTOM_LAYER_NAME_LENGTH}
-                    onChange={(event) => setNameDraft(event.target.value)}
-                    onBlur={commitMeta}
-                    onKeyDown={(event) => {
-                      if (event.nativeEvent.isComposing) return;
-                      if (event.key === 'Enter') {
-                        event.preventDefault();
-                        event.currentTarget.blur();
-                      }
-                    }}
-                    className="w-full py-1! text-sm"
-                  />
-                </div>
+            />
+          )}
+          <div className="flex max-h-[calc(100dvh-16px)] flex-col gap-3 overflow-y-auto p-3">
+            <div className="flex flex-col gap-1">
+              <label htmlFor={nameId} className="text-text-secondary text-xs font-medium">
+                {intl.formatMessage(layerManageMessages.name)}
+              </label>
+              <TextInput
+                id={nameId}
+                value={nameDraft ?? formattedName}
+                maxLength={MAX_CUSTOM_LAYER_NAME_LENGTH}
+                onChange={(event) => setNameDraft(event.target.value)}
+                onBlur={commitMeta}
+                onKeyDown={(event) => {
+                  if (event.nativeEvent.isComposing) return;
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    event.currentTarget.blur();
+                  }
+                }}
+                className="w-full py-1! text-sm"
+              />
+            </div>
 
-                <KindSelector
-                  value={layer.kind}
-                  isAllowed={(kind) => canSetLayerKind(state.map, layer.id, kind)}
-                  onChange={updateKind}
-                />
+            <KindSelector
+              value={layer.kind}
+              isAllowed={(kind) => canSetLayerKind(state.map, layer.id, kind)}
+              onChange={updateKind}
+            />
 
-                <IconGrid value={activeIcon} onChange={updateIcon} />
+            <IconGrid value={activeIcon} onChange={updateIcon} />
 
-                <div className="flex flex-col gap-1">
-                  <label htmlFor={descId} className="text-text-secondary text-xs font-medium">
-                    {intl.formatMessage(layerManageMessages.description)}
-                  </label>
-                  <TextArea
-                    id={descId}
-                    rows={2}
-                    value={descDraft ?? layer.description}
-                    maxLength={MAX_LAYER_DESCRIPTION_LENGTH}
-                    placeholder={intl.formatMessage(layerManageMessages.descriptionPlaceholder)}
-                    onChange={(event) => setDescDraft(event.target.value)}
-                    onBlur={commitMeta}
-                    className="w-full resize-none py-1! text-xs"
-                  />
-                </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor={descId} className="text-text-secondary text-xs font-medium">
+                {intl.formatMessage(layerManageMessages.description)}
+              </label>
+              <TextArea
+                id={descId}
+                rows={2}
+                value={descDraft ?? layer.description}
+                maxLength={MAX_LAYER_DESCRIPTION_LENGTH}
+                placeholder={intl.formatMessage(layerManageMessages.descriptionPlaceholder)}
+                onChange={(event) => setDescDraft(event.target.value)}
+                onBlur={commitMeta}
+                className="w-full resize-none py-1! text-xs"
+              />
+            </div>
 
-                <div className="border-border-default flex items-center justify-between gap-2 border-t pt-2">
-                  <div className="flex items-center gap-1">
-                    <Tooltip label={intl.formatMessage(layerManageMessages.moveUp)}>
-                      <Button
-                        small
-                        disabled={!canUp}
-                        aria-label={intl.formatMessage(layerManageMessages.moveUp)}
-                        onClick={() => reorder(1)}
-                      >
-                        <Icon icon={ChevronUp} />
-                      </Button>
-                    </Tooltip>
-                    <Tooltip label={intl.formatMessage(layerManageMessages.moveDown)}>
-                      <Button
-                        small
-                        disabled={!canDown}
-                        aria-label={intl.formatMessage(layerManageMessages.moveDown)}
-                        onClick={() => reorder(-1)}
-                      >
-                        <Icon icon={ChevronDown} />
-                      </Button>
-                    </Tooltip>
-                  </div>
-                  <Tooltip
-                    label={intl.formatMessage(layerManageMessages.kindDraftDisabled)}
-                    disabled={removable}
+            <div className="border-border-default flex items-center justify-between gap-2 border-t pt-2">
+              <div className="flex items-center gap-1">
+                <Tooltip label={intl.formatMessage(layerManageMessages.moveUp)}>
+                  <Button
+                    small
+                    disabled={!canUp}
+                    aria-label={intl.formatMessage(layerManageMessages.moveUp)}
+                    onClick={() => reorder(1)}
                   >
-                    <Button small variant="danger" disabled={!removable} onClick={remove}>
-                      <Icon icon={Trash} />
-                      <span>{intl.formatMessage(layerManageMessages.deleteLayer)}</span>
-                    </Button>
-                  </Tooltip>
-                </div>
+                    <Icon icon={ChevronUp} />
+                  </Button>
+                </Tooltip>
+                <Tooltip label={intl.formatMessage(layerManageMessages.moveDown)}>
+                  <Button
+                    small
+                    disabled={!canDown}
+                    aria-label={intl.formatMessage(layerManageMessages.moveDown)}
+                    onClick={() => reorder(-1)}
+                  >
+                    <Icon icon={ChevronDown} />
+                  </Button>
+                </Tooltip>
               </div>
-            </FloatingBox>
-          </FloatingFocusManager>
-        </FloatingPortal>
+              <Tooltip
+                label={intl.formatMessage(layerManageMessages.kindDraftDisabled)}
+                disabled={removable}
+              >
+                <Button small variant="danger" disabled={!removable} onClick={remove}>
+                  <Icon icon={Trash} />
+                  <span>{intl.formatMessage(layerManageMessages.deleteLayer)}</span>
+                </Button>
+              </Tooltip>
+            </div>
+          </div>
+        </EditorMenu>
       )}
     </FloatingNode>
   );
@@ -1109,22 +1044,8 @@ interface PickerProps {
 
 const LayerPickerInner: FC<PickerProps> = ({ state, dispatch, onToggleGmMode, onDone }) => {
   const intl = useIntl();
-  const [open, setOpen] = useState(false);
   const nodeId = useFloatingNodeId();
-  const { refs, floatingStyles, context } = useFloating({
-    nodeId,
-    open,
-    onOpenChange: setOpen,
-    placement: 'bottom-start',
-    middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
-    whileElementsMounted: autoUpdate,
-  });
-  const { setReference, setFloating } = useFloatingSetters(refs);
-  const { getReferenceProps, getFloatingProps } = useInteractions([
-    useClick(context),
-    useDismiss(context),
-    useRole(context),
-  ]);
+  const menu = useEditorMenu({ nodeId, placement: 'bottom-start', returnFocusToEditor: onDone });
 
   const activeLayer = getLayer(state.map, state.layer);
   const activeName = formatLayerName(intl, activeLayer.name);
@@ -1136,14 +1057,13 @@ const LayerPickerInner: FC<PickerProps> = ({ state, dispatch, onToggleGmMode, on
         label={triggerLabel}
         shortcut="[ / ]"
         description={activeLayer.description || undefined}
-        disabled={open}
+        disabled={menu.open}
       >
         <PaneHeaderButton
-          ref={setReference}
-          active={open}
+          active={menu.open}
           aria-label={`${triggerLabel} ([ / ])`}
           className="gap-1.5"
-          {...getReferenceProps()}
+          {...menu.triggerProps}
         >
           <Icon icon={layerIconComponent(activeLayer)} className="shrink-0" />
           <span
@@ -1158,28 +1078,22 @@ const LayerPickerInner: FC<PickerProps> = ({ state, dispatch, onToggleGmMode, on
           <Icon icon={ChevronDown} className="text-text-secondary" />
         </PaneHeaderButton>
       </Tooltip>
-      {open && (
-        <FloatingPortal>
-          <FloatingFocusManager context={context} modal={false}>
-            <FloatingBox
-              ref={setFloating}
-              style={floatingStyles}
-              className="flex max-h-[calc(100dvh-16px)] w-60 flex-col gap-1.5 overflow-y-auto p-2 text-sm"
-              {...getFloatingProps()}
-            >
-              <LayerList
-                state={state}
-                dispatch={dispatch}
-                onToggleGmMode={() => {
-                  if (!state.gmMode) setOpen(false);
-                  onToggleGmMode();
-                }}
-                onSelect={() => setOpen(false)}
-                onDone={onDone}
-              />
-            </FloatingBox>
-          </FloatingFocusManager>
-        </FloatingPortal>
+      {menu.open && (
+        <EditorMenu
+          menu={menu}
+          className="flex max-h-[calc(100dvh-16px)] w-60 flex-col gap-1.5 overflow-y-auto p-2 text-sm"
+        >
+          <LayerList
+            state={state}
+            dispatch={dispatch}
+            onToggleGmMode={() => {
+              if (!state.gmMode) menu.close();
+              onToggleGmMode();
+            }}
+            onSelect={menu.close}
+            onDone={onDone}
+          />
+        </EditorMenu>
       )}
     </FloatingNode>
   );

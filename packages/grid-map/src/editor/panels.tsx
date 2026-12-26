@@ -36,7 +36,6 @@ import {
   flip,
   offset,
   shift,
-  useClick,
   useDismiss,
   useFloating,
   useInteractions,
@@ -84,6 +83,7 @@ import {
 import { isHexGrid } from '../geometry';
 import { type BrushShape, MAX_BRUSH_SIZE, MIN_BRUSH_SIZE } from '../operations';
 import { SELECTION_MODES, type SelectionMode } from '../selection';
+import { EditorMenu, useEditorMenu } from './EditorMenu';
 import {
   commandMessages,
   formatLayerName,
@@ -464,6 +464,7 @@ interface PinnablePopoverProps {
   pinned: boolean;
   onPinnedChange: (pinned: boolean) => void;
   onClose: () => void;
+  onDone: () => void;
   /** A press in here leaves it open, as one in itself does. */
   companion?: RefObject<HTMLElement | null>;
   children: ReactNode;
@@ -479,6 +480,7 @@ const PinnablePopover: FC<PinnablePopoverProps> = ({
   pinned,
   onPinnedChange,
   onClose,
+  onDone,
   companion,
   children,
 }) => {
@@ -487,9 +489,9 @@ const PinnablePopover: FC<PinnablePopoverProps> = ({
     open: true,
     onOpenChange: (open, _event, reason) => {
       if (open) return;
-      // Escape would leave the focus nowhere, if it is in here.
-      const hasFocus = refs.floating.current?.contains(document.activeElement);
-      if (reason === 'escape-key' && hasFocus) anchor?.focus();
+      const focusWillBeLost =
+        reason === 'escape-key' && refs.floating.current?.contains(document.activeElement);
+      if (focusWillBeLost) onDone();
       onClose();
     },
     elements: { reference: anchor },
@@ -589,6 +591,7 @@ const ColorPopoverButton: FC<{
           pinned={pinned}
           onPinnedChange={setPinned}
           onClose={() => setOpen(false)}
+          onDone={onDone}
         >
           <div className="flex w-52 flex-col gap-1.5">
             {withTarget && (
@@ -774,6 +777,7 @@ export const TextControls: FC<TextControlsProps> = ({
       pinned={symbolsPinned}
       onPinnedChange={setSymbolsPinned}
       onClose={closeSymbols}
+      onDone={onDone}
       companion={fieldsRef}
     >
       {symbolGrid}
@@ -1207,109 +1211,82 @@ const ConeAnglePicker: FC<{
 }> = ({ angle, onChange, onDone }) => {
   const intl = useIntl();
   const angleId = useId();
-  const [open, setOpen] = useState(false);
   const [angleEmpty, setAngleEmpty] = useState(false);
-  const changeOpen = (next: boolean) => {
-    setOpen(next);
-    if (!next) {
-      setAngleEmpty(false);
-      onDone();
-    }
-  };
-  const { refs, floatingStyles, context } = useFloating({
-    open,
-    onOpenChange: changeOpen,
+  const menu = useEditorMenu({
     placement: 'bottom-start',
-    middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
-    whileElementsMounted: autoUpdate,
+    returnFocusToEditor: onDone,
+    onOpenChange: () => setAngleEmpty(false),
   });
-  const { setReference, setFloating } = useFloatingSetters(refs);
-  const { getReferenceProps, getFloatingProps } = useInteractions([
-    useClick(context),
-    useDismiss(context),
-    useRole(context, { role: 'dialog' }),
-  ]);
   const title = intl.formatMessage(laserMessages.angle);
   const label = `${title}: ${angle}°`;
 
   return (
     <>
-      <Tooltip label={title} disabled={open}>
+      <Tooltip label={title} disabled={menu.open}>
         <Button
-          ref={setReference}
           small
           variant="detail"
-          on={open}
+          on={menu.open}
           aria-label={label}
-          aria-expanded={open}
+          aria-expanded={menu.open}
           className="px-2 whitespace-nowrap tabular-nums"
-          {...getReferenceProps()}
+          {...menu.triggerProps}
         >
           {angle}°
         </Button>
       </Tooltip>
-      {open && (
-        <FloatingPortal>
-          <FloatingFocusManager context={context} modal={false} returnFocus={false}>
-            <FloatingBox
-              ref={setFloating}
-              style={floatingStyles}
-              aria-label={title}
-              className="flex flex-col gap-2 p-2 text-xs"
-              {...getFloatingProps()}
-            >
-              <div className="flex items-center gap-1">
-                {CONE_ANGLE_PRESETS.map((preset) => (
-                  <Button
-                    key={preset}
-                    small
-                    on={angle === preset}
-                    onClick={() => {
-                      onChange(preset);
-                      changeOpen(false);
-                    }}
-                    className="px-2 tabular-nums"
-                  >
-                    {preset}°
-                  </Button>
-                ))}
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <label htmlFor={angleId} className="text-text-secondary">
-                  {title}
-                </label>
-                <div className="flex items-center gap-1">
-                  <TextInput
-                    id={angleId}
-                    type="number"
-                    inputMode="decimal"
-                    min={MIN_CONE_ANGLE}
-                    max={MAX_CONE_ANGLE}
-                    step="any"
-                    value={angleEmpty ? '' : angle}
-                    onFocus={(event) => event.currentTarget.select()}
-                    onBlur={() => setAngleEmpty(false)}
-                    onChange={({ currentTarget: input }) => {
-                      if (input.value === '') setAngleEmpty(true);
-                      else if (input.validity.valid) {
-                        setAngleEmpty(false);
-                        onChange(input.valueAsNumber);
-                      }
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter') {
-                        event.preventDefault();
-                        changeOpen(false);
-                      }
-                    }}
-                    className="h-7 w-16 [appearance:textfield] px-1! py-0! text-center tabular-nums [&::-webkit-inner-spin-button]:appearance-none"
-                  />
-                  <span aria-hidden>°</span>
-                </div>
-              </div>
-            </FloatingBox>
-          </FloatingFocusManager>
-        </FloatingPortal>
+      {menu.open && (
+        <EditorMenu menu={menu} label={title} className="flex flex-col gap-2 p-2 text-xs">
+          <div className="flex items-center gap-1">
+            {CONE_ANGLE_PRESETS.map((preset) => (
+              <Button
+                key={preset}
+                small
+                on={angle === preset}
+                onClick={() => {
+                  onChange(preset);
+                  menu.close();
+                }}
+                className="px-2 tabular-nums"
+              >
+                {preset}°
+              </Button>
+            ))}
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor={angleId} className="text-text-secondary">
+              {title}
+            </label>
+            <div className="flex items-center gap-1">
+              <TextInput
+                id={angleId}
+                type="number"
+                inputMode="decimal"
+                min={MIN_CONE_ANGLE}
+                max={MAX_CONE_ANGLE}
+                step="any"
+                value={angleEmpty ? '' : angle}
+                onFocus={(event) => event.currentTarget.select()}
+                onBlur={() => setAngleEmpty(false)}
+                onChange={({ currentTarget: input }) => {
+                  if (input.value === '') setAngleEmpty(true);
+                  else if (input.validity.valid) {
+                    setAngleEmpty(false);
+                    onChange(input.valueAsNumber);
+                  }
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    menu.close();
+                  }
+                }}
+                className="h-7 w-16 [appearance:textfield] px-1! py-0! text-center tabular-nums [&::-webkit-inner-spin-button]:appearance-none"
+              />
+              <span aria-hidden>°</span>
+            </div>
+          </div>
+        </EditorMenu>
       )}
     </>
   );
@@ -1491,82 +1468,63 @@ interface SelectionActionsProps {
   onMoveToLayer: (layerId: LayerId) => void;
   onClear: () => void;
   onDeselect: () => void;
+  onDone: () => void;
 }
 
 const MoveToLayerButton: FC<{
   layers: readonly Layer[];
   onMoveToLayer: (layerId: LayerId) => void;
-}> = ({ layers, onMoveToLayer }) => {
+  onDone: () => void;
+}> = ({ layers, onMoveToLayer, onDone }) => {
   const intl = useIntl();
-  const [open, setOpen] = useState(false);
-  const { refs, floatingStyles, context } = useFloating({
-    open,
-    onOpenChange: setOpen,
-    placement: 'top-start',
-    middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
-    whileElementsMounted: autoUpdate,
-  });
-  const { setReference, setFloating } = useFloatingSetters(refs);
-  const { getReferenceProps, getFloatingProps } = useInteractions([
-    useClick(context),
-    useDismiss(context),
-    useRole(context, { role: 'dialog' }),
-  ]);
+  const menu = useEditorMenu({ placement: 'top-start', returnFocusToEditor: onDone });
   const label = intl.formatMessage(selectionActionMessages.moveToLayer);
 
   return (
     <>
-      <Button ref={setReference} small on={open} aria-expanded={open} {...getReferenceProps()}>
+      <Button small on={menu.open} aria-expanded={menu.open} {...menu.triggerProps}>
         <Icon icon={Layers} />
         {label}
       </Button>
-      {open && (
-        <FloatingPortal>
-          <FloatingFocusManager context={context} modal={false}>
-            <FloatingBox
-              ref={setFloating}
-              style={floatingStyles}
-              aria-label={label}
-              className="flex max-h-60 flex-col gap-0.5 overflow-y-auto p-1 text-sm"
-              {...getFloatingProps()}
+      {menu.open && (
+        <EditorMenu
+          menu={menu}
+          label={label}
+          className="flex max-h-60 flex-col gap-0.5 overflow-y-auto p-1 text-sm"
+        >
+          {[...layers].reverse().map((layer) => (
+            <button
+              key={layer.id}
+              type="button"
+              onClick={() => {
+                onMoveToLayer(layer.id);
+                menu.close();
+              }}
+              className="hover:bg-surface-selectable-hover focus-visible:ring-border-focus flex cursor-pointer items-center gap-2 rounded-sm px-2.5 py-1.5 text-left whitespace-nowrap focus-visible:ring-2"
             >
-              {[...layers].reverse().map((layer) => (
-                <button
-                  key={layer.id}
-                  type="button"
-                  onClick={() => {
-                    onMoveToLayer(layer.id);
-                    setOpen(false);
-                  }}
-                  className="hover:bg-surface-selectable-hover focus-visible:ring-border-focus flex cursor-pointer items-center gap-2 rounded-sm px-2.5 py-1.5 text-left whitespace-nowrap focus-visible:ring-2"
-                >
-                  <Icon icon={layerIconComponent(layer)} className="shrink-0" />
-                  <span className="min-w-0 flex-1 truncate">
-                    {formatLayerName(intl, layer.name)}
+              <Icon icon={layerIconComponent(layer)} className="shrink-0" />
+              <span className="min-w-0 flex-1 truncate">{formatLayerName(intl, layer.name)}</span>
+              {layer.kind !== 'normal' && (
+                <>
+                  <Icon
+                    icon={LAYER_KIND_ICONS[layer.kind]}
+                    className="text-text-muted h-3.5 w-3.5 shrink-0"
+                  />
+                  <span className="sr-only">
+                    {' '}
+                    (
+                    {intl.formatMessage(
+                      layer.kind === 'draft'
+                        ? layerManageMessages.kindDraft
+                        : layerManageMessages.kindMask,
+                    )}
+                    )
                   </span>
-                  {layer.kind !== 'normal' && (
-                    <>
-                      <Icon
-                        icon={LAYER_KIND_ICONS[layer.kind]}
-                        className="text-text-muted h-3.5 w-3.5 shrink-0"
-                      />
-                      <span className="sr-only">
-                        {' '}
-                        (
-                        {intl.formatMessage(
-                          layer.kind === 'draft'
-                            ? layerManageMessages.kindDraft
-                            : layerManageMessages.kindMask,
-                        )}
-                        )
-                      </span>
-                    </>
-                  )}
-                </button>
-              ))}
-            </FloatingBox>
-          </FloatingFocusManager>
-        </FloatingPortal>
+                </>
+              )}
+            </button>
+          ))}
+        </EditorMenu>
       )}
     </>
   );
@@ -1576,22 +1534,10 @@ const FillSelectionButton: FC<{
   bgColor: Color;
   fgColor: Color;
   onFill: (target: PaintTarget) => void;
-}> = ({ bgColor, fgColor, onFill }) => {
+  onDone: () => void;
+}> = ({ bgColor, fgColor, onFill, onDone }) => {
   const intl = useIntl();
-  const [open, setOpen] = useState(false);
-  const { refs, floatingStyles, context } = useFloating({
-    open,
-    onOpenChange: setOpen,
-    placement: 'top-start',
-    middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
-    whileElementsMounted: autoUpdate,
-  });
-  const { setReference, setFloating } = useFloatingSetters(refs);
-  const { getReferenceProps, getFloatingProps } = useInteractions([
-    useClick(context),
-    useDismiss(context),
-    useRole(context, { role: 'dialog' }),
-  ]);
+  const menu = useEditorMenu({ placement: 'top-start', returnFocusToEditor: onDone });
   const fillLabel = intl.formatMessage(selectionActionMessages.fill);
   const options: readonly {
     readonly target: PaintTarget;
@@ -1604,37 +1550,27 @@ const FillSelectionButton: FC<{
 
   return (
     <>
-      <Button ref={setReference} small on={open} aria-expanded={open} {...getReferenceProps()}>
+      <Button small on={menu.open} aria-expanded={menu.open} {...menu.triggerProps}>
         <Icon icon={PaintBucket} />
         {fillLabel}
       </Button>
-      {open && (
-        <FloatingPortal>
-          <FloatingFocusManager context={context} modal={false}>
-            <FloatingBox
-              ref={setFloating}
-              style={floatingStyles}
-              aria-label={fillLabel}
-              className="flex flex-col gap-0.5 p-1 text-sm"
-              {...getFloatingProps()}
+      {menu.open && (
+        <EditorMenu menu={menu} label={fillLabel} className="flex flex-col gap-0.5 p-1 text-sm">
+          {options.map((option) => (
+            <button
+              key={option.target}
+              type="button"
+              onClick={() => {
+                onFill(option.target);
+                menu.close();
+              }}
+              className="hover:bg-surface-selectable-hover focus-visible:ring-border-focus flex cursor-pointer items-center gap-2 rounded-sm px-2.5 py-1.5 text-left whitespace-nowrap focus-visible:ring-2"
             >
-              {options.map((option) => (
-                <button
-                  key={option.target}
-                  type="button"
-                  onClick={() => {
-                    onFill(option.target);
-                    setOpen(false);
-                  }}
-                  className="hover:bg-surface-selectable-hover focus-visible:ring-border-focus flex cursor-pointer items-center gap-2 rounded-sm px-2.5 py-1.5 text-left whitespace-nowrap focus-visible:ring-2"
-                >
-                  <ColorChip color={option.color} />
-                  <span>{option.label}</span>
-                </button>
-              ))}
-            </FloatingBox>
-          </FloatingFocusManager>
-        </FloatingPortal>
+              <ColorChip color={option.color} />
+              <span>{option.label}</span>
+            </button>
+          ))}
+        </EditorMenu>
       )}
     </>
   );
@@ -1649,6 +1585,7 @@ export const SelectionActions: FC<SelectionActionsProps> = ({
   onMoveToLayer,
   onClear,
   onDeselect,
+  onDone,
 }) => {
   const intl = useIntl();
   return (
@@ -1666,9 +1603,9 @@ export const SelectionActions: FC<SelectionActionsProps> = ({
           {intl.formatMessage(selectionActionMessages.duplicate)}
         </Button>
       </Tooltip>
-      <FillSelectionButton bgColor={bgColor} fgColor={fgColor} onFill={onFill} />
+      <FillSelectionButton bgColor={bgColor} fgColor={fgColor} onFill={onFill} onDone={onDone} />
       {targetLayers.length > 0 && (
-        <MoveToLayerButton layers={targetLayers} onMoveToLayer={onMoveToLayer} />
+        <MoveToLayerButton layers={targetLayers} onMoveToLayer={onMoveToLayer} onDone={onDone} />
       )}
       <Tooltip
         label={intl.formatMessage(selectionActionMessages.clear)}

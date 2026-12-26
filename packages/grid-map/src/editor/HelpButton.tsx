@@ -1,24 +1,10 @@
-import {
-  FloatingFocusManager,
-  FloatingPortal,
-  autoUpdate,
-  flip,
-  offset,
-  shift,
-  useClick,
-  useDismiss,
-  useFloating,
-  useInteractions,
-  useRole,
-} from '@floating-ui/react';
 import HelpCircle from '@boluo/icons/HelpCircle';
-import { FloatingBox } from '@boluo/ui/FloatingBox';
-import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
 import Icon from '@boluo/ui/Icon';
 import { Kbd } from '@boluo/ui/Kbd';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
-import { type FC, Fragment, useState } from 'react';
+import { type FC, Fragment } from 'react';
 import { type MessageDescriptor, useIntl } from 'react-intl';
+import { EditorMenu, useEditorMenu } from './EditorMenu';
 import {
   helpMessages,
   optionMessages,
@@ -117,24 +103,7 @@ interface HelpButtonProps {
 
 export const HelpButton: FC<HelpButtonProps> = ({ isTouch, readOnly, onClose }) => {
   const intl = useIntl();
-  const [open, setOpen] = useState(false);
-  const changeOpen = (next: boolean) => {
-    setOpen(next);
-    if (!next) onClose();
-  };
-  const { refs, floatingStyles, context } = useFloating({
-    open,
-    onOpenChange: changeOpen,
-    placement: 'top-end',
-    middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
-    whileElementsMounted: autoUpdate,
-  });
-  const { setReference, setFloating } = useFloatingSetters(refs);
-  const { getReferenceProps, getFloatingProps } = useInteractions([
-    useClick(context),
-    useDismiss(context),
-    useRole(context, { role: 'dialog' }),
-  ]);
+  const menu = useEditorMenu({ placement: 'top-end', returnFocusToEditor: onClose });
   const label = intl.formatMessage(m.open);
   // Formatted text doubles as React keys, since message ids are only assigned at build time.
   const text = (input: Input) => (typeof input === 'string' ? input : intl.formatMessage(input));
@@ -142,60 +111,49 @@ export const HelpButton: FC<HelpButtonProps> = ({ isTouch, readOnly, onClose }) 
 
   return (
     <>
-      <Tooltip label={label} placement="top-end" disabled={open}>
-        <PaneHeaderButton
-          ref={setReference}
-          active={open}
-          aria-label={label}
-          {...getReferenceProps()}
-        >
+      <Tooltip label={label} placement="top-end" disabled={menu.open}>
+        <PaneHeaderButton active={menu.open} aria-label={label} {...menu.triggerProps}>
           <Icon icon={HelpCircle} />
         </PaneHeaderButton>
       </Tooltip>
-      {open && (
-        <FloatingPortal>
-          <FloatingFocusManager context={context} modal={false} returnFocus={false}>
-            <FloatingBox
-              ref={setFloating}
-              style={floatingStyles}
-              aria-label={label}
-              className="flex max-h-[70vh] w-80 max-w-[calc(100vw-16px)] flex-col gap-3 overflow-y-auto p-3 text-sm"
-              {...getFloatingProps()}
-            >
-              {sectionsFor(isTouch, readOnly).map((section) => (
-                <section key={text(section.title)} className="flex flex-col gap-1">
-                  <h3 className="text-text-secondary text-xs font-semibold">
-                    {intl.formatMessage(section.title)}
-                  </h3>
-                  <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-                    {section.rows.map((row) => (
-                      <Fragment key={`${row.inputs.map(comboText).join('/')}:${text(row.action)}`}>
-                        <dt className="text-text-secondary flex flex-wrap items-center gap-x-1 text-xs whitespace-nowrap">
-                          {row.inputs.map((combo, comboIndex) => (
-                            <Fragment key={comboText(combo)}>
-                              {comboIndex > 0 && <span>/</span>}
-                              {combo.map((input, inputIndex) => (
-                                <Fragment key={text(input)}>
-                                  {inputIndex > 0 && <span>+</span>}
-                                  {typeof input === 'string' ? (
-                                    <Kbd variant="small">{input}</Kbd>
-                                  ) : (
-                                    <span>{text(input)}</span>
-                                  )}
-                                </Fragment>
-                              ))}
+      {menu.open && (
+        <EditorMenu
+          menu={menu}
+          label={label}
+          className="flex max-h-[70vh] w-80 max-w-[calc(100vw-16px)] flex-col gap-3 overflow-y-auto p-3 text-sm"
+        >
+          {sectionsFor(isTouch, readOnly).map((section) => (
+            <section key={text(section.title)} className="flex flex-col gap-1">
+              <h3 className="text-text-secondary text-xs font-semibold">
+                {intl.formatMessage(section.title)}
+              </h3>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                {section.rows.map((row) => (
+                  <Fragment key={`${row.inputs.map(comboText).join('/')}:${text(row.action)}`}>
+                    <dt className="text-text-secondary flex flex-wrap items-center gap-x-1 text-xs whitespace-nowrap">
+                      {row.inputs.map((combo, comboIndex) => (
+                        <Fragment key={comboText(combo)}>
+                          {comboIndex > 0 && <span>/</span>}
+                          {combo.map((input, inputIndex) => (
+                            <Fragment key={text(input)}>
+                              {inputIndex > 0 && <span>+</span>}
+                              {typeof input === 'string' ? (
+                                <Kbd variant="small">{input}</Kbd>
+                              ) : (
+                                <span>{text(input)}</span>
+                              )}
                             </Fragment>
                           ))}
-                        </dt>
-                        <dd>{intl.formatMessage(row.action)}</dd>
-                      </Fragment>
-                    ))}
-                  </dl>
-                </section>
-              ))}
-            </FloatingBox>
-          </FloatingFocusManager>
-        </FloatingPortal>
+                        </Fragment>
+                      ))}
+                    </dt>
+                    <dd>{intl.formatMessage(row.action)}</dd>
+                  </Fragment>
+                ))}
+              </dl>
+            </section>
+          ))}
+        </EditorMenu>
       )}
     </>
   );

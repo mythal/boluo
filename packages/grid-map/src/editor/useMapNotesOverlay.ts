@@ -154,10 +154,15 @@ export const useMapNotesOverlay = ({
     else railElementsRef.current.set(id, el);
   }, []);
 
-  const handleToggleCardExpanded = useCallback((note: MapNote) => {
-    setHoveredNote(null);
-    setExpandedCardKey((current) => (current === note.key ? null : note.key));
-  }, []);
+  const handleToggleCardExpanded = useCallback(
+    (note: MapNote) => {
+      setHoveredNote(null);
+      setExpandedCardKey((current) => (current === note.key ? null : note.key));
+      // The clicked button is removed, which would leave focus nowhere.
+      onFocusEditor();
+    },
+    [onFocusEditor],
+  );
 
   const handleNoteHoverChange = useCallback(
     (key: string | null) => {
@@ -204,7 +209,8 @@ export const useMapNotesOverlay = ({
   const clearBottomCard = useCallback(() => {
     setBottomCardEdit(null);
     onSelectNoteCell(null);
-  }, [onSelectNoteCell]);
+    onFocusEditor();
+  }, [onSelectNoteCell, onFocusEditor]);
 
   const handleStartBottomCardEdit = useCallback((note: MapNote) => {
     setBottomCardEdit({ note, highlightPoints: note.points });
@@ -212,7 +218,8 @@ export const useMapNotesOverlay = ({
 
   const handleStopBottomCardEdit = useCallback(() => {
     setBottomCardEdit(null);
-  }, []);
+    onFocusEditor();
+  }, [onFocusEditor]);
 
   const setBottomCardHighlightPoints = useCallback((points: readonly Point[] | null) => {
     setBottomCardEdit((current) =>

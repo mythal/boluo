@@ -1110,11 +1110,15 @@ interface PickerProps {
 const LayerPickerInner: FC<PickerProps> = ({ state, dispatch, onToggleGmMode, onDone }) => {
   const intl = useIntl();
   const [open, setOpen] = useState(false);
+  const changeOpen = (next: boolean) => {
+    setOpen(next);
+    if (!next) onDone?.();
+  };
   const nodeId = useFloatingNodeId();
   const { refs, floatingStyles, context } = useFloating({
     nodeId,
     open,
-    onOpenChange: setOpen,
+    onOpenChange: changeOpen,
     placement: 'bottom-start',
     middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
     whileElementsMounted: autoUpdate,
@@ -1160,7 +1164,7 @@ const LayerPickerInner: FC<PickerProps> = ({ state, dispatch, onToggleGmMode, on
       </Tooltip>
       {open && (
         <FloatingPortal>
-          <FloatingFocusManager context={context} modal={false}>
+          <FloatingFocusManager context={context} modal={false} returnFocus={false}>
             <FloatingBox
               ref={setFloating}
               style={floatingStyles}
@@ -1174,7 +1178,7 @@ const LayerPickerInner: FC<PickerProps> = ({ state, dispatch, onToggleGmMode, on
                   if (!state.gmMode) setOpen(false);
                   onToggleGmMode();
                 }}
-                onSelect={() => setOpen(false)}
+                onSelect={() => changeOpen(false)}
                 onDone={onDone}
               />
             </FloatingBox>

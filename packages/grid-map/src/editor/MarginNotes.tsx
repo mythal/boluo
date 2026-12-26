@@ -11,6 +11,7 @@ import {
   useLayoutEffect,
   useRef,
 } from 'react';
+import { stopPropagation } from '@boluo/utils/browser';
 import { useIntl } from 'react-intl';
 import { type GridKind } from '../geometry';
 import { type LayerId, type Point } from '../model';
@@ -90,6 +91,8 @@ export const MarginNoteEditor: FC<MarginNoteEditorProps> = memo(
         data-canvas-wheel-ignore
         style={{ position: 'absolute', left, top, width, maxHeight }}
         {...canvasEventShield}
+        // Clicks here must not return focus to the map while the note is being edited.
+        onClick={stopPropagation}
         onKeyDown={(event) => {
           event.stopPropagation();
           if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
@@ -232,10 +235,7 @@ const MarginNoteCard: FC<MarginNoteCardProps> = memo(
             <button
               type="button"
               {...pointerProps}
-              onClick={(event) => {
-                event.stopPropagation();
-                onToggleExpanded(note);
-              }}
+              onClick={() => onToggleExpanded(note)}
               className={clsx(
                 'bg-surface-unit focus-visible:ring-border-focus pointer-events-none flex cursor-pointer items-center gap-1 rounded-md border py-1 text-xs outline-none group-data-[interactive=true]/rails:pointer-events-auto focus-visible:ring-2',
                 side === 'right' ? 'pr-2.5 pl-1.5' : 'pr-1.5 pl-2.5',
@@ -278,10 +278,7 @@ const MarginNoteCard: FC<MarginNoteCardProps> = memo(
             )}
             <button
               type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                onLocate(note);
-              }}
+              onClick={() => onLocate(note)}
               onDoubleClick={(event) => {
                 event.stopPropagation();
                 if (!readOnly) onStartEdit(note);
@@ -346,10 +343,7 @@ const MarginNoteCard: FC<MarginNoteCardProps> = memo(
                   <NoteIconButton
                     compact
                     label={intl.formatMessage(noteMessages.editNote)}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onStartEdit(note);
-                    }}
+                    onClick={() => onStartEdit(note)}
                   >
                     <Icon icon={Edit} className="h-3 w-3" />
                   </NoteIconButton>
@@ -358,10 +352,7 @@ const MarginNoteCard: FC<MarginNoteCardProps> = memo(
                   <NoteIconButton
                     compact
                     label={intl.formatMessage(noteMessages.collapse)}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onToggleExpanded(note);
-                    }}
+                    onClick={() => onToggleExpanded(note)}
                   >
                     <Icon icon={X} className="h-3 w-3" />
                   </NoteIconButton>

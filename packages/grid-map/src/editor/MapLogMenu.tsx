@@ -1,21 +1,6 @@
-import {
-  FloatingFocusManager,
-  FloatingPortal,
-  autoUpdate,
-  flip,
-  offset,
-  shift,
-  useClick,
-  useDismiss,
-  useFloating,
-  useInteractions,
-  useRole,
-} from '@floating-ui/react';
 import Bell from '@boluo/icons/Bell';
 import BellOff from '@boluo/icons/BellOff';
 import History from '@boluo/icons/History';
-import { FloatingBox } from '@boluo/ui/FloatingBox';
-import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
 import Icon from '@boluo/ui/Icon';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
 import clsx from 'clsx';
@@ -24,6 +9,7 @@ import { useIntl } from 'react-intl';
 import { formatCoordinate } from '../coordinates';
 import { type GridKind } from '../geometry';
 import { type MapLogEntry } from '../log';
+import { EditorMenu, useEditorMenu } from './EditorMenu';
 import { logMessages } from './messages';
 import { Tooltip } from './Tooltip';
 
@@ -73,26 +59,33 @@ interface MapLogMenuProps {
 
 export const MapLogMenu = memo<MapLogMenuProps>(({ grid, log, currentActorId, onClose }) => {
   const intl = useIntl();
-  const [open, setOpen] = useState(false);
   const [showOwn, setShowOwn] = useState(false);
   const [todayKey, setTodayKey] = useState(() => new Date().toDateString());
   const [mutedIds, setMutedIds] = useState<readonly string[]>(() => readMutedActors());
   const [seenSignatures, setSeenSignatures] = useState<ReadonlySet<string>>(
     () => new Set(log.map(logSignature)),
   );
+  const menu = useEditorMenu({
+    placement: 'top-end',
+    returnFocusToEditor: onClose,
+    onOpenChange: (open) => {
+      if (open) setTodayKey(new Date().toDateString());
+      setSeenSignatures(new Set(log.map(logSignature)));
+    },
+  });
 
   const mutedSet = useMemo(() => new Set(mutedIds), [mutedIds]);
 
   const hasUnread = useMemo(
     () =>
-      !open &&
+      !menu.open &&
       log.some(
         (entry) =>
           entry.actorId !== currentActorId &&
           !mutedSet.has(entry.actorId) &&
           !seenSignatures.has(logSignature(entry)),
       ),
-    [open, log, currentActorId, mutedSet, seenSignatures],
+    [menu.open, log, currentActorId, mutedSet, seenSignatures],
   );
 
   const actors = useMemo(() => {
@@ -114,27 +107,6 @@ export const MapLogMenu = memo<MapLogMenuProps>(({ grid, log, currentActorId, on
     });
   };
 
-  const changeOpen = (next: boolean) => {
-    setOpen(next);
-    if (next) setTodayKey(new Date().toDateString());
-    setSeenSignatures(new Set(log.map(logSignature)));
-    if (!next) onClose();
-  };
-
-  const { refs, floatingStyles, context } = useFloating({
-    open,
-    onOpenChange: changeOpen,
-    placement: 'top-end',
-    middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
-    whileElementsMounted: autoUpdate,
-  });
-  const { setReference, setFloating } = useFloatingSetters(refs);
-  const { getReferenceProps, getFloatingProps } = useInteractions([
-    useClick(context),
-    useDismiss(context),
-    useRole(context, { role: 'dialog' }),
-  ]);
-
   const title = intl.formatMessage(logMessages.title);
   const hasOwnEntries = useMemo(
     () => currentActorId != null && log.some((entry) => entry.actorId === currentActorId),
@@ -151,13 +123,12 @@ export const MapLogMenu = memo<MapLogMenuProps>(({ grid, log, currentActorId, on
 
   return (
     <>
-      <Tooltip label={title} placement="top-end" disabled={open}>
+      <Tooltip label={title} placement="top-end" disabled={menu.open}>
         <PaneHeaderButton
-          ref={setReference}
-          active={open}
+          active={menu.open}
           aria-label={title}
           className="relative"
-          {...getReferenceProps()}
+          {...menu.triggerProps}
         >
           <Icon icon={History} />
           {hasUnread && (
@@ -168,127 +139,121 @@ export const MapLogMenu = memo<MapLogMenuProps>(({ grid, log, currentActorId, on
           )}
         </PaneHeaderButton>
       </Tooltip>
-      {open && (
-        <FloatingPortal>
-          <FloatingFocusManager context={context} modal={false} returnFocus={false}>
-            <FloatingBox
-              ref={setFloating}
-              style={floatingStyles}
-              aria-label={title}
-              className="flex max-h-[60vh] w-72 max-w-[calc(100vw-16px)] flex-col gap-1.5 p-2.5 text-xs"
-              {...getFloatingProps()}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <h3 className="text-text-secondary font-semibold">{title}</h3>
-                  {visibleLog.length > 0 && (
-                    <span className="text-text-muted tabular-nums">{visibleLog.length}</span>
-                  )}
-                </div>
-                {hasOwnEntries && (
+      {menu.open && (
+        <EditorMenu
+          menu={menu}
+          label={title}
+          className="flex max-h-[60vh] w-72 max-w-[calc(100vw-16px)] flex-col gap-1.5 p-2.5 text-xs"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <h3 className="text-text-secondary font-semibold">{title}</h3>
+              {visibleLog.length > 0 && (
+                <span className="text-text-muted tabular-nums">{visibleLog.length}</span>
+              )}
+            </div>
+            {hasOwnEntries && (
+              <button
+                type="button"
+                aria-pressed={showOwn}
+                onClick={() => setShowOwn((current) => !current)}
+                className={clsx(
+                  'cursor-pointer rounded-sm border px-1.5 py-0 text-[11px] leading-5 transition-colors',
+                  showOwn
+                    ? 'border-border-strong bg-surface-selectable-selected text-text-primary'
+                    : 'border-border-default text-text-secondary hover:bg-surface-selectable-hover hover:text-text-primary',
+                )}
+              >
+                {intl.formatMessage(logMessages.showOwn)}
+              </button>
+            )}
+          </div>
+
+          {actors.length > 0 && (
+            <div className="border-border-default/70 flex flex-wrap items-center gap-1 border-b pb-1.5">
+              <span className="text-text-muted text-[11px]">
+                {intl.formatMessage(logMessages.muteSection)}
+              </span>
+              {actors.map(({ id, name }) => {
+                const muted = mutedSet.has(id);
+                return (
                   <button
+                    key={id}
                     type="button"
-                    aria-pressed={showOwn}
-                    onClick={() => setShowOwn((current) => !current)}
+                    aria-pressed={muted}
+                    onClick={() => toggleMuted(id)}
                     className={clsx(
-                      'cursor-pointer rounded-sm border px-1.5 py-0 text-[11px] leading-5 transition-colors',
-                      showOwn
+                      'inline-flex max-w-full cursor-pointer items-center gap-1 rounded-sm border px-1.5 py-0 text-[11px] leading-5 transition-colors',
+                      muted
                         ? 'border-border-strong bg-surface-selectable-selected text-text-primary'
                         : 'border-border-default text-text-secondary hover:bg-surface-selectable-hover hover:text-text-primary',
                     )}
                   >
-                    {intl.formatMessage(logMessages.showOwn)}
+                    <Icon icon={muted ? BellOff : Bell} className="h-3 w-3 shrink-0" />
+                    <span className="truncate">{name}</span>
                   </button>
-                )}
-              </div>
+                );
+              })}
+            </div>
+          )}
 
-              {actors.length > 0 && (
-                <div className="border-border-default/70 flex flex-wrap items-center gap-1 border-b pb-1.5">
-                  <span className="text-text-muted text-[11px]">
-                    {intl.formatMessage(logMessages.muteSection)}
-                  </span>
-                  {actors.map(({ id, name }) => {
-                    const muted = mutedSet.has(id);
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        aria-pressed={muted}
-                        onClick={() => toggleMuted(id)}
-                        className={clsx(
-                          'inline-flex max-w-full cursor-pointer items-center gap-1 rounded-sm border px-1.5 py-0 text-[11px] leading-5 transition-colors',
-                          muted
-                            ? 'border-border-strong bg-surface-selectable-selected text-text-primary'
-                            : 'border-border-default text-text-secondary hover:bg-surface-selectable-hover hover:text-text-primary',
-                        )}
-                      >
-                        <Icon icon={muted ? BellOff : Bell} className="h-3 w-3 shrink-0" />
-                        <span className="truncate">{name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {reversed.length === 0 ? (
-                <p className="text-text-muted py-2 text-center">
-                  {intl.formatMessage(logMessages.empty)}
-                </p>
-              ) : (
-                <ul className="divide-border-default/40 flex min-h-0 flex-1 flex-col divide-y overflow-y-auto">
-                  {reversed.map((entry) => {
-                    const muted = mutedSet.has(entry.actorId);
-                    const isToday = new Date(entry.at).toDateString() === todayKey;
-                    const time = intl.formatTime(entry.at, {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    });
-                    const date = intl.formatDate(entry.at, {
-                      month: 'numeric',
-                      day: 'numeric',
-                    });
-                    const fullTime = `${date} ${time}`;
-                    const actionText =
-                      entry.action.kind === 'gm-mode'
-                        ? intl.formatMessage(logMessages.enabledGmMode)
-                        : entry.action.count === 1
-                          ? intl.formatMessage(
-                              { defaultMessage: 'unmasked {range}' },
-                              { range: formatRange(grid, entry.action.bounds) },
-                            )
-                          : intl.formatMessage(
-                              { defaultMessage: 'unmasked {range} ({count})' },
-                              {
-                                range: formatRange(grid, entry.action.bounds),
-                                count: entry.action.count,
-                              },
-                            );
-                    return (
-                      <li
-                        key={entry.id}
-                        className={clsx(
-                          'flex items-baseline justify-between gap-2 py-1 leading-snug',
-                          muted && 'opacity-50',
-                        )}
-                      >
-                        <span className="min-w-0 break-words">
-                          <span className="text-text-primary font-medium">{entry.actorName}</span>{' '}
-                          <span className="text-text-secondary">{actionText}</span>
-                        </span>
-                        <span
-                          title={fullTime}
-                          className="text-text-muted shrink-0 text-[11px] tabular-nums"
-                        >
-                          {isToday ? time : fullTime}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </FloatingBox>
-          </FloatingFocusManager>
-        </FloatingPortal>
+          {reversed.length === 0 ? (
+            <p className="text-text-muted py-2 text-center">
+              {intl.formatMessage(logMessages.empty)}
+            </p>
+          ) : (
+            <ul className="divide-border-default/40 flex min-h-0 flex-1 flex-col divide-y overflow-y-auto">
+              {reversed.map((entry) => {
+                const muted = mutedSet.has(entry.actorId);
+                const isToday = new Date(entry.at).toDateString() === todayKey;
+                const time = intl.formatTime(entry.at, {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                });
+                const date = intl.formatDate(entry.at, {
+                  month: 'numeric',
+                  day: 'numeric',
+                });
+                const fullTime = `${date} ${time}`;
+                const actionText =
+                  entry.action.kind === 'gm-mode'
+                    ? intl.formatMessage(logMessages.enabledGmMode)
+                    : entry.action.count === 1
+                      ? intl.formatMessage(
+                          { defaultMessage: 'unmasked {range}' },
+                          { range: formatRange(grid, entry.action.bounds) },
+                        )
+                      : intl.formatMessage(
+                          { defaultMessage: 'unmasked {range} ({count})' },
+                          {
+                            range: formatRange(grid, entry.action.bounds),
+                            count: entry.action.count,
+                          },
+                        );
+                return (
+                  <li
+                    key={entry.id}
+                    className={clsx(
+                      'flex items-baseline justify-between gap-2 py-1 leading-snug',
+                      muted && 'opacity-50',
+                    )}
+                  >
+                    <span className="min-w-0 break-words">
+                      <span className="text-text-primary font-medium">{entry.actorName}</span>{' '}
+                      <span className="text-text-secondary">{actionText}</span>
+                    </span>
+                    <span
+                      title={fullTime}
+                      className="text-text-muted shrink-0 text-[11px] tabular-nums"
+                    >
+                      {isToday ? time : fullTime}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </EditorMenu>
       )}
     </>
   );

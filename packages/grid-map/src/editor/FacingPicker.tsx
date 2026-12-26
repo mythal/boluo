@@ -1,26 +1,12 @@
 import GamepadDirectional from '@boluo/icons/GamepadDirectional';
 import X from '@boluo/icons/X';
-import { FloatingBox } from '@boluo/ui/FloatingBox';
 import Icon from '@boluo/ui/Icon';
-import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
-import {
-  FloatingFocusManager,
-  FloatingPortal,
-  autoUpdate,
-  flip,
-  offset,
-  shift,
-  useClick,
-  useDismiss,
-  useFloating,
-  useInteractions,
-  useRole,
-} from '@floating-ui/react';
 import clsx from 'clsx';
-import { type FC, useState } from 'react';
+import { type FC } from 'react';
 import { useIntl } from 'react-intl';
 import { FACING_ARROWS, type Facing } from '../facing';
 import { type GridKind } from '../geometry';
+import { EditorMenu, useEditorMenu } from './EditorMenu';
 import { uiMessages } from './messages';
 import { Tooltip } from './Tooltip';
 
@@ -40,32 +26,14 @@ export const FacingPicker: FC<FacingPickerProps> = ({
   onDone,
 }) => {
   const intl = useIntl();
-  const [open, setOpen] = useState(false);
-  const effectiveOpen = open && !disabled;
-  const { refs, floatingStyles, context } = useFloating({
-    open: effectiveOpen,
-    onOpenChange: (next) => {
-      setOpen(next);
-      if (!next) onDone();
-    },
-    placement: 'bottom-end',
-    middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
-    whileElementsMounted: autoUpdate,
-  });
-  const { setReference, setFloating } = useFloatingSetters(refs);
-  const { getReferenceProps, getFloatingProps } = useInteractions([
-    useClick(context, { enabled: !disabled }),
-    useDismiss(context),
-    useRole(context, { role: 'dialog' }),
-  ]);
+  const menu = useEditorMenu({ placement: 'bottom-end', returnFocusToEditor: onDone, disabled });
 
   const title = intl.formatMessage(uiMessages.chooseFacing);
   const clearLabel = intl.formatMessage(uiMessages.clearFacing);
 
   const pick = (facing: Facing | null) => {
     onChange(facing);
-    setOpen(false);
-    onDone();
+    menu.close();
   };
 
   const dirButton = (facing: Facing) => {
@@ -161,40 +129,29 @@ export const FacingPicker: FC<FacingPickerProps> = ({
 
   return (
     <>
-      <Tooltip label={title} disabled={effectiveOpen || disabled}>
+      <Tooltip label={title} disabled={menu.open || disabled}>
         <button
-          ref={setReference}
           type="button"
           disabled={disabled}
           aria-label={value == null ? title : `${title}: ${FACING_ARROWS[value]}`}
-          aria-expanded={effectiveOpen}
+          aria-expanded={menu.open}
           className={clsx(
             'border-border-strong focus-visible:ring-border-focus flex shrink-0 cursor-pointer rounded-sm border p-2 outline-none focus-visible:ring-2 disabled:cursor-default disabled:opacity-40',
-            effectiveOpen || value != null
+            menu.open || value != null
               ? 'bg-surface-selectable-selected text-text-primary'
               : 'text-text-secondary hover:bg-surface-selectable-hover hover:text-text-primary',
           )}
-          {...getReferenceProps()}
+          {...menu.triggerProps}
         >
           <span className="flex h-5 w-5 items-center justify-center text-base leading-none font-medium">
             {value != null ? FACING_ARROWS[value] : <Icon icon={GamepadDirectional} />}
           </span>
         </button>
       </Tooltip>
-      {effectiveOpen && (
-        <FloatingPortal>
-          <FloatingFocusManager context={context} modal={false} returnFocus={false}>
-            <FloatingBox
-              ref={setFloating}
-              style={floatingStyles}
-              aria-label={title}
-              className="p-1.5"
-              {...getFloatingProps()}
-            >
-              {compass}
-            </FloatingBox>
-          </FloatingFocusManager>
-        </FloatingPortal>
+      {menu.open && (
+        <EditorMenu menu={menu} label={title} className="p-1.5">
+          {compass}
+        </EditorMenu>
       )}
     </>
   );

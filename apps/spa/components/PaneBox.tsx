@@ -2,7 +2,7 @@ import { type ChildrenProps } from '@boluo/types';
 import { Delay } from '@boluo/ui/Delay';
 import { Loading } from '@boluo/ui/Loading';
 import clsx from 'clsx';
-import { type FC, type ReactNode, Suspense, useRef } from 'react';
+import { type FC, type ReactNode, type Ref, Suspense, useRef } from 'react';
 import { BannerContext } from '../hooks/useBannerNode';
 import { usePaneFocus } from '../hooks/usePaneFocus';
 import { usePaneSlotContext } from '../state/view.context';
@@ -14,9 +14,10 @@ interface Props extends ChildrenProps {
   header?: ReactNode;
   /** `children`: the children own the main scroll container and keep fixed content below the header's fade. */
   scroll?: 'pane' | 'children';
+  scrollContainerRef?: Ref<HTMLDivElement>;
 }
 
-export const PaneBox: FC<Props> = ({ header, children, scroll = 'pane' }) => {
+export const PaneBox: FC<Props> = ({ header, children, scroll = 'pane', scrollContainerRef }) => {
   const { focused } = usePaneSlotContext();
   const frame = usePaneFrame();
   const bannerRef = useRef<HTMLDivElement | null>(null);
@@ -73,6 +74,7 @@ export const PaneBox: FC<Props> = ({ header, children, scroll = 'pane' }) => {
         )}
 
         <div
+          ref={scrollContainerRef}
           onFocus={focusSlot}
           className={clsx(
             'bg-pane-bg relative min-h-0 grow overflow-x-hidden overflow-y-auto',

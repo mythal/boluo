@@ -2987,9 +2987,6 @@
   "fzY9eN": {
     "message": "目標値には数値か名前を入れてください。"
   },
-  "g3xiRX": {
-    "message": "よく使うロールに名前を付けて、キャラクターや次元に保存できます。"
-  },
   "jGi3Y4": {
     "message": "文字色"
   },
@@ -3908,5 +3905,168 @@
   },
   "uIzrUX": {
     "message": "「{first}」と「{second}」は同じ状態です。"
+  },
+  "/ObIfn": {
+    "message": "3 回繰り返す"
+  },
+  "08d23j": {
+    "message": "テキスト書式"
+  },
+  "0TMiEq": {
+    "message": "数値で増減（+2 も可）"
+  },
+  "1UCM81": {
+    "message": "ヘルプ項目"
+  },
+  "3OkRut": {
+    "message": "一時的な発言者（.as）"
+  },
+  "3mRkEj": {
+    "message": "四則演算と括弧、d% は d100"
+  },
+  "3uboj3": {
+    "message": "全ステータス表示（単体は .st hp）"
+  },
+  "7SnYCV": {
+    "message": "キャラ不要・一時名でインゲーム発言"
+  },
+  "8typ4g": {
+    "message": "コードブロック"
+  },
+  "9m+UE8": {
+    "message": "GM と指定プレイヤーのみ閲覧でき、入力ブロードキャストは自動で停止します。プレビュー欄「ささやき」で宛先選択、または .h（GM のみ）・.h(@ユーザー)・.rh（暗骰）。"
+  },
+  "C0C1zp": {
+    "message": "1 件だけ発言者を切り替え："
+  },
+  "CuC/VZ": {
+    "message": "ステータスを削除"
+  },
+  "D4dfyu": {
+    "message": "現在値と上限を設定（.st hp:12 は上限維持）"
+  },
+  "D6CT/g": {
+    "message": "入力欄のダイスボタンでデフォルト指令を挿入、メニューからプリセットを選択。"
+  },
+  "DDbFhF": {
+    "message": "プレビュー欄「アクション」または .me で行動として送信。"
+  },
+  "Dkkmwm": {
+    "message": "太字"
+  },
+  "FRJRYm": {
+    "message": "シャドウラン 10d6（srp 10 で 6 追加振り）"
+  },
+  "FkyUgl": {
+    "message": "nWoD 10d10（w_8 10 で 8+ 追加振り）"
+  },
+  "GE0v5f": {
+    "message": "キャラカードまたは .st コマンドで編集："
+  },
+  "GM/hd6": {
+    "message": "招待"
+  },
+  "IDwn4N": {
+    "message": "シークレットロール（{whisperLink}）"
+  },
+  "IJjTab": {
+    "message": "既存キャラクターとして発言（入力補完あり）"
+  },
+  "IJjWgs": {
+    "message": "クトゥルフ神話 TRPG"
+  },
+  "IOmGeP": {
+    "message": "ステータス参照（記号入りは $[名]・{statesLink}）"
+  },
+  "OlF3Sv": {
+    "message": "キャラクター一覧を開く"
+  },
+  "RPO780": {
+    "message": "インゲーム／アウトゲーム・アクション"
+  },
+  "RaI5Aa": {
+    "message": "ボーナスダイス 1 個（2 個は cocbb）"
+  },
+  "WLr79I": {
+    "message": "既定で入力プレビューをリアルタイム共有します。プレビュー欄「ミュート」または .mute で送信まで下書きを非表示。"
+  },
+  "WTrOy3": {
+    "message": "チャット"
+  },
+  "WpwrMM": {
+    "message": "Fate ダイス（.r fate・{code} も可）"
+  },
+  "Y/0Ym3": {
+    "message": "キャラクターステータス（.st）"
+  },
+  "YanWGN": {
+    "message": "文中ロール（【...】も可）"
+  },
+  "a+uIar": {
+    "message": "目標値 60 の判定（.r coc 60 同様・ステータス名可）"
+  },
+  "aErw0v": {
+    "message": "基本と修飾子"
+  },
+  "f7bZnh": {
+    "message": "ダイスを振る"
+  },
+  "fGrFXI": {
+    "message": "インラインコード"
+  },
+  "g2V+es": {
+    "message": "斜体"
+  },
+  "ib/UBn": {
+    "message": "仮面ボタン・Esc・.in / .out でインゲーム／アウトゲームを切替。"
+  },
+  "mQTh8R": {
+    "message": "上位 3 個採用（h3、下位は kl1 / l1）"
+  },
+  "nOk9mh": {
+    "message": "一覧"
+  },
+  "oWFvcA": {
+    "message": "ペナルティダイス 1 個（2 個は cocpp）"
+  },
+  "pBaFbo": {
+    "message": "先頭でロール、後続の文は理由になる"
+  },
+  "rTwa1P": {
+    "message": "チャンネル既定ダイス（例：2d）"
+  },
+  "rjq4RM": {
+    "message": "入力ブロードキャストとミュート"
+  },
+  "su42C3": {
+    "message": "リンク（URL は自動リンク）"
+  },
+  "xb1i6i": {
+    "message": "最低 1 個除外（最高除外は dh1）"
+  },
+  "tQJZIf": {
+    "message": "よく使うロールに名前を付けてキャラクターやスペースに保存できます。プリセットのフォームを触ってみるのもダイス記法を覚える近道です。"
+  },
+  "pAMWbU": {
+    "message": "互換記法とその他の規則（Fate・WoD・Shadowrun・.ww）"
+  },
+  "iiapgw": {
+    "message": "コードをクリックしてコピーできます。. で始まるコマンドは日本語の句点「。」も使えます。"
+  },
+  "ut8lCa": {
+    "message": "キャラクターはステータス・専用プリセットに加え、場面に応じて切り替えられる複数の立ち絵を持てます。誰でも使える共有キャラクターも作成できます。"
+  },
+  "ffORyI": {
+    "message": "プレビュー欄の名前から、チャンネル既定キャラ・立ち絵・一時名を切り替えられます。"
+  },
+  "yztwyB": {
+    "message": "まとめて代入（スペース・カンマ・改行区切り）"
+  },
+  "3UIQL0": {
+    "message": "数式・括弧付きの式・ダイスに対応（例：.st san-1d6、.st hp-(1d6+2)）"
+  },
+  "Y40WEU": {
+    "message": "NEW",
+    "description": "Small badge on the Help sidebar item"
   }
 }

@@ -76,7 +76,7 @@ const PaneSettings = lazy(() => import('../pane-settings/PaneSettings'));
 const PaneLogin = lazy(() => import('../PaneLogin'));
 const PaneSignUp = lazy(() => import('../PaneSignUp'));
 const PaneResetPassword = lazy(() => import('../PaneResetPassword'));
-const PaneHelp = lazy(() => import('../PaneHelp'));
+const PaneHelp = lazy(() => import('../pane-help/PaneHelp'));
 const PaneCharacter = lazy(() => import('../pane-character/PaneCharacter'));
 const PaneCharacters = lazy(() => import('../pane-characters/PaneCharacters'));
 const PaneGridMaps = lazy(() => import('../pane-grid-maps/PaneGridMaps'));

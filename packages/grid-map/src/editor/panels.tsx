@@ -57,6 +57,7 @@ import {
   type Dispatch,
   type FC,
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEventHandler,
   type ReactNode,
   type RefObject,
   type Ref,
@@ -1491,17 +1492,24 @@ interface SelectionActionsProps {
   onMoveToLayer: (layerId: LayerId) => void;
   onClear: () => void;
   onDeselect: () => void;
+  onClick: MouseEventHandler<HTMLDivElement>;
+  onDone: () => void;
 }
 
 const MoveToLayerButton: FC<{
   layers: readonly Layer[];
   onMoveToLayer: (layerId: LayerId) => void;
-}> = ({ layers, onMoveToLayer }) => {
+  onDone: () => void;
+}> = ({ layers, onMoveToLayer, onDone }) => {
   const intl = useIntl();
   const [open, setOpen] = useState(false);
+  const changeOpen = (next: boolean) => {
+    setOpen(next);
+    if (!next) onDone();
+  };
   const { refs, floatingStyles, context } = useFloating({
     open,
-    onOpenChange: setOpen,
+    onOpenChange: changeOpen,
     placement: 'top-start',
     middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
     whileElementsMounted: autoUpdate,
@@ -1522,7 +1530,7 @@ const MoveToLayerButton: FC<{
       </Button>
       {open && (
         <FloatingPortal>
-          <FloatingFocusManager context={context} modal={false}>
+          <FloatingFocusManager context={context} modal={false} returnFocus={false}>
             <FloatingBox
               ref={setFloating}
               style={floatingStyles}
@@ -1536,7 +1544,7 @@ const MoveToLayerButton: FC<{
                   type="button"
                   onClick={() => {
                     onMoveToLayer(layer.id);
-                    setOpen(false);
+                    changeOpen(false);
                   }}
                   className="hover:bg-surface-selectable-hover focus-visible:ring-border-focus flex cursor-pointer items-center gap-2 rounded-sm px-2.5 py-1.5 text-left whitespace-nowrap focus-visible:ring-2"
                 >
@@ -1576,12 +1584,17 @@ const FillSelectionButton: FC<{
   bgColor: Color;
   fgColor: Color;
   onFill: (target: PaintTarget) => void;
-}> = ({ bgColor, fgColor, onFill }) => {
+  onDone: () => void;
+}> = ({ bgColor, fgColor, onFill, onDone }) => {
   const intl = useIntl();
   const [open, setOpen] = useState(false);
+  const changeOpen = (next: boolean) => {
+    setOpen(next);
+    if (!next) onDone();
+  };
   const { refs, floatingStyles, context } = useFloating({
     open,
-    onOpenChange: setOpen,
+    onOpenChange: changeOpen,
     placement: 'top-start',
     middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
     whileElementsMounted: autoUpdate,
@@ -1610,7 +1623,7 @@ const FillSelectionButton: FC<{
       </Button>
       {open && (
         <FloatingPortal>
-          <FloatingFocusManager context={context} modal={false}>
+          <FloatingFocusManager context={context} modal={false} returnFocus={false}>
             <FloatingBox
               ref={setFloating}
               style={floatingStyles}
@@ -1624,7 +1637,7 @@ const FillSelectionButton: FC<{
                   type="button"
                   onClick={() => {
                     onFill(option.target);
-                    setOpen(false);
+                    changeOpen(false);
                   }}
                   className="hover:bg-surface-selectable-hover focus-visible:ring-border-focus flex cursor-pointer items-center gap-2 rounded-sm px-2.5 py-1.5 text-left whitespace-nowrap focus-visible:ring-2"
                 >
@@ -1649,6 +1662,8 @@ export const SelectionActions: FC<SelectionActionsProps> = ({
   onMoveToLayer,
   onClear,
   onDeselect,
+  onClick,
+  onDone,
 }) => {
   const intl = useIntl();
   return (
@@ -1656,6 +1671,7 @@ export const SelectionActions: FC<SelectionActionsProps> = ({
       role="toolbar"
       aria-label={intl.formatMessage(selectionActionMessages.group)}
       className="flex flex-wrap items-center gap-1 p-1"
+      onClick={onClick}
     >
       <Tooltip
         label={intl.formatMessage(selectionActionMessages.duplicate)}
@@ -1666,9 +1682,9 @@ export const SelectionActions: FC<SelectionActionsProps> = ({
           {intl.formatMessage(selectionActionMessages.duplicate)}
         </Button>
       </Tooltip>
-      <FillSelectionButton bgColor={bgColor} fgColor={fgColor} onFill={onFill} />
+      <FillSelectionButton bgColor={bgColor} fgColor={fgColor} onFill={onFill} onDone={onDone} />
       {targetLayers.length > 0 && (
-        <MoveToLayerButton layers={targetLayers} onMoveToLayer={onMoveToLayer} />
+        <MoveToLayerButton layers={targetLayers} onMoveToLayer={onMoveToLayer} onDone={onDone} />
       )}
       <Tooltip
         label={intl.formatMessage(selectionActionMessages.clear)}

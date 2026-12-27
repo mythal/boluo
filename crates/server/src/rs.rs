@@ -25,6 +25,7 @@ pub fn export() {
         .inline_as("uuid::Uuid", "::uuid::Uuid")
         .inline_as("time::OffsetDateTime", "::time::OffsetDateTime")
         .field_serde_with("time::OffsetDateTime", "time::serde::rfc3339")
+        .enum_default("server::events::types::UpdateLifetime", "Persistent")
         .opaque_type(|reference| {
             reference
                 .downcast_ref::<Opaque>()

@@ -987,6 +987,9 @@
   "E048/V": {
     "message": "Save as Draft"
   },
+  "E2UL/+": {
+    "message": "Expand compose box"
+  },
   "E6UIpK": {
     "message": "State change log"
   },
@@ -2383,6 +2386,9 @@
   },
   "ZsKE8Z": {
     "message": "Create a character to use portraits, colors, and stats."
+  },
+  "ZseIVj": {
+    "message": "Collapse compose box"
   },
   "ZtHwiC": {
     "message": "Keeps the lowest dice"

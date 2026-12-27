@@ -589,6 +589,9 @@
   "Dww9Lw": {
     "message": "扇形"
   },
+  "E2UL/+": {
+    "message": "入力欄を広げる"
+  },
   "EEMu89": {
     "message": "確認のため「{spaceName}」と入力してください:"
   },
@@ -1413,6 +1416,9 @@
   },
   "ZsZAvL": {
     "message": "ドラッグして子ペインを移動"
+  },
+  "ZseIVj": {
+    "message": "入力欄を折りたたむ"
   },
   "ZvI2/H": {
     "message": "指を離して読み込む"

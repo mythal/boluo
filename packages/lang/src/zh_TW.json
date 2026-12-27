@@ -715,6 +715,9 @@
   "Dww9Lw": {
     "message": "錐形"
   },
+  "E2UL/+": {
+    "message": "展開輸入框"
+  },
   "EEMu89": {
     "message": "請輸入「{spaceName}」以確認："
   },
@@ -1752,6 +1755,9 @@
   },
   "ZsKE8Z": {
     "message": "建立角色以使用肖像、顏色和數值。"
+  },
+  "ZseIVj": {
+    "message": "收起輸入框"
   },
   "ZtHwiC": {
     "message": "保留最小的幾顆骰子"

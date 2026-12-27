@@ -515,6 +515,22 @@ mod tests {
     }
 
     #[test]
+    fn omitted_update_lifetime_defaults_to_persistent() {
+        let frame = json!({
+            "mailbox": "00000000-0000-0000-0000-000000000001",
+            "id": { "timestamp": 1700000000000.0, "node": 1, "seq": 5 },
+            "body": {
+                "type": "MESSAGE_DELETED",
+                "channelId": "00000000-0000-0000-0000-000000000002",
+                "messageId": "00000000-0000-0000-0000-000000000003",
+                "pos": 1.0
+            }
+        });
+        let update: Update = serde_json::from_value(frame).unwrap();
+        assert!(matches!(update.live, generated::UpdateLifetime::Persistent));
+    }
+
+    #[test]
     fn preview_frame_matches_the_server_client_event() {
         let channel_id = Uuid::new_v4();
         let id = Uuid::new_v4();

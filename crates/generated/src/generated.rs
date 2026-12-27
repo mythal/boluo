@@ -414,7 +414,6 @@ pub enum UpdateBody {
 pub enum UpdateLifetime {
     /// Transient updates are not stored in mailbox state and cannot be resumed.
     #[serde(rename = "T")]
-    #[default]
     Transient,
     /// Volatile updates are stored in mailbox state but are best-effort and may be replaced/pruned.
     ///
@@ -426,6 +425,7 @@ pub enum UpdateLifetime {
     Volatile,
     /// Persistent updates are stored in mailbox state and can be resumed.
     #[serde(rename = "P")]
+    #[default]
     Persistent,
 }
 

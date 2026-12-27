@@ -57,6 +57,7 @@ pub struct Rust {
     opaque_renderer: Option<OpaqueRenderer>,
     inline_as: HashMap<Cow<'static, str>, Cow<'static, str>>,
     field_serde_with: HashMap<Cow<'static, str>, Cow<'static, str>>,
+    enum_default: HashMap<Cow<'static, str>, Cow<'static, str>>,
 }
 
 type OpaqueRenderFn = dyn Fn(&OpaqueReference) -> Option<Cow<'static, str>> + Send + Sync + 'static;
@@ -94,6 +95,7 @@ impl Default for Rust {
             opaque_renderer: None,
             inline_as: HashMap::new(),
             field_serde_with: HashMap::new(),
+            enum_default: HashMap::new(),
         }
     }
 }
@@ -166,6 +168,17 @@ impl Rust {
     ) -> Self {
         self.field_serde_with
             .insert(specta_path.into(), module.into());
+        self
+    }
+
+    /// Override which variant gets `#[default]` on a unit-only enum.
+    pub fn enum_default(
+        mut self,
+        specta_path: impl Into<Cow<'static, str>>,
+        variant_name: impl Into<Cow<'static, str>>,
+    ) -> Self {
+        self.enum_default
+            .insert(specta_path.into(), variant_name.into());
         self
     }
 
@@ -413,8 +426,20 @@ fn render_enum(
     depth: usize,
 ) -> Result<(), Error> {
     let generics = render_generic_definitions(exporter, format, types, ndt)?;
+    let configured_default = exporter
+        .enum_default
+        .get(rust_path(ndt).as_str())
+        .map(Cow::as_ref);
     let default_variant = is_unit_only_enum(enm)
-        .then(|| enm.variants.iter().find(|(_, variant)| !variant.skip))
+        .then(|| {
+            configured_default
+                .and_then(|target| {
+                    enm.variants
+                        .iter()
+                        .find(|(name, variant)| !variant.skip && name.as_ref() == target)
+                })
+                .or_else(|| enm.variants.iter().find(|(_, variant)| !variant.skip))
+        })
         .flatten()
         .map(|(variant_name, _)| variant_name.clone());
     line(out, depth, &format!("pub enum {name}{generics} {{"));

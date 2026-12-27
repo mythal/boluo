@@ -4,7 +4,13 @@ import { boxGlyph } from '../boxDrawing';
 import { createGridMap, getVisibleCellParts } from '../model';
 import { ChangeSet, applyCommand } from '../command';
 import { createLayerCommand } from '../operations';
-import { PICK_POP_DURATION_MS, layerAppearances, pickPopPose, singleLineJoins } from './render';
+import {
+  PICK_POP_DURATION_MS,
+  offsetToLowestLayer,
+  layerAppearances,
+  pickPopPose,
+  singleLineJoins,
+} from './render';
 
 test('a covered badge stays hidden while visible text and background shift independently', () => {
   const base = createGridMap(3, 3);
@@ -148,4 +154,16 @@ test('singleLineJoins stops at fog in player view so hidden walls do not leak', 
     singleLineJoins(doubleHorizontal, map.layers, 'terrain', { x: 0, y: 0 }, false),
     ['right'],
   );
+});
+
+test('the ground is off the cells only while layers have sunk below the focused one', () => {
+  const { layers } = createGridMap(3, 3);
+  const at = (focus: string, raised: number) =>
+    offsetToLowestLayer(layers, 40, { kind: 'shift', focus, raised });
+  assert.equal(offsetToLowestLayer(layers, 40, { kind: 'normal' }), null);
+  assert.equal(at('creature', 0), null);
+  assert.equal(at('terrain', 2), null);
+  const first = at('creature', 1)!;
+  const settled = at('creature', Infinity)!;
+  assert.ok(first.y > 0 && settled.y > first.y);
 });

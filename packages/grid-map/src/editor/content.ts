@@ -118,6 +118,19 @@ export const dirtyTiles = (prev: Frame, next: Frame): Map<number, Area> | 'all' 
     }
   };
 
+  if (prev.erasing !== next.erasing) {
+    const erases = ({ erasing }: Frame, layer: LayerId, key: string) =>
+      erasing != null && erasing.layer === layer && erasing.cells.has(key);
+    for (const [from, to] of [
+      [prev, next],
+      [next, prev],
+    ] as const) {
+      if (from.erasing == null) continue;
+      const { layer, cells } = from.erasing;
+      for (const key of cells) if (!erases(to, layer, key)) include(parseCellKey(key));
+    }
+  }
+
   // Commits, undo and remote changes may replace several layers at once.
   // Only inspect replaced cell tables. Pointer previews keep all base tables.
   for (let i = 0; i < layers.length; i++) {
@@ -320,7 +333,8 @@ class TilePlane {
       last.emojiVersion === frame.emojiVersion &&
       last.view === frame.view &&
       last.layers === frame.layers &&
-      last.preview === frame.preview
+      last.preview === frame.preview &&
+      last.erasing === frame.erasing
     );
   }
 

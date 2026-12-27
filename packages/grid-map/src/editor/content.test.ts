@@ -76,6 +76,20 @@ test('a stroke across a tile corner invalidates all four pieces, including on ca
   assert.equal(dirtyTiles(preview, { ...preview, emojiVersion: 1 }), 'all');
 });
 
+test('moving an eraser repaints only the cells that change between marked and unmarked', () => {
+  const marking = (...cells: string[]) => ({
+    ...frame,
+    erasing: { layer: 'terrain', cells: new Set(cells) },
+  });
+  const one = dirtyAreas(frame, { ...frame, preview: [change(70, 30)] });
+  assert.deepEqual(dirtyTiles(frame, marking('70,30')), one);
+  assert.deepEqual(dirtyTiles(marking('70,30'), frame), one);
+  assert.deepEqual(dirtyTiles(marking('1,1'), marking('1,1', '70,30')), one);
+  assert.equal(dirtyAreas(marking('1,1'), marking('1,1')).size, 0);
+  const otherLayer = { ...frame, erasing: { layer: 'object', cells: new Set(['70,30']) } };
+  assert.deepEqual(dirtyTiles(marking('70,30'), otherLayer), one);
+});
+
 test('lookup previews preserve neighboring notes and shadow erasures without touching the map', () => {
   const base = applyChanges(map, [change(0, 0), change(1, 0)]);
   const layers = previewLayers(base.layers, [{ ...change(0, 0), after: null }, change(2, 0)]);

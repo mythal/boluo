@@ -80,7 +80,14 @@ import {
 import { LiftedMarginNotes, MarginNoteEditor, MarginNotes } from './MarginNotes';
 import { uiMessages } from './messages';
 import { BottomNoteCard } from './NoteCard';
-import { type OverlayRulers, type PeerCursor, drawOverlay } from './render';
+import {
+  type PendingErasure,
+  type LayerPresentation,
+  type OverlayRulers,
+  type PeerCursor,
+  drawOverlay,
+  offsetToLowestLayer,
+} from './render';
 import { type RulerAnchor, computeRulerAnchor, computeRulerLayout, isInsideRulers } from './rulers';
 import {
   type Area,
@@ -102,6 +109,7 @@ import {
   type Stroke,
   type WallStrokeTrace,
   partitionStrokeCells,
+  hasUntouchedContent,
   hoverChanges,
   isCellStrokeTool,
   startTrace,
@@ -170,6 +178,7 @@ interface CellStrokeGesture {
   readonly last: Point;
   readonly startedOutside: boolean;
   readonly enteredMap: boolean;
+  readonly lastStepReachedNewContent: boolean;
 }
 
 interface WallStrokeGesture {
@@ -623,7 +632,18 @@ export const MapCanvas: FC<Props> = ({
   }, [highlightedSelection, gestureActive]);
 
   const hoverCells = useMemo((): Point[] => {
-    if (hover == null || gestureActive) return [];
+    if (gesture?.kind === 'stroke') {
+      const { trace } = gesture;
+      if ('path' in trace) {
+        const tip = trace.path.points.at(-1);
+        return tip == null ? [] : [tip];
+      }
+      if (hover == null) return [];
+      return trace.stroke.tool === 'text'
+        ? [hover]
+        : brushFootprint(map, hover, trace.stroke.brushSize, trace.stroke.brushShape);
+    }
+    if (hover == null || gesture != null) return [];
     switch (activeTool) {
       case 'brush':
       case 'eraser':
@@ -638,7 +658,7 @@ export const MapCanvas: FC<Props> = ({
     }
   }, [
     hover,
-    gestureActive,
+    gesture,
     map,
     activeTool,
     state.brushSize,
@@ -655,43 +675,35 @@ export const MapCanvas: FC<Props> = ({
     const layer = findLayer(map, gesture?.trace.layer ?? state.layer);
     if (!layer) return null;
     const wallTrace = gesture != null && 'path' in gesture.trace ? gesture.trace : null;
-    const wallTip = wallTrace?.path.points.at(-1);
-    const cells =
-      gesture == null
-        ? hoverCells
-        : stroke.tool === 'wall'
-          ? wallTip == null
-            ? []
-            : [wallTip]
-          : stroke.tool === 'text'
-            ? [hover]
-            : brushFootprint(map, hover, stroke.brushSize, stroke.brushShape);
     const strokeSelection =
       gesture != null && 'selection' in gesture ? gesture.selection : wallTrace?.selection;
     const { allowed, blocked } = partitionStrokeCells(
       stroke,
       layer,
-      strokeSelection ?? selectionForStroke(selection, selectionOffscreen, cells),
-      cells,
+      strokeSelection ?? selectionForStroke(selection, selectionOffscreen, hoverCells),
+      hoverCells,
       map.grid,
       map.layers,
       gmMode,
     );
     const blockedBrush = blocked.length
-      ? { cells: blocked, pressed: gesture != null, multiCell: cells.length > 1 }
+      ? { cells: blocked, pressed: gesture != null, multiCell: hoverCells.length > 1 }
       : null;
-    if (
-      gesture != null ||
-      stroke.tool === 'wall' ||
-      stroke.tool === 'eraser' ||
-      allowed.length === 0
-    ) {
-      return { blockedBrush, changes: NO_CHANGES };
-    }
-    return {
-      blockedBrush,
-      changes: hoverChanges(map, layers, stroke, layer.id, allowed, gmMode),
-    };
+    const changes =
+      gesture != null || stroke.tool === 'wall' || allowed.length === 0
+        ? NO_CHANGES
+        : hoverChanges(map, layers, stroke, layer.id, allowed, gmMode);
+    if (stroke.tool !== 'eraser')
+      return { blockedBrush, hasNoEffect: false, erasing: null, changes };
+    const erasing: PendingErasure | null =
+      changes.length === 0
+        ? null
+        : { layer: layer.id, cells: new Set(changes.map(({ x, y }) => cellKey(x, y))) };
+    const hasNoEffect =
+      gesture != null && 'lastStepReachedNewContent' in gesture
+        ? !gesture.lastStepReachedNewContent
+        : erasing == null;
+    return { blockedBrush, hasNoEffect, erasing, changes: NO_CHANGES };
   }, [
     hover,
     gesture,
@@ -707,6 +719,7 @@ export const MapCanvas: FC<Props> = ({
   ]);
   const blockedBrush = brushPreview?.blockedBrush ?? null;
   const hoverPreview = brushPreview?.changes ?? NO_CHANGES;
+  const erasing = brushPreview?.erasing ?? null;
 
   const moveGesture = gesture?.kind === 'move' ? gesture : null;
   const move = useMemo(
@@ -741,17 +754,27 @@ export const MapCanvas: FC<Props> = ({
     editing,
     hoveredLayer != null,
     focusIndex < 0 ? 0 : Math.max(levels.upper, levels.lower),
-    draw,
+    () => {
+      draw();
+      const cursorMarksGround = hoverCells.length > 0 && levels.lower > 0;
+      if (cursorMarksGround) redrawOverlay();
+    },
   );
   const spotlightRef = useLayerSpotlight(
     isCellStrokeTool(tool),
     gesture != null || hoveredLayer != null,
     draw,
   );
+  function currentPresentation(): LayerPresentation {
+    const raised = raisedRef.current;
+    if (raised > 0) return { kind: 'shift', focus, raised };
+    return layerShift === 'off' && hoveredLayer != null
+      ? { kind: 'dim', focus }
+      : { kind: 'normal' };
+  }
   function draw(activeView: View = viewRef.current) {
     const container = contentRef.current;
     if (container == null || size == null) return;
-    const raised = raisedRef.current;
     contentRenderer.draw(
       container,
       {
@@ -763,13 +786,9 @@ export const MapCanvas: FC<Props> = ({
         emojiVersion,
         layers,
         preview,
-        presentation:
-          raised > 0
-            ? { kind: 'shift', focus, raised }
-            : layerShift === 'off' && hoveredLayer != null
-              ? { kind: 'dim', focus }
-              : { kind: 'normal' },
+        presentation: currentPresentation(),
         gmMode,
+        erasing,
         ratio: window.devicePixelRatio || 1,
       },
       { focus: state.layer, progress: spotlightRef.current },
@@ -784,6 +803,7 @@ export const MapCanvas: FC<Props> = ({
     layout,
     map,
     preview,
+    erasing,
     view,
     size,
     emoji,
@@ -805,10 +825,6 @@ export const MapCanvas: FC<Props> = ({
   const overlayRulers = useMemo(() => overlayRulersFor(rulers, hover), [rulers, hover]);
   const displayedSelection = move?.selection ?? selection;
   const selectionOutline = gesture?.kind === 'rect' ? gesture.rect : null;
-  const wallStart =
-    trace != null && 'path' in trace && trace.path.points.length === 1
-      ? trace.path.points[0]
-      : null;
 
   const pickOverlay = usePickPopOverlay({
     pickRef,
@@ -899,20 +915,27 @@ export const MapCanvas: FC<Props> = ({
       highlightSelection,
       highlightCells: live ? notesOverlay.liveHighlightCells : notesOverlay.effectiveHighlightCells,
       noteLeaders: live ? notesOverlay.liveLeadersFor(activeView) : notesOverlay.noteLeaders,
-      hover: live
-        ? null
-        : wallStart != null && blockedBrush == null
-          ? { anchor: wallStart, cells: [wallStart] }
-          : hover && hoverCells.length
-            ? { anchor: hover, cells: hoverCells }
-            : null,
+      cursor:
+        live || hoverCells.length === 0
+          ? null
+          : {
+              pointedCell: hover,
+              cells: hoverCells,
+              pressed: gesture != null,
+              hasNoEffect: brushPreview?.hasNoEffect ?? false,
+              offsetToLowestLayer: offsetToLowestLayer(
+                layers,
+                activeView.cellSize,
+                currentPresentation(),
+              ),
+            },
       blockedBrush: live ? null : blockedBrush,
       rect: live ? null : selectionOutline,
       peers,
       rulers,
     });
   };
-  const repaintOverlay = useEffectEvent(() => {
+  function redrawOverlay() {
     const pending = pendingViewRef.current;
     // Once React has rendered the pending view, the full overlay matches it.
     if (pending != null && pending !== view && size != null) {
@@ -921,7 +944,8 @@ export const MapCanvas: FC<Props> = ({
     } else {
       paintOverlay(view, overlayRulers, false);
     }
-  });
+  }
+  const repaintOverlay = useEffectEvent(redrawOverlay);
   useLayoutEffect(() => {
     repaintOverlay();
   }, [
@@ -934,8 +958,10 @@ export const MapCanvas: FC<Props> = ({
     notesOverlay.noteLeaders,
     hover,
     hoverCells,
-    wallStart,
-    blockedBrush,
+    brushPreview,
+    gesture,
+    layers,
+    focus,
     selectionOutline,
     peers,
     overlayRulers,
@@ -1151,6 +1177,7 @@ export const MapCanvas: FC<Props> = ({
       ...gesture,
       last,
       enteredMap: gesture.enteredMap || cells.length > 0,
+      lastStepReachedNewContent: hasUntouchedContent(map, trace, allowed),
       trace: traceStroke(map, trace, allowed),
     });
   };
@@ -1322,6 +1349,7 @@ export const MapCanvas: FC<Props> = ({
         last: point,
         startedOutside: outside,
         enteredMap: !outside,
+        lastStepReachedNewContent: true,
       };
       extendStroke(gesture, cells, point);
       return;

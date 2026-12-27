@@ -22,7 +22,14 @@ import { noteLayerFinder } from '../notes';
 import { type Selection } from '../selection';
 import { isSingleEmoji, splitCellText } from '../text';
 import { type NoteLeader } from './marginLayout';
-import { forEachOuterEdge, spriteContext, traceCells, traceEdges, tracePolygon } from './canvas';
+import {
+  selectionOutlinePath,
+  spriteContext,
+  traceCells,
+  traceEdges,
+  tracePolygon,
+} from './canvas';
+import { type CellCursor, drawCellCursor } from './cellCursor';
 import { type TextStyle, drawTextBlock, textWidthEm } from './cellText';
 import { drawFloors, drawFocus, levelHeight, levelsAround, liftOf } from './layerLift';
 import {
@@ -62,11 +69,15 @@ const SELECTION_FILL = 'rgba(37, 99, 235, 0.16)';
 const SELECTION_STROKE = '#2563eb';
 const NOTE_HIGHLIGHT_FILL = 'rgba(245, 158, 11, 0.22)';
 const NOTE_HIGHLIGHT_STROKE = '#d97706';
-const HOVER_STROKE = 'rgba(17, 24, 39, 0.6)';
 export const BADGE_BG = 'rgba(17, 24, 39, 0.88)';
 export const BADGE_BORDER = 'rgba(255, 255, 255, 0.9)';
 export const BADGE_TEXT = '#ffffff';
 const MIN_BADGE_CELL_SIZE = 16;
+
+const ERASE_COLOR = '#dc2626';
+const ERASE_WEIGHT = 0.5;
+const eraseTint = (color: string) => mixHexColors(ERASE_COLOR, color, ERASE_WEIGHT) ?? ERASE_COLOR;
+const GLYPH_WITH_OWN_COLORS = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
 const DIMMED_OPACITY = 0.25;
 const PEER_FONT_SIZE = 11;
 const PEER_LABEL_PADDING = 3;
@@ -209,6 +220,16 @@ export const layerReach = (appearances: ReadonlyMap<LayerId, Appearance>): numbe
   return reach;
 };
 
+export const offsetToLowestLayer = (
+  layers: readonly Layer[],
+  cellSize: number,
+  presentation: LayerPresentation,
+): Pixel | null => {
+  const [lowest] = layers;
+  const appearance = lowest && layerAppearances(layers, cellSize, presentation).get(lowest.id);
+  return appearance != null && appearance.offset < 0 ? liftOf(appearance.offset) : null;
+};
+
 const translateBy = (ctx: CanvasRenderingContext2D, offset: number) => {
   const { x, y } = liftOf(offset);
   ctx.translate(x, y);
@@ -256,6 +277,11 @@ const drawHatch = (
   ctx.restore();
 };
 
+export interface PendingErasure {
+  readonly layer: LayerId;
+  readonly cells: ReadonlySet<string>;
+}
+
 export interface ContentScene extends Size {
   readonly layout: Layout;
   readonly map: Pick<GridMap, 'grid' | 'width' | 'height'>;
@@ -264,14 +290,31 @@ export interface ContentScene extends Size {
   readonly layers: readonly Layer[];
   readonly presentation: LayerPresentation;
   readonly gmMode: boolean;
+  readonly erasing?: PendingErasure | null;
   /** Limits drawing to the cells that can reach this area. The caller clips. */
   readonly region?: Area;
 }
 
 export const drawContent = (
   ctx: CanvasRenderingContext2D,
-  { layout, map, view, width, height, emoji, layers, presentation, gmMode, region }: ContentScene,
+  {
+    layout,
+    map,
+    view,
+    width,
+    height,
+    emoji,
+    layers,
+    presentation,
+    gmMode,
+    erasing,
+    region,
+  }: ContentScene,
 ) => {
+  const isErasing = (layer: LayerId, { x, y }: Point) =>
+    erasing != null && erasing.layer === layer && erasing.cells.has(cellKey(x, y));
+  const colorIn = (layer: LayerId, point: Point, color: string) =>
+    isErasing(layer, point) ? eraseTint(color) : color;
   ctx.clearRect(0, 0, width, height);
   const appearances = layerAppearances(layers, view.cellSize, presentation);
   // Include shifted neighbors crossing the clip and the outer viewport.
@@ -405,7 +448,8 @@ export const drawContent = (
 
   const fillBatch = (cells: readonly ColoredCell[], alphaScale: number) => {
     const groups = new Map<string, { color: string; style: Appearance; points: Point[] }>();
-    for (const { point, layer, color } of cells) {
+    for (const { point, layer, color: base } of cells) {
+      const color = colorIn(layer, point, base);
       const style = appearance(layer);
       const key = `${color}\0${style.opacity}`;
       let group = groups.get(key);
@@ -450,7 +494,8 @@ export const drawContent = (
       string,
       { stroke: string; offset: number; opacity: number; points: Point[] }
     >();
-    for (const { point, layer, color } of cells) {
+    for (const { point, layer, color: base } of cells) {
+      const color = colorIn(layer, point, base);
       let stroke = strokes.get(color);
       if (stroke == null) {
         stroke = maskHatchColor(color);
@@ -586,13 +631,15 @@ export const drawContent = (
   ) => {
     const center = layout.center(view, point);
     const box = layout.lineBox(view, point);
+    const erased = isErasing(layerId, point);
+    const fg = erased ? ERASE_COLOR : style.fg;
     paint(
       layerId,
       () => {
         const glyph = box == null ? null : boxGlyph(text);
         if (glyph != null && box != null) {
           const singleJoins = singleLineJoins(glyph, joinLayers, layerId, point, !gmMode);
-          drawBoxGlyph(ctx, glyph, box, style.fg ?? DEFAULT_TEXT, singleJoins);
+          drawBoxGlyph(ctx, glyph, box, fg ?? DEFAULT_TEXT, singleJoins);
           return;
         }
         if (box == null) {
@@ -604,12 +651,12 @@ export const drawContent = (
               center,
               layout.corners(view, point),
               view.cellSize,
-              style.fg ?? DEFAULT_TEXT,
+              fg ?? DEFAULT_TEXT,
             );
             return;
           }
         }
-        drawCellText(ctx, text, map.grid, style, center, textArea, emoji);
+        drawCellText(ctx, text, map.grid, { ...style, fg }, center, textArea, emoji, erased);
       },
       alphaScale,
     );
@@ -628,7 +675,8 @@ export const drawContent = (
     paint(
       layerId,
       () => {
-        drawCellFacing(ctx, map.grid, facing, fg, bg, corners, center, view.cellSize);
+        const color = isErasing(layerId, point) ? ERASE_COLOR : fg;
+        drawCellFacing(ctx, map.grid, facing, color, bg, corners, center, view.cellSize);
       },
       alphaScale,
     );
@@ -644,6 +692,7 @@ export const drawContent = (
           view.cellSize,
           layout.maxBadgeWidth(view.cellSize),
           emoji,
+          isErasing(layerId, point),
         );
       },
       alphaScale,
@@ -1015,6 +1064,27 @@ const outlinedEmoji = (image: CanvasImageSource, color: string): HTMLCanvasEleme
   return canvas;
 };
 
+const tintedEmojis = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
+
+const erasedEmoji = (sprite: HTMLCanvasElement): HTMLCanvasElement => {
+  const cached = tintedEmojis.get(sprite);
+  if (cached != null) return cached;
+  const canvas = document.createElement('canvas');
+  const { width, height } = sprite;
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = spriteContext(canvas);
+  if (ctx != null) {
+    ctx.drawImage(sprite, 0, 0);
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.globalAlpha = ERASE_WEIGHT;
+    ctx.fillStyle = ERASE_COLOR;
+    ctx.fillRect(0, 0, width, height);
+  }
+  tintedEmojis.set(sprite, canvas);
+  return canvas;
+};
+
 const drawTruncatedMark = (
   ctx: CanvasRenderingContext2D,
   layout: Layout,
@@ -1092,6 +1162,7 @@ const drawCellText = (
   center: Pixel,
   area: Size,
   emoji: TwemojiCache,
+  erased = false,
 ) => {
   const display = splitCellText(text, grid).inline;
   if (display === '') return;
@@ -1104,18 +1175,27 @@ const drawCellText = (
       const halo = emojiHalo(style.bg);
       if (halo != null) {
         const pad = (size * OUTLINE_PAD) / SILHOUETTE_SIZE;
+        const sprite = outlinedEmoji(image, halo);
         ctx.drawImage(
-          outlinedEmoji(image, halo),
+          erased ? erasedEmoji(sprite) : sprite,
           left - pad,
           top - pad,
           size + pad * 2,
           size + pad * 2,
         );
       } else {
-        ctx.drawImage(image, left, top, size, size);
+        ctx.drawImage(erased ? erasedEmoji(image) : image, left, top, size, size);
       }
       return;
     }
+  }
+  if (erased && GLYPH_WITH_OWN_COLORS.test(display)) {
+    ctx.save();
+    ctx.shadowColor = ERASE_COLOR;
+    ctx.shadowBlur = area.height * 0.2;
+    drawTextBlock(ctx, display, center, area, style);
+    ctx.restore();
+    return;
   }
   drawTextBlock(ctx, display, center, area, style);
 };
@@ -1221,8 +1301,10 @@ const drawCellBadge = (
   cellSize: number,
   maxWidth: number,
   emoji: TwemojiCache,
+  erased = false,
 ) => {
   if (cellSize < MIN_BADGE_CELL_SIZE) return;
+  const background = erased ? ERASE_COLOR : BADGE_BG;
   let fontSize = Math.max(8, Math.round(cellSize * 0.28));
   const padX = Math.max(2.5, fontSize * 0.32);
   const padY = Math.max(1, fontSize * 0.14);
@@ -1234,11 +1316,17 @@ const drawCellBadge = (
     tracePill(ctx, left, top, diameter, diameter, diameter / 2);
     ctx.fillStyle = BADGE_TEXT;
     ctx.fill();
-    ctx.strokeStyle = BADGE_BG;
+    ctx.strokeStyle = background;
     ctx.lineWidth = 1;
     ctx.stroke();
     const size = diameter * 0.72;
-    ctx.drawImage(image, left + (diameter - size) / 2, top + (diameter - size) / 2, size, size);
+    ctx.drawImage(
+      erased ? erasedEmoji(image) : image,
+      left + (diameter - size) / 2,
+      top + (diameter - size) / 2,
+      size,
+      size,
+    );
     return;
   }
   const widthEm = textWidthEm(badge, 600);
@@ -1249,7 +1337,7 @@ const drawCellBadge = (
   const left = anchor.x - width;
   const top = anchor.y - height;
   tracePill(ctx, left, top, width, height, height / 2);
-  ctx.fillStyle = BADGE_BG;
+  ctx.fillStyle = background;
   ctx.fill();
   ctx.strokeStyle = BADGE_BORDER;
   ctx.lineWidth = 1;
@@ -1328,7 +1416,7 @@ export interface Overlay {
   readonly highlightSelection: boolean;
   readonly highlightCells?: readonly Point[];
   readonly noteLeaders?: readonly NoteLeader[];
-  readonly hover: { readonly anchor: Point; readonly cells: readonly Point[] } | null;
+  readonly cursor: CellCursor | null;
   readonly blockedBrush: {
     readonly cells: readonly Point[];
     readonly pressed: boolean;
@@ -1430,19 +1518,7 @@ export const drawOverlay = (
     });
   }
 
-  if (overlay.hover != null) {
-    const { anchor, cells } = overlay.hover;
-    ctx.strokeStyle = HOVER_STROKE;
-    ctx.lineWidth = 1.5;
-    if (cells.length > 1) {
-      const footprint = new Set(cells.map(({ x, y }) => cellKey(x, y)));
-      ctx.stroke(selectionOutlinePath(layout, view, footprint, cells));
-      ctx.lineWidth = 1;
-    }
-    ctx.beginPath();
-    tracePolygon(ctx, inset(layout.corners(view, anchor), layout.center(view, anchor), 1));
-    ctx.stroke();
-  }
+  if (overlay.cursor != null) drawCellCursor(ctx, layout, view, overlay.cursor);
 
   const peerGroups = visiblePeerGroups(
     (cell) => ({ corners: layout.corners(view, cell), center: layout.center(view, cell) }),
@@ -1856,25 +1932,4 @@ const visibleCellsInSelection = (
     }
   }
   return visible;
-};
-
-const selectionOutlinePath = (
-  layout: Layout,
-  view: View,
-  cells: Selection,
-  visible: readonly Point[],
-): Path2D => {
-  const path = new Path2D();
-  for (const point of visible) {
-    forEachOuterEdge(
-      layout.corners(view, point),
-      layout.edgeNeighbors(point),
-      ({ x, y }) => cells.has(cellKey(x, y)),
-      (from, to) => {
-        path.moveTo(from.x, from.y);
-        path.lineTo(to.x, to.y);
-      },
-    );
-  }
-  return path;
 };

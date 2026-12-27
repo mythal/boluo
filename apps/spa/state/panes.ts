@@ -214,6 +214,9 @@ export const getSubPaneMaxWidth = (canvasWidth: number, isOverlay: boolean): num
   );
 };
 
+const isSubPaneCoveringMain = (canvas: WorkspaceCanvas): boolean =>
+  canvas.isMobile || canvas.width < INLINE_SUB_PANE_MIN_WIDTH;
+
 export const getTiledColumnMaxWidth = (column: TiledColumn, canvasWidth: number): number => {
   const spec = getColumnSizeSpec(column);
   const canvasCap = Math.max(spec.minWidth, canvasWidth - TILED_COLUMN_CANVAS_INSET);
@@ -1627,16 +1630,18 @@ const openInMainSubLayout = (
   workingFloats: FloatingPane[],
   hadFocusedFloat: boolean,
   transferredNode: PaneNode | null,
+  canvas: WorkspaceCanvas,
 ): WorkspaceState => {
   if (targetArea === 'main') {
     const top = getSplitTop(layout.main);
     const bottom = getSplitBottom(layout.main);
+    const nextSub = isSubPaneCoveringMain(canvas) ? null : layout.sub;
     if (top && isSamePane(top.data, pane)) {
       return {
         ...state,
         floats: workingFloats,
         focusedLayer: 'layout',
-        layout: makeMainSubLayout(layout.main, layout.sub, { kind: 'main' }),
+        layout: makeMainSubLayout(layout.main, nextSub, { kind: 'main' }),
       };
     }
     if (bottom && isSamePane(bottom.data, pane)) {
@@ -1644,7 +1649,7 @@ const openInMainSubLayout = (
         ...state,
         floats: workingFloats,
         focusedLayer: 'layout',
-        layout: makeMainSubLayout(layout.main, layout.sub, { kind: 'main-bottom' }),
+        layout: makeMainSubLayout(layout.main, nextSub, { kind: 'main-bottom' }),
       };
     }
     const subShowsPane = layout.sub != null && isSamePane(layout.sub.current.data, pane);
@@ -1663,7 +1668,7 @@ const openInMainSubLayout = (
       ...state,
       floats: workingFloats,
       focusedLayer: 'layout',
-      layout: placeInMain(layout, node),
+      layout: placeInMain({ ...layout, sub: nextSub }, node),
     };
   }
 
@@ -2081,8 +2086,7 @@ const reduceOpenPane = (
   if (
     placement.kind === 'auto' &&
     workingState.layout.mode === 'main-sub' &&
-    !canvas.isMobile &&
-    canvas.width >= INLINE_SUB_PANE_MIN_WIDTH &&
+    !isSubPaneCoveringMain(canvas) &&
     role === 'canvas' &&
     findDockedPaneSlot(workingState.layout, pane) == null
   ) {
@@ -2108,6 +2112,7 @@ const reduceOpenPane = (
       workingFloats,
       hadFocusedFloat,
       transferredNode,
+      canvas,
     );
   }
 

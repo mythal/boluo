@@ -86,11 +86,15 @@ pub fn render_custom_emoji_png(
 }
 
 fn image_reader<'a>(bytes: &'a [u8], mime: Option<&str>) -> Result<ImageReader<Cursor<&'a [u8]>>> {
+    let reader = ImageReader::new(Cursor::new(bytes))
+        .with_guessed_format()
+        .context("failed to detect avatar image format")?;
+    if reader.format().is_some() {
+        return Ok(reader);
+    }
     match mime.and_then(format_from_mime) {
         Some(format) => Ok(ImageReader::with_format(Cursor::new(bytes), format)),
-        None => ImageReader::new(Cursor::new(bytes))
-            .with_guessed_format()
-            .context("failed to detect avatar image format"),
+        None => Ok(reader),
     }
 }
 
@@ -557,5 +561,26 @@ mod tests {
             .to_rgba8();
         assert_eq!(emoji.get_pixel(40, 40)[3], 0);
         assert_eq!(emoji.get_pixel(50, 50)[3], 128);
+    }
+
+    #[test]
+    fn sniffs_magic_bytes_even_when_mime_header_is_wrong() {
+        let src = RgbaImage::from_pixel(64, 64, Rgba([100, 150, 200, 255]));
+        let mut png_bytes = Cursor::new(Vec::new());
+        DynamicImage::ImageRgba8(src)
+            .write_to(&mut png_bytes, ImageFormat::Png)
+            .unwrap();
+
+        let rendered = render_custom_emoji_png(
+            &png_bytes.into_inner(),
+            Some("image/jpeg"),
+            AvatarShape::RoundedSquare,
+            CropMode::CenterSquare,
+        )
+        .unwrap();
+        let emoji = image::load_from_memory_with_format(&rendered, ImageFormat::Png)
+            .unwrap()
+            .to_rgba8();
+        assert_eq!(emoji.dimensions(), (CUSTOM_EMOJI_SIZE_PX, CUSTOM_EMOJI_SIZE_PX));
     }
 }

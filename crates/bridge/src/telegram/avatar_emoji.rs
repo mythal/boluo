@@ -26,7 +26,7 @@ const TELEGRAM_MAX_STICKER_SET_NAME_LEN: usize = 64;
 const TELEGRAM_MAX_STICKER_SET_TITLE_LEN: usize = 64;
 const MAX_SET_PART_RETRIES: u32 = 32;
 
-const NEW_AVATAR_WAIT_TIMEOUT: Duration = Duration::from_secs(5);
+const NEW_AVATAR_WAIT_TIMEOUT: Duration = Duration::from_secs(10);
 const NEGATIVE_CACHE_TTL: Duration = Duration::from_secs(10 * 60);
 
 #[derive(Debug, Clone)]
@@ -40,6 +40,19 @@ struct AvatarKey {
     binding_id: i64,
     media_id: Uuid,
     shape: AvatarShape,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AvatarSource {
+    PortraitAsset(Uuid),
+    UserAvatarMedia(Uuid),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct AvatarPlan {
+    source: AvatarSource,
+    shape: AvatarShape,
+    crop_mode: CropMode,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -65,6 +78,7 @@ struct SpaceAvatarMeta {
 pub struct AvatarEmojiManager {
     config: Option<AvatarEmojiConfig>,
     space_meta: Mutex<HashMap<Uuid, SpaceAvatarMeta>>,
+    asset_media_ids: Mutex<HashMap<(Uuid, Uuid), Uuid>>,
     in_flight: Mutex<HashMap<AvatarKey, watch::Receiver<UploadState>>>,
     failed: Mutex<HashMap<AvatarKey, Instant>>,
     // `addStickerToSet` returns only a bool, so mutations per binding are serialized
@@ -77,6 +91,7 @@ impl AvatarEmojiManager {
         Self {
             config,
             space_meta: Mutex::new(HashMap::new()),
+            asset_media_ids: Mutex::new(HashMap::new()),
             in_flight: Mutex::new(HashMap::new()),
             failed: Mutex::new(HashMap::new()),
             binding_locks: Mutex::new(HashMap::new()),
@@ -126,15 +141,39 @@ pub async fn resolve_for_message(
     }
 
     let user_avatar_id = if needs_user_avatar(message) {
-        ensure_space_meta(bridge, binding.space_id)
-            .await
-            .ok()
-            .and_then(|meta| meta.member_avatars.get(&message.sender_id).copied().flatten())
+        match ensure_space_meta(bridge, binding.space_id).await {
+            Ok(meta) => meta.member_avatars.get(&message.sender_id).copied().flatten(),
+            Err(error) => {
+                warn!(
+                    error = %format_args!("{error:#}"),
+                    space_id = %binding.space_id,
+                    "failed to load space members for user avatar"
+                );
+                None
+            }
+        }
     } else {
         None
     };
 
-    let request = avatar_request_for_message(message, user_avatar_id)?;
+    let plan = avatar_plan_for_message(message, user_avatar_id)?;
+    let media_id = match resolve_media_id(bridge, binding.space_id, plan.source).await {
+        Ok(media_id) => media_id,
+        Err(error) => {
+            warn!(
+                error = %format_args!("{error:#}"),
+                space_id = %binding.space_id,
+                source = ?plan.source,
+                "failed to resolve Boluo media id for avatar"
+            );
+            return None;
+        }
+    };
+    let request = AvatarRequest {
+        media_id,
+        shape: plan.shape,
+        crop_mode: plan.crop_mode,
+    };
     let key = AvatarKey {
         binding_id: binding.id,
         media_id: request.media_id,
@@ -201,7 +240,7 @@ pub async fn resolve_for_message(
         },
         Ok(Err(_)) => None,
         Err(_) => {
-            debug!(
+            warn!(
                 media_id = %request.media_id,
                 shape = request.shape.as_str(),
                 "timed out waiting for new avatar custom emoji; sending message without avatar"
@@ -215,34 +254,55 @@ fn needs_user_avatar(message: &generated::Message) -> bool {
     !message.in_game && message.portrait_id.is_none()
 }
 
-fn avatar_request_for_message(
+fn avatar_plan_for_message(
     message: &generated::Message,
     user_avatar_id: Option<Uuid>,
-) -> Option<AvatarRequest> {
+) -> Option<AvatarPlan> {
     if message.whisper_to_users.is_some() {
         return None;
     }
     if message.in_game {
-        let media_id = message.portrait_id?;
-        Some(AvatarRequest {
-            media_id,
+        let asset_id = message.portrait_id?;
+        Some(AvatarPlan {
+            source: AvatarSource::PortraitAsset(asset_id),
             shape: AvatarShape::Circle,
             crop_mode: CropMode::FocalPortrait,
         })
-    } else if let Some(media_id) = message.portrait_id {
-        Some(AvatarRequest {
-            media_id,
+    } else if let Some(asset_id) = message.portrait_id {
+        Some(AvatarPlan {
+            source: AvatarSource::PortraitAsset(asset_id),
             shape: AvatarShape::RoundedSquare,
             crop_mode: CropMode::FocalPortrait,
         })
     } else {
         let media_id = user_avatar_id?;
-        Some(AvatarRequest {
-            media_id,
+        Some(AvatarPlan {
+            source: AvatarSource::UserAvatarMedia(media_id),
             shape: AvatarShape::RoundedSquare,
             crop_mode: CropMode::CenterSquare,
         })
     }
+}
+
+async fn resolve_media_id(bridge: &Bridge, space_id: Uuid, source: AvatarSource) -> Result<Uuid> {
+    let AvatarSource::PortraitAsset(asset_id) = source else {
+        let AvatarSource::UserAvatarMedia(media_id) = source else {
+            unreachable!()
+        };
+        return Ok(media_id);
+    };
+    let key = (space_id, asset_id);
+    if let Some(&media_id) = bridge.avatar_emojis.asset_media_ids.lock().await.get(&key) {
+        return Ok(media_id);
+    }
+    let media_id = bridge.boluo.asset_media_id(space_id, asset_id).await?;
+    bridge
+        .avatar_emojis
+        .asset_media_ids
+        .lock()
+        .await
+        .insert(key, media_id);
+    Ok(media_id)
 }
 
 async fn ensure_space_meta(bridge: &Bridge, space_id: Uuid) -> Result<SpaceAvatarMeta> {
@@ -633,12 +693,12 @@ mod tests {
         let user_avatar = Uuid::from_u128(20);
 
         assert_eq!(
-            avatar_request_for_message(
+            avatar_plan_for_message(
                 &sample_message(true, Some(portrait), false),
                 Some(user_avatar)
             ),
-            Some(AvatarRequest {
-                media_id: portrait,
+            Some(AvatarPlan {
+                source: AvatarSource::PortraitAsset(portrait),
                 shape: AvatarShape::Circle,
                 crop_mode: CropMode::FocalPortrait,
             })
@@ -650,7 +710,7 @@ mod tests {
         let user_avatar = Uuid::from_u128(20);
 
         assert_eq!(
-            avatar_request_for_message(&sample_message(true, None, false), Some(user_avatar)),
+            avatar_plan_for_message(&sample_message(true, None, false), Some(user_avatar)),
             None
         );
     }
@@ -661,12 +721,12 @@ mod tests {
         let user_avatar = Uuid::from_u128(20);
 
         assert_eq!(
-            avatar_request_for_message(
+            avatar_plan_for_message(
                 &sample_message(false, Some(portrait), false),
                 Some(user_avatar)
             ),
-            Some(AvatarRequest {
-                media_id: portrait,
+            Some(AvatarPlan {
+                source: AvatarSource::PortraitAsset(portrait),
                 shape: AvatarShape::RoundedSquare,
                 crop_mode: CropMode::FocalPortrait,
             })
@@ -678,9 +738,9 @@ mod tests {
         let user_avatar = Uuid::from_u128(20);
 
         assert_eq!(
-            avatar_request_for_message(&sample_message(false, None, false), Some(user_avatar)),
-            Some(AvatarRequest {
-                media_id: user_avatar,
+            avatar_plan_for_message(&sample_message(false, None, false), Some(user_avatar)),
+            Some(AvatarPlan {
+                source: AvatarSource::UserAvatarMedia(user_avatar),
                 shape: AvatarShape::RoundedSquare,
                 crop_mode: CropMode::CenterSquare,
             })
@@ -693,7 +753,7 @@ mod tests {
         let user_avatar = Uuid::from_u128(20);
 
         assert_eq!(
-            avatar_request_for_message(
+            avatar_plan_for_message(
                 &sample_message(true, Some(portrait), true),
                 Some(user_avatar)
             ),

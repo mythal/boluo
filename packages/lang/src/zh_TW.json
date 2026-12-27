@@ -526,6 +526,9 @@
   "9XUYQt": {
     "message": "匯入"
   },
+  "9bj8lT": {
+    "message": "檢定目標 60（同 .rc 60、.r coc 60，支援狀態名）"
+  },
   "9dRayY": {
     "message": "您的瀏覽器不受支援"
   },
@@ -3998,9 +4001,6 @@
   },
   "YanWGN": {
     "message": "行內擲骰，【...】同樣有效"
-  },
-  "a+uIar": {
-    "message": "檢定目標 60（同 .r coc 60，支援狀態名）"
   },
   "aErw0v": {
     "message": "基礎與修飾"

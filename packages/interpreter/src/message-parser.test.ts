@@ -181,7 +181,19 @@ test('roll and check modifier spellings leave the complete target as content', (
     ['.ra侦查', '侦查', true],
     ['.ra60', '60', true],
     ['.rahp', 'hp', true],
+    ['.rc 侦查', '侦查', true],
+    ['。RC 侦查', '侦查', true],
+    ['.as @hero; .rc 侦查', '侦查', true],
+    ['.h .rc 侦查', '侦查', true],
+    ['.rc侦查', '侦查', true],
+    ['.rc60', '60', true],
+    ['.rc(侦查+20)/2', '(侦查+20)/2', true],
     ['.r1d20+hp', '1d20+hp', false],
+    ['.r c 侦查', 'c 侦查', false],
+    ['.rcoc 60', 'coc 60', false],
+    ['.rcocb60', 'cocb60', false],
+    ['.rcon', 'con', false],
+    ['.rc_1', 'c_1', false],
   ] as const) {
     const parsed = parseModifiers(source);
     assert.equal(parsed.isRoll, true, source);

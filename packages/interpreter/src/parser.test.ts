@@ -44,6 +44,22 @@ test('roll and check modifiers select the appropriate message grammar', () => {
   ]);
 });
 
+test('.rc rolls the same check as .ra', () => {
+  const env = {
+    defaultDiceFace: 20,
+    variables: { [normalizeVariableLookupKey('侦查')]: 60 },
+  };
+  for (const target of [' 侦查', '侦查', ' 侦查+20 找线索', ' 侦查/2', ' 60', ' 未知', '']) {
+    const rc = parse(`.rc${target}`, env);
+    const ra = parse(`.ra${target}`, env);
+    assert.deepEqual({ ...rc, text: ra.text }, ra, target);
+  }
+  assert.deepEqual(
+    parse('.rcocb 60', env).entities.map((entity) => entity.type === 'Expr' && entity.node),
+    [{ type: 'CocRoll', subType: 'BONUS', target: { type: 'Num', value: 60 } }],
+  );
+});
+
 test('variable environment detection uses the grammar without requiring values', () => {
   for (const source of [
     'hello',
@@ -57,6 +73,7 @@ test('variable environment detection uses the grammar without requiring values',
   for (const source of [
     '.r d20+hp',
     '.ra 侦查',
+    '.rc 侦查',
     '{hp}',
     '.r $[hp:满]',
     '.st hp:12',

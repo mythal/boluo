@@ -103,7 +103,7 @@ const COC_EXAMPLES: HelpSyntaxItem[] = [
   {
     code: '.ra 60',
     description: (
-      <FormattedMessage defaultMessage="Check against 60 (same as .r coc 60; accepts state names)" />
+      <FormattedMessage defaultMessage="Check against 60 (same as .rc 60 or .r coc 60; accepts state names)" />
     ),
   },
   {

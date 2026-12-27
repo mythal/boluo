@@ -689,6 +689,9 @@
   "9XUYQt": {
     "message": "Import"
   },
+  "9bj8lT": {
+    "message": "Check against 60 (same as .rc 60 or .r coc 60; accepts state names)"
+  },
   "9dRayY": {
     "message": "Your browser is not supported"
   },
@@ -2371,9 +2374,6 @@
   },
   "a+BhVZ": {
     "message": "Regenerated"
-  },
-  "a+uIar": {
-    "message": "Check against 60 (same as .r coc 60; accepts state names)"
   },
   "a5msuh": {
     "message": "Yes"

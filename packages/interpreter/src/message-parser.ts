@@ -867,12 +867,11 @@ const rollThenMessage = (roll: P<ExprNode>): P<Entity[]> =>
     .and(message)
     .map(([entity, reason]) => [entity, ...reason]);
 
-/** `.ra 60` rolls the same as `.r coc 60`. */
-const check: P<ExprNode> = new P((state, env) =>
+const cocCheck: P<ExprNode> = new P((state, env) =>
   atomPure.run(state, env) ? expr.run({ ...state, rest: `coc ${state.rest}` }, env) : null,
 );
 
-const checkCommand: P<Entity[]> = choice([rollThenMessage(check), message]);
+const checkCommand: P<Entity[]> = choice([rollThenMessage(cocCheck), message]);
 
 // Dice with something unknown attached, as in `8d10a8`. Reading on from the middle would roll `10a8`.
 const unreadableDice: P<Entity> = regex(/^\d*d\d+[a-z][a-z\d<>=≤≥≠!:]*/i).then(
@@ -1071,13 +1070,15 @@ const rollModifier: P<Modifier> = regex(/^[.。]r/i).then(([match, { text, rest 
   return [modifier, { text, rest }];
 });
 
-const checkModifier: P<Modifier> = regex(/^[.。]ra/i).then(([match, { text, rest }]) => {
-  const entire = match[0];
-  return [
-    { type: 'Check', start: text.length, len: entire.length },
-    { text: text + entire, rest },
-  ];
-});
+const checkModifier: P<Modifier> = regex(/^[.。]r(?:a|c(?![a-z_]))/i).then(
+  ([match, { text, rest }]) => {
+    const entire = match[0];
+    return [
+      { type: 'Check', start: text.length, len: entire.length },
+      { text: text + entire, rest },
+    ];
+  },
+);
 
 const poolModifier: P<Modifier> = regex(/^[.。]ww(?![a-z_])/i).then(([match, { text, rest }]) => {
   const entire = match[0];

@@ -162,6 +162,15 @@ test('parameters hide states inside the formula, but not inside arguments', () =
   assert.deepEqual(nodes('.r 共鸣判定 3 7'), [expanded('3d10s<=7 s=1 f=10')]);
 });
 
+test('a preset named like a check command is called after .r', () => {
+  for (const name of ['ra', 'rc', 'c']) {
+    const environment = { ...env, presets: presets([name, ['Level'], '(level)d10e10s>=8']) };
+    const [node] = nodes(`.r ${name} 5`, environment);
+    assert.ok(node?.type === 'CountRoll', name);
+    assert.equal(node.name, name);
+  }
+});
+
 test('names match without regard to case', () => {
   const environment = { ...env, presets: presets(['Reso', ['Level'], '(level)d10e10s>=8']) };
   const [node] = nodes('.r reSO 5', environment);
@@ -335,6 +344,7 @@ test('a dot before a preset rolls it, unless a command reads the message', () =>
     ['wwx', true],
     // `.r` needs no space after it.
     ['rage', false],
+    ['rc', false],
     ['me', false],
     ['hr', false],
   ] as const) {

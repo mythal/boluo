@@ -508,6 +508,9 @@
   "9XUYQt": {
     "message": "导入"
   },
+  "9bj8lT": {
+    "message": "检定目标 60（同 .rc 60、.r coc 60，支持状态名）"
+  },
   "9dRayY": {
     "message": "您的浏览器不受支持"
   },
@@ -3965,9 +3968,6 @@
   },
   "YanWGN": {
     "message": "行内投骰，【...】同样有效"
-  },
-  "a+uIar": {
-    "message": "检定目标 60（同 .r coc 60，支持状态名）"
   },
   "aErw0v": {
     "message": "基础与修饰"

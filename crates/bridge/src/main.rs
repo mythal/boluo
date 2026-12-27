@@ -81,6 +81,7 @@ struct Bridge {
     typing: telegram::TypingTracker,
     outbound: telegram::OutboundTracker,
     avatar_emojis: telegram::AvatarEmojiManager,
+    group_pacer: telegram::GroupPacer,
     /// Per-binding WebSocket writer, so the Telegram side can push preview frames
     /// onto a binding's live connection.
     ws_senders: std::sync::Mutex<HashMap<i64, tokio::sync::mpsc::UnboundedSender<String>>>,
@@ -145,7 +146,10 @@ async fn main() -> Result<()> {
             warn!("telegram.emoji-owner-user-id is set, but the bot has no username; disabling custom emoji avatars");
             None
         }
-        (None, _) => None,
+        (None, _) => {
+            info!("custom emoji avatars disabled (set telegram.emoji-owner-user-id to enable)");
+            None
+        }
     };
 
     let bridge = Arc::new(Bridge {
@@ -159,6 +163,7 @@ async fn main() -> Result<()> {
         typing: telegram::TypingTracker::default(),
         outbound: telegram::OutboundTracker::default(),
         avatar_emojis: telegram::AvatarEmojiManager::new(avatar_emoji_config),
+        group_pacer: telegram::GroupPacer::default(),
         ws_senders: std::sync::Mutex::new(HashMap::new()),
     });
 

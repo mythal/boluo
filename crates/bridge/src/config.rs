@@ -52,6 +52,7 @@ impl Config {
         let bridge_session = get_string_opt(boluo, "session", "boluo.session")?;
         let boluo_username = get_string_opt(boluo, "username", "boluo.username")?;
         let boluo_password = get_string_opt(boluo, "password", "boluo.password")?;
+        reject_unknown_keys(telegram, "telegram", &["bot-token", "emoji-owner-user-id"])?;
         let tg_bot_token = get_string(telegram, "bot-token", "telegram.bot-token")?;
         let tg_emoji_owner_user_id = get_non_zero_u64_opt(
             telegram,
@@ -137,7 +138,7 @@ struct JsonBoluoConfig {
 }
 
 #[derive(Debug, Deserialize)]
-#[serde(rename_all = "kebab-case")]
+#[serde(rename_all = "kebab-case", deny_unknown_fields)]
 struct JsonTelegramConfig {
     bot_token: String,
     emoji_owner_user_id: Option<NonZeroU64>,
@@ -147,6 +148,19 @@ fn get_section<'a>(doc: &'a KdlDocument, name: &str) -> Result<&'a KdlDocument> 
     doc.get(name)
         .and_then(|node| node.children())
         .ok_or_else(|| anyhow!("missing required config section `{name}`"))
+}
+
+fn reject_unknown_keys(doc: &KdlDocument, section: &str, allowed: &[&str]) -> Result<()> {
+    for node in doc.nodes() {
+        let name = node.name().value();
+        if !allowed.contains(&name) {
+            return Err(anyhow!(
+                "unknown config key `{section}.{name}` (expected one of: {})",
+                allowed.join(", ")
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Read the first string argument of a node.
@@ -302,6 +316,24 @@ mod tests {
                 r#"{
                     "boluo": { "session": "token" },
                     "telegram": { "bot-token": "123:token", "emoji-owner-user-id": 0 }
+                }"#,
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn rejects_unknown_telegram_config_keys() {
+        let kdl = CONFIG.replace(
+            "bot-token \"123:token\"",
+            "bot-token \"123:token\"\n            emoji_owner_user_id 987654321",
+        );
+        assert!(Config::parse_kdl(&kdl).is_err());
+        assert!(
+            Config::parse_json(
+                r#"{
+                    "boluo": { "session": "token" },
+                    "telegram": { "bot-token": "123:token", "emoji_owner_user_id": 987654321 }
                 }"#,
             )
             .is_err()

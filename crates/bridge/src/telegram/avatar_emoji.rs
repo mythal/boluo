@@ -156,7 +156,16 @@ pub async fn resolve_for_message(
         None
     };
 
-    let plan = avatar_plan_for_message(message, user_avatar_id)?;
+    let Some(plan) = avatar_plan_for_message(message, user_avatar_id) else {
+        debug!(
+            message_id = %message.id,
+            in_game = message.in_game,
+            has_portrait = message.portrait_id.is_some(),
+            has_user_avatar = user_avatar_id.is_some(),
+            "no avatar emoji applicable for message"
+        );
+        return None;
+    };
     let media_id = match resolve_media_id(bridge, binding.space_id, plan.source).await {
         Ok(media_id) => media_id,
         Err(error) => {

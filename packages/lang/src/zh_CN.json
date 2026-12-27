@@ -1319,8 +1319,8 @@
   "SENRqu": {
     "message": "帮助"
   },
-  "SEg47O": {
-    "message": "您确定要放逐这个成员吗？"
+  "UMzN09": {
+    "message": "您确定要放逐 {nickname} ({username}) 吗？"
   },
   "SHMAcP": {
     "message": "请检查你的网络连接并重试。"
@@ -3990,6 +3990,9 @@
   "ib/UBn": {
     "message": "用面具按钮、Esc 或 .in / .out 切换游戏内/外。"
   },
+  "icI5MO": {
+    "message": "对 {name} 的操作"
+  },
   "mQTh8R": {
     "message": "取最高 3 个（h3；取最低用 kl1 / l1）"
   },
@@ -4038,5 +4041,11 @@
   "Y40WEU": {
     "message": "新",
     "description": "Small badge on the Help sidebar item"
+  },
+  "CRusdH": {
+    "message": "取消管理员"
+  },
+  "PoXQ4N": {
+    "message": "设为管理员"
   }
 }

@@ -1,4 +1,4 @@
-import type { Channel, MemberWithUser, Space, UserStatus } from '@boluo/api';
+import type { Channel, MemberWithUser, Space, SpaceWithRelated, UserStatus } from '@boluo/api';
 import type { ClientWebSocketCloseReason } from '@boluo/api/websocket/close';
 
 export type ChatEffect =
@@ -30,7 +30,14 @@ export type ChatEffect =
       members: MemberWithUser[];
       dedupeKey: string;
     }
-  | { type: 'SPACE_CHANGED'; id: string; spaceId: string; space: Space; dedupeKey: string }
+  | {
+      type: 'SPACE_CHANGED';
+      id: string;
+      spaceId: string;
+      space: Space;
+      members: SpaceWithRelated['members'];
+      dedupeKey: string;
+    }
   | { type: 'SPACE_INVALIDATED'; id: string; spaceId: string; dedupeKey: string }
   | {
       type: 'STATUS_UPDATED';

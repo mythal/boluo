@@ -173,13 +173,14 @@ const handleUpdate = (
           },
         ];
       case 'SPACE_UPDATED': {
-        const { space } = update.body.spaceWithRelated;
+        const { space, members } = update.body.spaceWithRelated;
         return [
           {
             type: 'SPACE_CHANGED',
             id: createEffectId(),
             spaceId: space.id,
             space,
+            members,
             dedupeKey: `space:${space.id}`,
           },
         ];

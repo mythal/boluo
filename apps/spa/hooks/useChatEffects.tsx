@@ -39,8 +39,12 @@ export const applyEffect = async (
       await mutate(swrKeyStartsWith('/characters/usages'));
       return;
     case 'SPACE_CHANGED':
-      await mutate(['/spaces/query', effect.spaceId], effect.space);
-      await mutate(['/channels/by_space', effect.spaceId]);
+      await Promise.all([
+        mutate(['/spaces/query', effect.spaceId], effect.space),
+        mutate(['/spaces/members', effect.spaceId], effect.members, { revalidate: false }),
+        mutate(['/spaces/my_space_member', effect.spaceId]),
+        mutate(['/channels/by_space', effect.spaceId]),
+      ]);
       return;
     case 'SPACE_INVALIDATED':
       await mutate(['/spaces/query', effect.spaceId]);

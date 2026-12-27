@@ -1124,8 +1124,14 @@
   "SENRqu": {
     "message": "ヘルプ"
   },
-  "SEg47O": {
-    "message": "このメンバーを追放してもよろしいですか？"
+  "UMzN09": {
+    "message": "{nickname} ({username}) を追放してもよろしいですか？"
+  },
+  "CRusdH": {
+    "message": "管理者から外す"
+  },
+  "PoXQ4N": {
+    "message": "管理者にする"
   },
   "SHMAcP": {
     "message": "ネットワーク接続を確認して、もう一度試してください。"
@@ -4022,6 +4028,9 @@
   },
   "ib/UBn": {
     "message": "仮面ボタン・Esc・.in / .out でインゲーム／アウトゲームを切替。"
+  },
+  "icI5MO": {
+    "message": "{name} への操作"
   },
   "mQTh8R": {
     "message": "上位 3 個採用（h3、下位は kl1 / l1）"

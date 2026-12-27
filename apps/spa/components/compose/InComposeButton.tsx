@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import { type ReactNode } from 'react';
+import { keepTextBoxFocused } from './keepTextBoxFocused';
 
 interface Props {
   onClick: (isTouch: boolean) => void;
@@ -23,6 +24,7 @@ export const InComposeButton = ({ onClick, children, label, pressed, disabled = 
         'disabled:bg-action-secondary-bg-disabled/50 disabled:text-action-secondary-text-disabled disabled:cursor-not-allowed',
       )}
       onClick={() => onClick(false)}
+      onMouseDown={keepTextBoxFocused}
       onTouchEnd={(e) => {
         // https://stackoverflow.com/a/71725297
         e.preventDefault();

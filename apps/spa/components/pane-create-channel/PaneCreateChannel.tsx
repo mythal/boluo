@@ -175,7 +175,7 @@ export const CreateChannelForm: FC<{ space: Space }> = ({ space }) => {
         <FormProvider {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
             <div className="p-pane flex w-full max-w-md flex-col gap-4">
-              <ChannelNameField spaceId={spaceId} />
+              <ChannelNameField spaceId={spaceId} autoFocus />
               <ChannelTypeField />
               <DefaultCharacterField activeCharacters={activeCharacters} />
               <IsSecretField />

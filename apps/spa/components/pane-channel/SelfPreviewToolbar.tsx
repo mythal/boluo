@@ -20,6 +20,7 @@ import { selectAtom } from 'jotai/utils';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 import { useTooltip } from '@boluo/ui/hooks/useTooltip';
 import { TooltipBox } from '@boluo/ui/TooltipBox';
+import { keepTextBoxFocused } from '../compose/keepTextBoxFocused';
 
 interface Props {
   currentUser: User;
@@ -57,6 +58,7 @@ const ToolbarButton = ({
       <ButtonInline
         variant={variant}
         onClick={onClick}
+        onMouseDown={keepTextBoxFocused}
         onTouchEnd={(e) => {
           // https://stackoverflow.com/a/71725297
           e.preventDefault();

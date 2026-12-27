@@ -138,11 +138,24 @@ const PasswordField = () => {
   } = useFormContext<Schema>();
   return (
     <div>
-      <div className="flex items-center py-1">
-        <label htmlFor={id} className="grow">
+      <div className="grid grid-cols-[1fr_auto] items-center">
+        <label htmlFor={id} className="py-1">
           <FormattedMessage defaultMessage="Password" />
         </label>
-        <ButtonInline type="button" onClick={() => setShow((next) => !next)}>
+        <TextInput
+          className="col-span-2 row-start-2 w-full"
+          type={show ? 'text' : 'password'}
+          id={id}
+          autoComplete="new-password"
+          variant={error ? 'error' : 'normal'}
+          {...register('password', validators.password(intl))}
+        />
+        {/* After the input in the DOM, so that Tab goes from the previous field to the password. */}
+        <ButtonInline
+          type="button"
+          className="col-start-2 row-start-1"
+          onClick={() => setShow((next) => !next)}
+        >
           {show ? (
             <FormattedMessage defaultMessage="Hide" />
           ) : (
@@ -150,14 +163,6 @@ const PasswordField = () => {
           )}
         </ButtonInline>
       </div>
-      <TextInput
-        className="w-full"
-        type={show ? 'text' : 'password'}
-        id={id}
-        autoComplete="new-password"
-        variant={error ? 'error' : 'normal'}
-        {...register('password', validators.password(intl))}
-      />
       <FieldErrorMessage error={error} />
     </div>
   );

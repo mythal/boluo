@@ -231,11 +231,10 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
     }
   };
 
-  const handlePointerDown: PointerEventHandler<HTMLTextAreaElement> = () => {
-    const textArea = ref.current;
-    if (!textArea) return;
+  const handlePointerDown: PointerEventHandler<HTMLTextAreaElement> = (e) => {
     // Only skip selection restoration when the textarea is not already focused.
-    skipFocusSelectionRef.current = textArea !== document.activeElement;
+    // `ref.current` is a proxy, which never equals the element.
+    skipFocusSelectionRef.current = e.currentTarget !== document.activeElement;
   };
   return (
     <RichTextarea

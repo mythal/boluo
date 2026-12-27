@@ -44,6 +44,7 @@ import { MessageToolbarButton } from '@boluo/ui/chat/MessageToolbarButton';
 import { CircleIndicator } from '@boluo/ui/CircleIndicator';
 import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
 import { useCopyText } from '@boluo/ui/hooks/useCopyText';
+import { useIsTouch } from '@boluo/ui/hooks/useIsTouch';
 import { messageToParsed, parseModifiers, toSimpleText } from '@boluo/interpreter';
 import { useMutateMessageDelete } from '@boluo/hooks/useMutateMessageDelete';
 import { empty, identity, neverMind } from '@boluo/utils/function';
@@ -512,6 +513,7 @@ const MessageEdit: FC<{ message: Message; variant: 'toolbar' | 'more' }> = ({
   const intl = useIntl();
   const label = intl.formatMessage({ defaultMessage: 'Edit' });
   const dispatch = useSetAtom(composeAtom);
+  const isTouch = useIsTouch();
   const member = useMember();
   if (!member || member.user.id !== message.senderId) {
     return null;
@@ -519,6 +521,8 @@ const MessageEdit: FC<{ message: Message; variant: 'toolbar' | 'more' }> = ({
 
   const handleEditMessage = () => {
     dispatch({ type: 'editMessage', payload: { message } });
+    // On a touch screen this would bring up the keyboard.
+    if (!isTouch) dispatch({ type: 'focus', payload: {} });
   };
 
   if (variant === 'toolbar') {

@@ -50,6 +50,7 @@ const NameField: FC = () => {
       <TextInput
         className="w-full"
         id={id}
+        autoFocus
         variant={error ? 'error' : 'normal'}
         {...register('name', spaceName(intl))}
       />

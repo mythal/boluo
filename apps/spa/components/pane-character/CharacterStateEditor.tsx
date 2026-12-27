@@ -39,7 +39,9 @@ import {
   type ReactNode,
   useCallback,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type Ref,
 } from 'react';
@@ -272,14 +274,16 @@ const CounterNumberField: FC<{
   invalid: boolean;
   placeholder?: string;
   disabled: boolean;
+  inputRef?: Ref<HTMLInputElement>;
   onChange: (value: string) => void;
-}> = ({ id, label, value, invalid, placeholder, disabled, onChange }) => (
+}> = ({ id, label, value, invalid, placeholder, disabled, inputRef, onChange }) => (
   <div className="min-w-0 space-y-1.5">
     <FieldLabel small htmlFor={id}>
       {label}
     </FieldLabel>
     <TextInput
       small
+      ref={inputRef}
       id={id}
       type="text"
       inputMode="numeric"
@@ -325,6 +329,16 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
   const [editSession, setEditSession] = useState<EditorDraftState | null>(null);
   const [aliasError, setAliasError] = useState<string | null>(null);
   const [pendingNav, setPendingNav] = useState<PendingNavigation | null>(null);
+
+  const keyInputRef = useRef<HTMLInputElement>(null);
+  const valueInputRef = useRef<HTMLInputElement>(null);
+  const [focusRequest, setFocusRequest] = useState<{ field: 'key' | 'value' } | null>(null);
+  useLayoutEffect(() => {
+    if (focusRequest == null) return;
+    const input = focusRequest.field === 'key' ? keyInputRef.current : valueInputRef.current;
+    input?.focus();
+    input?.select();
+  }, [focusRequest]);
 
   const { selectedEntry, isRemotelyDeleted, effectiveSelection } = useMemo(
     () =>
@@ -547,12 +561,14 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
         return;
       }
       if (nav.type === 'CREATE') {
+        const key = nav.key.trim();
         setSelection({ type: 'NEW' });
-        setEditSession(blankSession(nav.key.trim()));
+        setEditSession(blankSession(key));
         setAliasError(null);
         clearError();
         setQuickCreateName('');
         setNarrowManageListOpen(false);
+        setFocusRequest({ field: key === '' ? 'key' : 'value' });
         return;
       }
       const target = sortedEntries.find((entry) => entry.id === nav.entryId);
@@ -1015,6 +1031,7 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
                     <div className="grid grid-cols-3 gap-2.5">
                       <CounterNumberField
                         id="character-state-current"
+                        inputRef={valueInputRef}
                         label={<FormattedMessage defaultMessage="Current" />}
                         value={valueInput}
                         invalid={typeof parsedValue !== 'number'}
@@ -1064,6 +1081,7 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
                         <TextInput
                           small
                           id="character-state-key"
+                          ref={keyInputRef}
                           className="w-full font-mono"
                           disabled={busy}
                           variant={!keyValid || keyConflict ? 'error' : 'normal'}

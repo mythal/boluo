@@ -85,6 +85,7 @@ export const PaneResetPassword: FC = () => {
               </label>
               <TextInput
                 id={fieldId}
+                autoFocus
                 type="email"
                 autoComplete="email"
                 className="w-full"

@@ -7,9 +7,10 @@ import { TextInput } from '@boluo/ui/TextInput';
 interface Props {
   spaceId: string;
   channelName?: string;
+  autoFocus?: boolean;
 }
 
-export const ChannelNameField: FC<Props> = ({ spaceId, channelName }) => {
+export const ChannelNameField: FC<Props> = ({ spaceId, channelName, autoFocus }) => {
   const {
     register,
     formState: { errors },
@@ -25,6 +26,7 @@ export const ChannelNameField: FC<Props> = ({ spaceId, channelName }) => {
         <TextInput
           className="w-full"
           id={id}
+          autoFocus={autoFocus}
           {...register('name', channelNameValidation(intl, spaceId, channelName))}
         />
       </div>

@@ -9,6 +9,7 @@ import { atom, useAtomValue, useSetAtom } from 'jotai';
 import { useMemo } from 'react';
 import { useIntl } from 'react-intl';
 import { useIsMobileViewport } from '../../breakpoint';
+import { useRequestComposeFocus } from '../../hooks/useComposeFocusRequest';
 import { useOpenPane } from '../../hooks/useOpenPane';
 import { isSamePane } from '../../state/panes';
 import { dockedLayoutAtom, isTiledModeAtom, paneWorkspaceAtom } from '../../state/view.atoms';
@@ -22,6 +23,7 @@ export const SidebarChannelItemButtons = ({ channelId }: Props) => {
   const isMobile = useIsMobileViewport();
   const isTiled = useAtomValue(isTiledModeAtom);
   const openPane = useOpenPane();
+  const requestComposeFocus = useRequestComposeFocus();
   const dispatch = useSetAtom(paneWorkspaceAtom);
   const intl = useIntl();
 
@@ -54,6 +56,7 @@ export const SidebarChannelItemButtons = ({ channelId }: Props) => {
     if (isOpenInSub) {
       dispatch({ type: 'CLOSE_SUB' });
     } else {
+      requestComposeFocus(channelId, e);
       openPane({ type: 'CHANNEL', channelId }, 'sub');
     }
   };

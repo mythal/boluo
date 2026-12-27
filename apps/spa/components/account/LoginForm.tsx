@@ -17,6 +17,7 @@ import { useSWRConfig } from 'swr';
 import { Button } from '@boluo/ui/Button';
 import { ErrorMessageBox } from '@boluo/ui/ErrorMessageBox';
 import { TextInput } from '@boluo/ui/TextInput';
+import { useIsTouch } from '@boluo/ui/hooks/useIsTouch';
 import { type StyleProps } from '@boluo/types';
 
 interface Props extends StyleProps {
@@ -49,6 +50,7 @@ const ErrorMessage: FC<{ error?: FieldError }> = ({ error }) => {
 
 const UsernameField = () => {
   const id = useId();
+  const isTouch = useIsTouch();
   const intl = useIntl();
   const {
     register,
@@ -65,6 +67,8 @@ const UsernameField = () => {
       <TextInput
         className="w-full"
         id={id}
+        // Logged-out visitors get this form unasked, so do not bring up the soft keyboard.
+        autoFocus={!isTouch}
         autoCapitalize="off"
         autoCorrect="off"
         autoComplete="username"

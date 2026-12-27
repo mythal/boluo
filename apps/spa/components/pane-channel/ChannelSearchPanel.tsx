@@ -205,6 +205,7 @@ export const ChannelSearchPanel: FC<Props> = ({ channelId, spaceId, onClose }) =
             <FormattedMessage defaultMessage="Search keyword" />
           </label>
           <TextInput
+            autoFocus
             placeholder={intl.formatMessage({ defaultMessage: 'Search messages' })}
             className="shrink grow"
             value={keyword}

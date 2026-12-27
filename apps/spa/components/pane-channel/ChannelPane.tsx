@@ -35,6 +35,7 @@ import { useChannelFileDrop } from './useChannelFileDrop';
 import { FileDropOverlay } from '@boluo/ui/chat/FileDropOverlay';
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { useChannelCharacter } from '../../hooks/useChannelCharacter';
+import { useConsumeComposeFocusRequest } from '../../hooks/useComposeFocusRequest';
 
 interface Props {
   channelId: string;
@@ -85,6 +86,7 @@ const ChatPaneChannelView: FC<{
   const [sidePanelState, setSidePanelState] = useAtom(atoms.sidePanelStateAtom);
   const setScrollToMessage = useSetAtom(atoms.scrollToMessageAtom);
   useConsumePendingChannelJump(channel.id, setScrollToMessage);
+  useConsumeComposeFocusRequest(channel.id, atoms.composeAtom, member != null);
   const { isDraggingFile, handleDragEnter, handleDragLeave, handleDragOver, handleDrop } =
     useChannelFileDrop({ composeAtom: atoms.composeAtom });
   const header = useMemo(() => {

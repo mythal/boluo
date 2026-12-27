@@ -70,7 +70,7 @@ const PaneChannelTopicForm: FC<{ channel: Channel }> = ({ channel }) => {
       )}
       <form onSubmit={form.handleSubmit(onSubmit)}>
         <div className="p-pane max-w-md space-y-4">
-          <TopicField />
+          <TopicField autoFocus />
         </div>
         <PaneFooterBox>
           <Button type="button" onClick={closePane}>

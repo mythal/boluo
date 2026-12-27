@@ -77,9 +77,11 @@ import {
   layoutFor,
   selectionInView,
 } from './layout';
+import { layerIconComponent } from './layerIcons';
 import { LiftedMarginNotes, MarginNoteEditor, MarginNotes } from './MarginNotes';
-import { uiMessages } from './messages';
+import { formatLayerName, uiMessages } from './messages';
 import { BottomNoteCard } from './NoteCard';
+import { pointerBadgePosition } from './pointerBadge';
 import {
   type PendingErasure,
   type LayerPresentation,
@@ -229,7 +231,23 @@ type Gesture =
   | { readonly kind: 'pan'; readonly start: Point; readonly view: View }
   | { readonly kind: 'pinch'; readonly distance: number; readonly mid: Point; readonly view: View };
 
+const soleLayer = (layers: readonly LayerId[]): LayerId | null =>
+  layers.length === 1 ? layers[0]! : null;
+
+const soleEditedLayerId = (gesture: Gesture | null): LayerId | null => {
+  switch (gesture?.kind) {
+    case 'stroke':
+      return gesture.trace.layer;
+    case 'move':
+    case 'facing':
+      return soleLayer(gesture.layers);
+    default:
+      return null;
+  }
+};
+
 interface FacingGrab {
+  readonly layers: readonly LayerId[];
   readonly targets: readonly FacingTarget[];
   readonly switchLayer: LayerId | null;
 }
@@ -418,6 +436,8 @@ export const MapCanvas: FC<Props> = ({
   const wheelFlushTimerRef = useRef<number | null>(null);
   const cornerButtonRef = useRef<HTMLButtonElement | null>(null);
   const pointerPositionRef = useRef<Point | null>(null);
+  const layerBadgeRef = useRef<HTMLDivElement>(null);
+  const pointedByHandRef = useRef(false);
   const clearHoverRef = useRef<() => void>(() => {});
   const clearCanvasHover = useCallback(() => clearHoverRef.current(), []);
   const [gestureSnapshot, setGestureSnapshot] = useState<Gesture | null>(null);
@@ -588,7 +608,13 @@ export const MapCanvas: FC<Props> = ({
           }
         }
       }
-      return targets.length > 0 ? { targets, switchLayer: null } : null;
+      return targets.length > 0
+        ? {
+            layers: [...new Set(targets.map(({ layer }) => layer))],
+            targets,
+            switchLayer: null,
+          }
+        : null;
     }
     if (state.moveLayerMode === 'current') {
       if (!currentEditable || isMaskedAbove(map.layers, state.layer, point.x, point.y, gmMode)) {
@@ -596,22 +622,22 @@ export const MapCanvas: FC<Props> = ({
       }
       const cell = currentLayer.cells[key] ?? null;
       return canSetCellFacing(cell, true)
-        ? { targets: [{ layer: state.layer, point }], switchLayer: null }
+        ? { layers: [state.layer], targets: [{ layer: state.layer, point }], switchLayer: null }
         : null;
     }
     const targetLayer = topFacingLayerAt(point);
     if (targetLayer == null) return null;
     return {
+      layers: [targetLayer.id],
       targets: [{ layer: targetLayer.id, point }],
       switchLayer: state.moveLayerMode === 'auto' ? targetLayer.id : null,
     };
   };
 
   const altFacingMode = activeTool === 'move' && modifiers.alt && !modifiers.ctrl;
-  const hoverGrabbable =
-    activeTool === 'move' &&
-    hover != null &&
-    (altFacingMode ? facingGrabAt(hover) != null : grabAt(hover) != null);
+  const findGrabAt = altFacingMode ? facingGrabAt : grabAt;
+  const hoverGrab = activeTool === 'move' && hover != null ? findGrabAt(hover) : null;
+  const hoverGrabbable = hoverGrab != null;
   const hoverInSelection = hover != null && selection.has(cellKey(hover.x, hover.y));
   const gestureActive = gesture != null;
   const selectionOffscreen = useMemo(
@@ -741,10 +767,19 @@ export const MapCanvas: FC<Props> = ({
     return command?.changes ?? hoverPreview;
   }, [map, trace, move, facingCommand, hoverPreview, gmMode]);
 
-  const editing =
-    gesture?.kind === 'stroke' ||
-    (gesture?.kind === 'move' && gesture.layers.length === 1) ||
-    (gesture?.kind === 'facing' && gesture.layers.length === 1);
+  const editedLayerId = soleEditedLayerId(gesture);
+  const editing = editedLayerId != null;
+  const layerIdOnBadge = (): LayerId | null => {
+    if (activeTool !== 'move') return editedLayerId;
+    if (state.moveLayerMode === 'all') return null;
+    if (gesture != null) return editedLayerId;
+    if (hover == null) return null;
+    if (state.moveLayerMode === 'current') return state.layer;
+    return hoverGrab == null ? null : soleLayer(hoverGrab.layers);
+  };
+  const badgeLayerId = layerIdOnBadge();
+  const badgeLayer = badgeLayerId == null ? null : findLayer(map, badgeLayerId);
+  const badgeKey = `${badgeLayer?.id}:${gestureActive ? 'pressed' : 'hover'}`;
   const focus = hoveredLayer?.id ?? state.layer;
   const focusIndex = layers.findIndex(({ id }) => id === focus);
   const levels = levelsAround(layers.length, focusIndex);
@@ -1131,8 +1166,23 @@ export const MapCanvas: FC<Props> = ({
     isInsideRulers(axesLayout, position.x, position.y)
       ? null
       : layout.cellAt(viewRef.current, position.x, position.y);
+  const placeLayerBadge = () => {
+    const badge = layerBadgeRef.current;
+    const pointer = pointerPositionRef.current;
+    if (badge == null || pointer == null || size == null) return;
+    const { x, y } = pointerBadgePosition(
+      pointer,
+      { width: badge.offsetWidth, height: badge.offsetHeight },
+      size,
+      pointedByHandRef.current,
+    );
+    badge.style.transform = cssTranslate(x, y);
+  };
+  const placeShownLayerBadge = useEffectEvent(placeLayerBadge);
+  useLayoutEffect(() => placeShownLayerBadge(), [badgeKey, size]);
   const hoverAt = (position: Point | null) => {
     pointerPositionRef.current = position;
+    placeLayerBadge();
     const point = position == null ? null : cellAtPointer(position);
     setOverRuler(position != null && point == null);
     const cell = point != null && isInside(map, point.x, point.y) ? point : null;
@@ -1266,6 +1316,7 @@ export const MapCanvas: FC<Props> = ({
     if (wheelFlushTimerRef.current != null) flushView();
     const position = localPosition(event, containerRef.current);
     pointersRef.current.set(event.pointerId, position);
+    pointedByHandRef.current = event.pointerType !== 'mouse';
     event.currentTarget.setPointerCapture(event.pointerId);
     if (isPanningOrPinching()) {
       pointerPositionRef.current = position;
@@ -1394,7 +1445,7 @@ export const MapCanvas: FC<Props> = ({
           }));
           updateGesture({
             kind: 'facing',
-            layers: [...new Set(grab.targets.map(({ layer }) => layer))],
+            layers: grab.layers,
             targets: grab.targets,
             grabbed,
             anchorCell: point,
@@ -1463,6 +1514,7 @@ export const MapCanvas: FC<Props> = ({
       origin != null && isPanningOrPinching()
         ? { x: event.clientX - origin.x, y: event.clientY - origin.y }
         : localPosition(event, containerRef.current);
+    pointedByHandRef.current = event.pointerType !== 'mouse';
     const previous = pointersRef.current.get(event.pointerId);
     if (previous != null) {
       pointersRef.current.set(event.pointerId, position);
@@ -1814,6 +1866,17 @@ export const MapCanvas: FC<Props> = ({
           onEditCellText={onEditCellText}
           onClose={notesOverlay.clearBottomCard}
         />
+      )}
+      {badgeLayer != null && (
+        <div
+          key={badgeKey}
+          ref={layerBadgeRef}
+          aria-hidden
+          className="bg-tooltip-bg text-tooltip-text animate-pointer-badge-dim pointer-events-none absolute top-0 left-0 flex max-w-40 items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs shadow-sm"
+        >
+          <Icon icon={layerIconComponent(badgeLayer)} noStrut className="h-3 w-3 shrink-0" />
+          <span className="truncate">{formatLayerName(intl, badgeLayer.name)}</span>
+        </div>
       )}
       {actionsAnchor != null && (
         <div ref={setFloating} style={floatingStyles} {...canvasEventShield}>

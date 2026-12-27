@@ -1,5 +1,6 @@
 import Unplug from '@boluo/icons/Unplug';
 import Icon from './Icon';
+import { RefreshButton } from './RefreshButton';
 import { type FC } from 'react';
 import { FormattedMessage } from 'react-intl';
 
@@ -24,6 +25,11 @@ export const LoadFailed: FC = () => {
           <FormattedMessage defaultMessage="If you are still unable to resolve the issue, please report it as a bug." />
         </p>
       </div>
+
+      {/* Rendering again is not enough: `React.lazy` keeps the failed import. */}
+      <RefreshButton variant="primary">
+        <FormattedMessage defaultMessage="Refresh" />
+      </RefreshButton>
     </div>
   );
 };

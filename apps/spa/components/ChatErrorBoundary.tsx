@@ -4,13 +4,13 @@ import { ErrorBoundary } from './ErrorBoundary';
 
 export const ChatErrorBoundary: FC<{ children: ReactNode }> = ({ children }) => {
   return (
-    <ErrorBoundary fallback={({ error, eventId }) => <ChatError error={error} eventId={eventId} />}>
+    <ErrorBoundary fallback={({ eventId }) => <ChatError eventId={eventId} />}>
       {children}
     </ErrorBoundary>
   );
 };
 
-const ChatError: FC<{ error: unknown; eventId: string }> = ({ eventId }) => {
+const ChatError: FC<{ eventId: string }> = ({ eventId }) => {
   return (
     <div className="ChatError flex flex-col gap-2 p-8">
       <h1 className="font-bold">Oops</h1>

@@ -32,6 +32,60 @@ const TELEGRAM_TEXT_LIMIT: usize = 4096;
 const TELEGRAM_CAPTION_LIMIT: usize = 1024;
 const TRUNCATION_HINT: &str = "\n\n… [truncated; view the full message in Boluo]";
 const PREVIEW_PREFIX: &str = "[Preview] ";
+const MAX_RATE_LIMIT_RETRIES: usize = 2;
+/// Longest 429 retry_after waited inside a Boluo WS session so we stay well
+/// below the server's 40s idle/heartbeat timeout.
+const MAX_INLINE_RETRY_AFTER: Duration = Duration::from_secs(20);
+
+pub fn rate_limit_retry_after(error: &anyhow::Error) -> Option<Duration> {
+    error
+        .chain()
+        .find_map(|cause| cause.downcast_ref::<frankenstein::Error>())
+        .and_then(telegram_retry_after)
+}
+
+pub(super) fn telegram_retry_after(error: &frankenstein::Error) -> Option<Duration> {
+    let frankenstein::Error::Api(response) = error else {
+        return None;
+    };
+    if response.error_code != 429 {
+        return None;
+    }
+    let seconds = response
+        .parameters
+        .and_then(|params| params.retry_after)
+        .map(u64::from)
+        .unwrap_or(5);
+    Some(Duration::from_secs(seconds.max(1)))
+}
+
+async fn retry_on_rate_limit<T, F, Fut>(mut request: F) -> Result<T, frankenstein::Error>
+where
+    F: FnMut() -> Fut,
+    Fut: std::future::Future<Output = Result<T, frankenstein::Error>>,
+{
+    let mut attempts = 0;
+    loop {
+        match request().await {
+            Ok(value) => return Ok(value),
+            Err(error) => {
+                let Some(delay) = telegram_retry_after(&error) else {
+                    return Err(error);
+                };
+                if attempts >= MAX_RATE_LIMIT_RETRIES || delay > MAX_INLINE_RETRY_AFTER {
+                    return Err(error);
+                }
+                attempts += 1;
+                warn!(
+                    delay_secs = delay.as_secs(),
+                    attempt = attempts,
+                    "Telegram rate limited request; waiting before retry"
+                );
+                tokio::time::sleep(delay).await;
+            }
+        }
+    }
+}
 
 pub async fn validate_binding_health(bridge: &Bridge, binding: Binding) -> Result<()> {
     let params = GetChatParams::builder().chat_id(binding.tg_chat_id).build();
@@ -103,6 +157,16 @@ pub async fn forward_message(
     channel_id: Uuid,
     message: &generated::Message,
 ) -> Result<()> {
+    // The event cursor may lag behind a successful send after a restart or
+    // reconnect. The persisted mapping is the delivery receipt in that case.
+    if bridge
+        .store
+        .tg_message_by_boluo(binding.id, message.id)
+        .await?
+        .is_some()
+    {
+        return Ok(());
+    }
     let Some(topic) = ensure_topic(bridge, binding, channel_id).await? else {
         return Ok(());
     };
@@ -156,9 +220,7 @@ async fn send_text_message(
         Some(entities) => params.entities(entities).build(),
         None => params.build(),
     };
-    let sent = bridge
-        .tg
-        .send_message(&params)
+    let sent = retry_on_rate_limit(|| bridge.tg.send_message(&params))
         .await
         .context("sendMessage failed")?;
     Ok(sent.result.message_id)
@@ -178,7 +240,7 @@ pub async fn edit_forwarded_message(
         return Ok(());
     };
     let is_whisper = message.whisper_to_users.is_some();
-    if tg_is_media && !is_whisper {
+    let result = if tg_is_media && !is_whisper {
         let caption = truncate_to(
             format!("{}: {}", message.name, message.text),
             TELEGRAM_CAPTION_LIMIT,
@@ -188,11 +250,7 @@ pub async fn edit_forwarded_message(
             .message_id(tg_message_id)
             .caption(caption)
             .build();
-        bridge
-            .tg
-            .edit_message_caption(&params)
-            .await
-            .context("editMessageCaption failed")?;
+        retry_on_rate_limit(|| bridge.tg.edit_message_caption(&params)).await
     } else {
         let (body, entities) = telegram_text(&message.name, &message.text, is_whisper)?;
         let builder = EditMessageTextParams::builder()
@@ -203,11 +261,22 @@ pub async fn edit_forwarded_message(
             Some(entities) => builder.entities(entities).build(),
             None => builder.build(),
         };
-        bridge
-            .tg
-            .edit_message_text(&params)
-            .await
-            .context("editMessageText failed")?;
+        retry_on_rate_limit(|| bridge.tg.edit_message_text(&params)).await
+    };
+    match result {
+        Ok(_) => {}
+        // Replaying an edit that reached Telegram before the cursor was saved.
+        Err(frankenstein::Error::Api(error))
+            if error.error_code == 400 && error.description.contains("message is not modified") => {}
+        Err(frankenstein::Error::Api(error))
+            if (400..500).contains(&error.error_code)
+                && !matches!(error.error_code, 408 | 429) =>
+        {
+            // Preserve the mapping for future edits/deletion, but do not let
+            // one rejected edit block the rest of the space's event stream.
+            warn!(error = ?error, tg_message_id, "Telegram permanently rejected message edit; skipping event");
+        }
+        Err(error) => return Err(error).context("failed to edit forwarded Telegram message"),
     }
     Ok(())
 }
@@ -228,8 +297,22 @@ pub async fn delete_forwarded_message(
         .chat_id(binding.tg_chat_id)
         .message_id(tg_message_id)
         .build();
-    if let Err(error) = bridge.tg.delete_message(&params).await {
-        warn!(error = %error, tg_message_id, "failed to delete Telegram message");
+    match retry_on_rate_limit(|| bridge.tg.delete_message(&params)).await {
+        Ok(_) => {}
+        // A previous attempt may have deleted it before the process exited.
+        Err(frankenstein::Error::Api(error))
+            if error.error_code == 400
+                && error.description.contains("message to delete not found") => {}
+        Err(frankenstein::Error::Api(error))
+            if (400..500).contains(&error.error_code)
+                && !matches!(error.error_code, 408 | 429) =>
+        {
+            // Keep the mapping for manual cleanup, but let the caller advance
+            // its cursor so this rejected deletion cannot block later events.
+            warn!(error = ?error, tg_message_id, "Telegram permanently rejected message deletion; skipping event");
+            return Ok(());
+        }
+        Err(error) => return Err(error).context("failed to delete forwarded Telegram message"),
     }
     bridge
         .store
@@ -305,7 +388,7 @@ async fn send_staged_media(
             .photo(path.to_path_buf())
             .caption(caption.clone())
             .build();
-        match bridge.tg.send_photo(&params).await {
+        match retry_on_rate_limit(|| bridge.tg.send_photo(&params)).await {
             Ok(sent) => return Ok(sent.result.message_id),
             Err(frankenstein::Error::Api(response)) if response.error_code == 400 => {
                 warn!(
@@ -322,9 +405,7 @@ async fn send_staged_media(
         .document(path.to_path_buf())
         .caption(caption)
         .build();
-    bridge
-        .tg
-        .send_document(&params)
+    retry_on_rate_limit(|| bridge.tg.send_document(&params))
         .await
         .map(|sent| sent.result.message_id)
         .context("sendDocument failed")
@@ -1337,5 +1418,22 @@ mod tests {
             parse_unbind_command("/unbind extra"),
             Some(Err(_))
         ));
+    }
+
+    #[test]
+    fn extracts_rate_limit_retry_after_through_anyhow_context() {
+        let error: anyhow::Error = frankenstein::Error::Api(frankenstein::response::ErrorResponse {
+            ok: false,
+            error_code: 429,
+            description: "Too Many Requests".into(),
+            parameters: Some(frankenstein::response::ResponseParameters {
+                migrate_to_chat_id: None,
+                retry_after: Some(12),
+            }),
+        })
+        .into();
+        let wrapped = error.context("failed to forward message");
+
+        assert_eq!(rate_limit_retry_after(&wrapped), Some(Duration::from_secs(12)));
     }
 }

@@ -1,7 +1,7 @@
 //! Telegram polling, commands, permissions, and message formatting.
 
 mod outbound;
-mod preview;
+mod typing;
 
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -20,7 +20,7 @@ use tracing::{info, warn};
 use uuid::Uuid;
 
 pub use outbound::OutboundTracker;
-pub use preview::{PreviewTracker, clear_preview, sync_preview, sync_preview_diff};
+pub use typing::{TypingTracker, notify_diff_typing, notify_preview_typing};
 
 use crate::boluo::{SpaceLookup, plain_message};
 use crate::store::{Binding, TopicRef};
@@ -191,6 +191,7 @@ pub async fn forward_message(
             false,
         ),
     };
+    bridge.typing.clear_topic(topic);
     bridge
         .store
         .record_message(

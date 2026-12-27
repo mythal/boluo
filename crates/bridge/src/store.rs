@@ -410,6 +410,12 @@ mod tests {
             seq: 7,
         };
         store.set_event_cursor(binding.id, cursor).await.unwrap();
+        // The next event was delivered, but its cursor has not been saved yet.
+        let message_id = Uuid::new_v4();
+        store
+            .record_message(binding.id, message_id, 555, false, None)
+            .await
+            .unwrap();
         store.pool.close().await;
 
         let reopened = Store::open(&path, "https://boluo.example").await.unwrap();
@@ -417,6 +423,13 @@ mod tests {
         assert_eq!(
             reopened.event_cursor(binding.id).await.unwrap(),
             Some(cursor)
+        );
+        assert_eq!(
+            reopened
+                .tg_message_by_boluo(binding.id, message_id)
+                .await
+                .unwrap(),
+            Some((555, false))
         );
         reopened.pool.close().await;
         std::fs::remove_file(path).unwrap();

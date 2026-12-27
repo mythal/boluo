@@ -124,6 +124,7 @@ export interface View {
  * switching layers, or all the time.
  */
 export type LayerShiftMode = 'off' | 'editing' | 'always';
+export const DEFAULT_LAYER_SHIFT: LayerShiftMode = 'off';
 
 export type PaintTarget = 'bg' | 'fg';
 

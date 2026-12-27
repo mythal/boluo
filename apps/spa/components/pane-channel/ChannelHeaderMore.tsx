@@ -1,4 +1,5 @@
 import { useQueryChannel } from '@boluo/hooks/useQueryChannel';
+import { useQueryChannelMembers } from '@boluo/hooks/useQueryChannelMembers';
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { type FC } from 'react';
 import { useMember } from '../../hooks/useMember';
@@ -18,6 +19,7 @@ interface Props {
 
 export const ChannelHeaderMore: FC<Props> = ({ channelId, spaceId, setHeaderState }) => {
   const { data: channel } = useQueryChannel(channelId, spaceId);
+  const { data: channelMembers } = useQueryChannelMembers(channelId, spaceId);
   const { data: currentUser } = useQueryCurrentUser();
   const member = useMember();
 
@@ -32,7 +34,7 @@ export const ChannelHeaderMore: FC<Props> = ({ channelId, spaceId, setHeaderStat
         onSuccess={() => setHeaderState('DEFAULT')}
       />
     );
-  } else if (channel != null) {
+  } else if (channel != null && channelMembers != null) {
     memberButton = <MemberJoinButton channel={channel} />;
   }
 

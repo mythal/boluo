@@ -6,6 +6,8 @@ import UserIcon from '@boluo/icons/User';
 import { atom, useAtom, useAtomValue } from 'jotai';
 import { atomWithStorage } from 'jotai/utils';
 import { type FC, useCallback, useMemo, useState, useSyncExternalStore } from 'react';
+import { CurrentUserFailed } from '../CurrentUserFailed';
+import { useCurrentUserState } from '../../hooks/useCurrentUserState';
 import { FormattedMessage } from 'react-intl';
 import { toggle } from '@boluo/utils/function';
 import { useIsMobileViewport } from '../../breakpoint';
@@ -51,6 +53,7 @@ const useIsHydrated = () =>
 
 export const SidebarUserOperations: FC<Props> = ({ currentUser }) => {
   const { data: appSettings } = useQueryAppSettings();
+  const isUserUnknown = useCurrentUserState().status === 'failed';
   const isHydrated = useIsHydrated();
   const [mountNow] = useState(() => Date.now());
   const isLoginOpen = useAtomValue(isLoginOpenAtom);
@@ -170,7 +173,13 @@ export const SidebarUserOperations: FC<Props> = ({ currentUser }) => {
         <>
           {helpItem}
           {settingsItem}
-          {loginItem}
+          {isUserUnknown ? (
+            <div className="px-4 py-2 text-sm">
+              <CurrentUserFailed />
+            </div>
+          ) : (
+            loginItem
+          )}
         </>
       )}
     </div>

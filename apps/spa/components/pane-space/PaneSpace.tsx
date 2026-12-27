@@ -25,7 +25,7 @@ interface Props {
 export const PaneSpace: FC<Props> = ({ spaceId }) => {
   const { data: currentUser } = useQueryCurrentUser();
   const { data: space, isLoading } = useQuerySpace(spaceId);
-  const { data: spaceMembers, isLoading: isSpaceMembersLoading } = useQuerySpaceMembers(spaceId);
+  const { data: spaceMembers } = useQuerySpaceMembers(spaceId);
   const myId = currentUser?.id ?? null;
   const spaceMemberList = useMemo(() => {
     if (spaceMembers == null) {
@@ -49,12 +49,9 @@ export const PaneSpace: FC<Props> = ({ spaceId }) => {
       return null;
     }
     let toggleMembershipButton: ReactNode = null;
-    if (isSpaceMembersLoading) {
-      // pass
-    }
     if (mySpaceMember != null) {
       toggleMembershipButton = <SpaceLeaveButton space={space} mySpaceMember={mySpaceMember} />;
-    } else if (space.isPublic) {
+    } else if (space.isPublic && spaceMembers != null) {
       toggleMembershipButton = <SpaceJoinButton spaceId={space.id} />;
     }
     return (
@@ -65,7 +62,7 @@ export const PaneSpace: FC<Props> = ({ spaceId }) => {
         )}
       </>
     );
-  }, [isSpaceMembersLoading, myId, mySpaceMember, space]);
+  }, [myId, mySpaceMember, space, spaceMembers]);
   if (isLoading || !space) {
     return <PaneLoading />;
   }

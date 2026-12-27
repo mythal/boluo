@@ -28,12 +28,15 @@ import { parseDiceFace } from '../../dice';
 import { MemberContext, useMember } from '../../hooks/useMember';
 import { useQueryChannelMembers } from '@boluo/hooks/useQueryChannelMembers';
 import { GuestCompose } from '../compose/GuestCompose';
+import { MembersFailedCompose } from '../compose/MembersFailedCompose';
+import { CurrentUserFailed } from '../CurrentUserFailed';
+import { ComposeFallbackBox } from '@boluo/ui/ComposeFallbackBox';
+import { useCurrentUserState } from '../../hooks/useCurrentUserState';
 import { type Channel, ChannelMembers, type MemberWithUser } from '@boluo/api';
 import { useBannerNode } from '../../hooks/useBannerNode';
 import ReactDOM from 'react-dom';
 import { useChannelFileDrop } from './useChannelFileDrop';
 import { FileDropOverlay } from '@boluo/ui/chat/FileDropOverlay';
-import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { useChannelCharacter } from '../../hooks/useChannelCharacter';
 import { useConsumeComposeFocusRequest } from '../../hooks/useComposeFocusRequest';
 
@@ -57,8 +60,10 @@ const SecretChannelInfo: FC<{ className?: string }> = ({ className }) => {
 
 const ChatPaneChannelView: FC<{
   channel: Channel;
+  isUserUnknown: boolean;
+  isMembersUnknown: boolean;
   errorNode: ReactNode;
-}> = ({ channel, errorNode }) => {
+}> = ({ channel, isUserUnknown, isMembersUnknown, errorNode }) => {
   const member = useMember();
   const nickname = member?.user.nickname ?? undefined;
   const resolvedChannelCharacter = useChannelCharacter(member);
@@ -94,7 +99,7 @@ const ChatPaneChannelView: FC<{
   }, []);
 
   const iAmMember = member?.channel.channelId === channel.id;
-  if (!channel.isPublic && (member == null || !iAmMember)) {
+  if (!channel.isPublic && !isUserUnknown && !isMembersUnknown && (member == null || !iAmMember)) {
     return (
       <PaneBox
         header={
@@ -164,6 +169,10 @@ const ChatPaneChannelView: FC<{
             <div className="min-w-0 [grid-area:compose]">
               {member ? (
                 <Compose channelAtoms={atoms} member={member} />
+              ) : isUserUnknown ? (
+                <ComposeFallbackBox description={<CurrentUserFailed />} />
+              ) : isMembersUnknown ? (
+                <MembersFailedCompose channelId={channel.id} spaceId={channel.spaceId} />
               ) : (
                 <GuestCompose channelId={channel.id} spaceId={channel.spaceId} />
               )}
@@ -176,11 +185,8 @@ const ChatPaneChannelView: FC<{
 };
 
 export const ChatPaneChannel = memo(({ channelId, spaceId }: Props) => {
-  const {
-    data: currentUser,
-    isLoading: isCurrentUserLoading,
-    error: queryCurrentUserError,
-  } = useQueryCurrentUser();
+  const currentUserState = useCurrentUserState();
+  const currentUserId = currentUserState.status === 'user' ? currentUserState.user.id : null;
   const {
     data: members,
     isLoading: isMembersLoading,
@@ -193,12 +199,12 @@ export const ChatPaneChannel = memo(({ channelId, spaceId }: Props) => {
   } = useQueryChannel(channelId, spaceId);
   const banner = useBannerNode();
   const myMember = useMemo((): MemberWithUser | null => {
-    if (members == null || members.members.length === 0 || currentUser == null) {
+    if (members == null || members.members.length === 0 || currentUserId == null) {
       return null;
     }
-    const found = members.members.find((member) => member.user.id === currentUser.id);
+    const found = members.members.find((member) => member.user.id === currentUserId);
     return found ?? null;
-  }, [currentUser, members]);
+  }, [currentUserId, members]);
   let errorNode = null;
   if (queryChannelError) {
     const title = <FormattedMessage defaultMessage="Failed to query the channel" />;
@@ -217,7 +223,9 @@ export const ChatPaneChannel = memo(({ channelId, spaceId }: Props) => {
         )
       : null;
   }
-  if (isChannelLoading || isMembersLoading || isCurrentUserLoading) {
+  // Keep the pane mounted while a failed query is being retried.
+  const isMembersFirstLoading = isMembersLoading && queryMembersError == null;
+  if (isChannelLoading || isMembersFirstLoading || currentUserState.status === 'loading') {
     return <PaneLoading>{errorNode}</PaneLoading>;
   }
   if (channel == null) {
@@ -231,9 +239,16 @@ export const ChatPaneChannel = memo(({ channelId, spaceId }: Props) => {
       />
     );
   }
+  // The server refuses to list the members of a secret channel to outsiders.
+  const isOutsider = queryMembersError?.code === 'NO_PERMISSION';
   return (
     <MemberContext value={myMember}>
-      <ChatPaneChannelView channel={channel} errorNode={errorNode} />
+      <ChatPaneChannelView
+        channel={channel}
+        isUserUnknown={currentUserState.status === 'failed'}
+        isMembersUnknown={members == null && !isOutsider}
+        errorNode={errorNode}
+      />
     </MemberContext>
   );
 });

@@ -1,6 +1,5 @@
 import type { ApiError, EditSpace, Space } from '@boluo/api';
 import { post } from '@boluo/api-browser';
-import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import Settings from '@boluo/icons/Settings';
 import { type FC, useCallback, useState } from 'react';
 import { useId } from 'react';
@@ -26,6 +25,8 @@ import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
 import { Failed } from '@boluo/ui/Failed';
 import { DangerZoneRow } from '../DangerZoneRow';
+import { CurrentUserFailed } from '../CurrentUserFailed';
+import { useCurrentUserState } from '../../hooks/useCurrentUserState';
 import { PaneFooterBox } from '../PaneFooterBox';
 
 interface Props {
@@ -299,7 +300,7 @@ const PaneSpaceSettingsForm: FC<{ space: Space }> = ({ space }) => {
 };
 
 export const PaneSpaceSettings: FC<Props> = ({ spaceId }) => {
-  const { data: currentUser, isLoading: isQueryingUser } = useQueryCurrentUser();
+  const { status } = useCurrentUserState();
   const { data: space, error } = useQuerySpace(spaceId);
   if (error != null) {
     if (space == null) {
@@ -311,10 +312,10 @@ export const PaneSpaceSettings: FC<Props> = ({ spaceId }) => {
       );
     }
   }
-  if (!space || isQueryingUser) {
+  if (!space || status === 'loading') {
     return <Loading />;
   }
-  if (!currentUser) {
+  if (status !== 'user') {
     return (
       <PaneBox
         header={
@@ -327,7 +328,11 @@ export const PaneSpaceSettings: FC<Props> = ({ spaceId }) => {
         }
       >
         <div className="text-text-subtle flex items-center justify-center p-8">
-          <FormattedMessage defaultMessage="You are not logged in" />
+          {status === 'guest' ? (
+            <FormattedMessage defaultMessage="You are not logged in" />
+          ) : (
+            <CurrentUserFailed />
+          )}
         </div>
       </PaneBox>
     );

@@ -1,11 +1,11 @@
 import { type User } from '@boluo/api';
 import { useIsClient } from '@boluo/hooks/useIsClient';
-import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { useQuerySpace } from '@boluo/hooks/useQuerySpace';
 import clsx from 'clsx';
 import { useAtomValue } from 'jotai';
 import { type FC, type ReactNode, useEffect, useRef } from 'react';
 import { useIsMobileViewport } from '../../breakpoint';
+import { useCurrentUserState } from '../../hooks/useCurrentUserState';
 import { useSetThemeColor } from '../../hooks/useSetThemeColor';
 import { isDesktopSidebarExpandedAtom, sidebarContentStateAtom } from '../../state/ui.atoms';
 import { isMobileSidebarOpenAtom } from '../../state/view.atoms';
@@ -55,7 +55,8 @@ const SidebarContent: FC<{ spaceId: string; currentUser: User | undefined | null
 };
 
 export const Sidebar: FC<Props> = ({ spaceId }) => {
-  const { data: currentUser, isLoading: isQueryingUser } = useQueryCurrentUser();
+  const currentUserState = useCurrentUserState();
+  const currentUser = currentUserState.status === 'user' ? currentUserState.user : null;
   const isClient = useIsClient();
   const isMobile = useIsMobileViewport();
   const contentState = useAtomValue(sidebarContentStateAtom);
@@ -95,7 +96,7 @@ export const Sidebar: FC<Props> = ({ spaceId }) => {
     if (!isClient) return <SidebarContentLoading />;
     if (contentState === 'CONNECTIONS') return <SidebarConnectionSelector />;
     if (spaceId != null) return <SidebarContent spaceId={spaceId} currentUser={currentUser} />;
-    if (isQueryingUser) return <SidebarContentLoading />;
+    if (currentUserState.status === 'loading') return <SidebarContentLoading />;
     if (currentUser == null) return <SidebarGuestContent />;
     return <SidebarSpaceList currentUser={currentUser} currentSpaceId={null} />;
   })();
@@ -116,7 +117,9 @@ export const Sidebar: FC<Props> = ({ spaceId }) => {
 
         <div>
           <AppOperations currentUser={currentUser} />
-          {!isQueryingUser && <SidebarUserOperations currentUser={currentUser} />}
+          {currentUserState.status !== 'loading' && (
+            <SidebarUserOperations currentUser={currentUser} />
+          )}
           {isClient && <ConnectionIndicatior spaceId={spaceId} />}
         </div>
       </div>

@@ -39,7 +39,7 @@ export const useTooltip = (
   });
 
   const hover = useHover(context, { restMs: 200, move: false });
-  const dismiss = useDismiss(context, {});
+  const dismiss = useDismiss(context, { referencePress: true });
   const role = useRole(context, { role: 'tooltip' });
   const { getReferenceProps, getFloatingProps } = useInteractions([hover, dismiss, role]);
   const { setReference, setFloating } = useFloatingSetters(refs);

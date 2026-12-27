@@ -2,6 +2,7 @@ import { type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { post } from '@boluo/api-browser';
 import { useAtomValue, useSetAtom, useStore } from 'jotai';
+import clsx from 'clsx';
 import type { FC } from 'react';
 import { useEffect, useMemo, useRef } from 'react';
 import { useCallback } from 'react';
@@ -16,6 +17,7 @@ import { chatAtom } from '../../state/chat.atoms';
 import { ChatListDndContext } from './ChatContentDndContext';
 import { ChatContentVirtualList } from './ChatContentVirtualList';
 import { GoBottomButton } from './GoBottomButton';
+import { ArchiveToast } from './ArchiveToast';
 import { ChatContentPingBar } from './ChatContentPingBar';
 import { channelReadFamily } from '../../state/unread.atoms';
 import { ReadObserverContext } from '../../hooks/useReadObserve';
@@ -292,12 +294,15 @@ export const ChatContentView: FC<Props> = ({ setIsScrolling, currentUserId }) =>
                 dragPreviews={active?.previews}
                 currentUserId={currentUserId}
               />
-              <ChatContentPingBar
-                channelId={channelId}
-                scroller={scroller}
-                chatList={chatList}
-                hasBottomButton={showButton}
-              />
+              <div
+                className={clsx(
+                  'pointer-events-none absolute inset-x-4 z-30 flex flex-col items-center gap-2',
+                  showButton ? 'bottom-18' : 'bottom-4',
+                )}
+              >
+                <ArchiveToast channelId={channelId} />
+                <ChatContentPingBar channelId={channelId} scroller={scroller} chatList={chatList} />
+              </div>
               {showButton && (
                 <GoBottomButton channelId={channelId} chatList={chatList} onClick={goBottom} />
               )}

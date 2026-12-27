@@ -2114,6 +2114,9 @@
   "ihr8Vi": {
     "message": "选择并重新排序主肖像"
   },
+  "isoHpZ": {
+    "message": "恢复消息失败"
+  },
   "itPgxd": {
     "message": "个人资料"
   },
@@ -2405,6 +2408,9 @@
   },
   "pm/HIR": {
     "message": "必须填写频道名。"
+  },
+  "pmeQg0": {
+    "message": "消息已归档"
   },
   "po7PV2": {
     "message": "无法发送，请检查您是否还在这个频道。"

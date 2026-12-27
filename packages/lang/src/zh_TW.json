@@ -2228,6 +2228,9 @@
   "ihr8Vi": {
     "message": "選擇並重新排序主肖像"
   },
+  "isoHpZ": {
+    "message": "還原訊息失敗"
+  },
   "itPgxd": {
     "message": "個人資料"
   },
@@ -2543,6 +2546,9 @@
   },
   "pm/HIR": {
     "message": "必須填寫頻道名稱。"
+  },
+  "pmeQg0": {
+    "message": "訊息已歸檔"
   },
   "po7PV2": {
     "message": "無法傳送訊息，請確認您是否仍在這個頻道中。"

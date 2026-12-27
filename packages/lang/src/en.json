@@ -2950,6 +2950,9 @@
   "in/qBz": {
     "message": "Clues"
   },
+  "isoHpZ": {
+    "message": "Failed to restore the message"
+  },
   "itPgxd": {
     "message": "Profile"
   },
@@ -3381,6 +3384,9 @@
   },
   "pm/HIR": {
     "message": "Channel name is required."
+  },
+  "pmeQg0": {
+    "message": "Message archived"
   },
   "po7PV2": {
     "message": "Can not send message, please check if you are in the channel."

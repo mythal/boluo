@@ -24,6 +24,7 @@ import { SomethingWentWrong } from '@boluo/ui/SomethingWentWrong';
 import { useMember } from '../../hooks/useMember';
 import { Delay } from '@boluo/ui/Delay';
 import { useMutateMessageArchive } from '@boluo/hooks/useMutateMessageArchive';
+import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { useComposeAtom } from '../../hooks/useComposeAtom';
 import { atom, useAtom, useAtomValue, useSetAtom, useStore } from 'jotai';
 import { generateDetailDate } from '../../date';
@@ -218,9 +219,13 @@ const MessageArchive: FC<{ messageId: string; archived: boolean; variant: 'toolb
   const optimistic = useIsOptimistic();
   const intl = useIntl();
   const spaceId = useChannel()?.spaceId;
+  const setUndoableArchive = useSetAtom(useChannelAtoms().undoableArchiveMessageIdAtom);
   const { trigger: toggle, isMutating: isToggling } = useMutateMessageArchive(messageId, spaceId, {
     revalidate: false,
     populateCache: identity,
+    onSuccess: (message) => {
+      if (message?.folded) setUndoableArchive(message.id);
+    },
     onError: (error, key) => {
       reportSwrError(error, key);
       setDisplay({

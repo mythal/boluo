@@ -3,6 +3,7 @@ import CameraControls from 'camera-controls';
 import { canvasToPng } from '../editor/canvas';
 import type { LaserProjection } from '../editor/laser';
 import type { CellOutline, Pixel } from '../editor/layout';
+import { prefersReducedMotion } from '../editor/reducedMotion';
 import type { TwemojiCache } from '../editor/twemoji';
 import type { Point } from '../model';
 import { paintBackdrop } from './backdrop';
@@ -47,7 +48,7 @@ export function createRenderer(
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 800);
   camera.position.set(0, 200, 200);
   const controls = new CameraControls(camera, canvas);
-  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const smooth = !prefersReducedMotion();
   controls.minPolarAngle = MIN_POLAR;
   controls.maxPolarAngle = 1.34;
   controls.minZoom = 0.2;

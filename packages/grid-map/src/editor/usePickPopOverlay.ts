@@ -9,6 +9,7 @@ import {
 import { type Cell, type GridMap, type Point } from '../model';
 import { prepareCanvas } from './canvas';
 import { type Layout, type Size } from './layout';
+import { prefersReducedMotion } from './reducedMotion';
 import { PICK_POP_DURATION_MS, type PickPop, drawPickPops } from './render';
 import { type View } from './state';
 import { type TwemojiCache } from './twemoji';
@@ -85,7 +86,7 @@ export const usePickPopOverlay = ({
   const triggerPickPop = useCallback(
     (point: Point, cell: Cell) => {
       const now = performance.now();
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const reducedMotion = prefersReducedMotion();
       pickPopsRef.current = [
         ...activePickPops(now).filter((pop) => pop.point.x !== point.x || pop.point.y !== point.y),
         { point, cell, startedAt: now, reducedMotion },

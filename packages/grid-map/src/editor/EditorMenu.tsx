@@ -55,9 +55,11 @@ export const useEditorMenu = ({
   const { refs, floatingStyles, middlewareData, update, context } = useFloating({
     nodeId,
     open,
-    onOpenChange: (next) => {
+    onOpenChange: (next, _event, reason) => {
       onOpenChange?.(next);
+      const focusMovedElsewhere = reason === 'focus-out';
       if (next) setOpen(true);
+      else if (focusMovedElsewhere) setOpen(false);
       else close();
     },
     placement,

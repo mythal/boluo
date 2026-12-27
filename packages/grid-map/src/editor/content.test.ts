@@ -5,6 +5,7 @@ import { type CellChange, applyChanges } from '../command';
 import { createGridMap } from '../model';
 import { noteLayerFinder } from '../notes';
 import { ContentRenderer, dirtyTiles, previewLayers, tileSpan } from './content';
+import { MAP_BACKGROUND } from './halo';
 import { layoutFor } from './layout';
 import { drawContent } from './render';
 import { TwemojiCache } from './twemoji';
@@ -31,6 +32,17 @@ const change = (x: number, y: number): CellChange => ({
   before: null,
   after: { bg: '#123456', fg: null, badge: '', text: 'A detailed note' },
 });
+
+const stubGlobals = (t: TestContext, stubs: Readonly<Record<string, unknown>>) => {
+  for (const name of Object.keys(stubs)) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, name);
+    t.after(() => {
+      if (original) Object.defineProperty(globalThis, name, original);
+      else Reflect.deleteProperty(globalThis, name);
+    });
+  }
+  Object.assign(globalThis, stubs);
+};
 
 const dirtyAreas = (...frames: Parameters<typeof dirtyTiles>) => {
   const dirty = dirtyTiles(...frames);
@@ -120,14 +132,7 @@ test('dense hex backgrounds stay batched without quadratic path closure during a
     }
   }
   const stubs = { Path2D: Path };
-  for (const name of Object.keys(stubs)) {
-    const original = Object.getOwnPropertyDescriptor(globalThis, name);
-    t.after(() => {
-      if (original) Object.defineProperty(globalThis, name, original);
-      else Reflect.deleteProperty(globalThis, name);
-    });
-  }
-  Object.assign(globalThis, stubs);
+  stubGlobals(t, stubs);
   const ctx = Object.assign(new Path(), {
     save() {},
     restore() {},
@@ -212,14 +217,7 @@ test('a player does not see the focused layer under a mask that the parts above 
     construct: () => recorder as object,
   });
   const stubs = { Path2D: recorder, document: { createElement: () => recorder } };
-  for (const name of Object.keys(stubs)) {
-    const original = Object.getOwnPropertyDescriptor(globalThis, name);
-    t.after(() => {
-      if (original) Object.defineProperty(globalThis, name, original);
-      else Reflect.deleteProperty(globalThis, name);
-    });
-  }
-  Object.assign(globalThis, stubs);
+  stubGlobals(t, stubs);
   const draw = (gmMode: boolean) => {
     drawn.length = 0;
     drawContent(recorder as CanvasRenderingContext2D, {
@@ -236,6 +234,63 @@ test('a player does not see the focused layer under a mask that the parts above 
   assert.match(draw(false), /top/);
   assert.doesNotMatch(draw(false), /low/);
   assert.match(draw(true), /low/);
+});
+
+test('a sheet holds one layer, with the backgrounds others cover but nothing under a mask', (t) => {
+  const created = createGridMap(4, 4, 'square');
+  const [terrain, creature, mask] = created.layers;
+  assert.ok(terrain != null && creature != null && mask != null);
+  const square = {
+    ...created,
+    layers: created.layers.map((layer) =>
+      layer === mask ? { ...layer, kind: 'mask' as const } : layer,
+    ),
+  };
+  const put = (layer: string, x: number, text: string, bg: string | null): CellChange => ({
+    layer,
+    x,
+    y: 0,
+    before: null,
+    after: { bg, fg: null, badge: '', text },
+  });
+  const { layers } = applyChanges(square, [
+    put(terrain.id, 0, 'low', '#111111'),
+    put(creature.id, 0, 'top', '#222222'),
+    put(terrain.id, 1, 'lost', '#333333'),
+    put(mask.id, 1, '', '#444444'),
+  ]);
+  let fillStyle: unknown;
+  const drawn = new Set<unknown>();
+  const recorder: unknown = new Proxy(function () {}, {
+    apply: () => recorder,
+    get: (_, name) => {
+      if (name === 'fill' || name === 'fillRect') return () => drawn.add(fillStyle);
+      if (name === 'fillText') return (text: string) => drawn.add(text);
+      return recorder;
+    },
+    set: (_, name, value) => {
+      if (name === 'fillStyle') fillStyle = value;
+      return true;
+    },
+    construct: () => recorder as object,
+  });
+  stubGlobals(t, { Path2D: recorder });
+  const drawnOn = (layer: string, hasGround: boolean) => {
+    drawn.clear();
+    drawContent(recorder as CanvasRenderingContext2D, {
+      ...frame,
+      map: square,
+      layout: layoutFor(square),
+      layers,
+      view: { cellSize: 48, x: 100, y: 100 },
+      gmMode: false,
+      sheet: { layer, hasGround },
+    });
+    return [...drawn];
+  };
+  assert.deepEqual(drawnOn(terrain.id, true), [MAP_BACKGROUND, '#111111']);
+  assert.deepEqual(drawnOn(creature.id, false), ['#222222', 'top']);
+  assert.deepEqual(drawnOn(mask.id, false), ['#444444']);
 });
 
 const rendererOnFakePage = (t: TestContext) => {

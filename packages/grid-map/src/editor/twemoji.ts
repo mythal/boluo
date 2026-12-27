@@ -73,17 +73,18 @@ export class TwemojiCache {
 
   readonly getVersion = (): number => this.version;
 
-  /** Resolves once nothing is loading, or after `timeoutMs`, whichever comes first. */
-  async settled(timeoutMs: number): Promise<void> {
+  async settlesWithin(timeoutMs: number): Promise<boolean> {
     const allLoaded = async () => {
       while (this.pendingLoads.size > 0) await Promise.all(this.pendingLoads);
+      return true;
     };
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const timeout = new Promise<void>((resolve) => {
-      timer = setTimeout(resolve, timeoutMs);
+    const timeout = new Promise<false>((resolve) => {
+      timer = setTimeout(() => resolve(false), timeoutMs);
     });
-    await Promise.race([allLoaded(), timeout]);
+    const isSettled = await Promise.race([allLoaded(), timeout]);
     clearTimeout(timer);
+    return isSettled;
   }
 
   private notifyLater() {

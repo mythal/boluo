@@ -8,6 +8,7 @@ import {
   cellKey,
   parseCellKey,
 } from '../model';
+import { discardCanvas } from './canvas';
 import { cssTranslate } from './layout';
 import { MAX_LAYER_LIFT, levelsAround } from './layerLift';
 import { type ContentScene, drawContent, layerAppearances, layerReach } from './render';
@@ -193,12 +194,6 @@ const placeTile = ({ x, y, canvas, scale: painted }: Tile, scale: number, ratio:
 
 const wholeTile = ({ x, y }: Tile): Area => ({ x, y, width: EDGE, height: EDGE });
 
-const discardTile = ({ canvas }: Tile) => {
-  canvas.remove();
-  // Frees the pixels without waiting for garbage collection.
-  canvas.width = 0;
-};
-
 /** Grows a dirty area to whole device pixels, or redrawing it would leave translucent edges. */
 const deviceSpan = (start: number, length: number, density: number, origin: number) => {
   // Dirty areas stop at the tile edge, but the bleed beyond it changes too.
@@ -310,7 +305,7 @@ class TilePlane {
   }
 
   private discardTiles() {
-    this.tiles.forEach(discardTile);
+    this.tiles.forEach(({ canvas }) => discardCanvas(canvas));
     this.tiles.clear();
   }
 
@@ -377,7 +372,7 @@ class TilePlane {
     for (const [key, tile] of this.tiles) {
       if (budget >= 0 || this.tiles.size <= visibleCount) break;
       budget += tile.canvas.width * tile.canvas.height;
-      discardTile(tile);
+      discardCanvas(tile.canvas);
       this.tiles.delete(key);
     }
     return budget;

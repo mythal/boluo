@@ -103,6 +103,12 @@ export const prepareCanvas = (
   return ctx;
 };
 
+export const discardCanvas = (canvas: HTMLCanvasElement) => {
+  canvas.remove();
+  // Frees the pixels without waiting for garbage collection.
+  canvas.width = 0;
+};
+
 const HALO = 'rgba(255, 255, 255, 0.9)';
 const HALO_WIDTH_PER_SIDE = 0.75;
 

@@ -77,12 +77,14 @@ import {
   layoutFor,
   selectionInView,
 } from './layout';
+import { useLayerEntrance } from './layerEntrance';
 import { layerIconComponent } from './layerIcons';
 import { LiftedMarginNotes, MarginNoteEditor, MarginNotes } from './MarginNotes';
 import { formatLayerName, uiMessages } from './messages';
 import { BottomNoteCard } from './NoteCard';
 import { pointerBadgePosition } from './pointerBadge';
 import {
+  type ContentScene,
   type PendingErasure,
   type LayerPresentation,
   type OverlayRulers,
@@ -849,6 +851,15 @@ export const MapCanvas: FC<Props> = ({
     hoveredLayer,
     gmMode,
   ]);
+
+  const entranceScene = useMemo(
+    (): ContentScene | null =>
+      size == null
+        ? null
+        : { layout, map, view, ...size, emoji, layers, presentation: { kind: 'normal' }, gmMode },
+    [layout, map, view, size, emoji, layers, gmMode],
+  );
+  useLayerEntrance(contentRef, entranceScene);
 
   // Kept free of `hover` so the note rails and laser overlay do not update on every hovered cell.
   const rulers = useMemo(

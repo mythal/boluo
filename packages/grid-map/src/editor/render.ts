@@ -282,6 +282,11 @@ export interface PendingErasure {
   readonly cells: ReadonlySet<string>;
 }
 
+export interface LayerSheet {
+  readonly layer: LayerId;
+  readonly hasGround: boolean;
+}
+
 export interface ContentScene extends Size {
   readonly layout: Layout;
   readonly map: Pick<GridMap, 'grid' | 'width' | 'height'>;
@@ -291,6 +296,7 @@ export interface ContentScene extends Size {
   readonly presentation: LayerPresentation;
   readonly gmMode: boolean;
   readonly erasing?: PendingErasure | null;
+  readonly sheet?: LayerSheet;
   /** Limits drawing to the cells that can reach this area. The caller clips. */
   readonly region?: Area;
 }
@@ -308,6 +314,7 @@ export const drawContent = (
     presentation,
     gmMode,
     erasing,
+    sheet,
     region,
   }: ContentScene,
 ) => {
@@ -337,7 +344,9 @@ export const drawContent = (
   // The cells of a mask are not content.
   const focusLayer = shift != null && shift.focused.kind !== 'mask' ? shift.focused : null;
   const appearance = (id: LayerId) => appearances.get(id) ?? unchanged;
+  const isOnSheet = (id: LayerId) => sheet == null || sheet.layer === id;
   const paint = (id: LayerId, draw: () => void, alphaScale = 1) => {
+    if (!isOnSheet(id)) return;
     const style = appearance(id);
     const alpha = style.contentOpacity * alphaScale;
     if (alpha === 1 && style.offset === 0) {
@@ -366,7 +375,9 @@ export const drawContent = (
     view.cellSize < MIN_BADGE_CELL_SIZE
       ? () => null
       : noteLayerFinder(contentLayers, visibility.stopAtMask, map.grid);
-  const hexPath = isSquare ? null : new Path2D();
+  const hasGround = sheet == null || sheet.hasGround;
+  const hexPath = isSquare || !hasGround ? null : new Path2D();
+  const sheetLayer = sheet == null ? null : layers.find(({ id }) => id === sheet.layer);
   const isUpper = (part: { readonly layer: LayerId } | null | undefined) =>
     shift != null && part != null && layerIndexById.get(part.layer)! > shift.focusIndex;
   const lowerLayers =
@@ -377,6 +388,7 @@ export const drawContent = (
     for (let x = range.x0; x <= range.x1; x++) {
       const point = { x, y };
       if (hexPath != null) traceCells(hexPath, layout, view, [point]);
+      if (sheetLayer != null && sheetLayer.cells[cellKey(x, y)] == null) continue;
       let maskOverlay: MaskCell | null = null;
       const layerIndex = gmMaskOverlay ? highestMaskIndex(layers, x, y) : -1;
       if (layerIndex >= 0) {
@@ -416,7 +428,7 @@ export const drawContent = (
   // Backgrounds and grid lines first: a neighbor's grid line drawn later would cut through lines
   // that reach the cell edges.
   ctx.fillStyle = MAP_BACKGROUND;
-  if (isSquare) {
+  if (hasGround && isSquare) {
     ctx.fillRect(
       view.x + range.x0 * view.cellSize,
       view.y + range.y0 * view.cellSize,
@@ -449,6 +461,7 @@ export const drawContent = (
   const fillBatch = (cells: readonly ColoredCell[], alphaScale: number) => {
     const groups = new Map<string, { color: string; style: Appearance; points: Point[] }>();
     for (const { point, layer, color: base } of cells) {
+      if (!isOnSheet(layer)) continue;
       const color = colorIn(layer, point, base);
       const style = appearance(layer);
       const key = `${color}\0${style.opacity}`;
@@ -495,6 +508,7 @@ export const drawContent = (
       { stroke: string; offset: number; opacity: number; points: Point[] }
     >();
     for (const { point, layer, color: base } of cells) {
+      if (!isOnSheet(layer)) continue;
       const color = colorIn(layer, point, base);
       let stroke = strokes.get(color);
       if (stroke == null) {
@@ -579,9 +593,24 @@ export const drawContent = (
     ctx.stroke();
   };
 
-  drawBackgrounds(false);
+  const drawSheetBackgrounds = ({ layer: id }: LayerSheet): Point[] => {
+    const layer = contentLayers.find((candidate) => candidate.id === id);
+    if (layer == null) return [];
+    const cells = frames.flatMap(({ point }): ColoredCell[] => {
+      const { x, y } = point;
+      const bg = getVisibleCellParts([layer], x, y, visibility)?.bg;
+      if (bg == null || isMaskedAbove(layers, id, x, y, gmMode)) return [];
+      return [{ point, layer: id, color: bg.value }];
+    });
+    fillCells(cells);
+    return cells.map(({ point }) => point);
+  };
 
-  if (showGrid) {
+  const backgroundPoints = sheet == null ? drawBackgrounds(false) : drawSheetBackgrounds(sheet);
+
+  if (!hasGround) {
+    drawCellGrid(backgroundPoints);
+  } else if (showGrid) {
     ctx.lineWidth = 1;
     ctx.lineJoin = 'miter';
     ctx.strokeStyle = GRID_LINE;
@@ -855,7 +884,7 @@ export const drawContent = (
         drawTruncatedMarkPart(layerId, bg, point, MASK_GM_CONTENT_ALPHA);
       }
     }
-    drawCellGrid(drawBackgrounds(true));
+    if (sheet == null) drawCellGrid(drawBackgrounds(true));
     drawContents(true);
   }
 };

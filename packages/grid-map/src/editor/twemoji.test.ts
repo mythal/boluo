@@ -39,6 +39,16 @@ test('waiting for the emoji does not wait for the notification', async (t) => {
   let notified = 0;
   cache.subscribe(() => notified++);
   cache.get('🌲');
-  await cache.settled(5000);
+  assert.equal(await cache.settlesWithin(5000), true);
   assert.equal(notified, 0);
+});
+
+test('waiting for the emoji gives up after the timeout', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.method(globalThis, 'fetch', () => new Promise(() => {}));
+  const cache = new TwemojiCache('https://example.com/');
+  cache.get('🌲');
+  const isSettled = cache.settlesWithin(500);
+  t.mock.timers.tick(500);
+  assert.equal(await isSettled, false);
 });

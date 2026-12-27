@@ -62,8 +62,16 @@ const postMessage = (message: ComposeBackupWorkerRequest): void => {
   worker.postMessage(message);
 };
 
-export const saveDraftInWorker = (channelId: string, text: string): void => {
-  postMessage({ type: 'save', channelId, text });
+export const saveDraftInWorker = (channelId: string, previewId: string, text: string): void => {
+  postMessage({ type: 'save', channelId, previewId, text });
+};
+
+export const discardSentDraftsInWorker = (
+  channelId: string,
+  previewId: string,
+  text: string,
+): void => {
+  postMessage({ type: 'discardSent', channelId, previewId, text });
 };
 
 export const fetchDraftsFromWorker = async (channelId: string): Promise<ComposeDraftEntry[]> => {

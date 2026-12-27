@@ -5,7 +5,7 @@ import type { Message, Preview, PreviewDiff, PreviewDiffOp, PreviewDiffPost } fr
 import { parse } from '@boluo/interpreter';
 import * as L from 'list';
 import type { ChatReducerContext } from './chat.reducer';
-import type { ChatAction } from './chat.actions';
+import type { ChatAction, ChatActionUnion } from './chat.actions';
 import type { PreviewItem, MessageItem } from './channel.types';
 import type { ChannelState, OptimisticItem, OptimisticMessage } from './channel.reducer';
 import { channelReducer, makeInitialChannelState } from './channel.reducer';
@@ -2020,12 +2020,13 @@ describe('channelReducer', () => {
     assert.strictEqual(next.optimisticMessageMap[optimistic.ref.id], optimistic);
   });
 
-  test('messageSending without preview does not set optimistic message', () => {
+  test('messageSending without preview ID does not set optimistic message', () => {
     const next = channelReducer(
       makeInitialChannelState(channelId),
       {
         type: 'messageSending',
         payload: {
+          channelId,
           newMessage: {
             previewId: null,
             channelId,
@@ -2033,6 +2034,7 @@ describe('channelReducer', () => {
             text: draftSource,
             inGame: true,
           },
+          sender: { id: userId, isMaster: false },
           sendTime: Date.parse(baseTime),
           media: null,
           composeState: {
@@ -2066,6 +2068,7 @@ describe('channelReducer', () => {
       {
         type: 'messageSending',
         payload: {
+          channelId,
           newMessage: {
             previewId: preview.id,
             channelId,
@@ -2073,6 +2076,7 @@ describe('channelReducer', () => {
             text: draftSource,
             inGame: true,
           },
+          sender: { id: userId, isMaster: false },
           sendTime: Date.parse(baseTime),
           media: null,
           composeState: {
@@ -2093,6 +2097,74 @@ describe('channelReducer', () => {
 
     assert.ok(next.optimisticMessageMap[preview.id]);
     assert.strictEqual(Object.keys(next.optimisticMessageMap).length, 1);
+  });
+
+  describe('sending before the server echoed the preview', () => {
+    const sending: ChatAction<'messageSending'> = {
+      type: 'messageSending',
+      payload: {
+        channelId,
+        newMessage: {
+          previewId: previewId1,
+          channelId,
+          name: characterName,
+          text: draftSource,
+          inGame: true,
+        },
+        sender: { id: userId, isMaster: true },
+        sendTime: Date.parse(baseTime),
+        media: null,
+        composeState: { ...makeInitialComposeState(), previewId: previewId1, source: draftSource },
+      },
+    };
+    const fail: ChatAction<'fail'> = {
+      type: 'fail',
+      payload: { failTo: { type: 'SEND' }, key: previewId1 },
+    };
+    const base: ChannelState = {
+      ...makeInitialChannelState(channelId),
+      historyState: 'PARTIAL',
+      messages: MessageStore.fromSortedOrThrow([makeMessageItem(makeMessage(messageId1, 7))]),
+    };
+    const run = (...actions: ChatActionUnion[]) =>
+      actions.reduce((state, action) => channelReducer(state, action, context), base);
+    const itemOf = (state: ChannelState) => state.optimisticMessageMap[previewId1]?.item.item;
+
+    test('shows the message after the last one', () => {
+      const item = itemOf(run(sending));
+      assert.ok(item?.type === 'MESSAGE');
+      assert.strictEqual(item.text, draftSource);
+      assert.strictEqual(item.senderId, userId);
+      assert.strictEqual(item.isMaster, true);
+      assert.ok(item.pos > 7);
+    });
+
+    test('keeps the failed message', () => {
+      const item = itemOf(run(sending, fail));
+      assert.strictEqual(item?.failTo?.type, 'SEND');
+    });
+
+    test('retrying clears the failure without moving the message', () => {
+      const failed = run(sending, fail);
+      const retried = run(sending, fail, sending);
+      assert.strictEqual(itemOf(retried)?.failTo, undefined);
+      assert.strictEqual(itemOf(retried)?.pos, itemOf(failed)?.pos);
+      assert.strictEqual(Object.keys(retried.optimisticMessageMap).length, 1);
+    });
+
+    test('a failed message is replaced once the server turns out to have it', () => {
+      const next = run(sending, fail, {
+        type: 'receiveMessage',
+        payload: {
+          type: 'NEW_MESSAGE',
+          channelId,
+          previewId: previewId1,
+          message: makeMessage(messageId2, 8),
+        },
+      });
+      assert.deepStrictEqual(next.optimisticMessageMap, {});
+      assert.strictEqual(next.messages.length, 2);
+    });
   });
 
   test('messageDeleted removes optimistic entry when message exists', () => {

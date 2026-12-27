@@ -205,7 +205,7 @@ const EditableCharacterHoverStates: FC<{
     composeDispatch({ type: 'stageStateCommand', payload: plan });
     if (plan.stashDraft) {
       if (composeState.edit == null && composeState.source.trim() !== '') {
-        saveDraftInWorker(channelId, composeState.source);
+        saveDraftInWorker(channelId, composeState.previewId, composeState.source);
       }
       setStashToastId(makeId());
     }

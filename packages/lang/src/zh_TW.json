@@ -1520,9 +1520,6 @@
   "UdtpV7": {
     "message": "主題"
   },
-  "UhsO+i": {
-    "message": "未找到訊息"
-  },
   "UhybMd": {
     "message": "設為另一種顏色"
   },
@@ -2174,9 +2171,6 @@
   "hrgo+E": {
     "message": "歸檔"
   },
-  "huqwHp": {
-    "message": "{start} 最新改於 {updated}"
-  },
   "hw9PdM": {
     "message": "繼承你的預設顏色。"
   },
@@ -2239,9 +2233,6 @@
   },
   "jGi3Y4": {
     "message": "文字顏色"
-  },
-  "jRANBd": {
-    "message": "編輯訊息"
   },
   "jU1Zqb": {
     "message": "三角機構"
@@ -3168,6 +3159,9 @@
   "RQ4EKT": {
     "message": "佈局"
   },
+  "RZfV9S": {
+    "message": "找不到正在編輯的訊息，它可能已被刪除。"
+  },
   "/sazk5": {
     "message": "稍等一下"
   },
@@ -3754,6 +3748,9 @@
   "DykfCH": {
     "description": "Name of a dice preset. Letters, digits and underscores only.",
     "message": "暗影狂奔"
+  },
+  "E048/V": {
+    "message": "存為草稿"
   },
   "E6UIpK": {
     "message": "狀態變動記錄"

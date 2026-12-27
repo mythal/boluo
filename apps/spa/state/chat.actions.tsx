@@ -29,7 +29,9 @@ export interface MessageSpeakerPresentation {
 export type ChatActionMap = {
   receiveMessage: UpdateBody & { type: 'NEW_MESSAGE' };
   messageSending: {
+    channelId: string;
     newMessage: NewMessage;
+    sender: { id: string; isMaster: boolean };
     sendTime: number;
     media: File | null;
     composeState: ComposeState;

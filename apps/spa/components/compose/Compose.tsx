@@ -108,10 +108,14 @@ export const Compose = ({ member, channelAtoms }: Props) => {
   const composeSource = useAtomValue(
     useMemo(() => selectAtom(composeAtom, ({ source }) => source), [composeAtom]),
   );
+  const previewId = useAtomValue(
+    useMemo(() => selectAtom(composeAtom, ({ previewId }) => previewId), [composeAtom]),
+  );
   const inGame = useAtomValue(inGameAtom);
   const isWhisper = useAtomValue(isWhisperAtom);
   useBackupCompose(
     member.channel.channelId,
+    previewId,
     composeSource,
     isEditing || hasStashedDraft,
     composingAt,

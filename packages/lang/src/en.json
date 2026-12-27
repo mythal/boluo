@@ -966,6 +966,9 @@
     "description": "Name of a dice preset. Letters, digits and underscores only.",
     "message": "Shadowrun"
   },
+  "E048/V": {
+    "message": "Save as Draft"
+  },
   "E6UIpK": {
     "message": "State change log"
   },
@@ -1838,6 +1841,9 @@
   "RQ4EKT": {
     "message": "Layout"
   },
+  "RZfV9S": {
+    "message": "The message you are editing can't be found. It may have been deleted."
+  },
   "RZme30": {
     "message": "Entry key"
   },
@@ -2054,9 +2060,6 @@
   },
   "UdtpV7": {
     "message": "Topic"
-  },
-  "UhsO+i": {
-    "message": "Message not found"
   },
   "UhybMd": {
     "message": "Pick it for the other color"
@@ -2863,9 +2866,6 @@
   "hrgo+E": {
     "message": "Archive"
   },
-  "huqwHp": {
-    "message": "{start} Modified {updated}"
-  },
   "hw9PdM": {
     "message": "Inherits your default color."
   },
@@ -2956,9 +2956,6 @@
   "jJpcM3": {
     "description": "Parameter of a dice preset. Letters, digits and underscores only.",
     "message": "dice"
-  },
-  "jRANBd": {
-    "message": "Edit message"
   },
   "jU1Zqb": {
     "message": "Triangle Agency"

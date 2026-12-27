@@ -16,7 +16,7 @@ export type PreviewItem = Preview & {
 };
 
 export type FailTo =
-  | { type: 'SEND'; onUpload?: UploadError }
+  | { type: 'SEND'; onUpload?: UploadError; retry?: () => void }
   | { type: 'EDIT'; onUpload?: UploadError }
   | { type: 'DELETE' }
   | { type: 'UPLOAD' }

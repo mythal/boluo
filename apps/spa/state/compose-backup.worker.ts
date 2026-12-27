@@ -3,7 +3,11 @@ import type {
   ComposeBackupWorkerResponse,
   ComposeDraftEntry,
 } from './compose-backup.worker.types';
-import { parseModifiers } from '@boluo/interpreter';
+import {
+  isDraftOfSentMessage,
+  normalizeDraftText,
+  shouldMergeDraft,
+} from './compose-backup.drafts';
 
 const worker = self as unknown as Worker;
 
@@ -124,30 +128,15 @@ const makeDraftId = (): string => {
   return `${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`;
 };
 
-// Remove modifier commands and trim the text for comparison
-const normalizeDraftText = (text: string): string => {
-  try {
-    return parseModifiers(text).rest.trim();
-  } catch {
-    return text.trim();
-  }
-};
-
-const shouldMergeDraft = (draftText: string, incoming: string): boolean => {
-  const existing = draftText;
-  const next = incoming;
-  if (existing.length === 0 || next.length === 0) {
-    return false;
-  }
-  if (existing === next) return true;
-  if (next.includes(existing)) return true;
-  if (existing.includes(next)) return true;
-  return false;
-};
-
 const draftNormalizedCache = new Map<string, string>();
 
-const saveDraft = async (channelId: string, text: string): Promise<void> => {
+const normalizedTextOf = (draft: ComposeDraftEntry): string => {
+  const normalized = draftNormalizedCache.get(draft.id) ?? normalizeDraftText(draft.text);
+  draftNormalizedCache.set(draft.id, normalized);
+  return normalized;
+};
+
+const saveDraft = async (channelId: string, previewId: string, text: string): Promise<void> => {
   const trimmed = text.trim();
   if (!trimmed || trimmed.length < MIN_DRAFT_LENGTH) return;
   let drafts: ComposeDraftEntry[];
@@ -160,20 +149,19 @@ const saveDraft = async (channelId: string, text: string): Promise<void> => {
   const now = Date.now();
   const normalizedIncoming = normalizeDraftText(trimmed);
   if (!normalizedIncoming) return;
-  const existingIndex = drafts.findIndex((draft) => {
-    const normalizedDraft = draftNormalizedCache.get(draft.id) ?? normalizeDraftText(draft.text);
-    draftNormalizedCache.set(draft.id, normalizedDraft);
-    return shouldMergeDraft(normalizedDraft, normalizedIncoming);
-  });
+  const existingIndex = drafts.findIndex((draft) =>
+    shouldMergeDraft(normalizedTextOf(draft), normalizedIncoming),
+  );
   if (existingIndex >= 0) {
     const existing = drafts[existingIndex];
     if (existing) {
-      drafts[existingIndex] = { ...existing, text, updatedAt: now };
+      drafts[existingIndex] = { ...existing, previewId, text, updatedAt: now };
     }
   } else {
     drafts.push({
       id: makeDraftId(),
       channelId,
+      previewId,
       text,
       createdAt: now,
       updatedAt: now,
@@ -203,6 +191,39 @@ const saveDraft = async (channelId: string, text: string): Promise<void> => {
   }
 };
 
+const discardSentDrafts = async (
+  channelId: string,
+  previewId: string,
+  text: string,
+): Promise<void> => {
+  const sent = { previewId, normalizedText: normalizeDraftText(text) };
+  let drafts: ComposeDraftEntry[];
+  try {
+    drafts = await readDrafts(channelId);
+  } catch (error) {
+    reportError('load', error);
+    return;
+  }
+  const discarded = drafts.filter((draft) =>
+    isDraftOfSentMessage(
+      { previewId: draft.previewId, normalizedText: normalizedTextOf(draft) },
+      sent,
+    ),
+  );
+  if (discarded.length === 0) return;
+  try {
+    await writeDrafts(
+      channelId,
+      drafts.filter((draft) => !discarded.includes(draft)),
+    );
+  } catch (error) {
+    reportError('persist', error);
+    return;
+  }
+  discarded.forEach((draft) => draftNormalizedCache.delete(draft.id));
+  worker.postMessage({ type: 'updated', channelId } satisfies ComposeBackupWorkerResponse);
+};
+
 const listDrafts = async (
   channelId: string,
   requestId: number,
@@ -216,10 +237,20 @@ const listDrafts = async (
   }
 };
 
+// Saving and discarding read the drafts before writing them back, so they must not overlap.
+let lastWrite: Promise<void> = Promise.resolve();
+const enqueueWrite = (write: () => Promise<void>): void => {
+  lastWrite = lastWrite.then(write, write);
+};
+
 worker.addEventListener('message', (event: MessageEvent<ComposeBackupWorkerRequest>) => {
   const { data } = event;
   if (data.type === 'save') {
-    void saveDraft(data.channelId, data.text);
+    enqueueWrite(() => saveDraft(data.channelId, data.previewId, data.text));
+    return;
+  }
+  if (data.type === 'discardSent') {
+    enqueueWrite(() => discardSentDrafts(data.channelId, data.previewId, data.text));
     return;
   }
   if (data.type === 'list') {

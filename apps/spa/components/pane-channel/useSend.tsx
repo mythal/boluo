@@ -14,7 +14,7 @@ import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { useChannelId } from '../../hooks/useChannelId';
 import { useQueryChannelMembers } from '@boluo/hooks/useQueryChannelMembers';
 import { parseModifiers, needsVariableEnvironment } from '@boluo/interpreter';
-import { upload } from '../../media';
+import { upload, type UploadError } from '../../media';
 import { type ComposeActionUnion } from '../../state/compose.actions';
 import { useDefaultInGame } from '../../hooks/useDefaultInGame';
 import { recordWarn } from '../../error';
@@ -24,8 +24,12 @@ import { timeout } from '@boluo/utils/async';
 import { type FailTo } from '../../state/channel.types';
 import { useIntl } from 'react-intl';
 import { useSetBanner } from '../../hooks/useBanner';
+import { useShelveOrphanedEdit } from '../../hooks/useShelveOrphanedEdit';
 import { useMember } from '../../hooks/useMember';
-import { saveDraftInWorker } from '../../state/compose-backup.worker-client';
+import {
+  discardSentDraftsInWorker,
+  saveDraftInWorker,
+} from '../../state/compose-backup.worker-client';
 import { useChannelCharacterName } from '../../hooks/useChannelCharacter';
 import {
   createCharacterResolver,
@@ -94,6 +98,7 @@ export const useSend = () => {
   });
 
   const setBanner = useSetBanner();
+  const shelveOrphanedEdit = useShelveOrphanedEdit();
   const { mutate, cache } = useSWRConfig();
 
   const send = useCallback(async () => {
@@ -113,23 +118,7 @@ export const useSend = () => {
     const composeDispatch = (action: ComposeActionUnion) => store.set(composeAtom, action);
     const chatDispatch = (action: ChatActionUnion) => store.set(chatAtom, action);
 
-    if (composeState.edit != null) {
-      const channelState = store.get(chatAtom).channels[channelId];
-      if (!channelState?.messages.has(composeState.previewId)) {
-        if (composeState.source.trim() !== '') {
-          saveDraftInWorker(channelId, composeState.source);
-        }
-        composeDispatch({ type: 'sent', payload: { edit: true } });
-        setBanner({
-          level: 'WARNING',
-          content: intl.formatMessage({
-            defaultMessage:
-              'The message you were editing was deleted. Your edits have been saved as a draft.',
-          }),
-        });
-        return;
-      }
-    }
+    if (shelveOrphanedEdit()) return;
 
     const modifiers = parseModifiers(composeState.source);
     const asTarget = modifiers.asTarget;
@@ -300,8 +289,6 @@ export const useSend = () => {
       inGame,
       color: speakerColor ?? '',
     };
-    let payload:
-      { type: 'NEW'; newMessage: NewMessage } | { type: 'EDIT'; editMessage: EditMessage };
     if (composeState.edit == null) {
       const usernameListToUserIdList = (usernames: string[]): string[] => {
         if (channelMembersMapRef.current.size === 0 || usernames.length === 0) {
@@ -313,199 +300,67 @@ export const useSend = () => {
           return [member.user.id];
         });
       };
-      payload = {
-        type: 'NEW',
-        newMessage: {
-          messageId: null,
-          previewId: composeState.previewId,
-          channelId,
-          spaceId: myMember.space.spaceId,
-          name,
-          characterId,
-          portraitId,
-          text,
-          entities,
-          inGame,
-          isAction: parsedForSend.isAction,
-          color: speakerColor,
-          whisperToUsers: whisperToUsernames
-            ? usernameListToUserIdList(whisperToUsernames)
-            : undefined,
-        },
+      const newMessage: NewMessage = {
+        messageId: null,
+        previewId: composeState.previewId,
+        channelId,
+        spaceId: myMember.space.spaceId,
+        name,
+        characterId,
+        portraitId,
+        text,
+        entities,
+        inGame,
+        isAction: parsedForSend.isAction,
+        color: speakerColor,
+        whisperToUsers: whisperToUsernames
+          ? usernameListToUserIdList(whisperToUsernames)
+          : undefined,
       };
-      chatDispatch({
-        type: 'messageSending',
-        payload: {
-          newMessage: payload.newMessage,
-          sendTime: sendStartTime,
-          media: composeState.media instanceof File ? composeState.media : null,
-          composeState,
-        },
-      });
-      store.set(followBottomRequestAtom, (request) => request + 1);
-    } else {
-      const originalAttribution = composeState.originalMessageAttribution;
-      const attributionUnchanged =
-        originalAttribution != null &&
-        originalAttribution.name === name &&
-        originalAttribution.characterId === characterId &&
-        originalAttribution.portraitId === portraitId &&
-        originalAttribution.inGame === inGame &&
-        originalAttribution.color === speakerPresentation.color;
-      let attribution: EditMessageAttribution | null | undefined;
-      if (attributionUnchanged) {
-        attribution = undefined;
-      } else if (characterId == null) {
-        attribution = {
-          type: 'custom',
-          name,
-          color: speakerPresentation.color,
-          inGame,
-        };
-      } else {
-        attribution = {
-          type: 'character',
-          characterId,
-          portraitId,
-        };
-      }
-      payload = {
-        type: 'EDIT',
-        editMessage: {
-          // In edit mode, the `compose.previewId` is the message id.
-          spaceId: myMember.space.spaceId,
-          messageId: composeState.previewId,
-          attribution,
-          text,
-          entities,
-          isAction: parsedForSend.isAction,
-          mediaId: typeof composeState.media === 'string' ? composeState.media : null,
-          expectModified: composeState.edit.time,
-        },
-      };
-      chatDispatch({
-        type: 'messageEditing',
-        payload: {
-          editMessage: payload.editMessage,
-          speaker: speakerPresentation,
-          sendTime: sendStartTime,
-          media: composeState.media instanceof File ? composeState.media : null,
-          composeState,
-        },
-      });
-    }
-
-    let uploadResult: Awaited<ReturnType<typeof upload>> | null = null;
-    const handleEditFailure = (messageId: string, failTo: Extract<FailTo, { type: 'EDIT' }>) => {
-      const optimisticEdit =
-        store.get(chatAtom).channels[channelId]?.optimisticMessageMap[messageId];
-      if (optimisticEdit?.item.timestamp !== sendStartTime) return;
-
-      chatDispatch({
-        type: 'fail',
-        payload: { failTo, key: messageId, timestamp: sendStartTime },
-      });
-      const canRestoreEdit = store.get(composeAtom) === composeStateAfterSent;
-      if (canRestoreEdit) {
-        composeDispatch({ type: 'restoreFailedEdit', payload: composeState });
-      } else if (composeState.source.trim() !== '') {
-        saveDraftInWorker(channelId, composeState.source);
-      }
-      setBanner({
-        level: 'WARNING',
-        content: canRestoreEdit
-          ? intl.formatMessage({
-              defaultMessage: 'The edit could not be submitted. Your edits have been restored.',
-            })
-          : intl.formatMessage({
-              defaultMessage:
-                'The edit could not be submitted. Your edits have been saved as a draft.',
-            }),
-      });
-    };
-    if (composeState.media instanceof File) {
-      uploadResult = await upload(composeState.media, 'message');
-    }
-    if (uploadResult?.isOk === false) {
-      let key: string;
-      let failTo: FailTo;
-      if (payload.type === 'NEW') {
-        key = composeState.previewId;
-        failTo = { type: 'SEND', onUpload: uploadResult.err };
-      } else {
-        handleEditFailure(payload.editMessage.messageId, {
-          type: 'EDIT',
-          onUpload: uploadResult.err,
-        });
-        return;
-      }
-      chatDispatch({ type: 'fail', payload: { failTo, key } });
-      return;
-    }
-    const mediaId = uploadResult?.isOk ? uploadResult.some.mediaId : null;
-    if (payload.type === 'EDIT') {
-      if (mediaId) {
-        payload.editMessage.mediaId = mediaId;
-        chatDispatch({
-          type: 'messageEditing',
-          payload: {
-            editMessage: payload.editMessage,
-            speaker: speakerPresentation,
-            sendTime: sendStartTime,
-            media: null,
-            composeState,
-          },
-        });
-      }
-      const result = await Promise.race([
-        patch('/messages/edit', null, payload.editMessage),
-        timeout(SEND_TIMEOUT),
-      ]);
-      if (result !== 'TIMEOUT' && !result.isOk && result.err.code === 'CONFLICT') {
-        chatDispatch({
-          type: 'removeOptimisticMessage',
-          payload: { id: payload.editMessage.messageId, timestamp: sendStartTime },
-        });
-        if (composeState.source.trim() !== '') {
-          saveDraftInWorker(channelId, composeState.source);
-        }
-        setBanner({
-          level: 'WARNING',
-          content: intl.formatMessage({
-            defaultMessage:
-              'This message was edited elsewhere before your edit was submitted. Your edits have been saved as a draft.',
-          }),
-        });
-      } else if (result === 'TIMEOUT' || !result.isOk) {
-        handleEditFailure(payload.editMessage.messageId, { type: 'EDIT' });
-      }
-    } else {
-      if (mediaId) {
-        payload.newMessage.mediaId = mediaId;
+      const attachment = composeState.media instanceof File ? composeState.media : null;
+      const markSending = () =>
         chatDispatch({
           type: 'messageSending',
           payload: {
-            newMessage: payload.newMessage,
+            channelId,
+            newMessage,
+            sender: { id: myMember.user.id, isMaster: myMember.channel.isMaster },
             sendTime: sendStartTime,
-            media: null,
+            media: newMessage.mediaId == null ? attachment : null,
             composeState,
           },
         });
-      }
-      const result = await Promise.race([
-        post('/messages/send', null, payload.newMessage),
-        timeout(SEND_TIMEOUT),
-      ]);
-      if ((result === 'TIMEOUT' || !result.isOk) && payload.newMessage.previewId) {
+      const failSending = (onUpload?: UploadError) => {
         chatDispatch({
           type: 'fail',
           payload: {
-            failTo: { type: 'SEND' },
-            key: payload.newMessage.previewId,
+            failTo: { type: 'SEND', onUpload, retry: () => void deliver() },
+            key: composeState.previewId,
           },
         });
-      }
-      if (result !== 'TIMEOUT' && result.isOk && counterBatch != null) {
+        saveDraftInWorker(channelId, composeState.previewId, composeState.source);
+      };
+      const deliver = async () => {
+        markSending();
+        if (attachment != null && newMessage.mediaId == null) {
+          const uploaded = await upload(attachment, 'message');
+          if (!uploaded.isOk) {
+            failSending(uploaded.err);
+            return;
+          }
+          newMessage.mediaId = uploaded.some.mediaId;
+          markSending();
+        }
+        const result = await Promise.race([
+          post('/messages/send', null, newMessage),
+          timeout(SEND_TIMEOUT),
+        ]);
+        if (result === 'TIMEOUT' || !result.isOk) {
+          failSending();
+          return;
+        }
+        discardSentDraftsInWorker(channelId, composeState.previewId, composeState.source);
+        if (counterBatch == null) return;
         const committed = await commitCounterMessage(counterBatch, result.some, {
           commit: commitCounterBatchWithTimeout,
           reload: loadEntriesForSend,
@@ -523,7 +378,118 @@ export const useSend = () => {
           refreshEntries(mutate, counterBatch.spaceId, counterBatch.scopeId),
           mutate(matchesMessageComponentHistory(counterBatch.spaceId, result.some.id)),
         ]);
+      };
+      const delivery = deliver();
+      store.set(followBottomRequestAtom, (request) => request + 1);
+      await delivery;
+      return;
+    }
+
+    const originalAttribution = composeState.originalMessageAttribution;
+    const attributionUnchanged =
+      originalAttribution != null &&
+      originalAttribution.name === name &&
+      originalAttribution.characterId === characterId &&
+      originalAttribution.portraitId === portraitId &&
+      originalAttribution.inGame === inGame &&
+      originalAttribution.color === speakerPresentation.color;
+    let attribution: EditMessageAttribution | null | undefined;
+    if (attributionUnchanged) {
+      attribution = undefined;
+    } else if (characterId == null) {
+      attribution = {
+        type: 'custom',
+        name,
+        color: speakerPresentation.color,
+        inGame,
+      };
+    } else {
+      attribution = {
+        type: 'character',
+        characterId,
+        portraitId,
+      };
+    }
+    const editMessage: EditMessage = {
+      spaceId: myMember.space.spaceId,
+      messageId: composeState.previewId,
+      attribution,
+      text,
+      entities,
+      isAction: parsedForSend.isAction,
+      mediaId: typeof composeState.media === 'string' ? composeState.media : null,
+      expectModified: composeState.edit.time,
+    };
+    const markEditing = (media: File | null) =>
+      chatDispatch({
+        type: 'messageEditing',
+        payload: {
+          editMessage,
+          speaker: speakerPresentation,
+          sendTime: sendStartTime,
+          media,
+          composeState,
+        },
+      });
+    const failEditing = (onUpload?: UploadError) => {
+      const { messageId } = editMessage;
+      const optimisticEdit =
+        store.get(chatAtom).channels[channelId]?.optimisticMessageMap[messageId];
+      if (optimisticEdit?.item.timestamp !== sendStartTime) return;
+
+      chatDispatch({
+        type: 'fail',
+        payload: { failTo: { type: 'EDIT', onUpload }, key: messageId, timestamp: sendStartTime },
+      });
+      const canRestoreEdit = store.get(composeAtom) === composeStateAfterSent;
+      if (canRestoreEdit) {
+        composeDispatch({ type: 'restoreFailedEdit', payload: composeState });
+      } else if (composeState.source.trim() !== '') {
+        saveDraftInWorker(channelId, composeState.previewId, composeState.source);
       }
+      setBanner({
+        level: 'WARNING',
+        content: canRestoreEdit
+          ? intl.formatMessage({
+              defaultMessage: 'The edit could not be submitted. Your edits have been restored.',
+            })
+          : intl.formatMessage({
+              defaultMessage:
+                'The edit could not be submitted. Your edits have been saved as a draft.',
+            }),
+      });
+    };
+    if (composeState.media instanceof File) {
+      markEditing(composeState.media);
+      const uploaded = await upload(composeState.media, 'message');
+      if (!uploaded.isOk) {
+        failEditing(uploaded.err);
+        return;
+      }
+      editMessage.mediaId = uploaded.some.mediaId;
+    }
+    markEditing(null);
+    const result = await Promise.race([
+      patch('/messages/edit', null, editMessage),
+      timeout(SEND_TIMEOUT),
+    ]);
+    if (result !== 'TIMEOUT' && !result.isOk && result.err.code === 'CONFLICT') {
+      chatDispatch({
+        type: 'removeOptimisticMessage',
+        payload: { id: editMessage.messageId, timestamp: sendStartTime },
+      });
+      if (composeState.source.trim() !== '') {
+        saveDraftInWorker(channelId, composeState.previewId, composeState.source);
+      }
+      setBanner({
+        level: 'WARNING',
+        content: intl.formatMessage({
+          defaultMessage:
+            'This message was edited elsewhere before your edit was submitted. Your edits have been saved as a draft.',
+        }),
+      });
+    } else if (result === 'TIMEOUT' || !result.isOk) {
+      failEditing();
     }
   }, [
     myMember,
@@ -539,6 +505,7 @@ export const useSend = () => {
     defaultDiceFaceRef,
     defaultInGame,
     setBanner,
+    shelveOrphanedEdit,
     intl,
     channelId,
     followBottomRequestAtom,

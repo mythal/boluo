@@ -1211,9 +1211,6 @@
   "UdtpV7": {
     "message": "トピック"
   },
-  "UhsO+i": {
-    "message": "メッセージが見つかりません"
-  },
   "UhybMd": {
     "message": "もう一方の色に設定"
   },
@@ -1720,9 +1717,6 @@
   "hrgo+E": {
     "message": "アーカイブ"
   },
-  "huqwHp": {
-    "message": "{start} は {updated} に変更されました"
-  },
   "i1+AIw": {
     "message": "描く"
   },
@@ -1761,9 +1755,6 @@
   },
   "j8d+YP": {
     "message": "スコア：{score}"
-  },
-  "jRANBd": {
-    "message": "メッセージを編集"
   },
   "jU1Zqb": {
     "message": "Triangle Agency"
@@ -3168,6 +3159,9 @@
   "RQ4EKT": {
     "message": "レイアウト"
   },
+  "RZfV9S": {
+    "message": "編集中のメッセージが見つかりません。削除された可能性があります。"
+  },
   "/sazk5": {
     "message": "少々お待ちください"
   },
@@ -3754,6 +3748,9 @@
   "DykfCH": {
     "description": "Name of a dice preset. Letters, digits and underscores only.",
     "message": "シャドウラン"
+  },
+  "E048/V": {
+    "message": "下書きに保存"
   },
   "E6UIpK": {
     "message": "状態の変更履歴"

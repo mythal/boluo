@@ -280,7 +280,18 @@ async fn run_boluo_to_tg(bridge: Arc<Bridge>, binding: Binding) -> Result<()> {
                 }
                 return Ok(());
             }
-            warn!(error = %e, group = binding.tg_chat_id, space_id = %binding.space_id, "WS session ended; reconnecting in 5s");
+            let delay = telegram::rate_limit_retry_after(&e)
+                .map(|retry_after| retry_after.max(Duration::from_secs(5)))
+                .unwrap_or(Duration::from_secs(5));
+            warn!(
+                error = %format_args!("{e:#}"),
+                retry_in_secs = delay.as_secs(),
+                group = binding.tg_chat_id,
+                space_id = %binding.space_id,
+                "WS session ended; reconnecting"
+            );
+            tokio::time::sleep(delay).await;
+            continue;
         }
         tokio::time::sleep(Duration::from_secs(5)).await;
     }

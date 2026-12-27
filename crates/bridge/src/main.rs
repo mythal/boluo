@@ -76,7 +76,7 @@ struct Bridge {
     http: reqwest::Client,
     store: Store,
     workers: Mutex<HashMap<i64, JoinHandle<()>>>,
-    previews: telegram::PreviewTracker,
+    typing: telegram::TypingTracker,
     outbound: telegram::OutboundTracker,
     /// Per-binding WebSocket writer, so the Telegram side can push preview frames
     /// onto a binding's live connection.
@@ -134,7 +134,7 @@ async fn main() -> Result<()> {
         http: reqwest::Client::new(),
         store,
         workers: Mutex::new(HashMap::new()),
-        previews: telegram::PreviewTracker::default(),
+        typing: telegram::TypingTracker::default(),
         outbound: telegram::OutboundTracker::default(),
         ws_senders: std::sync::Mutex::new(HashMap::new()),
     });
@@ -297,7 +297,7 @@ async fn run_boluo_to_tg(bridge: Arc<Bridge>, binding: Binding) -> Result<()> {
     }
 }
 
-async fn ws_session(bridge: &Bridge, binding: Binding) -> Result<()> {
+async fn ws_session(bridge: &Arc<Bridge>, binding: Binding) -> Result<()> {
     telegram::validate_binding_health(bridge, binding).await?;
     let token = bridge
         .boluo
@@ -372,7 +372,7 @@ async fn ws_session(bridge: &Bridge, binding: Binding) -> Result<()> {
                 };
 
                 match update.body {
-                    UpdateBody::NewMessage { channel_id, message, preview_id } => {
+                    UpdateBody::NewMessage { channel_id, message, .. } => {
                         // Skip our own messages coming back over the socket.
                         if message.sender_id != bridge.boluo.user_id() {
                             telegram::forward_message(bridge, binding, channel_id, &message)
@@ -380,12 +380,6 @@ async fn ws_session(bridge: &Bridge, binding: Binding) -> Result<()> {
                                 .with_context(|| {
                                     format!("failed to forward channel {channel_id} message to Telegram")
                                 })?;
-                            if let Some(preview_id) = preview_id
-                                && let Err(error) =
-                                    telegram::clear_preview(bridge, binding, preview_id).await
-                            {
-                                warn!(error = %error, "failed to delete preview message after send");
-                            }
                         }
                     }
                     UpdateBody::MessageEdited { message, .. } => {
@@ -406,18 +400,19 @@ async fn ws_session(bridge: &Bridge, binding: Binding) -> Result<()> {
                             })?;
                     }
                     UpdateBody::MessagePreview { channel_id, preview } => {
-                        // A preview failure must not tear down the message stream.
+                        // Typing hints are cosmetic and must not tear down the stream.
                         if let Err(error) =
-                            telegram::sync_preview(bridge, binding, channel_id, preview).await
+                            telegram::notify_preview_typing(bridge, binding, channel_id, &preview)
+                                .await
                         {
-                            warn!(error = %error, "failed to sync preview to Telegram");
+                            warn!(error = %error, "failed to send typing indicator for preview");
                         }
                     }
                     UpdateBody::Diff { channel_id, diff } => {
                         if let Err(error) =
-                            telegram::sync_preview_diff(bridge, binding, channel_id, diff).await
+                            telegram::notify_diff_typing(bridge, binding, channel_id, &diff).await
                         {
-                            warn!(error = %error, "failed to sync preview diff to Telegram");
+                            warn!(error = %error, "failed to send typing indicator for preview diff");
                         }
                     }
                     UpdateBody::ChannelEdited { channel, .. } => {

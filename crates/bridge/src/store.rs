@@ -22,7 +22,7 @@ pub struct Binding {
     pub tg_chat_id: i64,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct TopicRef {
     pub tg_chat_id: i64,
     pub message_thread_id: i32,

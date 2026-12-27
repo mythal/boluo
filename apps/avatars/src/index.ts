@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server.edge';
 
 const DEFAULT_SIZE = 256;
 const MAX_NAME_LENGTH = 128;
-const STYLE_CACHE_VERSION = '9';
+const STYLE_CACHE_VERSION = '10';
 const SIZE_PATTERN = /^\d{1,4}$/;
 
 function errorResponse(message: string, status: number, headers?: HeadersInit): Response {

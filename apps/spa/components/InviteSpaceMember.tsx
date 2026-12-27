@@ -1,14 +1,19 @@
+import { type ApiError } from '@boluo/api';
 import { post } from '@boluo/api-browser';
 import Clipboard from '@boluo/icons/Clipboard';
 import Refresh from '@boluo/icons/Refresh';
-import { type FC, useCallback, useId, useRef, useState } from 'react';
+import { type FC, useId, useRef } from 'react';
 import { FormattedMessage } from 'react-intl';
-import { useSWRConfig } from 'swr';
+import useSWRMutation from 'swr/mutation';
 import { Button } from '@boluo/ui/Button';
 import Icon from '@boluo/ui/Icon';
 import { Loading } from '@boluo/ui/Loading';
 import { TextInput } from '@boluo/ui/TextInput';
+import { useCopiedTooltip } from '@boluo/ui/hooks/useCopiedTooltip';
+import { neverMind } from '@boluo/utils/function';
+import { unwrap } from '@boluo/utils/result';
 import { useSpaceInviteLink } from '../hooks/useSpaceInviteLink';
+import { ErrorDisplay } from './ErrorDisplay';
 
 interface Props {
   spaceId: string;
@@ -16,26 +21,20 @@ interface Props {
 
 export const InviteSpaceMember: FC<Props> = ({ spaceId }) => {
   const link = useSpaceInviteLink(spaceId);
-  const { mutate } = useSWRConfig();
+  const {
+    trigger: regenerate,
+    data: regeneratedToken,
+    isMutating: isRegenerating,
+    error: regenerateError,
+  } = useSWRMutation<string, ApiError, readonly ['/spaces/token', string]>(
+    ['/spaces/token', spaceId],
+    ([, id]) => post('/spaces/refresh_token', { id }, {}).then(unwrap),
+    { populateCache: true, revalidate: false },
+  );
+  const isRegenerated = regeneratedToken != null;
   const id = useId();
   const inviteLinkRef = useRef<HTMLInputElement>(null);
-  const copy = useCallback(() => {
-    if (inviteLinkRef.current) {
-      inviteLinkRef.current.select();
-      document.execCommand('copy');
-    }
-  }, []);
-  const [didRefresh, setDidRefresh] = useState(false);
-  const handleRefresh = useCallback(() => {
-    setDidRefresh(true);
-
-    void (async () => {
-      const result = await post('/spaces/refresh_token', { id: spaceId }, {});
-      if (result.isOk) {
-        await mutate(['/spaces/token', spaceId], result.some);
-      }
-    })();
-  }, [mutate, spaceId]);
+  const { copy, setReference, copiedTooltip } = useCopiedTooltip();
 
   if (link == null) {
     return (
@@ -45,6 +44,9 @@ export const InviteSpaceMember: FC<Props> = ({ spaceId }) => {
     );
   }
 
+  const handleCopy = async () => {
+    if (!(await copy(link))) inviteLinkRef.current?.select();
+  };
   return (
     <div className="InviteSpaceMember flex max-w-lg flex-col gap-4">
       <div>
@@ -60,21 +62,26 @@ export const InviteSpaceMember: FC<Props> = ({ spaceId }) => {
             readOnly
           />
 
-          <Button onClick={copy}>
+          <Button ref={setReference} onClick={() => void handleCopy()}>
             <Icon icon={Clipboard} />
             <span>
               <FormattedMessage defaultMessage="Copy" />
             </span>
           </Button>
-          <Button onClick={handleRefresh} disabled={didRefresh}>
+          {copiedTooltip}
+          <Button
+            onClick={() => void regenerate().catch(neverMind)}
+            disabled={isRegenerating || isRegenerated}
+          >
             <Icon icon={Refresh} />
-            {didRefresh ? (
+            {isRegenerated ? (
               <FormattedMessage defaultMessage="Regenerated" />
             ) : (
               <FormattedMessage defaultMessage="Regenerate" />
             )}
           </Button>
         </div>
+        {regenerateError && <ErrorDisplay type="banner" error={regenerateError} />}
       </div>
       <div>
         <div>

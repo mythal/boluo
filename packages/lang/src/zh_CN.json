@@ -447,6 +447,9 @@
   "8HQJF3": {
     "message": "粘贴CSS变量或其他自定义CSS来覆盖主题。"
   },
+  "8Iv00Q": {
+    "message": "复制失败"
+  },
   "8MFC3a": {
     "message": "此地图来自更新版本的 Boluo，请刷新页面以更新。"
   },
@@ -1679,7 +1682,7 @@
     "message": "释放加载"
   },
   "a+BhVZ": {
-    "message": "重新生成"
+    "message": "已重新生成"
   },
   "a5msuh": {
     "message": "是"

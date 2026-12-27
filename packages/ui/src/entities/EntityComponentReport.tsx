@@ -13,7 +13,6 @@ import {
   FloatingFocusManager,
   FloatingPortal,
   autoUpdate,
-  flip,
   offset,
   shift,
   size,
@@ -30,9 +29,8 @@ import Trash from '@boluo/icons/Trash';
 import Icon from '../Icon';
 import { Result } from './Result';
 import { Spinner } from '../Spinner';
-import { useCopyText } from '../hooks/useCopyText';
+import { useCopiedTooltip } from '../hooks/useCopiedTooltip';
 import { useFloatingSetters } from '../hooks/useFloatingSetters';
-import { TooltipBox } from '../TooltipBox';
 
 const stopPropagation = (event: SyntheticEvent) => {
   event.stopPropagation();
@@ -61,14 +59,7 @@ export const EntryName = ({
   className?: string;
 }) => {
   const intl = useIntl();
-  const { copied, copy } = useCopyText();
-  const { refs, floatingStyles } = useFloating({
-    open: copied,
-    placement: 'top',
-    middleware: [offset(6), flip(), shift({ padding: 8 })],
-    whileElementsMounted: autoUpdate,
-  });
-  const { setReference, setFloating } = useFloatingSetters(refs);
+  const { copy, setReference, copiedTooltip } = useCopiedTooltip();
   const fullLabel =
     titleLabel ??
     (displayName && displayName !== entryKey ? `${displayName} (${entryKey})` : entryKey);
@@ -105,9 +96,7 @@ export const EntryName = ({
           <span className="text-text-muted ml-1">({entryKey})</span>
         )}
       </button>
-      <TooltipBox defaultStyle show={copied} ref={setFloating} style={floatingStyles} role="status">
-        <FormattedMessage defaultMessage="Copied" />
-      </TooltipBox>
+      {copiedTooltip}
     </>
   );
 };

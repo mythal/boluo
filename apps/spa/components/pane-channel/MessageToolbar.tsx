@@ -12,6 +12,7 @@ import React, {
 import { type Message } from '@boluo/api';
 import { type ReactNode } from 'react';
 import Archive from '@boluo/icons/Archive';
+import Check from '@boluo/icons/Check';
 import ClipboardCopy from '@boluo/icons/ClipboardCopy';
 import Edit from '@boluo/icons/Edit';
 import EllipsisVertical from '@boluo/icons/EllipsisVertical';
@@ -745,20 +746,23 @@ const MessageArchiveOrDelete: FC<{ message: Message }> = ({ message }) => {
 
 const CopyMessageSource: FC<{ source: string }> = ({ source }) => {
   const setDisplay = useSetAtom(use(DisplayContext));
-  const { copy } = useCopyText();
-  const copySource = () => {
-    void copy(source);
-    setDisplay(SHOW);
-  };
+  const { copied, failed, copy } = useCopyText();
   const intl = useIntl();
-  return (
-    <MoreMenuItem
-      icon={ClipboardCopy}
-      label={intl.formatMessage({ defaultMessage: 'Copy Source' })}
-      onClick={copySource}
-      className=""
-    />
-  );
+  const showingResult = copied || failed;
+  useEffect(() => {
+    if (!showingResult) return;
+    return () => setDisplay((prev) => (prev.type === 'MORE' ? SHOW : prev));
+  }, [setDisplay, showingResult]);
+  let icon = ClipboardCopy;
+  let label = intl.formatMessage({ defaultMessage: 'Copy Source' });
+  if (copied) {
+    icon = Check;
+    label = intl.formatMessage({ defaultMessage: 'Copied' });
+  } else if (failed) {
+    icon = TriangleAlert;
+    label = intl.formatMessage({ defaultMessage: 'Failed to copy' });
+  }
+  return <MoreMenuItem icon={icon} label={label} onClick={() => void copy(source)} className="" />;
 };
 
 const MessageDetailDate: FC<{ created: string; edited: string }> = ({ created, edited }) => {

@@ -462,6 +462,9 @@
   "8HQJF3": {
     "message": "貼上 CSS 變數或任何自訂 CSS 來覆寫主題。"
   },
+  "8Iv00Q": {
+    "message": "複製失敗"
+  },
   "8MFC3a": {
     "message": "此地圖來自較新版本的 Boluo，請重新整理頁面以更新。"
   },
@@ -1757,7 +1760,7 @@
     "message": "放開以載入"
   },
   "a+BhVZ": {
-    "message": "重新生成"
+    "message": "已重新生成"
   },
   "a5msuh": {
     "message": "是"

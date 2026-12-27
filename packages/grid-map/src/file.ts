@@ -7,7 +7,7 @@ import {
 } from './codec';
 import { type GridMap } from './model';
 
-export const GRID_MAP_FILE_EXTENSION = '.boluo.map.json';
+const GRID_MAP_FILE_EXTENSION = '.boluo.map.json';
 
 const FORMAT = 'boluo.grid-map';
 const VERSION = 1;
@@ -106,7 +106,31 @@ export const writeGridMapFile = ({ name, map }: GridMapFile): Blob => {
 const isUnsafeInFileName = (char: string) =>
   char.charCodeAt(0) < 0x20 || '\\/:*?"<>|'.includes(char);
 
-export const gridMapFileName = (name: string, extension = GRID_MAP_FILE_EXTENSION): string => {
-  const safe = Array.from(name, (char) => (isUnsafeInFileName(char) ? '_' : char)).join('');
-  return `${safe.trim() || 'map'}${extension}`;
-};
+const safeFileName = (name: string): string =>
+  Array.from(name, (char) => (isUnsafeInFileName(char) ? '_' : char))
+    .join('')
+    .trim() || 'map';
+
+const localIsoDate = (date: Date): string =>
+  [
+    date.getFullYear().toString().padStart(4, '0'),
+    (date.getMonth() + 1).toString().padStart(2, '0'),
+    date.getDate().toString().padStart(2, '0'),
+  ].join('-');
+
+const localTimeToMinute = (date: Date): string =>
+  [date.getHours(), date.getMinutes()].map((part) => part.toString().padStart(2, '0')).join('-');
+
+export const gridMapFileName = (name: string, exportedOn: Date): string =>
+  `${safeFileName(name)} ${localIsoDate(exportedOn)}${GRID_MAP_FILE_EXTENSION}`;
+
+export const gridMapImageFileName = (name: string, exportedAt: Date): string =>
+  `${safeFileName(name)} ${localIsoDate(exportedAt)} ${localTimeToMinute(exportedAt)}.png`;
+
+// Browsers number a repeated download before the last extension: "Lair.boluo.map (1).json".
+const EXPORTED_FILE_SUFFIX = /( \d{4}-\d{2}-\d{2})?\.boluo\.map( ?\(\d+\))?\.json$/;
+
+export const mapNameFromFileName = (fileName: string): string =>
+  EXPORTED_FILE_SUFFIX.test(fileName)
+    ? fileName.replace(EXPORTED_FILE_SUFFIX, '')
+    : fileName.replace(/\.[^.]*$/, '');

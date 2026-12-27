@@ -43,3 +43,23 @@ fn restores_configured_serde_module_for_overridden_time_fields() {
     );
     assert_eq!(source.matches("#[serde(with =").count(), 1);
 }
+
+#[allow(dead_code)]
+#[derive(Type)]
+enum WireLifetime {
+    Transient,
+    Volatile,
+    Persistent,
+}
+
+#[test]
+fn applies_configured_enum_default_variant() {
+    let types = Types::default().register::<WireLifetime>();
+    let source = Rust::default()
+        .enum_default("serde_time::WireLifetime", "Persistent")
+        .export(&types, Identity)
+        .unwrap();
+
+    assert!(source.contains("#[default]\n    Persistent,"), "{source}");
+    assert!(!source.contains("#[default]\n    Transient,"), "{source}");
+}

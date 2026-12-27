@@ -322,6 +322,16 @@
     animation: message-ping-wash 3s ease-in-out both;
   }
 
+  @keyframes pointer-badge-dim {
+    to {
+      opacity: 0.4;
+    }
+  }
+
+  .animate-pointer-badge-dim {
+    animation: pointer-badge-dim 300ms ease-in 1s forwards;
+  }
+
   @keyframes badge-countdown {
     from {
       transform: scaleX(1);

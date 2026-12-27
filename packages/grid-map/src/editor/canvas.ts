@@ -1,5 +1,6 @@
 import { stopPropagation } from '@boluo/utils/browser';
-import { type Point } from '../model';
+import { type Point, cellKey } from '../model';
+import { type Selection } from '../selection';
 import { type Layout, type Pixel, type Size } from './layout';
 import { type View } from './state';
 
@@ -51,6 +52,27 @@ export const canvasEventShield = {
   onPointerUp: stopPropagation,
 };
 
+export const selectionOutlinePath = (
+  layout: Layout,
+  view: View,
+  cells: Selection,
+  visible: readonly Point[],
+): Path2D => {
+  const path = new Path2D();
+  for (const point of visible) {
+    forEachOuterEdge(
+      layout.corners(view, point),
+      layout.edgeNeighbors(point),
+      ({ x, y }) => cells.has(cellKey(x, y)),
+      (from, to) => {
+        path.moveTo(from.x, from.y);
+        path.lineTo(to.x, to.y);
+      },
+    );
+  }
+  return path;
+};
+
 export const localPosition = (
   event: { readonly clientX: number; readonly clientY: number },
   element: Element | null,
@@ -80,6 +102,33 @@ export const prepareCanvas = (
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   return ctx;
 };
+
+export const discardCanvas = (canvas: HTMLCanvasElement) => {
+  canvas.remove();
+  // Frees the pixels without waiting for garbage collection.
+  canvas.width = 0;
+};
+
+const HALO = 'rgba(255, 255, 255, 0.9)';
+const HALO_WIDTH_PER_SIDE = 0.75;
+
+export const strokeWithHalo = (
+  ctx: CanvasRenderingContext2D,
+  path: Path2D,
+  color: string,
+  lineWidth: number,
+) => {
+  ctx.strokeStyle = HALO;
+  ctx.lineWidth = lineWidth + HALO_WIDTH_PER_SIDE * 2;
+  ctx.stroke(path);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lineWidth;
+  ctx.stroke(path);
+};
+
+/** In main memory, because a GPU reset would empty a canvas that is painted only once. */
+export const spriteContext = (canvas: HTMLCanvasElement): CanvasRenderingContext2D | null =>
+  canvas.getContext('2d', { willReadFrequently: true });
 
 export const canvasToPng = (canvas: HTMLCanvasElement): Promise<Blob> =>
   new Promise((resolve, reject) =>

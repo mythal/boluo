@@ -247,7 +247,7 @@ export const renderGridMapImage = async (
   };
   // The first pass requests the emoji the map and notes use.
   draw();
-  await emoji.settled(EMOJI_TIMEOUT_MS);
+  await emoji.settlesWithin(EMOJI_TIMEOUT_MS);
   draw();
 
   return canvasToPng(canvas);

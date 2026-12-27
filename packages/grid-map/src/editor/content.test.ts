@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { type TestContext } from 'node:test';
 import { decodeGridMap, encodeGridMap } from '../codec';
 import { type CellChange, applyChanges } from '../command';
 import { createGridMap } from '../model';
 import { noteLayerFinder } from '../notes';
-import { dirtyTiles, previewLayers, tileSpan } from './content';
+import { ContentRenderer, dirtyTiles, previewLayers, tileSpan } from './content';
+import { MAP_BACKGROUND } from './halo';
 import { layoutFor } from './layout';
 import { drawContent } from './render';
 import { TwemojiCache } from './twemoji';
@@ -31,6 +32,17 @@ const change = (x: number, y: number): CellChange => ({
   before: null,
   after: { bg: '#123456', fg: null, badge: '', text: 'A detailed note' },
 });
+
+const stubGlobals = (t: TestContext, stubs: Readonly<Record<string, unknown>>) => {
+  for (const name of Object.keys(stubs)) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, name);
+    t.after(() => {
+      if (original) Object.defineProperty(globalThis, name, original);
+      else Reflect.deleteProperty(globalThis, name);
+    });
+  }
+  Object.assign(globalThis, stubs);
+};
 
 const dirtyAreas = (...frames: Parameters<typeof dirtyTiles>) => {
   const dirty = dirtyTiles(...frames);
@@ -73,7 +85,21 @@ test('a stroke across a tile corner invalidates all four pieces, including on ca
   assert.ok(dirty);
   assert.deepEqual([...dirty.keys()], [0, 1, 5, 6]);
   assert.deepEqual(dirtyTiles(preview, base), dirty);
-  assert.equal(dirtyTiles(preview, { ...preview, emojiVersion: 1 }), null);
+  assert.equal(dirtyTiles(preview, { ...preview, emojiVersion: 1 }), 'all');
+});
+
+test('moving an eraser repaints only the cells that change between marked and unmarked', () => {
+  const marking = (...cells: string[]) => ({
+    ...frame,
+    erasing: { layer: 'terrain', cells: new Set(cells) },
+  });
+  const one = dirtyAreas(frame, { ...frame, preview: [change(70, 30)] });
+  assert.deepEqual(dirtyTiles(frame, marking('70,30')), one);
+  assert.deepEqual(dirtyTiles(marking('70,30'), frame), one);
+  assert.deepEqual(dirtyTiles(marking('1,1'), marking('1,1', '70,30')), one);
+  assert.equal(dirtyAreas(marking('1,1'), marking('1,1')).size, 0);
+  const otherLayer = { ...frame, erasing: { layer: 'object', cells: new Set(['70,30']) } };
+  assert.deepEqual(dirtyTiles(marking('70,30'), otherLayer), one);
 });
 
 test('lookup previews preserve neighboring notes and shadow erasures without touching the map', () => {
@@ -106,14 +132,7 @@ test('dense hex backgrounds stay batched without quadratic path closure during a
     }
   }
   const stubs = { Path2D: Path };
-  for (const name of Object.keys(stubs)) {
-    const original = Object.getOwnPropertyDescriptor(globalThis, name);
-    t.after(() => {
-      if (original) Object.defineProperty(globalThis, name, original);
-      else Reflect.deleteProperty(globalThis, name);
-    });
-  }
-  Object.assign(globalThis, stubs);
+  stubGlobals(t, stubs);
   const ctx = Object.assign(new Path(), {
     save() {},
     restore() {},
@@ -198,14 +217,7 @@ test('a player does not see the focused layer under a mask that the parts above 
     construct: () => recorder as object,
   });
   const stubs = { Path2D: recorder, document: { createElement: () => recorder } };
-  for (const name of Object.keys(stubs)) {
-    const original = Object.getOwnPropertyDescriptor(globalThis, name);
-    t.after(() => {
-      if (original) Object.defineProperty(globalThis, name, original);
-      else Reflect.deleteProperty(globalThis, name);
-    });
-  }
-  Object.assign(globalThis, stubs);
+  stubGlobals(t, stubs);
   const draw = (gmMode: boolean) => {
     drawn.length = 0;
     drawContent(recorder as CanvasRenderingContext2D, {
@@ -222,4 +234,183 @@ test('a player does not see the focused layer under a mask that the parts above 
   assert.match(draw(false), /top/);
   assert.doesNotMatch(draw(false), /low/);
   assert.match(draw(true), /low/);
+});
+
+test('a sheet holds one layer, with the backgrounds others cover but nothing under a mask', (t) => {
+  const created = createGridMap(4, 4, 'square');
+  const [terrain, creature, mask] = created.layers;
+  assert.ok(terrain != null && creature != null && mask != null);
+  const square = {
+    ...created,
+    layers: created.layers.map((layer) =>
+      layer === mask ? { ...layer, kind: 'mask' as const } : layer,
+    ),
+  };
+  const put = (layer: string, x: number, text: string, bg: string | null): CellChange => ({
+    layer,
+    x,
+    y: 0,
+    before: null,
+    after: { bg, fg: null, badge: '', text },
+  });
+  const { layers } = applyChanges(square, [
+    put(terrain.id, 0, 'low', '#111111'),
+    put(creature.id, 0, 'top', '#222222'),
+    put(terrain.id, 1, 'lost', '#333333'),
+    put(mask.id, 1, '', '#444444'),
+  ]);
+  let fillStyle: unknown;
+  const drawn = new Set<unknown>();
+  const recorder: unknown = new Proxy(function () {}, {
+    apply: () => recorder,
+    get: (_, name) => {
+      if (name === 'fill' || name === 'fillRect') return () => drawn.add(fillStyle);
+      if (name === 'fillText') return (text: string) => drawn.add(text);
+      return recorder;
+    },
+    set: (_, name, value) => {
+      if (name === 'fillStyle') fillStyle = value;
+      return true;
+    },
+    construct: () => recorder as object,
+  });
+  stubGlobals(t, { Path2D: recorder });
+  const drawnOn = (layer: string, hasGround: boolean) => {
+    drawn.clear();
+    drawContent(recorder as CanvasRenderingContext2D, {
+      ...frame,
+      map: square,
+      layout: layoutFor(square),
+      layers,
+      view: { cellSize: 48, x: 100, y: 100 },
+      gmMode: false,
+      sheet: { layer, hasGround },
+    });
+    return [...drawn];
+  };
+  assert.deepEqual(drawnOn(terrain.id, true), [MAP_BACKGROUND, '#111111']);
+  assert.deepEqual(drawnOn(creature.id, false), ['#222222', 'top']);
+  assert.deepEqual(drawnOn(mask.id, false), ['#444444']);
+});
+
+const rendererOnFakePage = (t: TestContext) => {
+  // Disposed before the globals are restored.
+  const renderer = new ContentRenderer();
+  t.after(() => renderer.dispose());
+  let paints = 0;
+  let requestedFrames = 0;
+  const context: unknown = new Proxy(function () {}, {
+    apply: () => context,
+    get: (_, name) => (name === 'clearRect' ? () => paints++ : context),
+    set: () => true,
+  });
+  class FakeElement extends EventTarget {
+    style = {};
+    width = 0;
+    height = 0;
+    parentNode: FakeElement | null = null;
+    append(child: FakeElement) {
+      child.parentNode = this;
+    }
+    remove() {
+      this.parentNode = null;
+    }
+    getContext() {
+      return context;
+    }
+  }
+  const canvases: FakeElement[] = [];
+  const stubs = {
+    document: {
+      createElement: (name: string) => {
+        const element = new FakeElement();
+        if (name === 'canvas') canvases.push(element);
+        return element;
+      },
+    },
+    window: { setTimeout: () => 0, clearTimeout() {} },
+    // Tiles off screen are painted between frames, which never come here.
+    requestAnimationFrame: () => ++requestedFrames,
+    cancelAnimationFrame() {},
+    Path2D: class {
+      moveTo() {}
+      lineTo() {}
+    },
+  };
+  for (const [name, value] of Object.entries(stubs)) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+    t.after(() => {
+      if (original) Object.defineProperty(globalThis, name, original);
+      else Reflect.deleteProperty(globalThis, name);
+    });
+  }
+  const container = new FakeElement() as unknown as HTMLDivElement;
+  const focus = map.layers[1]!.id;
+  const paintsFor = (next: Parameters<ContentRenderer['draw']>[1]) => {
+    paints = 0;
+    renderer.draw(container, next, { focus, progress: 0 }, false);
+    return paints;
+  };
+  const risen = (raised: number, base: typeof frame = frame) => ({
+    ...base,
+    presentation: { kind: 'shift', focus, raised } as const,
+  });
+  const preparesOffscreen = (next: Parameters<ContentRenderer['draw']>[1]) => {
+    const before = requestedFrames;
+    paintsFor(next);
+    return requestedFrames > before;
+  };
+  return { canvases, paintsFor, preparesOffscreen, risen };
+};
+
+test('tiles emptied by a GPU reset are repainted, on screen or hidden', (t) => {
+  const { canvases, paintsFor, risen } = rendererOnFakePage(t);
+  const visible = paintsFor(frame);
+  assert.ok(visible > 0);
+  assert.equal(paintsFor(frame), 0);
+
+  const stillTiles = [...canvases];
+  for (const canvas of stillTiles) canvas.dispatchEvent(new Event('contextrestored'));
+  assert.equal(paintsFor(frame), visible);
+
+  assert.ok(paintsFor(risen(1)) > 0);
+  for (const canvas of stillTiles) canvas.dispatchEvent(new Event('contextrestored'));
+  assert.equal(paintsFor(frame), visible);
+});
+
+test('layers pass the levels they have been through without repainting them', (t) => {
+  const { paintsFor, risen } = rendererOnFakePage(t);
+  const visible = paintsFor(frame);
+  assert.equal(paintsFor(risen(1)), visible);
+  assert.equal(paintsFor(risen(2)), visible);
+  assert.equal(paintsFor(risen(1)), 0);
+  assert.equal(paintsFor(frame), 0);
+
+  const { layers } = applyChanges(map, [change(5, 5)]);
+  const edited = paintsFor(risen(2, { ...frame, layers }));
+  assert.ok(edited > 0 && edited < visible);
+  assert.equal(paintsFor(risen(1, { ...frame, layers })), edited);
+});
+
+test('a level that was painted at another zoom is painted again, not stretched', (t) => {
+  const { paintsFor, risen } = rendererOnFakePage(t);
+  paintsFor(risen(1));
+  const zoomed = { ...frame, view: { ...frame.view, cellSize: 16 } };
+  const visible = paintsFor(zoomed);
+  assert.ok(visible > 0);
+  assert.ok(paintsFor(risen(1, zoomed)) >= visible);
+});
+
+test('only the level where the layers come to rest prepares the tiles off screen', (t) => {
+  const { preparesOffscreen } = rendererOnFakePage(t);
+  const largerThanScreen = { ...frame, view: { ...frame.view, cellSize: 60 } };
+  assert.ok(preparesOffscreen(largerThanScreen));
+  const fromBelow = (raised: number) =>
+    preparesOffscreen({
+      ...largerThanScreen,
+      presentation: { kind: 'shift', focus: map.layers[0]!.id, raised },
+    });
+  assert.ok(!fromBelow(1));
+  assert.ok(fromBelow(map.layers.length - 1));
 });

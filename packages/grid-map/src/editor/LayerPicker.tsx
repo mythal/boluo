@@ -73,6 +73,7 @@ import {
   layerManageMessages,
   uiMessages,
 } from './messages';
+import { prefersReducedMotion } from './reducedMotion';
 import { type EditorAction, type EditorState, canHideLayer, isLayerHidden } from './state';
 import { Tooltip } from './Tooltip';
 
@@ -696,9 +697,7 @@ export const LayerList: FC<LayerListProps> = ({
     if (container == null) return;
     const prevTops = prevRowTopsRef.current;
     const nextTops = new Map<LayerId, number>();
-    const reduceMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduceMotion = prefersReducedMotion();
 
     for (const child of container.children) {
       if (!(child instanceof HTMLElement)) continue;

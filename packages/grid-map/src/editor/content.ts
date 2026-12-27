@@ -8,8 +8,9 @@ import {
   cellKey,
   parseCellKey,
 } from '../model';
+import { discardCanvas } from './canvas';
 import { cssTranslate } from './layout';
-import { MAX_LAYER_LIFT } from './layerLift';
+import { MAX_LAYER_LIFT, levelsAround } from './layerLift';
 import { type ContentScene, drawContent, layerAppearances, layerReach } from './render';
 import { type Area } from './state';
 
@@ -40,8 +41,17 @@ export const previewLayers = (layers: readonly Layer[], changes: readonly CellCh
   });
 };
 
-/** Whether tiles painted for one of the scenes show the other, but for how far the layers rose. */
-const sameSurface = (a: Frame, b: Frame) => {
+const raisedLevels = ({ presentation }: Frame) =>
+  presentation.kind === 'shift' ? presentation.raised : 0;
+
+const isFullyApart = ({ layers, presentation }: Frame) => {
+  if (presentation.kind !== 'shift') return false;
+  const focusIndex = layers.findIndex(({ id }) => id === presentation.focus);
+  const { upper, lower } = levelsAround(layers.length, focusIndex);
+  return presentation.raised >= Math.max(upper, lower);
+};
+
+const canRepaintInPlace = (a: Frame, b: Frame) => {
   const p = a.presentation;
   const q = b.presentation;
   return (
@@ -53,18 +63,15 @@ const sameSurface = (a: Frame, b: Frame) => {
     a.ratio === b.ratio &&
     a.gmMode === b.gmMode &&
     a.emoji === b.emoji &&
-    a.emojiVersion === b.emojiVersion &&
     p.kind === q.kind &&
     (p.kind === 'normal' || (q.kind !== 'normal' && p.focus === q.focus)) &&
+    raisedLevels(a) === raisedLevels(b) &&
     a.view.x === b.view.x &&
     a.view.y === b.view.y &&
     a.view.cellSize === b.view.cellSize &&
     a.layers.length === b.layers.length
   );
 };
-
-const raisedLevels = ({ presentation }: Frame) =>
-  presentation.kind === 'shift' ? presentation.raised : 0;
 
 // Tiles share a map-local coordinate system. Only the parent moves during a pan.
 // Leave room around the map for shifted layers, glyphs and the grid outline.
@@ -78,14 +85,15 @@ const CACHE_PIXELS = 8_000_000;
 const FRAME_BUDGET_MS = 4;
 const LIVE_WARM_DISTANCE = 96;
 const HIDDEN_PLANE_MS = 10_000;
+const MAX_CACHED_LEVELS = 4;
 
 // null invalidates the plane, and 'all' only what its tiles show. Keep disjoint edits in
 // separate tiles so a remote edit or a long pointer jump doesn't repaint everything in between.
 export const dirtyTiles = (prev: Frame, next: Frame): Map<number, Area> | 'all' | null => {
   const { layout, view, layers, presentation, width, height } = next;
-  if (!sameSurface(prev, next)) return null;
-  // Each level of a rise changes the whole plane, without moving the tiles.
-  if (raisedLevels(prev) !== raisedLevels(next)) return 'all';
+  if (!canRepaintInPlace(prev, next)) return null;
+  const hasLoadedEmoji = prev.emojiVersion !== next.emojiVersion;
+  if (hasLoadedEmoji) return 'all';
   const result = new Map<number, Area>();
   const columns = Math.ceil(width / EDGE);
   // Include adjacent wall joins, badge overhang, and the layers and leaders drawn away from
@@ -110,6 +118,19 @@ export const dirtyTiles = (prev: Frame, next: Frame): Map<number, Area> | 'all' 
       }
     }
   };
+
+  if (prev.erasing !== next.erasing) {
+    const erases = ({ erasing }: Frame, layer: LayerId, key: string) =>
+      erasing != null && erasing.layer === layer && erasing.cells.has(key);
+    for (const [from, to] of [
+      [prev, next],
+      [next, prev],
+    ] as const) {
+      if (from.erasing == null) continue;
+      const { layer, cells } = from.erasing;
+      for (const key of cells) if (!erases(to, layer, key)) include(parseCellKey(key));
+    }
+  }
 
   // Commits, undo and remote changes may replace several layers at once.
   // Only inspect replaced cell tables. Pointer previews keep all base tables.
@@ -171,11 +192,7 @@ const placeTile = ({ x, y, canvas, scale: painted }: Tile, scale: number, ratio:
   canvas.style.transform = `translate(${left}px, ${top}px) scale(${stretch})`;
 };
 
-const discardTile = ({ canvas }: Tile) => {
-  canvas.remove();
-  // Frees the pixels without waiting for garbage collection.
-  canvas.width = 0;
-};
+const wholeTile = ({ x, y }: Tile): Area => ({ x, y, width: EDGE, height: EDGE });
 
 /** Grows a dirty area to whole device pixels, or redrawing it would leave translucent edges. */
 const deviceSpan = (start: number, length: number, density: number, origin: number) => {
@@ -243,16 +260,25 @@ class TilePlane {
   constructor(private readonly zIndex: number) {}
 
   private previous: Frame | null = null;
+  private cellSize: number | null = null;
   private lastViewport: Frame | null = null;
   private tiles = new Map<number, Tile>();
   private pending: number | null = null;
   private expiry: number | null = null;
   private root: HTMLDivElement | null = null;
 
+  get isShown() {
+    return this.root?.parentNode != null;
+  }
+
+  wouldStretchTilesAt(cellSize: number) {
+    return this.cellSize !== cellSize;
+  }
+
   /** Keeps the tiles for a while, because strokes on one layer often follow each other. */
   hide() {
-    if (!this.root?.parentNode) return;
-    this.root.remove();
+    if (!this.isShown) return;
+    this.root?.remove();
     this.lastViewport = null;
     this.stopRefining();
     this.expiry = window.setTimeout(() => this.dispose(), HIDDEN_PLANE_MS);
@@ -279,7 +305,7 @@ class TilePlane {
   }
 
   private discardTiles() {
-    this.tiles.forEach(discardTile);
+    this.tiles.forEach(({ canvas }) => discardCanvas(canvas));
     this.tiles.clear();
   }
 
@@ -298,11 +324,12 @@ class TilePlane {
     const last = this.lastViewport;
     return (
       last != null &&
-      sameSurface(last, frame) &&
-      raisedLevels(last) === raisedLevels(frame) &&
+      canRepaintInPlace(last, frame) &&
+      last.emojiVersion === frame.emojiVersion &&
       last.view === frame.view &&
       last.layers === frame.layers &&
-      last.preview === frame.preview
+      last.preview === frame.preview &&
+      last.erasing === frame.erasing
     );
   }
 
@@ -313,17 +340,29 @@ class TilePlane {
       this.discardTiles();
       return;
     }
-    const whole = ({ x, y }: Tile): Area => ({ x, y, width: EDGE, height: EDGE });
     if (dirty === 'all') {
-      for (const tile of this.tiles.values()) tile.dirty = whole(tile);
+      for (const tile of this.tiles.values()) tile.dirty = wholeTile(tile);
       return;
     }
     for (const [key, part] of dirty) {
       const tile = this.tiles.get(key);
       if (!tile) continue;
       // Multiple edits can accumulate while a tile is outside the viewport.
-      tile.dirty = tile.dirty ? whole(tile) : part;
+      tile.dirty = tile.dirty ? wholeTile(tile) : part;
     }
+  }
+
+  private createTile(col: number, row: number): Tile {
+    const canvas = document.createElement('canvas');
+    // Undo max-width from the CSS reset, which would squeeze the bleed.
+    canvas.style.cssText = 'position:absolute;left:0;top:0;max-width:none;transform-origin:0 0';
+    const tile: Tile = { x: col * EDGE, y: row * EDGE, canvas, scale: 0 };
+    // The browser empties the canvas when the GPU process resets, even while the plane is hidden.
+    canvas.addEventListener('contextrestored', () => {
+      tile.dirty = wholeTile(tile);
+      this.lastViewport = null;
+    });
+    return tile;
   }
 
   /** Discards the least recently used tiles beyond the budget, and returns the pixels left in it. */
@@ -333,7 +372,7 @@ class TilePlane {
     for (const [key, tile] of this.tiles) {
       if (budget >= 0 || this.tiles.size <= visibleCount) break;
       budget += tile.canvas.width * tile.canvas.height;
-      discardTile(tile);
+      discardCanvas(tile.canvas);
       this.tiles.delete(key);
     }
     return budget;
@@ -350,7 +389,13 @@ class TilePlane {
     });
   }
 
-  draw(container: HTMLDivElement, frame: Frame, live: boolean, opacity: number) {
+  draw(
+    container: HTMLDivElement,
+    frame: Frame,
+    live: boolean,
+    opacity: number,
+    warmsOffscreen = true,
+  ) {
     const { view, width, height, layout, map, ratio } = frame;
     const root = this.mount(container);
     root.style.opacity = String(opacity);
@@ -374,6 +419,7 @@ class TilePlane {
     };
     this.invalidate(local);
     this.previous = local;
+    this.cellSize = view.cellSize;
 
     // Off the pixel grid, the browser would blur every tile.
     const snap = (value: number) => Math.round(value * ratio) / ratio;
@@ -400,11 +446,8 @@ class TilePlane {
       if (tile) {
         this.tiles.delete(key);
       } else {
-        const canvas = document.createElement('canvas');
-        // Undo max-width from the CSS reset, which would squeeze the bleed.
-        canvas.style.cssText = 'position:absolute;left:0;top:0;max-width:none;transform-origin:0 0';
-        tile = { x: col * EDGE, y: row * EDGE, canvas, scale: 0 };
-        root.append(canvas);
+        tile = this.createTile(col, row);
+        root.append(tile.canvas);
       }
       // Reinsertion orders the tiles by their last use.
       this.tiles.set(key, tile);
@@ -424,7 +467,7 @@ class TilePlane {
     const warm: (() => void)[] = [];
     for (let row = Math.max(0, firstY - 1); row <= Math.min(rows - 1, lastY + 1); row++) {
       for (let col = Math.max(0, firstX - 1); col <= Math.min(columns - 1, lastX + 1); col++) {
-        if (this.tiles.has(row * columns + col)) continue;
+        if (!warmsOffscreen || this.tiles.has(row * columns + col)) continue;
         const x = tx + col * edge;
         const y = ty + row * edge;
         const distance = Math.max(-x - edge, -y - edge, x - width, y - height);
@@ -439,7 +482,7 @@ class TilePlane {
 export class ContentRenderer {
   private still = new TilePlane(0);
   private dimmed = new TilePlane(1);
-  private shifted = new TilePlane(2);
+  private planesByLevel = new Map<number, TilePlane>();
 
   /** The spotlight fades in over a frame that sets no layer apart itself. */
   draw(container: HTMLDivElement, frame: Frame, spotlight: Spotlight, live: boolean) {
@@ -458,13 +501,37 @@ export class ContentRenderer {
       // A spotlight seldom repeats with the same layer and view, so its tiles are not worth keeping.
     } else this.dimmed.dispose();
     // Kept apart from the still plane, whose tiles the map returns to after every stroke.
-    if (shifted) this.shifted.draw(container, frame, live, 1);
-    else this.shifted.hide();
+    this.drawLevel(container, frame, live, shifted ? raisedLevels(frame) : null);
+  }
+
+  private drawLevel(container: HTMLDivElement, frame: Frame, live: boolean, level: number | null) {
+    const { cellSize } = frame.view;
+    for (const [other, plane] of this.planesByLevel) {
+      if (other !== level) plane.hide();
+      // A level shows too briefly to sharpen stretched tiles.
+      if (!plane.isShown && plane.wouldStretchTilesAt(cellSize)) this.discardLevel(other, plane);
+    }
+    if (level == null) return;
+    const plane = this.planesByLevel.get(level) ?? new TilePlane(2);
+    this.planesByLevel.delete(level);
+    this.planesByLevel.set(level, plane);
+    // Levels on the way pass too soon for a pan to reach the tiles off screen.
+    plane.draw(container, frame, live, 1, isFullyApart(frame));
+    for (const [other, leastRecentlyDrawn] of this.planesByLevel) {
+      if (this.planesByLevel.size <= MAX_CACHED_LEVELS) break;
+      this.discardLevel(other, leastRecentlyDrawn);
+    }
+  }
+
+  private discardLevel(level: number, plane: TilePlane) {
+    plane.dispose();
+    this.planesByLevel.delete(level);
   }
 
   dispose() {
     this.still.dispose();
     this.dimmed.dispose();
-    this.shifted.dispose();
+    for (const plane of this.planesByLevel.values()) plane.dispose();
+    this.planesByLevel.clear();
   }
 }

@@ -11,6 +11,7 @@ import { post } from '@boluo/api-browser';
 import {
   type GridMap,
   gridMapFileName,
+  gridMapImageFileName,
   withoutHiddenContent,
   writeGridMapFile,
 } from '@boluo/grid-map';
@@ -189,11 +190,11 @@ export const GridMapHeaderMore: FC<Props> = ({
     const fileName = gmMode
       ? name
       : intl.formatMessage({ defaultMessage: '{mapName} (player version)' }, { mapName: name });
-    downloadBlob(file, gridMapFileName(fileName));
+    downloadBlob(file, gridMapFileName(fileName, new Date()));
   };
   const exportImage = async () => {
     const image = await editorRef.current?.renderImage();
-    if (image != null) downloadBlob(image, gridMapFileName(name, '.png'));
+    if (image != null) downloadBlob(image, gridMapImageFileName(name, new Date()));
   };
   return (
     <div className="pl-pane flex flex-wrap items-center gap-1 py-2 pr-2">

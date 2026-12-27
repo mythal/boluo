@@ -79,6 +79,7 @@ import {
   ZoomControls,
 } from './panels';
 import {
+  DEFAULT_LAYER_SHIFT,
   DEFAULT_VIEW,
   type EditAction,
   type EditorAction,
@@ -284,7 +285,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   }, [state.map, peers, peerLasers]);
   const [modifiers, setModifiers] = useState<Modifiers>(noModifiers);
   const [spaceHeld, setSpaceHeld] = useState(false);
-  const [localLayerShift, setLocalLayerShift] = useState<LayerShiftMode>('editing');
+  const [localLayerShift, setLocalLayerShift] = useState(DEFAULT_LAYER_SHIFT);
   const layerShift = layerShiftProp ?? localLayerShift;
   const changeLayerShift = onLayerShiftChange ?? setLocalLayerShift;
   const [sidePanelOverride, setSidePanelOverride] = useState<boolean | null>(null);

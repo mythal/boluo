@@ -3,13 +3,11 @@ import { useQueryUser } from '@boluo/hooks/useQueryUser';
 import ChevronLeft from '@boluo/icons/ChevronLeft';
 import Crop from '@boluo/icons/Crop';
 import Edit from '@boluo/icons/Edit';
-import LogOut from '@boluo/icons/LogOut';
 import User from '@boluo/icons/User';
 import { type FC, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Loading } from '@boluo/ui/Loading';
 import { toggle } from '@boluo/utils/function';
-import { useLogout } from '@boluo/hooks/useLogout';
 import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
@@ -29,9 +27,7 @@ export const PaneProfile: FC<Props> = ({ userId }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [avatarToCrop, setAvatarToCrop] = useState<File | null>(null);
   const intl = useIntl();
-  const logoutLabel = intl.formatMessage({ defaultMessage: 'Logout' });
   const editLabel = intl.formatMessage({ defaultMessage: 'Edit' });
-  const logout = useLogout();
 
   if (isLoading) {
     return <Loading />;
@@ -58,14 +54,6 @@ export const PaneProfile: FC<Props> = ({ userId }) => {
     </PaneHeaderButton>
   ) : (
     <>
-      {isMe && (
-        <PaneHeaderButton onClick={logout} title={logoutLabel}>
-          <LogOut />
-          <span className="hidden text-xs @xs:inline">
-            <FormattedMessage defaultMessage="Logout" />
-          </span>
-        </PaneHeaderButton>
-      )}
       {isMe && (
         <PaneHeaderButton active={isEditing} onClick={() => setIsEditing(toggle)} title={editLabel}>
           <Edit />

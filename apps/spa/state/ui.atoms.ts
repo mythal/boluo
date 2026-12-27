@@ -10,4 +10,6 @@ export interface RouteScopedMobileDrawer {
 
 export const mobileSidebarStateAtom = atom<RouteScopedMobileDrawer | null>(null);
 
+export const mainLoginFormAtom = atom<{ focus: () => void } | null>(null);
+
 export const sidebarContentStateAtom = atom<'CHANNELS' | 'SPACES' | 'CONNECTIONS'>('CHANNELS');

@@ -214,7 +214,7 @@ export const getSubPaneMaxWidth = (canvasWidth: number, isOverlay: boolean): num
   );
 };
 
-const isSubPaneCoveringMain = (canvas: WorkspaceCanvas): boolean =>
+export const isSubPaneCoveringMain = (canvas: WorkspaceCanvas): boolean =>
   canvas.isMobile || canvas.width < INLINE_SUB_PANE_MIN_WIDTH;
 
 export const getTiledColumnMaxWidth = (column: TiledColumn, canvasWidth: number): number => {

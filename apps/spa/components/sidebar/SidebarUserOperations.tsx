@@ -3,7 +3,7 @@ import HelpCircle from '@boluo/icons/HelpCircle';
 import LogIn from '@boluo/icons/LogIn';
 import Settings from '@boluo/icons/Settings';
 import UserIcon from '@boluo/icons/User';
-import { atom, useAtom, useAtomValue } from 'jotai';
+import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { atomWithStorage } from 'jotai/utils';
 import { type FC, useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import { CurrentUserFailed } from '../CurrentUserFailed';
@@ -11,9 +11,11 @@ import { useCurrentUserState } from '../../hooks/useCurrentUserState';
 import { FormattedMessage } from 'react-intl';
 import { toggle } from '@boluo/utils/function';
 import { useIsMobileViewport } from '../../breakpoint';
-import { useOpenPane } from '../../hooks/useOpenPane';
+import { useGetPaneCanvasSize, useOpenPane } from '../../hooks/useOpenPane';
 import { getHelpBadgeState, helpBadgeSeenAtom } from '../../state/help.atoms';
-import { openPanesAtom } from '../../state/view.atoms';
+import { isSubPaneCoveringMain } from '../../state/panes';
+import { mainLoginFormAtom } from '../../state/ui.atoms';
+import { isMobileSidebarOpenAtom, openPanesAtom, paneWorkspaceAtom } from '../../state/view.atoms';
 import { Avatar } from '@boluo/ui/users/Avatar';
 import { SidebarGroupHeader } from './SidebarGroupHeader';
 import { SidebarItem } from './SidebarItem';
@@ -69,10 +71,29 @@ export const SidebarUserOperations: FC<Props> = ({ currentUser }) => {
   const isMobile = useIsMobileViewport();
   const canToggle = !isMobile;
 
-  const handleToggleLogin = useCallback(() => {
+  const mainLoginForm = useAtomValue(mainLoginFormAtom);
+  const dispatch = useSetAtom(paneWorkspaceAtom);
+  const setMobileSidebarOpen = useSetAtom(isMobileSidebarOpenAtom);
+  const getCanvasSize = useGetPaneCanvasSize();
+  const handleLogin = useCallback(() => {
     if (currentUser != null) return;
-    openPane({ type: 'LOGIN' }, 'auto', { toggle: canToggle });
-  }, [canToggle, currentUser, openPane]);
+    if (mainLoginForm == null) {
+      openPane({ type: 'LOGIN' }, 'auto', { toggle: canToggle });
+      return;
+    }
+    if (isSubPaneCoveringMain({ isMobile, ...getCanvasSize() })) dispatch({ type: 'CLOSE_SUB' });
+    setMobileSidebarOpen(false);
+    mainLoginForm.focus();
+  }, [
+    canToggle,
+    currentUser,
+    dispatch,
+    getCanvasSize,
+    isMobile,
+    mainLoginForm,
+    openPane,
+    setMobileSidebarOpen,
+  ]);
 
   const handleToggleSettings = useCallback(() => {
     openPane({ type: 'SETTINGS' }, 'auto', { toggle: canToggle });
@@ -91,9 +112,9 @@ export const SidebarUserOperations: FC<Props> = ({ currentUser }) => {
   const loginItem = !currentUser && (
     <SidebarItem
       icon={<LogIn />}
-      toggle={canToggle}
-      onClick={handleToggleLogin}
-      active={isLoginOpen}
+      toggle={canToggle && mainLoginForm == null}
+      onClick={handleLogin}
+      active={isLoginOpen && mainLoginForm == null}
     >
       <FormattedMessage defaultMessage="Login" />
     </SidebarItem>

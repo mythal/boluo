@@ -620,7 +620,7 @@ const MessageToolbarMoreButton: FC<{
           style={floatingStyles}
           ref={setFloating}
           {...getFloatingProps()}
-          className="bg-surface-default border-border-default z-20 flex w-56 flex-col gap-1 rounded-md border p-2 shadow-md transition-colors"
+          className="bg-surface-default border-border-default text-text-primary z-20 flex w-56 flex-col gap-1 rounded-md border p-2 shadow-md transition-colors"
         >
           {more}
         </div>
@@ -734,7 +734,7 @@ const MessageArchiveOrDelete: FC<{ message: Message }> = ({ message }) => {
         onClick={() => {
           setDisplay(CONFIRM_DELETE);
         }}
-        className=""
+        className="text-state-danger-text"
       />
     ),
     [intl, optimistic, setDisplay],
@@ -767,7 +767,14 @@ const CopyMessageSource: FC<{ source: string }> = ({ source }) => {
     icon = TriangleAlert;
     label = intl.formatMessage({ defaultMessage: 'Failed to copy' });
   }
-  return <MoreMenuItem icon={icon} label={label} onClick={() => void copy(source)} className="" />;
+  return (
+    <MoreMenuItem
+      icon={icon}
+      label={label}
+      onClick={() => void copy(source)}
+      className={failed ? 'text-state-warning-text' : ''}
+    />
+  );
 };
 
 const MessageDetailDate: FC<{ created: string; edited: string }> = ({ created, edited }) => {
@@ -803,7 +810,7 @@ const MoreMenuItem: FC<{
       aria-pressed={pressed}
       disabled={optimistic}
       className={clsx(
-        'MoreMenuItem text-text-primary flex gap-1 rounded-sm p-1.5 text-sm transition-colors',
+        'MoreMenuItem flex gap-1 rounded-sm p-1.5 text-sm transition-colors',
         optimistic ? 'cursor-progress' : '',
         pressed
           ? 'bg-surface-interactive-active shadow-inner'

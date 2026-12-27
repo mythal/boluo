@@ -365,7 +365,7 @@
   );
   --color-action-secondary-bg-active: color-mix(
     in srgb,
-    var(--color-night-700) 79%,
+    var(--color-night-700) 40%,
     var(--color-night-900)
   );
   --color-action-secondary-bg-disabled: var(--color-night-800);
@@ -417,13 +417,13 @@
   /* State */
   --color-state-success-text: var(--color-green-200);
   --color-state-success-bg: var(--color-green-700);
-  --color-state-warning-bg: var(--color-red-900);
-  --color-state-warning-text: var(--color-orange-400);
+  --color-state-warning-bg: var(--color-yellow-900);
+  --color-state-warning-text: var(--color-yellow-200);
   --color-state-danger-bg: var(--color-red-900);
   --color-state-danger-border: var(--color-red-800);
   --color-state-danger-text: var(--color-red-200);
   --color-state-info-bg: var(--color-night-blue-900);
-  --color-state-warning-border: var(--color-orange-700);
+  --color-state-warning-border: var(--color-yellow-600);
 
   /* Brand */
   --color-brand-strong: var(--color-orange-400);

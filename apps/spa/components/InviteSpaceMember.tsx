@@ -1,28 +1,22 @@
-import { get, post } from '@boluo/api-browser';
+import { post } from '@boluo/api-browser';
 import Clipboard from '@boluo/icons/Clipboard';
 import Refresh from '@boluo/icons/Refresh';
 import { type FC, useCallback, useId, useRef, useState } from 'react';
-import { FormattedMessage, useIntl } from 'react-intl';
-import useSWR from 'swr';
+import { FormattedMessage } from 'react-intl';
+import { useSWRConfig } from 'swr';
 import { Button } from '@boluo/ui/Button';
 import Icon from '@boluo/ui/Icon';
 import { Loading } from '@boluo/ui/Loading';
 import { TextInput } from '@boluo/ui/TextInput';
-import { unwrap } from '@boluo/utils/result';
-import { useQueryAppSettings } from '@boluo/hooks/useQueryAppSettings';
+import { useSpaceInviteLink } from '../hooks/useSpaceInviteLink';
 
 interface Props {
   spaceId: string;
 }
 
 export const InviteSpaceMember: FC<Props> = ({ spaceId }) => {
-  const { data: token, mutate } = useSWR(['/spaces/token' as const, spaceId], ([path, id]) =>
-    get(path, { id }).then(unwrap),
-  );
-  const { data: appSettings, isLoading: isLoadingAppSettings } = useQueryAppSettings();
-  const appUrl = appSettings?.appUrl;
-  const siteUrl = appSettings?.siteUrl;
-  const intl = useIntl();
+  const link = useSpaceInviteLink(spaceId);
+  const { mutate } = useSWRConfig();
   const id = useId();
   const inviteLinkRef = useRef<HTMLInputElement>(null);
   const copy = useCallback(() => {
@@ -38,13 +32,12 @@ export const InviteSpaceMember: FC<Props> = ({ spaceId }) => {
     void (async () => {
       const result = await post('/spaces/refresh_token', { id: spaceId }, {});
       if (result.isOk) {
-        const newToken = result.some;
-        await mutate(newToken);
+        await mutate(['/spaces/token', spaceId], result.some);
       }
     })();
   }, [mutate, spaceId]);
 
-  if (!token || isLoadingAppSettings) {
+  if (link == null) {
     return (
       <div className="py-2">
         <Loading />
@@ -52,19 +45,6 @@ export const InviteSpaceMember: FC<Props> = ({ spaceId }) => {
     );
   }
 
-  let link;
-  if (siteUrl) {
-    link = `${siteUrl}/space/invite/${spaceId}/${token}`;
-  } else {
-    let base = appUrl;
-    if (!base && typeof window !== 'undefined') {
-      base = window.location.origin;
-    }
-    if (!base) {
-      return <div>APP_URL is not set.</div>;
-    }
-    link = `${base}/${intl.locale}#route=invite?spaceId=${spaceId}&token=${token}`;
-  }
   return (
     <div className="InviteSpaceMember flex max-w-lg flex-col gap-4">
       <div>

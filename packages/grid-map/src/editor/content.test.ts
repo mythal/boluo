@@ -4,7 +4,7 @@ import { decodeGridMap, encodeGridMap } from '../codec';
 import { type CellChange, applyChanges } from '../command';
 import { createGridMap } from '../model';
 import { noteLayerFinder } from '../notes';
-import { dirtyTiles, previewLayers, tileSpan } from './content';
+import { ContentRenderer, dirtyTiles, previewLayers, tileSpan } from './content';
 import { layoutFor } from './layout';
 import { drawContent } from './render';
 import { TwemojiCache } from './twemoji';
@@ -222,4 +222,75 @@ test('a player does not see the focused layer under a mask that the parts above 
   assert.match(draw(false), /top/);
   assert.doesNotMatch(draw(false), /low/);
   assert.match(draw(true), /low/);
+});
+
+test('tiles emptied by a GPU reset are repainted, on screen or hidden', (t) => {
+  let paints = 0;
+  const context: unknown = new Proxy(function () {}, {
+    apply: () => context,
+    get: (_, name) => (name === 'clearRect' ? () => paints++ : context),
+    set: () => true,
+  });
+  class FakeElement extends EventTarget {
+    style = {};
+    width = 0;
+    height = 0;
+    parentNode: FakeElement | null = null;
+    append(child: FakeElement) {
+      child.parentNode = this;
+    }
+    remove() {
+      this.parentNode = null;
+    }
+    getContext() {
+      return context;
+    }
+  }
+  const canvases: FakeElement[] = [];
+  const stubs = {
+    document: {
+      createElement: (name: string) => {
+        const element = new FakeElement();
+        if (name === 'canvas') canvases.push(element);
+        return element;
+      },
+    },
+    window: { setTimeout: () => 0, clearTimeout() {} },
+    // Tiles off screen are painted between frames, which never come here.
+    requestAnimationFrame: () => 0,
+    cancelAnimationFrame() {},
+    Path2D: class {
+      moveTo() {}
+      lineTo() {}
+    },
+  };
+  for (const [name, value] of Object.entries(stubs)) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+    t.after(() => {
+      if (original) Object.defineProperty(globalThis, name, original);
+      else Reflect.deleteProperty(globalThis, name);
+    });
+  }
+  const renderer = new ContentRenderer();
+  const container = new FakeElement() as unknown as HTMLDivElement;
+  const focus = map.layers[1]!.id;
+  const shifted = { ...frame, presentation: { kind: 'shift', focus, raised: 1 } as const };
+  const paintsFor = (next: Parameters<ContentRenderer['draw']>[1]) => {
+    paints = 0;
+    renderer.draw(container, next, { focus, progress: 0 }, false);
+    return paints;
+  };
+  const visible = paintsFor(frame);
+  assert.ok(visible > 0);
+  assert.equal(paintsFor(frame), 0);
+
+  const stillTiles = [...canvases];
+  for (const canvas of stillTiles) canvas.dispatchEvent(new Event('contextrestored'));
+  assert.equal(paintsFor(frame), visible);
+
+  assert.ok(paintsFor(shifted) > 0);
+  for (const canvas of stillTiles) canvas.dispatchEvent(new Event('contextrestored'));
+  assert.equal(paintsFor(frame), visible);
+  renderer.dispose();
 });

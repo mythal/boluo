@@ -941,6 +941,31 @@ export const MapCanvas: FC<Props> = ({
     overlayRulers,
   ]);
 
+  const redrawCanvases = useEffectEvent(() => {
+    repaint();
+    repaintOverlay();
+    pickOverlay.drawPickFrame(performance.now());
+    laserOverlay.drawLaserFrame(Date.now());
+  });
+  // A GPU reset empties every canvas, and each one is restored by its own event.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (container == null) return;
+    let frame: number | null = null;
+    const onRestored = () => {
+      frame ??= window.requestAnimationFrame(() => {
+        frame = null;
+        redrawCanvases();
+      });
+    };
+    // The event does not bubble, so it has to be captured.
+    container.addEventListener('contextrestored', onRestored, true);
+    return () => {
+      container.removeEventListener('contextrestored', onRestored, true);
+      if (frame != null) window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
   useEffect(
     () => () => {
       if (viewRafRef.current != null) window.cancelAnimationFrame(viewRafRef.current);

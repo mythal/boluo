@@ -22,7 +22,7 @@ import { noteLayerFinder } from '../notes';
 import { type Selection } from '../selection';
 import { isSingleEmoji, splitCellText } from '../text';
 import { type NoteLeader } from './marginLayout';
-import { forEachOuterEdge, traceCells, traceEdges, tracePolygon } from './canvas';
+import { forEachOuterEdge, spriteContext, traceCells, traceEdges, tracePolygon } from './canvas';
 import { type TextStyle, drawTextBlock, textWidthEm } from './cellText';
 import { drawFloors, drawFocus, levelHeight, levelsAround, liftOf } from './layerLift';
 import {
@@ -990,7 +990,7 @@ const outlinedEmoji = (image: CanvasImageSource, color: string): HTMLCanvasEleme
   const mask = document.createElement('canvas');
   mask.width = SILHOUETTE_SIZE;
   mask.height = SILHOUETTE_SIZE;
-  const maskCtx = mask.getContext('2d');
+  const maskCtx = spriteContext(mask);
   if (maskCtx != null) {
     maskCtx.drawImage(image, 0, 0, SILHOUETTE_SIZE, SILHOUETTE_SIZE);
     maskCtx.globalCompositeOperation = 'source-in';
@@ -1001,7 +1001,7 @@ const outlinedEmoji = (image: CanvasImageSource, color: string): HTMLCanvasEleme
   const canvas = document.createElement('canvas');
   canvas.width = OUTLINED_SIZE;
   canvas.height = OUTLINED_SIZE;
-  const ctx = canvas.getContext('2d');
+  const ctx = spriteContext(canvas);
   if (ctx != null) {
     for (let i = 0; i < OUTLINE_STEPS; i++) {
       const angle = (2 * Math.PI * i) / OUTLINE_STEPS;

@@ -81,6 +81,10 @@ export const prepareCanvas = (
   return ctx;
 };
 
+/** In main memory, because a GPU reset would empty a canvas that is painted only once. */
+export const spriteContext = (canvas: HTMLCanvasElement): CanvasRenderingContext2D | null =>
+  canvas.getContext('2d', { willReadFrequently: true });
+
 export const canvasToPng = (canvas: HTMLCanvasElement): Promise<Blob> =>
   new Promise((resolve, reject) =>
     canvas.toBlob(

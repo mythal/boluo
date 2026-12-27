@@ -1,3 +1,5 @@
+import { spriteContext } from './canvas';
+
 const ZWJ = '\u{200D}';
 const VARIATION_SELECTOR_16 = /\u{FE0F}/gu;
 
@@ -33,7 +35,7 @@ const loadTwemoji = async (url: string): Promise<HTMLCanvasElement> => {
     const canvas = document.createElement('canvas');
     canvas.width = TWEMOJI_BITMAP_SIZE;
     canvas.height = TWEMOJI_BITMAP_SIZE;
-    const ctx = canvas.getContext('2d');
+    const ctx = spriteContext(canvas);
     if (ctx == null) throw new Error('Could not create 2D context for Twemoji');
     ctx.drawImage(image, 0, 0, TWEMOJI_BITMAP_SIZE, TWEMOJI_BITMAP_SIZE);
     return canvas;

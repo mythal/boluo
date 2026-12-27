@@ -171,6 +171,8 @@ const placeTile = ({ x, y, canvas, scale: painted }: Tile, scale: number, ratio:
   canvas.style.transform = `translate(${left}px, ${top}px) scale(${stretch})`;
 };
 
+const wholeTile = ({ x, y }: Tile): Area => ({ x, y, width: EDGE, height: EDGE });
+
 const discardTile = ({ canvas }: Tile) => {
   canvas.remove();
   // Frees the pixels without waiting for garbage collection.
@@ -313,17 +315,29 @@ class TilePlane {
       this.discardTiles();
       return;
     }
-    const whole = ({ x, y }: Tile): Area => ({ x, y, width: EDGE, height: EDGE });
     if (dirty === 'all') {
-      for (const tile of this.tiles.values()) tile.dirty = whole(tile);
+      for (const tile of this.tiles.values()) tile.dirty = wholeTile(tile);
       return;
     }
     for (const [key, part] of dirty) {
       const tile = this.tiles.get(key);
       if (!tile) continue;
       // Multiple edits can accumulate while a tile is outside the viewport.
-      tile.dirty = tile.dirty ? whole(tile) : part;
+      tile.dirty = tile.dirty ? wholeTile(tile) : part;
     }
+  }
+
+  private createTile(col: number, row: number): Tile {
+    const canvas = document.createElement('canvas');
+    // Undo max-width from the CSS reset, which would squeeze the bleed.
+    canvas.style.cssText = 'position:absolute;left:0;top:0;max-width:none;transform-origin:0 0';
+    const tile: Tile = { x: col * EDGE, y: row * EDGE, canvas, scale: 0 };
+    // The browser empties the canvas when the GPU process resets, even while the plane is hidden.
+    canvas.addEventListener('contextrestored', () => {
+      tile.dirty = wholeTile(tile);
+      this.lastViewport = null;
+    });
+    return tile;
   }
 
   /** Discards the least recently used tiles beyond the budget, and returns the pixels left in it. */
@@ -400,11 +414,8 @@ class TilePlane {
       if (tile) {
         this.tiles.delete(key);
       } else {
-        const canvas = document.createElement('canvas');
-        // Undo max-width from the CSS reset, which would squeeze the bleed.
-        canvas.style.cssText = 'position:absolute;left:0;top:0;max-width:none;transform-origin:0 0';
-        tile = { x: col * EDGE, y: row * EDGE, canvas, scale: 0 };
-        root.append(canvas);
+        tile = this.createTile(col, row);
+        root.append(tile.canvas);
       }
       // Reinsertion orders the tiles by their last use.
       this.tiles.set(key, tile);

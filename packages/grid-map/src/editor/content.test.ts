@@ -73,7 +73,7 @@ test('a stroke across a tile corner invalidates all four pieces, including on ca
   assert.ok(dirty);
   assert.deepEqual([...dirty.keys()], [0, 1, 5, 6]);
   assert.deepEqual(dirtyTiles(preview, base), dirty);
-  assert.equal(dirtyTiles(preview, { ...preview, emojiVersion: 1 }), null);
+  assert.equal(dirtyTiles(preview, { ...preview, emojiVersion: 1 }), 'all');
 });
 
 test('lookup previews preserve neighboring notes and shadow erasures without touching the map', () => {

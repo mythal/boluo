@@ -44,12 +44,17 @@ const loadTwemoji = async (url: string): Promise<HTMLCanvasElement> => {
   }
 };
 
+/** Each notification repaints the whole view. */
+const NOTIFY_BATCH_MS = 100;
+
 type Entry = HTMLCanvasElement | 'loading' | 'missing';
 
 export class TwemojiCache {
   private readonly entries = new Map<string, Entry>();
   private readonly listeners = new Set<() => void>();
+  private readonly pendingLoads = new Set<Promise<void>>();
   private version = 0;
+  private notifyTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly baseUrl: string | undefined) {}
 
@@ -69,29 +74,35 @@ export class TwemojiCache {
   readonly getVersion = (): number => this.version;
 
   /** Resolves once nothing is loading, or after `timeoutMs`, whichever comes first. */
-  settled(timeoutMs: number): Promise<void> {
-    const loading = () => [...this.entries.values()].includes('loading');
-    if (!loading()) return Promise.resolve();
-    return new Promise((resolve) => {
-      const done = () => {
-        clearTimeout(timer);
-        unsubscribe();
-        resolve();
-      };
-      const timer = setTimeout(done, timeoutMs);
-      const unsubscribe = this.subscribe(() => {
-        if (!loading()) done();
-      });
+  async settled(timeoutMs: number): Promise<void> {
+    const allLoaded = async () => {
+      while (this.pendingLoads.size > 0) await Promise.all(this.pendingLoads);
+    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, timeoutMs);
     });
+    await Promise.race([allLoaded(), timeout]);
+    clearTimeout(timer);
+  }
+
+  private notifyLater() {
+    this.notifyTimer ??= setTimeout(() => {
+      this.notifyTimer = null;
+      this.version += 1;
+      for (const listener of this.listeners) listener();
+    }, NOTIFY_BATCH_MS);
   }
 
   private load(baseUrl: string, emoji: string) {
     this.entries.set(emoji, 'loading');
     const settle = (entry: Entry) => {
       this.entries.set(emoji, entry);
-      this.version += 1;
-      for (const listener of this.listeners) listener();
+      this.notifyLater();
     };
-    void loadTwemoji(twemojiUrl(baseUrl, emoji)).then(settle, () => settle('missing'));
+    const load = loadTwemoji(twemojiUrl(baseUrl, emoji))
+      .then(settle, () => settle('missing'))
+      .finally(() => this.pendingLoads.delete(load));
+    this.pendingLoads.add(load);
   }
 }

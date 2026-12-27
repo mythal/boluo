@@ -40,8 +40,7 @@ export const previewLayers = (layers: readonly Layer[], changes: readonly CellCh
   });
 };
 
-/** Whether tiles painted for one of the scenes show the other, but for how far the layers rose. */
-const sameSurface = (a: Frame, b: Frame) => {
+const canRepaintInPlace = (a: Frame, b: Frame) => {
   const p = a.presentation;
   const q = b.presentation;
   return (
@@ -53,7 +52,6 @@ const sameSurface = (a: Frame, b: Frame) => {
     a.ratio === b.ratio &&
     a.gmMode === b.gmMode &&
     a.emoji === b.emoji &&
-    a.emojiVersion === b.emojiVersion &&
     p.kind === q.kind &&
     (p.kind === 'normal' || (q.kind !== 'normal' && p.focus === q.focus)) &&
     a.view.x === b.view.x &&
@@ -83,9 +81,11 @@ const HIDDEN_PLANE_MS = 10_000;
 // separate tiles so a remote edit or a long pointer jump doesn't repaint everything in between.
 export const dirtyTiles = (prev: Frame, next: Frame): Map<number, Area> | 'all' | null => {
   const { layout, view, layers, presentation, width, height } = next;
-  if (!sameSurface(prev, next)) return null;
+  if (!canRepaintInPlace(prev, next)) return null;
   // Each level of a rise changes the whole plane, without moving the tiles.
   if (raisedLevels(prev) !== raisedLevels(next)) return 'all';
+  const hasLoadedEmoji = prev.emojiVersion !== next.emojiVersion;
+  if (hasLoadedEmoji) return 'all';
   const result = new Map<number, Area>();
   const columns = Math.ceil(width / EDGE);
   // Include adjacent wall joins, badge overhang, and the layers and leaders drawn away from
@@ -300,8 +300,9 @@ class TilePlane {
     const last = this.lastViewport;
     return (
       last != null &&
-      sameSurface(last, frame) &&
+      canRepaintInPlace(last, frame) &&
       raisedLevels(last) === raisedLevels(frame) &&
+      last.emojiVersion === frame.emojiVersion &&
       last.view === frame.view &&
       last.layers === frame.layers &&
       last.preview === frame.preview

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { type TestContext } from 'node:test';
 import { decodeGridMap, encodeGridMap } from '../codec';
 import { type CellChange, applyChanges } from '../command';
 import { createGridMap } from '../model';
@@ -224,8 +224,12 @@ test('a player does not see the focused layer under a mask that the parts above 
   assert.match(draw(true), /low/);
 });
 
-test('tiles emptied by a GPU reset are repainted, on screen or hidden', (t) => {
+const rendererOnFakePage = (t: TestContext) => {
+  // Disposed before the globals are restored.
+  const renderer = new ContentRenderer();
+  t.after(() => renderer.dispose());
   let paints = 0;
+  let requestedFrames = 0;
   const context: unknown = new Proxy(function () {}, {
     apply: () => context,
     get: (_, name) => (name === 'clearRect' ? () => paints++ : context),
@@ -257,7 +261,7 @@ test('tiles emptied by a GPU reset are repainted, on screen or hidden', (t) => {
     },
     window: { setTimeout: () => 0, clearTimeout() {} },
     // Tiles off screen are painted between frames, which never come here.
-    requestAnimationFrame: () => 0,
+    requestAnimationFrame: () => ++requestedFrames,
     cancelAnimationFrame() {},
     Path2D: class {
       moveTo() {}
@@ -272,15 +276,27 @@ test('tiles emptied by a GPU reset are repainted, on screen or hidden', (t) => {
       else Reflect.deleteProperty(globalThis, name);
     });
   }
-  const renderer = new ContentRenderer();
   const container = new FakeElement() as unknown as HTMLDivElement;
   const focus = map.layers[1]!.id;
-  const shifted = { ...frame, presentation: { kind: 'shift', focus, raised: 1 } as const };
   const paintsFor = (next: Parameters<ContentRenderer['draw']>[1]) => {
     paints = 0;
     renderer.draw(container, next, { focus, progress: 0 }, false);
     return paints;
   };
+  const risen = (raised: number, base: typeof frame = frame) => ({
+    ...base,
+    presentation: { kind: 'shift', focus, raised } as const,
+  });
+  const preparesOffscreen = (next: Parameters<ContentRenderer['draw']>[1]) => {
+    const before = requestedFrames;
+    paintsFor(next);
+    return requestedFrames > before;
+  };
+  return { canvases, paintsFor, preparesOffscreen, risen };
+};
+
+test('tiles emptied by a GPU reset are repainted, on screen or hidden', (t) => {
+  const { canvases, paintsFor, risen } = rendererOnFakePage(t);
   const visible = paintsFor(frame);
   assert.ok(visible > 0);
   assert.equal(paintsFor(frame), 0);
@@ -289,8 +305,43 @@ test('tiles emptied by a GPU reset are repainted, on screen or hidden', (t) => {
   for (const canvas of stillTiles) canvas.dispatchEvent(new Event('contextrestored'));
   assert.equal(paintsFor(frame), visible);
 
-  assert.ok(paintsFor(shifted) > 0);
+  assert.ok(paintsFor(risen(1)) > 0);
   for (const canvas of stillTiles) canvas.dispatchEvent(new Event('contextrestored'));
   assert.equal(paintsFor(frame), visible);
-  renderer.dispose();
+});
+
+test('layers pass the levels they have been through without repainting them', (t) => {
+  const { paintsFor, risen } = rendererOnFakePage(t);
+  const visible = paintsFor(frame);
+  assert.equal(paintsFor(risen(1)), visible);
+  assert.equal(paintsFor(risen(2)), visible);
+  assert.equal(paintsFor(risen(1)), 0);
+  assert.equal(paintsFor(frame), 0);
+
+  const { layers } = applyChanges(map, [change(5, 5)]);
+  const edited = paintsFor(risen(2, { ...frame, layers }));
+  assert.ok(edited > 0 && edited < visible);
+  assert.equal(paintsFor(risen(1, { ...frame, layers })), edited);
+});
+
+test('a level that was painted at another zoom is painted again, not stretched', (t) => {
+  const { paintsFor, risen } = rendererOnFakePage(t);
+  paintsFor(risen(1));
+  const zoomed = { ...frame, view: { ...frame.view, cellSize: 16 } };
+  const visible = paintsFor(zoomed);
+  assert.ok(visible > 0);
+  assert.ok(paintsFor(risen(1, zoomed)) >= visible);
+});
+
+test('only the level where the layers come to rest prepares the tiles off screen', (t) => {
+  const { preparesOffscreen } = rendererOnFakePage(t);
+  const largerThanScreen = { ...frame, view: { ...frame.view, cellSize: 60 } };
+  assert.ok(preparesOffscreen(largerThanScreen));
+  const fromBelow = (raised: number) =>
+    preparesOffscreen({
+      ...largerThanScreen,
+      presentation: { kind: 'shift', focus: map.layers[0]!.id, raised },
+    });
+  assert.ok(!fromBelow(1));
+  assert.ok(fromBelow(map.layers.length - 1));
 });

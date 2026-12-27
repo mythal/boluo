@@ -9,7 +9,7 @@ import {
   parseCellKey,
 } from '../model';
 import { cssTranslate } from './layout';
-import { MAX_LAYER_LIFT } from './layerLift';
+import { MAX_LAYER_LIFT, levelsAround } from './layerLift';
 import { type ContentScene, drawContent, layerAppearances, layerReach } from './render';
 import { type Area } from './state';
 
@@ -40,6 +40,16 @@ export const previewLayers = (layers: readonly Layer[], changes: readonly CellCh
   });
 };
 
+const raisedLevels = ({ presentation }: Frame) =>
+  presentation.kind === 'shift' ? presentation.raised : 0;
+
+const isFullyApart = ({ layers, presentation }: Frame) => {
+  if (presentation.kind !== 'shift') return false;
+  const focusIndex = layers.findIndex(({ id }) => id === presentation.focus);
+  const { upper, lower } = levelsAround(layers.length, focusIndex);
+  return presentation.raised >= Math.max(upper, lower);
+};
+
 const canRepaintInPlace = (a: Frame, b: Frame) => {
   const p = a.presentation;
   const q = b.presentation;
@@ -54,15 +64,13 @@ const canRepaintInPlace = (a: Frame, b: Frame) => {
     a.emoji === b.emoji &&
     p.kind === q.kind &&
     (p.kind === 'normal' || (q.kind !== 'normal' && p.focus === q.focus)) &&
+    raisedLevels(a) === raisedLevels(b) &&
     a.view.x === b.view.x &&
     a.view.y === b.view.y &&
     a.view.cellSize === b.view.cellSize &&
     a.layers.length === b.layers.length
   );
 };
-
-const raisedLevels = ({ presentation }: Frame) =>
-  presentation.kind === 'shift' ? presentation.raised : 0;
 
 // Tiles share a map-local coordinate system. Only the parent moves during a pan.
 // Leave room around the map for shifted layers, glyphs and the grid outline.
@@ -76,14 +84,13 @@ const CACHE_PIXELS = 8_000_000;
 const FRAME_BUDGET_MS = 4;
 const LIVE_WARM_DISTANCE = 96;
 const HIDDEN_PLANE_MS = 10_000;
+const MAX_CACHED_LEVELS = 4;
 
 // null invalidates the plane, and 'all' only what its tiles show. Keep disjoint edits in
 // separate tiles so a remote edit or a long pointer jump doesn't repaint everything in between.
 export const dirtyTiles = (prev: Frame, next: Frame): Map<number, Area> | 'all' | null => {
   const { layout, view, layers, presentation, width, height } = next;
   if (!canRepaintInPlace(prev, next)) return null;
-  // Each level of a rise changes the whole plane, without moving the tiles.
-  if (raisedLevels(prev) !== raisedLevels(next)) return 'all';
   const hasLoadedEmoji = prev.emojiVersion !== next.emojiVersion;
   if (hasLoadedEmoji) return 'all';
   const result = new Map<number, Area>();
@@ -245,16 +252,25 @@ class TilePlane {
   constructor(private readonly zIndex: number) {}
 
   private previous: Frame | null = null;
+  private cellSize: number | null = null;
   private lastViewport: Frame | null = null;
   private tiles = new Map<number, Tile>();
   private pending: number | null = null;
   private expiry: number | null = null;
   private root: HTMLDivElement | null = null;
 
+  get isShown() {
+    return this.root?.parentNode != null;
+  }
+
+  wouldStretchTilesAt(cellSize: number) {
+    return this.cellSize !== cellSize;
+  }
+
   /** Keeps the tiles for a while, because strokes on one layer often follow each other. */
   hide() {
-    if (!this.root?.parentNode) return;
-    this.root.remove();
+    if (!this.isShown) return;
+    this.root?.remove();
     this.lastViewport = null;
     this.stopRefining();
     this.expiry = window.setTimeout(() => this.dispose(), HIDDEN_PLANE_MS);
@@ -301,7 +317,6 @@ class TilePlane {
     return (
       last != null &&
       canRepaintInPlace(last, frame) &&
-      raisedLevels(last) === raisedLevels(frame) &&
       last.emojiVersion === frame.emojiVersion &&
       last.view === frame.view &&
       last.layers === frame.layers &&
@@ -365,7 +380,13 @@ class TilePlane {
     });
   }
 
-  draw(container: HTMLDivElement, frame: Frame, live: boolean, opacity: number) {
+  draw(
+    container: HTMLDivElement,
+    frame: Frame,
+    live: boolean,
+    opacity: number,
+    warmsOffscreen = true,
+  ) {
     const { view, width, height, layout, map, ratio } = frame;
     const root = this.mount(container);
     root.style.opacity = String(opacity);
@@ -389,6 +410,7 @@ class TilePlane {
     };
     this.invalidate(local);
     this.previous = local;
+    this.cellSize = view.cellSize;
 
     // Off the pixel grid, the browser would blur every tile.
     const snap = (value: number) => Math.round(value * ratio) / ratio;
@@ -436,7 +458,7 @@ class TilePlane {
     const warm: (() => void)[] = [];
     for (let row = Math.max(0, firstY - 1); row <= Math.min(rows - 1, lastY + 1); row++) {
       for (let col = Math.max(0, firstX - 1); col <= Math.min(columns - 1, lastX + 1); col++) {
-        if (this.tiles.has(row * columns + col)) continue;
+        if (!warmsOffscreen || this.tiles.has(row * columns + col)) continue;
         const x = tx + col * edge;
         const y = ty + row * edge;
         const distance = Math.max(-x - edge, -y - edge, x - width, y - height);
@@ -451,7 +473,7 @@ class TilePlane {
 export class ContentRenderer {
   private still = new TilePlane(0);
   private dimmed = new TilePlane(1);
-  private shifted = new TilePlane(2);
+  private planesByLevel = new Map<number, TilePlane>();
 
   /** The spotlight fades in over a frame that sets no layer apart itself. */
   draw(container: HTMLDivElement, frame: Frame, spotlight: Spotlight, live: boolean) {
@@ -470,13 +492,37 @@ export class ContentRenderer {
       // A spotlight seldom repeats with the same layer and view, so its tiles are not worth keeping.
     } else this.dimmed.dispose();
     // Kept apart from the still plane, whose tiles the map returns to after every stroke.
-    if (shifted) this.shifted.draw(container, frame, live, 1);
-    else this.shifted.hide();
+    this.drawLevel(container, frame, live, shifted ? raisedLevels(frame) : null);
+  }
+
+  private drawLevel(container: HTMLDivElement, frame: Frame, live: boolean, level: number | null) {
+    const { cellSize } = frame.view;
+    for (const [other, plane] of this.planesByLevel) {
+      if (other !== level) plane.hide();
+      // A level shows too briefly to sharpen stretched tiles.
+      if (!plane.isShown && plane.wouldStretchTilesAt(cellSize)) this.discardLevel(other, plane);
+    }
+    if (level == null) return;
+    const plane = this.planesByLevel.get(level) ?? new TilePlane(2);
+    this.planesByLevel.delete(level);
+    this.planesByLevel.set(level, plane);
+    // Levels on the way pass too soon for a pan to reach the tiles off screen.
+    plane.draw(container, frame, live, 1, isFullyApart(frame));
+    for (const [other, leastRecentlyDrawn] of this.planesByLevel) {
+      if (this.planesByLevel.size <= MAX_CACHED_LEVELS) break;
+      this.discardLevel(other, leastRecentlyDrawn);
+    }
+  }
+
+  private discardLevel(level: number, plane: TilePlane) {
+    plane.dispose();
+    this.planesByLevel.delete(level);
   }
 
   dispose() {
     this.still.dispose();
     this.dimmed.dispose();
-    this.shifted.dispose();
+    for (const plane of this.planesByLevel.values()) plane.dispose();
+    this.planesByLevel.clear();
   }
 }

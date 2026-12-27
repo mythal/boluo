@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO avatar_emoji_set (binding_id, part, set_name, sticker_count, created_at)\nVALUES (?1, ?2, ?3, ?4, ?5)\nON CONFLICT (binding_id, part) DO UPDATE SET\n    set_name = excluded.set_name,\n    sticker_count = excluded.sticker_count\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "3ffd6e764be17ec09ca971ad6ebe250f15c2295059c8ac085069fd45873dabe9"
+}

@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT COUNT(*)\nFROM pragma_table_list\nWHERE schema = 'main'\n    AND name IN (\n        'binding',\n        'channel_topic',\n        'boluo_cursor',\n        'message_map',\n        'avatar_emoji_set',\n        'avatar_emoji'\n    )\n    AND strict = 1;\n",
+  "describe": {
+    "columns": [
+      {
+        "name": "COUNT(*)",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "058b80cd31c060118ab735900fa7a9b68452df7a17b0881134048931e5c8a187"
+}

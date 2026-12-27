@@ -1,6 +1,7 @@
 //! Bridges Boluo spaces to Telegram forum groups: each persisted binding maps
 //! Boluo channels to forum topics, and messages flow both ways.
 
+mod avatar;
 mod boluo;
 mod config;
 mod photo;
@@ -29,6 +30,7 @@ use crate::config::Config;
 use crate::store::{Binding, EventCursor, Store, TopicRef};
 
 const BINDING_HEALTH_CHECK_INTERVAL: Duration = Duration::from_secs(5 * 60);
+const RECONNECT_DELAY: Duration = Duration::from_secs(5);
 const DEFAULT_DATABASE_PATH: &str = "boluo-bridge-v1.sqlite";
 
 #[derive(Debug, thiserror::Error)]
@@ -78,6 +80,7 @@ struct Bridge {
     workers: Mutex<HashMap<i64, JoinHandle<()>>>,
     typing: telegram::TypingTracker,
     outbound: telegram::OutboundTracker,
+    avatar_emojis: telegram::AvatarEmojiManager,
     /// Per-binding WebSocket writer, so the Telegram side can push preview frames
     /// onto a binding's live connection.
     ws_senders: std::sync::Mutex<HashMap<i64, tokio::sync::mpsc::UnboundedSender<String>>>,
@@ -119,12 +122,31 @@ async fn main() -> Result<()> {
     let store = Store::open(&database_path, &cfg.boluo_base_url).await?;
     let bindings = store.bindings().await?;
     let tg = Bot::new(&cfg.tg_bot_token);
-    let tg_user_id = tg
+    let me = tg
         .get_me()
         .await
         .context("failed to identify the Telegram bot")?
-        .result
-        .id;
+        .result;
+    let tg_user_id = me.id;
+    let avatar_emoji_config = match (cfg.tg_emoji_owner_user_id, me.username) {
+        (Some(owner_user_id), Some(bot_username)) => {
+            let owner_user_id = owner_user_id.get();
+            info!(
+                owner_user_id,
+                bot_username,
+                "custom emoji avatars enabled"
+            );
+            Some(telegram::AvatarEmojiConfig {
+                owner_user_id,
+                bot_username,
+            })
+        }
+        (Some(_), None) => {
+            warn!("telegram.emoji-owner-user-id is set, but the bot has no username; disabling custom emoji avatars");
+            None
+        }
+        (None, _) => None,
+    };
 
     let bridge = Arc::new(Bridge {
         boluo,
@@ -136,6 +158,7 @@ async fn main() -> Result<()> {
         workers: Mutex::new(HashMap::new()),
         typing: telegram::TypingTracker::default(),
         outbound: telegram::OutboundTracker::default(),
+        avatar_emojis: telegram::AvatarEmojiManager::new(avatar_emoji_config),
         ws_senders: std::sync::Mutex::new(HashMap::new()),
     });
 
@@ -281,8 +304,8 @@ async fn run_boluo_to_tg(bridge: Arc<Bridge>, binding: Binding) -> Result<()> {
                 return Ok(());
             }
             let delay = telegram::rate_limit_retry_after(&e)
-                .map(|retry_after| retry_after.max(Duration::from_secs(5)))
-                .unwrap_or(Duration::from_secs(5));
+                .map(|retry_after| retry_after.max(RECONNECT_DELAY))
+                .unwrap_or(RECONNECT_DELAY);
             warn!(
                 error = %format_args!("{e:#}"),
                 retry_in_secs = delay.as_secs(),
@@ -293,7 +316,7 @@ async fn run_boluo_to_tg(bridge: Arc<Bridge>, binding: Binding) -> Result<()> {
             tokio::time::sleep(delay).await;
             continue;
         }
-        tokio::time::sleep(Duration::from_secs(5)).await;
+        tokio::time::sleep(RECONNECT_DELAY).await;
     }
 }
 
@@ -429,6 +452,7 @@ async fn ws_session(bridge: &Arc<Bridge>, binding: Binding) -> Result<()> {
                         }
                     }
                     UpdateBody::SpaceUpdated { space_with_related } => {
+                        bridge.avatar_emojis.update_space(&space_with_related).await;
                         telegram::sync_space_channels(
                             bridge,
                             binding,
@@ -437,12 +461,21 @@ async fn ws_session(bridge: &Arc<Bridge>, binding: Binding) -> Result<()> {
                         .await?;
                     }
                     UpdateBody::SpaceInvalidated { .. } => {
-                        let channels = bridge
-                            .boluo
-                            .channels_by_space(binding.space_id)
-                            .await
-                            .context("failed to refresh invalidated space channels")?;
-                        telegram::sync_space_channels(bridge, binding, &channels).await?;
+                        match bridge.boluo.space_with_related(binding.space_id).await {
+                            Ok(related) => {
+                                bridge.avatar_emojis.update_space(&related).await;
+                                telegram::sync_space_channels(bridge, binding, &related.channels)
+                                    .await?;
+                            }
+                            Err(_) => {
+                                let channels = bridge
+                                    .boluo
+                                    .channels_by_space(binding.space_id)
+                                    .await
+                                    .context("failed to refresh invalidated space channels")?;
+                                telegram::sync_space_channels(bridge, binding, &channels).await?;
+                            }
+                        }
                     }
                     UpdateBody::Error {
                         code: generated::ConnectionError::CursorTooOld,

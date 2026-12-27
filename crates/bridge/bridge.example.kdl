@@ -6,6 +6,9 @@ boluo {
 
 telegram {
     bot-token "replace-with-a-telegram-bot-token"
+    // Optional: Telegram user ID of the bot owner (with Telegram Premium) to
+    // enable custom emoji avatars for characters and users.
+    // emoji-owner-user-id 123456789
 }
 
 sqlite-path "boluo-bridge-v1.sqlite"

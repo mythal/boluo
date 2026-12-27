@@ -4,7 +4,7 @@
 use anyhow::{Context, Result, anyhow};
 use generated::{
     Channel, ChannelWithMaybeMember, LoginReturn, Message, Space, SpaceMember, SpaceWithMember,
-    User,
+    SpaceWithRelated, User,
 };
 use reqwest::header::CONTENT_TYPE;
 use serde::{Deserialize, Serialize};
@@ -145,6 +145,22 @@ impl Boluo {
             .await
             .context("failed to decode channels_by_space response")?;
         Ok(resp.into_result()?.into_iter().map(|c| c.channel).collect())
+    }
+
+    pub async fn space_with_related(&self, space_id: Uuid) -> Result<SpaceWithRelated> {
+        let url = format!(
+            "{}/api/spaces/query_with_related?id={space_id}",
+            self.base_url
+        );
+        let resp: WebResult<SpaceWithRelated> = self
+            .auth(self.http.get(&url))
+            .send()
+            .await
+            .context("space query_with_related request failed")?
+            .json()
+            .await
+            .context("failed to decode space query_with_related response")?;
+        resp.into_result()
     }
 
     pub async fn lookup_space(&self, space_id: Uuid) -> Result<SpaceLookup> {

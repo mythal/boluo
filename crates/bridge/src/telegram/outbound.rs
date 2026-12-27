@@ -1,6 +1,6 @@
 //! The confirm-before-send flow: a Telegram text message is staged as a Boluo
-//! compose preview and only posted for real once its author taps Send. The
-//! staged state lives in memory only.
+//! compose preview with an ephemeral confirmation prompt visible only to its
+//! author, and posted for real once they tap Send. Staged state lives in memory.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -8,15 +8,19 @@ use std::time::Duration;
 
 use anyhow::{Context, Result};
 use frankenstein::AsyncTelegramApi;
-use frankenstein::methods::{AnswerCallbackQueryParams, EditMessageTextParams, SendMessageParams};
+use frankenstein::methods::{
+    AnswerCallbackQueryParams, DeleteEphemeralMessageParams, EditEphemeralMessageTextParams,
+    SendMessageParams,
+};
 use frankenstein::types::{
-    CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, MessageEntity, ReplyMarkup,
+    CallbackQuery, EphemeralMessageParameters, InlineKeyboardButton, InlineKeyboardMarkup, Message,
+    ReplyMarkup, ReplyParameters,
 };
 use tokio::sync::Mutex;
 use tracing::{debug, warn};
 use uuid::Uuid;
 
-use super::{PREVIEW_PREFIX, delete_message, sender_name, telegram_text, truncate_telegram_text};
+use super::{PREVIEW_PREFIX, delete_message, sender_name, truncate_telegram_text};
 use crate::Bridge;
 use crate::boluo::{plain_message_with_preview, preview_frame};
 use crate::store::{Binding, TopicRef};
@@ -51,21 +55,20 @@ struct PendingOutbound {
     /// Bumped on every edit; a timeout fires only if it still matches, so a
     /// timer from before an edit is a no-op.
     generation: u64,
-    /// The author's original message.
     user_tg_message_id: i32,
-    /// The bot's `[Preview]` message.
-    preview_tg_message_id: i32,
+    preview_ephemeral_message_id: i32,
 }
 
 /// [`OutboundTracker::stage_edit`]'s return, so the effects (Boluo preview,
-/// Telegram edit, timer) run outside the lock.
+/// Telegram ephemeral edit, timer) run outside the lock.
 struct EditStaged {
     binding_id: i64,
     channel_id: Uuid,
     topic: TopicRef,
+    author_tg_user_id: u64,
     name: String,
     text: String,
-    preview_tg_message_id: i32,
+    preview_ephemeral_message_id: i32,
     version: u16,
     generation: u64,
 }
@@ -102,9 +105,10 @@ impl OutboundTracker {
             binding_id: pending.binding.id,
             channel_id: pending.channel_id,
             topic: pending.topic,
+            author_tg_user_id: pending.author_tg_user_id,
             name: pending.name.clone(),
             text,
-            preview_tg_message_id: pending.preview_tg_message_id,
+            preview_ephemeral_message_id: pending.preview_ephemeral_message_id,
             version: pending.version,
             generation: pending.generation,
         })
@@ -148,8 +152,8 @@ fn take_pending(state: &mut OutboundState, preview_id: Uuid) -> Option<PendingOu
     Some(pending)
 }
 
-/// Stages a Telegram text message as a Boluo preview and posts the `[Preview]`
-/// message with Send/Cancel buttons, rather than forwarding it straight away.
+/// Stages a Telegram text message as a Boluo preview and posts an ephemeral
+/// `[Preview]` prompt with Send/Cancel buttons visible only to its author.
 pub(super) async fn begin_pending_outbound(
     bridge: &Arc<Bridge>,
     binding: Binding,
@@ -175,7 +179,33 @@ pub(super) async fn begin_pending_outbound(
     );
 
     let body = truncate_telegram_text(format!("{PREVIEW_PREFIX}{name}: {text}"));
-    let preview_tg_message_id = send_pending_message(bridge, topic, &body, preview_id).await?;
+    let preview_ephemeral_message_id = match send_ephemeral_pending_message(
+        bridge,
+        topic,
+        author_tg_user_id,
+        msg.message_id,
+        &body,
+        preview_id,
+    )
+    .await
+    {
+        Ok(id) => id,
+        Err(error) => {
+            send_ws_frame(
+                bridge,
+                binding.id,
+                preview_frame(
+                    channel_id,
+                    preview_id,
+                    version.wrapping_add(1),
+                    &name,
+                    None,
+                    true,
+                ),
+            );
+            return Err(error);
+        }
+    };
 
     bridge
         .outbound
@@ -191,7 +221,7 @@ pub(super) async fn begin_pending_outbound(
                 version,
                 generation: 0,
                 user_tg_message_id: msg.message_id,
-                preview_tg_message_id,
+                preview_ephemeral_message_id,
             },
         )
         .await;
@@ -199,9 +229,9 @@ pub(super) async fn begin_pending_outbound(
     Ok(())
 }
 
-/// Re-stages an edited pending message: a fresh keyframe, the `[Preview]` message
-/// re-rendered, and the timer reset. Editing text drops the keyboard, so the
-/// buttons are re-attached.
+/// Re-stages an edited pending message: a fresh keyframe, the ephemeral
+/// `[Preview]` prompt re-rendered, and the timer reset. Editing text drops the
+/// keyboard, so the buttons are re-attached.
 pub(super) async fn update_pending_outbound(
     bridge: &Arc<Bridge>,
     preview_id: Uuid,
@@ -227,17 +257,18 @@ pub(super) async fn update_pending_outbound(
         ),
     );
     let body = truncate_telegram_text(format!("{PREVIEW_PREFIX}{}: {}", staged.name, staged.text));
-    let params = EditMessageTextParams::builder()
-        .chat_id(staged.topic.tg_chat_id)
-        .message_id(staged.preview_tg_message_id)
-        .text(body)
-        .reply_markup(pending_keyboard(preview_id))
-        .build();
+    let params = build_pending_edit_params(
+        staged.topic.tg_chat_id,
+        staged.author_tg_user_id,
+        staged.preview_ephemeral_message_id,
+        body,
+        preview_id,
+    );
     bridge
         .tg
-        .edit_message_text(&params)
+        .edit_ephemeral_message_text(&params)
         .await
-        .context("failed to update pending preview message")?;
+        .context("failed to update pending ephemeral preview message")?;
     schedule_pending_timeout(bridge.clone(), preview_id, staged.generation);
     Ok(())
 }
@@ -302,10 +333,8 @@ pub(super) async fn handle_callback_query(
     Ok(())
 }
 
-/// Posts the confirmed message, then leaves one clean copy: the `[Preview]`
-/// message becomes the final forwarded message and the author's raw message is
-/// deleted. If that delete is denied, the raw message is kept and the bot message
-/// removed instead.
+/// Posts the confirmed message to Boluo, dismisses the ephemeral prompt, and
+/// keeps the author's original Telegram message mapped for future edits/deletes.
 async fn send_pending_to_boluo(
     bridge: &Bridge,
     preview_id: Uuid,
@@ -322,39 +351,22 @@ async fn send_pending_to_boluo(
         .await
         .context("failed to post confirmed message to Boluo")?;
 
-    let user_message_deleted =
-        delete_message(bridge, pending.topic.tg_chat_id, pending.user_tg_message_id)
-            .await
-            .is_ok();
-    let tg_message_id = if user_message_deleted {
-        let (body, entities) = telegram_text(&pending.name, &pending.text, false)?;
-        finalize_preview_message(
-            bridge,
-            pending.topic.tg_chat_id,
-            pending.preview_tg_message_id,
-            body,
-            entities,
-        )
-        .await?;
-        pending.preview_tg_message_id
-    } else {
-        if let Err(error) = delete_message(
-            bridge,
-            pending.topic.tg_chat_id,
-            pending.preview_tg_message_id,
-        )
-        .await
-        {
-            debug!(error = ?error, "failed to remove preview control message");
-        }
-        pending.user_tg_message_id
-    };
+    if let Err(error) = delete_ephemeral_message(
+        bridge,
+        pending.topic.tg_chat_id,
+        pending.author_tg_user_id,
+        pending.preview_ephemeral_message_id,
+    )
+    .await
+    {
+        debug!(error = ?error, "failed to dismiss ephemeral preview message after send");
+    }
     bridge
         .store
         .record_message(
             pending.binding.id,
             boluo_message_id,
-            tg_message_id,
+            pending.user_tg_message_id,
             false,
             None,
         )
@@ -362,8 +374,8 @@ async fn send_pending_to_boluo(
     Ok(())
 }
 
-/// Cancels the Boluo preview and removes both Telegram messages. Used on timeout
-/// and when a confirmed send fails.
+/// Cancels the Boluo preview and removes both the ephemeral prompt and the
+/// author's staged Telegram message. Used on Cancel, timeout, and failed send.
 async fn cancel_pending(bridge: &Bridge, preview_id: Uuid, pending: PendingOutbound) {
     send_ws_frame(
         bridge,
@@ -377,10 +389,20 @@ async fn cancel_pending(bridge: &Bridge, preview_id: Uuid, pending: PendingOutbo
             true,
         ),
     );
-    for tg_message_id in [pending.preview_tg_message_id, pending.user_tg_message_id] {
-        if let Err(error) = delete_message(bridge, pending.topic.tg_chat_id, tg_message_id).await {
-            debug!(error = ?error, "failed to delete staged message on cancel");
-        }
+    if let Err(error) = delete_ephemeral_message(
+        bridge,
+        pending.topic.tg_chat_id,
+        pending.author_tg_user_id,
+        pending.preview_ephemeral_message_id,
+    )
+    .await
+    {
+        debug!(error = ?error, "failed to delete ephemeral preview message on cancel");
+    }
+    if let Err(error) = delete_message(bridge, pending.topic.tg_chat_id, pending.user_tg_message_id)
+        .await
+    {
+        debug!(error = ?error, "failed to delete staged user message on cancel");
     }
 }
 
@@ -412,51 +434,97 @@ fn pending_keyboard(preview_id: Uuid) -> InlineKeyboardMarkup {
         .build()
 }
 
-/// Silent, so a per-keystroke edit does not buzz the group.
-async fn send_pending_message(
-    bridge: &Bridge,
+fn build_pending_send_params(
     topic: TopicRef,
+    receiver_user_id: u64,
+    reply_to_message_id: i32,
     body: &str,
     preview_id: Uuid,
-) -> Result<i32> {
-    let params = SendMessageParams::builder()
+) -> SendMessageParams {
+    let ephemeral = EphemeralMessageParameters::builder()
+        .receiver_user_id(receiver_user_id)
+        .build();
+    let reply = ReplyParameters::builder()
+        .message_id(reply_to_message_id)
+        .build();
+    SendMessageParams::builder()
         .chat_id(topic.tg_chat_id)
         .message_thread_id(topic.message_thread_id)
+        .ephemeral_message_parameters(ephemeral)
+        .reply_parameters(reply)
         .text(body)
         .disable_notification(true)
         .reply_markup(ReplyMarkup::InlineKeyboardMarkup(pending_keyboard(
             preview_id,
         )))
-        .build();
+        .build()
+}
+
+fn build_pending_edit_params(
+    tg_chat_id: i64,
+    receiver_user_id: u64,
+    ephemeral_message_id: i32,
+    body: String,
+    preview_id: Uuid,
+) -> EditEphemeralMessageTextParams {
+    EditEphemeralMessageTextParams::builder()
+        .chat_id(tg_chat_id)
+        .receiver_user_id(receiver_user_id)
+        .ephemeral_message_id(ephemeral_message_id)
+        .text(body)
+        .reply_markup(pending_keyboard(preview_id))
+        .build()
+}
+
+fn build_pending_delete_params(
+    tg_chat_id: i64,
+    receiver_user_id: u64,
+    ephemeral_message_id: i32,
+) -> DeleteEphemeralMessageParams {
+    DeleteEphemeralMessageParams::builder()
+        .chat_id(tg_chat_id)
+        .receiver_user_id(receiver_user_id)
+        .ephemeral_message_id(ephemeral_message_id)
+        .build()
+}
+
+async fn send_ephemeral_pending_message(
+    bridge: &Bridge,
+    topic: TopicRef,
+    receiver_user_id: u64,
+    reply_to_message_id: i32,
+    body: &str,
+    preview_id: Uuid,
+) -> Result<i32> {
+    let params = build_pending_send_params(
+        topic,
+        receiver_user_id,
+        reply_to_message_id,
+        body,
+        preview_id,
+    );
     let sent = bridge
         .tg
         .send_message(&params)
         .await
-        .context("pending sendMessage failed")?;
-    Ok(sent.result.message_id)
+        .context("pending ephemeral sendMessage failed")?;
+    sent.result
+        .ephemeral_message_id
+        .context("Telegram returned no ephemeral_message_id for pending preview")
 }
 
-async fn finalize_preview_message(
+async fn delete_ephemeral_message(
     bridge: &Bridge,
     tg_chat_id: i64,
-    tg_message_id: i32,
-    body: String,
-    entities: Option<Vec<MessageEntity>>,
+    receiver_user_id: u64,
+    ephemeral_message_id: i32,
 ) -> Result<()> {
-    // Omitting reply_markup removes the inline keyboard.
-    let builder = EditMessageTextParams::builder()
-        .chat_id(tg_chat_id)
-        .message_id(tg_message_id)
-        .text(body);
-    let params = match entities {
-        Some(entities) => builder.entities(entities).build(),
-        None => builder.build(),
-    };
+    let params = build_pending_delete_params(tg_chat_id, receiver_user_id, ephemeral_message_id);
     bridge
         .tg
-        .edit_message_text(&params)
+        .delete_ephemeral_message(&params)
         .await
-        .context("failed to finalize preview message")?;
+        .context("deleteEphemeralMessage failed")?;
     Ok(())
 }
 
@@ -509,5 +577,42 @@ mod tests {
         assert!(parse_callback_data(&Uuid::new_v4().to_string()).is_none());
         assert!(parse_callback_data(&format!("x:{}", Uuid::new_v4())).is_none());
         assert!(parse_callback_data("s:not-a-uuid").is_none());
+    }
+
+    #[test]
+    fn ephemeral_send_params_target_author_and_reply_to_staged_message() {
+        let preview_id = Uuid::new_v4();
+        let topic = TopicRef {
+            tg_chat_id: -100123,
+            message_thread_id: 7,
+        };
+        let params = build_pending_send_params(topic, 42, 99, "[Preview] Alice: hi", preview_id);
+        let json = serde_json::to_value(&params).unwrap();
+
+        assert_eq!(json["chat_id"], -100123);
+        assert_eq!(json["message_thread_id"], 7);
+        assert_eq!(json["ephemeral_message_parameters"]["receiver_user_id"], 42);
+        assert_eq!(json["reply_parameters"]["message_id"], 99);
+        assert_eq!(json["disable_notification"], true);
+        assert_eq!(json["text"], "[Preview] Alice: hi");
+        assert!(json["reply_markup"]["inline_keyboard"].is_array());
+    }
+
+    #[test]
+    fn ephemeral_edit_and_delete_params_carry_receiver_and_ephemeral_id() {
+        let preview_id = Uuid::new_v4();
+        let edit = build_pending_edit_params(-100123, 42, 55, "[Preview] Alice: edited".into(), preview_id);
+        let edit_json = serde_json::to_value(&edit).unwrap();
+        assert_eq!(edit_json["chat_id"], -100123);
+        assert_eq!(edit_json["receiver_user_id"], 42);
+        assert_eq!(edit_json["ephemeral_message_id"], 55);
+        assert_eq!(edit_json["text"], "[Preview] Alice: edited");
+        assert!(edit_json["reply_markup"]["inline_keyboard"].is_array());
+
+        let delete = build_pending_delete_params(-100123, 42, 55);
+        let delete_json = serde_json::to_value(&delete).unwrap();
+        assert_eq!(delete_json["chat_id"], -100123);
+        assert_eq!(delete_json["receiver_user_id"], 42);
+        assert_eq!(delete_json["ephemeral_message_id"], 55);
     }
 }

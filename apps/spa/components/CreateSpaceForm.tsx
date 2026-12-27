@@ -120,11 +120,7 @@ const DescriptionField: FC = () => {
       <label htmlFor={id} className="block pb-1">
         <FormattedMessage defaultMessage="Description" />
       </label>
-      <TextArea
-        className="w-full"
-        variant={error ? 'error' : 'normal'}
-        {...register('description')}
-      />
+      <TextArea autoGrow variant={error ? 'error' : 'normal'} {...register('description')} />
       <FieldErrorDisplay error={error} />
     </div>
   );
@@ -171,7 +167,7 @@ export const CreateSpaceForm: FC<Props> = ({ onSuccess, close }) => {
           void handleFormSubmit(event);
         }}
       >
-        <div className="p-pane flex w-full max-w-md flex-col gap-2">
+        <div className="p-pane flex w-full max-w-lg flex-col gap-2">
           <NameField />
           <FirstChannelNameField />
           <DescriptionField />

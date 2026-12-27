@@ -85,7 +85,7 @@ export const CreateCharacterForm: FC<Props> = ({ spaceId, onCreated, onCancel })
           <FormattedMessage defaultMessage="Description" />
         </span>
         <TextArea
-          rows={3}
+          autoGrow
           value={description}
           disabled={isCreating}
           variant={descriptionTooLong ? 'error' : 'normal'}
@@ -94,7 +94,7 @@ export const CreateCharacterForm: FC<Props> = ({ spaceId, onCreated, onCancel })
             clearError();
           }}
           onKeyDown={handleEscape}
-          className="w-full py-1.5 text-sm"
+          className="py-1.5 text-sm"
         />
         {descriptionTooLong && (
           <span className="text-state-danger-text text-xs">

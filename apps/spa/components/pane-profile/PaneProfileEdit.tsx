@@ -106,7 +106,7 @@ export const PaneProfileEdit: FC<Props> = ({
         )}
         <form onSubmit={handleFormSubmit}>
           <div className="p-pane">
-            <div className="group pb-12">
+            <div className="pb-12">
               <Controller<ProfileEditSchema>
                 name="avatar"
                 render={({ field: { onChange, value } }) => (
@@ -123,7 +123,7 @@ export const PaneProfileEdit: FC<Props> = ({
               <div className="flex flex-col gap-2 pr-4">
                 <ShowUsername username={me.username} />
                 <NicknameField nickname={me.nickname || ''} />
-                <BioField className="min-h-32 max-w-md" />
+                <BioField />
               </div>
             </div>
             <div className="text-text-muted">

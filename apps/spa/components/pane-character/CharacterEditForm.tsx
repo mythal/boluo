@@ -220,7 +220,7 @@ export const CharacterEditForm: FC<Props> = ({
                   clearServerError();
                   void descriptionRegistration.onChange(event);
                 }}
-                rows={4}
+                autoGrow
               />
               {errors.description?.message != null && (
                 <span className="text-state-danger-text text-xs">{errors.description.message}</span>

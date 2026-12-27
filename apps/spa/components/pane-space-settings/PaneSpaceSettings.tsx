@@ -65,7 +65,7 @@ const DescriptionField: FC = () => {
       <div className="py-1">
         <FormattedMessage defaultMessage="Space Description" />
       </div>
-      <TextArea {...register('description')} />
+      <TextArea {...register('description')} autoGrow />
     </label>
   );
 };

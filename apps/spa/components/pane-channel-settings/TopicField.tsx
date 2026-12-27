@@ -23,7 +23,7 @@ export const TopicField: FC<Props> = ({ autoFocus }) => {
       </label>
       <div>
         <TextArea
-          className="w-full"
+          autoGrow
           id={id}
           autoFocus={autoFocus}
           {...register('topic')}

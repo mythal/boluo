@@ -12,7 +12,16 @@ interface EnablePasswordManagerAutoComplete {
 type InputProps = ComponentPropsWithoutRef<'input'> &
   Variant & { small?: boolean; ref?: Ref<HTMLInputElement> } & EnablePasswordManagerAutoComplete;
 type TextAreaProps = ComponentPropsWithoutRef<'textarea'> &
-  Variant & { ref?: Ref<HTMLTextAreaElement> };
+  Variant & {
+    ref?: Ref<HTMLTextAreaElement>;
+    autoGrow?: boolean;
+  };
+
+const autoGrowStyle = clsx(
+  'field-sizing-content w-full min-h-[calc(3lh+1rem+2px)]',
+  // Dragging the resize handle sets an inline height, which may exceed the automatic maximum.
+  'not-[[style*=height]]:max-h-[calc(12lh+1rem+2px)]',
+);
 
 export const inputStyle = (variant: Variant['variant'] = 'normal', small = false) =>
   clsx(
@@ -53,8 +62,18 @@ export const TextInput: FC<InputProps> = ({
   );
 };
 
-export const TextArea = ({ className, variant, ref, ...props }: TextAreaProps) => {
+export const TextArea = ({
+  className,
+  variant,
+  ref,
+  autoGrow = false,
+  ...props
+}: TextAreaProps) => {
   return (
-    <textarea {...props} className={clsx('TextArea', inputStyle(variant), className)} ref={ref} />
+    <textarea
+      {...props}
+      className={clsx('TextArea', inputStyle(variant), autoGrow && autoGrowStyle, className)}
+      ref={ref}
+    />
   );
 };

@@ -8,7 +8,7 @@ import { useAtom } from 'jotai';
 import { composeSizeAtom, type ComposeSize } from '../../state/compose.atoms';
 import { useIsTouch } from '@boluo/ui/hooks/useIsTouch';
 import { COMPOSE_AUTO_MAX_HEIGHT, COMPOSE_LARGE_HEIGHT } from './composeSize';
-import { useIntl } from 'react-intl';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { keepTextBoxFocused } from './keepTextBoxFocused';
 
 const getTargetSize = (delta: number, current: ComposeSize) => {
@@ -113,7 +113,11 @@ export const ComposeResizer = ({ composeContainerRef }: Props) => {
                 }}
               >
                 <div className="text-brand-strong absolute inset-x-0 bottom-1 text-center font-mono text-sm">
-                  {previewSize === 'LARGE' ? 'Expanded' : 'Auto size'}
+                  {previewSize === 'LARGE' ? (
+                    <FormattedMessage defaultMessage="Expanded" />
+                  ) : (
+                    <FormattedMessage defaultMessage="Auto size" />
+                  )}
                 </div>
               </div>
             </div>

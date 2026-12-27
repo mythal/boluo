@@ -2,6 +2,9 @@
   "++9PoL": {
     "message": "刪除檔案"
   },
+  "+0zv6g": {
+    "message": "圖片"
+  },
   "+CI3C/": {
     "message": "需要輸入1{value}時可以簡寫為 1d."
   },
@@ -538,6 +541,9 @@
   "9fv+qV": {
     "message": "圖層"
   },
+  "9hnizS": {
+    "message": "自動高度"
+  },
   "9rO7vl": {
     "message": "同上但改為 7 以上算成功"
   },
@@ -751,6 +757,9 @@
   },
   "EcglP9": {
     "message": "真名"
+  },
+  "Eg11ZY": {
+    "message": "重新連線"
   },
   "EvkXlZ": {
     "message": "山丘"
@@ -1920,6 +1929,9 @@
   "cRlfTi": {
     "message": "腳本回傳的結果無效：{message}"
   },
+  "cTj047": {
+    "message": "載入訊息時發生錯誤。"
+  },
   "cXUE4o": {
     "message": "基本資訊"
   },
@@ -1967,6 +1979,9 @@
   },
   "dOQCL8": {
     "message": "顯示名稱"
+  },
+  "dTw4Q7": {
+    "message": "歸檔角色"
   },
   "dVoumD": {
     "message": "我在頻道中的角色名稱（可選）"
@@ -2227,6 +2242,9 @@
   "i5C2BG": {
     "message": "臨時名字"
   },
+  "i5fRYC": {
+    "message": "展開"
+  },
   "i6h/mR": {
     "message": "頻道：{channel}"
   },
@@ -2235,6 +2253,9 @@
   },
   "iDRoI+": {
     "message": "離開的成員"
+  },
+  "iFsDVR": {
+    "message": "載入中"
   },
   "iHN12u": {
     "message": "管理員"
@@ -2307,6 +2328,9 @@
   },
   "k1s9UW": {
     "message": "未找到"
+  },
+  "k56z3h": {
+    "message": "登入已過期，即將登出。"
   },
   "kCZBrb": {
     "message": "緊湊"
@@ -2532,6 +2556,9 @@
   },
   "oeO284": {
     "message": "{name}和其他{count}人正在輸入…"
+  },
+  "oeY6P6": {
+    "message": "圖片預覽"
   },
   "onmBf2": {
     "message": "換一個隨機顏色"
@@ -3224,6 +3251,10 @@
   "DN9xZD": {
     "message": "位面成員共用的骰子預設。也可以給角色建立專屬的優先預設。"
   },
+  "Ddapy8": {
+    "description": "Custom dice type",
+    "message": "自訂"
+  },
   "Mmft+L": {
     "message": "停一下"
   },
@@ -3462,6 +3493,9 @@
   "JWUSrI": {
     "message": "骰池"
   },
+  "JWaAO0": {
+    "message": "應用程式因意外錯誤而崩潰。"
+  },
   "KKXHO+": {
     "message": "遮罩圖層"
   },
@@ -3658,6 +3692,9 @@
   "MSN3jT": {
     "message": "放哨中，正糾結旁邊的蘑菇能不能吃。"
   },
+  "MeuxOu": {
+    "message": "要查看的訊息已不存在。"
+  },
   "Mj8Fsx": {
     "message": "未探索區域"
   },
@@ -3729,6 +3766,9 @@
   },
   "AdwtPc": {
     "message": "清除朝向"
+  },
+  "Ah80K+": {
+    "message": "取消歸檔角色"
   },
   "Aj6ic0": {
     "message": "僅標記"
@@ -3853,6 +3893,9 @@
   },
   "OZUW4z": {
     "message": "骰子"
+  },
+  "OjlD2x": {
+    "message": "主持人可以查看悄悄話、踢走成員、移動訊息等。"
   },
   "P++Ru7": {
     "message": "比較方式"

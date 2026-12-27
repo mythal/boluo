@@ -18,7 +18,7 @@ import { FloatingBox } from '@boluo/ui/FloatingBox';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
 import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
 import { useState, type FC } from 'react';
-import { FormattedMessage } from 'react-intl';
+import { FormattedMessage, useIntl } from 'react-intl';
 
 interface Props {
   character: Character;
@@ -36,6 +36,7 @@ export const CharacterArchiveButton: FC<Props> = ({
   disabled = false,
   onSetArchived,
 }) => {
+  const intl = useIntl();
   const archived = character.archivedAt != null;
   const {
     data: usages,
@@ -70,7 +71,10 @@ export const CharacterArchiveButton: FC<Props> = ({
       setIsConfirming(false);
     } catch (cause) {
       setMutationFailure({
-        message: cause instanceof Error ? cause.message : 'Failed to update character',
+        message:
+          cause instanceof Error
+            ? cause.message
+            : intl.formatMessage({ defaultMessage: 'Failed to update character' }),
         targetArchived: nextArchived,
       });
       setIsConfirming(true);
@@ -102,7 +106,11 @@ export const CharacterArchiveButton: FC<Props> = ({
         isLoading={isUpdating}
         disabled={disabled || (!archived && isLoading)}
         onClick={handleClick}
-        title={archived ? 'Unarchive character' : 'Archive character'}
+        title={
+          archived
+            ? intl.formatMessage({ defaultMessage: 'Unarchive character' })
+            : intl.formatMessage({ defaultMessage: 'Archive character' })
+        }
       >
         {archived ? <ArchiveRestore /> : <Archive />}
         <span className="hidden text-xs @md:inline">{label}</span>

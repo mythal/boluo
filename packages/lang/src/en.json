@@ -2,6 +2,9 @@
   "++9PoL": {
     "message": "Remove File"
   },
+  "+0zv6g": {
+    "message": "Image"
+  },
   "+CI3C/": {
     "message": "When you type 1{value}, you can simplify it to 1d."
   },
@@ -713,6 +716,9 @@
   "9fv+qV": {
     "message": "Layer"
   },
+  "9hnizS": {
+    "message": "Auto size"
+  },
   "9m+UE8": {
     "message": "Visible only to the Game Master and selected players, with live broadcast paused automatically. Pick recipients via Whisper on the preview bar, or use .h (GM only), .h(@user), or .rh (secret roll)."
   },
@@ -767,6 +773,9 @@
   },
   "AdwtPc": {
     "message": "Clear facing"
+  },
+  "Ah80K+": {
+    "message": "Unarchive character"
   },
   "Aj6ic0": {
     "message": "Mark"
@@ -981,6 +990,10 @@
   "DN9xZD": {
     "message": "Dice presets shared by everyone in this space. You can also give a character its own presets, which come first."
   },
+  "Ddapy8": {
+    "description": "Custom dice type",
+    "message": "Custom"
+  },
   "DfVT/P": {
     "message": "The map could not be created."
   },
@@ -1044,6 +1057,9 @@
   },
   "EcglP9": {
     "message": "Key"
+  },
+  "Eg11ZY": {
+    "message": "Reconnect"
   },
   "Eplo9U": {
     "message": "Drag cells or the selection. Hold {mod} to copy, {alt} to set facing."
@@ -1366,6 +1382,9 @@
   "JWUSrI": {
     "message": "Dice pool"
   },
+  "JWaAO0": {
+    "message": "The application crashed due to an unexpected error."
+  },
   "JXdbo8": {
     "message": "Done"
   },
@@ -1559,6 +1578,9 @@
   "MSN3jT": {
     "message": "On lookout. Debating whether the mushroom next to him is edible."
   },
+  "MeuxOu": {
+    "message": "The message you are looking for is no longer available."
+  },
   "MgRaWS": {
     "message": "Channel name cannot be empty."
   },
@@ -1704,6 +1726,9 @@
   },
   "OZUW4z": {
     "message": "Dice"
+  },
+  "OjlD2x": {
+    "message": "A game master can read whispers, kick members, move messages, and more."
   },
   "OlF3Sv": {
     "message": "Open characters"
@@ -2580,6 +2605,9 @@
   "cRlfTi": {
     "message": "The script returned an invalid result: {message}"
   },
+  "cTj047": {
+    "message": "An error occurred while loading messages."
+  },
   "cXB7xq": {
     "message": "Edit preset"
   },
@@ -2633,6 +2661,9 @@
   },
   "dOQCL8": {
     "message": "Display name"
+  },
+  "dTw4Q7": {
+    "message": "Archive character"
   },
   "dZ9/k1": {
     "message": "Laser mode"
@@ -2940,6 +2971,9 @@
   "i5C2BG": {
     "message": "Temporary name"
   },
+  "i5fRYC": {
+    "message": "Expanded"
+  },
   "i6h/mR": {
     "message": "Channel: {channel}"
   },
@@ -2948,6 +2982,9 @@
   },
   "iDRoI+": {
     "message": "Left Member"
+  },
+  "iFsDVR": {
+    "message": "Loading"
   },
   "iHN12u": {
     "message": "Admin"
@@ -3051,6 +3088,9 @@
   },
   "k1s9UW": {
     "message": "Not Found"
+  },
+  "k56z3h": {
+    "message": "Your session has expired. You'll be logged out now."
   },
   "kAEQyV": {
     "message": "OK"
@@ -3349,6 +3389,9 @@
   },
   "oeO284": {
     "message": "{name} and {count} others are composing…"
+  },
+  "oeY6P6": {
+    "message": "Image preview"
   },
   "onmBf2": {
     "message": "Shuffle Random Color"

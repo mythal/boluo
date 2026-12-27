@@ -5,6 +5,7 @@ import { closeWebSocketNormally } from '@boluo/api/websocket/close';
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { useAtomValue, useSetAtom, useStore } from 'jotai';
 import { useEffect, useRef } from 'react';
+import { useIntl } from 'react-intl';
 import { isUuid } from '@boluo/utils/id';
 import { PING, PONG } from '../const';
 import { chatAtom, type ChatDispatch, connectionStateAtom } from '../state/chat.atoms';
@@ -368,6 +369,7 @@ const connect = async (
 };
 
 export const useConnectionEffect = (mailboxId: string) => {
+  const intl = useIntl();
   const { data: user, isLoading: isQueryingUser } = useQueryCurrentUser();
   const apiEndpoint = useAtomValue(apiUrlAtom);
   const connectionState = useAtomValue(connectionStateAtom);
@@ -383,10 +385,16 @@ export const useConnectionEffect = (mailboxId: string) => {
     if (handledUnauthenticatedRef.current === connectionState.timestamp) return;
     handledUnauthenticatedRef.current = connectionState.timestamp;
     if (user == null) return;
-    if (confirm("Your session has expired. You'll be logged out now.")) {
+    if (
+      confirm(
+        intl.formatMessage({
+          defaultMessage: "Your session has expired. You'll be logged out now.",
+        }),
+      )
+    ) {
       logout();
     }
-  }, [connectionState, logout, user]);
+  }, [connectionState, intl, logout, user]);
 
   // Attempts stop after a while without a network, so start over when it may be back.
   useEffect(() => {

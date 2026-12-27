@@ -212,7 +212,9 @@ const MemberItem: FC<{
   mediaUrls?: MediaUrls | null | undefined;
 }> = ({ member, resolvedCharacterName, add, inGame, mediaUrls }) => {
   const characterName: ReactNode = resolvedCharacterName || (
-    <span className="font-pixel text-text-muted text-[12.5px]">[empty]</span>
+    <span className="font-pixel text-text-muted text-[12.5px]">
+      [<FormattedMessage defaultMessage="No Name" />]
+    </span>
   );
   const mainName: ReactNode = inGame ? characterName : member.user.nickname;
   const subName: ReactNode = inGame ? member.user.nickname : characterName;

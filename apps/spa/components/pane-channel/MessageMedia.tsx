@@ -10,6 +10,7 @@ import {
   useMemo,
   useState,
 } from 'react';
+import { useIntl } from 'react-intl';
 import Icon from '@boluo/ui/Icon';
 import { showFileSize } from '@boluo/utils/files';
 import { getMediaUrl, getThumbnailUrl } from '@boluo/utils/media';
@@ -114,6 +115,7 @@ const ResolvedImageMedia = ({
   className?: string;
   children: ReactNode;
 }) => {
+  const intl = useIntl();
   const { open } = useImagePreview();
   const [loadState, setLoadState] = useState<LoadState>('LOADING');
   const [thumbnailFailed, setThumbnailFailed] = useState(false);
@@ -143,7 +145,7 @@ const ResolvedImageMedia = ({
       >
         <img
           src={displayedSrc}
-          alt="media"
+          alt={intl.formatMessage({ defaultMessage: 'Image' })}
           className="block h-full rounded-sm"
           onError={handleError}
           onLoad={() => setLoadState('LOADED')}

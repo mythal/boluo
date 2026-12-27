@@ -25,7 +25,7 @@ export const ChannelHeaderFilter: FC = () => {
       <span className="hidden flex-none @2xl:inline">
         <FormattedMessage defaultMessage="Filter" />
       </span>
-      <div className="w-20">
+      <div className="flex-none">
         <Select value={filter} onChange={(e) => setFilter(e.target.value as ChannelFilter)}>
           {items.map((item) => (
             <option key={item.value} value={item.value}>

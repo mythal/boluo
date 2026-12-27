@@ -7,8 +7,10 @@ import {
 import { type FC, type ReactNode, useMemo, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { TextInput } from '@boluo/ui/TextInput';
+import { useQuerySpace } from '@boluo/hooks/useQuerySpace';
 import { useQuerySpaceMembers } from '@boluo/hooks/useQuerySpaceMembers';
 import { MemberInvitationItem } from './MemberInvitationItem';
+import { sortSpaceMembers } from '../../space-member-order';
 
 interface Props {
   channel: Channel;
@@ -19,18 +21,19 @@ interface Props {
 
 export const MemberInvitation: FC<Props> = ({ members, myMember, channel, userStatusMap }) => {
   const { data: spaceMembers } = useQuerySpaceMembers(myMember.space.spaceId);
+  const { data: space } = useQuerySpace(myMember.space.spaceId);
   const intl = useIntl();
   const [search, setSearch] = useState('');
   const spaceMemberList: SpaceMemberWithUser[] | null = useMemo(() => {
     if (spaceMembers == null) return null;
-    return Object.values(spaceMembers).filter((spaceMember) => {
+    return sortSpaceMembers(spaceMembers, space?.ownerId).filter((spaceMember) => {
       const { user } = spaceMember;
       if (members.some((member) => member.user.id === user.id)) {
         return false;
       }
       return user.username.includes(search) || user.nickname.includes(search);
     });
-  }, [members, search, spaceMembers]);
+  }, [members, search, space?.ownerId, spaceMembers]);
   let membersToInvite: ReactNode = <span>…</span>;
   if (spaceMemberList != null) {
     if (spaceMemberList.length > 0) {

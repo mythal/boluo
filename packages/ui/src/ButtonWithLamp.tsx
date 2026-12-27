@@ -4,13 +4,14 @@ import { LampSwitch } from './LampSwitch';
 
 interface Props {
   on: boolean;
+  small?: boolean;
   onClick: () => void;
   children: React.ReactNode;
 }
 
-export const ButtonWithLamp: FC<Props> = ({ on, onClick, children }) => {
+export const ButtonWithLamp: FC<Props> = ({ on, small, onClick, children }) => {
   return (
-    <Button aria-pressed={on} onClick={onClick} className="relative">
+    <Button small={small} aria-pressed={on} onClick={onClick} className="relative">
       {children}
       <LampSwitch isOn={on} />
     </Button>

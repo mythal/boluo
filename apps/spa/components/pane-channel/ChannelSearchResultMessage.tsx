@@ -1,8 +1,10 @@
 import { type Message } from '@boluo/api';
 import { type FC, useMemo, type ReactNode } from 'react';
-import { type IntlShape } from 'react-intl';
+import { FormattedMessage, type IntlShape } from 'react-intl';
 import { formatIntlDateTime } from '../../date';
+import { escapeRegExp } from '@boluo/utils/string';
 import clsx from 'clsx';
+import { searchResultText, searchTokens } from './search-result-text';
 
 interface Props {
   intl: IntlShape;
@@ -11,14 +13,11 @@ interface Props {
   keyword: string;
 }
 
-const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
 const highlightKeyword = (text: string, keyword: string): ReactNode => {
-  const trimmed = keyword.trim();
-  if (trimmed === '') return text;
+  const longestTokensFirst = searchTokens(keyword).sort((a, b) => b.length - a.length);
+  if (longestTokensFirst.length === 0) return text;
 
-  const escapedKeyword = escapeRegExp(trimmed);
-  const regex = new RegExp(`(${escapedKeyword})`, 'gi');
+  const regex = new RegExp(`(${longestTokensFirst.map(escapeRegExp).join('|')})`, 'gi');
   const parts = text.split(regex);
 
   if (parts.length === 1) return text;
@@ -49,8 +48,8 @@ export const ChannelSearchResultMessage: FC<Props> = ({
   );
 
   const highlightedText = useMemo(
-    () => highlightKeyword(message.text, keyword),
-    [keyword, message.text],
+    () => highlightKeyword(searchResultText(intl, message, keyword), keyword),
+    [intl, keyword, message],
   );
 
   return (
@@ -71,6 +70,11 @@ export const ChannelSearchResultMessage: FC<Props> = ({
           message.inGame ? 'text-base' : 'text-text-secondary text-sm',
         )}
       >
+        {message.whisperToUsers != null && (
+          <span className="text-text-secondary mr-1 text-sm italic">
+            <FormattedMessage defaultMessage="(Whisper)" />
+          </span>
+        )}
         {highlightedText}
       </div>
     </button>

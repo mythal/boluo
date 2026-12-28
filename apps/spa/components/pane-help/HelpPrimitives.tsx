@@ -153,16 +153,24 @@ export const HelpPaneLink: FC<{
 
 export const HelpTabLink: FC<{ tab: HelpTabId; children: ReactNode }> = ({ tab, children }) => {
   const setTab = useSetAtom(helpTabAtom);
+  // A <button> is always laid out as one box, which lets a line end between "（" and the link.
   return (
-    <button
-      type="button"
+    <span
+      role="button"
+      tabIndex={0}
       className={clsx(
         link,
-        'focus-visible:outline-border-focus cursor-pointer focus-visible:rounded-xs focus-visible:outline-2',
+        'focus-visible:outline-border-focus cursor-pointer whitespace-nowrap focus-visible:rounded-xs focus-visible:outline-2',
       )}
       onClick={() => setTab(tab)}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          setTab(tab);
+        }
+      }}
     >
       {children}
-    </button>
+    </span>
   );
 };

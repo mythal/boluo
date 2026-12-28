@@ -65,6 +65,8 @@ import { type Area, type View } from './state';
 import { type TwemojiCache } from './twemoji';
 
 const GRID_LINE = '#e5e7eb';
+const BOARD_EDGE = '#b0b7c3';
+const BOARD_EDGE_WIDTH = 1;
 const SELECTION_FILL = 'rgba(37, 99, 235, 0.16)';
 const SELECTION_STROKE = '#2563eb';
 const NOTE_HIGHLIGHT_FILL = 'rgba(245, 158, 11, 0.22)';
@@ -428,14 +430,21 @@ export const drawContent = (
   // Backgrounds and grid lines first: a neighbor's grid line drawn later would cut through lines
   // that reach the cell edges.
   ctx.fillStyle = MAP_BACKGROUND;
+  // The fill covers the inner half of the stroke, which leaves only the edge of the board.
+  ctx.strokeStyle = BOARD_EDGE;
+  ctx.lineWidth = BOARD_EDGE_WIDTH * 2;
+  ctx.lineJoin = 'miter';
   if (hasGround && isSquare) {
-    ctx.fillRect(
+    const board = [
       view.x + range.x0 * view.cellSize,
       view.y + range.y0 * view.cellSize,
       (range.x1 - range.x0 + 1) * view.cellSize,
       (range.y1 - range.y0 + 1) * view.cellSize,
-    );
+    ] as const;
+    ctx.strokeRect(...board);
+    ctx.fillRect(...board);
   } else if (hexPath != null) {
+    ctx.stroke(hexPath);
     ctx.fill(hexPath);
   }
 

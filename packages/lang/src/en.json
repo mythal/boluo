@@ -647,9 +647,6 @@
   "95PcZW": {
     "message": "Reset the sandbox and discard your edits?"
   },
-  "973Dls": {
-    "message": "Only invited people can join this space"
-  },
   "98c0D6": {
     "message": "Include out-of-game messages"
   },
@@ -1165,9 +1162,6 @@
   "GM/hd6": {
     "message": "Invitation"
   },
-  "GMPXuF": {
-    "message": "Everyone can join this space"
-  },
   "GMrnmB": {
     "message": "Delete state"
   },
@@ -1351,6 +1345,9 @@
   },
   "IvjoDS": {
     "message": "Connected"
+  },
+  "J2Mw5x": {
+    "message": "Everyone can join this space."
   },
   "J4BUcq": {
     "message": "Use braces to roll in the middle of a message"
@@ -1787,9 +1784,6 @@
   },
   "PO83gc": {
     "message": "Last seen"
-  },
-  "PSYN8i": {
-    "message": "Click the icon to insert the default dice, which can be set in the channel settings"
   },
   "PTQWtj": {
     "message": "Enable GM mode"
@@ -2605,9 +2599,6 @@
   "c65UQI": {
     "message": "Channel name must be at least 2 characters."
   },
-  "cCTI4h": {
-    "message": "Whether to allow everyone on the Internet to view this space"
-  },
   "cIb1Fs": {
     "message": "Calculating…"
   },
@@ -2854,6 +2845,9 @@
   },
   "fyxX+T": {
     "message": "A success with 1 or two equal digits is a critical"
+  },
+  "fyzKYU": {
+    "message": "Whether to allow everyone on the Internet to view this space."
   },
   "fz/t+s": {
     "message": "Fill"
@@ -3329,6 +3323,9 @@
   },
   "nHj33v": {
     "message": "This file had problems, and Boluo fixed what it could. Check the map after importing."
+  },
+  "nIG5cY": {
+    "message": "Only invited people can join this space."
   },
   "nKu0Ba": {
     "message": "Must be logged in."
@@ -4108,6 +4105,9 @@
   },
   "zlIkXt": {
     "message": "Characters are still loading. Please try again."
+  },
+  "zooY79": {
+    "message": "Click the icon to insert the default dice, which can be set in the channel settings."
   },
   "zqHxkG": {
     "message": "Failed to search messages"

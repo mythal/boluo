@@ -191,7 +191,7 @@ export const AddDiceButton: FC<{ spaceId: string }> = ({ spaceId }) => {
                 </DiceMenuItem>
               ) : (
                 <p className="text-text-muted px-2 py-0.5">
-                  <FormattedMessage defaultMessage="Click the icon to insert the default dice, which can be set in the channel settings" />
+                  <FormattedMessage defaultMessage="Click the icon to insert the default dice, which can be set in the channel settings." />
                 </p>
               )}
             </div>

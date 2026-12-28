@@ -113,7 +113,7 @@ const AllowsSpectatorField: FC = () => {
 
       <label htmlFor={id} className="col-start-2">
         <HelpText>
-          <FormattedMessage defaultMessage="Whether to allow everyone on the Internet to view this space" />
+          <FormattedMessage defaultMessage="Whether to allow everyone on the Internet to view this space." />
         </HelpText>
       </label>
     </>
@@ -144,7 +144,7 @@ const PublicityField: FC = () => {
         </label>
         <label htmlFor={fieldId.public} className="col-start-2 mb-2">
           <HelpText>
-            <FormattedMessage defaultMessage="Everyone can join this space" />
+            <FormattedMessage defaultMessage="Everyone can join this space." />
           </HelpText>
         </label>
 
@@ -160,7 +160,7 @@ const PublicityField: FC = () => {
         </label>
         <label htmlFor={fieldId.private} className="col-start-2 mb-2">
           <HelpText>
-            <FormattedMessage defaultMessage="Only invited people can join this space" />
+            <FormattedMessage defaultMessage="Only invited people can join this space." />
           </HelpText>
         </label>
         <AllowsSpectatorField />

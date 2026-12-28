@@ -4,9 +4,10 @@ import type { ChannelAtoms } from '../../hooks/useChannelAtoms';
 
 interface Options {
   composeAtom: ChannelAtoms['composeAtom'];
+  canCompose: boolean;
 }
 
-export const useChannelFileDrop = ({ composeAtom }: Options) => {
+export const useChannelFileDrop = ({ composeAtom, canCompose }: Options) => {
   const dispatchCompose = useSetAtom(composeAtom);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const dragDepthRef = useRef(0);
@@ -34,10 +35,10 @@ export const useChannelFileDrop = ({ composeAtom }: Options) => {
       if (!hasFile(event)) return;
       event.preventDefault();
       event.stopPropagation();
-      event.dataTransfer.dropEffect = 'copy';
+      event.dataTransfer.dropEffect = canCompose ? 'copy' : 'none';
       setIsDraggingFile(true);
     },
-    [hasFile],
+    [canCompose, hasFile],
   );
 
   const handleDragLeave = useCallback(
@@ -65,14 +66,14 @@ export const useChannelFileDrop = ({ composeAtom }: Options) => {
       if (!dataTransfer) return;
       const item = Array.from(dataTransfer.items ?? []).find((it) => it.kind === 'file');
       const file = item?.getAsFile() ?? dataTransfer.files?.[0];
-      if (!file) return;
+      if (!file || !canCompose) return;
       dispatchCompose({ type: 'media', payload: { media: file } });
     },
-    [dispatchCompose, hasFile],
+    [canCompose, dispatchCompose, hasFile],
   );
 
   return {
-    isDraggingFile,
+    isDraggingFile: isDraggingFile && canCompose,
     handleDragEnter,
     handleDragOver,
     handleDragLeave,

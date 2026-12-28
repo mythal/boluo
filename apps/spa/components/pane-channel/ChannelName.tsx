@@ -24,9 +24,10 @@ interface Props {
   name: string | null | undefined;
   topic?: string | null | undefined;
   isPublic?: boolean | null | undefined;
+  isArchived?: boolean | null | undefined;
 }
 
-export const ChannelName: FC<Props> = ({ stateAtom, name, topic, isPublic = true }) => {
+export const ChannelName: FC<Props> = ({ stateAtom, name, topic, isPublic = true, isArchived }) => {
   const [showTopic, setShowTopic] = useState(false);
   const [isTruncated, setIsTruncated] = useState(false);
   const hasTopic = topic != null && topic.trim() !== '';
@@ -113,6 +114,11 @@ export const ChannelName: FC<Props> = ({ stateAtom, name, topic, isPublic = true
           </span>
         ) : (
           ''
+        )}
+        {isArchived && (
+          <span className="text-text-muted mr-1">
+            [<FormattedMessage defaultMessage="Archived" />]
+          </span>
         )}
         <span className="text-lg font-semibold">{name}</span>
         {hasTopic ? (

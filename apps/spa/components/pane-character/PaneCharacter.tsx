@@ -300,7 +300,7 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
       sortAndInferLogChannels({
         accessPolicy: character?.accessPolicy,
         joinedChannels: (channelList ?? [])
-          .filter((item) => item.member != null)
+          .filter((item) => item.member != null && !item.channel.isArchived)
           .map((item) => item.channel),
         visibleChannelIds,
         openChannelIds,

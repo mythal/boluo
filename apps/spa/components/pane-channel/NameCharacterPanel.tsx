@@ -30,6 +30,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { sortEntries } from '../../entries/metadata';
 import { useCanEditCharacter } from '../../characters/permissions';
 import { type ChannelAtoms, ChannelAtomsContext } from '../../hooks/useChannelAtoms';
+import { useCanCompose } from '../../hooks/useCanCompose';
 import { useChannelId } from '../../hooks/useChannelId';
 import { useDefaultInGame } from '../../hooks/useDefaultInGame';
 import { useMember } from '../../hooks/useMember';
@@ -308,8 +309,9 @@ const CharacterHoverStates: FC<{
   const canEditCharacter = useCanEditCharacter(character) && character.archivedAt == null;
   const channelAtoms = use(ChannelAtomsContext);
   const myMember = useMember();
+  const canCompose = useCanCompose();
 
-  if (canEditCharacter && channelAtoms != null && myMember != null) {
+  if (canEditCharacter && canCompose && channelAtoms != null && myMember != null) {
     return (
       <EditableCharacterHoverStates
         spaceId={spaceId}

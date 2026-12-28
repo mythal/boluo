@@ -21,6 +21,7 @@ import Trash from '@boluo/icons/Trash';
 import TriangleAlert from '@boluo/icons/TriangleAlert';
 import X from '@boluo/icons/X';
 import { SomethingWentWrong } from '@boluo/ui/SomethingWentWrong';
+import { useCanCompose } from '../../hooks/useCanCompose';
 import { useMember } from '../../hooks/useMember';
 import { Delay } from '@boluo/ui/Delay';
 import { useMutateMessageArchive } from '@boluo/hooks/useMutateMessageArchive';
@@ -92,7 +93,8 @@ export const MessageToolbar: FC<{
 }> = ({ sendBySelf, messageBoxRef, message, timestamp, longPressStart, longPressDuration }) => {
   const optimistic = useIsOptimistic();
   const [, startTransition] = useTransition();
-  const permsEdit = sendBySelf && !optimistic;
+  const canCompose = useCanCompose();
+  const permsEdit = sendBySelf && !optimistic && canCompose;
   const [display, setDisplay] = useAtom(use(DisplayContext));
   const toolbarRef = useRef<HTMLDivElement | null>(null);
   const store = useStore();
@@ -521,7 +523,8 @@ const MessageEdit: FC<{ message: Message; variant: 'toolbar' | 'more' }> = ({
   const dispatch = useSetAtom(composeAtom);
   const isTouch = useIsTouch();
   const member = useMember();
-  if (!member || member.user.id !== message.senderId) {
+  const canCompose = useCanCompose();
+  if (member?.user.id !== message.senderId || !canCompose) {
     return null;
   }
 

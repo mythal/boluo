@@ -25,9 +25,11 @@ import { FailedBanner } from '@boluo/ui/chat/FailedBanner';
 import { PaneFailed } from '../pane-failed/PaneFailed';
 import { ChannelContext } from '../../hooks/useChannel';
 import { parseDiceFace } from '../../dice';
+import { canCompose as checkCanCompose } from '../../hooks/useCanCompose';
 import { MemberContext, useMember } from '../../hooks/useMember';
 import { useQueryChannelMembers } from '@boluo/hooks/useQueryChannelMembers';
 import { GuestCompose } from '../compose/GuestCompose';
+import { ArchivedCompose } from '../compose/ArchivedCompose';
 import { MembersFailedCompose } from '../compose/MembersFailedCompose';
 import { CurrentUserFailed } from '../CurrentUserFailed';
 import { ComposeFallbackBox } from '@boluo/ui/ComposeFallbackBox';
@@ -65,7 +67,7 @@ const ChatPaneChannelView: FC<{
   errorNode: ReactNode;
 }> = ({ channel, isUserUnknown, isMembersUnknown, errorNode }) => {
   const member = useMember();
-  const nickname = member?.user.nickname ?? undefined;
+  const canCompose = checkCanCompose(member, channel);
   const resolvedChannelCharacter = useChannelCharacter(member);
   const defaultCharacter =
     resolvedChannelCharacter.type === 'Character' ? resolvedChannelCharacter.character : undefined;
@@ -80,7 +82,7 @@ const ChatPaneChannelView: FC<{
   useSendPreview(
     channel.id,
     member?.space.spaceId,
-    nickname,
+    canCompose ? member.user.nickname : undefined,
     defaultCharacterName,
     member?.channel.characterId ?? null,
     defaultCharacter,
@@ -91,9 +93,9 @@ const ChatPaneChannelView: FC<{
   const [sidePanelState, setSidePanelState] = useAtom(atoms.sidePanelStateAtom);
   const setScrollToMessage = useSetAtom(atoms.scrollToMessageAtom);
   useConsumePendingChannelJump(channel.id, setScrollToMessage);
-  useConsumeComposeFocusRequest(channel.id, atoms.composeAtom, member != null);
+  useConsumeComposeFocusRequest(channel.id, atoms.composeAtom, canCompose);
   const { isDraggingFile, handleDragEnter, handleDragLeave, handleDragOver, handleDrop } =
-    useChannelFileDrop({ composeAtom: atoms.composeAtom });
+    useChannelFileDrop({ composeAtom: atoms.composeAtom, canCompose });
   const header = useMemo(() => {
     return <ChannelHeader />;
   }, []);
@@ -156,7 +158,7 @@ const ChatPaneChannelView: FC<{
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
           >
-            {isDraggingFile && member && <FileDropOverlay />}
+            {isDraggingFile && <FileDropOverlay />}
             <div className="relative h-0 self-start [grid-area:body]">
               <ChatDisplaySettings />
             </div>
@@ -167,8 +169,10 @@ const ChatPaneChannelView: FC<{
               <div className="relative min-h-0 [grid-area:side]">{sidePanel}</div>
             )}
             <div className="min-w-0 [grid-area:compose]">
-              {member ? (
+              {canCompose ? (
                 <Compose channelAtoms={atoms} member={member} />
+              ) : member ? (
+                <ArchivedCompose member={member} />
               ) : isUserUnknown ? (
                 <ComposeFallbackBox description={<CurrentUserFailed />} />
               ) : isMembersUnknown ? (

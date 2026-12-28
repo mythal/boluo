@@ -30,6 +30,7 @@ export const ChannelHeader: FC = () => {
         name={channel?.name}
         topic={channel?.topic}
         isPublic={channel?.isPublic}
+        isArchived={channel?.isArchived}
       />
     ),
     [channel, headerStateAtom],

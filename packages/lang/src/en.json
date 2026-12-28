@@ -3097,6 +3097,9 @@
   "jm/spn": {
     "message": "Reset"
   },
+  "jomXBE": {
+    "message": "Picked up"
+  },
   "jrUpl0": {
     "message": "Add portrait"
   },
@@ -3221,6 +3224,9 @@
   },
   "la0rJX": {
     "message": "Will crop {count, plural, one {# cell} other {# cells}} with content."
+  },
+  "le3DPJ": {
+    "message": "Press space to pick up, the arrow keys to move, and space again to drop."
   },
   "lj1St2": {
     "message": "Default Character in the Channel (Optional)"
@@ -3406,6 +3412,9 @@
   },
   "oYpY9a": {
     "message": "Type a number to set (use =-2 for negative), or -15 / +4 to adjust"
+  },
+  "oZstCU": {
+    "message": "sortable"
   },
   "obxo0F": {
     "message": "Names cannot be empty, or look like 1x or d20."
@@ -3775,6 +3784,9 @@
   "u0Jaxy": {
     "message": "Only the owner and game masters can view, edit, and portray it."
   },
+  "u5dTwR": {
+    "message": "Dropped"
+  },
   "u5kLuH": {
     "message": "Invalid colors were removed."
   },
@@ -3792,6 +3804,9 @@
   },
   "uMyr8d": {
     "message": "Place Text"
+  },
+  "uQAGHf": {
+    "message": "Move cancelled"
   },
   "uaWacP": {
     "message": "Import map"
@@ -3862,6 +3877,9 @@
   },
   "vhimqi": {
     "message": "Could not read “{preset}”. Check the brackets."
+  },
+  "vi3Icq": {
+    "message": "Position {position} of {total}"
   },
   "viXE32": {
     "message": "Private"

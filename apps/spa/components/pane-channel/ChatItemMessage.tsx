@@ -21,7 +21,7 @@ import { extractPureComponentChangeEntity } from './pureComponentChange';
 import { Name } from './Name';
 import { LONG_PRESS_DURATION_MS } from '../../hooks/useLongPressProgress';
 import { useReadObserve } from '../../hooks/useReadObserve';
-import { useSortable } from '@dnd-kit/sortable';
+import { useLocalizedSortable } from '../../hooks/useLocalizedDnd';
 import { CSS } from '@dnd-kit/utilities';
 import { MessageReorderHandle } from './MessageReorderHandle';
 import { MessageTime } from './MessageTime';
@@ -262,7 +262,7 @@ const ChatItemMessageComponent: FC<Props> = ({
     transition,
     isDragging,
     setActivatorNodeRef,
-  } = useSortable({
+  } = useLocalizedSortable({
     id: message.id,
     data: { message },
     disabled: !draggable || failTo != null,

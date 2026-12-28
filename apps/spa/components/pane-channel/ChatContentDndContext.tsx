@@ -13,6 +13,7 @@ import { type FC, type ReactNode, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import type { DraggingItem } from './ChatContentView';
 import { DraggingOverlay } from './DraggingOverlay';
+import { useLocalizedDndAccessibility } from '../../hooks/useLocalizedDnd';
 import { IsDraggingContext } from '../../hooks/useIsDragging';
 
 interface Props extends Pick<DndContextProps, 'onDragCancel' | 'onDragStart' | 'onDragEnd'> {
@@ -21,6 +22,7 @@ interface Props extends Pick<DndContextProps, 'onDragCancel' | 'onDragStart' | '
 }
 
 export const ChatListDndContext: FC<Props> = ({ children, active, ...rest }) => {
+  const dndAccessibility = useLocalizedDndAccessibility();
   const mouseSensor = useSensor(MouseSensor);
   const touchSensor = useSensor(TouchSensor);
   const keyboardSensor = useSensor(KeyboardSensor);
@@ -36,6 +38,7 @@ export const ChatListDndContext: FC<Props> = ({ children, active, ...rest }) => 
   }, [active]);
   return (
     <DndContext
+      accessibility={dndAccessibility}
       sensors={sensors}
       collisionDetection={closestCenter}
       modifiers={modifiers}

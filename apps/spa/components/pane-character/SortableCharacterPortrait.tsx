@@ -1,5 +1,5 @@
 import type { EntryComponentMatch } from '@boluo/api';
-import { useSortable } from '@dnd-kit/sortable';
+import { useLocalizedSortable } from '../../hooks/useLocalizedDnd';
 import { CSS } from '@dnd-kit/utilities';
 import clsx from 'clsx';
 import { type FC } from 'react';
@@ -36,7 +36,7 @@ export const SortableCharacterPortrait: FC<Props> = ({
     setNodeRef,
     transform,
     transition,
-  } = useSortable({ id: entry.id, disabled });
+  } = useLocalizedSortable({ id: entry.id, disabled });
   const label =
     index === 0
       ? intl.formatMessage({ defaultMessage: 'Select and reorder main portrait' })

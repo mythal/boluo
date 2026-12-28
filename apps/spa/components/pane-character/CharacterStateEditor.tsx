@@ -30,7 +30,6 @@ import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import {
   SortableContext,
   sortableKeyboardCoordinates,
-  useSortable,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -46,6 +45,7 @@ import {
   useState,
   type Ref,
 } from 'react';
+import { useLocalizedDndAccessibility, useLocalizedSortable } from '../../hooks/useLocalizedDnd';
 import { FormattedMessage, useIntl } from 'react-intl';
 import {
   collectOtherScopeIdentifiers,
@@ -181,7 +181,7 @@ const SortableMasterRow: FC<SortableMasterRowProps> = ({
     transform,
     transition,
     isDragging,
-  } = useSortable({
+  } = useLocalizedSortable({
     id: entry.id,
     disabled,
   });
@@ -459,6 +459,7 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
   const displayNameTrimmed = normalizeEntryDisplayName(draft.displayName);
   const showDisplayNameSuggestion = aliasIssue(displayNameTrimmed) === null;
 
+  const dndAccessibility = useLocalizedDndAccessibility();
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } }),
@@ -795,6 +796,7 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
               </div>
             ) : (
               <DndContext
+                accessibility={dndAccessibility}
                 sensors={sensors}
                 collisionDetection={closestCenter}
                 modifiers={[restrictToVerticalAxis]}

@@ -1,11 +1,13 @@
 import { type ChannelWithMaybeMember } from '@boluo/api';
 import { type FC, type ReactNode, useCallback, useMemo, useState } from 'react';
+import { useLocalizedDndAccessibility } from '../../hooks/useLocalizedDnd';
 import { IsReorderingContext } from '../../hooks/useIsReordering';
 import { SidebarChannelItem } from './SidebarChannelItem';
 import {
   DndContext,
   type DragEndEvent,
   DragOverlay,
+  KeyboardSensor,
   type DragStartEvent,
   MouseSensor,
   TouchSensor,
@@ -15,7 +17,11 @@ import {
   useSensors,
 } from '@dnd-kit/core';
 import { restrictToVerticalAxis, restrictToWindowEdges } from '@dnd-kit/modifiers';
-import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
 import { useQuerySpaceSettings } from '@boluo/hooks/useQuerySpaceSettings';
 import { SidebarChannelListSkeleton } from './SidebarChannelListSkeleton';
 import { useMutateSpaceSettings } from '@boluo/hooks/useMutateSpaceSettings';
@@ -54,7 +60,12 @@ export const SidebarChannelList: FC<Props> = ({
     return [...reordered, ...notIncluded];
   }, [originalChannelWithMemberList, spaceSettings]);
 
-  const sensors = useSensors(useSensor(MouseSensor, {}), useSensor(TouchSensor, {}));
+  const dndAccessibility = useLocalizedDndAccessibility();
+  const sensors = useSensors(
+    useSensor(MouseSensor, {}),
+    useSensor(TouchSensor, {}),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
   const modifiers = useMemo(() => [restrictToVerticalAxis, restrictToWindowEdges], []);
   const sortableItems = useMemo(
     () => channelWithMemberList.map(({ channel }) => channel.id),
@@ -140,6 +151,7 @@ export const SidebarChannelList: FC<Props> = ({
   return (
     <IsReorderingContext value={isReordering}>
       <DndContext
+        accessibility={dndAccessibility}
         sensors={sensors}
         collisionDetection={closestCenter}
         modifiers={modifiers}

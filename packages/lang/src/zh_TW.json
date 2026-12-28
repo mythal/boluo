@@ -4204,5 +4204,23 @@
   },
   "5xfEkH": {
     "message": "在 {channel} 發言"
+  },
+  "jomXBE": {
+    "message": "已拿起"
+  },
+  "le3DPJ": {
+    "message": "按空白鍵拿起，方向鍵移動，再按空白鍵放下。"
+  },
+  "oZstCU": {
+    "message": "可排序"
+  },
+  "u5dTwR": {
+    "message": "已放下"
+  },
+  "uQAGHf": {
+    "message": "已取消移動"
+  },
+  "vi3Icq": {
+    "message": "第 {position} 項，共 {total} 項"
   }
 }

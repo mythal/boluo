@@ -4204,5 +4204,23 @@
   },
   "5xfEkH": {
     "message": "{channel} へのメッセージ"
+  },
+  "jomXBE": {
+    "message": "持ち上げました"
+  },
+  "le3DPJ": {
+    "message": "スペースキーで持ち上げ、矢印キーで移動し、もう一度スペースキーで置きます。"
+  },
+  "oZstCU": {
+    "message": "並べ替え可能"
+  },
+  "u5dTwR": {
+    "message": "置きました"
+  },
+  "uQAGHf": {
+    "message": "移動をキャンセルしました"
+  },
+  "vi3Icq": {
+    "message": "{total} 件中 {position} 番目"
   }
 }

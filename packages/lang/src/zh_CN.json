@@ -553,6 +553,10 @@
   "AZkKD4": {
     "message": "地形"
   },
+  "AbGsze": {
+    "description": "Short label of a button that increases the value of a state by one.",
+    "message": "增"
+  },
   "AbXVP4": {
     "message": "创建于"
   },
@@ -726,6 +730,10 @@
   },
   "F3Wc9W": {
     "message": "过去{day}天"
+  },
+  "F6PUfw": {
+    "description": "Short label of a button that decreases the value of a state by one.",
+    "message": "减"
   },
   "FGo9HD": {
     "message": "我的位面"

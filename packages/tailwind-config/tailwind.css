@@ -196,6 +196,14 @@
   }
 }
 
+/* iOS Safari zooms the page into a focused field whose text is smaller, and stays zoomed. Unlayered to win over utilities. */
+@media (pointer: coarse) {
+  input,
+  textarea {
+    font-size: 1rem;
+  }
+}
+
 @layer utilities {
   .no-autospace {
     text-autospace: no-autospace;

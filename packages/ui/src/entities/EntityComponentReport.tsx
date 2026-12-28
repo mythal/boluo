@@ -804,7 +804,9 @@ const ComponentReportGroup = ({
       ? totalRowCount - midVisibleLimit
       : null;
   const narrowHidden =
-    isCompact && totalRowCount > NARROW_VISIBLE_ITEMS ? totalRowCount - NARROW_VISIBLE_ITEMS : null;
+    totalRowCount >= NARROW_VISIBLE_ITEMS + MIN_HIDDEN_TO_COLLAPSE
+      ? totalRowCount - NARROW_VISIBLE_ITEMS
+      : null;
   const isCollapsible = wideHidden != null || midHidden != null || narrowHidden != null;
   if (overlayReference != null && !isCollapsible) {
     setOverlayReference(null);

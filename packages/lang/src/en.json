@@ -752,6 +752,10 @@
   "AZkKD4": {
     "message": "Terrain"
   },
+  "AbGsze": {
+    "description": "Short label of a button that increases the value of a state by one.",
+    "message": "Inc"
+  },
   "AbXVP4": {
     "message": "Created at"
   },
@@ -1049,6 +1053,10 @@
   },
   "F3Wc9W": {
     "message": "Last {day} days"
+  },
+  "F6PUfw": {
+    "description": "Short label of a button that decreases the value of a state by one.",
+    "message": "Dec"
   },
   "FB4kCY": {
     "message": "Open in Bottom Sheet"

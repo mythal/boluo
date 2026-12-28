@@ -1023,6 +1023,9 @@
   "KIQp+q": {
     "message": "可以寫參數和狀態的名字，比如 {code}。"
   },
+  "KK0Q2T": {
+    "message": "僅 BBCode"
+  },
   "KLiK/x": {
     "message": "覆蓋"
   },
@@ -3429,6 +3432,9 @@
   },
   "0+aJ0l": {
     "message": "不支援的元件"
+  },
+  "01KNYG": {
+    "message": "僅純文字和 BBCode"
   },
   "02hJ/S": {
     "message": "保留的骰子"

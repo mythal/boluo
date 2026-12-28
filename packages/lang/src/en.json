@@ -125,6 +125,9 @@
   "0+aJ0l": {
     "message": "Unsupported component"
   },
+  "01KNYG": {
+    "message": "Plain text and BBCode only"
+  },
   "02hJ/S": {
     "message": "Dice to keep"
   },
@@ -1454,6 +1457,9 @@
   },
   "KIQp+q": {
     "message": "Names of parameters and states work too, such as {code}."
+  },
+  "KK0Q2T": {
+    "message": "BBCode only"
   },
   "KKXHO+": {
     "message": "Mask layer"

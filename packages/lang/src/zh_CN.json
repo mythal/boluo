@@ -984,6 +984,9 @@
   "KIQp+q": {
     "message": "可以写参数和状态的名字，比如 {code}。"
   },
+  "KK0Q2T": {
+    "message": "仅 BBCode"
+  },
   "KLiK/x": {
     "message": "覆盖"
   },
@@ -3246,6 +3249,9 @@
   },
   "0+aJ0l": {
     "message": "不支持的组件"
+  },
+  "01KNYG": {
+    "message": "仅纯文本和 BBCode"
   },
   "02hJ/S": {
     "message": "保留的骰子"

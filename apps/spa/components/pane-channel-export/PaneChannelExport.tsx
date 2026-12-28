@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useQueryChannel } from '@boluo/hooks/useQueryChannel';
 import { Failed } from '@boluo/ui/Failed';
@@ -60,6 +61,41 @@ const parseExportOptions = (schema: ExportSchema): ExportOptions => {
   return { ...schema, format, range };
 };
 
+interface ExportCheckboxProps {
+  checked: boolean;
+  disabled?: boolean;
+  disabledReason?: ReactNode;
+  onChange: (checked: boolean) => void;
+  children: ReactNode;
+}
+
+const ExportCheckbox: FC<ExportCheckboxProps> = ({
+  checked,
+  disabled = false,
+  disabledReason,
+  onChange,
+  children,
+}) => {
+  const id = useId();
+  const isDisabled = disabled || Boolean(disabledReason);
+  return (
+    <>
+      <input
+        id={id}
+        type="checkbox"
+        className="justify-self-end"
+        checked={checked}
+        disabled={isDisabled}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      <label htmlFor={id} className={clsx('select-none', isDisabled && 'text-text-muted')}>
+        {children}
+        {disabledReason && <span className="text-sm"> ({disabledReason})</span>}
+      </label>
+    </>
+  );
+};
+
 const ExportForm: FC<{ channel: Channel }> = ({ channel }) => {
   const intl = useIntl();
   const id = useId();
@@ -120,6 +156,10 @@ const ExportForm: FC<{ channel: Channel }> = ({ channel }) => {
   } else if (isSubmitSuccessful && error == null) {
     exportButtonIcon = <Icon icon={Check} />;
   }
+
+  const isBbCode = formData.format === 'bbcode';
+  const isTextFormat = isBbCode || formData.format === 'txt';
+  const bbCodeOnly = !isBbCode && <FormattedMessage defaultMessage="BBCode only" />;
 
   return (
     <form className="ExportForm" onSubmit={onSubmit}>
@@ -184,59 +224,42 @@ const ExportForm: FC<{ channel: Channel }> = ({ channel }) => {
             <FormattedMessage defaultMessage="All" />
           </option>
         </Select>
-        <input
-          id={id + 'archived'}
-          type="checkbox"
-          className="justify-self-end"
+        <ExportCheckbox
           checked={formData.includeArchived}
-          onChange={(e) => handleInputChange('includeArchived', e.target.checked)}
-        />
-        <label className="select-none" htmlFor={id + 'archived'}>
+          onChange={(checked) => handleInputChange('includeArchived', checked)}
+        >
           <FormattedMessage defaultMessage="Include archived messages" />
-        </label>
-        <input
-          id={id + 'out-game'}
-          type="checkbox"
-          className="justify-self-end"
+        </ExportCheckbox>
+        <ExportCheckbox
           checked={formData.includeOutGame}
-          onChange={(e) => handleInputChange('includeOutGame', e.target.checked)}
-        />
-        <label htmlFor={id + 'out-game'} className="select-none">
+          onChange={(checked) => handleInputChange('includeOutGame', checked)}
+        >
           <FormattedMessage defaultMessage="Include out-of-game messages" />
-        </label>
-        <input
-          id={id + 'color-out-game'}
-          type="checkbox"
-          className="justify-self-end"
+        </ExportCheckbox>
+        <ExportCheckbox
           checked={formData.colorOutGame}
-          disabled={formData.format !== 'bbcode' || !formData.includeOutGame}
-          onChange={(e) => handleInputChange('colorOutGame', e.target.checked)}
-        />
-        <label htmlFor={id + 'color-out-game'} className="select-none">
+          disabled={!formData.includeOutGame}
+          disabledReason={bbCodeOnly}
+          onChange={(checked) => handleInputChange('colorOutGame', checked)}
+        >
           <FormattedMessage defaultMessage="Color out-of-game messages" />
-        </label>
-        <input
-          id={id + 'simple'}
-          type="checkbox"
-          className="justify-self-end"
+        </ExportCheckbox>
+        <ExportCheckbox
           checked={formData.simple}
-          disabled={formData.format !== 'txt' && formData.format !== 'bbcode'}
-          onChange={(e) => handleInputChange('simple', e.target.checked)}
-        />
-        <label htmlFor={id + 'simple'} className="select-none">
+          disabledReason={
+            !isTextFormat && <FormattedMessage defaultMessage="Plain text and BBCode only" />
+          }
+          onChange={(checked) => handleInputChange('simple', checked)}
+        >
           <FormattedMessage defaultMessage="Without rich-text information" />
-        </label>
-        <input
-          id={id + 'split'}
-          type="checkbox"
-          className="justify-self-end"
+        </ExportCheckbox>
+        <ExportCheckbox
           checked={formData.splitByLineBreak}
-          disabled={formData.format !== 'txt' && formData.format !== 'bbcode'}
-          onChange={(e) => handleInputChange('splitByLineBreak', e.target.checked)}
-        />
-        <label htmlFor={id + 'split'} className="select-none">
+          disabledReason={bbCodeOnly}
+          onChange={(checked) => handleInputChange('splitByLineBreak', checked)}
+        >
           <FormattedMessage defaultMessage="Split the message into multiple ones at line breaks" />
-        </label>
+        </ExportCheckbox>
       </div>
       <PaneFooterBox>
         <Button type="button" onClick={closePane}>

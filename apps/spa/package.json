@@ -34,7 +34,7 @@
     "list": "^2.0.19",
     "next": "^16.2.11",
     "prando": "^6.0.1",
-    "quickjs-wasi": "3.10.0",
+    "quickjs-wasi": "3.11.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "react-hook-form": "^7.81.0",

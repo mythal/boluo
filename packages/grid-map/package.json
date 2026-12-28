@@ -10,7 +10,7 @@
     "camera-controls": "^3.1.2",
     "clsx": "^2.1.1",
     "react-intl": "^12.1.5",
-    "three": "^0.187.0"
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@boluo/eslint-config": "0.0.0",
@@ -18,7 +18,7 @@
     "@types/node": "^26.1.1",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
-    "@types/three": "^0.187.0",
+    "@types/three": "^0.188.0",
     "eslint": "^10.6.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",

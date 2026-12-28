@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
 import {
-  type HexEdge,
   hexDirection,
   hexWallCharacter,
   hexWallGlyph,
@@ -53,7 +52,7 @@ describe('hexWall', () => {
       const sample = grid === 'hex' ? { x: 3, y: 2 } : { x: 2, y: 3 };
       const forward = hexDirection(grid, origin, sample);
       assert.equal(forward, 0);
-      assert.equal(hexDirection(grid, sample, origin), oppositeHexEdge(forward as HexEdge));
+      assert.equal(hexDirection(grid, sample, origin), oppositeHexEdge(forward));
       assert.equal(hexDirection(grid, origin, { x: 5, y: 5 }), null);
     }
   });

@@ -6,10 +6,11 @@ import {
 } from '@boluo/interpreter';
 import type { ComposeCountersState, CommandIssue, CounterPreviewPreparation } from './types';
 import { buildDraftNameEnv, neededSpacePresets } from './parse-env';
-import { loadedEntries } from '../entries/scope-entries';
+import { loadedEntries, type ScopeEntry } from '../entries/scope-entries';
 import { prepareStateRoll } from '../script-rolls/state-changes';
 import { toPresetCallIssue } from '../presets/lookup';
 import type { SpacePresetsState } from '../presets/types';
+import { stateKeysByDisplayName } from './suggest-states';
 import { prepareStateCommand, stateCommandError } from './prepare-state-command';
 
 export const prepareCounterPreview = (
@@ -79,6 +80,20 @@ const resolvePresetIssue = (
   return toPresetCallIssue(presetIssue, loadState.type === 'Ready');
 };
 
+const findSimilarCounterIssue = (
+  preparation: CounterPreviewPreparation,
+  entries: readonly ScopeEntry[],
+): CommandIssue | null => {
+  if (preparation.type !== 'Ready' || !('plans' in preparation)) return null;
+  const similar = preparation.plans.find(
+    ({ change: { component } }) =>
+      component.entryId === null && stateKeysByDisplayName(component.key, entries).length > 0,
+  );
+  return similar
+    ? { type: 'NewCounterNamedLikeDisplayName', counterName: similar.change.component.key }
+    : null;
+};
+
 export const resolveCommandIssue = (
   source: string,
   editing: boolean,
@@ -90,7 +105,9 @@ export const resolveCommandIssue = (
     const preparation = prepareCounterPreview(parse(source), { source, editing, loadState });
     if (preparation.type === 'Error') return preparation.error;
     if (preparation.type === 'Pending') return { type: 'LoadingCounters' };
-    return null;
+    return loadState.type === 'Ready'
+      ? findSimilarCounterIssue(preparation, loadState.entries)
+      : null;
   }
   if (loadState.type === 'Loading') return { type: 'LoadingCounters' };
   if (loadState.type === 'Error') return { type: 'LoadFailed' };

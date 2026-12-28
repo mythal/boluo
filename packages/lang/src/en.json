@@ -439,6 +439,9 @@
   "64Cyi8": {
     "message": "Trial roll"
   },
+  "64nhph": {
+    "message": "This will create a new counter “{name}”."
+  },
   "64owOH": {
     "message": "Network error. Please retry."
   },
@@ -2845,6 +2848,9 @@
   },
   "gIq7HF": {
     "message": "This character identifier is already in use."
+  },
+  "gJ6HWy": {
+    "message": "Did you mean {state}?"
   },
   "gKH8N6": {
     "description": "Name of a dice preset for Blades in the Dark. Letters, digits and underscores only.",

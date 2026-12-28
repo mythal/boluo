@@ -2672,6 +2672,9 @@
   "gIq7HF": {
     "message": "このキャラクターの識別子はすでに使用されています。"
   },
+  "gJ6HWy": {
+    "message": "もしかして {state} ですか？"
+  },
   "gKH8N6": {
     "description": "Name of a dice preset for Blades in the Dark. Letters, digits and underscores only.",
     "message": "ブレイズ"
@@ -3778,6 +3781,9 @@
   },
   "64Cyi8": {
     "message": "試し振り"
+  },
+  "64nhph": {
+    "message": "新しい状態「{name}」が作成されます。"
   },
   "82sHmt": {
     "message": "ダイスプリセットを読み込み中…"

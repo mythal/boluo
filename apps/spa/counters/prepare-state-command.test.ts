@@ -3,7 +3,25 @@ import test from 'node:test';
 import { parse } from '@boluo/interpreter';
 import { prepareCounterPreview, resolveCommandIssue as resolveIssue } from './prepare-preview';
 import { prepareStateCommand } from './prepare-state-command';
+import type { ScopeEntry } from '../entries/scope-entries';
 import type { ComposeCountersState } from './types';
+
+const counterEntry = (key: string, displayName: string): ScopeEntry =>
+  ({
+    id: key,
+    key,
+    displayName,
+    aliases: [],
+    pos: 0,
+    components: {
+      'core/counter': {
+        componentType: 'core/counter',
+        payloadType: 'JSON',
+        schemaVersion: 1,
+        data: { value: 12 },
+      },
+    },
+  }) as unknown as ScopeEntry;
 
 const prepare = (
   source: string,
@@ -118,6 +136,23 @@ test('loading and stale input keep the parser result until the corresponding dat
   assert.deepEqual(snapshot.parsed.entities, [
     { type: 'ComponentReport', start: 0, len: 3, report: { type: 'Snapshot', items: [] } },
   ]);
+});
+
+test('creating a state named like the display name of another one is pointed out', () => {
+  const ready: ComposeCountersState = {
+    type: 'Ready',
+    scopeId: 'scope',
+    entries: [counterEntry('HP', '生命值')],
+    canEdit: true,
+    isRefreshing: false,
+    lastRefreshFailed: false,
+  };
+  assert.deepEqual(resolveCommandIssue('.st HP3 生命值12', false, ready), {
+    type: 'NewCounterNamedLikeDisplayName',
+    counterName: '生命值',
+  });
+  assert.equal(resolveCommandIssue('.st HP12', false, ready), null);
+  assert.equal(resolveCommandIssue('.st 力量12', false, ready), null);
 });
 
 test('variable rolls without a character fall back to ordinary text instead of reporting an issue', () => {

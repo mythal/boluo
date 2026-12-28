@@ -74,6 +74,10 @@ export type PreparedCounterMessage =
   | { type: 'Ready'; parsed: ParseResult; batch: PreparedCounterBatch | null }
   | { type: 'Error'; error: StateCommandError | PresetCallIssue };
 
-export type CommandIssue = StateCommandError | PresetCallIssue | { type: 'LoadingCounters' };
+export type CommandIssue =
+  | StateCommandError
+  | PresetCallIssue
+  | { type: 'LoadingCounters' }
+  | { type: 'NewCounterNamedLikeDisplayName'; counterName: string };
 
 export type CounterCommitResult = 'Applied' | 'Conflict' | 'WriteFailed';

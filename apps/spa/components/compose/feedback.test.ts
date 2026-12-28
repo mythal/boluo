@@ -58,7 +58,7 @@ test('a missing argument is shown in the preview instead of opening the popover'
   const issue = { type: 'MissingArgument', preset: 'WoD', parameter: 'dice' } as const;
   const items = composeFeedback(intl, [issue]);
   assert.equal(items[0]?.kind, 'error');
-  const closed = updateFeedbackPopover({ errorKeys: [], open: false }, items);
+  const closed = updateFeedbackPopover({ noticeKeys: [], open: false }, items);
   assert.equal(closed.open, false);
   const others = composeFeedback(intl, [issue, { type: 'NO_NAME' }]);
   assert.equal(updateFeedbackPopover(closed, others).open, true);
@@ -68,7 +68,7 @@ test('dismissed errors stay closed through pending validation, but new or resolv
   const hpError: ComposeIssue = { type: 'UnknownCounter', counterName: 'hp' };
   const mpError: ComposeIssue = { type: 'UnknownCounter', counterName: 'mp' };
   const feedback = (...issues: ComposeIssue[]) => composeFeedback(intl, issues);
-  let state = updateFeedbackPopover({ errorKeys: [], open: false }, feedback(hpError));
+  let state = updateFeedbackPopover({ noticeKeys: [], open: false }, feedback(hpError));
   assert.equal(state.open, true);
   state = { ...state, open: false };
   state = updateFeedbackPopover(state, feedback({ type: 'LoadingCounters' }));
@@ -84,4 +84,15 @@ test('dismissed errors stay closed through pending validation, but new or resolv
   assert.equal(state.open, false);
   state = updateFeedbackPopover(state, feedback(hpError));
   assert.equal(state.open, true);
+});
+
+test('a hint opens by itself without counting as an error', () => {
+  const items = composeFeedback(intl, [
+    { type: 'NewCounterNamedLikeDisplayName', counterName: '生命值' },
+  ]);
+  assert.equal(items[0]?.kind, 'hint');
+  assert.equal(items[0]?.unknownStateName, '生命值');
+  const opened = updateFeedbackPopover({ noticeKeys: [], open: false }, items);
+  assert.equal(opened.open, true);
+  assert.equal(updateFeedbackPopover({ ...opened, open: false }, items).open, false);
 });

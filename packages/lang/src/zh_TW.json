@@ -2142,6 +2142,9 @@
   "gIq7HF": {
     "message": "此角色識別碼已被使用。"
   },
+  "gJ6HWy": {
+    "message": "你的意思是不是 {state}？"
+  },
   "gKH8N6": {
     "description": "Name of a dice preset for Blades in the Dark. Letters, digits and underscores only.",
     "message": "暗夜刀鋒"
@@ -3772,6 +3775,9 @@
   },
   "64Cyi8": {
     "message": "試擲"
+  },
+  "64nhph": {
+    "message": "將會新建狀態「{name}」。"
   },
   "82sHmt": {
     "message": "正在載入骰子預設…"

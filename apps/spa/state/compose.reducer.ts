@@ -409,9 +409,7 @@ const handleToggleWhisper = (
 ): ComposeState => {
   const { whisper } = parseModifiers(state.source);
   const targets = usernames.filter((name) => name.trim() !== '');
-  const mentions = targets.map((name) => `@${name}`).join(' ');
-  const command = targets.length === 0 ? '.h ' : `.h(${mentions}) `;
-  return toggleModifier(state, whisper, command);
+  return toggleModifier(state, whisper, whisperCommand(targets));
 };
 
 const handleToggleAction = (
@@ -515,6 +513,12 @@ const handleReset = (
   return makeInitialComposeState();
 };
 
+const whisperCommand = (usernames: string[], roll = false): string => {
+  const name = roll ? '.rh' : '.h';
+  const mentions = usernames.map((username) => `@${username}`).join(' ');
+  return mentions ? `${name}(${mentions}) ` : `${name} `;
+};
+
 const handleAddWhisperTarget = (
   state: ComposeState,
   { payload: { username } }: ComposeAction<'addWhisperTarget'>,
@@ -528,10 +532,7 @@ const handleAddWhisperTarget = (
   if (whisper && !whisper.usernames.includes(username)) {
     mentionList = [username].concat(whisper.usernames);
   }
-  const mentions = mentionList.map((u) => `@${u}`).join(' ');
-  const modifiedModifier = `.h(${mentions}) `;
-
-  return modifyModifier(state, whisper, modifiedModifier);
+  return modifyModifier(state, whisper, whisperCommand(mentionList, whisper && whisper.roll));
 };
 
 const handleRemoveWhisperTarget = (
@@ -542,13 +543,8 @@ const handleRemoveWhisperTarget = (
   if (!whisper) {
     return state;
   }
-  const mentions = whisper.usernames
-    .filter((u) => u !== username)
-    .map((u) => `@${u}`)
-    .join(' ');
-  const modifiedModifier = mentions ? `.h(${mentions}) ` : '.h';
-
-  return modifyModifier(state, whisper, modifiedModifier);
+  const remaining = whisper.usernames.filter((u) => u !== username);
+  return modifyModifier(state, whisper, whisperCommand(remaining, whisper.roll));
 };
 
 export const handleCollided = (

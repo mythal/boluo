@@ -11,7 +11,7 @@ interface Props {
 
 export const ButtonWithLamp: FC<Props> = ({ on, small, onClick, children }) => {
   return (
-    <Button small={small} aria-pressed={on} onClick={onClick} className="relative">
+    <Button small={small} on={on} onClick={onClick} className="relative">
       {children}
       <LampSwitch isOn={on} />
     </Button>

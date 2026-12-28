@@ -2,6 +2,7 @@ import GripVertical from '@boluo/icons/GripVertical';
 import Maximize2 from '@boluo/icons/Maximize2';
 import X from '@boluo/icons/X';
 import Icon from '@boluo/ui/Icon';
+import { Tooltip } from '@boluo/ui/Tooltip';
 import { isBackgroundEvent } from '@boluo/utils/browser';
 import clsx from 'clsx';
 import {
@@ -15,14 +16,13 @@ import {
 import { useIntl } from 'react-intl';
 import type { PaneData } from '../../state/pane-specs';
 import { PanePillContent } from './PanePillContent';
-import { PaneTooltip } from './PaneTooltip';
 
 const PillIconButton: FC<{
   icon: ComponentType<SVGProps<SVGSVGElement>>;
   label: string;
   onClick: () => void;
 }> = ({ icon, label, onClick }) => (
-  <PaneTooltip label={label} placement="top">
+  <Tooltip content={label} placement="top">
     <button
       type="button"
       onClick={onClick}
@@ -31,7 +31,7 @@ const PillIconButton: FC<{
     >
       <Icon icon={icon} className="h-3.5 w-3.5" />
     </button>
-  </PaneTooltip>
+  </Tooltip>
 );
 
 interface Props {

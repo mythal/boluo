@@ -29,7 +29,7 @@ export const ArchivedCompose: FC<Props> = ({ member }) => {
           <FormattedMessage defaultMessage="This channel is archived" />
           {member.space.isAdmin && (
             <ButtonInline
-              className="ml-1 gap-1"
+              className="ml-1"
               disabled={isMutating}
               onClick={() => void unarchive().catch(neverMind)}
             >

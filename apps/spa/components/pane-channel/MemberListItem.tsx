@@ -1,14 +1,4 @@
-import {
-  autoUpdate,
-  FloatingPortal,
-  offset,
-  safePolygon,
-  useClick,
-  useDismiss,
-  useFloating,
-  useHover,
-  useInteractions,
-} from '@floating-ui/react';
+import { safePolygon, useHover, useInteractions } from '@floating-ui/react';
 import { type Channel, type MemberWithUser, type UserStatus } from '@boluo/api';
 import clsx from 'clsx';
 import HatGlasses from '@boluo/icons/HatGlasses';
@@ -16,7 +6,8 @@ import Mask from '@boluo/icons/Mask';
 import React, { type FC } from 'react';
 import Icon from '@boluo/ui/Icon';
 import { Avatar } from '@boluo/ui/users/Avatar';
-import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
+import { Popover } from '@boluo/ui/Popover';
+import { usePopover } from '@boluo/ui/hooks/usePopover';
 import { GameMasterBadge } from './GameMasterBadge';
 import { MemberCard } from './MemberCard';
 import { useQueryAppSettings } from '@boluo/hooks/useQueryAppSettings';
@@ -47,7 +38,7 @@ export const MemberListItem: FC<Props> = ({
   setOpenedMemberCardUserId,
 }) => {
   const { data: appSettings } = useQueryAppSettings();
-  const { refs, floatingStyles, context } = useFloating({
+  const popover = usePopover({
     open: isMemberCardOpen,
     onOpenChange: (open) => {
       if (open) {
@@ -58,19 +49,15 @@ export const MemberListItem: FC<Props> = ({
         );
       }
     },
-    middleware: [offset(4)],
     placement: 'left-start',
-    whileElementsMounted: autoUpdate,
+    hasArrow: true,
   });
-  const { setReference, setFloating } = useFloatingSetters(refs);
-  const click = useClick(context, {});
-  const hover = useHover(context, {
+  const hover = useHover(popover.context, {
     enabled: mini,
     delay: { open: 150, close: 0 },
     handleClose: safePolygon(),
   });
-  const dismiss = useDismiss(context, {});
-  const { getReferenceProps, getFloatingProps } = useInteractions([click, dismiss, hover]);
+  const { getReferenceProps, getFloatingProps } = useInteractions([hover]);
   const { user, channel: channelMember } = member;
   const displayCharacterName = resolvedCharacter.name;
   const hasCharacterName = displayCharacterName !== '';
@@ -79,15 +66,13 @@ export const MemberListItem: FC<Props> = ({
   return (
     <>
       <button
-        aria-pressed={isMemberCardOpen}
         className={clsx(
           'grid grid-flow-col items-center gap-x-1',
           hasCharacterName ? 'grid-rows-2' : 'grid-rows-1',
           'hover:bg-surface-muted pressed:bg-surface-interactive-active group relative w-full cursor-pointer py-1 text-sm',
           mini ? 'grid-cols-1 px-2' : 'grid-cols-[auto_minmax(0,1fr)_auto] px-3',
         )}
-        ref={setReference}
-        {...getReferenceProps()}
+        {...getReferenceProps(popover.triggerProps)}
       >
         <div className="relative row-span-full h-8 w-8 flex-none">
           <Avatar
@@ -126,22 +111,21 @@ export const MemberListItem: FC<Props> = ({
           </>
         )}
       </button>
-      {isMemberCardOpen && (
-        <FloatingPortal>
-          <MemberCard
-            ref={setFloating}
-            channel={channel}
-            user={member.user}
-            membership={{ member: member.channel, resolvedCharacter }}
-            spaceMember={member.space}
-            canIEditMaster={canIEditMaster}
-            status={status}
-            style={floatingStyles}
-            canIKick={canIKick}
-            {...getFloatingProps()}
-          />
-        </FloatingPortal>
-      )}
+      <Popover
+        popover={{ ...popover, floatingProps: getFloatingProps(popover.floatingProps) }}
+        focus="stay"
+        className="w-80 p-3"
+      >
+        <MemberCard
+          channel={channel}
+          user={member.user}
+          membership={{ member: member.channel, resolvedCharacter }}
+          spaceMember={member.space}
+          canIEditMaster={canIEditMaster}
+          status={status}
+          canIKick={canIKick}
+        />
+      </Popover>
     </>
   );
 };

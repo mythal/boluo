@@ -6,6 +6,7 @@ import { neverMind } from '@boluo/utils/function';
 import { type FC, useState } from 'react';
 import { Controller, FormProvider, useForm } from 'react-hook-form';
 import { FormattedMessage } from 'react-intl';
+import { PaneLink } from '../PaneLink';
 import { useSWRConfig } from 'swr';
 import useSWRMutation from 'swr/mutation';
 import { uploadWithoutCompression } from '../../media';
@@ -127,7 +128,17 @@ export const PaneProfileEdit: FC<Props> = ({
               </div>
             </div>
             <div className="text-text-muted">
-              <FormattedMessage defaultMessage="You can change default message color in the Settings." />
+              <FormattedMessage
+                defaultMessage="You can change default message color in the <link>Settings</link>."
+                values={{
+                  link: (chunks) => (
+                    // Docked settings would replace this pane and drop the unsaved edits.
+                    <PaneLink pane={{ type: 'SETTINGS' }} placement="modal">
+                      {chunks}
+                    </PaneLink>
+                  ),
+                }}
+              />
             </div>
           </div>
 

@@ -42,18 +42,11 @@ export const ChannelHeaderMore: FC<Props> = ({ channelId, spaceId, setHeaderStat
     <div className="flex flex-wrap items-center gap-x-1 gap-y-1.5 px-2 py-2">
       <ChannelHeaderFilter />
       <ChannelHeaderFilterShowArchive />
-      <div className="grow" />
-      {memberButton}
-      {member?.space.isAdmin && (
-        <div className="flex-none">
-          <ChannelSettingsButton channelId={channelId} />
-        </div>
-      )}
-      {member?.channel.channelId === channelId && (
-        <div className="flex-none">
-          <ChannelExportButton channelId={channelId} />
-        </div>
-      )}
+      <div className="ml-auto flex items-center gap-1">
+        {memberButton}
+        {member?.space.isAdmin && <ChannelSettingsButton channelId={channelId} />}
+        {member?.channel.channelId === channelId && <ChannelExportButton channelId={channelId} />}
+      </div>
     </div>
   );
 };

@@ -1,8 +1,13 @@
 import { type SpaceMemberWithUser } from '@boluo/api';
+import { classifyLightOrDark } from '@boluo/theme';
+import clsx from 'clsx';
 import { type FC, useCallback } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { Badge } from '@boluo/ui/Badge';
+import { getNameColorPresentation, nameContrastPlateClassName } from '@boluo/ui/chat/NameBox';
+import { resolveUserDisplayColor } from '../../characters/color';
 import { useOpenPane } from '../../hooks/useOpenPane';
+import { useResolvedTheme } from '../../hooks/useResolvedTheme';
 import { Avatar } from '@boluo/ui/users/Avatar';
 import { MemberActionsMenu } from './MemberActionsMenu';
 import { useQueryAppSettings } from '@boluo/hooks/useQueryAppSettings';
@@ -21,6 +26,12 @@ export const SpaceMemberListItem: FC<Props> = ({
   myId,
 }) => {
   const { data: appSettings } = useQueryAppSettings();
+  const theme = useResolvedTheme();
+  const nameColor = getNameColorPresentation(
+    resolveUserDisplayColor(user, classifyLightOrDark(theme)),
+    theme,
+    { type: 'pane' },
+  );
   const isAdmin = spaceMembership.isAdmin || spaceOwnerId === user.id;
   const profileUrl = `/profile/${user.id}`;
   const openPane = useOpenPane();
@@ -48,7 +59,15 @@ export const SpaceMemberListItem: FC<Props> = ({
         />
       </a>
       <div>
-        <a href={profileUrl} onClick={openProfile} className="text-brand-strong text-lg">
+        <a
+          href={profileUrl}
+          onClick={openProfile}
+          className={clsx(
+            'text-lg hover:underline',
+            nameColor.useContrastPlate && ['rounded-sm px-1', nameContrastPlateClassName],
+          )}
+          style={{ color: nameColor.color }}
+        >
           {user.nickname}
         </a>
 

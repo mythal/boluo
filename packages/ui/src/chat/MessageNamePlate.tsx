@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import { type FC, type ReactNode } from 'react';
+import { TIME_UNDER_TOOLBAR_STYLE } from './message-control';
 
 interface Props {
   children: ReactNode;
@@ -21,9 +22,14 @@ export const MessageNamePlate: FC<Props> = ({
     >
       {!shouldConcealNameOnLeft && (
         <>
-          <span className="min-w-0">{children}:</span>
+          <span className="min-w-0">
+            {children}
+            <span className="irc:inline hidden">:</span>
+          </span>
           {timestamp != null && (
-            <span className="irc:hidden shrink-0 select-none">{timestamp}</span>
+            <span className={clsx('irc:hidden shrink-0 select-none', TIME_UNDER_TOOLBAR_STYLE)}>
+              {timestamp}
+            </span>
           )}
         </>
       )}

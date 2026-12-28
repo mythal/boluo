@@ -1,5 +1,6 @@
 import type { AccessPolicy, ChannelWithMaybeMember } from '@boluo/api';
 import { useQueryChannelList } from '@boluo/hooks/useQueryChannelList';
+import { Field } from '@boluo/ui/Field';
 import { Select } from '@boluo/ui/Select';
 import type { FC } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
@@ -70,51 +71,59 @@ export const CharacterAccessFields: FC<Props> = ({
         <FormattedMessage defaultMessage="Access and permissions" />
       </legend>
       <div className="grid gap-3 @md:grid-cols-2">
-        <label className="flex min-w-0 flex-col gap-1">
-          <span className="text-text-secondary text-sm">
-            <FormattedMessage defaultMessage="Permission" />
-          </span>
-          <Select
-            value={accessPolicy}
-            disabled={disabled || isLoading}
-            onChange={(event) => onAccessPolicyChange(event.target.value as AccessPolicy)}
-          >
-            {policies.map((policy) => (
-              <option key={policy} value={policy} disabled={!canUseAccess(policy, accessChannelId)}>
-                {policyLabels[policy]}
-              </option>
-            ))}
-          </Select>
-          <span className="text-text-muted text-xs">
-            <AccessPolicyDescription policy={accessPolicy} />
-          </span>
-        </label>
-        <label className="flex min-w-0 flex-col gap-1">
-          <span className="text-text-secondary text-sm">
-            <FormattedMessage defaultMessage="Access scope" />
-          </span>
-          <Select
-            value={accessChannelId ?? ''}
-            disabled={disabled || isLoading}
-            onChange={(event) => onAccessChannelIdChange(event.target.value || null)}
-          >
-            <option value="" disabled={!canUseAccess(accessPolicy, null)}>
-              {intl.formatMessage({ defaultMessage: 'Entire space' })}
-            </option>
-            {channels?.map(({ channel }) => (
-              <option
-                key={channel.id}
-                value={channel.id}
-                disabled={!canUseAccess(accessPolicy, channel.id)}
-              >
-                {channel.name}
-              </option>
-            ))}
-          </Select>
-          <span className="text-text-muted text-xs">
+        <Field
+          small
+          label={<FormattedMessage defaultMessage="Permission" />}
+          hint={<AccessPolicyDescription policy={accessPolicy} />}
+        >
+          {(control) => (
+            <Select
+              {...control}
+              value={accessPolicy}
+              disabled={disabled || isLoading}
+              onChange={(event) => onAccessPolicyChange(event.target.value as AccessPolicy)}
+            >
+              {policies.map((policy) => (
+                <option
+                  key={policy}
+                  value={policy}
+                  disabled={!canUseAccess(policy, accessChannelId)}
+                >
+                  {policyLabels[policy]}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <Field
+          small
+          label={<FormattedMessage defaultMessage="Access scope" />}
+          hint={
             <FormattedMessage defaultMessage="A channel scope uses membership and game-master status from that channel." />
-          </span>
-        </label>
+          }
+        >
+          {(control) => (
+            <Select
+              {...control}
+              value={accessChannelId ?? ''}
+              disabled={disabled || isLoading}
+              onChange={(event) => onAccessChannelIdChange(event.target.value || null)}
+            >
+              <option value="" disabled={!canUseAccess(accessPolicy, null)}>
+                {intl.formatMessage({ defaultMessage: 'Entire space' })}
+              </option>
+              {channels?.map(({ channel }) => (
+                <option
+                  key={channel.id}
+                  value={channel.id}
+                  disabled={!canUseAccess(accessPolicy, channel.id)}
+                >
+                  {channel.name}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
       </div>
     </fieldset>
   );

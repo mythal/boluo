@@ -50,10 +50,12 @@ export const PaneBox: FC<Props> = ({ header, children, scroll = 'pane', scrollCo
         ) : (
           <>
             {frame.headerLeading && (
-              <div className="z-pane-header absolute top-2 left-2">{frame.headerLeading}</div>
+              <div className="z-pane-header h-pane-header absolute top-0 left-2 flex items-center">
+                {frame.headerLeading}
+              </div>
             )}
             {(frame.headerTrailing || frame.onClose) && (
-              <div className="z-pane-header absolute top-2 right-2 inline-flex items-center gap-0.5">
+              <div className="z-pane-header h-pane-header absolute top-0 right-2 inline-flex items-center gap-1">
                 {frame.headerTrailing}
                 <ClosePaneButton />
               </div>

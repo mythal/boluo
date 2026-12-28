@@ -185,7 +185,7 @@ export const ChannelSearchPanel: FC<Props> = ({ channelId, spaceId, onClose }) =
     >
       <div className="border-border-subtle flex items-center gap-2 border-b px-3 py-2 text-sm">
         <span>
-          <FormattedMessage defaultMessage="Search" />
+          <FormattedMessage defaultMessage="Search this channel" />
         </span>
         <div className="ml-auto flex items-center gap-1">
           <PaneHeaderButton
@@ -208,7 +208,7 @@ export const ChannelSearchPanel: FC<Props> = ({ channelId, spaceId, onClose }) =
           <TextInput
             autoFocus
             placeholder={intl.formatMessage({ defaultMessage: 'Search messages' })}
-            className="shrink grow"
+            className="min-w-0 grow"
             value={keyword}
             onChange={(event) => {
               setKeyword(event.target.value);
@@ -217,6 +217,7 @@ export const ChannelSearchPanel: FC<Props> = ({ channelId, spaceId, onClose }) =
           <Button
             variant="primary"
             small
+            className="shrink-0"
             type="submit"
             disabled={isSearching || keyword.trim() === ''}
           >
@@ -290,7 +291,7 @@ export const ChannelSearchPanel: FC<Props> = ({ channelId, spaceId, onClose }) =
           )}
           {!isSearching && results.length === 0 && activeKeyword && !error && (
             <div className="text-text-muted px-3 py-2 text-sm">
-              <FormattedMessage defaultMessage="No messages matched." />
+              <FormattedMessage defaultMessage="No messages matched in this channel." />
             </div>
           )}
           {results.map((message) => (

@@ -1,9 +1,10 @@
 import type { Character } from '@boluo/api';
 import { Button } from '@boluo/ui/Button';
+import { FieldError } from '@boluo/ui/Field';
 import { TextInput } from '@boluo/ui/TextInput';
 import clsx from 'clsx';
-import { type FC, type SubmitEvent, useCallback, useId } from 'react';
-import { FormattedMessage } from 'react-intl';
+import { type FC, type SubmitEvent, useCallback } from 'react';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { useSWRConfig } from 'swr';
 import { createQuickCharacter } from '../../characters/quickCreate';
 import { useQuickCreateCharacter } from '../../hooks/useQuickCreateCharacter';
@@ -21,7 +22,7 @@ export const QuickCreateCharacterForm: FC<Props> = ({
   onCancel,
   className,
 }) => {
-  const inputId = useId();
+  const intl = useIntl();
   const { mutate } = useSWRConfig();
   const onSubmitName = useCallback(
     async (trimmedName: string) => {
@@ -34,6 +35,8 @@ export const QuickCreateCharacterForm: FC<Props> = ({
     onSubmitName,
   });
 
+  const nameLabel = intl.formatMessage({ defaultMessage: 'Character name' });
+
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     void submit();
@@ -42,11 +45,12 @@ export const QuickCreateCharacterForm: FC<Props> = ({
   return (
     <form onSubmit={handleSubmit} className={clsx('flex flex-col gap-2', className)}>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={inputId} className="text-sm font-bold">
-          <FormattedMessage defaultMessage="Create character" />
-        </label>
+        <h3 className="text-sm font-bold">
+          <FormattedMessage defaultMessage="New character" />
+        </h3>
         <TextInput
-          id={inputId}
+          aria-label={nameLabel}
+          placeholder={nameLabel}
           autoFocus
           value={name}
           disabled={isCreating}
@@ -68,7 +72,7 @@ export const QuickCreateCharacterForm: FC<Props> = ({
           <FormattedMessage defaultMessage="Create" />
         </Button>
       </div>
-      {errorMessage != null && <div className="text-state-danger-text text-xs">{errorMessage}</div>}
+      {errorMessage != null && <FieldError small>{errorMessage}</FieldError>}
     </form>
   );
 };

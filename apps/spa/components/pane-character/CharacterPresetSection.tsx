@@ -28,7 +28,7 @@ export const CharacterPresetSection: FC<Props> = ({ presets, isLoading, errorCod
           <span className="text-text-muted text-[11px] tabular-nums">({presets.length})</span>
         </div>
         {onEdit != null && errorCode == null && (
-          <ButtonInline small className="gap-1" onClick={() => onEdit(null)}>
+          <ButtonInline small onClick={() => onEdit(null)}>
             <Plus className="h-3 w-3" />
             <FormattedMessage defaultMessage="New preset" />
           </ButtonInline>

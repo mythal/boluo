@@ -36,9 +36,7 @@ export const SpaceOptions: FC<Props> = ({ space }) => {
         onClick={handleClickSwitchSpace}
       >
         <Icon icon={Shuffle} />
-        <span className="ml-1">
-          <FormattedMessage defaultMessage="Switch" />
-        </span>
+        <FormattedMessage defaultMessage="Switch" />
       </ButtonInline>
     </div>
   );

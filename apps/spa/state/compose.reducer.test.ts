@@ -394,3 +394,18 @@ test('adding dice leaves the cursor before the closing brace', () => {
   assert.equal(addDice('|', '.sc '), '.sc |');
   assert.equal(addDice('攻击|', '.sc '), '攻击 {d|} ');
 });
+
+test('changing the whisper targets keeps the whisper and its roll', () => {
+  const change = (
+    type: 'addWhisperTarget' | 'removeWhisperTarget',
+    source: string,
+    username: string,
+  ) =>
+    composeReducer({ ...makeInitialComposeState(), source }, { type, payload: { username } })
+      .source;
+
+  assert.equal(change('addWhisperTarget', '.h hello', 'alice'), '.h(@alice) hello');
+  assert.equal(change('addWhisperTarget', '.rh 1d100', 'alice'), '.rh(@alice) 1d100');
+  assert.equal(change('removeWhisperTarget', '.h(@alice) hello', 'alice'), '.h hello');
+  assert.equal(change('removeWhisperTarget', '.rh(@alice @bob) d', 'bob'), '.rh(@alice) d');
+});

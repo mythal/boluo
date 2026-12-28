@@ -125,7 +125,6 @@ export const ResizeMapMenu: FC<Props> = ({ map, onResize, onClose }) => {
     <>
       <Tooltip label={buttonLabel} placement="top-end" disabled={menu.open}>
         <PaneHeaderButton
-          active={menu.open}
           aria-label={buttonLabel}
           className="px-2 text-xs whitespace-nowrap tabular-nums"
           {...menu.triggerProps}

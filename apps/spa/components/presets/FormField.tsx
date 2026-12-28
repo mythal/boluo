@@ -1,8 +1,7 @@
-import clsx from 'clsx';
+import { Field } from '@boluo/ui/Field';
 import { TextInput } from '@boluo/ui/TextInput';
-import { type ComponentPropsWithoutRef, type FC, type ReactNode, useId } from 'react';
+import { type ComponentPropsWithoutRef, type FC, type ReactNode } from 'react';
 import type { FormulaFields } from '../../presets/formula-draft';
-import { FieldLabel } from '../entries/Field';
 
 export interface FormProps<T extends FormulaFields> {
   fields: T;
@@ -18,22 +17,12 @@ export interface FormProps<T extends FormulaFields> {
  * Shows which part of the expression a field writes, so that the form also teaches it.
  * Fields that write little more than their own value do not need it.
  */
-export const SyntaxLabel: FC<{ htmlFor?: string; syntax?: string; children: ReactNode }> = ({
-  htmlFor,
-  syntax,
-  children,
-}) => (
-  <div className="flex items-baseline gap-1.5">
-    <div className="max-w-full shrink-0">
-      <FieldLabel htmlFor={htmlFor}>{children}</FieldLabel>
-    </div>
-    {syntax && (
-      <code className="text-text-muted min-w-0 truncate font-mono text-sm" title={syntax}>
-        {syntax}
-      </code>
-    )}
-  </div>
-);
+export const fieldSyntaxAside = (syntax: string | undefined): ReactNode =>
+  syntax ? (
+    <code className="text-text-muted min-w-0 truncate font-mono text-sm" title={syntax}>
+      {syntax}
+    </code>
+  ) : null;
 
 type FormFieldProps = Pick<ComponentPropsWithoutRef<'input'>, 'inputMode' | 'placeholder'> & {
   className?: string;
@@ -54,23 +43,18 @@ export const FormField: FC<FormFieldProps> = ({
   value,
   onChange,
   ...props
-}) => {
-  const id = useId();
-  return (
-    <div className={clsx('min-w-0 space-y-1.5', className)}>
-      <SyntaxLabel htmlFor={id} syntax={syntax}>
-        {label}
-      </SyntaxLabel>
+}) => (
+  <Field className={className} label={label} aside={fieldSyntaxAside(syntax)} invalid={invalid}>
+    {(control) => (
       <TextInput
-        id={id}
-        className="w-full font-mono"
+        {...control}
+        className="font-mono"
         autoComplete="off"
         list={suggestionsId}
-        variant={invalid ? 'error' : 'normal'}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         {...props}
       />
-    </div>
-  );
-};
+    )}
+  </Field>
+);

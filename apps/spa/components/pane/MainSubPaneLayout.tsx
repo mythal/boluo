@@ -17,7 +17,12 @@ import {
   subHistoryToItems,
 } from '../../state/panes';
 import { getPaneIdentityKey, type PaneData } from '../../state/pane-specs';
-import { focusedSlotAtom, paneWorkspaceAtom, subPaneWidthAtom } from '../../state/view.atoms';
+import {
+  focusedLayerAtom,
+  focusedSlotAtom,
+  paneWorkspaceAtom,
+  subPaneWidthAtom,
+} from '../../state/view.atoms';
 import { PaneProvider } from '../../state/view.context';
 import type {
   MainSubLayout,
@@ -163,6 +168,7 @@ interface Props {
 
 export const MainSubPaneLayout: FC<Props> = ({ layout, defaultPane, canvasWidth }) => {
   const focusedSlot = useAtomValue(focusedSlotAtom);
+  const focusedLayer = useAtomValue(focusedLayerAtom);
   const dispatch = useSetAtom(paneWorkspaceAtom);
   const getCanvasSize = useGetPaneCanvasSize();
   const [storedSubWidth, setStoredSubWidth] = useAtom(subPaneWidthAtom);
@@ -177,6 +183,8 @@ export const MainSubPaneLayout: FC<Props> = ({ layout, defaultPane, canvasWidth 
   const subHistory = layout.sub;
   const activeSubNode = subHistory?.current ?? null;
   const isOverlaySub = canvasWidth < INLINE_SUB_PANE_MIN_WIDTH;
+  // The drawer and the floating panes overlap, so the one used last goes on top.
+  const overlaySubZIndex = focusedLayer === 'floating' ? 'z-sub-overlay' : 'z-sub-overlay-raised';
 
   const handleSubBack = useCallback(() => {
     dispatch({ type: 'SUB_STEP', delta: -1 });
@@ -458,7 +466,7 @@ export const MainSubPaneLayout: FC<Props> = ({ layout, defaultPane, canvasWidth 
             <div
               aria-hidden
               onClick={handleCloseSub}
-              className="bg-surface-backdrop z-sub-overlay absolute inset-0"
+              className={clsx('bg-surface-backdrop absolute inset-0', overlaySubZIndex)}
             />
           )}
           <aside
@@ -466,7 +474,7 @@ export const MainSubPaneLayout: FC<Props> = ({ layout, defaultPane, canvasWidth 
             className={clsx(
               'bg-pane-bg border-border-pane pane-padding-compact flex h-full shrink-0 flex-col border-l',
               isOverlaySub
-                ? 'animate-pane-pop-in z-sub-overlay absolute inset-y-0 right-0 shadow-xl'
+                ? ['animate-pane-pop-in absolute inset-y-0 right-0 shadow-xl', overlaySubZIndex]
                 : 'relative',
             )}
           >

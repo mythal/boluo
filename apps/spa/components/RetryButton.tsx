@@ -11,7 +11,7 @@ interface Props {
 }
 
 export const RetryButton: FC<Props> = ({ isRetrying, onRetry }) => (
-  <ButtonInline className="gap-1" onClick={onRetry}>
+  <ButtonInline onClick={onRetry}>
     {isRetrying ? <Spinner /> : <Icon icon={Refresh} />} <FormattedMessage defaultMessage="Retry" />
   </ButtonInline>
 );

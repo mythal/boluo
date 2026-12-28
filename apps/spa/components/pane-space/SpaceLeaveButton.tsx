@@ -30,13 +30,11 @@ const OwnerReturnHint: FC<{ spaceId: string }> = ({ spaceId }) => {
       <FormattedMessage defaultMessage="You will still own it, and can come back through its invite link." />{' '}
       <ButtonInline disabled={link == null} onClick={() => link != null && void copy(link)}>
         <Icon icon={copied ? Check : Clipboard} />
-        <span className="ml-1">
-          {copied ? (
-            <FormattedMessage defaultMessage="Copied" />
-          ) : (
-            <FormattedMessage defaultMessage="Copy" />
-          )}
-        </span>
+        {copied ? (
+          <FormattedMessage defaultMessage="Copied" />
+        ) : (
+          <FormattedMessage defaultMessage="Copy" />
+        )}
       </ButtonInline>
     </p>
   );

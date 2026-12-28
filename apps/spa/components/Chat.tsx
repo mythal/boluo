@@ -98,7 +98,7 @@ const AppShell: FC<{ bannerRef: React.RefObject<HTMLDivElement | null> }> = ({ b
   );
 
   return (
-    <div className="view-height accent-brand-strong flex flex-col overflow-hidden">
+    <div className="view-height flex flex-col overflow-hidden">
       <div className="shrink-0">
         <NewVersionBanner />
         <div ref={bannerRef} />

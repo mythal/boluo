@@ -1,12 +1,9 @@
 {
-  "++9PoL": {
-    "message": "ファイルを削除"
-  },
   "+0zv6g": {
     "message": "画像"
   },
   "+CI3C/": {
-    "message": "1 {value} と入力すると、1dに単純化できます。"
+    "message": "1{value} と入力すると、1d に単純化できます。"
   },
   "+E1hxb": {
     "message": "スクリプトを読み込めませんでした"
@@ -99,7 +96,7 @@
     "message": "大きい方の出目で希望か恐怖かが決まる"
   },
   "0EJGBZ": {
-    "message": "{nickname} ({username})をキックしてもよろしいですか？"
+    "message": "{nickname}（{username}）をキックしてもよろしいですか？"
   },
   "0Exaxi": {
     "message": "状態の変更"
@@ -427,9 +424,6 @@
   "94Fg25": {
     "message": "すべて選択"
   },
-  "973Dls": {
-    "message": "招待された人だけがこの次元に参加できます"
-  },
   "98c0D6": {
     "message": "ゲーム外のメッセージも含める"
   },
@@ -656,9 +650,6 @@
   "GEhexi": {
     "message": "ダークモード中"
   },
-  "GMPXuF": {
-    "message": "誰でもこの次元に参加できます"
-  },
   "GMrnmB": {
     "message": "状態を削除"
   },
@@ -777,7 +768,10 @@
     "message": "{enter} キーを使ってメッセージを送信する。"
   },
   "IvjoDS": {
-    "message": "接続されました"
+    "message": "接続済み"
+  },
+  "J2Mw5x": {
+    "message": "誰でもこの次元に参加できます。"
   },
   "J78glR": {
     "message": "続行するにはログインしてください。"
@@ -811,9 +805,6 @@
   },
   "JriM4G": {
     "message": "2 はダメージなし。最初の 2 は自動失敗"
-  },
-  "Jxxkva": {
-    "message": "設定でデフォルトのメッセージの色を変更できます。"
   },
   "JymNbZ": {
     "message": "細線"
@@ -912,7 +903,7 @@
     "message": "マップを読み込めませんでした。"
   },
   "MgRaWS": {
-    "message": "チャンネル名は空欄にできません"
+    "message": "チャンネル名は空欄にできません。"
   },
   "MjKIej": {
     "message": "送信失敗"
@@ -955,7 +946,7 @@
     "message": "確認"
   },
   "N97hnL": {
-    "message": "権限がありません"
+    "message": "権限がありません。"
   },
   "N9x79A": {
     "message": "レイヤーは動きません。"
@@ -1032,9 +1023,6 @@
   "PO83gc": {
     "message": "最近の活動時間"
   },
-  "PSYN8i": {
-    "message": "アイコンをクリックで既定のダイスを挿入。チャンネル設定で変更できます"
-  },
   "PbDoyX": {
     "message": "上書きを有効化"
   },
@@ -1092,14 +1080,11 @@
   "QOvY19": {
     "message": "マスターにささやき、"
   },
-  "QdsAIR": {
-    "message": "「{spaceName}」のメンバーについて"
-  },
   "QlsDcr": {
     "message": "動作"
   },
   "Qm+Ijg": {
-    "message": "このメールアドレスは登録されていません"
+    "message": "このメールアドレスは登録されていません。"
   },
   "Qm8yuu": {
     "message": "[未読]"
@@ -1150,7 +1135,7 @@
     "message": "ヘルプ"
   },
   "UMzN09": {
-    "message": "{nickname} ({username}) を追放してもよろしいですか？"
+    "message": "{nickname}（{username}）を追放してもよろしいですか？"
   },
   "CRusdH": {
     "message": "管理者から外す"
@@ -1282,6 +1267,10 @@
   "Vl357u": {
     "message": "対象期間"
   },
+  "VlDtIU": {
+    "description": "Shown in place of the latest message of a secret channel the user is not a member of",
+    "message": "未参加"
+  },
   "VlTrY6": {
     "message": "チャンネルメンバーを取得できませんでした"
   },
@@ -1313,9 +1302,6 @@
   "WVBas7": {
     "message": "変更する状態"
   },
-  "Wa3nyB": {
-    "message": "「{channelName}」チャンネルの設定"
-  },
   "We16k/": {
     "message": "本当に「{spaceName}」次元を抜けますか？"
   },
@@ -1327,6 +1313,9 @@
   },
   "Wj4YzT": {
     "message": "ホームページに戻る"
+  },
+  "Wm4GVc": {
+    "message": "次元の設定：{name}"
   },
   "WwpJ5A": {
     "message": "パスワードリセット用メールを送信する"
@@ -1402,9 +1391,6 @@
   },
   "YkR4BA": {
     "message": "ファイルを読み込めませんでした。"
-  },
-  "Yq91Dy": {
-    "message": "「{channelName}」をエクスポート"
   },
   "YukZFG": {
     "message": "ソースコードは {githubUrl} にあります。"
@@ -1533,10 +1519,7 @@
     "message": "…のキャラクターとして"
   },
   "c65UQI": {
-    "message": "チャネル名は最低2文字である必要があります。"
-  },
-  "cCTI4h": {
-    "message": "インターネット上の誰もがこの次元を閲覧できるようにするか"
+    "message": "チャンネル名は最低2文字である必要があります。"
   },
   "cIb1Fs": {
     "message": "計算中…"
@@ -1552,9 +1535,6 @@
   },
   "ccU6l/": {
     "message": "オンライン"
-  },
-  "ceSWhW": {
-    "message": "アーカイブされたメッセージを表示"
   },
   "g90NVh": {
     "message": "一番下に戻る"
@@ -1638,7 +1618,7 @@
     "message": "無効なリセットリンクから，パスワードをリセットできません。"
   },
   "eVYdrD": {
-    "message": "過去1日"
+    "message": "直近の 1 日"
   },
   "ea+WlP": {
     "message": "プライベートチャンネルに招待する必要があります。"
@@ -1682,9 +1662,6 @@
   "fTHhSB": {
     "message": "新パスワード"
   },
-  "fc2iho": {
-    "message": "ファイルを追加"
-  },
   "ff2VGL": {
     "message": "送信中…"
   },
@@ -1705,6 +1682,9 @@
   },
   "fyxX+T": {
     "message": "成功時に 1 またはゾロ目なら、クリティカル"
+  },
+  "fyzKYU": {
+    "message": "インターネット上の誰もがこの次元を閲覧できるようにするか。"
   },
   "gEes7R": {
     "message": "招待を受け入れるには、{loginLink} が必要です。"
@@ -1789,6 +1769,9 @@
   },
   "iU6/rV": {
     "message": "ペインを移動"
+  },
+  "iWAsTf": {
+    "message": "チャンネル設定：{name}"
   },
   "iWQZxe": {
     "message": "6 以上を成功とし、1 の出目ごとに成功を 1 つ減らす"
@@ -1973,6 +1956,9 @@
   "nHj33v": {
     "message": "このファイルには問題があったため、できる範囲で修正しました。インポート後にマップを確認してください。"
   },
+  "nIG5cY": {
+    "message": "招待された人だけがこの次元に参加できます。"
+  },
   "nKu0Ba": {
     "message": "ログインしてください。"
   },
@@ -2052,9 +2038,6 @@
   "q5+137": {
     "message": "フリーハンド"
   },
-  "q7JBy1": {
-    "message": "設定を変更"
-  },
   "qGHWyb": {
     "message": "絞り込み済みのメッセージ：{count}件"
   },
@@ -2109,6 +2092,9 @@
   },
   "r5pj/5": {
     "message": "ドラッグ"
+  },
+  "rANsAf": {
+    "message": "このチャンネルに一致するメッセージはありません。"
   },
   "rELDbB": {
     "message": "再読み込み"
@@ -2187,7 +2173,7 @@
     "message": "7 以上を成功とし、10 の出目ごとにダイスを 1 個追加"
   },
   "t0WZaq": {
-    "message": "ゲームがプレイされるチャネル。デフォルトではメンバーはキャラクターとして話す。"
+    "message": "ゲームがプレイされるチャンネル。デフォルトではメンバーはキャラクターとして話す。"
   },
   "t44Zkc": {
     "message": "ソースをコピー"
@@ -2205,7 +2191,7 @@
     "message": "G / 🌲 森…"
   },
   "taJuye": {
-    "message": "このアプリを使用するには、最新バージョンの {chromeLink}、 {firefoxLink}、または {edgeLink} を使用することをお勧めします。"
+    "message": "このアプリを使用するには、最新バージョンの {chromeLink}、{firefoxLink}、または {edgeLink} を使用することをお勧めします。"
   },
   "tb1a3K": {
     "message": "保存できませんでした"
@@ -2255,9 +2241,6 @@
   "vOIBBW": {
     "message": "6d4 を振り、3 の個数を数える"
   },
-  "vRORF/": {
-    "message": "「{spaceName}」次元の設定"
-  },
   "vXCeIi": {
     "message": "失敗"
   },
@@ -2269,9 +2252,6 @@
   },
   "viXE32": {
     "message": "非公開"
-  },
-  "vnAZKt": {
-    "message": "一致するメッセージはありません。"
   },
   "vnPoZm": {
     "message": "あなたの冒険を語る"
@@ -2408,6 +2388,9 @@
   "zqHxkG": {
     "message": "メッセージの検索に失敗しました"
   },
+  "zu9kMq": {
+    "message": "まだメッセージはありません"
+  },
   "zuqMfZ": {
     "message": "マップ"
   },
@@ -2527,6 +2510,9 @@
   },
   "KIQp+q": {
     "message": "パラメーターやステータスの名前も使えます。例：{code}"
+  },
+  "KK0Q2T": {
+    "message": "BBCode のみ"
   },
   "KjWmVd": {
     "message": "キャラクターを読み込めませんでした。"
@@ -2660,6 +2646,9 @@
   "dM/2ST": {
     "message": "選択範囲を少し動かす"
   },
+  "dMpqnK": {
+    "message": "このチャンネルを検索"
+  },
   "dOQCL8": {
     "message": "表示名"
   },
@@ -2750,9 +2739,6 @@
   },
   "kLjOdv": {
     "message": "2～32文字を使用してください。"
-  },
-  "kP8cI1": {
-    "message": "キャラクターを作成"
   },
   "knwSYE": {
     "message": "空白を含めず、1～64文字の英字、数字、絵文字、または対応する句読点を使用してください。"
@@ -2865,6 +2851,9 @@
   "zlIkXt": {
     "message": "キャラクターを読み込み中です。もう一度お試しください。"
   },
+  "zooY79": {
+    "message": "アイコンをクリックで既定のダイスを挿入。チャンネル設定で変更できます。"
+  },
   "1lwscG": {
     "message": "ゲーム外メッセージに色を付ける"
   },
@@ -2946,6 +2935,9 @@
   },
   "U1+ED7": {
     "message": "ブラシサイズ"
+  },
+  "U2Xvss": {
+    "message": "<link>設定</link>でデフォルトのメッセージの色を変更できます。"
   },
   "UMbBzo": {
     "message": "移動"
@@ -3403,6 +3395,9 @@
   "Eplo9U": {
     "message": "マスや選択範囲をドラッグで移動。{mod} を押しながらで複製、{alt} で向きを設定。"
   },
+  "EscgOO": {
+    "message": "スペースはまだありません。"
+  },
   "EtKLpO": {
     "message": "状態を読み込めませんでした。もう一度お試しください。"
   },
@@ -3435,6 +3430,9 @@
   },
   "0+aJ0l": {
     "message": "サポートされていないコンポーネント"
+  },
+  "01KNYG": {
+    "message": "プレーンテキストと BBCode のみ"
   },
   "02hJ/S": {
     "message": "残すダイス"
@@ -3477,6 +3475,9 @@
   },
   "GGttO+": {
     "message": "クリティカル"
+  },
+  "GHsNU0": {
+    "message": "次元のメンバー：{name}"
   },
   "GLvc1g": {
     "message": "ブラウザが通知をブロックしています。サイトの設定で許可してください。"
@@ -3531,6 +3532,9 @@
   },
   "TjcsAk": {
     "message": "キャラクター"
+  },
+  "TsWB1O": {
+    "message": "ファイルを変更"
   },
   "VkgzB/": {
     "message": "レイヤー設定"
@@ -4103,6 +4107,9 @@
   },
   "WLr79I": {
     "message": "既定で入力プレビューをリアルタイム共有します。プレビュー欄「ミュート」または .mute で送信まで下書きを非表示。"
+  },
+  "WPaVbX": {
+    "message": "自分は含まれません"
   },
   "WTrOy3": {
     "message": "チャット"

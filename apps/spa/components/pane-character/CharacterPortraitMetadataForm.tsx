@@ -2,6 +2,7 @@ import type { EntryComponentMatch } from '@boluo/api';
 import Save from '@boluo/icons/Save';
 import { Button } from '@boluo/ui/Button';
 import { Disclosure } from '@boluo/ui/Disclosure';
+import { Field } from '@boluo/ui/Field';
 import { TextInput } from '@boluo/ui/TextInput';
 import { toggle } from '@boluo/utils/function';
 import { type FC, useState } from 'react';
@@ -51,47 +52,51 @@ export const CharacterPortraitMetadataForm: FC<Props> = ({ entry, disabled, onSu
         }
       }}
     >
-      <label className="flex min-w-0 flex-col gap-1">
-        <span className="text-text-secondary text-sm">
-          <FormattedMessage defaultMessage="Portrait name" />
-        </span>
-        <TextInput
-          value={displayName}
-          placeholder={entry.key}
-          disabled={disabled}
-          variant={displayNameValid ? 'normal' : 'error'}
-          onChange={(event) => setDisplayName(event.target.value)}
-        />
-        {!displayNameValid && (
-          <span className="text-state-danger-text text-xs">
+      <Field
+        small
+        label={<FormattedMessage defaultMessage="Portrait name" />}
+        error={
+          !displayNameValid && (
             <FormattedMessage defaultMessage="Use up to 32 characters, or leave empty to use the key." />
-          </span>
+          )
+        }
+      >
+        {(control) => (
+          <TextInput
+            {...control}
+            value={displayName}
+            placeholder={entry.key}
+            disabled={disabled}
+            onChange={(event) => setDisplayName(event.target.value)}
+          />
         )}
-      </label>
+      </Field>
       <Disclosure
         label={<FormattedMessage defaultMessage="Metadata" />}
         open={advancedOpen || !keyValid}
         onToggle={() => setAdvancedOpen(toggle)}
       >
-        <label className="flex min-w-0 flex-col gap-1">
-          <span className="text-text-secondary text-sm">
-            <FormattedMessage defaultMessage="Entry key" />
-          </span>
-          <TextInput
-            value={key}
-            disabled={disabled}
-            variant={keyValid ? 'normal' : 'error'}
-            onChange={(event) => setKey(event.target.value)}
-          />
-          <span className="text-text-muted text-xs">
+        <Field
+          small
+          label={<FormattedMessage defaultMessage="Entry key" />}
+          hint={
             <FormattedMessage defaultMessage="Primary identifier used by the system, without spaces." />
-          </span>
-          {!keyValid && (
-            <span className="text-state-danger-text text-xs">
+          }
+          error={
+            !keyValid && (
               <FormattedMessage defaultMessage="Use 1–64 letters, numbers, emoji, or supported punctuation, without spaces." />
-            </span>
+            )
+          }
+        >
+          {(control) => (
+            <TextInput
+              {...control}
+              value={key}
+              disabled={disabled}
+              onChange={(event) => setKey(event.target.value)}
+            />
           )}
-        </label>
+        </Field>
       </Disclosure>
       <div className="flex justify-end gap-2">
         <Button type="button" small disabled={disabled || !changed} onClick={reset}>

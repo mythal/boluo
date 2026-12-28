@@ -1,5 +1,5 @@
 import { SelfPreviewFeedback } from './SelfPreviewFeedback';
-import React, { Activity, type FC, type ReactNode, useMemo } from 'react';
+import React, { type FC, type ReactNode, useMemo } from 'react';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { useAtomValue, useSetAtom, useStore } from 'jotai';
 import Icon from '@boluo/ui/Icon';
@@ -18,8 +18,7 @@ import { type User } from '@boluo/api';
 import { useComposeAtom } from '../../hooks/useComposeAtom';
 import { selectAtom } from 'jotai/utils';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
-import { useTooltip } from '@boluo/ui/hooks/useTooltip';
-import { TooltipBox } from '@boluo/ui/TooltipBox';
+import { Tooltip } from '@boluo/ui/Tooltip';
 import { keepTextBoxFocused } from '../compose/keepTextBoxFocused';
 
 interface Props {
@@ -45,16 +44,8 @@ const ToolbarButton = ({
   tooltip,
   variant = 'default',
 }: ToolbarButtonProps) => {
-  const {
-    showTooltip,
-    setReference,
-    setFloating,
-    getFloatingProps,
-    getReferenceProps,
-    floatingStyles,
-  } = useTooltip('top-start');
   return (
-    <span ref={setReference} {...getReferenceProps()}>
+    <Tooltip content={tooltip} placement="top-start" className="">
       <ButtonInline
         className="whitespace-nowrap"
         variant={variant}
@@ -71,20 +62,7 @@ const ToolbarButton = ({
       >
         {children}
       </ButtonInline>
-      {tooltip && (
-        <Activity mode={showTooltip ? 'visible' : 'hidden'}>
-          <TooltipBox
-            show
-            style={floatingStyles}
-            ref={setFloating}
-            {...getFloatingProps()}
-            defaultStyle
-          >
-            {tooltip}
-          </TooltipBox>
-        </Activity>
-      )}
-    </span>
+    </Tooltip>
   );
 };
 
@@ -112,9 +90,7 @@ const MuteButton: FC<{ intl: IntlShape }> = ({ intl }) => {
       onClick={() => dispatch({ type: 'toggleBroadcast', payload: {} })}
     >
       <Icon icon={TowerBroadcast} className={isMute ? 'opacity-50' : ''} />
-      <span className="ml-1">
-        <FormattedMessage defaultMessage="Mute" />
-      </span>
+      <FormattedMessage defaultMessage="Mute" />
     </ToolbarButton>
   );
 };
@@ -131,9 +107,7 @@ const ActionButton: FC<{ intl: IntlShape }> = ({ intl }) => {
       onClick={() => dispatch({ type: 'toggleAction', payload: {} })}
     >
       <Icon icon={PersonRunning} className={isAction ? '' : 'opacity-50'} />
-      <span className="ml-1">
-        <FormattedMessage defaultMessage="Action" />
-      </span>
+      <FormattedMessage defaultMessage="Action" />
     </ToolbarButton>
   );
 };
@@ -153,13 +127,11 @@ const SendButton: FC<{ intl: IntlShape }> = () => {
         onClick={() => void send()}
       >
         <Icon icon={editMode ? Edit : PaperPlane} />
-        <span className="ml-1">
-          {editMode ? (
-            <FormattedMessage defaultMessage="Edit" />
-          ) : (
-            <FormattedMessage defaultMessage="Send" />
-          )}
-        </span>
+        {editMode ? (
+          <FormattedMessage defaultMessage="Edit" />
+        ) : (
+          <FormattedMessage defaultMessage="Send" />
+        )}
       </ToolbarButton>
       {editMode && (
         <ToolbarButton onClick={() => dispatch({ type: 'reset', payload: {} })}>
@@ -196,9 +168,7 @@ const WhisperButton: FC<{ currentUser: User; intl: IntlShape }> = ({ currentUser
       onClick={onClick}
     >
       <Icon icon={Whisper} className={isWhisper ? '' : 'opacity-50'} />
-      <span className="ml-1">
-        <FormattedMessage defaultMessage="Whisper" />
-      </span>
+      <FormattedMessage defaultMessage="Whisper" />
     </ToolbarButton>
   );
 };

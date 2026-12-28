@@ -28,6 +28,7 @@ import type {
   CanvasSize,
   DockedLayout,
   FloatingPane,
+  FocusedLayer,
   LayoutTransitionNotice,
   PaneNode,
   PaneSlot,
@@ -338,6 +339,8 @@ export const dockedLayoutAtom = atom<DockedLayout>((get) => get(paneWorkspaceAto
 export const floatingPanesAtom = atom<FloatingPane[]>((get) => get(paneWorkspaceAtom).floats);
 
 export const modalPaneAtom = atom<PaneNode | null>((get) => get(paneWorkspaceAtom).modal);
+
+export const focusedLayerAtom = atom<FocusedLayer>((get) => get(paneWorkspaceAtom).focusedLayer);
 
 export const focusedSlotAtom = selectAtom(paneWorkspaceAtom, getFocusedSlot, isSamePaneSlot);
 

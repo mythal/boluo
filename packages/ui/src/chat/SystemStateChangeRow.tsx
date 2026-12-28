@@ -2,6 +2,7 @@ import Variable from '@boluo/icons/Variable';
 import clsx from 'clsx';
 import { type CSSProperties, type FC, type ReactNode } from 'react';
 import { useIntl } from 'react-intl';
+import { TIME_UNDER_TOOLBAR_STYLE } from './message-control';
 
 export interface SystemStateChangeRowProps {
   messageId?: string;
@@ -91,7 +92,11 @@ export const SystemStateChangeRow: FC<SystemStateChangeRowProps> = ({
           {children}
         </div>
       </div>
-      {timestamp != null && <div className="absolute top-1 right-2 select-none">{timestamp}</div>}
+      {timestamp != null && (
+        <div className={clsx('absolute top-1 right-2 select-none', TIME_UNDER_TOOLBAR_STYLE)}>
+          {timestamp}
+        </div>
+      )}
       {toolbar}
     </div>
   );

@@ -73,10 +73,7 @@ export const PaneHeaderBox: FC<Props> = ({
           </div>
         </div>
         {(operators != null || frame.headerTrailing != null || showClose) && (
-          <div
-            className="ml-1 inline-flex flex-none items-center gap-0.5"
-            onClick={stopPropagation}
-          >
+          <div className="ml-1 inline-flex flex-none items-center gap-1" onClick={stopPropagation}>
             {operators}
             {frame.headerTrailing}
             {showClose && <ClosePaneButton />}

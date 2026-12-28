@@ -2,12 +2,13 @@ import { type ApiError } from '@boluo/api';
 import { post } from '@boluo/api-browser';
 import Clipboard from '@boluo/icons/Clipboard';
 import Refresh from '@boluo/icons/Refresh';
-import { type FC, useId, useRef } from 'react';
+import { type FC, useRef } from 'react';
 import { FormattedMessage } from 'react-intl';
 import useSWRMutation from 'swr/mutation';
 import { Button } from '@boluo/ui/Button';
 import Icon from '@boluo/ui/Icon';
 import { Loading } from '@boluo/ui/Loading';
+import { Field } from '@boluo/ui/Field';
 import { TextInput } from '@boluo/ui/TextInput';
 import { useCopiedTooltip } from '@boluo/ui/hooks/useCopiedTooltip';
 import { neverMind } from '@boluo/utils/function';
@@ -19,7 +20,7 @@ interface Props {
   spaceId: string;
 }
 
-export const InviteSpaceMember: FC<Props> = ({ spaceId }) => {
+export const SpaceInviteLinkField: FC<Props> = ({ spaceId }) => {
   const link = useSpaceInviteLink(spaceId);
   const {
     trigger: regenerate,
@@ -32,7 +33,6 @@ export const InviteSpaceMember: FC<Props> = ({ spaceId }) => {
     { populateCache: true, revalidate: false },
   );
   const isRegenerated = regeneratedToken != null;
-  const id = useId();
   const inviteLinkRef = useRef<HTMLInputElement>(null);
   const { copy, setReference, copiedTooltip } = useCopiedTooltip();
 
@@ -48,51 +48,53 @@ export const InviteSpaceMember: FC<Props> = ({ spaceId }) => {
     if (!(await copy(link))) inviteLinkRef.current?.select();
   };
   return (
-    <div className="InviteSpaceMember flex max-w-lg flex-col gap-4">
-      <div>
-        <label htmlFor={id + 'link'} className="mb-1 block">
-          <FormattedMessage defaultMessage="Invite Link" />
-        </label>
-        <div className="flex gap-1">
-          <TextInput
-            ref={inviteLinkRef}
-            id={id + 'link'}
-            className="w-full flex-1"
-            value={link}
-            readOnly
-          />
+    <div>
+      <Field label={<FormattedMessage defaultMessage="Invite Link" />}>
+        {(control) => (
+          <div className="flex flex-wrap gap-1">
+            <TextInput
+              ref={inviteLinkRef}
+              {...control}
+              className="min-w-0 grow basis-64"
+              value={link}
+              readOnly
+            />
 
-          <Button ref={setReference} onClick={() => void handleCopy()}>
-            <Icon icon={Clipboard} />
-            <span>
-              <FormattedMessage defaultMessage="Copy" />
-            </span>
-          </Button>
-          {copiedTooltip}
-          <Button
-            onClick={() => void regenerate().catch(neverMind)}
-            disabled={isRegenerating || isRegenerated}
-          >
-            <Icon icon={Refresh} />
-            {isRegenerated ? (
-              <FormattedMessage defaultMessage="Regenerated" />
-            ) : (
-              <FormattedMessage defaultMessage="Regenerate" />
-            )}
-          </Button>
-        </div>
-        {regenerateError && <ErrorDisplay type="banner" error={regenerateError} />}
-      </div>
-      <div>
-        <div>
-          <label htmlFor={id + 'find'} className="mb-1 block">
-            <FormattedMessage defaultMessage="Find By Name" />
-          </label>
-          <div>
-            <TextInput id={id + 'find'} className="w-full" placeholder="Not Implemented" />
+            <div className="flex gap-1">
+              <Button ref={setReference} onClick={() => void handleCopy()}>
+                <Icon icon={Clipboard} />
+                <span>
+                  <FormattedMessage defaultMessage="Copy" />
+                </span>
+              </Button>
+              {copiedTooltip}
+              <Button
+                onClick={() => void regenerate().catch(neverMind)}
+                disabled={isRegenerating || isRegenerated}
+              >
+                <Icon icon={Refresh} />
+                {isRegenerated ? (
+                  <FormattedMessage defaultMessage="Regenerated" />
+                ) : (
+                  <FormattedMessage defaultMessage="Regenerate" />
+                )}
+              </Button>
+            </div>
           </div>
-        </div>
-      </div>
+        )}
+      </Field>
+      {regenerateError && <ErrorDisplay type="banner" error={regenerateError} />}
+    </div>
+  );
+};
+
+export const InviteSpaceMember: FC<Props> = ({ spaceId }) => {
+  return (
+    <div className="InviteSpaceMember flex max-w-lg flex-col gap-4">
+      <SpaceInviteLinkField spaceId={spaceId} />
+      <Field label={<FormattedMessage defaultMessage="Find By Name" />}>
+        {(control) => <TextInput {...control} placeholder="Not Implemented" />}
+      </Field>
     </div>
   );
 };

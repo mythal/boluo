@@ -34,11 +34,9 @@ export const ChatContentHeader: FC<Props> = (props) => {
             />
           </span>
           <ButtonInline className="ml-1" onClick={clear}>
-            <span className="mr-0.5">
-              <Delay fallback={<FallbackIcon />}>
-                <Icon icon={FilterX} />
-              </Delay>
-            </span>
+            <Delay fallback={<FallbackIcon />}>
+              <Icon icon={FilterX} />
+            </Delay>
             <FormattedMessage defaultMessage="Show" />
           </ButtonInline>
         </span>

@@ -33,8 +33,8 @@ export const PaneSpaceMembers: FC<Props> = ({ spaceId }) => {
   const { data: mySpaceMember } = useMySpaceMember(spaceId);
   const title = (
     <FormattedMessage
-      defaultMessage='Members of "{spaceName}" Space'
-      values={{ spaceName: space?.name ?? '...' }}
+      defaultMessage="Space Members: {name}"
+      values={{ name: space?.name ?? '...' }}
     />
   );
   if (mySpaceMember?.isAdmin !== true) {

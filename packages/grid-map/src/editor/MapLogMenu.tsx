@@ -124,12 +124,7 @@ export const MapLogMenu = memo<MapLogMenuProps>(({ grid, log, currentActorId, on
   return (
     <>
       <Tooltip label={title} placement="top-end" disabled={menu.open}>
-        <PaneHeaderButton
-          active={menu.open}
-          aria-label={title}
-          className="relative"
-          {...menu.triggerProps}
-        >
+        <PaneHeaderButton aria-label={title} className="relative" {...menu.triggerProps}>
           <Icon icon={History} />
           {hasUnread && (
             <span

@@ -2,6 +2,7 @@ import type { Character } from '@boluo/api';
 import { computeColors, isGameColor, parseGameColor, parseHexColor } from '@boluo/color';
 import { classifyLightOrDark } from '@boluo/theme';
 import { Button } from '@boluo/ui/Button';
+import { Field, FieldError, FieldGroup } from '@boluo/ui/Field';
 import { TextArea, TextInput } from '@boluo/ui/TextInput';
 import { useState, type FC } from 'react';
 import { FormProvider, useController, useForm } from 'react-hook-form';
@@ -58,7 +59,7 @@ export const CharacterEditForm: FC<Props> = ({
     handleSubmit,
     clearErrors,
     setError,
-    formState: { errors, isSubmitting, isValid, isValidating },
+    formState: { errors, isDirty, isSubmitting, isValid, isValidating },
   } = form;
   const {
     field: colorField,
@@ -100,6 +101,7 @@ export const CharacterEditForm: FC<Props> = ({
   const disabled = isSubmitting;
   const cannotSubmit =
     disabled ||
+    !isDirty ||
     !isValid ||
     isValidating ||
     accessOptionsLoading ||
@@ -183,24 +185,24 @@ export const CharacterEditForm: FC<Props> = ({
               <FormattedMessage defaultMessage="Basic information" />
             </h3>
             <div className="grid gap-3 @md:grid-cols-2">
-              <label className="flex min-w-0 flex-col gap-1">
-                <span className="text-text-secondary text-sm">
-                  <FormattedMessage defaultMessage="Character name" />
-                </span>
-                <TextInput
-                  {...nameRegistration}
-                  disabled={disabled}
-                  variant={errors.name == null ? 'normal' : 'error'}
-                  onChange={(event) => {
-                    clearServerError();
-                    void nameRegistration.onChange(event);
-                  }}
-                  autoFocus
-                />
-                {errors.name?.message != null && (
-                  <span className="text-state-danger-text text-xs">{errors.name.message}</span>
+              <Field
+                small
+                label={<FormattedMessage defaultMessage="Character name" />}
+                error={errors.name?.message}
+              >
+                {(control) => (
+                  <TextInput
+                    {...control}
+                    {...nameRegistration}
+                    disabled={disabled}
+                    onChange={(event) => {
+                      clearServerError();
+                      void nameRegistration.onChange(event);
+                    }}
+                    autoFocus
+                  />
                 )}
-              </label>
+              </Field>
               <CharacterIdentifierFields
                 character={character}
                 disabled={disabled}
@@ -208,28 +210,35 @@ export const CharacterEditForm: FC<Props> = ({
                 onIdentifierChange={clearIdentifierConflict}
               />
             </div>
-            <label className="flex flex-col gap-1">
-              <span className="text-text-secondary text-sm">
-                <FormattedMessage defaultMessage="Description" />
-              </span>
-              <TextArea
-                {...descriptionRegistration}
-                disabled={disabled}
-                variant={errors.description == null ? 'normal' : 'error'}
-                onChange={(event) => {
-                  clearServerError();
-                  void descriptionRegistration.onChange(event);
-                }}
-                autoGrow
-              />
-              {errors.description?.message != null && (
-                <span className="text-state-danger-text text-xs">{errors.description.message}</span>
+            <Field
+              small
+              label={<FormattedMessage defaultMessage="Description" />}
+              error={errors.description?.message}
+            >
+              {(control) => (
+                <TextArea
+                  {...control}
+                  {...descriptionRegistration}
+                  disabled={disabled}
+                  onChange={(event) => {
+                    clearServerError();
+                    void descriptionRegistration.onChange(event);
+                  }}
+                  autoGrow
+                />
               )}
-            </label>
-            <div className="flex flex-col gap-1">
-              <span className="text-text-secondary text-sm">
-                <FormattedMessage defaultMessage="Color" />
-              </span>
+            </Field>
+            <FieldGroup
+              small
+              label={<FormattedMessage defaultMessage="Color" />}
+              hint={
+                colorField.value === '' &&
+                fallbackColor != null && (
+                  <FormattedMessage defaultMessage="Inherits your default color." />
+                )
+              }
+              error={colorError?.message}
+            >
               <ColorEditor
                 color={colorField.value}
                 colorSeed={character.id}
@@ -251,15 +260,7 @@ export const CharacterEditForm: FC<Props> = ({
                 }}
                 disabled={disabled}
               />
-              {colorError?.message != null && (
-                <span className="text-state-danger-text text-xs">{colorError.message}</span>
-              )}
-              {colorField.value === '' && fallbackColor != null && (
-                <span className="text-text-muted text-xs">
-                  <FormattedMessage defaultMessage="Inherits your default color." />
-                </span>
-              )}
-            </div>
+            </FieldGroup>
           </section>
           <div>
             <CharacterAccessFields
@@ -294,9 +295,11 @@ export const CharacterEditForm: FC<Props> = ({
               </div>
             )}
             {invalidAccess && (
-              <span className="text-state-danger-text mt-2 block text-xs">
-                <FormattedMessage defaultMessage="You cannot edit a character with this permission and access scope." />
-              </span>
+              <div className="mt-2">
+                <FieldError small>
+                  <FormattedMessage defaultMessage="You cannot edit a character with this permission and access scope." />
+                </FieldError>
+              </div>
             )}
           </div>
           {staleError != null && (
@@ -307,9 +310,7 @@ export const CharacterEditForm: FC<Props> = ({
               </Button>
             </div>
           )}
-          {mutationError != null && (
-            <div className="text-state-danger-text text-sm">{mutationError}</div>
-          )}
+          {mutationError != null && <FieldError>{mutationError}</FieldError>}
         </div>
         <PaneFooterBox>
           <Button type="button" onClick={onCancel} disabled={disabled}>

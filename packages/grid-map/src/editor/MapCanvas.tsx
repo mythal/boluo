@@ -336,6 +336,9 @@ const overlayRulersFor = (
   return null;
 };
 
+/** Between the selection's action bar and the selection or the edges of the free canvas area. */
+const ACTIONS_GAP = 8;
+
 interface Props {
   cancelOngoingGestureRef: RefObject<(() => void) | null>;
   state: EditorState;
@@ -1055,10 +1058,12 @@ export const MapCanvas: FC<Props> = ({
 
   const actionsAnchor = useMemo(
     () =>
-      !gestureActive && (highlightSelection || activeTool === 'select' || activeTool === 'move')
+      !gestureActive &&
+      !selectionOffscreen &&
+      (highlightSelection || activeTool === 'select' || activeTool === 'move')
         ? selectionRect(layout, view, selection)
         : null,
-    [gestureActive, highlightSelection, activeTool, layout, view, selection],
+    [gestureActive, selectionOffscreen, highlightSelection, activeTool, layout, view, selection],
   );
 
   const publishView = (nextView: View) => {
@@ -1117,25 +1122,28 @@ export const MapCanvas: FC<Props> = ({
     });
   };
 
+  const toClientRect = ({ x, y, width, height }: Area): DOMRect => {
+    const container = containerRef.current?.getBoundingClientRect();
+    return new DOMRect(x + (container?.x ?? 0), y + (container?.y ?? 0), width, height);
+  };
+  const keepInViewportArea = () => ({
+    padding: ACTIONS_GAP,
+    ...(viewportArea != null && { boundary: toClientRect(viewportArea) }),
+  });
   const { refs, floatingStyles } = useFloating({
     placement: 'top',
-    middleware: [offset(8), flip({ padding: 8 }), shift({ padding: 8 })],
+    middleware: [
+      offset(ACTIONS_GAP),
+      flip(keepInViewportArea, [viewportArea]),
+      // Also vertically, for a selection that leaves no room above or below it.
+      shift(() => ({ ...keepInViewportArea(), crossAxis: true }), [viewportArea]),
+    ],
     whileElementsMounted: autoUpdate,
   });
   const { setFloating } = useFloatingSetters(refs);
   useLayoutEffect(() => {
     if (actionsAnchor == null) return;
-    refs.setPositionReference({
-      getBoundingClientRect: () => {
-        const container = containerRef.current?.getBoundingClientRect();
-        return new DOMRect(
-          actionsAnchor.x + (container?.left ?? 0),
-          actionsAnchor.y + (container?.top ?? 0),
-          actionsAnchor.width,
-          actionsAnchor.height,
-        );
-      },
-    });
+    refs.setPositionReference({ getBoundingClientRect: () => toClientRect(actionsAnchor) });
   }, [refs, actionsAnchor]);
 
   const onWheel = useEffectEvent((event: WheelEvent) => {
@@ -1890,7 +1898,14 @@ export const MapCanvas: FC<Props> = ({
         </div>
       )}
       {actionsAnchor != null && (
-        <div ref={setFloating} style={floatingStyles} {...canvasEventShield}>
+        <div
+          ref={setFloating}
+          style={{
+            ...floatingStyles,
+            maxWidth: viewportArea == null ? undefined : viewportArea.width - ACTIONS_GAP * 2,
+          }}
+          {...canvasEventShield}
+        >
           {selectionActions}
         </div>
       )}

@@ -3,7 +3,6 @@ import Settings from '@boluo/icons/Settings';
 import UserIcon from '@boluo/icons/User';
 import { useAtom, useAtomValue } from 'jotai';
 import { type FC, useCallback } from 'react';
-import { useId } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { Button } from '@boluo/ui/Button';
 import { ButtonWithLamp } from '@boluo/ui/ButtonWithLamp';
@@ -18,7 +17,8 @@ import { LocaleSelect } from './LocaleSelect';
 import { ThemeSelect } from './ThemeSelect';
 import { type User } from '@boluo/api';
 import { EditDefaultColor } from './EditDefaultColor';
-import { HelpText } from '@boluo/ui/HelpText';
+import { Field } from '@boluo/ui/Field';
+import { FieldHint } from '@boluo/ui/Field';
 import { isProfileOpenAtom } from '../sidebar/SidebarUserOperations';
 import { CustomThemeOverridesField } from './CustomThemeOverridesField';
 
@@ -26,29 +26,17 @@ const SectionTitle: FC<ChildrenProps> = ({ children }) => (
   <h3 className="mb-2 font-bold">{children}</h3>
 );
 
-const LanguageField = () => {
-  const id = useId();
-  return (
-    <div>
-      <label className="block pb-1" htmlFor={id}>
-        <FormattedMessage defaultMessage="Language" />
-      </label>
-      <LocaleSelect id={id} />
-    </div>
-  );
-};
+const LanguageField = () => (
+  <Field label={<FormattedMessage defaultMessage="Language" />}>
+    {({ id }) => <LocaleSelect id={id} />}
+  </Field>
+);
 
-const ThemeField = () => {
-  const id = useId();
-  return (
-    <div>
-      <label htmlFor={id} className="block pb-1">
-        <FormattedMessage defaultMessage="Theme" />
-      </label>
-      <ThemeSelect id={id} />
-    </div>
-  );
-};
+const ThemeField = () => (
+  <Field label={<FormattedMessage defaultMessage="Theme" />}>
+    {({ id }) => <ThemeSelect id={id} />}
+  </Field>
+);
 
 interface LogoutFieldProps {
   currentUser: User;
@@ -152,9 +140,9 @@ export const PaneSettings: FC = () => {
           </SectionTitle>
           <div>
             <div className="py-2">
-              <HelpText>
+              <FieldHint>
                 <FormattedMessage defaultMessage="Enable this if you want to debug or develop features." />
-              </HelpText>
+              </FieldHint>
             </div>
             <ButtonWithLamp on={devMode} onClick={() => setDevMode(!devMode)}>
               <FormattedMessage defaultMessage="Dev Mode" />

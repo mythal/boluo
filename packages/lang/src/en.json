@@ -1,7 +1,4 @@
 {
-  "++9PoL": {
-    "message": "Remove File"
-  },
   "+0zv6g": {
     "message": "Image"
   },
@@ -124,6 +121,9 @@
   },
   "0+aJ0l": {
     "message": "Unsupported component"
+  },
+  "01KNYG": {
+    "message": "Plain text and BBCode only"
   },
   "02hJ/S": {
     "message": "Dice to keep"
@@ -647,9 +647,6 @@
   "95PcZW": {
     "message": "Reset the sandbox and discard your edits?"
   },
-  "973Dls": {
-    "message": "Only invited people can join this space"
-  },
   "98c0D6": {
     "message": "Include out-of-game messages"
   },
@@ -1067,6 +1064,9 @@
   "Eplo9U": {
     "message": "Drag cells or the selection. Hold {mod} to copy, {alt} to set facing."
   },
+  "EscgOO": {
+    "message": "No spaces yet."
+  },
   "EtKLpO": {
     "message": "Could not load counters. Please try again."
   },
@@ -1156,14 +1156,14 @@
   "GGttO+": {
     "message": "Critical win"
   },
+  "GHsNU0": {
+    "message": "Space Members: {name}"
+  },
   "GLvc1g": {
     "message": "Your browser blocks notifications. Allow them in its site settings."
   },
   "GM/hd6": {
     "message": "Invitation"
-  },
-  "GMPXuF": {
-    "message": "Everyone can join this space"
   },
   "GMrnmB": {
     "message": "Delete state"
@@ -1349,6 +1349,9 @@
   "IvjoDS": {
     "message": "Connected"
   },
+  "J2Mw5x": {
+    "message": "Everyone can join this space."
+  },
   "J4BUcq": {
     "message": "Use braces to roll in the middle of a message"
   },
@@ -1425,9 +1428,6 @@
   "JriM4G": {
     "message": "A 2 adds nothing. On the first roll it is an automatic failure"
   },
-  "Jxxkva": {
-    "message": "You can change default message color in the Settings."
-  },
   "JymNbZ": {
     "message": "Thin"
   },
@@ -1457,6 +1457,9 @@
   },
   "KIQp+q": {
     "message": "Names of parameters and states work too, such as {code}."
+  },
+  "KK0Q2T": {
+    "message": "BBCode only"
   },
   "KKXHO+": {
     "message": "Mask layer"
@@ -1785,9 +1788,6 @@
   "PO83gc": {
     "message": "Last seen"
   },
-  "PSYN8i": {
-    "message": "Click the icon to insert the default dice, which can be set in the channel settings"
-  },
   "PTQWtj": {
     "message": "Enable GM mode"
   },
@@ -1871,9 +1871,6 @@
   },
   "QQL5LE": {
     "message": "Visible to everyone with access. Every member in scope can edit and portray it."
-  },
-  "QdsAIR": {
-    "message": "Members of \"{spaceName}\" Space"
   },
   "QlsDcr": {
     "message": "Action"
@@ -2084,6 +2081,9 @@
   "TjcsAk": {
     "message": "Characters"
   },
+  "TsWB1O": {
+    "message": "Replace file"
+  },
   "Tuwpkq": {
     "message": "Add a dice roll"
   },
@@ -2098,6 +2098,9 @@
   },
   "U1+ED7": {
     "message": "Brush size"
+  },
+  "U2Xvss": {
+    "message": "You can change default message color in the <link>Settings</link>."
   },
   "U3EfQ8": {
     "description": "Setting for sliding map layers other than the active one aside",
@@ -2204,6 +2207,10 @@
   "Vl357u": {
     "message": "Time Range"
   },
+  "VlDtIU": {
+    "description": "Shown in place of the latest message of a secret channel the user is not a member of",
+    "message": "Not joined"
+  },
   "VlTrY6": {
     "message": "Failed to query members of the channel"
   },
@@ -2244,6 +2251,9 @@
   "WLr79I": {
     "message": "Typing previews broadcast live by default. Click Mute on the preview bar or start with .mute to hide your draft until sent."
   },
+  "WPaVbX": {
+    "message": "Not including yourself"
+  },
   "WTrOy3": {
     "message": "Chat"
   },
@@ -2255,9 +2265,6 @@
   },
   "WZlcDP": {
     "message": "Character key"
-  },
-  "Wa3nyB": {
-    "message": "Settings of \"{channelName}\" Channel"
   },
   "WbPFiM": {
     "message": "Clear Selection"
@@ -2280,6 +2287,9 @@
   },
   "Wj4YzT": {
     "message": "Back to Homepage"
+  },
+  "Wm4GVc": {
+    "message": "Space Settings: {name}"
   },
   "WpwrMM": {
     "message": "Fate dice (also .r fate, {code})"
@@ -2401,9 +2411,6 @@
   },
   "YkkXH5": {
     "message": "Draw temporary pointers or measure distance and area."
-  },
-  "Yq91Dy": {
-    "message": "Export \"{channelName}\""
   },
   "YukZFG": {
     "message": "You can find the source code at {githubUrl}."
@@ -2596,9 +2603,6 @@
   "c65UQI": {
     "message": "Channel name must be at least 2 characters."
   },
-  "cCTI4h": {
-    "message": "Whether to allow everyone on the Internet to view this space"
-  },
   "cIb1Fs": {
     "message": "Calculating…"
   },
@@ -2622,9 +2626,6 @@
   },
   "ccU6l/": {
     "message": "Online"
-  },
-  "ceSWhW": {
-    "message": "Show archived messages"
   },
   "clpFBW": {
     "message": "Space Publicity"
@@ -2661,6 +2662,9 @@
   },
   "dM/2ST": {
     "message": "Nudge the selection"
+  },
+  "dMpqnK": {
+    "message": "Search this channel"
   },
   "dOQCL8": {
     "message": "Display name"
@@ -2816,9 +2820,6 @@
   "fUMkqg": {
     "message": "Show draft layers, see through masks, and manage layers. Recorded in map log."
   },
-  "fc2iho": {
-    "message": "Add File"
-  },
   "ff2VGL": {
     "message": "Sending…"
   },
@@ -2848,6 +2849,9 @@
   },
   "fyxX+T": {
     "message": "A success with 1 or two equal digits is a critical"
+  },
+  "fyzKYU": {
+    "message": "Whether to allow everyone on the Internet to view this space."
   },
   "fz/t+s": {
     "message": "Fill"
@@ -3004,6 +3008,9 @@
   "iU6/rV": {
     "message": "Move Pane"
   },
+  "iWAsTf": {
+    "message": "Channel Settings: {name}"
+  },
   "iWQZxe": {
     "message": "Count dice of 6 or more, and remove one success for each 1"
   },
@@ -3124,9 +3131,6 @@
   },
   "kMogDE": {
     "message": "Must be a valid email address."
-  },
-  "kP8cI1": {
-    "message": "Create character"
   },
   "kQAf2d": {
     "message": "Select"
@@ -3324,6 +3328,9 @@
   "nHj33v": {
     "message": "This file had problems, and Boluo fixed what it could. Check the map after importing."
   },
+  "nIG5cY": {
+    "message": "Only invited people can join this space."
+  },
   "nKu0Ba": {
     "message": "Must be logged in."
   },
@@ -3475,9 +3482,6 @@
   "q5+137": {
     "message": "Freehand"
   },
-  "q7JBy1": {
-    "message": "Change Settings"
-  },
   "qB4s5L": {
     "message": "Add parameter"
   },
@@ -3562,6 +3566,9 @@
   },
   "r5pj/5": {
     "message": "Drag"
+  },
+  "rANsAf": {
+    "message": "No messages matched in this channel."
   },
   "rELDbB": {
     "message": "Refresh"
@@ -3834,9 +3841,6 @@
   "vOIBBW": {
     "message": "Roll 6d4 and count the 3s"
   },
-  "vRORF/": {
-    "message": "Settings of \"{spaceName}\" Space"
-  },
   "vXCeIi": {
     "message": "Failed"
   },
@@ -3851,9 +3855,6 @@
   },
   "vijGij": {
     "message": "enabled GM mode"
-  },
-  "vnAZKt": {
-    "message": "No messages matched."
   },
   "vnPoZm": {
     "message": "Tell your adventures"
@@ -4106,8 +4107,14 @@
   "zlIkXt": {
     "message": "Characters are still loading. Please try again."
   },
+  "zooY79": {
+    "message": "Click the icon to insert the default dice, which can be set in the channel settings."
+  },
   "zqHxkG": {
     "message": "Failed to search messages"
+  },
+  "zu9kMq": {
+    "message": "No messages yet"
   },
   "zuqMfZ": {
     "message": "Map"

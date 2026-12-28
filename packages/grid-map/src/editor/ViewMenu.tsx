@@ -38,7 +38,7 @@ export const ViewMenu: FC<Props> = ({
   return (
     <>
       <Tooltip label={label} placement="top-end" disabled={menu.open}>
-        <PaneHeaderButton active={menu.open} aria-label={label} {...menu.triggerProps}>
+        <PaneHeaderButton aria-label={label} {...menu.triggerProps}>
           <LayerShiftModeIcon mode={layerShift} />
         </PaneHeaderButton>
       </Tooltip>

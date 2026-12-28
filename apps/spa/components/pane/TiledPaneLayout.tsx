@@ -3,6 +3,7 @@ import GripVertical from '@boluo/icons/GripVertical';
 import PanelRight from '@boluo/icons/PanelRight';
 import SplitVertical from '@boluo/icons/SplitVertical';
 import Icon from '@boluo/ui/Icon';
+import { Tooltip } from '@boluo/ui/Tooltip';
 import { throttleToFrame } from '@boluo/utils/frame';
 import { clamp } from '@boluo/utils/number';
 import clsx from 'clsx';
@@ -45,7 +46,6 @@ import { SidebarToggleButton } from '../sidebar/SidebarToggleButton';
 import { PaneFrameContext, type PaneFrameContextValue } from './PaneFrameContext';
 import { PaneLayoutMenu } from './PaneLayoutMenu';
 import { PaneTitleLabel, PaneTitleMeta, PaneView } from './PaneRegistry';
-import { PaneTooltip } from './PaneTooltip';
 import { ResizePreviewOutline } from './ResizePreviewOutline';
 import { VerticalSplitView } from './VerticalSplitView';
 
@@ -55,6 +55,7 @@ const NEIGHBOR_PEEK_PX = 48;
 const reducedMotionQuery =
   typeof window !== 'undefined' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 const prefersReducedMotion = (): boolean => reducedMotionQuery?.matches ?? false;
+const scrollBehavior = (): ScrollBehavior => (prefersReducedMotion() ? 'auto' : 'smooth');
 
 interface ColumnResizeState {
   columnId: ColumnId;
@@ -257,8 +258,8 @@ const TiledCardSlot: FC<TiledCardSlotProps> = memo(
         onClose: handleClose,
         focusIndicator: 'header-only',
         headerLeading: canDrag ? (
-          <PaneTooltip
-            label={intl.formatMessage({ defaultMessage: 'Move Pane' })}
+          <Tooltip
+            content={intl.formatMessage({ defaultMessage: 'Move Pane' })}
             disabled={isDragging}
           >
             <button
@@ -269,7 +270,7 @@ const TiledCardSlot: FC<TiledCardSlotProps> = memo(
             >
               <Icon icon={GripVertical} className="h-3.5 w-3.5" />
             </button>
-          </PaneTooltip>
+          </Tooltip>
         ) : undefined,
         headerTrailing: (
           <PaneLayoutMenu
@@ -584,7 +585,10 @@ export const TiledPaneLayout: FC<Props> = ({ layout, canvasWidth }) => {
       }
 
       if (targetLeft != null && Math.abs(targetLeft - strip.scrollLeft) > 1) {
-        strip.scrollTo({ left: Math.round(targetLeft), behavior: 'smooth' });
+        strip.scrollTo({
+          left: Math.round(targetLeft),
+          behavior: scrollBehavior(),
+        });
       }
     },
     [store],
@@ -598,9 +602,11 @@ export const TiledPaneLayout: FC<Props> = ({ layout, canvasWidth }) => {
     }
     const raf = requestAnimationFrame(() => {
       scrollColumnIntoView(focusedColumnId);
-      tabNodesRef.current
-        .get(focusedColumnId)
-        ?.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+      tabNodesRef.current.get(focusedColumnId)?.scrollIntoView({
+        behavior: scrollBehavior(),
+        inline: 'nearest',
+        block: 'nearest',
+      });
     });
     return () => cancelAnimationFrame(raf);
   }, [focusedSlot.kind, focusedColumnId, scrollColumnIntoView]);

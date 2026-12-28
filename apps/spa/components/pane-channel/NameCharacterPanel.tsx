@@ -257,7 +257,7 @@ const EditableCharacterHoverStates: FC<{
           <ButtonInline
             variant="primary"
             small
-            className="gap-1 px-2.5"
+            className="px-2.5"
             disabled={submitting || hasBlockingComposeIssue(composeIssues)}
             onClick={() => void handleSubmit()}
           >
@@ -415,7 +415,7 @@ export const NameCharacterPanel: FC<Props> = ({
               onClick={() => setShowPlayer((show) => !show)}
             >
               <Icon icon={Users} />
-              <span className="ml-1">{user.nickname}</span>
+              {user.nickname}
             </ButtonInline>
           </div>
         </div>

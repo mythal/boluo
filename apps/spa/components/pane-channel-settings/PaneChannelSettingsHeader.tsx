@@ -39,8 +39,8 @@ export const PaneChannelSettingsHeader: FC<Props> = ({ channel }) => {
     >
       <span className="overflow-hidden overflow-ellipsis whitespace-nowrap">
         <FormattedMessage
-          defaultMessage='Settings of "{channelName}" Channel'
-          values={{ channelName: channel.name }}
+          defaultMessage="Channel Settings: {name}"
+          values={{ name: channel.name }}
         />
       </span>
     </PaneHeaderBox>

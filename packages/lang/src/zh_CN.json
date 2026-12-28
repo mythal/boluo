@@ -1,12 +1,9 @@
 {
-  "++9PoL": {
-    "message": "删除文件"
-  },
   "+0zv6g": {
     "message": "图片"
   },
   "+CI3C/": {
-    "message": "需要输入1{value}时可以简化成 1d。"
+    "message": "需要输入 1{value} 时可以简化成 1d。"
   },
   "+E1hxb": {
     "message": "脚本加载失败"
@@ -102,7 +99,7 @@
     "message": "哪颗大就算希望或恐惧"
   },
   "0EJGBZ": {
-    "message": "你确认要踢走 {nickname} ({username}) 吗？"
+    "message": "你确认要踢走 {nickname}（{username}）吗？"
   },
   "0Exaxi": {
     "message": "变更状态"
@@ -288,7 +285,7 @@
     "message": "每个角色最多可以有 {maxCount} 张肖像。"
   },
   "5HUwAy": {
-    "message": "只允许字母，数字和下划线。"
+    "message": "只允许字母、数字和下划线。"
   },
   "5IP7AP": {
     "message": "宽"
@@ -303,7 +300,7 @@
     "message": "玩家看不到草稿图层，所以会从最底层开始。"
   },
   "5VJGel": {
-    "message": "其它图层始终保持错开。"
+    "message": "其他图层始终保持错开。"
   },
   "5WZlnV": {
     "message": "按名称查找"
@@ -415,7 +412,7 @@
     "message": "地图名称"
   },
   "7KDJn8": {
-    "message": "正在加载用户信息……"
+    "message": "正在加载用户信息…"
   },
   "7UOvbT": {
     "message": "离线"
@@ -445,10 +442,10 @@
     "message": "确实要删除这条消息？"
   },
   "82Y7Sa": {
-    "message": "发送中……"
+    "message": "发送中…"
   },
   "8HQJF3": {
-    "message": "粘贴CSS变量或其他自定义CSS来覆盖主题。"
+    "message": "粘贴 CSS 变量或其他自定义 CSS 来覆盖主题。"
   },
   "8Hhh6V": {
     "message": "状态变更"
@@ -493,9 +490,6 @@
   "94eb26": {
     "message": "重置视角"
   },
-  "973Dls": {
-    "message": "只有接受邀请的人能够加入此位面"
-  },
   "98c0D6": {
     "message": "包括游戏外消息"
   },
@@ -536,7 +530,7 @@
     "message": "更改头像"
   },
   "A3J8Sf": {
-    "message": "等{countdown}秒"
+    "message": "等 {countdown} 秒"
   },
   "AAFkUv": {
     "message": "超出地图范围的格子已丢弃。"
@@ -648,7 +642,7 @@
     "message": "(自己)"
   },
   "CcPwxq": {
-    "message": "这可能是因为App更新了，或网络不稳定。"
+    "message": "这可能是因为 App 更新了，或网络不稳定。"
   },
   "Ciussb": {
     "message": "只能通过邀请访问秘密频道。"
@@ -738,7 +732,7 @@
     "message": "山丘"
   },
   "F3Wc9W": {
-    "message": "过去{day}天"
+    "message": "过去 {day} 天"
   },
   "F6PUfw": {
     "description": "Short label of a button that decreases the value of a state by one.",
@@ -777,9 +771,6 @@
   "GEhexi": {
     "message": "在暗色模式"
   },
-  "GMPXuF": {
-    "message": "每个人都可以加入这个位面"
-  },
   "GQpRbH": {
     "message": "默认图层"
   },
@@ -787,7 +778,7 @@
     "message": "此角色目前正由 {usageCount, plural, one {# 名成员} other {# 名成员}} 使用。归档会将其从对应频道中解绑。确定要归档吗？"
   },
   "GaOcCS": {
-    "message": "若要使用此应用程序，请将您的 iOS/iPadOS 版本升级到16或更高版本。"
+    "message": "若要使用此应用程序，请将您的 iOS/iPadOS 版本升级到 16 或更高版本。"
   },
   "GbWVAh": {
     "message": "是的，踢走"
@@ -900,6 +891,9 @@
   "IvjoDS": {
     "message": "已连接"
   },
+  "J2Mw5x": {
+    "message": "每个人都可以加入此位面。"
+  },
   "J6vpgG": {
     "message": "添加别名"
   },
@@ -954,9 +948,6 @@
   "JriM4G": {
     "message": "掷出 2 时没有伤害，如果是第一次掷骰则自动失败"
   },
-  "Jxxkva": {
-    "message": "可以在设置中更改默认消息颜色。"
-  },
   "JymNbZ": {
     "message": "细线"
   },
@@ -986,6 +977,9 @@
   },
   "KIQp+q": {
     "message": "可以写参数和状态的名字，比如 {code}。"
+  },
+  "KK0Q2T": {
+    "message": "仅 BBCode"
   },
   "KLiK/x": {
     "message": "覆盖"
@@ -1030,7 +1024,7 @@
     "message": "已扫描 {scanned} 条消息，匹配到 {matched} 条。"
   },
   "L01rMU": {
-    "message": "成员默认将作为本人发言。"
+    "message": "成员默认以本人身份发言。"
   },
   "L52u5M": {
     "message": "可以在骰子后面组合这些规则，成功数会累加。"
@@ -1081,7 +1075,7 @@
     "message": "无法加载地图。"
   },
   "MgRaWS": {
-    "message": "频道名不可为空"
+    "message": "频道名不可为空。"
   },
   "MjKIej": {
     "message": "发送失败"
@@ -1118,7 +1112,7 @@
     "message": "脚本出错：{message}"
   },
   "N97hnL": {
-    "message": "没有权限"
+    "message": "没有权限。"
   },
   "N9x79A": {
     "message": "图层保持原位。"
@@ -1202,7 +1196,7 @@
     "message": "无法删除地图。"
   },
   "P57vjw": {
-    "message": "频道名称不能超过 32 个字符。"
+    "message": "频道名不能超过 32 个字符。"
   },
   "P6PLpi": {
     "message": "加入"
@@ -1212,9 +1206,6 @@
   },
   "PO83gc": {
     "message": "上次出现"
-  },
-  "PSYN8i": {
-    "message": "点击图标插入默认骰子，可在频道设置配置"
   },
   "PbDoyX": {
     "message": "开启覆盖"
@@ -1282,14 +1273,11 @@
   "QQL5LE": {
     "message": "对所有有访问权限的人可见。范围内的所有成员都可以编辑和扮演。"
   },
-  "QdsAIR": {
-    "message": "「{spaceName}」位面成员"
-  },
   "QlsDcr": {
     "message": "动作"
   },
   "Qm+Ijg": {
-    "message": "该邮箱尚未注册"
+    "message": "该邮箱尚未注册。"
   },
   "Qm8yuu": {
     "message": "[未读]"
@@ -1352,7 +1340,7 @@
     "message": "帮助"
   },
   "UMzN09": {
-    "message": "您确定要放逐 {nickname} ({username}) 吗？"
+    "message": "您确定要放逐 {nickname}（{username}）吗？"
   },
   "SHMAcP": {
     "message": "请检查你的网络连接并重试。"
@@ -1379,7 +1367,7 @@
     "message": "{count, number} 格"
   },
   "Sni3KR": {
-    "message": "正在检查标识符是否可用……"
+    "message": "正在检查标识符是否可用…"
   },
   "SpLs8U": {
     "message": "您必须先加入 {space} 才能加入频道。"
@@ -1444,6 +1432,9 @@
   "TjcsAk": {
     "message": "角色"
   },
+  "TsWB1O": {
+    "message": "更换文件"
+  },
   "Tuwpkq": {
     "message": "添加一次掷骰"
   },
@@ -1455,6 +1446,9 @@
   },
   "U1+ED7": {
     "message": "画笔大小"
+  },
+  "U2Xvss": {
+    "message": "可以在<link>设置</link>中更改默认消息颜色。"
   },
   "U3EfQ8": {
     "message": "图层错开"
@@ -1481,7 +1475,7 @@
     "message": "移动"
   },
   "UdtpV7": {
-    "message": "主题"
+    "message": "话题"
   },
   "UhybMd": {
     "message": "设为另一种颜色"
@@ -1538,6 +1532,10 @@
   "Vl357u": {
     "message": "时间范围"
   },
+  "VlDtIU": {
+    "description": "Shown in place of the latest message of a secret channel the user is not a member of",
+    "message": "未加入"
+  },
   "VlTrY6": {
     "message": "查询频道成员失败"
   },
@@ -1572,9 +1570,6 @@
   "WZlcDP": {
     "message": "真名"
   },
-  "Wa3nyB": {
-    "message": "「{channelName}」频道设置"
-  },
   "WbPFiM": {
     "message": "清除选区"
   },
@@ -1589,6 +1584,9 @@
   },
   "Wj4YzT": {
     "message": "返回主页"
+  },
+  "Wm4GVc": {
+    "message": "位面设置：{name}"
   },
   "WwpJ5A": {
     "message": "发送密码重置邮件"
@@ -1671,9 +1669,6 @@
   "YkR4BA": {
     "message": "无法读取文件。"
   },
-  "Yq91Dy": {
-    "message": "导出「{channelName}」"
-  },
   "YukZFG": {
     "message": "你可以在 {githubUrl} 查看源代码。"
   },
@@ -1702,7 +1697,7 @@
     "message": "编辑肖像"
   },
   "ZsKE8Z": {
-    "message": "创建角色以使用肖像、颜色和数值。"
+    "message": "新建角色以使用肖像、颜色和数值。"
   },
   "ZseIVj": {
     "message": "收起输入框"
@@ -1822,10 +1817,7 @@
     "message": "大失败时损失失败损失的最大值"
   },
   "c65UQI": {
-    "message": "频道名称需要至少 2 个字符。"
-  },
-  "cCTI4h": {
-    "message": "是否允许互联网上的任何人查看此位面"
+    "message": "频道名需要至少 2 个字符。"
   },
   "cIb1Fs": {
     "message": "计算中…"
@@ -1848,9 +1840,6 @@
   "ccU6l/": {
     "message": "在线"
   },
-  "ceSWhW": {
-    "message": "显示已归档的消息"
-  },
   "g90NVh": {
     "message": "回到底部"
   },
@@ -1861,7 +1850,7 @@
     "message": "如果您想要调试或开发功能，请启用此功能。"
   },
   "cpFKi9": {
-    "message": "主题可以用来记录和提醒您当前关注的内容。"
+    "message": "话题可以用来记录和提醒您当前关注的内容。"
   },
   "cyR7Kh": {
     "message": "返回"
@@ -1874,6 +1863,9 @@
   },
   "dM/2ST": {
     "message": "微调选区"
+  },
+  "dMpqnK": {
+    "message": "搜索此频道"
   },
   "dMEGZV": {
     "message": "拆分窗格"
@@ -1936,13 +1928,13 @@
     "message": "无法重置密码，重置链接无效。"
   },
   "eVYdrD": {
-    "message": "过去1天"
+    "message": "过去 1 天"
   },
   "eWFuvS": {
     "message": "无法检查标识符是否可用。请重试。"
   },
   "ea+WlP": {
-    "message": "加入私人频道需要邀请"
+    "message": "加入秘密频道需要邀请。"
   },
   "ecjViF": {
     "message": "删除失败"
@@ -1992,9 +1984,6 @@
   "fTHhSB": {
     "message": "新密码"
   },
-  "fc2iho": {
-    "message": "添加文件"
-  },
   "fnihsY": {
     "message": "离开"
   },
@@ -2015,6 +2004,9 @@
   },
   "fyxX+T": {
     "message": "成功时掷出 1 或两位相同的数字算大成功"
+  },
+  "fyzKYU": {
+    "message": "是否允许互联网上的任何人查看此位面。"
   },
   "fz/t+s": {
     "message": "填充"
@@ -2102,7 +2094,7 @@
     "message": "频道名"
   },
   "hjKHMa": {
-    "message": "正在加载角色信息……"
+    "message": "正在加载角色信息…"
   },
   "hmZ3Bz": {
     "message": "媒体"
@@ -2152,6 +2144,9 @@
   "iU6/rV": {
     "message": "移动窗格"
   },
+  "iWAsTf": {
+    "message": "频道设置：{name}"
+  },
   "iWQZxe": {
     "message": "6 以上算成功但每个 1 抵消一个成功"
   },
@@ -2189,7 +2184,7 @@
     "message": "三角机构"
   },
   "jd7fUZ": {
-    "message": "在{countdown}秒后可以重发"
+    "message": "在 {countdown} 秒后可以重发"
   },
   "jm/spn": {
     "message": "重置"
@@ -2238,9 +2233,6 @@
   },
   "kMogDE": {
     "message": "请输入合法的邮箱地址。"
-  },
-  "kP8cI1": {
-    "message": "创建角色"
   },
   "kQAf2d": {
     "message": "选区"
@@ -2372,13 +2364,13 @@
     "message": "掷 1d100 且不大于目标值时成功。"
   },
   "n3GPkg": {
-    "message": "如果还是有问题，请作为Bug报告。"
+    "message": "如果还是有问题，请作为 Bug 报告。"
   },
   "n4IuTH": {
     "message": "使用当前工具"
   },
   "n9f3pm": {
-    "message": "超出限额"
+    "message": "超出限额。"
   },
   "nCAM1K": {
     "message": "暂无描述。"
@@ -2388,6 +2380,9 @@
   },
   "nHj33v": {
     "message": "这个文件有些问题，已尽量修复。导入后请检查一下地图。"
+  },
+  "nIG5cY": {
+    "message": "只有接受邀请的人能够加入此位面。"
   },
   "nKu0Ba": {
     "message": "你必须先登录。"
@@ -2423,7 +2418,7 @@
     "message": "名字不能留空，也不能以数字开头或 d20 这样写。"
   },
   "oeO284": {
-    "message": "{name} 以及{count}人正在撰写…"
+    "message": "{name} 以及 {count} 人正在撰写…"
   },
   "oeY6P6": {
     "message": "图片预览"
@@ -2465,11 +2460,8 @@
   "q5+137": {
     "message": "自由线"
   },
-  "q7JBy1": {
-    "message": "更改设置"
-  },
   "qGHWyb": {
-    "message": "{count}条消息已过滤"
+    "message": "{count} 条消息已过滤"
   },
   "qGYN0e": {
     "message": "状态"
@@ -2537,6 +2529,9 @@
   },
   "r5pj/5": {
     "message": "拖动"
+  },
+  "rANsAf": {
+    "message": "此频道没有匹配的消息。"
   },
   "rELDbB": {
     "message": "刷新"
@@ -2636,7 +2631,7 @@
     "message": "7 以上算成功且每个 10 加骰一颗"
   },
   "t0WZaq": {
-    "message": "进行游戏的频道，成员默认以角色身份发言"
+    "message": "进行游戏的频道，成员默认以角色身份发言。"
   },
   "t44Zkc": {
     "message": "复制源文本"
@@ -2657,7 +2652,7 @@
     "message": "G / 🌲 森林…"
   },
   "taJuye": {
-    "message": "为了使用本应用，推荐使用最新版本的 {chromeLink}，{firefoxLink} 或 {edgeLink}。"
+    "message": "为了使用本应用，推荐使用最新版本的 {chromeLink}、{firefoxLink} 或 {edgeLink}。"
   },
   "tb1a3K": {
     "message": "保存失败"
@@ -2731,9 +2726,6 @@
   "vOIBBW": {
     "message": "掷 6d4 并统计 3 的个数"
   },
-  "vRORF/": {
-    "message": "「{spaceName}」位面设置"
-  },
   "vXCeIi": {
     "message": "失败"
   },
@@ -2745,9 +2737,6 @@
   },
   "viXE32": {
     "message": "非公开"
-  },
-  "vnAZKt": {
-    "message": "没有匹配的消息。"
   },
   "vnPoZm": {
     "message": "讲述你的冒险"
@@ -2923,8 +2912,14 @@
   "zlIkXt": {
     "message": "角色仍在加载中。请重试。"
   },
+  "zooY79": {
+    "message": "点击图标插入默认骰子，可在频道设置配置。"
+  },
   "zqHxkG": {
     "message": "搜索消息失败"
+  },
+  "zu9kMq": {
+    "message": "还没有消息"
   },
   "zuqMfZ": {
     "message": "地图"
@@ -3217,6 +3212,9 @@
   "Eplo9U": {
     "message": "拖动格子或选区，按住 {mod} 可复制，按住 {alt} 可设置朝向。"
   },
+  "EscgOO": {
+    "message": "还没有加入位面。"
+  },
   "EtKLpO": {
     "message": "无法加载状态，请重试。"
   },
@@ -3246,6 +3244,9 @@
   },
   "0+aJ0l": {
     "message": "不支持的组件"
+  },
+  "01KNYG": {
+    "message": "仅纯文本和 BBCode"
   },
   "02hJ/S": {
     "message": "保留的骰子"
@@ -3285,6 +3286,9 @@
   },
   "GGttO+": {
     "message": "大成功"
+  },
+  "GHsNU0": {
+    "message": "位面成员：{name}"
   },
   "GLvc1g": {
     "message": "浏览器屏蔽了通知，请在网站设置里允许。"
@@ -4064,6 +4068,9 @@
   },
   "WLr79I": {
     "message": "默认实时广播输入预览。点击预览栏「不广播」或以 .mute 开头，发送前隐藏草稿。"
+  },
+  "WPaVbX": {
+    "message": "没有自己"
   },
   "WTrOy3": {
     "message": "聊天"

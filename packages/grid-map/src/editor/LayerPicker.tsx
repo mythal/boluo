@@ -10,7 +10,9 @@ import Trash from '@boluo/icons/Trash';
 import { Button } from '@boluo/ui/Button';
 import Icon from '@boluo/ui/Icon';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
+import { POPOVER_ARROW_WIDTH } from '@boluo/ui/PopoverArrow';
 import { TextArea, TextInput } from '@boluo/ui/TextInput';
+import type { ArrowMiddleware } from '@boluo/ui/hooks/usePopover';
 import {
   FloatingNode,
   FloatingTree,
@@ -246,11 +248,6 @@ const ARROW_EDGE_PADDING = 14;
 const REORDER_ANIMATION_ID = 'layer-reorder';
 const REORDER_ANIMATION_MS = 150;
 
-interface RowArrowData {
-  readonly side: 'left' | 'right' | null;
-  readonly top: number | null;
-}
-
 const offsetTopWithin = (element: HTMLElement, ancestor: HTMLElement): number | null => {
   let top = 0;
   let node: HTMLElement | null = element;
@@ -261,26 +258,24 @@ const offsetTopWithin = (element: HTMLElement, ancestor: HTMLElement): number | 
   return node === ancestor ? top : null;
 };
 
-const rowArrow = (trigger: HTMLElement | null, anchor: HTMLElement | null): Middleware => ({
-  name: 'rowArrow',
-  options: trigger != null && anchor != null,
-  fn({ rects, y, placement }) {
-    const side = placement.startsWith('right')
-      ? 'right'
-      : placement.startsWith('left')
-        ? 'left'
-        : null;
-    const maxTop = rects.floating.height - ARROW_EDGE_PADDING;
-    if (side == null || trigger == null || anchor == null || maxTop < ARROW_EDGE_PADDING) {
-      return { data: { side: null, top: null } satisfies RowArrowData };
-    }
-    const layoutTop = offsetTopWithin(trigger, anchor);
-    if (layoutTop == null) {
-      return { data: { side: null, top: null } satisfies RowArrowData };
-    }
-    const rawTop = rects.reference.y - y + layoutTop + trigger.offsetHeight / 2 - 1;
-    const top = Math.max(ARROW_EDGE_PADDING, Math.min(maxTop, rawTop));
-    return { data: { side, top } satisfies RowArrowData };
+const arrowAtRowButton = (
+  rowButton: HTMLElement | null,
+  list: HTMLElement | null,
+): ArrowMiddleware => ({
+  name: 'arrow',
+  options: rowButton != null && list != null,
+  fn({ rects, y }) {
+    if (rowButton == null || list == null) return {};
+    // Its rectangle is still on the way while the rows change places.
+    const layoutTop = offsetTopWithin(rowButton, list);
+    if (layoutTop == null) return {};
+    const center = rects.reference.y - y + layoutTop + rowButton.offsetHeight / 2 - 1;
+    const lowest = rects.floating.height - ARROW_EDGE_PADDING;
+    return {
+      data: {
+        y: Math.max(ARROW_EDGE_PADDING, Math.min(lowest, center)) - POPOVER_ARROW_WIDTH / 2,
+      },
+    };
   },
 });
 
@@ -356,7 +351,6 @@ const AddLayerMenu: FC<AddLayerMenuProps> = ({ state, anchor, dispatch, onDone }
           type="button"
           disabled={disabled}
           aria-label={label}
-          aria-expanded={menu.open}
           className={clsx(
             'focus-visible:ring-border-focus flex h-6 w-6 shrink-0 items-center justify-center rounded-sm focus-visible:ring-2',
             disabled
@@ -494,7 +488,9 @@ const LayerSettingsMenu: FC<LayerSettingsMenuProps> = ({
   const menu = useEditorMenu({
     nodeId,
     placement: 'right-start',
-    middleware: [...LIST_POPOVER_MIDDLEWARE, rowArrow(trigger, anchor)],
+    middleware: LIST_POPOVER_MIDDLEWARE,
+    hasArrow: true,
+    arrowMiddleware: arrowAtRowButton(trigger, anchor),
     positionReference: anchor,
     triggerRef: setTrigger,
     returnFocusToEditor: onDone,
@@ -503,7 +499,7 @@ const LayerSettingsMenu: FC<LayerSettingsMenuProps> = ({
       else commitMeta();
     },
   });
-  const { open, update, middlewareData } = menu;
+  const { open, update } = menu;
   useLayoutEffect(() => {
     if (open) update();
   }, [open, index, state.map.layers.length, update]);
@@ -513,7 +509,6 @@ const LayerSettingsMenu: FC<LayerSettingsMenuProps> = ({
   const canDown = index > 0;
   const removable = canRemoveLayer(state.map, layer.id);
   const settingsLabel = intl.formatMessage(layerManageMessages.settings);
-  const arrowData = middlewareData.rowArrow as RowArrowData | undefined;
 
   const updateKind = (kind: LayerKind) => {
     execute(updateLayerCommand(state.map, layer.id, { kind }));
@@ -538,7 +533,6 @@ const LayerSettingsMenu: FC<LayerSettingsMenuProps> = ({
         <button
           type="button"
           aria-label={`${settingsLabel}: ${formattedName}`}
-          aria-expanded={menu.open}
           onClick={(event) => event.stopPropagation()}
           className={clsx(
             'flex h-7 w-6 shrink-0 cursor-pointer items-center justify-center rounded-sm',
@@ -555,20 +549,8 @@ const LayerSettingsMenu: FC<LayerSettingsMenuProps> = ({
         <EditorMenu
           menu={menu}
           label={settingsLabel}
-          className="z-overlay w-68 max-w-[calc(100vw-16px)] text-sm"
+          className="z-overlay w-68 max-w-[calc(100vw-16px)] text-sm [&>.PopoverArrow]:transition-[top] [&>.PopoverArrow]:duration-150 [&>.PopoverArrow]:ease-out motion-reduce:[&>.PopoverArrow]:transition-none"
         >
-          {arrowData?.side != null && arrowData.top != null && (
-            <span
-              aria-hidden
-              style={{ top: arrowData.top }}
-              className={clsx(
-                'bg-surface-unit border-border-strong pointer-events-none absolute h-2.5 w-2.5 -translate-y-1/2 rotate-45 transition-[top] duration-150 ease-out motion-reduce:transition-none',
-                arrowData.side === 'right'
-                  ? '-left-[5.5px] border-b border-l'
-                  : '-right-[5.5px] border-t border-r',
-              )}
-            />
-          )}
           <div className="flex max-h-[calc(100dvh-16px)] flex-col gap-3 overflow-y-auto p-3">
             <div className="flex flex-col gap-1">
               <label htmlFor={nameId} className="text-text-secondary text-xs font-medium">
@@ -1059,7 +1041,6 @@ const LayerPickerInner: FC<PickerProps> = ({ state, dispatch, onToggleGmMode, on
         disabled={menu.open}
       >
         <PaneHeaderButton
-          active={menu.open}
           aria-label={`${triggerLabel} ([ / ])`}
           className="gap-1.5"
           {...menu.triggerProps}

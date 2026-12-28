@@ -30,12 +30,15 @@ import { useSidebarChannelMessages } from '../../hooks/useSidebarChannelMessages
 
 interface Props {
   channel: Channel;
+  isMember: boolean;
   active: boolean;
   overlay?: boolean;
   myId: string | null | undefined;
   disableOrderingContainer?: boolean;
 }
-export type LatestMessageAtom = Atom<'UNLOAD' | 'EMPTY' | MessageItem>;
+export type LatestMessageAtom = Atom<
+  'UNREADABLE' | 'UNLOAD' | 'EMPTY' | 'NONE_VISIBLE' | MessageItem
+>;
 
 const styles = {
   container: clsx('px-3 py-0.5'),
@@ -47,6 +50,7 @@ const styles = {
 
 export const SidebarChannelItem: FC<Props> = ({
   channel,
+  isMember,
   active,
   overlay = false,
   myId,
@@ -68,8 +72,12 @@ export const SidebarChannelItem: FC<Props> = ({
   const historyState = useAtomValue(historyStateAtom);
   const chatInitialized = useAtomValue(isChatInitializedAtom);
   const sessionGeneration = useAtomValue(chatSessionGenerationAtom);
+  const isReadable = channel.isPublic || isMember;
   const shouldPreload =
-    chatInitialized && !active && (historyState == null || historyState === 'UNINITIALIZED');
+    isReadable &&
+    chatInitialized &&
+    !active &&
+    (historyState == null || historyState === 'UNINITIALIZED');
   const { data: preloaded } = useSidebarChannelMessages(
     channel.spaceId,
     sessionGeneration,
@@ -82,13 +90,17 @@ export const SidebarChannelItem: FC<Props> = ({
   const latestMessageAtom: LatestMessageAtom = useMemo(
     () =>
       atom((read) => {
+        if (!isReadable) return 'UNREADABLE';
         const channelState = read(channelStateAtom);
         const messages = channelState?.messages.ordered;
         const latestMessage = messages
           ? findLast((message) => !message.folded, messages)
           : undefined;
         if (channelState && isChannelHistoryInitialized(channelState)) {
-          return latestMessage ?? 'EMPTY';
+          if (latestMessage) return latestMessage;
+          return channelState.messages.ordered.length === 0 && isChannelHistoryFull(channelState)
+            ? 'EMPTY'
+            : 'NONE_VISIBLE';
         }
 
         const preloadedLatestMessage = preloadedMessages
@@ -101,17 +113,12 @@ export const SidebarChannelItem: FC<Props> = ({
         }
         if (latestMessage) return latestMessage;
         if (preloadedLatestMessage) return preloadedLatestMessage;
-        if (
-          (messages && last(messages)) ||
-          (preloadedMessages && last(preloadedMessages)) ||
-          (channelState && isChannelHistoryFull(channelState)) ||
-          preloadedHistoryExhausted
-        ) {
-          return 'EMPTY';
+        if ((messages && last(messages)) || (preloadedMessages && last(preloadedMessages))) {
+          return 'NONE_VISIBLE';
         }
-        return 'UNLOAD';
+        return preloadedHistoryExhausted ? 'EMPTY' : 'UNLOAD';
       }),
-    [channelStateAtom, preloadedHistoryExhausted, preloadedMessages],
+    [channelStateAtom, isReadable, preloadedHistoryExhausted, preloadedMessages],
   );
   const hasUnread = useAtomValue(
     useMemo(() => {
@@ -119,7 +126,7 @@ export const SidebarChannelItem: FC<Props> = ({
       return atom((get) => {
         const latestMessage = get(latestMessageAtom);
         const readPosition = get(ReadPositionAtom);
-        if (latestMessage === 'EMPTY' || latestMessage === 'UNLOAD') return false;
+        if (typeof latestMessage === 'string') return false;
         return readPosition < latestMessage.pos;
       });
     }, [channel.id, latestMessageAtom]),

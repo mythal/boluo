@@ -1,6 +1,7 @@
 import { type FC } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { FormattedMessage, useIntl } from 'react-intl';
+import { Field } from '@boluo/ui/Field';
 import { TextInput } from '@boluo/ui/TextInput';
 import { nickname as nicknameValidation } from '@boluo/common/validations';
 import { type ProfileEditSchema } from './PaneProfileEdit';
@@ -16,18 +17,19 @@ export const NicknameField: FC<Props> = ({ nickname }) => {
     formState: { errors },
   } = useFormContext<ProfileEditSchema>();
   return (
-    <label className="flex max-w-md flex-col gap-1">
-      <span className="text-text-secondary text-sm">
-        <FormattedMessage defaultMessage="Nickname" />
-      </span>
-      <TextInput
-        defaultValue={nickname}
-        {...register('nickname', nicknameValidation(intl))}
-        variant={errors.nickname == null ? 'normal' : 'error'}
-      />
-      {errors.nickname && (
-        <span className="text-state-danger-text text-xs">{errors.nickname.message}</span>
+    <Field
+      small
+      className="max-w-md"
+      label={<FormattedMessage defaultMessage="Nickname" />}
+      error={errors.nickname?.message}
+    >
+      {(control) => (
+        <TextInput
+          {...control}
+          defaultValue={nickname}
+          {...register('nickname', nicknameValidation(intl))}
+        />
       )}
-    </label>
+    </Field>
   );
 };

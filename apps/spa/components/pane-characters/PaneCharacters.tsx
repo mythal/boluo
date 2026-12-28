@@ -336,7 +336,7 @@ export const PaneCharacters: FC<Props> = ({ spaceId }) => {
             ) : (
               <Button small className="self-start" onClick={() => setCreating(true)}>
                 <Plus />
-                <FormattedMessage defaultMessage="Create character" />
+                <FormattedMessage defaultMessage="New character" />
               </Button>
             ))}
         </div>

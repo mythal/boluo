@@ -26,7 +26,11 @@ export const ChannelHeaderFilter: FC = () => {
         <FormattedMessage defaultMessage="Filter" />
       </span>
       <div className="flex-none">
-        <Select value={filter} onChange={(e) => setFilter(e.target.value as ChannelFilter)}>
+        <Select
+          className="h-pane-header-control"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value as ChannelFilter)}
+        >
           {items.map((item) => (
             <option key={item.value} value={item.value}>
               {item.label}

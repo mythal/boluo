@@ -1,28 +1,14 @@
-import {
-  autoUpdate,
-  FloatingPortal,
-  shift,
-  useClick,
-  useDismiss,
-  useFloating,
-  useInteractions,
-} from '@floating-ui/react';
-import { Button } from '@boluo/ui/Button';
-import { FloatingBox } from '@boluo/ui/FloatingBox';
-import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
+import { Popover } from '@boluo/ui/Popover';
+import { type PopoverState, usePopover } from '@boluo/ui/hooks/usePopover';
 import clsx from 'clsx';
-import { type FC, type ReactNode } from 'react';
-import { FormattedMessage } from 'react-intl';
-
-interface TriggerProps extends Record<string, unknown> {
-  ref: (node: HTMLButtonElement | null) => void;
-}
+import { type FC, type ReactNode, useId } from 'react';
+import { ConfirmActions } from './ConfirmActions';
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   opensOnTrigger?: boolean;
-  trigger: (props: TriggerProps) => ReactNode;
+  trigger: (props: PopoverState['triggerProps']) => ReactNode;
   children: ReactNode;
   confirmLabel: ReactNode;
   onConfirm: () => void;
@@ -41,48 +27,26 @@ export const ConfirmPopover: FC<Props> = ({
   isConfirming = false,
   className = 'w-64',
 }) => {
-  const { refs, context, floatingStyles } = useFloating({
+  const questionId = useId();
+  const popover = usePopover({
     open,
-    placement: 'bottom-end',
     onOpenChange,
-    middleware: [shift({ padding: 8 })],
-    whileElementsMounted: autoUpdate,
+    opensOnTrigger,
+    role: 'alertdialog',
+    hasArrow: true,
   });
-  const { setReference, setFloating } = useFloatingSetters(refs);
-  const click = useClick(context, { enabled: opensOnTrigger });
-  const dismiss = useDismiss(context);
-  const { getReferenceProps, getFloatingProps } = useInteractions([click, dismiss]);
   return (
     <>
-      {trigger({ ref: setReference, ...getReferenceProps() })}
-      {open && (
-        <FloatingPortal>
-          <div
-            ref={setFloating}
-            style={floatingStyles}
-            className={clsx('z-overlay', className)}
-            {...getFloatingProps()}
-          >
-            <FloatingBox className="p-3">
-              {children}
-              <div className="flex justify-end gap-2 pt-3">
-                <Button small type="button" onClick={() => onOpenChange(false)}>
-                  <FormattedMessage defaultMessage="Cancel" />
-                </Button>
-                <Button
-                  small
-                  variant="danger"
-                  type="button"
-                  onClick={onConfirm}
-                  disabled={isConfirming}
-                >
-                  {confirmLabel}
-                </Button>
-              </div>
-            </FloatingBox>
-          </div>
-        </FloatingPortal>
-      )}
+      {trigger(popover.triggerProps)}
+      <Popover popover={popover} aria-labelledby={questionId} className={clsx('p-3', className)}>
+        <div id={questionId}>{children}</div>
+        <ConfirmActions
+          confirmLabel={confirmLabel}
+          onConfirm={onConfirm}
+          isConfirming={isConfirming}
+          onCancel={() => onOpenChange(false)}
+        />
+      </Popover>
     </>
   );
 };

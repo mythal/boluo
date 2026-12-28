@@ -151,7 +151,9 @@ const ConnectionStatusButton: FC<ConnectionStatusButtonProps> = ({
         className={clsx(
           'relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-sm transition-colors',
           'focus:ring-border-focus focus:ring-2 focus:outline-none',
-          compact ? 'hover:bg-pane-bg/60 h-6 w-6' : 'hover:bg-surface-interactive-hover h-7 w-7',
+          compact
+            ? 'hover:bg-pane-bg/60 h-6 w-6'
+            : 'hover:bg-surface-interactive-hover h-pane-header-control w-pane-header-control',
           errorMessage ? 'text-state-danger-text' : 'text-state-warning-text',
         )}
       >
@@ -231,14 +233,12 @@ export const SidebarToggleButton: FC<Props> = ({ compact = false, className }) =
   const connectionState = useAtomValue(connectionStateAtom);
   const route = useAtomValue(routeAtom);
   const {
-    showTooltip,
     setReference,
-    setFloating,
     getReferenceProps,
-    getFloatingProps,
-    floatingStyles,
+    tooltipProps,
+    shown: showTooltip,
     dismiss: dismissTooltip,
-  } = useTooltip('bottom-start', 6);
+  } = useTooltip({ placement: 'bottom-start' });
 
   const handleToggle = useCallback(
     (e: MouseEvent) => {
@@ -268,9 +268,7 @@ export const SidebarToggleButton: FC<Props> = ({ compact = false, className }) =
   const showActive = isClient && isExpanded;
 
   return (
-    <div
-      className={clsx('SidebarToggleButton inline-flex shrink-0 items-center gap-0.5', className)}
-    >
+    <div className={clsx('SidebarToggleButton inline-flex shrink-0 items-center gap-1', className)}>
       <div className="relative inline-flex shrink-0" ref={setReference} {...getReferenceProps()}>
         {compact ? (
           <button
@@ -297,7 +295,7 @@ export const SidebarToggleButton: FC<Props> = ({ compact = false, className }) =
             onTouchStart={stopPropagation}
             aria-label={label}
             className={clsx(
-              'h-7 w-7 shrink-0 justify-center p-0',
+              'shrink-0',
               !showActive && 'text-text-secondary hover:text-text-primary',
             )}
           >
@@ -305,13 +303,7 @@ export const SidebarToggleButton: FC<Props> = ({ compact = false, className }) =
           </PaneHeaderButton>
         )}
 
-        <TooltipBox
-          show={showTooltip}
-          ref={setFloating}
-          style={floatingStyles}
-          {...getFloatingProps()}
-          className="TooltipBox dark bg-tooltip-bg text-tooltip-text z-overlay pointer-events-none w-max rounded-sm px-3 py-2 text-left text-xs shadow-lg"
-        >
+        <TooltipBox show={showTooltip} {...tooltipProps}>
           <div className="pb-1.5">
             {isApple() ? <Kbd>⌘</Kbd> : <Kbd>Ctrl</Kbd>} + <Kbd>/</Kbd>
           </div>

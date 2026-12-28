@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import type { ComponentPropsWithoutRef, FC, Ref } from 'react';
+import type { AriaAttributes, ComponentPropsWithoutRef, FC, Ref } from 'react';
 
 interface Variant {
   variant?: 'normal' | 'error' | 'warning';
@@ -23,6 +23,9 @@ const autoGrowStyle = clsx(
   'not-[[style*=height]]:max-h-[calc(12lh+1rem+2px)]',
 );
 
+const variantOf = (ariaInvalid: AriaAttributes['aria-invalid']): Variant['variant'] =>
+  ariaInvalid === true ? 'error' : 'normal';
+
 export const inputStyle = (variant: Variant['variant'] = 'normal', small = false) =>
   clsx(
     'rounded-sm border border-solid',
@@ -44,6 +47,7 @@ export const inputStyle = (variant: Variant['variant'] = 'normal', small = false
     ],
   );
 
+/** A single line mostly holds a name, an identifier or a formula, which a spell checker can only get wrong. */
 export const TextInput: FC<InputProps> = ({
   variant,
   small = false,
@@ -55,8 +59,13 @@ export const TextInput: FC<InputProps> = ({
   return (
     <input
       ref={ref}
+      spellCheck={false}
       {...props}
-      className={clsx('TextInput', inputStyle(variant, small), className)}
+      className={clsx(
+        'TextInput',
+        inputStyle(variant ?? variantOf(props['aria-invalid']), small),
+        className,
+      )}
       data-1p-ignore={!enablePasswordManagerAutoComplete}
     />
   );
@@ -72,7 +81,12 @@ export const TextArea = ({
   return (
     <textarea
       {...props}
-      className={clsx('TextArea', inputStyle(variant), autoGrow && autoGrowStyle, className)}
+      className={clsx(
+        'TextArea',
+        inputStyle(variant ?? variantOf(props['aria-invalid'])),
+        autoGrow && autoGrowStyle,
+        className,
+      )}
       ref={ref}
     />
   );

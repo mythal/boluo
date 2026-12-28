@@ -574,7 +574,8 @@
   }
 }
 
-@media all and (display-mode: standalone) {
+/* Keeps controls clear of the home indicator, which only touch devices have. */
+@media (display-mode: standalone) and (pointer: coarse) {
   .standalone-bottom-padding {
     padding-bottom: 2.5rem;
   }

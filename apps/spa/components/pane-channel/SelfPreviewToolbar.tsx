@@ -112,9 +112,7 @@ const MuteButton: FC<{ intl: IntlShape }> = ({ intl }) => {
       onClick={() => dispatch({ type: 'toggleBroadcast', payload: {} })}
     >
       <Icon icon={TowerBroadcast} className={isMute ? 'opacity-50' : ''} />
-      <span className="ml-1">
-        <FormattedMessage defaultMessage="Mute" />
-      </span>
+      <FormattedMessage defaultMessage="Mute" />
     </ToolbarButton>
   );
 };
@@ -131,9 +129,7 @@ const ActionButton: FC<{ intl: IntlShape }> = ({ intl }) => {
       onClick={() => dispatch({ type: 'toggleAction', payload: {} })}
     >
       <Icon icon={PersonRunning} className={isAction ? '' : 'opacity-50'} />
-      <span className="ml-1">
-        <FormattedMessage defaultMessage="Action" />
-      </span>
+      <FormattedMessage defaultMessage="Action" />
     </ToolbarButton>
   );
 };
@@ -153,13 +149,11 @@ const SendButton: FC<{ intl: IntlShape }> = () => {
         onClick={() => void send()}
       >
         <Icon icon={editMode ? Edit : PaperPlane} />
-        <span className="ml-1">
-          {editMode ? (
-            <FormattedMessage defaultMessage="Edit" />
-          ) : (
-            <FormattedMessage defaultMessage="Send" />
-          )}
-        </span>
+        {editMode ? (
+          <FormattedMessage defaultMessage="Edit" />
+        ) : (
+          <FormattedMessage defaultMessage="Send" />
+        )}
       </ToolbarButton>
       {editMode && (
         <ToolbarButton onClick={() => dispatch({ type: 'reset', payload: {} })}>
@@ -196,9 +190,7 @@ const WhisperButton: FC<{ currentUser: User; intl: IntlShape }> = ({ currentUser
       onClick={onClick}
     >
       <Icon icon={Whisper} className={isWhisper ? '' : 'opacity-50'} />
-      <span className="ml-1">
-        <FormattedMessage defaultMessage="Whisper" />
-      </span>
+      <FormattedMessage defaultMessage="Whisper" />
     </ToolbarButton>
   );
 };

@@ -20,9 +20,7 @@ export const ConnectionIndicatorConnected: FC = () => {
       {isDevMode && (
         <ButtonInline onClick={disconnect}>
           <Unplug />
-          <span className="ml-1">
-            <FormattedMessage defaultMessage="Disconnect" />
-          </span>
+          <FormattedMessage defaultMessage="Disconnect" />
         </ButtonInline>
       )}
     </>

@@ -99,7 +99,7 @@ const FeedbackPopover = ({
         aria-label={label}
         aria-expanded={open}
         aria-pressed={open}
-        className="w-full shrink-0 gap-1 px-0"
+        className="w-full shrink-0 px-0"
         {...getReferenceProps()}
       >
         <Icon

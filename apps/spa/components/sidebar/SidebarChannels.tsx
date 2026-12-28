@@ -108,7 +108,7 @@ export const SidebarChannels: FC<Props> = ({ spaceId }) => {
                   }
                 }}
               >
-                <Icon icon={ArrowDownWideShort} className="mr-1" />
+                <Icon icon={ArrowDownWideShort} />
                 <span className="text-xs">
                   <FormattedMessage defaultMessage="Reorder" />
                 </span>

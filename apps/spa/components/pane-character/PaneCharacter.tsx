@@ -494,7 +494,7 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
   const subViewBar =
     paneState.type !== 'VIEW' ? (
       <div className="flex items-center gap-2.5 px-3 pt-0.5 pb-1">
-        <ButtonInline small onClick={handleSubViewBack} className="gap-1">
+        <ButtonInline small onClick={handleSubViewBack}>
           <ChevronLeft className="h-3.5 w-3.5" />
           <span>
             {isCropping ? (

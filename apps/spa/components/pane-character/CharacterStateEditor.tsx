@@ -951,7 +951,7 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
               {sortedEntries.length > 0 && (
                 <ButtonInline
                   small
-                  className="shrink-0 gap-1 px-2"
+                  className="shrink-0 px-2"
                   disabled={busy}
                   onClick={() => requestNavigation({ type: 'OPEN_MANAGE_LIST' })}
                 >

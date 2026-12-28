@@ -83,7 +83,7 @@ export const SidebarChannelItemButtons = ({ channelId }: Props) => {
       >
         <PaneTooltip label={label} placement="right">
           <ButtonInline
-            className="h-6 gap-0.5"
+            className="h-6"
             aria-pressed={isOpenInSub}
             onClick={handleClick}
             aria-label={label}

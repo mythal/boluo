@@ -27,7 +27,7 @@ export const ButtonInline: React.FC<ButtonInlineProps> = function ButtonInline({
     <button
       className={clsx(
         className,
-        'ButtonInline inline-flex items-center justify-center rounded-sm px-[0.5em] transition-shadow duration-100',
+        'ButtonInline inline-flex items-center justify-center gap-1 rounded-sm px-[0.5em] transition-shadow duration-100',
         // 'ring-border-focus focus:ring',
         'cursor-pointer border disabled:cursor-not-allowed',
         small ? 'h-6 py-0 text-xs' : 'py-0.5 text-[80%]',

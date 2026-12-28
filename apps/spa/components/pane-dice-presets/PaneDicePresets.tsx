@@ -73,7 +73,7 @@ const PaneDicePresets: FC<{ spaceId: string }> = ({ spaceId }) => {
               <div className="flex items-center gap-2.5 px-3 pt-0.5 pb-1">
                 <ButtonInline
                   small
-                  className="shrink-0 gap-1"
+                  className="shrink-0"
                   onClick={() => {
                     // Null while the editor loads.
                     if (editorRef.current) editorRef.current.requestExit();

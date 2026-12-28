@@ -15,7 +15,11 @@ import {
 import { KEY, REDO_COMBOS } from './keys';
 import { Tooltip } from './Tooltip';
 
-type Input = string | MessageDescriptor;
+interface AnyKeyOf {
+  readonly keys: readonly string[];
+}
+
+type Input = string | AnyKeyOf | MessageDescriptor;
 
 interface Row {
   readonly inputs: readonly (readonly Input[])[];
@@ -28,7 +32,7 @@ interface Section {
 }
 
 const m = helpMessages;
-const ARROWS = '↑↓←→';
+const ARROWS: AnyKeyOf = { keys: ['↑', '↓', '←', '→'] };
 
 const DESKTOP_VIEW: Section = {
   title: m.view,
@@ -90,6 +94,11 @@ const TOUCH_VIEW: Section = {
   ],
 };
 
+const keysOf = (input: Input): readonly string[] | null => {
+  if (typeof input === 'string') return [input];
+  return 'keys' in input ? input.keys : null;
+};
+
 const sectionsFor = (isTouch: boolean, readOnly: boolean): readonly Section[] => {
   if (isTouch) return [TOUCH_VIEW];
   return readOnly ? [DESKTOP_VIEW] : [DESKTOP_VIEW, ...DESKTOP_EDITING];
@@ -106,7 +115,10 @@ export const HelpButton: FC<HelpButtonProps> = ({ isTouch, readOnly, onClose }) 
   const menu = useEditorMenu({ placement: 'top-end', returnFocusToEditor: onClose });
   const label = intl.formatMessage(m.open);
   // Formatted text doubles as React keys, since message ids are only assigned at build time.
-  const text = (input: Input) => (typeof input === 'string' ? input : intl.formatMessage(input));
+  const text = (input: Input) => {
+    if (typeof input === 'string') return input;
+    return 'keys' in input ? input.keys.join('') : intl.formatMessage(input);
+  };
   const comboText = (combo: readonly Input[]) => combo.map(text).join('+');
 
   return (
@@ -120,31 +132,36 @@ export const HelpButton: FC<HelpButtonProps> = ({ isTouch, readOnly, onClose }) 
         <EditorMenu
           menu={menu}
           label={label}
-          className="flex max-h-[70vh] w-80 max-w-[calc(100vw-16px)] flex-col gap-3 overflow-y-auto p-3 text-sm"
+          className="grid max-h-[70vh] w-88 max-w-[calc(100vw-16px)] grid-cols-[fit-content(9rem)_1fr] gap-3 overflow-y-auto p-3 text-sm"
         >
           {sectionsFor(isTouch, readOnly).map((section) => (
-            <section key={text(section.title)} className="flex flex-col gap-1">
-              <h3 className="text-text-secondary text-xs font-semibold">
+            <section
+              key={text(section.title)}
+              className="col-span-2 grid grid-cols-subgrid gap-y-1"
+            >
+              <h3 className="text-text-secondary col-span-2 text-xs font-semibold">
                 {intl.formatMessage(section.title)}
               </h3>
-              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+              <dl className="col-span-2 grid grid-cols-subgrid items-baseline gap-y-1">
                 {section.rows.map((row) => (
                   <Fragment key={`${row.inputs.map(comboText).join('/')}:${text(row.action)}`}>
-                    <dt className="text-text-secondary flex flex-wrap items-center gap-x-1 text-xs whitespace-nowrap">
+                    <dt className="text-text-secondary flex flex-wrap items-center gap-1 text-xs whitespace-nowrap">
                       {row.inputs.map((combo, comboIndex) => (
-                        <Fragment key={comboText(combo)}>
-                          {comboIndex > 0 && <span>/</span>}
+                        <span key={comboText(combo)} className="flex items-center gap-x-1">
                           {combo.map((input, inputIndex) => (
                             <Fragment key={text(input)}>
                               {inputIndex > 0 && <span>+</span>}
-                              {typeof input === 'string' ? (
-                                <Kbd variant="small">{input}</Kbd>
-                              ) : (
-                                <span>{text(input)}</span>
-                              )}
+                              <span>
+                                {keysOf(input)?.map((key) => (
+                                  <Kbd key={key} variant="small">
+                                    {key}
+                                  </Kbd>
+                                )) ?? text(input)}
+                              </span>
                             </Fragment>
                           ))}
-                        </Fragment>
+                          {comboIndex < row.inputs.length - 1 && <span>/</span>}
+                        </span>
                       ))}
                     </dt>
                     <dd>{intl.formatMessage(row.action)}</dd>

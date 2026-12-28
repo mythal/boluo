@@ -137,6 +137,7 @@
     text-autospace: normal;
     font-size: 16px;
     font-family: var(--font-ui);
+    accent-color: var(--color-brand-strong);
   }
   html.switching,
   html.switching * {

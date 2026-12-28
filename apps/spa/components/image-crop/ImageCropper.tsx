@@ -171,7 +171,7 @@ export const ImageCropper: FC<Props> = ({ file, purpose, onConfirm, onCancel }) 
                 disabled={controlsDisabled}
                 aria-label={intl.formatMessage({ defaultMessage: 'Zoom' })}
                 onChange={(event) => handleSliderChange(Number(event.target.value))}
-                className="accent-brand-strong min-w-0 flex-1 cursor-pointer disabled:cursor-not-allowed"
+                className="min-w-0 flex-1 cursor-pointer disabled:cursor-not-allowed"
               />
               <Button
                 small

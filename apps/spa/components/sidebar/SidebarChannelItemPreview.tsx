@@ -8,6 +8,7 @@ import { messageSummary } from '../../message-summary';
 import { binarySearchPosList } from '@boluo/sort';
 import { type LatestMessageAtom } from './SidebarChannelItem';
 import { type MessageItem, type PreviewItem } from '../../state/channel.types';
+import { useQuerySpaceMembers } from '@boluo/hooks/useQuerySpaceMembers';
 import { useResolvePingNickname } from '../../channel-ping/hooks';
 import type { ChannelPingEntry } from '../../channel-ping/store';
 import { PingIcon } from '@boluo/ui/chat/PingIcon';
@@ -124,19 +125,6 @@ export const SidebarChannelItemPreview: FC<Props> = ({
     return () => window.clearTimeout(handle);
   }, [oldestRecentPreviewTimestamp, updateRecentPreviews]);
 
-  const typingNames: string[] = useMemo(() => {
-    const previews: PreviewItem[] = [];
-    const masterPreview = recentPreviews.find((preview) => preview.isMaster);
-    if (masterPreview) {
-      previews.push(masterPreview);
-    }
-    for (const preview of recentPreviews) {
-      if (preview.isMaster) continue;
-      if (previews.find((x) => x.senderId === preview.senderId)) continue;
-      previews.push(preview);
-    }
-    return previews.map((preview) => preview.name);
-  }, [recentPreviews]);
   const latestMessage = useAtomValue(latestMessageAtom);
   const latestMessageText = useMemo(
     () => (typeof latestMessage === 'string' ? '' : messageSummary(intl, latestMessage)),
@@ -146,7 +134,7 @@ export const SidebarChannelItemPreview: FC<Props> = ({
     () => (typeof latestMessage === 'string' ? null : soleStateChange(latestMessage)),
     [latestMessage],
   );
-  const someoneIsTyping = typingNames.length > 0;
+  const someoneIsTyping = recentPreviews.length > 0;
   if (primaryPing != null) {
     return <SidebarChannelPingPreview spaceId={spaceId} ping={primaryPing} />;
   }
@@ -154,28 +142,10 @@ export const SidebarChannelItemPreview: FC<Props> = ({
     'col-start-2 h-5 w-full overflow-hidden',
     someoneIsTyping ? 'animate-pulse text-text-secondary' : '',
   );
-  if (typingNames.length === 1) {
-    const [name] = typingNames;
+  if (someoneIsTyping) {
     return (
       <div className={containerClass}>
-        <FormattedMessage defaultMessage="{name} is composing…" values={{ name }} />
-      </div>
-    );
-  } else if (typingNames.length === 2) {
-    const [a, b] = typingNames;
-    return (
-      <div className={containerClass}>
-        <FormattedMessage defaultMessage="{a} and {b} are composing…" values={{ a, b }} />
-      </div>
-    );
-  } else if (typingNames.length > 2) {
-    const [name, ...rest] = typingNames;
-    return (
-      <div className={containerClass}>
-        <FormattedMessage
-          defaultMessage="{name} and {count} others are composing…"
-          values={{ name, count: rest.length }}
-        />
+        <TypingHint spaceId={spaceId} recentPreviews={recentPreviews} />
       </div>
     );
   }
@@ -213,6 +183,50 @@ export const SidebarChannelItemPreview: FC<Props> = ({
       )}
       {latestMessage === 'EMPTY' && <div className="text-text-muted">-</div>}
     </div>
+  );
+};
+
+const TypingHint: FC<{ spaceId: string; recentPreviews: PreviewItem[] }> = ({
+  spaceId,
+  recentPreviews,
+}) => {
+  const intl = useIntl();
+  const { data: members } = useQuerySpaceMembers(spaceId);
+  const typingNames: string[] = useMemo(() => {
+    const previews: PreviewItem[] = [];
+    const masterPreview = recentPreviews.find((preview) => preview.isMaster);
+    if (masterPreview) {
+      previews.push(masterPreview);
+    }
+    for (const preview of recentPreviews) {
+      if (preview.isMaster) continue;
+      if (previews.find((x) => x.senderId === preview.senderId)) continue;
+      previews.push(preview);
+    }
+    return previews.map(
+      ({ name, senderId }) =>
+        name ||
+        members?.[senderId]?.user.nickname ||
+        intl.formatMessage({ defaultMessage: 'No Name' }),
+    );
+  }, [intl, members, recentPreviews]);
+  const [first, second, ...others] = typingNames;
+  if (second == null) {
+    return <FormattedMessage defaultMessage="{name} is composing…" values={{ name: first }} />;
+  }
+  if (others.length === 0) {
+    return (
+      <FormattedMessage
+        defaultMessage="{a} and {b} are composing…"
+        values={{ a: first, b: second }}
+      />
+    );
+  }
+  return (
+    <FormattedMessage
+      defaultMessage="{name} and {count} others are composing…"
+      values={{ name: first, count: typingNames.length - 1 }}
+    />
   );
 };
 

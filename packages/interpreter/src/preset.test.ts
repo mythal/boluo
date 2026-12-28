@@ -76,6 +76,55 @@ test('a call expands into an ordinary node that carries the name', () => {
   ]);
 });
 
+test('the name of a call stays as text before an expression that cannot carry it', () => {
+  for (const [source, expected] of [
+    [
+      '.双倍 3',
+      [
+        ['Text', '双倍 '],
+        ['Expr', '3'],
+      ],
+    ],
+    [
+      '.r 双倍(3) 开锁',
+      [
+        ['Text', '双倍'],
+        ['Expr', '(3)'],
+        ['Text', ' 开锁'],
+      ],
+    ],
+    [
+      '.r 过关',
+      [
+        ['Text', '过关'],
+        ['Expr', ''],
+      ],
+    ],
+    [
+      '.r 过关+20',
+      [
+        ['Text', '过关'],
+        ['Expr', '+20'],
+      ],
+    ],
+    [
+      '我 {双倍 3} 次',
+      [
+        ['Text', '我 '],
+        ['Text', '双倍 '],
+        ['Expr', '3}'],
+        ['Text', ' 次'],
+      ],
+    ],
+    ['.r 共鸣判定 3 7', [['Expr', '共鸣判定 3 7']]],
+    ['.r 两组 5', [['Expr', '两组 5']]],
+    ['.r (双倍 3)', [['Expr', '(双倍 3)']]],
+    ['.r 力量+双倍 3', [['Expr', '力量+双倍 3']]],
+  ] as const) {
+    assert.deepEqual(parts(source), expected, source);
+  }
+});
+
 test('arguments are arithmetic, whatever the spacing', () => {
   assert.deepEqual(nodes('.r 共鸣判定 聆听 五感+聆听'), [
     expanded('(聆听)d10s<=(五感+聆听) s=1 f=10'),

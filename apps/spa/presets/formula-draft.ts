@@ -6,7 +6,7 @@ import {
   formulaVariables,
   isPure,
   MAX_DICE_COUNTER,
-  normalizeVariableLookupKey,
+  sameName,
   parsePureRollFormula,
   parseRollFormula,
   renameFormulaVariable,
@@ -266,9 +266,6 @@ export const switchFormulaType = (
   const draft = read(lastTexts[type]) ?? read(exampleText(type, param)) ?? blankFormula(type);
   return { ...draft, lastTexts };
 };
-
-export const sameName = (a: string, b: string): boolean =>
-  normalizeVariableLookupKey(a) === normalizeVariableLookupKey(b);
 
 const splitSign = (text: string): [sign: string, rest: string] => {
   const sign = text.match(SIGN)?.[0] ?? '';

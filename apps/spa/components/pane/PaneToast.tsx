@@ -22,7 +22,7 @@ export const PaneToast: FC = () => {
       role="status"
       aria-live="polite"
       {...pauseHandlers}
-      className="z-overlay pointer-events-auto absolute bottom-16 left-1/2 max-w-[calc(100%-1.5rem)] -translate-x-1/2"
+      className="z-overlay pointer-events-auto absolute top-[calc(var(--spacing-pane-header)+2.5rem)] left-1/2 max-w-[calc(100%-1.5rem)] -translate-x-1/2"
       action={
         <ButtonInline
           variant="primary"

@@ -1267,6 +1267,10 @@
   "Vl357u": {
     "message": "対象期間"
   },
+  "VlDtIU": {
+    "description": "Shown in place of the latest message of a secret channel the user is not a member of",
+    "message": "未参加"
+  },
   "VlTrY6": {
     "message": "チャンネルメンバーを取得できませんでした"
   },

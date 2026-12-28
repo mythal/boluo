@@ -127,6 +127,7 @@ export const SidebarChannelList: FC<Props> = ({
       <SidebarChannelItem
         myId={myId}
         channel={activeChannel.channel}
+        isMember={activeChannel.member != null}
         active={activeChannelIds.includes(activeChannel.channel.id)}
         overlay
       />
@@ -151,11 +152,12 @@ export const SidebarChannelList: FC<Props> = ({
           strategy={verticalListSortingStrategy}
           disabled={!isReordering}
         >
-          {channelWithMemberList.map(({ channel }) => (
+          {channelWithMemberList.map(({ channel, member }) => (
             <SidebarChannelItem
               myId={myId}
               key={channel.id}
               channel={channel}
+              isMember={member != null}
               active={activeChannelIds.includes(channel.id)}
             />
           ))}

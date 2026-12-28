@@ -1610,6 +1610,10 @@
   "Vl357u": {
     "message": "時間範圍"
   },
+  "VlDtIU": {
+    "description": "Shown in place of the latest message of a secret channel the user is not a member of",
+    "message": "未加入"
+  },
   "VlTrY6": {
     "message": "查詢頻道成員失敗"
   },

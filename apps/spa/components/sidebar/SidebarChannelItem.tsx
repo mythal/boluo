@@ -30,12 +30,15 @@ import { useSidebarChannelMessages } from '../../hooks/useSidebarChannelMessages
 
 interface Props {
   channel: Channel;
+  isMember: boolean;
   active: boolean;
   overlay?: boolean;
   myId: string | null | undefined;
   disableOrderingContainer?: boolean;
 }
-export type LatestMessageAtom = Atom<'UNLOAD' | 'EMPTY' | 'NONE_VISIBLE' | MessageItem>;
+export type LatestMessageAtom = Atom<
+  'UNREADABLE' | 'UNLOAD' | 'EMPTY' | 'NONE_VISIBLE' | MessageItem
+>;
 
 const styles = {
   container: clsx('px-3 py-0.5'),
@@ -47,6 +50,7 @@ const styles = {
 
 export const SidebarChannelItem: FC<Props> = ({
   channel,
+  isMember,
   active,
   overlay = false,
   myId,
@@ -68,8 +72,12 @@ export const SidebarChannelItem: FC<Props> = ({
   const historyState = useAtomValue(historyStateAtom);
   const chatInitialized = useAtomValue(isChatInitializedAtom);
   const sessionGeneration = useAtomValue(chatSessionGenerationAtom);
+  const isReadable = channel.isPublic || isMember;
   const shouldPreload =
-    chatInitialized && !active && (historyState == null || historyState === 'UNINITIALIZED');
+    isReadable &&
+    chatInitialized &&
+    !active &&
+    (historyState == null || historyState === 'UNINITIALIZED');
   const { data: preloaded } = useSidebarChannelMessages(
     channel.spaceId,
     sessionGeneration,
@@ -82,6 +90,7 @@ export const SidebarChannelItem: FC<Props> = ({
   const latestMessageAtom: LatestMessageAtom = useMemo(
     () =>
       atom((read) => {
+        if (!isReadable) return 'UNREADABLE';
         const channelState = read(channelStateAtom);
         const messages = channelState?.messages.ordered;
         const latestMessage = messages
@@ -109,7 +118,7 @@ export const SidebarChannelItem: FC<Props> = ({
         }
         return preloadedHistoryExhausted ? 'EMPTY' : 'UNLOAD';
       }),
-    [channelStateAtom, preloadedHistoryExhausted, preloadedMessages],
+    [channelStateAtom, isReadable, preloadedHistoryExhausted, preloadedMessages],
   );
   const hasUnread = useAtomValue(
     useMemo(() => {

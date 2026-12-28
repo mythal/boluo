@@ -2207,6 +2207,10 @@
   "Vl357u": {
     "message": "Time Range"
   },
+  "VlDtIU": {
+    "description": "Shown in place of the latest message of a secret channel the user is not a member of",
+    "message": "Not joined"
+  },
   "VlTrY6": {
     "message": "Failed to query members of the channel"
   },

@@ -140,10 +140,11 @@ export const SidebarChannels: FC<Props> = ({ spaceId }) => {
               />
               {showArchived && (
                 <div className="border-sidebar-border ml-6.5 border-l">
-                  {archivedChannelsSorted.map(({ channel }) => (
+                  {archivedChannelsSorted.map(({ channel, member }) => (
                     <SidebarChannelItem
                       key={channel.id}
                       channel={channel}
+                      isMember={member != null}
                       active={activeChannelIds.includes(channel.id)}
                       myId={myId}
                       disableOrderingContainer

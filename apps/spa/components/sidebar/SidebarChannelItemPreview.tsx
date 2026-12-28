@@ -181,6 +181,14 @@ export const SidebarChannelItemPreview: FC<Props> = ({
       {latestMessage === 'UNLOAD' && (
         <div className="bg-text-subtle/20 h-4 w-full rounded-md"></div>
       )}
+      {latestMessage === 'UNREADABLE' && (
+        <div className="text-text-muted truncate text-sm">
+          <FormattedMessage
+            defaultMessage="Not joined"
+            description="Shown in place of the latest message of a secret channel the user is not a member of"
+          />
+        </div>
+      )}
       {latestMessage === 'EMPTY' && (
         <div className="text-text-muted truncate text-sm">
           <FormattedMessage defaultMessage="No messages yet" />

@@ -1532,6 +1532,10 @@
   "Vl357u": {
     "message": "时间范围"
   },
+  "VlDtIU": {
+    "description": "Shown in place of the latest message of a secret channel the user is not a member of",
+    "message": "未加入"
+  },
   "VlTrY6": {
     "message": "查询频道成员失败"
   },

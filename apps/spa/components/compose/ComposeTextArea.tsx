@@ -10,17 +10,21 @@ import {
   useMemo,
   useRef,
 } from 'react';
+import { useIntl } from 'react-intl';
+import { useChannel } from '../../hooks/useChannel';
+import { browserKeepsInputAboveKeyboard } from '../../hooks/useUpdateViewHeight';
 import { useChannelId } from '../../hooks/useChannelId';
 import { type ComposeActionUnion } from '../../state/compose.actions';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { RichTextarea, type RichTextareaHandle } from 'rich-textarea';
 import { composeRender } from './render';
+import { hasCommandSyntax } from './commandSyntax';
 import { type ParseResult } from '@boluo/interpreter';
 import { chatAtom } from '../../state/chat.atoms';
 import * as L from 'list';
 import { useDefaultInGame } from '../../hooks/useDefaultInGame';
 import { composeSizeAtom } from '../../state/compose.atoms';
-import { COMPOSE_AUTO_MAX_HEIGHT, COMPOSE_LARGE_HEIGHT } from './composeSize';
+import { COMPOSE_AUTO_MAX_HEIGHT, COMPOSE_LARGE_TEXT_HEIGHT } from './composeSize';
 import { type ComposeState } from '../../state/compose.reducer';
 
 interface Props {
@@ -77,8 +81,10 @@ const MAX_FIND_LENGTH = 64;
 export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) => {
   const { composeAtom, parsedAtom } = useChannelAtoms();
   const defaultInGame = useDefaultInGame();
+  const intl = useIntl();
   const ref = useRef<RichTextareaHandle | null>(null);
   const channelId = useChannelId();
+  const channelName = useChannel()?.name;
   const isCompositionRef = useRef(false);
   // Avoid overriding a user-clicked caret position when focus is regained via pointer.
   const skipFocusSelectionRef = useRef(false);
@@ -89,8 +95,8 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
   const style = useMemo(
     (): React.CSSProperties => ({
       width: '100%',
-      height: !autoSize ? COMPOSE_LARGE_HEIGHT : undefined,
-      maxHeight: !autoSize ? COMPOSE_LARGE_HEIGHT : COMPOSE_AUTO_MAX_HEIGHT,
+      height: !autoSize ? COMPOSE_LARGE_TEXT_HEIGHT : undefined,
+      maxHeight: !autoSize ? COMPOSE_LARGE_TEXT_HEIGHT : COMPOSE_AUTO_MAX_HEIGHT,
       scrollbarWidth: 'none',
       WebkitTextSizeAdjust: 'none',
       MozTextSizeAdjust: 'none',
@@ -141,7 +147,8 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
     const compose = store.get(composeAtom);
     const [start, end] = compose.range;
     lock.current = true;
-    textArea.focus();
+    // The browser's own scrolling would cancel a smooth scroll of the tiled strip.
+    textArea.focus({ preventScroll: !browserKeepsInputAboveKeyboard() });
     const timer = setTimeout(() => {
       textArea.setSelectionRange(start, end);
       lock.current = false;
@@ -231,15 +238,18 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
     }
   };
 
-  const handlePointerDown: PointerEventHandler<HTMLTextAreaElement> = () => {
-    const textArea = ref.current;
-    if (!textArea) return;
+  const handlePointerDown: PointerEventHandler<HTMLTextAreaElement> = (e) => {
     // Only skip selection restoration when the textarea is not already focused.
-    skipFocusSelectionRef.current = textArea !== document.activeElement;
+    // `ref.current` is a proxy, which never equals the element.
+    skipFocusSelectionRef.current = e.currentTarget !== document.activeElement;
   };
   return (
     <RichTextarea
       ref={ref}
+      aria-label={intl.formatMessage(
+        { defaultMessage: 'Message in {channel}' },
+        { channel: channelName },
+      )}
       value={source}
       onChange={handleChange}
       onFocus={() => dispatch(focusAction)}
@@ -251,6 +261,7 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
       data-variant="normal"
       onPointerDown={handlePointerDown}
       onSelectionChange={updateRange}
+      spellCheck={!hasCommandSyntax(source)}
       style={style}
       autoHeight={autoSize}
       rows={1}

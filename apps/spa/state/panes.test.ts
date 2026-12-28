@@ -1156,6 +1156,42 @@ test('EXIT_TILED keeps separate pills for duplicate channel copies, clears Undo 
   assert.equal(resized.rect.height, 700);
 });
 
+test('opening a pane in main dismisses a sub pane that covers it, but keeps one beside it', () => {
+  const narrowCanvas: WorkspaceCanvas = { isMobile: false, width: 600, height: 800 };
+  const openChannelOverSub = (
+    canvas: WorkspaceCanvas,
+    channel: ChannelPane,
+    subPane: PaneData = charElara,
+  ): MainSubLayout =>
+    expectMainSub(
+      runCommands(createEmptyWorkspace(), [
+        { type: 'OPEN_PANE', pane: channelA, canvas },
+        { type: 'OPEN_PANE', pane: subPane, placement: 'sub', canvas },
+        { type: 'OPEN_PANE', pane: channel, canvas },
+      ]),
+    );
+
+  for (const canvas of [narrowCanvas, mobileCanvas]) {
+    // Choosing the channel already behind the sub pane reveals it too.
+    for (const channel of [channelA, channelB]) {
+      const layout = openChannelOverSub(canvas, channel);
+      assert.deepEqual(getSplitTop(layout.main)?.data, channel);
+      assert.equal(layout.sub, null);
+      assert.deepEqual(layout.focusedSlot, { kind: 'main' });
+    }
+
+    // A channel already shown in the sub pane is focused there.
+    const shownInSub = openChannelOverSub(canvas, channelB, channelB);
+    assert.deepEqual(getSplitTop(shownInSub.main)?.data, channelA);
+    assert.deepEqual(shownInSub.sub?.current.data, channelB);
+    assert.deepEqual(shownInSub.focusedSlot, { kind: 'sub' });
+  }
+
+  const wide = openChannelOverSub(desktopCanvas, channelB);
+  assert.deepEqual(getSplitTop(wide.main)?.data, channelB);
+  assert.deepEqual(wide.sub?.current.data, charElara);
+});
+
 test('canvas-role panes float in wide main-sub, fall back to sub when narrow or mobile, stay docked if already docked, and open as columns in tiled mode', () => {
   const gridMapsPane: PaneData = { type: 'GRID_MAPS', spaceId: 'sp-1' };
   const gridMapPane: PaneData = {

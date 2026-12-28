@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { intl } from '../../test-helpers/intl';
-import type { Message } from '@boluo/api';
+import type { ChannelMemberWithUser, Message } from '@boluo/api';
+import { computeColors, parseGameColor } from '@boluo/color';
 import { normalizeVariableLookupKey, parse } from '@boluo/interpreter';
 import { exportMessage, type ReadOutcome } from './export';
 
@@ -68,4 +69,38 @@ test('exported scripts show their result, or why there is none', () => {
     /stopped because it ran for too long/,
   );
   assert.match(text()[0]!, /Failed to load the script/);
+});
+
+test('exported message color is the recorded color, or the default color of the sender', () => {
+  const created = '2026-01-01T00:00:00Z';
+  const base: Message = {
+    id: 'message',
+    senderId: 'user',
+    channelId: 'channel',
+    name: 'Hero',
+    seed: [],
+    text: '',
+    entities: [],
+    created,
+    modified: created,
+    pos: 1,
+    posP: 1,
+    posQ: 1,
+    color: '',
+    inGame: true,
+  };
+  const member = {
+    user: { id: 'user', nickname: 'Alice', defaultColor: '#123456' },
+    member: { characterName: 'Hero', isMaster: false },
+  } as ChannelMemberWithUser;
+  const convert = exportMessage(intl, '', [member]);
+  const light = (seed: string, color: string) => computeColors(seed, parseGameColor(color)).light;
+
+  assert.equal(convert(base).color, light('user', '#123456'));
+  assert.equal(convert({ ...base, color: '#abcdef' }).color, light('user', '#abcdef'));
+
+  // Random colors are seeded by the character, as in the chat.
+  const random = { ...base, color: 'seed:1', characterId: 'character' };
+  assert.notEqual(light('character', 'seed:1'), light('user', 'seed:1'));
+  assert.equal(convert(random).color, light('character', 'seed:1'));
 });

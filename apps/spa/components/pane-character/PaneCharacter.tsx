@@ -1,7 +1,6 @@
 import type { Channel, Character, EntryComponentMatch } from '@boluo/api';
 import { COUNTER_COMPONENT_TYPE } from '@boluo/components/counter';
 import { computeColors, parseGameColor } from '@boluo/color';
-import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/react';
 import { useQueryChannelList } from '@boluo/hooks/useQueryChannelList';
 import { useQueryCharacter } from '@boluo/hooks/useQueryCharacter';
 import { useQueryCharacterUsages } from '@boluo/hooks/useQueryCharacterUsages';
@@ -17,21 +16,11 @@ import { Badge } from '@boluo/ui/Badge';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 import { Failed } from '@boluo/ui/Failed';
 import { Loading } from '@boluo/ui/Loading';
-import { TooltipBox } from '@boluo/ui/TooltipBox';
-import { useCopyText } from '@boluo/ui/hooks/useCopyText';
-import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
+import { useCopiedTooltip } from '@boluo/ui/hooks/useCopiedTooltip';
 import { getNameColorPresentation, nameContrastPlateClassName } from '@boluo/ui/chat/NameBox';
 import clsx from 'clsx';
 import { useAtomValue } from 'jotai';
-import {
-  type FC,
-  type ReactNode,
-  type RefObject,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type FC, type ReactNode, useMemo, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { entryLabel, sortEntries } from '../../entries/metadata';
 import { buildVariableEnv } from '../../counters/operations';
@@ -68,23 +57,9 @@ import { PORTRAIT_COMPONENT_TYPE, sortPortraitEntries } from './portrait';
 import { sortAndInferLogChannels } from './state-mutations';
 import { useCharacterMutations } from './useCharacterMutations';
 import { useCharacterStateAdjuster } from './useCharacterStateAdjuster';
+import { useIsWide } from './useIsWide';
 
 const WIDE_CHARACTER_VIEW_BREAKPOINT_PX = 640;
-
-/** Re-renders only when the width crosses the breakpoint, not on every resize. */
-const useIsWide = (ref: RefObject<HTMLElement | null>): boolean => {
-  const [isWide, setIsWide] = useState(false);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (el == null) return;
-    const measure = () => setIsWide(el.clientWidth >= WIDE_CHARACTER_VIEW_BREAKPOINT_PX);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [ref]);
-  return isWide;
-};
 
 interface CharacterViewContentProps {
   spaceId: string;
@@ -122,7 +97,7 @@ const CharacterViewContent: FC<CharacterViewContentProps> = ({
   descriptionBlock,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const isWide = useIsWide(containerRef);
+  const isWide = useIsWide(containerRef, WIDE_CHARACTER_VIEW_BREAKPOINT_PX);
   const [enteringEditor, setEnteringEditor] = useState(false);
   const {
     displayEntries,
@@ -235,14 +210,7 @@ const ArchivedStatus: FC = () => (
 
 const CharacterAliasBadge: FC<{ alias: string }> = ({ alias }) => {
   const intl = useIntl();
-  const { copied: showCopied, copy } = useCopyText();
-  const { refs, floatingStyles } = useFloating({
-    open: showCopied,
-    placement: 'top',
-    middleware: [offset(6), flip(), shift({ padding: 8 })],
-    whileElementsMounted: autoUpdate,
-  });
-  const { setReference, setFloating } = useFloatingSetters(refs);
+  const { copy, setReference, copiedTooltip } = useCopiedTooltip();
 
   return (
     <>
@@ -254,9 +222,7 @@ const CharacterAliasBadge: FC<{ alias: string }> = ({ alias }) => {
       >
         {alias}
       </Badge>
-      <TooltipBox defaultStyle show={showCopied} ref={setFloating} style={floatingStyles}>
-        <FormattedMessage defaultMessage="Copied" />
-      </TooltipBox>
+      {copiedTooltip}
     </>
   );
 };
@@ -312,7 +278,7 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
       sortAndInferLogChannels({
         accessPolicy: character?.accessPolicy,
         joinedChannels: (channelList ?? [])
-          .filter((item) => item.member != null)
+          .filter((item) => item.member != null && !item.channel.isArchived)
           .map((item) => item.channel),
         visibleChannelIds,
         openChannelIds,
@@ -528,7 +494,7 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
   const subViewBar =
     paneState.type !== 'VIEW' ? (
       <div className="flex items-center gap-2.5 px-3 pt-0.5 pb-1">
-        <ButtonInline small onClick={handleSubViewBack} className="gap-1">
+        <ButtonInline small onClick={handleSubViewBack}>
           <ChevronLeft className="h-3.5 w-3.5" />
           <span>
             {isCropping ? (

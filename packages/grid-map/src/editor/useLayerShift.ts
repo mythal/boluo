@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } fro
 import type { LayerId } from '../model';
 import { clamp } from '@boluo/utils/number';
 import { nextRaisedLevel } from './layerLift';
+import { prefersReducedMotion, subscribeReducedMotion } from './reducedMotion';
 import type { LayerShiftMode } from './state';
 
 const LAYER_SWITCH_PULSE_MS = 650;
@@ -11,21 +12,11 @@ const LEVEL_FALL_MS = 50;
 const SPOTLIGHT_MS = 1500;
 const SPOTLIGHT_IN_MS = 120;
 const SPOTLIGHT_OUT_MS = 450;
-let reducedMotionQuery: MediaQueryList | undefined;
-// Shared, because the snapshot is read on every render of the canvas.
-const reducedMotion = () =>
-  (reducedMotionQuery ??= window.matchMedia('(prefers-reduced-motion: reduce)'));
-const subscribeReducedMotion = (listener: () => void) => {
-  const query = reducedMotion();
-  query.addEventListener('change', listener);
-  return () => query.removeEventListener('change', listener);
-};
-const getReducedMotion = () => reducedMotion().matches;
 
 const easeOutQuart = (t: number) => 1 - (1 - t) ** 4;
 
 function useEasedProgress(target: 0 | 1, riseMs: number, fallMs: number, onStep: () => void) {
-  const instant = useSyncExternalStore(subscribeReducedMotion, getReducedMotion);
+  const instant = useSyncExternalStore(subscribeReducedMotion, prefersReducedMotion);
   const progress = useRef(0);
   const repaint = useEffectEvent(onStep);
   useEffect(() => {
@@ -117,7 +108,7 @@ export function useLayerShift(
 
   const held = editing || lingering || pointing || pulse;
   const apart = mode === 'always' || (mode === 'editing' && held);
-  const instant = useSyncExternalStore(subscribeReducedMotion, getReducedMotion);
+  const instant = useSyncExternalStore(subscribeReducedMotion, prefersReducedMotion);
   const raised = useRef(0);
   const repaint = useEffectEvent(onStep);
   useEffect(() => {

@@ -1,15 +1,8 @@
-import {
-  autoUpdate,
-  FloatingPortal,
-  useClick,
-  useDismiss,
-  useFloating,
-  useInteractions,
-} from '@floating-ui/react';
 import { type Channel, type SpaceMember, type User, type UserStatus } from '@boluo/api';
 import { type FC, useState } from 'react';
 import { Avatar } from '@boluo/ui/users/Avatar';
-import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
+import { Popover } from '@boluo/ui/Popover';
+import { usePopover } from '@boluo/ui/hooks/usePopover';
 import { MemberCard } from './MemberCard';
 import { useQueryAppSettings } from '@boluo/hooks/useQueryAppSettings';
 import { LampOnline } from '@boluo/ui/LampOneline';
@@ -24,25 +17,18 @@ interface Props {
 export const MemberInvitationItem: FC<Props> = ({ user, spaceMember, channel, status }) => {
   const { data: appSettings } = useQueryAppSettings();
   const [showMemberCard, setShowMemberCard] = useState(false);
-  const { refs, floatingStyles, context } = useFloating({
+  const popover = usePopover({
     open: showMemberCard,
     onOpenChange: setShowMemberCard,
-    middleware: [],
     placement: 'left-start',
-    whileElementsMounted: autoUpdate,
+    hasArrow: true,
   });
-  const { setReference, setFloating } = useFloatingSetters(refs);
-
-  const click = useClick(context, {});
-  const dismiss = useDismiss(context, {});
-  const { getReferenceProps, getFloatingProps } = useInteractions([click, dismiss]);
 
   return (
     <>
       <button
-        ref={setReference}
-        {...getReferenceProps()}
         className="MemberInvitationItem hover:bg-surface-muted active:bg-surface-interactive-active group relative flex w-full cursor-pointer items-center gap-1 rounded-sm p-1 text-left text-sm"
+        {...popover.triggerProps}
       >
         <div className="h-6 w-6 flex-none">
           <Avatar
@@ -59,20 +45,15 @@ export const MemberInvitationItem: FC<Props> = ({ user, spaceMember, channel, st
           <span>{user.nickname}</span>
         </span>
       </button>
-      {showMemberCard && (
-        <FloatingPortal>
-          <MemberCard
-            channel={channel}
-            user={user}
-            status={status}
-            style={floatingStyles}
-            spaceMember={spaceMember}
-            canIInvite
-            ref={setFloating}
-            {...getFloatingProps()}
-          />
-        </FloatingPortal>
-      )}
+      <Popover popover={popover} aria-label={user.nickname} className="w-80 p-3">
+        <MemberCard
+          channel={channel}
+          user={user}
+          status={status}
+          spaceMember={spaceMember}
+          canIInvite
+        />
+      </Popover>
     </>
   );
 };

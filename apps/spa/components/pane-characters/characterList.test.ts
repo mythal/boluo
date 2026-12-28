@@ -84,7 +84,7 @@ test('matchesCharacterSearch matches name, key, alias, and leading @key queries'
   assert.equal(matchesCharacterSearch(character, 'bob'), false);
 });
 
-test('groupDirectoryCharacters splits characters into mine, others, and archived without duplicates', () => {
+test('groupDirectoryCharacters splits characters into mine, others, and archived without duplicates, portrayable ones first', () => {
   const ownActive = makeCharacter({ id: 'own-1', name: 'Alice', key: 'alice', ownerId: 'user-1' });
   const sharedActive = makeCharacter({
     id: 'shared-1',
@@ -113,7 +113,7 @@ test('groupDirectoryCharacters splits characters into mine, others, and archived
     archivedAt: '2026-01-03T00:00:00Z',
   });
 
-  const spaceCharacters = [sharedActive, otherPublic, ownActive, otherArchived, ownArchived];
+  const spaceCharacters = [otherPublic, sharedActive, ownActive, otherArchived, ownArchived];
   const portrayableCharacters = [sharedActive, ownActive, ownArchived];
 
   const grouped = groupDirectoryCharacters({
@@ -125,11 +125,11 @@ test('groupDirectoryCharacters splits characters into mine, others, and archived
 
   assert.deepEqual(
     grouped.mine.map((c) => c.id),
-    ['own-1', 'shared-1'],
+    ['own-1'],
   );
   assert.deepEqual(
     grouped.others.map((c) => c.id),
-    ['other-1'],
+    ['shared-1', 'other-1'],
   );
   assert.deepEqual(
     grouped.archived.map((c) => c.id),

@@ -29,7 +29,6 @@ interface Props {
   channelId: string;
   scroller: HTMLDivElement | null;
   chatList: ChatItem[];
-  hasBottomButton?: boolean;
 }
 
 type Direction = 'up' | 'down' | 'jump';
@@ -90,12 +89,7 @@ const inspectTargetInScroller = (
   return { visible: false, direction: 'jump' };
 };
 
-export const ChatContentPingBar: FC<Props> = ({
-  channelId,
-  scroller,
-  chatList,
-  hasBottomButton = false,
-}) => {
+export const ChatContentPingBar: FC<Props> = ({ channelId, scroller, chatList }) => {
   const spaceId = useChannel()?.spaceId;
   const isMobile = useIsMobileViewport();
   const hasModal = useAtomValue(hasModalAtom);
@@ -217,7 +211,6 @@ export const ChatContentPingBar: FC<Props> = ({
       spaceId={spaceId}
       primary={primary}
       direction={viewState.direction}
-      hasBottomButton={hasBottomButton}
       extraMessageCount={extraMessageCount}
       onJump={handleJump}
       onDismiss={handleDismiss}
@@ -229,11 +222,10 @@ const ChatContentPingBarBanner: FC<{
   spaceId: string;
   primary: ChannelPingEntry;
   direction: Direction;
-  hasBottomButton: boolean;
   extraMessageCount: number;
   onJump: () => void;
   onDismiss: (e: React.MouseEvent) => void;
-}> = ({ spaceId, primary, direction, hasBottomButton, extraMessageCount, onJump, onDismiss }) => {
+}> = ({ spaceId, primary, direction, extraMessageCount, onJump, onDismiss }) => {
   const resolveNickname = useResolvePingNickname(spaceId);
   const nickname = primary.state.senderName ?? resolveNickname(primary.senderId, primary.isSelf);
 
@@ -248,10 +240,7 @@ const ChatContentPingBarBanner: FC<{
       animate={isStrong}
       onClick={onJump}
       onDismiss={onDismiss}
-      className={clsx(
-        'ChatContentPingBar absolute left-1/2 z-30 max-w-[calc(100%-2rem)] -translate-x-1/2',
-        hasBottomButton ? 'bottom-18' : 'bottom-4',
-      )}
+      className="ChatContentPingBar pointer-events-auto"
     >
       <span className={clsx('truncate', isStrong ? 'font-medium' : 'font-normal')}>
         <FormattedMessage defaultMessage="{name} marked a message" values={{ name: nickname }} />

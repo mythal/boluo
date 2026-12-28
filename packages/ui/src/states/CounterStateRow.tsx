@@ -4,6 +4,7 @@ import Plus from '@boluo/icons/Plus';
 import clsx from 'clsx';
 import { type FC, type ReactNode, useEffect, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
+import { useIsTouch } from '../hooks/useIsTouch';
 import { EntryName } from '../entities/EntityComponentReport';
 import { clampCounterStep, parseInlineCounterInput } from './counterInput';
 
@@ -63,6 +64,7 @@ export const CounterStateRow: FC<CounterStateRowProps> = ({
   className,
 }) => {
   const intl = useIntl();
+  const isTouch = useIsTouch();
   const [draftText, setDraftText] = useState(String(value));
   const [isEditing, setIsEditing] = useState(false);
   const [invalid, setInvalid] = useState(false);
@@ -143,6 +145,14 @@ export const CounterStateRow: FC<CounterStateRowProps> = ({
       onChangeValue(next, { isDelta: true, delta: next - value });
     }
   };
+
+  const stepButtonClassName = clsx(
+    'border-action-secondary-border bg-action-secondary-bg text-text-primary inline-flex cursor-pointer items-center justify-center rounded-xs border',
+    isTouch ? 'h-8 min-w-12 px-2 text-sm' : 'h-5 w-5',
+    'shadow-action-secondary-border shadow-[0_-1px_0_0_inset]',
+    'hover:enabled:bg-action-secondary-bg-hover active:enabled:bg-action-secondary-bg-active active:enabled:shadow-[0_1px_0_0_inset]',
+    'disabled:cursor-not-allowed disabled:opacity-40',
+  );
 
   return (
     <div
@@ -231,7 +241,7 @@ export const CounterStateRow: FC<CounterStateRowProps> = ({
             }
           }}
           className={clsx(
-            'h-5 w-11 rounded-xs border px-1 py-0 text-right font-mono text-xs tabular-nums transition-colors',
+            'h-5 w-11 rounded-xs border px-1 py-0 text-right font-mono text-xs tabular-nums transition-colors pointer-coarse:h-7 pointer-coarse:w-14',
             'text-text-primary ring-border-focus focus:ring-1 focus:outline-none',
             'disabled:cursor-not-allowed disabled:opacity-50',
             invalid
@@ -258,34 +268,38 @@ export const CounterStateRow: FC<CounterStateRowProps> = ({
       {readOnly ? (
         <span aria-hidden="true" />
       ) : (
-        <div className="flex items-center gap-0.5 pl-1">
+        <div className={clsx('flex items-center', isTouch ? 'gap-1.5 pl-1.5' : 'gap-0.5 pl-1')}>
           <button
             type="button"
             disabled={disabled || atMin}
             aria-label={intl.formatMessage({ defaultMessage: 'Decrease {name}' }, { name: label })}
             onClick={() => handleStep(-1)}
-            className={clsx(
-              'border-action-secondary-border bg-action-secondary-bg text-text-primary inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-xs border',
-              'shadow-action-secondary-border shadow-[0_-1px_0_0_inset]',
-              'hover:enabled:bg-action-secondary-bg-hover active:enabled:bg-action-secondary-bg-active active:enabled:shadow-[0_1px_0_0_inset]',
-              'disabled:cursor-not-allowed disabled:opacity-40',
-            )}
+            className={stepButtonClassName}
           >
-            <Minus className="h-2.5 w-2.5" />
+            {isTouch ? (
+              <FormattedMessage
+                defaultMessage="Dec"
+                description="Short label of a button that decreases the value of a state by one."
+              />
+            ) : (
+              <Minus className="h-2.5 w-2.5" />
+            )}
           </button>
           <button
             type="button"
             disabled={disabled || atMax}
             aria-label={intl.formatMessage({ defaultMessage: 'Increase {name}' }, { name: label })}
             onClick={() => handleStep(1)}
-            className={clsx(
-              'border-action-secondary-border bg-action-secondary-bg text-text-primary inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-xs border',
-              'shadow-action-secondary-border shadow-[0_-1px_0_0_inset]',
-              'hover:enabled:bg-action-secondary-bg-hover active:enabled:bg-action-secondary-bg-active active:enabled:shadow-[0_1px_0_0_inset]',
-              'disabled:cursor-not-allowed disabled:opacity-40',
-            )}
+            className={stepButtonClassName}
           >
-            <Plus className="h-2.5 w-2.5" />
+            {isTouch ? (
+              <FormattedMessage
+                defaultMessage="Inc"
+                description="Short label of a button that increases the value of a state by one."
+              />
+            ) : (
+              <Plus className="h-2.5 w-2.5" />
+            )}
           </button>
         </div>
       )}

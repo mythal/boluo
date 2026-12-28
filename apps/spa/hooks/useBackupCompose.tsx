@@ -7,6 +7,7 @@ const COMPOSING_GRACE_TIMEOUT = 6000;
 
 export const useBackupCompose = (
   channelId: string,
+  previewId: string,
   text: string,
   disabled: boolean,
   composingAt: number | null = null,
@@ -26,7 +27,7 @@ export const useBackupCompose = (
     const delay = Math.max(composingDelay, saveCooldown);
 
     const save = () => {
-      saveDraftInWorker(channelId, text);
+      saveDraftInWorker(channelId, previewId, text);
       lastSave.current = Date.now();
     };
 
@@ -37,5 +38,5 @@ export const useBackupCompose = (
 
     const timeoutId = window.setTimeout(save, delay);
     return () => clearTimeout(timeoutId);
-  }, [channelId, composingAt, disabled, text]);
+  }, [channelId, previewId, composingAt, disabled, text]);
 };

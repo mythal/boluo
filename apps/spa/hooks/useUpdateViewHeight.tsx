@@ -8,14 +8,18 @@ const measureAvailableViewHeight = () => {
   return Math.max(0, viewportHeight - keyboardHeight);
 };
 
-const updateViewHeight = () => {
+const updateViewHeight = (): number => {
   const height = measureAvailableViewHeight();
   document.documentElement.style.setProperty('--view-height', `${height}px`);
+  return height;
 };
+
+/** iOS scrolls a focused input above its keyboard on its own, so the app stays out of the way. */
+export const browserKeepsInputAboveKeyboard = (): boolean => getOS() === 'iOS';
 
 export const useUpdateViewHeight = () => {
   useEffect(() => {
-    if (getOS() === 'iOS') {
+    if (browserKeepsInputAboveKeyboard()) {
       return;
     }
     const viewport = window.visualViewport;
@@ -39,11 +43,11 @@ export const useUpdateViewHeight = () => {
       if (!(target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement)) {
         return;
       }
-      updateViewHeight();
+      const heightBeforeKeyboard = updateViewHeight();
       window.clearTimeout(settleTimer);
       settleTimer = window.setTimeout(() => {
-        updateViewHeight();
-        if (document.activeElement === target) {
+        const keyboardOpened = updateViewHeight() < heightBeforeKeyboard;
+        if (keyboardOpened && document.activeElement === target) {
           target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         }
       }, 300);

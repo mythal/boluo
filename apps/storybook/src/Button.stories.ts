@@ -38,3 +38,5 @@ export const DetailActive: Story = {
 export const DetailSmall: Story = {
   args: { children: 'Click me', variant: 'detail', small: true },
 };
+
+export const Toggle: Story = { args: { children: 'On', on: true } };

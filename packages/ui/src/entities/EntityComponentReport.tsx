@@ -13,7 +13,6 @@ import {
   FloatingFocusManager,
   FloatingPortal,
   autoUpdate,
-  flip,
   offset,
   shift,
   size,
@@ -30,9 +29,8 @@ import Trash from '@boluo/icons/Trash';
 import Icon from '../Icon';
 import { Result } from './Result';
 import { Spinner } from '../Spinner';
-import { useCopyText } from '../hooks/useCopyText';
+import { useCopiedTooltip } from '../hooks/useCopiedTooltip';
 import { useFloatingSetters } from '../hooks/useFloatingSetters';
-import { TooltipBox } from '../TooltipBox';
 
 const stopPropagation = (event: SyntheticEvent) => {
   event.stopPropagation();
@@ -61,14 +59,7 @@ export const EntryName = ({
   className?: string;
 }) => {
   const intl = useIntl();
-  const { copied, copy } = useCopyText();
-  const { refs, floatingStyles } = useFloating({
-    open: copied,
-    placement: 'top',
-    middleware: [offset(6), flip(), shift({ padding: 8 })],
-    whileElementsMounted: autoUpdate,
-  });
-  const { setReference, setFloating } = useFloatingSetters(refs);
+  const { copy, setReference, copiedTooltip } = useCopiedTooltip();
   const fullLabel =
     titleLabel ??
     (displayName && displayName !== entryKey ? `${displayName} (${entryKey})` : entryKey);
@@ -105,9 +96,7 @@ export const EntryName = ({
           <span className="text-text-muted ml-1">({entryKey})</span>
         )}
       </button>
-      <TooltipBox defaultStyle show={copied} ref={setFloating} style={floatingStyles} role="status">
-        <FormattedMessage defaultMessage="Copied" />
-      </TooltipBox>
+      {copiedTooltip}
     </>
   );
 };
@@ -180,6 +169,8 @@ export const CounterArrowValue = ({
   );
 };
 
+export type ReportLoadState = 'ready' | 'loading' | 'error' | 'no-permission';
+
 export interface EntityComponentReportProps {
   entity: ComponentReportEntity;
   source?: string;
@@ -188,7 +179,7 @@ export interface EntityComponentReportProps {
   changes?: ComponentChangePreview[];
   preview?: boolean;
   /** Loading state of committed history for Change reports. */
-  loadState?: 'ready' | 'loading' | 'error';
+  loadState?: ReportLoadState;
 }
 
 const reportForScope = (report: ComponentReport, scopeId: string): ComponentReport => {
@@ -208,7 +199,7 @@ const reportForScope = (report: ComponentReport, scopeId: string): ComponentRepo
   }
 };
 
-type ReportLoadStatus = 'loading' | 'error' | 'unconfirmed';
+type ReportLoadStatus = Exclude<ReportLoadState, 'ready'> | 'unconfirmed';
 
 const ReportStatus = ({ status }: { status: ReportLoadStatus }) => {
   const intl = useIntl();
@@ -227,6 +218,16 @@ const ReportStatus = ({ status }: { status: ReportLoadStatus }) => {
     return (
       <span title={label} aria-label={label}>
         <FormattedMessage defaultMessage="Failed" />
+      </span>
+    );
+  }
+  if (status === 'no-permission') {
+    const label = intl.formatMessage({
+      defaultMessage: 'The change was applied, but you cannot see the states of this character.',
+    });
+    return (
+      <span title={label} aria-label={label}>
+        <FormattedMessage defaultMessage="Value hidden" />
       </span>
     );
   }
@@ -249,7 +250,7 @@ interface ResolvedScopeReport {
 const resolveScopeReport = (
   report: ComponentReport,
   changes: ComponentChangePreview[] | undefined,
-  loadState: 'ready' | 'loading' | 'error',
+  loadState: ReportLoadState,
 ): ResolvedScopeReport => {
   const references = report.type === 'Change' ? report.items : [];
   const resolved = (changes ?? []).filter((change) =>
@@ -487,7 +488,6 @@ const ComponentReportHeader = ({
         <span className="ml-auto flex shrink-0 items-center gap-2 pl-3">
           {status != null && (
             <span
-              role="status"
               className={clsx('text-text-muted items-center', statusVisibility ?? 'inline-flex')}
             >
               <ReportStatus status={status} />
@@ -592,10 +592,7 @@ const CompactReportGrid = ({
               }
             >
               <span className="min-w-0 wrap-break-word">{reference?.key}</span>
-              <span
-                role="status"
-                className="text-text-muted ml-auto inline-flex shrink-0 items-center justify-end text-right text-xs"
-              >
+              <span className="text-text-muted ml-auto inline-flex shrink-0 items-center justify-end text-right text-xs">
                 <ReportStatus status={state} />
               </span>
             </span>
@@ -803,7 +800,9 @@ const ComponentReportGroup = ({
       ? totalRowCount - midVisibleLimit
       : null;
   const narrowHidden =
-    isCompact && totalRowCount > NARROW_VISIBLE_ITEMS ? totalRowCount - NARROW_VISIBLE_ITEMS : null;
+    totalRowCount >= NARROW_VISIBLE_ITEMS + MIN_HIDDEN_TO_COLLAPSE
+      ? totalRowCount - NARROW_VISIBLE_ITEMS
+      : null;
   const isCollapsible = wideHidden != null || midHidden != null || narrowHidden != null;
   if (overlayReference != null && !isCollapsible) {
     setOverlayReference(null);
@@ -904,10 +903,7 @@ const ComponentReportGroup = ({
                     }
                   >
                     <span className="min-w-0 pr-3 wrap-break-word">{reference?.key}</span>
-                    <span
-                      role="status"
-                      className="text-text-muted col-span-2 inline-flex items-center justify-end text-right"
-                    >
+                    <span className="text-text-muted col-span-2 inline-flex items-center justify-end text-right">
                       <ReportStatus status={state} />
                     </span>
                   </span>

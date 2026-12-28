@@ -103,7 +103,7 @@ const COC_EXAMPLES: HelpSyntaxItem[] = [
   {
     code: '.ra 60',
     description: (
-      <FormattedMessage defaultMessage="Check against 60 (same as .r coc 60; accepts state names)" />
+      <FormattedMessage defaultMessage="Check against 60 (same as .rc 60 or .r coc 60; accepts state names)" />
     ),
   },
   {
@@ -203,85 +203,87 @@ export const HelpDiceTab: FC<{ spaceId: string | null }> = ({ spaceId }) => {
   const [showCompatibility, setShowCompatibility] = useState(false);
 
   return (
-    <div className="divide-border-subtle max-w-xl divide-y text-sm">
-      <HelpSection
-        title={<FormattedMessage defaultMessage="Dice presets" />}
-        action={
-          spaceId !== null && (
-            <HelpPaneLink pane={{ type: 'DICE_PRESETS', spaceId }} icon={<Dice />}>
-              <FormattedMessage defaultMessage="Manage dice presets" />
-            </HelpPaneLink>
-          )
-        }
-      >
-        <p className="text-text-muted text-xs">
-          <FormattedMessage defaultMessage="Click any code to copy. Commands starting with . also accept full-width 。." />
-        </p>
-        <HelpSyntaxList
-          lead={
-            <FormattedMessage defaultMessage="Save a roll under a name, in a character or in the space. Trying out the preset form is also a handy way to learn dice syntax." />
+    <div className="max-w-xl space-y-5 text-sm">
+      <p className="text-text-muted text-xs">
+        <FormattedMessage defaultMessage="Click any code to copy. Commands starting with . also accept full-width 。." />
+      </p>
+      <div className="divide-border-subtle divide-y">
+        <HelpSection
+          title={<FormattedMessage defaultMessage="Dice presets" />}
+          action={
+            spaceId !== null && (
+              <HelpPaneLink pane={{ type: 'DICE_PRESETS', spaceId }} icon={<Dice />}>
+                <FormattedMessage defaultMessage="Manage dice presets" />
+              </HelpPaneLink>
+            )
           }
-          items={PRESET_EXAMPLES}
-          layout="wide"
-        />
-      </HelpSection>
-
-      <HelpSection title={<FormattedMessage defaultMessage="Rolling dice" />}>
-        <HelpSyntaxList items={HOW_TO_ROLL_ITEMS} layout="normal" />
-        <p className="text-text-secondary flex items-start gap-1.5 text-xs leading-relaxed">
-          <Dice className="text-text-muted mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>
-            <FormattedMessage defaultMessage="Click the dice button to insert the default roll, or open its menu for presets." />
-          </span>
-        </p>
-      </HelpSection>
-
-      <HelpSection title={<FormattedMessage defaultMessage="Basics & modifiers" />}>
-        <HelpSyntaxList items={BASIC_ITEMS} layout="normal" />
-      </HelpSection>
-
-      <HelpSection title={<FormattedMessage defaultMessage="Call of Cthulhu" />}>
-        <HelpSyntaxList items={COC_EXAMPLES} layout="normal" />
-      </HelpSection>
-
-      <HelpSection title={<FormattedMessage defaultMessage="Dice Pool" />}>
-        <HelpSyntaxList items={POOL_EXAMPLES} layout="wide" />
-        <HelpSyntaxList
-          lead={
-            <FormattedMessage defaultMessage="Write these after the dice. Conditions add up." />
-          }
-          items={POOL_SYNTAX}
-          layout="compact"
         >
-          <p className="text-text-secondary text-xs">
-            <FormattedMessage
-              defaultMessage="Numbers can also be expressions in parentheses, such as {code}."
-              values={{
-                code: <code className="font-mono whitespace-nowrap">{'(3+2)d10s>=(6+1)'}</code>,
-              }}
-            />
+          <HelpSyntaxList
+            lead={
+              <FormattedMessage defaultMessage="Save a roll under a name, in a character or in the space. Trying out the preset form is also a handy way to learn dice syntax." />
+            }
+            items={PRESET_EXAMPLES}
+            layout="wide"
+          />
+        </HelpSection>
+
+        <HelpSection title={<FormattedMessage defaultMessage="Rolling dice" />}>
+          <HelpSyntaxList items={HOW_TO_ROLL_ITEMS} layout="normal" />
+          <p className="text-text-secondary flex items-start gap-1.5 text-xs leading-relaxed">
+            <Dice className="text-text-muted mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <span>
+              <FormattedMessage defaultMessage="Click the dice button to insert the default roll, or open its menu for presets." />
+            </span>
           </p>
-        </HelpSyntaxList>
-        <Disclosure
-          variant="compact"
-          open={showCompatibility}
-          onToggle={() => setShowCompatibility((value) => !value)}
-          label={
-            <FormattedMessage defaultMessage="Compatibility & other systems (Fate, WoD, Shadowrun, .ww)" />
-          }
-        >
-          <div className="space-y-3 pt-1">
-            <HelpSyntaxList items={OTHER_SYSTEM_EXAMPLES} layout="compact" />
-            <HelpSyntaxList
-              lead={
-                <FormattedMessage defaultMessage="SealDice-style notation has limited support." />
-              }
-              items={BOT_EXAMPLES}
-              layout="compact"
-            />
-          </div>
-        </Disclosure>
-      </HelpSection>
+        </HelpSection>
+
+        <HelpSection title={<FormattedMessage defaultMessage="Basics & modifiers" />}>
+          <HelpSyntaxList items={BASIC_ITEMS} layout="normal" />
+        </HelpSection>
+
+        <HelpSection title={<FormattedMessage defaultMessage="Call of Cthulhu" />}>
+          <HelpSyntaxList items={COC_EXAMPLES} layout="normal" />
+        </HelpSection>
+
+        <HelpSection title={<FormattedMessage defaultMessage="Dice Pool" />}>
+          <HelpSyntaxList items={POOL_EXAMPLES} layout="wide" />
+          <HelpSyntaxList
+            lead={
+              <FormattedMessage defaultMessage="Write these after the dice. Conditions add up." />
+            }
+            items={POOL_SYNTAX}
+            layout="compact"
+          >
+            <p className="text-text-secondary text-xs">
+              <FormattedMessage
+                defaultMessage="Numbers can also be expressions in parentheses, such as {code}."
+                values={{
+                  code: <code className="font-mono whitespace-nowrap">{'(3+2)d10s>=(6+1)'}</code>,
+                }}
+              />
+            </p>
+          </HelpSyntaxList>
+          <Disclosure
+            variant="compact"
+            open={showCompatibility}
+            onToggle={() => setShowCompatibility((value) => !value)}
+            label={
+              <FormattedMessage defaultMessage="Compatibility & other systems (Fate, WoD, Shadowrun, .ww)" />
+            }
+          >
+            <div className="space-y-3 pt-1">
+              <HelpSyntaxList items={OTHER_SYSTEM_EXAMPLES} layout="compact" />
+              <HelpSyntaxList
+                lead={
+                  <FormattedMessage defaultMessage="SealDice-style notation has limited support." />
+                }
+                items={BOT_EXAMPLES}
+                layout="compact"
+              />
+            </div>
+          </Disclosure>
+        </HelpSection>
+      </div>
     </div>
   );
 };

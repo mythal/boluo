@@ -11,7 +11,7 @@ import { type ChatSpaceState } from '../state/chat.reducer';
 import { useChannelId } from './useChannelId';
 
 const getChannel = (chatState: ChatSpaceState, channelId: string): ChannelState | undefined => {
-  if (!chatState.context.initialized) return undefined;
+  if (chatState.context.initializedAt === null) return undefined;
   return chatState.channels[channelId] ?? makeInitialChannelState(channelId);
 };
 

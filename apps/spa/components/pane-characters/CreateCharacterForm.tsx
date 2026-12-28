@@ -1,5 +1,6 @@
 import type { Character } from '@boluo/api';
 import { Button } from '@boluo/ui/Button';
+import { Field, FieldError } from '@boluo/ui/Field';
 import { TextArea, TextInput } from '@boluo/ui/TextInput';
 import { type FC, type KeyboardEvent, type SubmitEvent, useCallback, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
@@ -54,59 +55,63 @@ export const CreateCharacterForm: FC<Props> = ({ spaceId, onCreated, onCancel })
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-2.5 pt-1">
       <h3 className="text-text-primary text-sm font-semibold">
-        <FormattedMessage defaultMessage="Create character" />
+        <FormattedMessage defaultMessage="New character" />
       </h3>
 
-      <label className="flex flex-col gap-1">
-        <span className="text-text-secondary text-sm">
-          <FormattedMessage defaultMessage="Character name" />
-        </span>
-        <TextInput
-          autoFocus
-          value={name}
-          disabled={isCreating}
-          variant={nameTooLong ? 'error' : 'normal'}
-          onChange={(event) => setName(event.target.value)}
-          onKeyDown={handleEscape}
-          className="w-full py-1.5 text-sm"
-        />
-        {nameTooLong && (
-          <span className="text-state-danger-text text-xs">
+      <Field
+        small
+        label={<FormattedMessage defaultMessage="Character name" />}
+        error={
+          nameTooLong && (
             <FormattedMessage
               defaultMessage="Character name must be at most {maxLength} characters."
               values={{ maxLength: MAX_CHARACTER_NAME_LENGTH }}
             />
-          </span>
+          )
+        }
+      >
+        {(control) => (
+          <TextInput
+            {...control}
+            autoFocus
+            value={name}
+            disabled={isCreating}
+            onChange={(event) => setName(event.target.value)}
+            onKeyDown={handleEscape}
+            className="w-full py-1.5 text-sm"
+          />
         )}
-      </label>
+      </Field>
 
-      <label className="flex flex-col gap-1">
-        <span className="text-text-secondary text-sm">
-          <FormattedMessage defaultMessage="Description" />
-        </span>
-        <TextArea
-          rows={3}
-          value={description}
-          disabled={isCreating}
-          variant={descriptionTooLong ? 'error' : 'normal'}
-          onChange={(event) => {
-            setDescription(event.target.value);
-            clearError();
-          }}
-          onKeyDown={handleEscape}
-          className="w-full py-1.5 text-sm"
-        />
-        {descriptionTooLong && (
-          <span className="text-state-danger-text text-xs">
+      <Field
+        small
+        label={<FormattedMessage defaultMessage="Description" />}
+        error={
+          descriptionTooLong && (
             <FormattedMessage
               defaultMessage="Description must be at most {maxLength} characters."
               values={{ maxLength: MAX_CHARACTER_DESCRIPTION_LENGTH }}
             />
-          </span>
+          )
+        }
+      >
+        {(control) => (
+          <TextArea
+            {...control}
+            autoGrow
+            value={description}
+            disabled={isCreating}
+            onChange={(event) => {
+              setDescription(event.target.value);
+              clearError();
+            }}
+            onKeyDown={handleEscape}
+            className="py-1.5 text-sm"
+          />
         )}
-      </label>
+      </Field>
 
-      {errorMessage != null && <div className="text-state-danger-text text-xs">{errorMessage}</div>}
+      {errorMessage != null && <FieldError small>{errorMessage}</FieldError>}
 
       <div className="flex justify-end gap-1.5">
         <Button small disabled={isCreating} onClick={onCancel}>

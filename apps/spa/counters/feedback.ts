@@ -21,6 +21,11 @@ export const commandIssueMessage = (intl: IntlShape, issue: CommandIssue): strin
         { defaultMessage: 'Counter “{name}” does not exist.' },
         { name: issue.counterName },
       );
+    case 'NewCounterNamedLikeDisplayName':
+      return intl.formatMessage(
+        { defaultMessage: 'This will create a new counter “{name}”.' },
+        { name: issue.counterName },
+      );
     case 'UnsupportedComponent':
       return intl.formatMessage(
         { defaultMessage: 'Counter “{name}” is unsupported.' },

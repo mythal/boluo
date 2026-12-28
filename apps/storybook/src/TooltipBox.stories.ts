@@ -12,5 +12,5 @@ export default meta;
 type Story = StoryObj<typeof TooltipBox>;
 
 export const Basic: Story = {
-  args: { show: true, defaultStyle: true, children: 'This is a tooltip' },
+  args: { show: true, children: 'This is a tooltip' },
 };

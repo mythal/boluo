@@ -229,6 +229,7 @@ test('CSV headers align with action, in-game status, and message content', async
       color: '#000000',
     },
     name: 'Hero',
+    color: '#000000',
     mediaUrl: null,
     inGame: true,
     isAction: false,
@@ -258,12 +259,13 @@ test('BBCode colors out-of-game messages only when requested', async () => {
     nickname: 'Alice',
     characterName: 'Hero',
     isMaster: false,
-    color: '#123456',
+    color: '#654321',
   };
   const message = (inGame: boolean, text: string): ExportMessage => ({
     id: text,
     sender,
     name: inGame ? 'Hero' : 'Alice',
+    color: '#123456',
     mediaUrl: null,
     inGame,
     isAction: false,

@@ -1,6 +1,7 @@
 import Users from '@boluo/icons/Users';
 import { useAtom } from 'jotai';
 import { type FC, useMemo } from 'react';
+import { useIntl } from 'react-intl';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { useQueryChannelMembers } from '@boluo/hooks/useQueryChannelMembers';
 import { useQueryUsersStatus } from '@boluo/hooks/useQueryUsersStatus';
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export const ChannelMembersButton: FC<Props> = ({ channelId, spaceId }) => {
+  const intl = useIntl();
   const { sidePanelStateAtom } = useChannelAtoms();
   const [sidePanelState, setSidePanelState] = useAtom(sidePanelStateAtom);
   const { data: membersInfo, isLoading } = useQueryChannelMembers(channelId, spaceId);
@@ -30,6 +32,7 @@ export const ChannelMembersButton: FC<Props> = ({ channelId, spaceId }) => {
     <PaneHeaderButton
       active={sidePanelState === 'MEMBER_LIST'}
       isLoading={isLoading}
+      title={intl.formatMessage({ defaultMessage: 'Members' })}
       onClick={() =>
         setSidePanelState((prevState) => (prevState === 'MEMBER_LIST' ? 'NONE' : 'MEMBER_LIST'))
       }

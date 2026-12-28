@@ -33,6 +33,7 @@ import {
 } from '../presets';
 import { isSingleEmoji, splitCellText } from '../text';
 import { symbolGroupMessages, uiMessages } from './messages';
+import { prefersReducedMotion } from './reducedMotion';
 import { twemojiUrl } from './twemoji';
 import { Tooltip } from './Tooltip';
 
@@ -203,9 +204,7 @@ export const SymbolGrid: FC<GridProps> = ({
               if (section)
                 list.current?.scrollTo({
                   top: section.offsetTop,
-                  behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-                    ? 'instant'
-                    : 'smooth',
+                  behavior: prefersReducedMotion() ? 'instant' : 'smooth',
                 });
             }}
           >

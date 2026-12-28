@@ -1,7 +1,10 @@
 import type { EntryComponentMatch } from '@boluo/api';
 import Save from '@boluo/icons/Save';
 import { Button } from '@boluo/ui/Button';
+import { Disclosure } from '@boluo/ui/Disclosure';
+import { Field } from '@boluo/ui/Field';
 import { TextInput } from '@boluo/ui/TextInput';
+import { toggle } from '@boluo/utils/function';
 import { type FC, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
 import {
@@ -25,6 +28,7 @@ interface EntryMetadataUpdate {
 export const CharacterPortraitMetadataForm: FC<Props> = ({ entry, disabled, onSubmit }) => {
   const [key, setKey] = useState(entry.key);
   const [displayName, setDisplayName] = useState(entry.displayName);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const normalizedKey = key.trim();
   const normalizedDisplayName = normalizeEntryDisplayName(displayName);
   const keyValid = isValidEntryKey(key);
@@ -48,47 +52,52 @@ export const CharacterPortraitMetadataForm: FC<Props> = ({ entry, disabled, onSu
         }
       }}
     >
-      <h4 className="text-text-secondary text-sm font-medium">
-        <FormattedMessage defaultMessage="Entry metadata" />
-      </h4>
-      <div className="grid gap-3 @md:grid-cols-2">
-        <label className="flex min-w-0 flex-col gap-1">
-          <span className="text-text-secondary text-sm">
-            <FormattedMessage defaultMessage="Display name" />
-          </span>
+      <Field
+        small
+        label={<FormattedMessage defaultMessage="Portrait name" />}
+        error={
+          !displayNameValid && (
+            <FormattedMessage defaultMessage="Use up to 32 characters, or leave empty to use the key." />
+          )
+        }
+      >
+        {(control) => (
           <TextInput
+            {...control}
             value={displayName}
             placeholder={entry.key}
             disabled={disabled}
-            variant={displayNameValid ? 'normal' : 'error'}
             onChange={(event) => setDisplayName(event.target.value)}
           />
-          {!displayNameValid && (
-            <span className="text-state-danger-text text-xs">
-              <FormattedMessage defaultMessage="Use up to 32 characters, or leave empty to use the key." />
-            </span>
-          )}
-        </label>
-        <label className="flex min-w-0 flex-col gap-1">
-          <span className="text-text-secondary text-sm">
-            <FormattedMessage defaultMessage="Entry key" />
-          </span>
-          <TextInput
-            value={key}
-            disabled={disabled}
-            variant={keyValid ? 'normal' : 'error'}
-            onChange={(event) => setKey(event.target.value)}
-          />
-          <span className="text-text-muted text-xs">
+        )}
+      </Field>
+      <Disclosure
+        label={<FormattedMessage defaultMessage="Metadata" />}
+        open={advancedOpen || !keyValid}
+        onToggle={() => setAdvancedOpen(toggle)}
+      >
+        <Field
+          small
+          label={<FormattedMessage defaultMessage="Entry key" />}
+          hint={
             <FormattedMessage defaultMessage="Primary identifier used by the system, without spaces." />
-          </span>
-          {!keyValid && (
-            <span className="text-state-danger-text text-xs">
+          }
+          error={
+            !keyValid && (
               <FormattedMessage defaultMessage="Use 1–64 letters, numbers, emoji, or supported punctuation, without spaces." />
-            </span>
+            )
+          }
+        >
+          {(control) => (
+            <TextInput
+              {...control}
+              value={key}
+              disabled={disabled}
+              onChange={(event) => setKey(event.target.value)}
+            />
           )}
-        </label>
-      </div>
+        </Field>
+      </Disclosure>
       <div className="flex justify-end gap-2">
         <Button type="button" small disabled={disabled || !changed} onClick={reset}>
           <FormattedMessage defaultMessage="Reset" />
@@ -100,7 +109,7 @@ export const CharacterPortraitMetadataForm: FC<Props> = ({ entry, disabled, onSu
           disabled={disabled || !changed || !keyValid || !displayNameValid}
         >
           <Save />
-          <FormattedMessage defaultMessage="Save metadata" />
+          <FormattedMessage defaultMessage="Save" />
         </Button>
       </div>
     </form>

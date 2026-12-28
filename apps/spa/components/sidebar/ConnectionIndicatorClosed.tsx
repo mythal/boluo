@@ -19,7 +19,9 @@ export const ConnectionIndicatorClosed: FC<Props> = ({ countdown }) => {
         <FormattedMessage defaultMessage="Waiting {countdown}s" values={{ countdown }} />
       </div>
       <div>
-        <ButtonInline onClick={immediatelyReconnect}>Reconnect</ButtonInline>
+        <ButtonInline onClick={immediatelyReconnect}>
+          <FormattedMessage defaultMessage="Reconnect" />
+        </ButtonInline>
       </div>
     </>
   );

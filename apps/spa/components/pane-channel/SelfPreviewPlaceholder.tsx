@@ -1,7 +1,7 @@
 import { type FC, useCallback, useEffect, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
-import { type ChannelAtoms } from '../../hooks/useChannelAtoms';
-import { useSetAtom } from 'jotai';
+import { type ChannelAtoms, useChannelAtoms } from '../../hooks/useChannelAtoms';
+import { useAtomValue, useSetAtom } from 'jotai';
 import {
   fetchDraftsFromWorker,
   subscribeDraftUpdates,
@@ -52,7 +52,9 @@ export const SelfPreviewPlaceholder: FC<Props> = ({
     [channelId, dispatch],
   );
 
-  const hasHistory = drafts.length > 0;
+  // The backup of the message being sent stays until the server accepts it.
+  const isSending = useAtomValue(useChannelAtoms().sendingAtom);
+  const hasHistory = drafts.length > 0 && !isSending;
 
   return (
     <span

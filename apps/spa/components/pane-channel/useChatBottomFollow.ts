@@ -237,6 +237,14 @@ export const createBottomFollowController = (
   };
 
   const handleResize = () => {
+    // Content that shrinks to a position already at the bottom reports no scroll event.
+    if (
+      mode === 'detached' &&
+      scroller.clientHeight > 0 &&
+      lastLimit - scrollLimit(scroller) > BOTTOM_TOLERANCE
+    ) {
+      mode = modeAtPosition();
+    }
     const keep =
       mode === 'detached' && scroller.clientHeight > 0 && (options.isComposeFocused?.() ?? false);
     keepSelfPreview(keep, scrollOwn);
@@ -298,7 +306,9 @@ export const createBottomFollowController = (
   };
 
   const detachUpward = () => {
-    if (mode === 'following' && scroller.scrollTop > 0) {
+    // The browser may have scrolled to the top before it reports the input.
+    const canScrollUp = scroller.scrollTop > 0 || lastEventTop > 0;
+    if (mode === 'following' && canScrollUp) {
       mode = 'detached';
       scheduleUpdate();
     }

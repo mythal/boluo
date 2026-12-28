@@ -1,13 +1,15 @@
 export interface ComposeDraftEntry {
   id: string;
   channelId: string;
+  previewId?: string;
   text: string;
   createdAt: number;
   updatedAt: number;
 }
 
 export type ComposeBackupWorkerRequest =
-  | { type: 'save'; channelId: string; text: string }
+  | { type: 'save'; channelId: string; previewId: string; text: string }
+  | { type: 'discardSent'; channelId: string; previewId: string; text: string }
   | { type: 'list'; channelId: string; requestId: number };
 
 export type ComposeBackupWorkerResponse =

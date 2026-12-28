@@ -9,6 +9,13 @@ import {
 import { makeInitialComposeState, type ComposeError } from './compose.reducer';
 import type { CommandIssue } from '../counters/types';
 
+test('creating a counter named like an existing one does not block sending', () => {
+  assert.equal(
+    isBlockingComposeIssue({ type: 'NewCounterNamedLikeDisplayName', counterName: '生命值' }),
+    false,
+  );
+});
+
 test('shared compose issues track draft, counter and sending state independently', () => {
   const store = createStore();
   const composeAtom = atom({ ...makeInitialComposeState(), source: '.as @missing; .st' });

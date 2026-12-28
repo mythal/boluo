@@ -1,4 +1,3 @@
-import Archive from '@boluo/icons/Archive';
 import ArrowDownWideShort from '@boluo/icons/ArrowDownWideShort';
 import { useAtom, useAtomValue } from 'jotai';
 import { atomWithStorage } from 'jotai/utils';
@@ -9,7 +8,6 @@ import { type Channel, type ChannelWithMaybeMember } from '@boluo/api';
 import { useQueryChannelList } from '@boluo/hooks/useQueryChannelList';
 import { useMySpaceMember } from '@boluo/hooks/useQueryMySpaceMember';
 import { openChannelIdsAtom } from '../../state/view.atoms';
-import { SidebarItem } from './SidebarItem';
 import Icon from '@boluo/ui/Icon';
 import { SidebarChannelListSkeleton } from './SidebarChannelListSkeleton';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
@@ -108,7 +106,7 @@ export const SidebarChannels: FC<Props> = ({ spaceId }) => {
                   }
                 }}
               >
-                <Icon icon={ArrowDownWideShort} className="mr-1" />
+                <Icon icon={ArrowDownWideShort} />
                 <span className="text-xs">
                   <FormattedMessage defaultMessage="Reorder" />
                 </span>
@@ -135,22 +133,18 @@ export const SidebarChannels: FC<Props> = ({ spaceId }) => {
           </Suspense>
           {archivedChannelsSorted != null && archivedChannelsSorted.length > 0 && (
             <>
-              <SidebarItem
-                icon={<Archive />}
-                toggle
-                active={showArchived}
-                onClick={() => setShowArchived((prev) => !prev)}
-              >
-                <span className="">
-                  <FormattedMessage defaultMessage="Archived Channels" />
-                </span>
-              </SidebarItem>
+              <SidebarSectionHeader
+                title={<FormattedMessage defaultMessage="Archived Channels" />}
+                folded={!showArchived}
+                onToggleFold={() => setShowArchived((prev) => !prev)}
+              />
               {showArchived && (
-                <div className="pb-2">
-                  {archivedChannelsSorted.map(({ channel }) => (
+                <div className="border-sidebar-border ml-6.5 border-l">
+                  {archivedChannelsSorted.map(({ channel, member }) => (
                     <SidebarChannelItem
                       key={channel.id}
                       channel={channel}
+                      isMember={member != null}
                       active={activeChannelIds.includes(channel.id)}
                       myId={myId}
                       disableOrderingContainer

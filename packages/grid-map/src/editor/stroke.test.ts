@@ -5,6 +5,7 @@ import { type GridMap, type Point, createGridMap, getCell } from '../model';
 import { updateLayerCommand } from '../operations';
 import {
   type CellStroke,
+  hasUntouchedContent,
   hoverChanges,
   partitionStrokeCells,
   startTrace,
@@ -192,4 +193,18 @@ test('a pure facing text stroke patches existing tokens, places on empty cells, 
     fg: '#b91c1c',
     bg: null,
   });
+});
+
+test('an eraser that comes back to a cell it erased has nothing left to erase there', () => {
+  const map = withCells(createGridMap(3, 1), [
+    [0, 0, 'A'],
+    [1, 0, 'B'],
+  ]);
+  const eraser = { tool: 'eraser', brushShape: 'grid', brushSize: 1 } as const;
+  const [a, b, empty] = [0, 1, 2].map((x) => ({ x, y: 0 })) as [Point, Point, Point];
+  const erased = trace(map, eraser, [a]);
+  assert.ok(hasUntouchedContent(map, trace(map, eraser, []), [a]));
+  assert.ok(!hasUntouchedContent(map, erased, [a]));
+  assert.ok(!hasUntouchedContent(map, erased, [a, empty]));
+  assert.ok(hasUntouchedContent(map, erased, [a, b]));
 });

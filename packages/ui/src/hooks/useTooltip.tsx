@@ -1,55 +1,61 @@
 import {
   autoUpdate,
-  offset,
   type Placement,
-  type ReferenceType,
-  shift,
+  useDelayGroup,
   useDismiss,
   useFloating,
+  useFocus,
   useHover,
   useInteractions,
   useRole,
 } from '@floating-ui/react';
-import type React from 'react';
 import { useCallback, useState } from 'react';
-import { type FloatingSetters, useFloatingSetters } from './useFloatingSetters';
+import { floatingMiddleware } from '../floatingPosition';
+import { useFloatingSetters } from './useFloatingSetters';
+import { useIsTouch } from './useIsTouch';
 
-type UseInteractionsReturn = ReturnType<typeof useInteractions>;
+const REST_MS = 200;
 
-interface UseTooltipReturn extends FloatingSetters<ReferenceType> {
-  showTooltip: boolean;
-  floatingStyles: React.CSSProperties;
-  getReferenceProps: UseInteractionsReturn['getReferenceProps'];
-  getFloatingProps: UseInteractionsReturn['getFloatingProps'];
-  dismiss: () => void;
+export interface TooltipOptions {
+  readonly placement?: Placement;
+  readonly disabled?: boolean;
+  /** For what cannot be found out otherwise. On a button it stays there after the tap. */
+  readonly showsOnTouch?: boolean;
 }
 
-export const useTooltip = (
-  placement: Placement = 'bottom',
-  offsetMount: number = 4,
-): UseTooltipReturn => {
-  const [showTooltip, setShowTooltip] = useState(false);
+/** Waits as long as the `FloatingDelayGroup` around it says, if there is one. */
+export const useTooltip = ({
+  placement = 'bottom',
+  disabled = false,
+  showsOnTouch = false,
+}: TooltipOptions = {}) => {
+  const isTouch = useIsTouch();
+  const [open, setOpen] = useState(false);
+  const enabled = !disabled && (showsOnTouch || !isTouch);
+  const shown = open && enabled;
 
   const { refs, floatingStyles, context } = useFloating({
-    open: showTooltip,
-    onOpenChange: setShowTooltip,
-    middleware: [shift({ padding: offsetMount }), offset({ mainAxis: offsetMount })],
+    open: shown,
+    onOpenChange: setOpen,
+    middleware: floatingMiddleware(),
     placement,
     whileElementsMounted: autoUpdate,
   });
 
-  const hover = useHover(context, { restMs: 200, move: false });
-  const dismiss = useDismiss(context, {});
-  const role = useRole(context, { role: 'tooltip' });
-  const { getReferenceProps, getFloatingProps } = useInteractions([hover, dismiss, role]);
+  const { delay, initialDelay } = useDelayGroup(context);
+  const isGrouped = initialDelay !== 0;
+  const { getReferenceProps, getFloatingProps } = useInteractions([
+    useHover(context, { enabled, move: false, ...(isGrouped ? { delay } : { restMs: REST_MS }) }),
+    useFocus(context, { enabled }),
+    useDismiss(context, { referencePress: true }),
+    useRole(context, { role: 'tooltip' }),
+  ]);
   const { setReference, setFloating } = useFloatingSetters(refs);
   return {
-    showTooltip,
-    floatingStyles,
-    getReferenceProps,
-    getFloatingProps,
     setReference,
-    setFloating,
-    dismiss: useCallback(() => setShowTooltip(false), []),
+    getReferenceProps,
+    tooltipProps: getFloatingProps({ ref: setFloating, style: floatingStyles }),
+    shown,
+    dismiss: useCallback(() => setOpen(false), []),
   };
 };

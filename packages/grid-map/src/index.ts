@@ -21,12 +21,13 @@ export {
 export { type MapLogEntry, mergeLogs } from './log';
 export type { SaveRequest, Saved } from './sync';
 export {
-  GRID_MAP_FILE_EXTENSION,
   GridMapFileError,
   type GridMapFile,
   type GridMapFileProblem,
   type ReadGridMapFile,
   gridMapFileName,
+  gridMapImageFileName,
+  mapNameFromFileName,
   readGridMapFile,
   writeGridMapFile,
 } from './file';

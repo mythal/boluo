@@ -2,6 +2,7 @@ import type { useSortable } from '@dnd-kit/sortable';
 import clsx from 'clsx';
 import MoveVertical from '@boluo/icons/MoveVertical';
 import { type FC, useMemo, type ReactNode } from 'react';
+import { useIntl } from 'react-intl';
 import { Spinner } from '@boluo/ui/Spinner';
 import { MessageHandleBox } from '@boluo/ui/chat/MessageHandleBox';
 import { Delay } from '@boluo/ui/Delay';
@@ -29,6 +30,7 @@ export const MessageReorderHandle: FC<Props> = ({
   failTo,
   ref,
 }) => {
+  const intl = useIntl();
   const loading = useIsOptimistic();
   if (loading || !draggable) {
     listeners = undefined;
@@ -44,12 +46,17 @@ export const MessageReorderHandle: FC<Props> = ({
     }
   }, [failTo, loading, draggable]);
   const canBeDragged = !lifting && draggable && !loading && failTo == null;
+  const label = canBeDragged
+    ? intl.formatMessage({ defaultMessage: 'Drag to reorder' })
+    : undefined;
   return (
     <MessageHandleBox>
       <div
         ref={ref}
         {...listeners}
         {...attributes}
+        aria-label={label}
+        title={label}
         className={clsx(
           'text-text-muted rounded-sm pl-2 text-right',
           lifting && 'cursor-grabbing',

@@ -6,6 +6,8 @@ import {
   GridMapFileError,
   type GridMapFileProblem,
   gridMapFileName,
+  gridMapImageFileName,
+  mapNameFromFileName,
   readGridMapFile,
   writeGridMapFile,
 } from './file';
@@ -91,8 +93,26 @@ test('a file past the size limit is rejected', async () => {
   await rejectsWith(new Blob([new Uint8Array(2 * 1024 * 1024)]), 'too-large');
 });
 
-test('file names drop characters that file systems reject', () => {
-  assert.equal(gridMapFileName('B1: Lair/Crypt?'), 'B1_ Lair_Crypt_.boluo.map.json');
-  assert.equal(gridMapFileName('  '), 'map.boluo.map.json');
-  assert.equal(gridMapFileName('Lair', '.png'), 'Lair.png');
+test('file names carry the local date and drop characters that file systems reject', () => {
+  const justAfterMidnight = new Date(2026, 0, 5, 0, 1);
+  assert.equal(
+    gridMapFileName('B1: Lair/Crypt?', justAfterMidnight),
+    'B1_ Lair_Crypt_ 2026-01-05.boluo.map.json',
+  );
+  assert.equal(gridMapFileName('  ', justAfterMidnight), 'map 2026-01-05.boluo.map.json');
+});
+
+test('image file names carry the local date and time to the minute', () => {
+  assert.equal(
+    gridMapImageFileName('Lair?', new Date(2026, 0, 5, 9, 7)),
+    'Lair_ 2026-01-05 09-07.png',
+  );
+});
+
+test('the map name in a file name leaves out the export date and the download number', () => {
+  assert.equal(mapNameFromFileName(gridMapFileName('Lair', new Date())), 'Lair');
+  assert.equal(mapNameFromFileName('Lair 2026-01-05.boluo.map (1).json'), 'Lair');
+  assert.equal(mapNameFromFileName('Lair 2026-01-05.boluo.map(4).json'), 'Lair');
+  assert.equal(mapNameFromFileName('Lair.boluo.map.json'), 'Lair');
+  assert.equal(mapNameFromFileName('Session 2026-01-05.json'), 'Session 2026-01-05');
 });

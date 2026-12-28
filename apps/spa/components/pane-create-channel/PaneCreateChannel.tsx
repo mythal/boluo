@@ -10,6 +10,7 @@ import { useSWRConfig } from 'swr';
 import useSWRMutation, { type MutationFetcher } from 'swr/mutation';
 import { Button } from '@boluo/ui/Button';
 import { ErrorMessageBox } from '@boluo/ui/ErrorMessageBox';
+import { Field } from '@boluo/ui/Field';
 import { Select } from '@boluo/ui/Select';
 import { useCheckCurrentSpace } from '../../hooks/useCheckCurrentSpace';
 import { usePaneClose } from '../../hooks/usePaneClose';
@@ -80,33 +81,35 @@ const DefaultCharacterField: FC<{ activeCharacters: Character[] | undefined }> =
     return null;
   }
   return (
-    <label className="flex flex-col">
-      <div className="py-1">
-        <FormattedMessage defaultMessage="Default Character in the Channel (Optional)" />
-      </div>
-      <Controller
-        control={control}
-        name="characterId"
-        render={({ field }) => (
-          <Select
-            name={field.name}
-            ref={field.ref}
-            onBlur={field.onBlur}
-            value={resolveAvailableCharacterId(field.value, activeCharacters)}
-            onChange={(event) => field.onChange(event.target.value)}
-          >
-            <option value="">
-              <FormattedMessage defaultMessage="Choose later" />
-            </option>
-            {options.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.label}
+    <Field
+      label={<FormattedMessage defaultMessage="Default Character in the Channel (Optional)" />}
+    >
+      {(fieldControl) => (
+        <Controller
+          control={control}
+          name="characterId"
+          render={({ field }) => (
+            <Select
+              {...fieldControl}
+              name={field.name}
+              ref={field.ref}
+              onBlur={field.onBlur}
+              value={resolveAvailableCharacterId(field.value, activeCharacters)}
+              onChange={(event) => field.onChange(event.target.value)}
+            >
+              <option value="">
+                <FormattedMessage defaultMessage="Choose later" />
               </option>
-            ))}
-          </Select>
-        )}
-      />
-    </label>
+              {options.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+          )}
+        />
+      )}
+    </Field>
   );
 };
 
@@ -174,8 +177,8 @@ export const CreateChannelForm: FC<{ space: Space }> = ({ space }) => {
       <div className="relative">
         <FormProvider {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
-            <div className="p-pane flex w-full max-w-md flex-col gap-4">
-              <ChannelNameField spaceId={spaceId} />
+            <div className="p-pane flex w-full max-w-lg flex-col gap-4">
+              <ChannelNameField spaceId={spaceId} autoFocus />
               <ChannelTypeField />
               <DefaultCharacterField activeCharacters={activeCharacters} />
               <IsSecretField />

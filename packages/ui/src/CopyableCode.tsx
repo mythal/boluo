@@ -1,10 +1,7 @@
 import { type FC } from 'react';
-import { FormattedMessage, useIntl } from 'react-intl';
-import { useFloating, offset, flip, shift, autoUpdate } from '@floating-ui/react';
+import { useIntl } from 'react-intl';
 import clsx from 'clsx';
-import { TooltipBox } from './TooltipBox';
-import { useCopyText } from './hooks/useCopyText';
-import { useFloatingSetters } from './hooks/useFloatingSetters';
+import { useCopiedTooltip } from './hooks/useCopiedTooltip';
 
 interface Props {
   text: string;
@@ -13,15 +10,7 @@ interface Props {
 
 export const CopyableCode: FC<Props> = ({ text, className }) => {
   const intl = useIntl();
-  const { copied: showCopied, copy } = useCopyText();
-
-  const { refs, floatingStyles } = useFloating({
-    open: showCopied,
-    placement: 'top',
-    middleware: [offset(8), flip(), shift({ padding: 8 })],
-    whileElementsMounted: autoUpdate,
-  });
-  const { setReference, setFloating } = useFloatingSetters(refs);
+  const { copy, setReference, copiedTooltip } = useCopiedTooltip();
 
   const title = intl.formatMessage({ defaultMessage: 'Click to copy' });
   return (
@@ -48,9 +37,7 @@ export const CopyableCode: FC<Props> = ({ text, className }) => {
       >
         {text}
       </code>
-      <TooltipBox defaultStyle show={showCopied} ref={setFloating} style={floatingStyles}>
-        <FormattedMessage defaultMessage="Copied" />
-      </TooltipBox>
+      {copiedTooltip}
     </>
   );
 };

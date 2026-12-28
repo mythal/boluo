@@ -1,8 +1,8 @@
 import {
-  GRID_MAP_FILE_EXTENSION,
   GridMapFileError,
   type GridMapFileProblem,
   type ReadGridMapFile,
+  mapNameFromFileName,
   readGridMapFile,
 } from '@boluo/grid-map';
 import Upload from '@boluo/icons/Upload';
@@ -29,11 +29,6 @@ const ProblemMessage: FC<{ problem: GridMapFileProblem | 'unexpected' }> = ({ pr
   }
 };
 
-const withoutExtension = (fileName: string) =>
-  fileName.endsWith(GRID_MAP_FILE_EXTENSION)
-    ? fileName.slice(0, -GRID_MAP_FILE_EXTENSION.length)
-    : fileName.replace(/\.[^.]*$/, '');
-
 interface Props {
   onRead: (file: ReadGridMapFile) => void;
 }
@@ -48,7 +43,7 @@ export const ImportGridMapButton: FC<Props> = ({ onRead }) => {
     setProblem(null);
     try {
       const loaded = await readGridMapFile(file);
-      const name = normalizeEntryDisplayName(loaded.name) || withoutExtension(file.name);
+      const name = normalizeEntryDisplayName(loaded.name) || mapNameFromFileName(file.name);
       onRead({ ...loaded, name });
     } catch (error) {
       if (error instanceof GridMapFileError) {

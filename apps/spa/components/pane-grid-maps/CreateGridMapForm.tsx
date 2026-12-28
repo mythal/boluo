@@ -9,15 +9,41 @@ import {
   type ReadGridMapFile,
 } from '@boluo/grid-map';
 import { Button } from '@boluo/ui/Button';
+import { ChoiceField, Field, FieldError } from '@boluo/ui/Field';
 import { Select } from '@boluo/ui/Select';
 import { TextInput } from '@boluo/ui/TextInput';
-import { type FC, type SubmitEvent, useId, useState } from 'react';
+import { type FC, type ReactNode, type SubmitEvent, useId, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { isValidEntryDisplayName, normalizeEntryDisplayName } from '../../entries/metadata';
 import { createGridMapEntry } from '../../grid-maps/api';
 import { ensureSharedScope } from '../../scopes/space-scopes';
 import type { CreateTarget, SpaceScopeAccess } from '../../scopes/access';
 import { GridMapSize } from '../pane-grid-map/GridMapSize';
+
+const SizeField: FC<{
+  label: ReactNode;
+  value: string;
+  onChange: (value: string) => void;
+  invalid: boolean;
+  sharedErrorId: string | undefined;
+  disabled: boolean;
+}> = ({ label, value, onChange, invalid, sharedErrorId, disabled }) => (
+  <Field small className="w-20" label={label} invalid={invalid}>
+    {(control) => (
+      <TextInput
+        {...control}
+        aria-describedby={sharedErrorId}
+        type="number"
+        min={1}
+        max={MAX_MAP_SIZE}
+        value={value}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+        className="w-full py-1.5 text-sm"
+      />
+    )}
+  </Field>
+);
 
 interface Props {
   spaceId: string;
@@ -70,7 +96,7 @@ export const CreateGridMapForm: FC<Props> = ({
   onCreated,
   onCancel,
 }) => {
-  const id = useId();
+  const sizeErrorId = useId();
   const [name, setName] = useState(imported?.name ?? '');
   const [width, setWidth] = useState('30');
   const [height, setHeight] = useState('20');
@@ -126,25 +152,24 @@ export const CreateGridMapForm: FC<Props> = ({
         )}
       </h3>
 
-      <label className="flex flex-col gap-1">
-        <span className="text-text-secondary text-sm">
-          <FormattedMessage defaultMessage="Map name" />
-        </span>
-        <TextInput
-          autoFocus
-          value={name}
-          disabled={isCreating}
-          variant={nameTooLong ? 'error' : 'normal'}
-          onChange={(event) => setName(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape' && !isCreating) {
-              event.preventDefault();
-              onCancel();
-            }
-          }}
-          className="w-full py-1.5 text-sm"
-        />
-      </label>
+      <Field small label={<FormattedMessage defaultMessage="Map name" />} invalid={nameTooLong}>
+        {(control) => (
+          <TextInput
+            {...control}
+            autoFocus
+            value={name}
+            disabled={isCreating}
+            onChange={(event) => setName(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && !isCreating) {
+                event.preventDefault();
+                onCancel();
+              }
+            }}
+            className="w-full py-1.5 text-sm"
+          />
+        )}
+      </Field>
 
       {imported != null ? (
         <span className="text-text-secondary text-sm">
@@ -153,66 +178,53 @@ export const CreateGridMapForm: FC<Props> = ({
       ) : (
         <>
           <div className="flex items-end gap-2">
-            <label className="flex w-20 flex-col gap-1">
-              <span className="text-text-secondary text-sm">
-                <FormattedMessage defaultMessage="Width" />
-              </span>
-              <TextInput
-                type="number"
-                min={1}
-                max={MAX_MAP_SIZE}
-                value={width}
-                disabled={isCreating}
-                variant={parsedWidth == null ? 'error' : 'normal'}
-                onChange={(event) => setWidth(event.target.value)}
-                className="w-full py-1.5 text-sm"
-              />
-            </label>
-            <label className="flex w-20 flex-col gap-1">
-              <span className="text-text-secondary text-sm">
-                <FormattedMessage defaultMessage="Height" />
-              </span>
-              <TextInput
-                type="number"
-                min={1}
-                max={MAX_MAP_SIZE}
-                value={height}
-                disabled={isCreating}
-                variant={parsedHeight == null ? 'error' : 'normal'}
-                onChange={(event) => setHeight(event.target.value)}
-                className="w-full py-1.5 text-sm"
-              />
-            </label>
-            <label className="flex flex-1 flex-col gap-1">
-              <span className="text-text-secondary text-sm">
-                <FormattedMessage defaultMessage="Grid" />
-              </span>
-              <Select
-                value={grid}
-                disabled={isCreating}
-                onChange={(event) =>
-                  setGrid(GRID_KINDS.find((kind) => kind === event.target.value) ?? 'square')
-                }
-              >
-                <option value="square">
-                  <FormattedMessage defaultMessage="Square" />
-                </option>
-                <option value="hex">
-                  <FormattedMessage defaultMessage="Pointy-top hex" />
-                </option>
-                <option value="flat-hex">
-                  <FormattedMessage defaultMessage="Flat-top hex" />
-                </option>
-              </Select>
-            </label>
+            <SizeField
+              label={<FormattedMessage defaultMessage="Width" />}
+              value={width}
+              onChange={setWidth}
+              invalid={parsedWidth == null}
+              sharedErrorId={sizeInvalid ? sizeErrorId : undefined}
+              disabled={isCreating}
+            />
+            <SizeField
+              label={<FormattedMessage defaultMessage="Height" />}
+              value={height}
+              onChange={setHeight}
+              invalid={parsedHeight == null}
+              sharedErrorId={sizeInvalid ? sizeErrorId : undefined}
+              disabled={isCreating}
+            />
+            <Field small className="flex-1" label={<FormattedMessage defaultMessage="Grid" />}>
+              {(control) => (
+                <Select
+                  {...control}
+                  value={grid}
+                  disabled={isCreating}
+                  className="py-2 text-sm"
+                  onChange={(event) =>
+                    setGrid(GRID_KINDS.find((kind) => kind === event.target.value) ?? 'square')
+                  }
+                >
+                  <option value="square">
+                    <FormattedMessage defaultMessage="Square" />
+                  </option>
+                  <option value="hex">
+                    <FormattedMessage defaultMessage="Pointy-top hex" />
+                  </option>
+                  <option value="flat-hex">
+                    <FormattedMessage defaultMessage="Flat-top hex" />
+                  </option>
+                </Select>
+              )}
+            </Field>
           </div>
           {sizeInvalid && (
-            <span className="text-state-danger-text text-xs">
+            <FieldError small id={sizeErrorId}>
               <FormattedMessage
                 defaultMessage="Width and height must be between 1 and {max}."
                 values={{ max: MAX_MAP_SIZE }}
               />
-            </span>
+            </FieldError>
           )}
         </>
       )}
@@ -231,29 +243,32 @@ export const CreateGridMapForm: FC<Props> = ({
       )}
 
       {createTargets.length > 1 && (
-        <div className="flex items-center gap-2 text-sm">
-          <input
-            id={id + 'collaborative'}
-            type="checkbox"
-            checked={target === 'shared'}
-            disabled={isCreating}
-            onChange={(event) => setTarget(event.target.checked ? 'shared' : 'main')}
-          />
-          <label className="select-none" htmlFor={id + 'collaborative'}>
-            <FormattedMessage defaultMessage="All members can edit" />
-          </label>
-        </div>
+        <ChoiceField
+          small
+          className="select-none"
+          label={<FormattedMessage defaultMessage="All members can edit" />}
+        >
+          {(control) => (
+            <input
+              {...control}
+              type="checkbox"
+              checked={target === 'shared'}
+              disabled={isCreating}
+              onChange={(event) => setTarget(event.target.checked ? 'shared' : 'main')}
+            />
+          )}
+        </ChoiceField>
       )}
 
       {phase === 'failed' && (
-        <div className="text-state-danger-text text-xs">
+        <FieldError small>
           <FormattedMessage defaultMessage="The map could not be created." />
-        </div>
+        </FieldError>
       )}
       {phase === 'too-large' && (
-        <div className="text-state-danger-text text-xs">
+        <FieldError small>
           <FormattedMessage defaultMessage="The map is too large to save." />
-        </div>
+        </FieldError>
       )}
 
       <div className="flex justify-end gap-1.5">

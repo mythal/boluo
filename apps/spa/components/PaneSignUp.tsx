@@ -3,9 +3,8 @@ import { post } from '@boluo/api-browser';
 import { explainError } from '@boluo/locale/errors';
 import * as validators from '@boluo/common/validations';
 import UserPlus from '@boluo/icons/UserPlus';
-import { type FC, type MouseEventHandler, useCallback, useId, useMemo, useState } from 'react';
+import { type FC, type MouseEventHandler, useCallback, useMemo, useState } from 'react';
 import {
-  type FieldError,
   FormProvider,
   type SubmitHandler,
   useForm,
@@ -15,13 +14,15 @@ import {
 import { FormattedMessage, type IntlShape, useIntl } from 'react-intl';
 import { Button } from '@boluo/ui/Button';
 import { ErrorMessageBox } from '@boluo/ui/ErrorMessageBox';
+import { Field } from '@boluo/ui/Field';
 import { TextInput } from '@boluo/ui/TextInput';
+import { useIsTouch } from '@boluo/ui/hooks/useIsTouch';
 import * as classes from '@boluo/ui/classes';
 import { PaneBox } from './PaneBox';
 import { PaneHeaderBox } from './PaneHeaderBox';
 import { useReplacePane } from '../hooks/useOpenPane';
 import { paneHref } from '../href';
-import { ButtonInline } from '@boluo/ui/ButtonInline';
+import { PasswordField } from './account/PasswordField';
 
 interface Schema {
   username: string;
@@ -34,16 +35,9 @@ const FormErrorDisplay: FC<{ error: ApiError; intl: IntlShape }> = ({ error, int
   return <ErrorMessageBox>{explainError(intl, error)}</ErrorMessageBox>;
 };
 
-const FieldErrorMessage: FC<{ error?: FieldError }> = ({ error }) => {
-  if (!error) {
-    return null;
-  }
-  return <div className="mt-1 text-sm">{error.message}</div>;
-};
-
 const UsernameField = () => {
   const intl = useIntl();
-  const id = useId();
+  const isTouch = useIsTouch();
   const usernameValidation = useMemo(() => validators.username(intl), [intl]);
   const {
     register,
@@ -52,27 +46,23 @@ const UsernameField = () => {
     },
   } = useFormContext<Schema>();
   return (
-    <div>
-      <label htmlFor={id} className="block w-full py-1">
-        <FormattedMessage defaultMessage="Username" />
-      </label>
-      <TextInput
-        className="w-full"
-        id={id}
-        autoComplete="username"
-        autoCapitalize="off"
-        autoCorrect="off"
-        variant={error ? 'error' : 'normal'}
-        {...register('username', usernameValidation)}
-      />
-      <FieldErrorMessage error={error} />
-    </div>
+    <Field label={<FormattedMessage defaultMessage="Username" />} error={error?.message}>
+      {(control) => (
+        <TextInput
+          {...control}
+          autoFocus={!isTouch}
+          autoComplete="username"
+          autoCapitalize="off"
+          autoCorrect="off"
+          {...register('username', usernameValidation)}
+        />
+      )}
+    </Field>
   );
 };
 
 const EmailField = () => {
   const intl = useIntl();
-  const id = useId();
   const emailValidation = useMemo(() => validators.email(intl), [intl]);
   const {
     register,
@@ -81,28 +71,23 @@ const EmailField = () => {
     },
   } = useFormContext<Schema>();
   return (
-    <div>
-      <label htmlFor={id} className="block w-full py-1">
-        <FormattedMessage defaultMessage="Email" />
-      </label>
-      <TextInput
-        className="w-full"
-        type="email"
-        id={id}
-        autoComplete="email"
-        autoCapitalize="off"
-        autoCorrect="off"
-        variant={error ? 'error' : 'normal'}
-        {...register('email', emailValidation)}
-      />
-      <FieldErrorMessage error={error} />
-    </div>
+    <Field label={<FormattedMessage defaultMessage="Email" />} error={error?.message}>
+      {(control) => (
+        <TextInput
+          {...control}
+          type="email"
+          autoComplete="email"
+          autoCapitalize="off"
+          autoCorrect="off"
+          {...register('email', emailValidation)}
+        />
+      )}
+    </Field>
   );
 };
 
 const NicknameField = () => {
   const intl = useIntl();
-  const id = useId();
   const {
     register,
     formState: {
@@ -110,74 +95,38 @@ const NicknameField = () => {
     },
   } = useFormContext<Schema>();
   return (
-    <div>
-      <label htmlFor={id} className="block w-full py-1">
-        <FormattedMessage defaultMessage="Nickname" />
-      </label>
-      <TextInput
-        className="w-full"
-        id={id}
-        autoComplete="nickname"
-        variant={error ? 'error' : 'normal'}
-        {...register('nickname', validators.nickname(intl))}
-      />
-      <FieldErrorMessage error={error} />
-    </div>
-  );
-};
-
-const PasswordField = () => {
-  const intl = useIntl();
-  const id = useId();
-  const [show, setShow] = useState(false);
-  const {
-    register,
-    formState: {
-      errors: { password: error },
-    },
-  } = useFormContext<Schema>();
-  return (
-    <div>
-      <div className="flex items-center py-1">
-        <label htmlFor={id} className="grow">
-          <FormattedMessage defaultMessage="Password" />
-        </label>
-        <ButtonInline type="button" onClick={() => setShow((next) => !next)}>
-          {show ? (
-            <FormattedMessage defaultMessage="Hide" />
-          ) : (
-            <FormattedMessage defaultMessage="Show" />
-          )}
-        </ButtonInline>
-      </div>
-      <TextInput
-        className="w-full"
-        type={show ? 'text' : 'password'}
-        id={id}
-        autoComplete="new-password"
-        variant={error ? 'error' : 'normal'}
-        {...register('password', validators.password(intl))}
-      />
-      <FieldErrorMessage error={error} />
-    </div>
+    <Field label={<FormattedMessage defaultMessage="Nickname" />} error={error?.message}>
+      {(control) => (
+        <TextInput
+          {...control}
+          autoComplete="nickname"
+          {...register('nickname', validators.nickname(intl))}
+        />
+      )}
+    </Field>
   );
 };
 
 const FormContent: FC<{ error: ApiError | null }> = ({ error }) => {
   const intl = useIntl();
-  const { isSubmitting, isValid } = useFormState<Schema>();
+  const { register } = useFormContext<Schema>();
+  const { isSubmitting, isValid, errors } = useFormState<Schema>();
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
       <UsernameField />
       <EmailField />
       <NicknameField />
-      <PasswordField />
+      <PasswordField
+        autoComplete="new-password"
+        registration={register('password', validators.password(intl))}
+        error={errors.password}
+      />
       {error && (
-        <div className="text-state-danger-text my-1">
+        <div className="text-state-danger-text">
           <FormErrorDisplay error={error} intl={intl} />
         </div>
       )}
-      <div className="mt-2 flex justify-end">
+      <div className="mt-1 flex justify-end">
         <Button variant="primary" type="submit" disabled={!isValid || isSubmitting}>
           <FormattedMessage defaultMessage="Sign Up" />
         </Button>
@@ -193,8 +142,9 @@ export const PaneSignUp: FC = () => {
   const loginPaneHref = paneHref({ type: 'LOGIN' });
 
   const onSubmit: SubmitHandler<Schema> = useCallback(
-    ({ username, email, nickname, password }) =>
-      post('/users/register', null, {
+    ({ username, email, nickname, password }) => {
+      setError(null);
+      return post('/users/register', null, {
         username,
         email,
         nickname,
@@ -204,9 +154,9 @@ export const PaneSignUp: FC = () => {
           setError(result.err);
           return;
         }
-        setError(null);
         replacePane({ type: 'LOGIN' });
-      }),
+      });
+    },
     [replacePane],
   );
 

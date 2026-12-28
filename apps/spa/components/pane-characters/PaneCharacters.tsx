@@ -322,7 +322,7 @@ export const PaneCharacters: FC<Props> = ({ spaceId }) => {
           <TextInput
             value={query}
             onChange={(event) => updateQuery(event.target.value)}
-            placeholder={intl.formatMessage({ defaultMessage: 'Search name or @key...' })}
+            placeholder={intl.formatMessage({ defaultMessage: 'Search by name or character key…' })}
             className="w-full py-1.5 text-sm"
           />
 
@@ -336,7 +336,7 @@ export const PaneCharacters: FC<Props> = ({ spaceId }) => {
             ) : (
               <Button small className="self-start" onClick={() => setCreating(true)}>
                 <Plus />
-                <FormattedMessage defaultMessage="Create character" />
+                <FormattedMessage defaultMessage="New character" />
               </Button>
             ))}
         </div>

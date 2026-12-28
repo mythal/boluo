@@ -1,9 +1,10 @@
 'use client';
-import type { FC } from 'react';
+import type { AriaAttributes, FC } from 'react';
+import { useIntl } from 'react-intl';
 import { Select } from './Select';
 import { TextInput } from './TextInput';
 
-interface Props {
+interface Props extends Pick<AriaAttributes, 'aria-describedby' | 'aria-invalid'> {
   id?: string;
   value: string;
   onChange: (value: string) => void;
@@ -15,11 +16,10 @@ const items = [
   { label: 'D10', value: 'd10' },
   { label: 'D20', value: 'd20' },
   { label: 'D100', value: 'd100' },
-  { label: 'Custom', value: 'custom' },
 ];
 
 const getSelectValue = (value: string): string => {
-  const predefined = items.find((item) => item.value === value && value !== 'custom');
+  const predefined = items.find((item) => item.value === value);
   return predefined ? value : 'custom';
 };
 
@@ -29,7 +29,12 @@ const getCustomNumber = (value: string): number => {
   return match?.[1] ? parseInt(match[1], 10) : 4;
 };
 
-export const DiceSelect: FC<Props> = ({ id, value, onChange }) => {
+export const DiceSelect: FC<Props> = ({ id, value, onChange, ...aria }) => {
+  const intl = useIntl();
+  const customLabel = intl.formatMessage({
+    defaultMessage: 'Custom',
+    description: 'Custom dice type',
+  });
   const selectValue = getSelectValue(value);
 
   const handleSelectChange: React.ChangeEventHandler<HTMLSelectElement> = (event) => {
@@ -50,14 +55,16 @@ export const DiceSelect: FC<Props> = ({ id, value, onChange }) => {
 
   return (
     <div className="flex gap-1">
-      <Select id={id} value={selectValue} onChange={handleSelectChange}>
+      <Select {...aria} id={id} value={selectValue} onChange={handleSelectChange}>
         {items.map((item) => (
           <option key={item.value} value={item.value}>
             {item.label}
           </option>
         ))}
+        <option value="custom">{customLabel}</option>
       </Select>
       <TextInput
+        aria-label={customLabel}
         type="number"
         max={1000}
         min={2}

@@ -21,10 +21,11 @@ import { extractPureComponentChangeEntity } from './pureComponentChange';
 import { Name } from './Name';
 import { LONG_PRESS_DURATION_MS } from '../../hooks/useLongPressProgress';
 import { useReadObserve } from '../../hooks/useReadObserve';
-import { useSortable } from '@dnd-kit/sortable';
+import { useLocalizedSortable } from '../../hooks/useLocalizedDnd';
 import { CSS } from '@dnd-kit/utilities';
 import { MessageReorderHandle } from './MessageReorderHandle';
 import { MessageTime } from './MessageTime';
+import { UnsentMessageActions } from './UnsentMessageActions';
 import { ChatItemMessageContent } from './ChatItemMessageContent';
 import { Delay } from '@boluo/ui/Delay';
 import {
@@ -191,9 +192,10 @@ const ChatItemMessageComponent: FC<Props> = ({
     (): ParseResult => messageToParsed(message.text, message.entities),
     [message.entities, message.text],
   );
+  const unsent = failTo?.type === 'SEND' ? failTo : null;
   const pureChange = useMemo(
-    () => extractPureComponentChangeEntity(parsed, message),
-    [message, parsed],
+    () => (unsent == null ? extractPureComponentChangeEntity(parsed, message) : null),
+    [message, parsed, unsent],
   );
   const isPureChange = pureChange != null;
 
@@ -260,7 +262,7 @@ const ChatItemMessageComponent: FC<Props> = ({
     transition,
     isDragging,
     setActivatorNodeRef,
-  } = useSortable({
+  } = useLocalizedSortable({
     id: message.id,
     data: { message },
     disabled: !draggable || failTo != null,
@@ -390,6 +392,7 @@ const ChatItemMessageComponent: FC<Props> = ({
           <MessageContentBox ref={contentRef} pos={message.pos} isLast={isLast}>
             <ChatItemMessageWhisperIndicator message={message} parsed={parsed} />
             {content}
+            {unsent != null && <UnsentMessageActions messageId={message.id} failTo={unsent} />}
           </MessageContentBox>
         </MessageBox>
       </PortraitPreviewRowContext>

@@ -13,7 +13,7 @@ const Icon: React.FC<Props> = ({ icon, noStrut = false, className, label }: Prop
   const Icon = icon;
   const loaded = (
     <Icon
-      aria-hidden
+      aria-hidden={label == null ? true : undefined}
       role="img"
       width="1em"
       height="1em"

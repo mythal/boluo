@@ -1,11 +1,12 @@
 import { post } from '@boluo/api-browser';
 import Key from '@boluo/icons/Key';
-import { type FC, type MouseEventHandler, useCallback, useId, useState } from 'react';
-import { type SubmitHandler, type FieldError, useForm } from 'react-hook-form';
+import { type FC, type MouseEventHandler, useCallback, useState } from 'react';
+import { type SubmitHandler, useForm } from 'react-hook-form';
 import { FormattedMessage, useIntl } from 'react-intl';
 import * as validators from '@boluo/common/validations';
 import { Button } from '@boluo/ui/Button';
 import { ErrorMessageBox } from '@boluo/ui/ErrorMessageBox';
+import { Field } from '@boluo/ui/Field';
 import { TextInput } from '@boluo/ui/TextInput';
 import * as classes from '@boluo/ui/classes';
 import { PaneBox } from './PaneBox';
@@ -20,14 +21,6 @@ interface FormSchema {
   email: string;
 }
 
-const FieldErrorMessage: FC<{ error?: FieldError }> = ({ error }) => {
-  if (!error) {
-    return null;
-  }
-
-  return <div className="mt-1 text-sm">{error.message}</div>;
-};
-
 export const PaneResetPassword: FC = () => {
   const intl = useIntl();
   const [pageState, setPageState] = useState<PageState>('FORM');
@@ -38,7 +31,6 @@ export const PaneResetPassword: FC = () => {
     register,
     formState: { isSubmitting, errors },
   } = useForm<FormSchema>();
-  const fieldId = useId();
 
   const onSubmit: SubmitHandler<FormSchema> = useCallback(
     ({ email }) =>
@@ -79,25 +71,25 @@ export const PaneResetPassword: FC = () => {
       <div className="p-pane max-w-lg">
         {pageState === 'FORM' ? (
           <form onSubmit={handleFormSubmit} className="flex flex-col gap-4 pt-2">
-            <div>
-              <label htmlFor={fieldId} className="block py-1">
-                <FormattedMessage defaultMessage="Email" />
-              </label>
-              <TextInput
-                id={fieldId}
-                type="email"
-                autoComplete="email"
-                className="w-full"
-                autoCapitalize="off"
-                autoCorrect="off"
-                variant={errors.email ? 'error' : 'normal'}
-                {...register('email', { ...validators.required(intl) })}
-              />
-              <FieldErrorMessage error={errors.email} />
-            </div>
+            <Field
+              label={<FormattedMessage defaultMessage="Email" />}
+              error={errors.email?.message}
+            >
+              {(control) => (
+                <TextInput
+                  {...control}
+                  autoFocus
+                  type="email"
+                  autoComplete="email"
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  {...register('email', { ...validators.required(intl) })}
+                />
+              )}
+            </Field>
 
             <div className="text-right">
-              <Button type="submit" disabled={isSubmitting}>
+              <Button variant="primary" type="submit" disabled={isSubmitting}>
                 <FormattedMessage defaultMessage="Send Password Reset Email" />
               </Button>
             </div>

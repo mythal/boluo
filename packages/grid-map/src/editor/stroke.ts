@@ -81,6 +81,13 @@ export const traceStroke = (
   return touchedAs.size === trace.touchedAs.size ? trace : { ...trace, touchedAs };
 };
 
+export const hasUntouchedContent = (
+  map: GridMap,
+  { layer, touchedAs }: CellStrokeTrace,
+  cells: readonly Point[],
+): boolean =>
+  cells.some(({ x, y }) => !touchedAs.has(cellKey(x, y)) && getCell(map, layer, x, y) != null);
+
 const strokePatch = (stroke: CellStroke): CellPatch | null => {
   switch (stroke.tool) {
     case 'brush':

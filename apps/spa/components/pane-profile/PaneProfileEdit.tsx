@@ -6,6 +6,7 @@ import { neverMind } from '@boluo/utils/function';
 import { type FC, useState } from 'react';
 import { Controller, FormProvider, useForm } from 'react-hook-form';
 import { FormattedMessage } from 'react-intl';
+import { PaneLink } from '../PaneLink';
 import { useSWRConfig } from 'swr';
 import useSWRMutation from 'swr/mutation';
 import { uploadWithoutCompression } from '../../media';
@@ -106,7 +107,7 @@ export const PaneProfileEdit: FC<Props> = ({
         )}
         <form onSubmit={handleFormSubmit}>
           <div className="p-pane">
-            <div className="group pb-12">
+            <div className="pb-12">
               <Controller<ProfileEditSchema>
                 name="avatar"
                 render={({ field: { onChange, value } }) => (
@@ -123,11 +124,21 @@ export const PaneProfileEdit: FC<Props> = ({
               <div className="flex flex-col gap-2 pr-4">
                 <ShowUsername username={me.username} />
                 <NicknameField nickname={me.nickname || ''} />
-                <BioField className="min-h-32 max-w-md" />
+                <BioField />
               </div>
             </div>
             <div className="text-text-muted">
-              <FormattedMessage defaultMessage="You can change default message color in the Settings." />
+              <FormattedMessage
+                defaultMessage="You can change default message color in the <link>Settings</link>."
+                values={{
+                  link: (chunks) => (
+                    // Docked settings would replace this pane and drop the unsaved edits.
+                    <PaneLink pane={{ type: 'SETTINGS' }} placement="modal">
+                      {chunks}
+                    </PaneLink>
+                  ),
+                }}
+              />
             </div>
           </div>
 

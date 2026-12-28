@@ -1,5 +1,6 @@
 import ChevronsDown from '@boluo/icons/ChevronsDown';
 import { memo, useMemo } from 'react';
+import { useIntl } from 'react-intl';
 import { Button } from '@boluo/ui/Button';
 import { type ChatItem } from '../../state/channel.types';
 import { channelReadFamily } from '../../state/unread.atoms';
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export const GoBottomButton = memo<Props>(({ onClick, channelId, chatList }: Props) => {
+  const intl = useIntl();
   const readPosition = useAtomValue(channelReadFamily(channelId));
   const unreadCount = useMemo(
     () =>
@@ -20,8 +22,11 @@ export const GoBottomButton = memo<Props>(({ onClick, channelId, chatList }: Pro
       }).length,
     [chatList, readPosition],
   );
+  const label = intl.formatMessage({ defaultMessage: 'Back to bottom' });
   return (
     <Button
+      title={label}
+      aria-label={unreadCount > 0 ? `${label} (${unreadCount})` : label}
       onClick={onClick}
       className="GoBottomButton absolute right-1/2 bottom-4 z-30 translate-x-1/2 text-lg shadow"
     >

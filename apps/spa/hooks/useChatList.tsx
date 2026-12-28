@@ -11,6 +11,7 @@ import {
 import { type ChatItem, type MessageItem, type PreviewItem } from '../state/channel.types';
 import { chatAtom } from '../state/chat.atoms';
 import { type ComposeState } from '../state/compose.reducer';
+import { useCanCompose } from './useCanCompose';
 import { type ChannelFilter, useChannelAtoms } from './useChannelAtoms';
 import { type PreviewEdit } from '@boluo/api';
 import { shallowEqual } from '@boluo/utils/equal';
@@ -141,7 +142,7 @@ const selectComposeSlice = (
 const isComposeSliceEq = (a: ComposeSlice, b: ComposeSlice) =>
   a.previewId === b.previewId && a.edit?.time === b.edit?.time;
 
-const filter = (type: ChannelFilter, item: ChatItem) => {
+export const matchesFilter = (type: ChannelFilter, item: ChatItem): boolean => {
   if (type === 'OOC' && item.inGame) return false;
   if (type === 'IN_GAME' && !item.inGame) return false;
   return true;
@@ -356,7 +357,7 @@ const projectChatList = ({
         filteredMessagesCount++;
         return false;
       }
-      if (!filter(filterType, item)) {
+      if (!matchesFilter(filterType, item)) {
         filteredMessagesCount++;
         return false;
       }
@@ -433,7 +434,7 @@ const projectChatList = ({
     if (preview.senderId === myId && !selfPreviewVisible) {
       continue;
     }
-    const isFiltered = !filter(filterType, preview);
+    const isFiltered = !matchesFilter(filterType, preview);
     if (isFiltered) continue;
     else if (preview.senderId === myId) {
       /* Always show the user's own preview */
@@ -479,7 +480,8 @@ interface ChatListViewState extends VirtualChatListState {
   optimisticMessageMap: ChannelState['optimisticMessageMap'];
 }
 
-export const useChatList = (channelId: string, myId?: string): UseChatListReturn => {
+export const useChatList = (channelId: string, myId: string | undefined): UseChatListReturn => {
+  const canCompose = useCanCompose();
   const {
     composeAtom,
     filterAtom,
@@ -527,10 +529,11 @@ export const useChatList = (channelId: string, myId?: string): UseChatListReturn
           showArchived: get(showArchivedAtom),
           isEmpty: get(parsedIsEmptyAtom),
           selfInGame: get(inGameAtom),
-          selfPreviewVisible: get(selfPreviewVisibleAtom),
+          selfPreviewVisible: canCompose && get(selfPreviewVisibleAtom),
         };
       }),
     [
+      canCompose,
       channelId,
       channelSliceAtom,
       composeSliceAtom,

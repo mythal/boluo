@@ -1,15 +1,15 @@
 import { type FC } from 'react';
-import { useController } from 'react-hook-form';
+import { useFormContext } from 'react-hook-form';
+import { FormattedMessage } from 'react-intl';
+import { Field } from '@boluo/ui/Field';
 import { TextArea } from '@boluo/ui/TextInput';
 import { type ProfileEditSchema } from './PaneProfileEdit';
 
-interface Props {
-  className?: string;
-}
-
-export const BioField: FC<Props> = ({ className }) => {
-  const {
-    field: { onChange, onBlur, value },
-  } = useController<ProfileEditSchema, 'bio'>({ name: 'bio' });
-  return <TextArea className={className} value={value} onChange={onChange} onBlur={onBlur} />;
+export const BioField: FC = () => {
+  const { register } = useFormContext<ProfileEditSchema>();
+  return (
+    <Field small className="max-w-md" label={<FormattedMessage defaultMessage="Bio" />}>
+      {(control) => <TextArea {...control} {...register('bio')} autoGrow />}
+    </Field>
+  );
 };

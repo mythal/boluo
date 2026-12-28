@@ -20,7 +20,7 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { FormattedMessage } from 'react-intl';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { useObjectUrl } from '../../hooks/useObjectUrl';
 
 export type ImagePreviewSource = { type: 'URL'; url: string } | { type: 'BLOB'; blob: Blob };
@@ -40,6 +40,7 @@ export const useImagePreview = (): ContextValue => {
 };
 
 const ImagePreviewOverlay: FC<{ src: string; onClose: () => void }> = ({ src, onClose }) => {
+  const intl = useIntl();
   const [mode, setMode] = useState<'fit' | 'original'>('fit');
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [scale, setScale] = useState(1);
@@ -214,7 +215,7 @@ const ImagePreviewOverlay: FC<{ src: string; onClose: () => void }> = ({ src, on
       >
         <img
           src={src}
-          alt="preview"
+          alt={intl.formatMessage({ defaultMessage: 'Image preview' })}
           style={imageStyles}
           className={imageClassName}
           draggable={false}

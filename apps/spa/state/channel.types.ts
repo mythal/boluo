@@ -16,7 +16,7 @@ export type PreviewItem = Preview & {
 };
 
 export type FailTo =
-  | { type: 'SEND'; onUpload?: UploadError }
+  | { type: 'SEND'; onUpload?: UploadError; retry?: () => void }
   | { type: 'EDIT'; onUpload?: UploadError }
   | { type: 'DELETE' }
   | { type: 'UPLOAD' }
@@ -26,6 +26,7 @@ export type MessageItem = Message & {
   type: 'MESSAGE';
   optimistic?: true;
   optimisticMedia?: File | null;
+  isSentInThisSession?: true;
   failTo?: FailTo;
   key: string;
 };

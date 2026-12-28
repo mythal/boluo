@@ -20,7 +20,6 @@ export const CharacterDetailsButton: FC<Props> = ({ spaceId, characterId, classN
     <Button
       small
       on={open}
-      active={open}
       aria-label={intl.formatMessage({ defaultMessage: 'Toggle character details' })}
       onClick={() =>
         openPane({ type: 'CHARACTER', spaceId, characterId }, 'auto', { toggle: true })

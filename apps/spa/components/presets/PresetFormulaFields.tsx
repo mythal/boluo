@@ -3,6 +3,7 @@ import { parseRollFormula } from '@boluo/interpreter';
 import Plus from '@boluo/icons/Plus';
 import { Button } from '@boluo/ui/Button';
 import { CopyableCode } from '@boluo/ui/CopyableCode';
+import { Field, FieldError, FieldGroup, FieldStatus } from '@boluo/ui/Field';
 import { Select } from '@boluo/ui/Select';
 import { TextInput } from '@boluo/ui/TextInput';
 import clsx from 'clsx';
@@ -23,8 +24,7 @@ import {
   suggestParentheses,
   switchFormulaType,
 } from '../../presets/formula-draft';
-import { FieldError, FieldHint, FieldLabel, FieldStatus } from '../entries/Field';
-import { type FormProps, FormField, SyntaxLabel } from './FormField';
+import { type FormProps, FormField, fieldSyntaxAside } from './FormField';
 import { PoolForm } from './PoolForm';
 
 const DiceForm: FC<FormProps<DiceFields>> = ({
@@ -35,7 +35,6 @@ const DiceForm: FC<FormProps<DiceFields>> = ({
   onChange,
 }) => {
   const intl = useIntl();
-  const id = useId();
   return (
     <>
       <div className="grid grid-cols-2 gap-2.5">
@@ -54,40 +53,44 @@ const DiceForm: FC<FormProps<DiceFields>> = ({
           onChange={(face) => onChange({ ...fields, face })}
         />
       </div>
-      <div className="space-y-1.5">
-        <SyntaxLabel htmlFor={`${id}-keep`} syntax={syntax.keep}>
-          <FormattedMessage defaultMessage="Dice to keep" />
-        </SyntaxLabel>
-        <div className="flex gap-1.5">
-          <div className="min-w-0 flex-1">
-            <Select
-              className="h-full"
-              id={`${id}-keep`}
-              value={fields.keep}
-              onChange={({ target: { value } }) =>
-                onChange({
-                  ...fields,
-                  keep: value === 'HIGH' || value === 'LOW' ? value : 'ALL',
-                })
-              }
-            >
-              <option value="ALL">{intl.formatMessage({ defaultMessage: 'All dice' })}</option>
-              <option value="HIGH">{intl.formatMessage({ defaultMessage: 'The highest' })}</option>
-              <option value="LOW">{intl.formatMessage({ defaultMessage: 'The lowest' })}</option>
-            </Select>
+      <Field
+        label={<FormattedMessage defaultMessage="Dice to keep" />}
+        aside={fieldSyntaxAside(syntax.keep)}
+      >
+        {(control) => (
+          <div className="flex gap-1.5">
+            <div className="min-w-0 flex-1">
+              <Select
+                className="h-full"
+                {...control}
+                value={fields.keep}
+                onChange={({ target: { value } }) =>
+                  onChange({
+                    ...fields,
+                    keep: value === 'HIGH' || value === 'LOW' ? value : 'ALL',
+                  })
+                }
+              >
+                <option value="ALL">{intl.formatMessage({ defaultMessage: 'All dice' })}</option>
+                <option value="HIGH">
+                  {intl.formatMessage({ defaultMessage: 'The highest' })}
+                </option>
+                <option value="LOW">{intl.formatMessage({ defaultMessage: 'The lowest' })}</option>
+              </Select>
+            </div>
+            <TextInput
+              // Keeps its place, so that choosing what to keep does not move anything.
+              className={clsx('w-20 font-mono', fields.keep === 'ALL' && 'invisible')}
+              inputMode="numeric"
+              autoComplete="off"
+              aria-label={intl.formatMessage({ defaultMessage: 'How many dice to keep' })}
+              aria-invalid={invalid.has('keepCount') || undefined}
+              value={fields.keepCount}
+              onChange={(event) => onChange({ ...fields, keepCount: event.target.value })}
+            />
           </div>
-          <TextInput
-            // Keeps its place, so that choosing what to keep does not move anything.
-            className={clsx('w-20 font-mono', fields.keep === 'ALL' && 'invisible')}
-            inputMode="numeric"
-            autoComplete="off"
-            aria-label={intl.formatMessage({ defaultMessage: 'How many dice to keep' })}
-            variant={invalid.has('keepCount') ? 'error' : 'normal'}
-            value={fields.keepCount}
-            onChange={(event) => onChange({ ...fields, keepCount: event.target.value })}
-          />
-        </div>
-      </div>
+        )}
+      </Field>
       <FormField
         label={<FormattedMessage defaultMessage="Modifier" />}
         syntax={syntax.modifier}
@@ -120,15 +123,11 @@ const CocForm: FC<FormProps<CocFields>> = ({
   ];
   return (
     <>
-      <div className="space-y-1.5">
-        <SyntaxLabel syntax={syntax.subType}>
-          <FormattedMessage defaultMessage="Bonus and penalty dice" />
-        </SyntaxLabel>
-        <div
-          role="group"
-          aria-label={intl.formatMessage({ defaultMessage: 'Bonus and penalty dice' })}
-          className="flex flex-wrap gap-1"
-        >
+      <FieldGroup
+        label={<FormattedMessage defaultMessage="Bonus and penalty dice" />}
+        aside={fieldSyntaxAside(syntax.subType)}
+      >
+        <div className="flex flex-wrap gap-1">
           {subTypes.map(([subType, label]) => (
             <Button
               key={subType}
@@ -141,7 +140,7 @@ const CocForm: FC<FormProps<CocFields>> = ({
             </Button>
           ))}
         </div>
-      </div>
+      </FieldGroup>
       <FormField
         label={<FormattedMessage defaultMessage="Target" />}
         invalid={invalid.has('target')}
@@ -271,129 +270,131 @@ export const PresetFormulaFields: FC<Props> = ({
           <option key={name} value={name} />
         ))}
       </datalist>
-      <div className="space-y-1.5">
-        <FieldLabel htmlFor={`${id}-text`}>
-          <FormattedMessage defaultMessage="Expression" />
-        </FieldLabel>
-        <TextInput
-          id={`${id}-text`}
-          className="w-full font-mono"
-          autoComplete="off"
-          spellCheck={false}
-          disabled={disabled}
-          variant={isTextInvalid ? 'error' : 'normal'}
-          value={text}
-          onChange={(event) => onChange(editFormulaText(formula, event.target.value))}
-        />
-        <FieldStatus>
-          {suggestion !== null ? (
-            <>
+      <Field
+        label={<FormattedMessage defaultMessage="Expression" />}
+        invalid={isTextInvalid}
+        hint={
+          <FieldStatus>
+            {suggestion !== null ? (
+              <>
+                <FieldError>
+                  <FormattedMessage defaultMessage="Use parentheses." />
+                </FieldError>
+                <Button
+                  small
+                  disabled={disabled}
+                  onClick={() => onChange(editFormulaText(formula, suggestion))}
+                >
+                  <span>
+                    <FormattedMessage
+                      defaultMessage="Change to {code}"
+                      values={{ code: <code className="font-mono">{suggestion}</code> }}
+                    />
+                  </span>
+                </Button>
+              </>
+            ) : isTextInvalid ? (
               <FieldError>
-                <FormattedMessage defaultMessage="Use parentheses." />
+                <FormattedMessage defaultMessage="Could not read this expression." />
               </FieldError>
-              <Button
-                small
-                disabled={disabled}
-                onClick={() => onChange(editFormulaText(formula, suggestion))}
-              >
-                <span>
-                  <FormattedMessage
-                    defaultMessage="Change to {code}"
-                    values={{ code: <code className="font-mono">{suggestion}</code> }}
-                  />
-                </span>
-              </Button>
-            </>
-          ) : isTextInvalid ? (
-            <FieldError>
-              <FormattedMessage defaultMessage="Could not read this expression." />
-            </FieldError>
-          ) : fields !== null && invalid.size > 0 ? (
-            <FieldError>
-              <FieldsError fields={fields} invalid={invalid} />
-            </FieldError>
-          ) : usedStates.length > 0 ? (
-            <>
-              <FormattedMessage defaultMessage="Read from states:" />
-              {usedStates.map((name) => {
-                const title = intl.formatMessage(
-                  { defaultMessage: 'Make “{name}” a parameter' },
-                  { name },
-                );
-                return (
-                  <Button
-                    key={name}
-                    small
-                    className="gap-1"
-                    disabled={disabled}
-                    title={title}
-                    aria-label={title}
-                    onClick={() => onAddParam(name)}
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span className="font-mono">{name}</span>
-                  </Button>
-                );
-              })}
-            </>
-          ) : unusedParam !== undefined ? (
-            <span>
-              <FormattedMessage
-                defaultMessage="“{name}” is not used. Try {pool} or {sum}."
-                values={{
-                  name: unusedParam,
-                  pool: (
-                    <code className="font-mono">
-                      ({unusedParam}){'d10s>=8'}
-                    </code>
-                  ),
-                  sum: <code className="font-mono">1d20+{unusedParam}</code>,
-                }}
-              />
-            </span>
-          ) : (
-            <span>
-              <FormattedMessage
-                defaultMessage="Names of parameters and states work too, such as {code}."
-                values={{
-                  code: (
-                    <code className="font-mono">
-                      1d20+
-                      <FormattedMessage
-                        defaultMessage="STR"
-                        description="Example name of a character state"
-                      />
-                    </code>
-                  ),
-                }}
-              />
-            </span>
-          )}
-        </FieldStatus>
-      </div>
-      <div className="border-border-subtle space-y-3 rounded border p-3">
-        <div className="space-y-1.5">
-          <SyntaxLabel htmlFor={`${id}-type`} syntax={syntax.type}>
-            <FormattedMessage defaultMessage="Type" />
-          </SyntaxLabel>
-          <Select
-            id={`${id}-type`}
+            ) : fields !== null && invalid.size > 0 ? (
+              <FieldError>
+                <FieldsError fields={fields} invalid={invalid} />
+              </FieldError>
+            ) : usedStates.length > 0 ? (
+              <>
+                <FormattedMessage defaultMessage="Read from states:" />
+                {usedStates.map((name) => {
+                  const title = intl.formatMessage(
+                    { defaultMessage: 'Make “{name}” a parameter' },
+                    { name },
+                  );
+                  return (
+                    <Button
+                      key={name}
+                      small
+                      className="gap-1"
+                      disabled={disabled}
+                      title={title}
+                      aria-label={title}
+                      onClick={() => onAddParam(name)}
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span className="font-mono">{name}</span>
+                    </Button>
+                  );
+                })}
+              </>
+            ) : unusedParam !== undefined ? (
+              <span>
+                <FormattedMessage
+                  defaultMessage="“{name}” is not used. Try {pool} or {sum}."
+                  values={{
+                    name: unusedParam,
+                    pool: (
+                      <code className="font-mono">
+                        ({unusedParam}){'d10s>=8'}
+                      </code>
+                    ),
+                    sum: <code className="font-mono">1d20+{unusedParam}</code>,
+                  }}
+                />
+              </span>
+            ) : (
+              <span>
+                <FormattedMessage
+                  defaultMessage="Names of parameters and states work too, such as {code}."
+                  values={{
+                    code: (
+                      <code className="font-mono">
+                        1d20+
+                        <FormattedMessage
+                          defaultMessage="STR"
+                          description="Example name of a character state"
+                        />
+                      </code>
+                    ),
+                  }}
+                />
+              </span>
+            )}
+          </FieldStatus>
+        }
+      >
+        {(control) => (
+          <TextInput
+            {...control}
+            className="font-mono"
+            autoComplete="off"
             disabled={disabled}
-            value={type}
-            onChange={(event) =>
-              onChange(switchFormulaType(formula, event.target.value as FormulaType, params[0]))
-            }
-          >
-            {types.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </Select>
-          <FieldHint>
-            <TypeDescription type={type} />
-          </FieldHint>
-        </div>
+            value={text}
+            onChange={(event) => onChange(editFormulaText(formula, event.target.value))}
+          />
+        )}
+      </Field>
+      <div className="border-border-subtle space-y-3 rounded border p-3">
+        <Field
+          label={<FormattedMessage defaultMessage="Type" />}
+          aside={fieldSyntaxAside(syntax.type)}
+          hint={<TypeDescription type={type} />}
+        >
+          {(control) => (
+            <Select
+              {...control}
+              disabled={disabled}
+              value={type}
+              onChange={(event) =>
+                onChange(switchFormulaType(formula, event.target.value as FormulaType, params[0]))
+              }
+            >
+              {types.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
         {fields === null ? (
           <OtherExamples />
         ) : (

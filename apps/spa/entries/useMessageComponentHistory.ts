@@ -1,7 +1,7 @@
 import type { ApiError, EntryComponentHistory } from '@boluo/api';
 import { post } from '@boluo/api-browser';
 import { unwrap } from '@boluo/utils/result';
-import useSWR from 'swr';
+import useSWR, { type SWRConfiguration, type SWRResponse } from 'swr';
 
 const messageHistoryPrefix = (spaceId: string, messageId: string) =>
   ['/entries/effects_by_messages', spaceId, messageId] as const;
@@ -16,7 +16,8 @@ export const useMessageComponentHistory = (
   spaceId: string | undefined,
   messageId: string,
   messageRevision = 0,
-) => {
+  config?: SWRConfiguration<EntryComponentHistory[], ApiError>,
+): SWRResponse<EntryComponentHistory[], ApiError> => {
   const key = spaceId
     ? ([...messageHistoryPrefix(spaceId, messageId), messageRevision] as const)
     : null;
@@ -31,5 +32,6 @@ export const useMessageComponentHistory = (
         message.effects.flatMap((effect) => effect.componentHistory),
       );
     },
+    config,
   );
 };

@@ -77,10 +77,21 @@ import {
   layoutFor,
   selectionInView,
 } from './layout';
+import { useLayerEntrance } from './layerEntrance';
+import { layerIconComponent } from './layerIcons';
 import { LiftedMarginNotes, MarginNoteEditor, MarginNotes } from './MarginNotes';
-import { uiMessages } from './messages';
+import { formatLayerName, uiMessages } from './messages';
 import { BottomNoteCard } from './NoteCard';
-import { type OverlayRulers, type PeerCursor, drawOverlay } from './render';
+import { pointerBadgePosition } from './pointerBadge';
+import {
+  type ContentScene,
+  type PendingErasure,
+  type LayerPresentation,
+  type OverlayRulers,
+  type PeerCursor,
+  drawOverlay,
+  offsetToLowestLayer,
+} from './render';
 import { type RulerAnchor, computeRulerAnchor, computeRulerLayout, isInsideRulers } from './rulers';
 import {
   type Area,
@@ -102,6 +113,7 @@ import {
   type Stroke,
   type WallStrokeTrace,
   partitionStrokeCells,
+  hasUntouchedContent,
   hoverChanges,
   isCellStrokeTool,
   startTrace,
@@ -170,6 +182,7 @@ interface CellStrokeGesture {
   readonly last: Point;
   readonly startedOutside: boolean;
   readonly enteredMap: boolean;
+  readonly lastStepReachedNewContent: boolean;
 }
 
 interface WallStrokeGesture {
@@ -220,7 +233,23 @@ type Gesture =
   | { readonly kind: 'pan'; readonly start: Point; readonly view: View }
   | { readonly kind: 'pinch'; readonly distance: number; readonly mid: Point; readonly view: View };
 
+const soleLayer = (layers: readonly LayerId[]): LayerId | null =>
+  layers.length === 1 ? layers[0]! : null;
+
+const soleEditedLayerId = (gesture: Gesture | null): LayerId | null => {
+  switch (gesture?.kind) {
+    case 'stroke':
+      return gesture.trace.layer;
+    case 'move':
+    case 'facing':
+      return soleLayer(gesture.layers);
+    default:
+      return null;
+  }
+};
+
 interface FacingGrab {
+  readonly layers: readonly LayerId[];
   readonly targets: readonly FacingTarget[];
   readonly switchLayer: LayerId | null;
 }
@@ -306,6 +335,9 @@ const overlayRulersFor = (
   if (hoverAnchor != null && hover != null) return { kind: 'hover', anchor: hoverAnchor, hover };
   return null;
 };
+
+/** Between the selection's action bar and the selection or the edges of the free canvas area. */
+const ACTIONS_GAP = 8;
 
 interface Props {
   cancelOngoingGestureRef: RefObject<(() => void) | null>;
@@ -409,6 +441,8 @@ export const MapCanvas: FC<Props> = ({
   const wheelFlushTimerRef = useRef<number | null>(null);
   const cornerButtonRef = useRef<HTMLButtonElement | null>(null);
   const pointerPositionRef = useRef<Point | null>(null);
+  const layerBadgeRef = useRef<HTMLDivElement>(null);
+  const pointedByHandRef = useRef(false);
   const clearHoverRef = useRef<() => void>(() => {});
   const clearCanvasHover = useCallback(() => clearHoverRef.current(), []);
   const [gestureSnapshot, setGestureSnapshot] = useState<Gesture | null>(null);
@@ -579,7 +613,13 @@ export const MapCanvas: FC<Props> = ({
           }
         }
       }
-      return targets.length > 0 ? { targets, switchLayer: null } : null;
+      return targets.length > 0
+        ? {
+            layers: [...new Set(targets.map(({ layer }) => layer))],
+            targets,
+            switchLayer: null,
+          }
+        : null;
     }
     if (state.moveLayerMode === 'current') {
       if (!currentEditable || isMaskedAbove(map.layers, state.layer, point.x, point.y, gmMode)) {
@@ -587,22 +627,22 @@ export const MapCanvas: FC<Props> = ({
       }
       const cell = currentLayer.cells[key] ?? null;
       return canSetCellFacing(cell, true)
-        ? { targets: [{ layer: state.layer, point }], switchLayer: null }
+        ? { layers: [state.layer], targets: [{ layer: state.layer, point }], switchLayer: null }
         : null;
     }
     const targetLayer = topFacingLayerAt(point);
     if (targetLayer == null) return null;
     return {
+      layers: [targetLayer.id],
       targets: [{ layer: targetLayer.id, point }],
       switchLayer: state.moveLayerMode === 'auto' ? targetLayer.id : null,
     };
   };
 
   const altFacingMode = activeTool === 'move' && modifiers.alt && !modifiers.ctrl;
-  const hoverGrabbable =
-    activeTool === 'move' &&
-    hover != null &&
-    (altFacingMode ? facingGrabAt(hover) != null : grabAt(hover) != null);
+  const findGrabAt = altFacingMode ? facingGrabAt : grabAt;
+  const hoverGrab = activeTool === 'move' && hover != null ? findGrabAt(hover) : null;
+  const hoverGrabbable = hoverGrab != null;
   const hoverInSelection = hover != null && selection.has(cellKey(hover.x, hover.y));
   const gestureActive = gesture != null;
   const selectionOffscreen = useMemo(
@@ -623,7 +663,18 @@ export const MapCanvas: FC<Props> = ({
   }, [highlightedSelection, gestureActive]);
 
   const hoverCells = useMemo((): Point[] => {
-    if (hover == null || gestureActive) return [];
+    if (gesture?.kind === 'stroke') {
+      const { trace } = gesture;
+      if ('path' in trace) {
+        const tip = trace.path.points.at(-1);
+        return tip == null ? [] : [tip];
+      }
+      if (hover == null) return [];
+      return trace.stroke.tool === 'text'
+        ? [hover]
+        : brushFootprint(map, hover, trace.stroke.brushSize, trace.stroke.brushShape);
+    }
+    if (hover == null || gesture != null) return [];
     switch (activeTool) {
       case 'brush':
       case 'eraser':
@@ -638,7 +689,7 @@ export const MapCanvas: FC<Props> = ({
     }
   }, [
     hover,
-    gestureActive,
+    gesture,
     map,
     activeTool,
     state.brushSize,
@@ -655,43 +706,35 @@ export const MapCanvas: FC<Props> = ({
     const layer = findLayer(map, gesture?.trace.layer ?? state.layer);
     if (!layer) return null;
     const wallTrace = gesture != null && 'path' in gesture.trace ? gesture.trace : null;
-    const wallTip = wallTrace?.path.points.at(-1);
-    const cells =
-      gesture == null
-        ? hoverCells
-        : stroke.tool === 'wall'
-          ? wallTip == null
-            ? []
-            : [wallTip]
-          : stroke.tool === 'text'
-            ? [hover]
-            : brushFootprint(map, hover, stroke.brushSize, stroke.brushShape);
     const strokeSelection =
       gesture != null && 'selection' in gesture ? gesture.selection : wallTrace?.selection;
     const { allowed, blocked } = partitionStrokeCells(
       stroke,
       layer,
-      strokeSelection ?? selectionForStroke(selection, selectionOffscreen, cells),
-      cells,
+      strokeSelection ?? selectionForStroke(selection, selectionOffscreen, hoverCells),
+      hoverCells,
       map.grid,
       map.layers,
       gmMode,
     );
     const blockedBrush = blocked.length
-      ? { cells: blocked, pressed: gesture != null, multiCell: cells.length > 1 }
+      ? { cells: blocked, pressed: gesture != null, multiCell: hoverCells.length > 1 }
       : null;
-    if (
-      gesture != null ||
-      stroke.tool === 'wall' ||
-      stroke.tool === 'eraser' ||
-      allowed.length === 0
-    ) {
-      return { blockedBrush, changes: NO_CHANGES };
-    }
-    return {
-      blockedBrush,
-      changes: hoverChanges(map, layers, stroke, layer.id, allowed, gmMode),
-    };
+    const changes =
+      gesture != null || stroke.tool === 'wall' || allowed.length === 0
+        ? NO_CHANGES
+        : hoverChanges(map, layers, stroke, layer.id, allowed, gmMode);
+    if (stroke.tool !== 'eraser')
+      return { blockedBrush, hasNoEffect: false, erasing: null, changes };
+    const erasing: PendingErasure | null =
+      changes.length === 0
+        ? null
+        : { layer: layer.id, cells: new Set(changes.map(({ x, y }) => cellKey(x, y))) };
+    const hasNoEffect =
+      gesture != null && 'lastStepReachedNewContent' in gesture
+        ? !gesture.lastStepReachedNewContent
+        : erasing == null;
+    return { blockedBrush, hasNoEffect, erasing, changes: NO_CHANGES };
   }, [
     hover,
     gesture,
@@ -707,6 +750,7 @@ export const MapCanvas: FC<Props> = ({
   ]);
   const blockedBrush = brushPreview?.blockedBrush ?? null;
   const hoverPreview = brushPreview?.changes ?? NO_CHANGES;
+  const erasing = brushPreview?.erasing ?? null;
 
   const moveGesture = gesture?.kind === 'move' ? gesture : null;
   const move = useMemo(
@@ -728,10 +772,19 @@ export const MapCanvas: FC<Props> = ({
     return command?.changes ?? hoverPreview;
   }, [map, trace, move, facingCommand, hoverPreview, gmMode]);
 
-  const editing =
-    gesture?.kind === 'stroke' ||
-    (gesture?.kind === 'move' && gesture.layers.length === 1) ||
-    (gesture?.kind === 'facing' && gesture.layers.length === 1);
+  const editedLayerId = soleEditedLayerId(gesture);
+  const editing = editedLayerId != null;
+  const layerIdOnBadge = (): LayerId | null => {
+    if (activeTool !== 'move') return editedLayerId;
+    if (state.moveLayerMode === 'all') return null;
+    if (gesture != null) return editedLayerId;
+    if (hover == null) return null;
+    if (state.moveLayerMode === 'current') return state.layer;
+    return hoverGrab == null ? null : soleLayer(hoverGrab.layers);
+  };
+  const badgeLayerId = layerIdOnBadge();
+  const badgeLayer = badgeLayerId == null ? null : findLayer(map, badgeLayerId);
+  const badgeKey = `${badgeLayer?.id}:${gestureActive ? 'pressed' : 'hover'}`;
   const focus = hoveredLayer?.id ?? state.layer;
   const focusIndex = layers.findIndex(({ id }) => id === focus);
   const levels = levelsAround(layers.length, focusIndex);
@@ -741,17 +794,27 @@ export const MapCanvas: FC<Props> = ({
     editing,
     hoveredLayer != null,
     focusIndex < 0 ? 0 : Math.max(levels.upper, levels.lower),
-    draw,
+    () => {
+      draw();
+      const cursorMarksGround = hoverCells.length > 0 && levels.lower > 0;
+      if (cursorMarksGround) redrawOverlay();
+    },
   );
   const spotlightRef = useLayerSpotlight(
     isCellStrokeTool(tool),
     gesture != null || hoveredLayer != null,
     draw,
   );
+  function currentPresentation(): LayerPresentation {
+    const raised = raisedRef.current;
+    if (raised > 0) return { kind: 'shift', focus, raised };
+    return layerShift === 'off' && hoveredLayer != null
+      ? { kind: 'dim', focus }
+      : { kind: 'normal' };
+  }
   function draw(activeView: View = viewRef.current) {
     const container = contentRef.current;
     if (container == null || size == null) return;
-    const raised = raisedRef.current;
     contentRenderer.draw(
       container,
       {
@@ -763,13 +826,9 @@ export const MapCanvas: FC<Props> = ({
         emojiVersion,
         layers,
         preview,
-        presentation:
-          raised > 0
-            ? { kind: 'shift', focus, raised }
-            : layerShift === 'off' && hoveredLayer != null
-              ? { kind: 'dim', focus }
-              : { kind: 'normal' },
+        presentation: currentPresentation(),
         gmMode,
+        erasing,
         ratio: window.devicePixelRatio || 1,
       },
       { focus: state.layer, progress: spotlightRef.current },
@@ -784,6 +843,7 @@ export const MapCanvas: FC<Props> = ({
     layout,
     map,
     preview,
+    erasing,
     view,
     size,
     emoji,
@@ -795,6 +855,15 @@ export const MapCanvas: FC<Props> = ({
     gmMode,
   ]);
 
+  const entranceScene = useMemo(
+    (): ContentScene | null =>
+      size == null
+        ? null
+        : { layout, map, view, ...size, emoji, layers, presentation: { kind: 'normal' }, gmMode },
+    [layout, map, view, size, emoji, layers, gmMode],
+  );
+  useLayerEntrance(contentRef, entranceScene);
+
   // Kept free of `hover` so the note rails and laser overlay do not update on every hovered cell.
   const rulers = useMemo(
     () => computeRulers(state.coordinates, map, view, size, rulerInsets),
@@ -805,10 +874,6 @@ export const MapCanvas: FC<Props> = ({
   const overlayRulers = useMemo(() => overlayRulersFor(rulers, hover), [rulers, hover]);
   const displayedSelection = move?.selection ?? selection;
   const selectionOutline = gesture?.kind === 'rect' ? gesture.rect : null;
-  const wallStart =
-    trace != null && 'path' in trace && trace.path.points.length === 1
-      ? trace.path.points[0]
-      : null;
 
   const pickOverlay = usePickPopOverlay({
     pickRef,
@@ -899,20 +964,27 @@ export const MapCanvas: FC<Props> = ({
       highlightSelection,
       highlightCells: live ? notesOverlay.liveHighlightCells : notesOverlay.effectiveHighlightCells,
       noteLeaders: live ? notesOverlay.liveLeadersFor(activeView) : notesOverlay.noteLeaders,
-      hover: live
-        ? null
-        : wallStart != null && blockedBrush == null
-          ? { anchor: wallStart, cells: [wallStart] }
-          : hover && hoverCells.length
-            ? { anchor: hover, cells: hoverCells }
-            : null,
+      cursor:
+        live || hoverCells.length === 0
+          ? null
+          : {
+              pointedCell: hover,
+              cells: hoverCells,
+              pressed: gesture != null,
+              hasNoEffect: brushPreview?.hasNoEffect ?? false,
+              offsetToLowestLayer: offsetToLowestLayer(
+                layers,
+                activeView.cellSize,
+                currentPresentation(),
+              ),
+            },
       blockedBrush: live ? null : blockedBrush,
       rect: live ? null : selectionOutline,
       peers,
       rulers,
     });
   };
-  const repaintOverlay = useEffectEvent(() => {
+  function redrawOverlay() {
     const pending = pendingViewRef.current;
     // Once React has rendered the pending view, the full overlay matches it.
     if (pending != null && pending !== view && size != null) {
@@ -921,7 +993,8 @@ export const MapCanvas: FC<Props> = ({
     } else {
       paintOverlay(view, overlayRulers, false);
     }
-  });
+  }
+  const repaintOverlay = useEffectEvent(redrawOverlay);
   useLayoutEffect(() => {
     repaintOverlay();
   }, [
@@ -934,12 +1007,39 @@ export const MapCanvas: FC<Props> = ({
     notesOverlay.noteLeaders,
     hover,
     hoverCells,
-    wallStart,
-    blockedBrush,
+    brushPreview,
+    gesture,
+    layers,
+    focus,
     selectionOutline,
     peers,
     overlayRulers,
   ]);
+
+  const redrawCanvases = useEffectEvent(() => {
+    repaint();
+    repaintOverlay();
+    pickOverlay.drawPickFrame(performance.now());
+    laserOverlay.drawLaserFrame(Date.now());
+  });
+  // A GPU reset empties every canvas, and each one is restored by its own event.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (container == null) return;
+    let frame: number | null = null;
+    const onRestored = () => {
+      frame ??= window.requestAnimationFrame(() => {
+        frame = null;
+        redrawCanvases();
+      });
+    };
+    // The event does not bubble, so it has to be captured.
+    container.addEventListener('contextrestored', onRestored, true);
+    return () => {
+      container.removeEventListener('contextrestored', onRestored, true);
+      if (frame != null) window.cancelAnimationFrame(frame);
+    };
+  }, []);
 
   useEffect(
     () => () => {
@@ -958,10 +1058,12 @@ export const MapCanvas: FC<Props> = ({
 
   const actionsAnchor = useMemo(
     () =>
-      !gestureActive && (highlightSelection || activeTool === 'select' || activeTool === 'move')
+      !gestureActive &&
+      !selectionOffscreen &&
+      (highlightSelection || activeTool === 'select' || activeTool === 'move')
         ? selectionRect(layout, view, selection)
         : null,
-    [gestureActive, highlightSelection, activeTool, layout, view, selection],
+    [gestureActive, selectionOffscreen, highlightSelection, activeTool, layout, view, selection],
   );
 
   const publishView = (nextView: View) => {
@@ -1020,25 +1122,28 @@ export const MapCanvas: FC<Props> = ({
     });
   };
 
+  const toClientRect = ({ x, y, width, height }: Area): DOMRect => {
+    const container = containerRef.current?.getBoundingClientRect();
+    return new DOMRect(x + (container?.x ?? 0), y + (container?.y ?? 0), width, height);
+  };
+  const keepInViewportArea = () => ({
+    padding: ACTIONS_GAP,
+    ...(viewportArea != null && { boundary: toClientRect(viewportArea) }),
+  });
   const { refs, floatingStyles } = useFloating({
     placement: 'top',
-    middleware: [offset(8), flip({ padding: 8 }), shift({ padding: 8 })],
+    middleware: [
+      offset(ACTIONS_GAP),
+      flip(keepInViewportArea, [viewportArea]),
+      // Also vertically, for a selection that leaves no room above or below it.
+      shift(() => ({ ...keepInViewportArea(), crossAxis: true }), [viewportArea]),
+    ],
     whileElementsMounted: autoUpdate,
   });
   const { setFloating } = useFloatingSetters(refs);
   useLayoutEffect(() => {
     if (actionsAnchor == null) return;
-    refs.setPositionReference({
-      getBoundingClientRect: () => {
-        const container = containerRef.current?.getBoundingClientRect();
-        return new DOMRect(
-          actionsAnchor.x + (container?.left ?? 0),
-          actionsAnchor.y + (container?.top ?? 0),
-          actionsAnchor.width,
-          actionsAnchor.height,
-        );
-      },
-    });
+    refs.setPositionReference({ getBoundingClientRect: () => toClientRect(actionsAnchor) });
   }, [refs, actionsAnchor]);
 
   const onWheel = useEffectEvent((event: WheelEvent) => {
@@ -1080,8 +1185,23 @@ export const MapCanvas: FC<Props> = ({
     isInsideRulers(axesLayout, position.x, position.y)
       ? null
       : layout.cellAt(viewRef.current, position.x, position.y);
+  const placeLayerBadge = () => {
+    const badge = layerBadgeRef.current;
+    const pointer = pointerPositionRef.current;
+    if (badge == null || pointer == null || size == null) return;
+    const { x, y } = pointerBadgePosition(
+      pointer,
+      { width: badge.offsetWidth, height: badge.offsetHeight },
+      size,
+      pointedByHandRef.current,
+    );
+    badge.style.transform = cssTranslate(x, y);
+  };
+  const placeShownLayerBadge = useEffectEvent(placeLayerBadge);
+  useLayoutEffect(() => placeShownLayerBadge(), [badgeKey, size]);
   const hoverAt = (position: Point | null) => {
     pointerPositionRef.current = position;
+    placeLayerBadge();
     const point = position == null ? null : cellAtPointer(position);
     setOverRuler(position != null && point == null);
     const cell = point != null && isInside(map, point.x, point.y) ? point : null;
@@ -1126,6 +1246,7 @@ export const MapCanvas: FC<Props> = ({
       ...gesture,
       last,
       enteredMap: gesture.enteredMap || cells.length > 0,
+      lastStepReachedNewContent: hasUntouchedContent(map, trace, allowed),
       trace: traceStroke(map, trace, allowed),
     });
   };
@@ -1214,6 +1335,7 @@ export const MapCanvas: FC<Props> = ({
     if (wheelFlushTimerRef.current != null) flushView();
     const position = localPosition(event, containerRef.current);
     pointersRef.current.set(event.pointerId, position);
+    pointedByHandRef.current = event.pointerType !== 'mouse';
     event.currentTarget.setPointerCapture(event.pointerId);
     if (isPanningOrPinching()) {
       pointerPositionRef.current = position;
@@ -1297,6 +1419,7 @@ export const MapCanvas: FC<Props> = ({
         last: point,
         startedOutside: outside,
         enteredMap: !outside,
+        lastStepReachedNewContent: true,
       };
       extendStroke(gesture, cells, point);
       return;
@@ -1341,7 +1464,7 @@ export const MapCanvas: FC<Props> = ({
           }));
           updateGesture({
             kind: 'facing',
-            layers: [...new Set(grab.targets.map(({ layer }) => layer))],
+            layers: grab.layers,
             targets: grab.targets,
             grabbed,
             anchorCell: point,
@@ -1410,6 +1533,7 @@ export const MapCanvas: FC<Props> = ({
       origin != null && isPanningOrPinching()
         ? { x: event.clientX - origin.x, y: event.clientY - origin.y }
         : localPosition(event, containerRef.current);
+    pointedByHandRef.current = event.pointerType !== 'mouse';
     const previous = pointersRef.current.get(event.pointerId);
     if (previous != null) {
       pointersRef.current.set(event.pointerId, position);
@@ -1613,7 +1737,8 @@ export const MapCanvas: FC<Props> = ({
   };
 
   const handleClick = (event: ReactMouseEvent<HTMLDivElement>) => {
-    if (activeTool !== 'select' || event.detail < 2) return;
+    const isOnOverlay = event.target !== event.currentTarget;
+    if (isOnOverlay || activeTool !== 'select' || event.detail < 2) return;
     const point = cellAtPointer(localPosition(event, containerRef.current));
     if (point == null) return;
     const similar = selectSimilar(map, state.layer, point, event.detail === 2, gmMode);
@@ -1681,7 +1806,6 @@ export const MapCanvas: FC<Props> = ({
           interactive={!laserHeld && !gestureActive}
           onHoverClear={() => hoverAt(null)}
           onToggle={() => dispatch({ type: 'setCoordinates', mode: axesShown ? 'hover' : 'axes' })}
-          onFocusEditor={onFocusEditor}
         />
       )}
       {notesOverlay.marginRails.length > 0 && (
@@ -1762,8 +1886,26 @@ export const MapCanvas: FC<Props> = ({
           onClose={notesOverlay.clearBottomCard}
         />
       )}
+      {badgeLayer != null && (
+        <div
+          key={badgeKey}
+          ref={layerBadgeRef}
+          aria-hidden
+          className="bg-tooltip-bg text-tooltip-text animate-pointer-badge-dim pointer-events-none absolute top-0 left-0 flex max-w-40 items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs shadow-sm"
+        >
+          <Icon icon={layerIconComponent(badgeLayer)} noStrut className="h-3 w-3 shrink-0" />
+          <span className="truncate">{formatLayerName(intl, badgeLayer.name)}</span>
+        </div>
+      )}
       {actionsAnchor != null && (
-        <div ref={setFloating} style={floatingStyles} {...canvasEventShield}>
+        <div
+          ref={setFloating}
+          style={{
+            ...floatingStyles,
+            maxWidth: viewportArea == null ? undefined : viewportArea.width - ACTIONS_GAP * 2,
+          }}
+          {...canvasEventShield}
+        >
           {selectionActions}
         </div>
       )}
@@ -1779,7 +1921,6 @@ interface RulerCornerButtonProps {
   readonly interactive: boolean;
   readonly onHoverClear: () => void;
   readonly onToggle: () => void;
-  readonly onFocusEditor: () => void;
 }
 
 const RulerCornerButton: FC<RulerCornerButtonProps> = ({
@@ -1790,7 +1931,6 @@ const RulerCornerButton: FC<RulerCornerButtonProps> = ({
   interactive,
   onHoverClear,
   onToggle,
-  onFocusEditor,
 }) => {
   const inset = axesShown ? 1 : 0;
   const { setReference, getReferenceProps, tooltip } = useEditorTooltip({
@@ -1833,11 +1973,7 @@ const RulerCornerButton: FC<RulerCornerButtonProps> = ({
           },
           onPointerMove: (event) => event.stopPropagation(),
           onPointerUp: (event) => event.stopPropagation(),
-          onClick: (event) => {
-            event.stopPropagation();
-            onToggle();
-            if (event.detail > 0) onFocusEditor();
-          },
+          onClick: onToggle,
         })}
       >
         <Icon icon={Rulers} noStrut className="h-4 w-4" />

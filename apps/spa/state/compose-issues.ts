@@ -12,6 +12,7 @@ export const isBlockingComposeIssue = (issue: ComposeIssue): boolean => {
     case 'LoadFailed':
     case 'LoadingPresets':
     case 'PresetsLoadFailed':
+    case 'NewCounterNamedLikeDisplayName':
       return false;
   }
   if (

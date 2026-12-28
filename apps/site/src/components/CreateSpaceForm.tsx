@@ -113,11 +113,7 @@ const DescriptionField: FC = () => {
       <label className="block py-1" htmlFor={id}>
         <FormattedMessage defaultMessage="Description" />
       </label>
-      <TextArea
-        className="w-full"
-        variant={error ? 'error' : 'normal'}
-        {...register('description')}
-      />
+      <TextArea autoGrow variant={error ? 'error' : 'normal'} {...register('description')} />
       <FieldErrorDisplay error={error} />
     </div>
   );

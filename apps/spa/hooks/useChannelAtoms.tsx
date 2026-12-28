@@ -75,6 +75,7 @@ export interface ChannelAtoms {
   /** Incremented when the user sends a new message, asking the chat list to return to the bottom. */
   followBottomRequestAtom: PrimitiveAtom<number>;
   highlightMessageAtom: PrimitiveAtom<string | null>;
+  undoableArchiveMessageIdAtom: PrimitiveAtom<string | null>;
   defaultDiceFaceRef: React.RefObject<number>;
 }
 
@@ -248,6 +249,7 @@ export const useMakeChannelAtoms = (
       scrollToMessageAtom: atom<ScrollToMessageRequest | null>(null),
       followBottomRequestAtom: atom(0),
       highlightMessageAtom: atom<string | null>(null),
+      undoableArchiveMessageIdAtom: atom<string | null>(null),
     };
   }, [channelId, composeAtom, countersStateAtom, spacePresetsAtom]);
   const originalMessageInGameAtom = useMemo(

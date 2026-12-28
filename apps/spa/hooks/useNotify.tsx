@@ -4,9 +4,14 @@ import { type ChannelWithMember, type Message } from '@boluo/api';
 import { chatAtom, notifyTimestampAtom } from '../state/chat.atoms';
 import { notificationEnableAtom } from '../state/notification.atoms';
 import { useIntl } from 'react-intl';
-import { messageToParsed, toSimpleText } from '@boluo/interpreter';
+import { messageSummary } from '../message-summary';
 import { useIsMobileViewport } from '../breakpoint';
-import { desktopVisibleChannelIdsAtom, mobileVisibleChannelIdsAtom } from '../state/view.atoms';
+import {
+  desktopVisibleChannelIdsAtom,
+  mobileVisibleChannelIdsAtom,
+  routeAtom,
+} from '../state/view.atoms';
+import { useOpenPane } from './useOpenPane';
 import { useQueryChannelList } from '@boluo/hooks/useQueryChannelList';
 import { backwards } from 'list';
 
@@ -14,6 +19,7 @@ export const useNotify = (spaceId: string) => {
   const store = useStore();
   const intl = useIntl();
   const isMobile = useIsMobileViewport();
+  const openPane = useOpenPane();
   const enabled = useAtomValue(notificationEnableAtom);
   const { data: channelWithMaybeMemberList } = useQueryChannelList(spaceId);
   const joinedChannels = useMemo(() => {
@@ -40,7 +46,7 @@ export const useNotify = (spaceId: string) => {
     return store.sub(notifyTimestampAtom, () => {
       const newMessages: Message[] = [];
       const chatState = store.get(chatAtom);
-      if (!chatState || !chatState.context.initialized) {
+      if (!chatState || chatState.context.initializedAt === null) {
         return;
       }
       for (const channelState of Object.values(chatState.channels)) {
@@ -67,10 +73,9 @@ export const useNotify = (spaceId: string) => {
         if (message.senderId === myId) {
           continue;
         }
-        const parsed = messageToParsed(message.text, message.entities);
-        const text = toSimpleText(parsed.text, parsed.entities);
+        const channel = joinedChannels.find(({ channel }) => channel.id === message.channelId);
         const options = {
-          body: text,
+          body: messageSummary(intl, message),
           tag: message.channelId,
           renotify: true,
         } as NotificationOptions;
@@ -78,8 +83,8 @@ export const useNotify = (spaceId: string) => {
         try {
           notification = new Notification(
             intl.formatMessage(
-              { defaultMessage: 'New message from {name}' },
-              { name: message.name },
+              { defaultMessage: 'New message from {name} in {channel}' },
+              { name: message.name, channel: channel?.channel.name },
             ),
             options,
           );
@@ -91,11 +96,14 @@ export const useNotify = (spaceId: string) => {
         if (notification) {
           notification.onclick = () => {
             window.focus();
+            // The user may be in another space by now.
+            store.set(routeAtom, { type: 'SPACE', spaceId });
+            openPane({ type: 'CHANNEL', channelId: message.channelId });
             notification.close();
           };
         }
       }
       startTime = new Date().getTime();
     });
-  }, [enabled, intl, isMobile, store, joinedChannels]);
+  }, [enabled, intl, isMobile, store, joinedChannels, openPane, spaceId]);
 };

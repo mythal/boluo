@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { TIME_UNDER_TOOLBAR_STYLE } from './message-control';
 
 interface Props {
   messageId?: string;
@@ -99,6 +100,7 @@ export function MessageBox({
         <div
           className={clsx(
             'absolute top-1 right-2 select-none',
+            TIME_UNDER_TOOLBAR_STYLE,
             continued ? 'block' : 'irc:block hidden',
           )}
         >

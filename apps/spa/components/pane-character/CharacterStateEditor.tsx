@@ -13,6 +13,7 @@ import { Button } from '@boluo/ui/Button';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 import { ErrorMessageBox } from '@boluo/ui/ErrorMessageBox';
 import { formatCounterSide } from '@boluo/ui/entities/EntityComponentReport';
+import { Field } from '@boluo/ui/Field';
 import { Select } from '@boluo/ui/Select';
 import { TextInput } from '@boluo/ui/TextInput';
 import {
@@ -29,7 +30,6 @@ import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import {
   SortableContext,
   sortableKeyboardCoordinates,
-  useSortable,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -39,10 +39,13 @@ import {
   type ReactNode,
   useCallback,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type Ref,
 } from 'react';
+import { useLocalizedDndAccessibility, useLocalizedSortable } from '../../hooks/useLocalizedDnd';
 import { FormattedMessage, useIntl } from 'react-intl';
 import {
   collectOtherScopeIdentifiers,
@@ -68,12 +71,14 @@ import {
 } from './character-state-editor-session';
 import { DeleteConfirmBar } from '../entries/DeleteConfirmBar';
 import { EntryAliasesField } from '../entries/EntryAliasesField';
-import { FieldError, FieldHint, FieldLabel } from '../entries/Field';
 import { Notice } from '../entries/Notice';
 import { UnsavedChangesBar } from '../entries/UnsavedChangesBar';
 import { StateCommandExamples } from './StateCommandExamples';
 import { LogChannelSelect } from './LogChannelSelect';
 import { useCharacterStateEditorMutation } from './useCharacterStateEditorMutation';
+import { useIsWide } from './useIsWide';
+
+const SIDE_BY_SIDE_BREAKPOINT_PX = 512;
 
 export interface CharacterStateEditorHandle {
   requestExit: () => void;
@@ -176,7 +181,7 @@ const SortableMasterRow: FC<SortableMasterRowProps> = ({
     transform,
     transition,
     isDragging,
-  } = useSortable({
+  } = useLocalizedSortable({
     id: entry.id,
     disabled,
   });
@@ -266,31 +271,30 @@ const BulkSelectableRow: FC<BulkSelectableRowProps> = ({
 };
 
 const CounterNumberField: FC<{
-  id: string;
   label: ReactNode;
   value: string;
   invalid: boolean;
   placeholder?: string;
   disabled: boolean;
+  inputRef?: Ref<HTMLInputElement>;
   onChange: (value: string) => void;
-}> = ({ id, label, value, invalid, placeholder, disabled, onChange }) => (
-  <div className="min-w-0 space-y-1.5">
-    <FieldLabel small htmlFor={id}>
-      {label}
-    </FieldLabel>
-    <TextInput
-      small
-      id={id}
-      type="text"
-      inputMode="numeric"
-      className="w-full font-mono tabular-nums"
-      disabled={disabled}
-      variant={invalid ? 'error' : 'normal'}
-      placeholder={placeholder}
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-    />
-  </div>
+}> = ({ label, value, invalid, placeholder, disabled, inputRef, onChange }) => (
+  <Field small label={label} invalid={invalid}>
+    {(control) => (
+      <TextInput
+        {...control}
+        small
+        ref={inputRef}
+        type="text"
+        inputMode="numeric"
+        className="w-full font-mono tabular-nums"
+        disabled={disabled}
+        placeholder={placeholder}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    )}
+  </Field>
 );
 
 export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
@@ -305,6 +309,8 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
   ref,
 }) => {
   const intl = useIntl();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const isFormBesideList = useIsWide(containerRef, SIDE_BY_SIDE_BREAKPOINT_PX);
   const sortedEntries = useMemo(() => sortEntries(entries), [entries]);
   const { data: scopeEntries } = useQueryEntries(spaceId, character.scopeId);
   const { busy, error, clearError, createState, saveState, moveState, deleteStates } =
@@ -325,6 +331,16 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
   const [editSession, setEditSession] = useState<EditorDraftState | null>(null);
   const [aliasError, setAliasError] = useState<string | null>(null);
   const [pendingNav, setPendingNav] = useState<PendingNavigation | null>(null);
+
+  const keyInputRef = useRef<HTMLInputElement>(null);
+  const valueInputRef = useRef<HTMLInputElement>(null);
+  const [focusRequest, setFocusRequest] = useState<{ field: 'key' | 'value' } | null>(null);
+  useLayoutEffect(() => {
+    if (focusRequest == null) return;
+    const input = focusRequest.field === 'key' ? keyInputRef.current : valueInputRef.current;
+    input?.focus();
+    input?.select();
+  }, [focusRequest]);
 
   const { selectedEntry, isRemotelyDeleted, effectiveSelection } = useMemo(
     () =>
@@ -443,6 +459,7 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
   const displayNameTrimmed = normalizeEntryDisplayName(draft.displayName);
   const showDisplayNameSuggestion = aliasIssue(displayNameTrimmed) === null;
 
+  const dndAccessibility = useLocalizedDndAccessibility();
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } }),
@@ -547,12 +564,14 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
         return;
       }
       if (nav.type === 'CREATE') {
+        const key = nav.key.trim();
         setSelection({ type: 'NEW' });
-        setEditSession(blankSession(nav.key.trim()));
+        setEditSession(blankSession(key));
         setAliasError(null);
         clearError();
         setQuickCreateName('');
         setNarrowManageListOpen(false);
+        setFocusRequest({ field: key === '' ? 'key' : 'value' });
         return;
       }
       const target = sortedEntries.find((entry) => entry.id === nav.entryId);
@@ -692,7 +711,7 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
   };
 
   return (
-    <div className="border-border-subtle flex min-h-0 flex-1 flex-col border-t">
+    <div ref={containerRef} className="border-border-subtle flex min-h-0 flex-1 flex-col border-t">
       {pendingNav != null && (
         <UnsavedChangesBar
           busy={busy}
@@ -702,12 +721,20 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
         />
       )}
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 @[32rem]:grid-cols-[14.5rem_minmax(0,1fr)]">
+      <div
+        className={clsx(
+          'grid min-h-0 flex-1',
+          isFormBesideList ? 'grid-cols-[14.5rem_minmax(0,1fr)]' : 'grid-cols-1',
+        )}
+      >
         {/* Left master list */}
         <aside
           className={clsx(
-            'border-border-subtle bg-surface-canvas min-h-0 flex-col @[32rem]:border-r',
-            narrowManageListOpen || activeBulkDelete != null ? 'flex' : 'hidden @[32rem]:flex',
+            'border-border-subtle bg-surface-canvas min-h-0 flex-col',
+            isFormBesideList && 'border-r',
+            isFormBesideList || narrowManageListOpen || activeBulkDelete != null
+              ? 'flex'
+              : 'hidden',
           )}
         >
           {activeBulkDelete != null ? (
@@ -769,6 +796,7 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
               </div>
             ) : (
               <DndContext
+                accessibility={dndAccessibility}
                 sensors={sensors}
                 collisionDetection={closestCenter}
                 modifiers={[restrictToVerticalAxis]}
@@ -789,7 +817,7 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
                         key={entry.id}
                         entry={entry}
                         disabled={busy}
-                        isSelected={entry.id === selectedEntryId}
+                        isSelected={isFormBesideList && entry.id === selectedEntryId}
                         isDirty={isDirty && entry.id === selectedEntryId}
                         onSelect={() => requestNavigation({ type: 'SELECT', entryId: entry.id })}
                       />
@@ -871,7 +899,12 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
 
         {/* Right detail inspector */}
         {activeBulkDelete != null ? (
-          <div className="hidden min-h-0 min-w-0 flex-col gap-3 overflow-y-auto p-5 @[32rem]:flex">
+          <div
+            className={clsx(
+              'min-h-0 min-w-0 flex-col gap-3 overflow-y-auto p-5',
+              isFormBesideList ? 'flex' : 'hidden',
+            )}
+          >
             <div className="max-w-xl space-y-1.5">
               <h4 className="text-text-primary text-sm font-bold">
                 <FormattedMessage
@@ -901,18 +934,23 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
           <form
             className={clsx(
               'min-h-0 min-w-0 flex-col',
-              narrowManageListOpen ? 'hidden @[32rem]:flex' : 'flex',
+              narrowManageListOpen && !isFormBesideList ? 'hidden' : 'flex',
             )}
             onSubmit={(event) => {
               event.preventDefault();
               void handleSave();
             }}
           >
-            <div className="border-border-subtle bg-surface-canvas flex shrink-0 items-center gap-1.5 border-b px-3 py-2 @[32rem]:hidden">
+            <div
+              className={clsx(
+                'border-border-subtle bg-surface-canvas shrink-0 items-center gap-1.5 border-b px-3 py-2',
+                isFormBesideList ? 'hidden' : 'flex',
+              )}
+            >
               {sortedEntries.length > 0 && (
                 <ButtonInline
                   small
-                  className="shrink-0 gap-1 px-2"
+                  className="shrink-0 px-2"
                   disabled={busy}
                   onClick={() => requestNavigation({ type: 'OPEN_MANAGE_LIST' })}
                 >
@@ -973,7 +1011,7 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
                     <p className="text-text-muted text-sm">
                       <FormattedMessage defaultMessage="Select a state on the left or create a new one." />
                     </p>
-                    <div className="@[32rem]:hidden">
+                    <div className={clsx(isFormBesideList && 'hidden')}>
                       <Button
                         small
                         disabled={busy}
@@ -986,35 +1024,36 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
                   </div>
                 ) : (
                   <>
-                    <div className="space-y-1.5">
-                      <FieldLabel small htmlFor="character-state-display-name">
-                        <FormattedMessage defaultMessage="Display name" />
-                      </FieldLabel>
-                      <TextInput
-                        small
-                        id="character-state-display-name"
-                        className="w-full"
-                        disabled={busy}
-                        variant={displayNameValid ? 'normal' : 'error'}
-                        placeholder={intl.formatMessage({ defaultMessage: 'Uses key if empty' })}
-                        value={draft.displayName}
-                        onChange={(event) =>
-                          updateDraft((current) => ({
-                            ...current,
-                            displayName: event.target.value,
-                          }))
-                        }
-                      />
-                      {!displayNameValid && (
-                        <span className="text-state-danger-text text-xs">
+                    <Field
+                      small
+                      label={<FormattedMessage defaultMessage="Display name" />}
+                      error={
+                        !displayNameValid && (
                           <FormattedMessage defaultMessage="Use up to 32 characters, or leave empty to use the key." />
-                        </span>
+                        )
+                      }
+                    >
+                      {(control) => (
+                        <TextInput
+                          {...control}
+                          small
+                          className="w-full"
+                          disabled={busy}
+                          placeholder={intl.formatMessage({ defaultMessage: 'Uses key if empty' })}
+                          value={draft.displayName}
+                          onChange={(event) =>
+                            updateDraft((current) => ({
+                              ...current,
+                              displayName: event.target.value,
+                            }))
+                          }
+                        />
                       )}
-                    </div>
+                    </Field>
 
                     <div className="grid grid-cols-3 gap-2.5">
                       <CounterNumberField
-                        id="character-state-current"
+                        inputRef={valueInputRef}
                         label={<FormattedMessage defaultMessage="Current" />}
                         value={valueInput}
                         invalid={typeof parsedValue !== 'number'}
@@ -1024,7 +1063,6 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
                         }
                       />
                       <CounterNumberField
-                        id="character-state-min"
                         label={<FormattedMessage defaultMessage="Min" />}
                         value={minInput}
                         invalid={parsedMin === 'INVALID'}
@@ -1035,7 +1073,6 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
                         }
                       />
                       <CounterNumberField
-                        id="character-state-max"
                         label={<FormattedMessage defaultMessage="Max" />}
                         value={maxInput}
                         invalid={parsedMax === 'INVALID'}
@@ -1057,36 +1094,38 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
                     )}
 
                     <div className="border-border-subtle space-y-4 border-t pt-4">
-                      <div className="space-y-1.5">
-                        <FieldLabel small htmlFor="character-state-key">
-                          <FormattedMessage defaultMessage="Key" />
-                        </FieldLabel>
-                        <TextInput
-                          small
-                          id="character-state-key"
-                          className="w-full font-mono"
-                          disabled={busy}
-                          variant={!keyValid || keyConflict ? 'error' : 'normal'}
-                          placeholder={intl.formatMessage({ defaultMessage: 'spell_slot' })}
-                          value={draft.key}
-                          onChange={(event) =>
-                            updateDraft((current) => ({ ...current, key: event.target.value }))
-                          }
-                        />
-                        <FieldHint small>
+                      <Field
+                        small
+                        label={<FormattedMessage defaultMessage="Key" />}
+                        hint={
                           <FormattedMessage defaultMessage="Primary identifier used by the system, without spaces." />
-                        </FieldHint>
-                        {trimmedKey !== '' && !keyValid && (
-                          <FieldError small>
+                        }
+                        invalid={!keyValid}
+                        error={
+                          trimmedKey !== '' && !keyValid ? (
                             <FormattedMessage defaultMessage="Use 1–64 letters, numbers, emoji, or supported punctuation, without spaces." />
-                          </FieldError>
+                          ) : (
+                            keyConflict && (
+                              <FormattedMessage defaultMessage="This identifier is already in use." />
+                            )
+                          )
+                        }
+                      >
+                        {(control) => (
+                          <TextInput
+                            {...control}
+                            small
+                            ref={keyInputRef}
+                            className="w-full font-mono"
+                            disabled={busy}
+                            placeholder={intl.formatMessage({ defaultMessage: 'spell_slot' })}
+                            value={draft.key}
+                            onChange={(event) =>
+                              updateDraft((current) => ({ ...current, key: event.target.value }))
+                            }
+                          />
                         )}
-                        {keyConflict && (
-                          <FieldError small>
-                            <FormattedMessage defaultMessage="This identifier is already in use." />
-                          </FieldError>
-                        )}
-                      </div>
+                      </Field>
 
                       <EntryAliasesField
                         small

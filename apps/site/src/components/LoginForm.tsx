@@ -146,12 +146,12 @@ export const LoginForm: FC<Props> = () => {
   const [error, setError] = useState<ApiError | null>(null);
   const router = useRouter();
   const onSubmit: SubmitHandler<Inputs> = async ({ password, username }) => {
+    setError(null);
     const result = await post('/users/login', null, { password, username });
     if (result.isErr) {
       reportApiError(result.err, { requestPath: '/users/login', source: 'login-form' });
       return setError(result.err);
     }
-    setError(null);
     if (typeof nextUrl === 'string' && nextUrl.trim() !== '') {
       // eslint-disable-next-line react-hooks/immutability
       window.location.href = nextUrl;

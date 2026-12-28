@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import React from 'react';
 import { type ReactNode } from 'react';
+import { KEYBOARD_FOCUS_RING } from './buttonStyles';
 
 interface Props extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: ReactNode;
@@ -15,24 +16,27 @@ export const PaneHeaderButton = ({
   children,
   className,
   onClick,
-  active = false,
+  active,
   isLoading = false,
   size = 'medium',
   ref,
   ...props
 }: Props) => {
+  const expanded = props['aria-expanded'];
+  const isExpanded = expanded === true || expanded === 'true';
   return (
     <button
       ref={ref}
       type={props.type ?? 'button'}
       onClick={isLoading ? undefined : onClick}
-      aria-pressed={active}
+      aria-pressed={expanded == null ? active : undefined}
       className={clsx(
         'PaneHeaderButton',
-        'inline-flex items-center gap-1 rounded-sm px-2 py-2',
+        'h-pane-header-control inline-flex items-center gap-1 rounded-sm px-2',
         'transition-shadow duration-100',
-        active
-          ? 'bg-action-secondary-bg-active text-action-toggle-text shadow-[0_2px_0_0px_rgba(0,0,0,0.25)_inset]'
+        KEYBOARD_FOCUS_RING,
+        active || isExpanded
+          ? 'bg-action-toggle-selected-bg text-action-toggle-text shadow-[0_2px_0_0px_rgba(0,0,0,0.25)_inset]'
           : 'hover:bg-surface-interactive-hover active:bg-surface-interactive-active',
         isLoading ? 'cursor-wait' : 'cursor-pointer',
         size === 'medium' ? 'text-sm' : '',

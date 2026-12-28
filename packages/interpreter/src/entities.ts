@@ -1,5 +1,6 @@
-import { componentReportToText } from '@boluo/components/report';
+import { componentReportToText, type ComponentReportTextLabels } from '@boluo/components/report';
 import type { Entity, EntityOf, EvaluatedExprNode, Span } from '@boluo/api';
+import type { IntlShape } from 'react-intl';
 
 export interface ExportExpr extends Span {
   type: 'Expr';
@@ -27,13 +28,22 @@ export type ExportEntity = (
   | ExportExpr
 ) & { text: string };
 
-export const toSimpleText = (source: string, entities: Entity[]): string => {
+const componentReportLabels = (intl: IntlShape): ComponentReportTextLabels => ({
+  counterUpdate: intl.formatMessage({ defaultMessage: 'State update' }),
+  componentUpdate: intl.formatMessage({ defaultMessage: 'Component update' }),
+  deleted: intl.formatMessage({ defaultMessage: 'Deleted' }),
+  unsupportedComponent: intl.formatMessage({ defaultMessage: 'Unsupported component' }),
+  preview: intl.formatMessage({ defaultMessage: 'Preview' }),
+  empty: intl.formatMessage({ defaultMessage: 'No components.' }),
+});
+
+export const toSimpleText = (intl: IntlShape, source: string, entities: Entity[]): string => {
   let text = '';
   for (const entity of entities) {
     switch (entity.type) {
       case 'ComponentReport':
         // Next to command text, the report would only repeat which states changed.
-        if (text === '') text = componentReportToText(entity);
+        if (text === '') text = componentReportToText(entity, componentReportLabels(intl));
         break;
       case 'Text':
         text += source.slice(entity.start, entity.start + entity.len);

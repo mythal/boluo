@@ -10,27 +10,12 @@ import SplitHorizontal from '@boluo/icons/SplitHorizontal';
 import SplitVertical from '@boluo/icons/SplitVertical';
 import SquareArrowDownRight from '@boluo/icons/SquareArrowDownRight';
 import X from '@boluo/icons/X';
-import { FloatingBox } from '@boluo/ui/FloatingBox';
-import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
 import Icon from '@boluo/ui/Icon';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
-import {
-  autoUpdate,
-  flip,
-  FloatingFocusManager,
-  FloatingList,
-  FloatingPortal,
-  offset,
-  type OpenChangeReason,
-  shift,
-  useClick,
-  useDismiss,
-  useFloating,
-  useInteractions,
-  useListItem,
-  useListNavigation,
-  useRole,
-} from '@floating-ui/react';
+import { Popover } from '@boluo/ui/Popover';
+import { usePopover } from '@boluo/ui/hooks/usePopover';
+import { Tooltip } from '@boluo/ui/Tooltip';
+import { FloatingList, useInteractions, useListItem, useListNavigation } from '@floating-ui/react';
 import clsx from 'clsx';
 import {
   type ComponentType,
@@ -46,7 +31,6 @@ import {
   useState,
 } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { PaneTooltip } from './PaneTooltip';
 
 interface PaneMenuContextValue {
   activeIndex: number | null;
@@ -250,40 +234,21 @@ export const PaneLayoutMenu: FC<PaneLayoutMenuProps> = ({
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const listRef = useRef<Array<HTMLElement | null>>([]);
 
-  const handleOpenChange = useCallback(
-    (nextOpen: boolean, event?: Event, reason?: OpenChangeReason) => {
-      if (!nextOpen && reason === 'escape-key') {
-        event?.preventDefault();
-      }
+  const popover = usePopover({
+    open,
+    onOpenChange: (nextOpen) => {
       setOpen(nextOpen);
       if (!nextOpen) setActiveIndex(null);
     },
-    [],
-  );
-
-  const { refs, floatingStyles, context } = useFloating({
-    open,
-    onOpenChange: handleOpenChange,
-    placement: 'bottom-end',
-    middleware: [offset(4), flip(), shift({ padding: 8 })],
-    whileElementsMounted: autoUpdate,
+    role: 'menu',
   });
-  const { setReference, setFloating } = useFloatingSetters(refs);
-  const click = useClick(context);
-  const dismiss = useDismiss(context);
-  const role = useRole(context, { role: 'menu' });
-  const listNavigation = useListNavigation(context, {
+  const listNavigation = useListNavigation(popover.context, {
     listRef,
     activeIndex,
     onNavigate: setActiveIndex,
     loop: true,
   });
-  const { getReferenceProps, getFloatingProps, getItemProps } = useInteractions([
-    click,
-    dismiss,
-    role,
-    listNavigation,
-  ]);
+  const { getReferenceProps, getFloatingProps, getItemProps } = useInteractions([listNavigation]);
   const select: SelectAction = useCallback((action) => {
     setOpen(false);
     setActiveIndex(null);
@@ -303,16 +268,11 @@ export const PaneLayoutMenu: FC<PaneLayoutMenuProps> = ({
 
   return (
     <>
-      <PaneTooltip label={resolvedLabel} disabled={open}>
+      <Tooltip content={resolvedLabel} disabled={open}>
         <PaneHeaderButton
-          ref={setReference}
           size="small"
-          active={open}
-          {...getReferenceProps()}
-          aria-pressed={undefined}
           aria-label={resolvedLabel}
-          aria-expanded={open}
-          className={clsx('px-1.5 py-1.5', showText && '@2xl:px-2')}
+          {...getReferenceProps(popover.triggerProps)}
         >
           <Icon icon={PanelsTopLeft} className="h-3.5 w-3.5" />
           {showText && (
@@ -321,26 +281,19 @@ export const PaneLayoutMenu: FC<PaneLayoutMenuProps> = ({
             </span>
           )}
         </PaneHeaderButton>
-      </PaneTooltip>
-      {open && (
-        <FloatingPortal>
-          <FloatingFocusManager context={context} modal={false}>
-            <FloatingBox
-              ref={setFloating}
-              style={floatingStyles}
-              {...getFloatingProps()}
-              className="bg-pane-bg z-overlay max-h-[calc(100dvh-16px)] w-52 overflow-y-auto shadow-lg focus:outline-none"
-            >
-              <PaneMenuContext value={menuContext}>
-                <FloatingList elementsRef={listRef}>
-                  <MenuGroups groups={groups} select={select} />
-                  {renderExtra?.(select)}
-                </FloatingList>
-              </PaneMenuContext>
-            </FloatingBox>
-          </FloatingFocusManager>
-        </FloatingPortal>
-      )}
+      </Tooltip>
+      <Popover
+        popover={{ ...popover, floatingProps: getFloatingProps(popover.floatingProps) }}
+        focus="first-item"
+        className="bg-pane-bg max-h-(--popover-available-height) w-52 overflow-y-auto shadow-lg"
+      >
+        <PaneMenuContext value={menuContext}>
+          <FloatingList elementsRef={listRef}>
+            <MenuGroups groups={groups} select={select} />
+            {renderExtra?.(select)}
+          </FloatingList>
+        </PaneMenuContext>
+      </Popover>
     </>
   );
 };

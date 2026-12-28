@@ -10,9 +10,10 @@ import { Button } from '@boluo/ui/Button';
 import { CopyableCode } from '@boluo/ui/CopyableCode';
 import { ErrorMessageBox } from '@boluo/ui/ErrorMessageBox';
 import { Loading } from '@boluo/ui/Loading';
+import { Field, FieldError, FieldStatus } from '@boluo/ui/Field';
 import { SelectBox } from '@boluo/ui/SelectBox';
 import { TextInput } from '@boluo/ui/TextInput';
-import { type FC, type Ref, useId, useImperativeHandle, useMemo, useState } from 'react';
+import { type FC, type Ref, useImperativeHandle, useMemo, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import useSWRImmutable from 'swr/immutable';
 import { scriptRunner } from '../../script-rolls/script-runs';
@@ -40,7 +41,6 @@ import { convertToScript, switchToScript } from '../../presets/convert-to-script
 import { usePresetMutation } from '../../presets/usePresetMutation';
 import { DeleteConfirmBar } from '../entries/DeleteConfirmBar';
 import { EntryAliasesField } from '../entries/EntryAliasesField';
-import { FieldError, FieldLabel, FieldStatus } from '../entries/Field';
 import { Notice } from '../entries/Notice';
 import { UnsavedChangesBar } from '../entries/UnsavedChangesBar';
 import { PresetFormulaFields } from './PresetFormulaFields';
@@ -97,7 +97,6 @@ export const PresetEditor: FC<PresetEditorProps> = ({
   ref,
 }) => {
   const intl = useIntl();
-  const id = useId();
   const live = useMemo(
     () => presets.find((preset) => preset.id === existingEntryId) ?? null,
     [existingEntryId, presets],
@@ -385,56 +384,59 @@ export const PresetEditor: FC<PresetEditorProps> = ({
               </fieldset>
             )}
 
-            <div className="space-y-1.5">
-              <FieldLabel htmlFor={`${id}-name`}>
-                <FormattedMessage defaultMessage="Name" />
-              </FieldLabel>
-              <TextInput
-                id={`${id}-name`}
-                className="w-full"
-                autoComplete="off"
-                disabled={busy}
-                variant={(key !== '' && !keyValid) || keyConflict ? 'error' : 'normal'}
-                value={draft.key}
-                onChange={(event) => update({ ...draft, key: event.target.value })}
-              />
-              {/* As high as the examples, so that an error does not move what is below. */}
-              <div className="min-h-13">
-                <FieldStatus>
-                  {key !== '' && !keyValid ? (
-                    <FieldError>
-                      <FormattedMessage defaultMessage="Use letters, digits, and underscores, and nothing like d20." />
-                    </FieldError>
-                  ) : keyConflict ? (
-                    <FieldError>
-                      <FormattedMessage defaultMessage="This identifier is already in use." />
-                    </FieldError>
-                  ) : (
-                    <div className="flex min-w-0 flex-col gap-1">
-                      <FormattedMessage defaultMessage="Command" />
-                      <div className="flex flex-wrap gap-x-1.5 gap-y-1">
-                        {exampleCommands.map((code) =>
-                          key === '' ? (
-                            <code
-                              key={code}
-                              className="text-text-muted border-border-subtle rounded-sm border px-1.5 py-0.5 font-mono"
-                            >
-                              {code}
-                            </code>
-                          ) : (
-                            <CopyableCode
-                              key={code}
-                              text={code}
-                              className="px-1.5 py-0.5 font-mono"
-                            />
-                          ),
-                        )}
+            <Field
+              label={<FormattedMessage defaultMessage="Name" />}
+              invalid={(key !== '' && !keyValid) || keyConflict}
+              hint={
+                /* As high as the examples, so that an error does not move what is below. */
+                <div className="min-h-13">
+                  <FieldStatus>
+                    {key !== '' && !keyValid ? (
+                      <FieldError>
+                        <FormattedMessage defaultMessage="Use letters, digits, and underscores, and nothing like d20." />
+                      </FieldError>
+                    ) : keyConflict ? (
+                      <FieldError>
+                        <FormattedMessage defaultMessage="This identifier is already in use." />
+                      </FieldError>
+                    ) : (
+                      <div className="flex min-w-0 flex-col gap-1">
+                        <FormattedMessage defaultMessage="Command" />
+                        <div className="flex flex-wrap gap-x-1.5 gap-y-1">
+                          {exampleCommands.map((code) =>
+                            key === '' ? (
+                              <code
+                                key={code}
+                                className="text-text-muted border-border-subtle rounded-sm border px-1.5 py-0.5 font-mono"
+                              >
+                                {code}
+                              </code>
+                            ) : (
+                              <CopyableCode
+                                key={code}
+                                text={code}
+                                className="px-1.5 py-0.5 font-mono"
+                              />
+                            ),
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  )}
-                </FieldStatus>
-              </div>
-            </div>
+                    )}
+                  </FieldStatus>
+                </div>
+              }
+            >
+              {(control) => (
+                <TextInput
+                  {...control}
+                  className="w-full"
+                  autoComplete="off"
+                  disabled={busy}
+                  value={draft.key}
+                  onChange={(event) => update({ ...draft, key: event.target.value })}
+                />
+              )}
+            </Field>
 
             <EntryAliasesField
               aliases={draft.aliases}

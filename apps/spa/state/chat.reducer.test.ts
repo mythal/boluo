@@ -3,6 +3,7 @@ import test from 'node:test';
 import type { Preview, PreviewDiff } from '@boluo/api';
 import { chatReducer, makeChatState } from './chat.reducer';
 import { makeInitialChannelState } from './channel.reducer';
+import { makeInitialComposeState } from './compose.reducer';
 
 const ghostChannelId = 'ghost-channel';
 
@@ -69,11 +70,11 @@ test('chatReducer ignores messagePreviewDiff for unknown channel', () => {
 
 test('chatReducer treats repeated initialized events as no-op', () => {
   const initial = makeChatState('space-1', 1);
-  const initialized = chatReducer(initial, { type: 'initialized', payload: {} });
-  const repeated = chatReducer(initialized, { type: 'initialized', payload: {} });
+  const initialized = chatReducer(initial, { type: 'initialized', payload: { at: 1 } });
+  const repeated = chatReducer(initialized, { type: 'initialized', payload: { at: 2 } });
 
-  assert.strictEqual(initial.context.initialized, false);
-  assert.strictEqual(initialized.context.initialized, true);
+  assert.strictEqual(initial.context.initializedAt, null);
+  assert.strictEqual(initialized.context.initializedAt, 1);
   assert.strictEqual(repeated, initialized);
   assert.strictEqual(repeated.context.sessionGeneration, 1);
 });
@@ -88,4 +89,34 @@ test('chatReducer advances the session generation on reset and space changes', (
 
   assert.strictEqual(reset.context.sessionGeneration, 2);
   assert.strictEqual(changedSpace.context.sessionGeneration, 3);
+});
+
+test('resetting the chat state keeps unsent messages', () => {
+  const channelId = 'channel-1';
+  const initial = {
+    ...makeChatState('space-1', 1),
+    channels: { other: makeInitialChannelState('other') },
+  };
+  const sending = chatReducer(initial, {
+    type: 'messageSending',
+    payload: {
+      channelId,
+      newMessage: { previewId: 'preview-1', channelId, name: 'Alice', text: 'Hi', inGame: false },
+      sender: { id: 'user-1', isMaster: false },
+      sendTime: 0,
+      media: null,
+      composeState: makeInitialComposeState(),
+    },
+  });
+  assert.deepStrictEqual(sending.channels.other?.optimisticMessageMap, {});
+  const failed = chatReducer(sending, {
+    type: 'fail',
+    payload: { failTo: { type: 'SEND' }, key: 'preview-1' },
+  });
+
+  const reset = chatReducer(failed, { type: 'resetChatState', payload: {} });
+
+  assert.deepStrictEqual(Object.keys(reset.channels), [channelId]);
+  const item = reset.channels[channelId]?.optimisticMessageMap['preview-1']?.item.item;
+  assert.strictEqual(item?.failTo?.type, 'SEND');
 });

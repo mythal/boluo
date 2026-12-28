@@ -2,7 +2,9 @@
   "name": "boluo",
   "version": "0.0.0",
   "allowScripts": {
-    "esbuild@0.28.2": true
+    "esbuild@0.28.2": true,
+    "workerd": false,
+    "protobufjs": false
   },
   "devEngines": {
     "packageManager": {
@@ -12,7 +14,7 @@
     }
   },
   "devDependencies": {
-    "@playwright/test": "1.64.1",
+    "@playwright/test": "1.65.2",
     "@types/node": "^26.1.1",
     "prettier": "^3.9.4",
     "prettier-plugin-tailwindcss": "^0.8.0",

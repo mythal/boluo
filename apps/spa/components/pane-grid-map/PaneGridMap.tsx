@@ -1,6 +1,7 @@
 import type { Entry } from '@boluo/api';
 import { type AutosaveStatus, type Saved, type LaserStroke, encodeLaser } from '@boluo/grid-map';
 import {
+  DEFAULT_LAYER_SHIFT,
   GridMapEditor,
   type GridMapEditorHandle,
   type LayerShiftMode,
@@ -38,7 +39,7 @@ const noticeDismissedAtom = atomWithStorage(
 
 const layerShiftAtom = atomWithStorage<LayerShiftMode>(
   'boluo:grid-map-layer-shift',
-  'editing',
+  DEFAULT_LAYER_SHIFT,
   createJSONStorage<LayerShiftMode>(() => sessionStorage),
   { getOnInit: true },
 );

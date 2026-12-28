@@ -1,33 +1,32 @@
-import { type FC, useId } from 'react';
+import { type FC } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { FormattedMessage } from 'react-intl';
-import { HelpText } from '@boluo/ui/HelpText';
+import { Field } from '@boluo/ui/Field';
 import { TextInput } from '@boluo/ui/TextInput';
-import { DicePresetsLink } from '../DicePresetsLink';
+import { PaneLink } from '../PaneLink';
 import { type ChannelSettingsForm } from './form';
 
 export const DefaultRollCommandField: FC<{ spaceId: string }> = ({ spaceId }) => {
-  const id = useId();
   const { register } = useFormContext<ChannelSettingsForm>();
   return (
-    <div className="DefaultRollCommandField">
-      <label className="block pb-1" htmlFor={id}>
-        <FormattedMessage defaultMessage="Default Roll Command" />
-      </label>
-      <div>
-        <TextInput id={id} {...register('defaultRollCommand')} />
-      </div>
-      <div className="pt-1">
-        <HelpText>
+    <Field
+      className="DefaultRollCommandField"
+      label={<FormattedMessage defaultMessage="Default Roll Command" />}
+      hint={
+        <>
           <FormattedMessage defaultMessage="The command that will be inserted when the button is pressed." />{' '}
           <FormattedMessage
             defaultMessage="It can also be a <link>dice preset</link>."
             values={{
-              link: (chunks) => <DicePresetsLink spaceId={spaceId}>{chunks}</DicePresetsLink>,
+              link: (chunks) => (
+                <PaneLink pane={{ type: 'DICE_PRESETS', spaceId }}>{chunks}</PaneLink>
+              ),
             }}
           />
-        </HelpText>
-      </div>
-    </div>
+        </>
+      }
+    >
+      {(control) => <TextInput {...control} {...register('defaultRollCommand')} />}
+    </Field>
   );
 };

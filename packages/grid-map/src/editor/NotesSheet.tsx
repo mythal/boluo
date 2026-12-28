@@ -200,9 +200,7 @@ export const NotesSheet: FC<NotesSheetProps> = memo(
               <PaneHeaderButton
                 size="small"
                 aria-label={intl.formatMessage(uiMessages.close)}
-                aria-pressed={undefined}
                 onClick={onClose}
-                className="focus-visible:ring-border-focus focus-visible:ring-2"
               >
                 <Icon icon={X} />
               </PaneHeaderButton>

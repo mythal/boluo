@@ -1,8 +1,8 @@
 import X from '@boluo/icons/X';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
+import { Tooltip } from '@boluo/ui/Tooltip';
 import { useIntl } from 'react-intl';
 import { usePaneFrame } from './pane/PaneFrameContext';
-import { PaneTooltip } from './pane/PaneTooltip';
 
 export const ClosePaneButton = () => {
   const intl = useIntl();
@@ -12,10 +12,10 @@ export const ClosePaneButton = () => {
   const label = intl.formatMessage({ defaultMessage: 'Close the pane' });
 
   return (
-    <PaneTooltip label={label}>
+    <Tooltip content={label}>
       <PaneHeaderButton aria-label={label} onClick={onClose}>
         <X />
       </PaneHeaderButton>
-    </PaneTooltip>
+    </Tooltip>
   );
 };

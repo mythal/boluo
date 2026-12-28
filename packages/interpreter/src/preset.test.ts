@@ -76,6 +76,55 @@ test('a call expands into an ordinary node that carries the name', () => {
   ]);
 });
 
+test('the name of a call stays as text before an expression that cannot carry it', () => {
+  for (const [source, expected] of [
+    [
+      '.双倍 3',
+      [
+        ['Text', '双倍 '],
+        ['Expr', '3'],
+      ],
+    ],
+    [
+      '.r 双倍(3) 开锁',
+      [
+        ['Text', '双倍'],
+        ['Expr', '(3)'],
+        ['Text', ' 开锁'],
+      ],
+    ],
+    [
+      '.r 过关',
+      [
+        ['Text', '过关'],
+        ['Expr', ''],
+      ],
+    ],
+    [
+      '.r 过关+20',
+      [
+        ['Text', '过关'],
+        ['Expr', '+20'],
+      ],
+    ],
+    [
+      '我 {双倍 3} 次',
+      [
+        ['Text', '我 '],
+        ['Text', '双倍 '],
+        ['Expr', '3}'],
+        ['Text', ' 次'],
+      ],
+    ],
+    ['.r 共鸣判定 3 7', [['Expr', '共鸣判定 3 7']]],
+    ['.r 两组 5', [['Expr', '两组 5']]],
+    ['.r (双倍 3)', [['Expr', '(双倍 3)']]],
+    ['.r 力量+双倍 3', [['Expr', '力量+双倍 3']]],
+  ] as const) {
+    assert.deepEqual(parts(source), expected, source);
+  }
+});
+
 test('arguments are arithmetic, whatever the spacing', () => {
   assert.deepEqual(nodes('.r 共鸣判定 聆听 五感+聆听'), [
     expanded('(聆听)d10s<=(五感+聆听) s=1 f=10'),
@@ -160,6 +209,15 @@ test('text after the last argument is the reason', () => {
 test('parameters hide states inside the formula, but not inside arguments', () => {
   assert.deepEqual(nodes('.r 共鸣判定 等级 7'), [expanded('(等级)d10s<=7 s=1 f=10')]);
   assert.deepEqual(nodes('.r 共鸣判定 3 7'), [expanded('3d10s<=7 s=1 f=10')]);
+});
+
+test('a preset named like a check command is called after .r', () => {
+  for (const name of ['ra', 'rc', 'c']) {
+    const environment = { ...env, presets: presets([name, ['Level'], '(level)d10e10s>=8']) };
+    const [node] = nodes(`.r ${name} 5`, environment);
+    assert.ok(node?.type === 'CountRoll', name);
+    assert.equal(node.name, name);
+  }
 });
 
 test('names match without regard to case', () => {
@@ -335,6 +393,7 @@ test('a dot before a preset rolls it, unless a command reads the message', () =>
     ['wwx', true],
     // `.r` needs no space after it.
     ['rage', false],
+    ['rc', false],
     ['me', false],
     ['hr', false],
   ] as const) {

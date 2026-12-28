@@ -1,5 +1,5 @@
 import { SelfPreviewFeedback } from './SelfPreviewFeedback';
-import React, { Activity, type FC, type ReactNode, useMemo } from 'react';
+import React, { type FC, type ReactNode, useMemo } from 'react';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { useAtomValue, useSetAtom, useStore } from 'jotai';
 import Icon from '@boluo/ui/Icon';
@@ -18,8 +18,8 @@ import { type User } from '@boluo/api';
 import { useComposeAtom } from '../../hooks/useComposeAtom';
 import { selectAtom } from 'jotai/utils';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
-import { useTooltip } from '@boluo/ui/hooks/useTooltip';
-import { TooltipBox } from '@boluo/ui/TooltipBox';
+import { Tooltip } from '@boluo/ui/Tooltip';
+import { keepTextBoxFocused } from '../compose/keepTextBoxFocused';
 
 interface Props {
   currentUser: User;
@@ -44,19 +44,13 @@ const ToolbarButton = ({
   tooltip,
   variant = 'default',
 }: ToolbarButtonProps) => {
-  const {
-    showTooltip,
-    setReference,
-    setFloating,
-    getFloatingProps,
-    getReferenceProps,
-    floatingStyles,
-  } = useTooltip('top-start');
   return (
-    <span ref={setReference} {...getReferenceProps()}>
+    <Tooltip content={tooltip} placement="top-start" className="">
       <ButtonInline
+        className="whitespace-nowrap"
         variant={variant}
         onClick={onClick}
+        onMouseDown={keepTextBoxFocused}
         onTouchEnd={(e) => {
           // https://stackoverflow.com/a/71725297
           e.preventDefault();
@@ -68,20 +62,7 @@ const ToolbarButton = ({
       >
         {children}
       </ButtonInline>
-      {tooltip && (
-        <Activity mode={showTooltip ? 'visible' : 'hidden'}>
-          <TooltipBox
-            show
-            style={floatingStyles}
-            ref={setFloating}
-            {...getFloatingProps()}
-            defaultStyle
-          >
-            {tooltip}
-          </TooltipBox>
-        </Activity>
-      )}
-    </span>
+    </Tooltip>
   );
 };
 
@@ -109,9 +90,7 @@ const MuteButton: FC<{ intl: IntlShape }> = ({ intl }) => {
       onClick={() => dispatch({ type: 'toggleBroadcast', payload: {} })}
     >
       <Icon icon={TowerBroadcast} className={isMute ? 'opacity-50' : ''} />
-      <span className="ml-1">
-        <FormattedMessage defaultMessage="Mute" />
-      </span>
+      <FormattedMessage defaultMessage="Mute" />
     </ToolbarButton>
   );
 };
@@ -128,9 +107,7 @@ const ActionButton: FC<{ intl: IntlShape }> = ({ intl }) => {
       onClick={() => dispatch({ type: 'toggleAction', payload: {} })}
     >
       <Icon icon={PersonRunning} className={isAction ? '' : 'opacity-50'} />
-      <span className="ml-1">
-        <FormattedMessage defaultMessage="Action" />
-      </span>
+      <FormattedMessage defaultMessage="Action" />
     </ToolbarButton>
   );
 };
@@ -150,13 +127,11 @@ const SendButton: FC<{ intl: IntlShape }> = () => {
         onClick={() => void send()}
       >
         <Icon icon={editMode ? Edit : PaperPlane} />
-        <span className="ml-1">
-          {editMode ? (
-            <FormattedMessage defaultMessage="Edit" />
-          ) : (
-            <FormattedMessage defaultMessage="Send" />
-          )}
-        </span>
+        {editMode ? (
+          <FormattedMessage defaultMessage="Edit" />
+        ) : (
+          <FormattedMessage defaultMessage="Send" />
+        )}
       </ToolbarButton>
       {editMode && (
         <ToolbarButton onClick={() => dispatch({ type: 'reset', payload: {} })}>
@@ -193,9 +168,7 @@ const WhisperButton: FC<{ currentUser: User; intl: IntlShape }> = ({ currentUser
       onClick={onClick}
     >
       <Icon icon={Whisper} className={isWhisper ? '' : 'opacity-50'} />
-      <span className="ml-1">
-        <FormattedMessage defaultMessage="Whisper" />
-      </span>
+      <FormattedMessage defaultMessage="Whisper" />
     </ToolbarButton>
   );
 };
@@ -210,13 +183,14 @@ export const SelfPreviewToolbar: FC<Props> = ({ currentUser }) => {
   const actionButton = useMemo(() => <ActionButton intl={intl} />, [intl]);
   const sendButton = useMemo(() => <SendButton intl={intl} />, [intl]);
   return (
-    <div className="SelfPreviewToolbar pr-message-compact irc:pr-message font-ui relative flex w-full justify-start gap-1 text-sm">
+    <div className="SelfPreviewToolbar pr-message-compact irc:pr-message font-ui relative flex w-full flex-wrap justify-start gap-1 text-sm">
       {actionButton}
       {whisperButton}
       {muteButton}
-      <span className="grow" />
-      <SelfPreviewFeedback />
-      {sendButton}
+      <div className="ml-auto flex gap-1">
+        <SelfPreviewFeedback />
+        {sendButton}
+      </div>
     </div>
   );
 };

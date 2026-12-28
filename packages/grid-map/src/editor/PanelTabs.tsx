@@ -63,11 +63,10 @@ export const PanelTabs: FC<Props> = memo(
       <PaneHeaderButton
         active={tab === value}
         aria-label={label}
-        aria-pressed={undefined}
         aria-expanded={tab === value}
         aria-controls={tab === value ? contentId : undefined}
         onClick={() => onTabChange(tab === value ? null : value)}
-        className="focus-visible:ring-border-focus h-9 min-w-0 flex-1 justify-center gap-1.5 focus-visible:ring-2"
+        className="h-9 min-w-0 flex-1 justify-center gap-1.5"
       >
         {children}
       </PaneHeaderButton>

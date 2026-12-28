@@ -2,7 +2,7 @@ import { clamp } from '@boluo/utils/number';
 import { boxGlyph } from '../boxDrawing';
 import { hexWallGlyph } from '../hexWall';
 import { type Cell, type CellKey, type GridMap, type Layer, type Point, cellKey } from '../model';
-import { traceCells } from './canvas';
+import { strokeWithHalo, traceCells } from './canvas';
 import { type Layout, type Pixel } from './layout';
 import { type View } from './state';
 
@@ -198,16 +198,7 @@ export const drawFloors = (
 };
 
 const FOCUS_LINE = '#2563eb';
-
-const strokeFocusLine = (ctx: CanvasRenderingContext2D, path: Path2D) => {
-  ctx.lineCap = 'round';
-  ctx.lineWidth = 2.75;
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
-  ctx.stroke(path);
-  ctx.lineWidth = 1.25;
-  ctx.strokeStyle = FOCUS_LINE;
-  ctx.stroke(path);
-};
+const FOCUS_LINE_WIDTH = 1.25;
 
 /**
  * Outlines where the focused layer has content, which tells it from the layers below.
@@ -265,8 +256,9 @@ export const drawFocus = (
   }
   if (inside.length === 0) return;
   ctx.save();
-  strokeFocusLine(ctx, leaders);
-  strokeFocusLine(ctx, outline);
+  ctx.lineCap = 'round';
+  strokeWithHalo(ctx, leaders, FOCUS_LINE, FOCUS_LINE_WIDTH);
+  strokeWithHalo(ctx, outline, FOCUS_LINE, FOCUS_LINE_WIDTH);
   // A band along the inner side of the line shows which side the content is on.
   ctx.beginPath();
   traceCells(ctx, layout, view, inside);

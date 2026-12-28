@@ -2,15 +2,23 @@ import { atom, useAtomValue, useStore } from 'jotai';
 import { type FC, useCallback, useEffect, useMemo, useState } from 'react';
 import { chatAtom } from '../../state/chat.atoms';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { messageToParsed, toSimpleText } from '@boluo/interpreter';
+import { messageToParsed } from '@boluo/interpreter';
+import { messageSummary } from '../../message-summary';
 import { binarySearchPosList } from '@boluo/sort';
 import { type LatestMessageAtom } from './SidebarChannelItem';
 import { type MessageItem, type PreviewItem } from '../../state/channel.types';
+import { useQuerySpaceMembers } from '@boluo/hooks/useQuerySpaceMembers';
 import { useResolvePingNickname } from '../../channel-ping/hooks';
 import type { ChannelPingEntry } from '../../channel-ping/store';
 import { PingIcon } from '@boluo/ui/chat/PingIcon';
 import clsx from 'clsx';
 import type { List } from 'list';
+import type { ComponentReportEntity, Message } from '@boluo/api';
+import {
+  SENT_CHANGE_QUERY_CONFIG,
+  useMessageComponentChanges,
+} from '../pane-channel/MessageComponentChanges';
+import { counterChangesText } from '../../counters/change-text';
 
 interface Props {
   hasUnread: boolean;
@@ -23,6 +31,16 @@ interface Props {
 }
 
 const TYPING_TIMEOUT = 2000;
+
+const soleStateChange = (message: Message): ComponentReportEntity | null => {
+  if (message.whisperToUsers != null || !message.hasEntryEffects) return null;
+  const [entity, ...others] = messageToParsed(message.text, message.entities).entities;
+  return others.length === 0 &&
+    entity?.type === 'ComponentReport' &&
+    entity.report.type === 'Change'
+    ? entity
+    : null;
+};
 
 export const SidebarChannelItemPreview: FC<Props> = ({
   hasUnread,
@@ -109,31 +127,16 @@ export const SidebarChannelItemPreview: FC<Props> = ({
     return () => window.clearTimeout(handle);
   }, [oldestRecentPreviewTimestamp, updateRecentPreviews]);
 
-  const typingNames: string[] = useMemo(() => {
-    const previews: PreviewItem[] = [];
-    const masterPreview = recentPreviews.find((preview) => preview.isMaster);
-    if (masterPreview) {
-      previews.push(masterPreview);
-    }
-    for (const preview of recentPreviews) {
-      if (preview.isMaster) continue;
-      if (previews.find((x) => x.senderId === preview.senderId)) continue;
-      previews.push(preview);
-    }
-    return previews.map((preview) => preview.name);
-  }, [recentPreviews]);
   const latestMessage = useAtomValue(latestMessageAtom);
-  const latestMessageText: string = useMemo(() => {
-    if (typeof latestMessage === 'string') {
-      return '';
-    }
-    if (latestMessage.whisperToUsers != null) {
-      return `[${intl.formatMessage({ defaultMessage: 'Whisper' })}]`;
-    }
-    const parsed = messageToParsed(latestMessage.text, latestMessage.entities);
-    return toSimpleText(parsed.text, parsed.entities);
-  }, [intl, latestMessage]);
-  const someoneIsTyping = typingNames.length > 0;
+  const latestMessageText = useMemo(
+    () => (typeof latestMessage === 'string' ? '' : messageSummary(intl, latestMessage)),
+    [intl, latestMessage],
+  );
+  const stateChange = useMemo(
+    () => (typeof latestMessage === 'string' ? null : soleStateChange(latestMessage)),
+    [latestMessage],
+  );
+  const someoneIsTyping = recentPreviews.length > 0;
   if (primaryPing != null) {
     return <SidebarChannelPingPreview spaceId={spaceId} ping={primaryPing} />;
   }
@@ -141,28 +144,10 @@ export const SidebarChannelItemPreview: FC<Props> = ({
     'col-start-2 h-5 w-full overflow-hidden',
     someoneIsTyping ? 'animate-pulse text-text-secondary' : '',
   );
-  if (typingNames.length === 1) {
-    const [name] = typingNames;
+  if (someoneIsTyping) {
     return (
       <div className={containerClass}>
-        <FormattedMessage defaultMessage="{name} is composing…" values={{ name }} />
-      </div>
-    );
-  } else if (typingNames.length === 2) {
-    const [a, b] = typingNames;
-    return (
-      <div className={containerClass}>
-        <FormattedMessage defaultMessage="{a} and {b} are composing…" values={{ a, b }} />
-      </div>
-    );
-  } else if (typingNames.length > 2) {
-    const [name, ...rest] = typingNames;
-    return (
-      <div className={containerClass}>
-        <FormattedMessage
-          defaultMessage="{name} and {count} others are composing…"
-          values={{ name, count: rest.length }}
-        />
+        <TypingHint spaceId={spaceId} recentPreviews={recentPreviews} />
       </div>
     );
   }
@@ -182,16 +167,97 @@ export const SidebarChannelItemPreview: FC<Props> = ({
             {latestMessage.isAction ? '' : ':'}
           </span>
           <span className="text-text-muted group-hover:text-text-secondary">
-            {latestMessageText || '…'}
+            {stateChange != null ? (
+              <StateChangePreview
+                spaceId={spaceId}
+                message={latestMessage}
+                entity={stateChange}
+                fallback={latestMessageText}
+              />
+            ) : (
+              latestMessageText || '…'
+            )}
           </span>
         </div>
       )}
       {latestMessage === 'UNLOAD' && (
         <div className="bg-text-subtle/20 h-4 w-full rounded-md"></div>
       )}
-      {latestMessage === 'EMPTY' && <div className="text-text-muted">-</div>}
+      {latestMessage === 'UNREADABLE' && (
+        <div className="text-text-muted truncate text-sm">
+          <FormattedMessage
+            defaultMessage="Not joined"
+            description="Shown in place of the latest message of a secret channel the user is not a member of"
+          />
+        </div>
+      )}
+      {latestMessage === 'EMPTY' && (
+        <div className="text-text-muted truncate text-sm">
+          <FormattedMessage defaultMessage="No messages yet" />
+        </div>
+      )}
+      {latestMessage === 'NONE_VISIBLE' && <div className="text-text-muted">-</div>}
     </div>
   );
+};
+
+const TypingHint: FC<{ spaceId: string; recentPreviews: PreviewItem[] }> = ({
+  spaceId,
+  recentPreviews,
+}) => {
+  const intl = useIntl();
+  const { data: members } = useQuerySpaceMembers(spaceId);
+  const typingNames: string[] = useMemo(() => {
+    const previews: PreviewItem[] = [];
+    const masterPreview = recentPreviews.find((preview) => preview.isMaster);
+    if (masterPreview) {
+      previews.push(masterPreview);
+    }
+    for (const preview of recentPreviews) {
+      if (preview.isMaster) continue;
+      if (previews.find((x) => x.senderId === preview.senderId)) continue;
+      previews.push(preview);
+    }
+    return previews.map(
+      ({ name, senderId }) =>
+        name ||
+        members?.[senderId]?.user.nickname ||
+        intl.formatMessage({ defaultMessage: 'No Name' }),
+    );
+  }, [intl, members, recentPreviews]);
+  const [first, second, ...others] = typingNames;
+  if (second == null) {
+    return <FormattedMessage defaultMessage="{name} is composing…" values={{ name: first }} />;
+  }
+  if (others.length === 0) {
+    return (
+      <FormattedMessage
+        defaultMessage="{a} and {b} are composing…"
+        values={{ a: first, b: second }}
+      />
+    );
+  }
+  return (
+    <FormattedMessage
+      defaultMessage="{name} and {count} others are composing…"
+      values={{ name: first, count: typingNames.length - 1 }}
+    />
+  );
+};
+
+const StateChangePreview: FC<{
+  spaceId: string;
+  message: Message;
+  entity: ComponentReportEntity;
+  fallback: string;
+}> = ({ spaceId, message, entity, fallback }) => {
+  const intl = useIntl();
+  const { changes } = useMessageComponentChanges(spaceId, message.id, {
+    messageRevision: message.rev,
+    entity,
+    historyConfig: SENT_CHANGE_QUERY_CONFIG,
+  });
+  return counterChangesText(intl, changes) ?? fallback;
 };
 
 const SidebarChannelPingPreview: FC<{ spaceId: string; ping: ChannelPingEntry }> = ({

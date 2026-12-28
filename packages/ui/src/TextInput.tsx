@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import type { ComponentPropsWithoutRef, FC, Ref } from 'react';
+import type { AriaAttributes, ComponentPropsWithoutRef, FC, Ref } from 'react';
 
 interface Variant {
   variant?: 'normal' | 'error' | 'warning';
@@ -12,7 +12,19 @@ interface EnablePasswordManagerAutoComplete {
 type InputProps = ComponentPropsWithoutRef<'input'> &
   Variant & { small?: boolean; ref?: Ref<HTMLInputElement> } & EnablePasswordManagerAutoComplete;
 type TextAreaProps = ComponentPropsWithoutRef<'textarea'> &
-  Variant & { ref?: Ref<HTMLTextAreaElement> };
+  Variant & {
+    ref?: Ref<HTMLTextAreaElement>;
+    autoGrow?: boolean;
+  };
+
+const autoGrowStyle = clsx(
+  'field-sizing-content w-full min-h-[calc(3lh+1rem+2px)]',
+  // Dragging the resize handle sets an inline height, which may exceed the automatic maximum.
+  'not-[[style*=height]]:max-h-[calc(12lh+1rem+2px)]',
+);
+
+const variantOf = (ariaInvalid: AriaAttributes['aria-invalid']): Variant['variant'] =>
+  ariaInvalid === true ? 'error' : 'normal';
 
 export const inputStyle = (variant: Variant['variant'] = 'normal', small = false) =>
   clsx(
@@ -35,6 +47,7 @@ export const inputStyle = (variant: Variant['variant'] = 'normal', small = false
     ],
   );
 
+/** A single line mostly holds a name, an identifier or a formula, which a spell checker can only get wrong. */
 export const TextInput: FC<InputProps> = ({
   variant,
   small = false,
@@ -46,15 +59,35 @@ export const TextInput: FC<InputProps> = ({
   return (
     <input
       ref={ref}
+      spellCheck={false}
       {...props}
-      className={clsx('TextInput', inputStyle(variant, small), className)}
+      className={clsx(
+        'TextInput',
+        inputStyle(variant ?? variantOf(props['aria-invalid']), small),
+        className,
+      )}
       data-1p-ignore={!enablePasswordManagerAutoComplete}
     />
   );
 };
 
-export const TextArea = ({ className, variant, ref, ...props }: TextAreaProps) => {
+export const TextArea = ({
+  className,
+  variant,
+  ref,
+  autoGrow = false,
+  ...props
+}: TextAreaProps) => {
   return (
-    <textarea {...props} className={clsx('TextArea', inputStyle(variant), className)} ref={ref} />
+    <textarea
+      {...props}
+      className={clsx(
+        'TextArea',
+        inputStyle(variant ?? variantOf(props['aria-invalid'])),
+        autoGrow && autoGrowStyle,
+        className,
+      )}
+      ref={ref}
+    />
   );
 };

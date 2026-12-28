@@ -44,7 +44,6 @@
   --color-text-muted: var(--dusha-600);
   --color-text-subtle: var(--dusha-500);
   --color-text-inverted: #fffef9;
-  --color-text-inverted-secondary: var(--dusha-200);
   --color-text-link: #4a7c3a;
   --color-text-link-hover: #3d6830;
   --color-text-link-active: #325526;
@@ -63,21 +62,21 @@
   --color-action-primary-bg-hover: var(--dusha-500);
   --color-action-primary-bg-active: var(--dusha-700);
   --color-action-primary-border: var(--dusha-700);
-  --color-action-primary-bg-disabled: var(--dusha-300);
-  --color-action-primary-border-disabled: var(--color-action-primary-border);
 
   --color-action-secondary-bg: var(--dusha-50);
   --color-action-secondary-border: var(--dusha-300);
   --color-action-secondary-text: var(--dusha-800);
   --color-action-secondary-bg-hover: var(--dusha-100);
   --color-action-secondary-bg-active: var(--dusha-200);
-  --color-action-secondary-bg-disabled: var(--dusha-100);
 
   --color-action-danger-bg: #c45c5c;
   --color-action-danger-bg-hover: #b54e4e;
   --color-action-danger-bg-active: #a34040;
-  --color-action-danger-bg-disabled: #d4a0a0;
   --color-action-danger-border: #8c3535;
+
+  --color-action-disabled-bg: var(--dusha-200);
+  --color-action-disabled-border: var(--dusha-300);
+  --color-action-disabled-text: color-mix(in srgb, var(--dusha-600) 50%, var(--dusha-700));
 
   --color-action-toggle-bg: var(--dusha-100);
   --color-action-toggle-bg-hover: var(--dusha-200);
@@ -171,7 +170,6 @@
   --color-text-muted: var(--color-gray-400);
   --color-text-subtle: var(--color-gray-500);
   --color-text-inverted: var(--color-black);
-  --color-text-inverted-secondary: var(--color-gray-300);
   --color-text-link: var(--color-blue-400);
   --color-text-link-hover: var(--color-blue-300);
   --color-text-link-active: var(--color-blue-200);
@@ -192,20 +190,20 @@
   --color-action-primary-border: var(--color-sky-800);
   --color-action-primary-bg-hover: var(--color-sky-500);
   --color-action-primary-bg-active: var(--color-sky-800);
-  --color-action-primary-bg-disabled: var(--color-cyan-800);
-  --color-action-primary-border-disabled: var(--color-action-primary-border);
   --color-action-secondary-bg: var(--color-gray-600);
   --color-action-secondary-text: var(--color-white);
   --color-action-secondary-bg-hover: var(--color-gray-500);
   --color-action-secondary-bg-active: var(--color-gray-700);
-  --color-action-secondary-bg-disabled: var(--color-gray-500);
   --color-action-secondary-border: var(--color-neutral-900);
 
   --color-action-danger-bg: var(--color-red-500);
   --color-action-danger-bg-hover: var(--color-red-400);
   --color-action-danger-bg-active: var(--color-red-300);
-  --color-action-danger-bg-disabled: var(--color-red-800);
   --color-action-danger-border: var(--color-red-950);
+
+  --color-action-disabled-bg: var(--color-gray-700);
+  --color-action-disabled-border: var(--color-gray-800);
+  --color-action-disabled-text: var(--color-gray-400);
 
   --color-action-toggle-bg: var(--color-gray-700);
   --color-action-toggle-bg-hover: var(--color-gray-600);
@@ -333,7 +331,6 @@
   --color-text-muted: var(--color-night-500);
   --color-text-subtle: var(--color-night-600);
   --color-text-inverted: var(--color-black);
-  --color-text-inverted-secondary: var(--color-night-700);
   --color-text-link: var(--color-blue-300);
   --color-text-link-hover: var(--color-blue-200);
   --color-text-link-active: var(--color-blue-100);
@@ -354,8 +351,6 @@
   --color-action-primary-border: var(--color-orange-900);
   --color-action-primary-bg-hover: var(--color-orange-500);
   --color-action-primary-bg-active: var(--color-orange-700);
-  --color-action-primary-bg-disabled: var(--color-orange-900);
-  --color-action-primary-border-disabled: var(--color-action-primary-border);
   --color-action-secondary-bg: var(--color-night-700);
   --color-action-secondary-text: var(--color-white);
   --color-action-secondary-bg-hover: color-mix(
@@ -365,17 +360,23 @@
   );
   --color-action-secondary-bg-active: color-mix(
     in srgb,
-    var(--color-night-700) 79%,
+    var(--color-night-700) 40%,
     var(--color-night-900)
   );
-  --color-action-secondary-bg-disabled: var(--color-night-800);
   --color-action-secondary-border: black;
 
   --color-action-danger-bg: var(--color-red-600);
   --color-action-danger-bg-hover: var(--color-red-700);
   --color-action-danger-bg-active: var(--color-red-800);
-  --color-action-danger-bg-disabled: var(--color-red-900);
   --color-action-danger-border: var(--color-red-950);
+
+  --color-action-disabled-bg: var(--color-night-800);
+  --color-action-disabled-border: var(--color-night-900);
+  --color-action-disabled-text: color-mix(
+    in srgb,
+    var(--color-night-500) 50%,
+    var(--color-night-600)
+  );
 
   --color-action-toggle-bg: var(--color-night-700);
   --color-action-toggle-bg-hover: color-mix(
@@ -417,13 +418,13 @@
   /* State */
   --color-state-success-text: var(--color-green-200);
   --color-state-success-bg: var(--color-green-700);
-  --color-state-warning-bg: var(--color-red-900);
-  --color-state-warning-text: var(--color-orange-400);
+  --color-state-warning-bg: var(--color-yellow-900);
+  --color-state-warning-text: var(--color-yellow-200);
   --color-state-danger-bg: var(--color-red-900);
   --color-state-danger-border: var(--color-red-800);
   --color-state-danger-text: var(--color-red-200);
   --color-state-info-bg: var(--color-night-blue-900);
-  --color-state-warning-border: var(--color-orange-700);
+  --color-state-warning-border: var(--color-yellow-600);
 
   /* Brand */
   --color-brand-strong: var(--color-orange-400);
@@ -551,7 +552,6 @@
   --color-text-muted: var(--color-neutral-500);
   --color-text-subtle: var(--color-neutral-400);
   --color-text-inverted: var(--color-white);
-  --color-text-inverted-secondary: var(--color-neutral-200);
   --color-text-link: var(--color-blue-700);
   --color-text-link-hover: var(--color-blue-600);
   --color-text-link-active: var(--color-blue-500);
@@ -572,20 +572,20 @@
   --color-action-primary-bg-hover: var(--color-amber-400);
   --color-action-primary-bg-active: var(--color-amber-600);
   --color-action-primary-border: var(--color-amber-700);
-  --color-action-primary-bg-disabled: var(--color-neutral-400);
-  --color-action-primary-border-disabled: var(--color-neutral-500);
   --color-action-secondary-bg: var(--color-neutral-10);
   --color-action-secondary-border: var(--color-neutral-400);
   --color-action-secondary-text: var(--color-black);
   --color-action-secondary-bg-hover: var(--color-neutral-50);
   --color-action-secondary-bg-active: var(--color-neutral-200);
-  --color-action-secondary-bg-disabled: var(--color-neutral-400);
 
   --color-action-danger-bg: var(--color-red-500);
   --color-action-danger-bg-hover: var(--color-red-600);
   --color-action-danger-bg-active: var(--color-red-700);
-  --color-action-danger-bg-disabled: var(--color-red-800);
   --color-action-danger-border: var(--color-red-800);
+
+  --color-action-disabled-bg: var(--color-neutral-200);
+  --color-action-disabled-border: var(--color-neutral-300);
+  --color-action-disabled-text: var(--color-neutral-500);
 
   --color-action-toggle-bg: var(--color-neutral-100);
   --color-action-toggle-bg-hover: var(--color-neutral-200);

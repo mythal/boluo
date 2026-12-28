@@ -196,10 +196,7 @@ const handleRetryConnection = (
   if (state.type === 'CONNECTED') {
     effects.push(makeCloseEffect(state.connection, 'RETRY_REQUESTED'));
   }
-  const retry =
-    state.type === 'CONNECTING' || state.type === 'CLOSED' || state.type === 'ERROR'
-      ? state.retry
-      : 0;
+  const retry = state.type === 'CONNECTING' || state.type === 'CLOSED' ? state.retry : 0;
   return [{ type: 'CLOSED', retry, countdown: 0, recoveringFromError: null }, effects];
 };
 

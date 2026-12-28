@@ -23,6 +23,7 @@ import {
 } from '@dnd-kit/sortable';
 import clsx from 'clsx';
 import { type ChangeEvent, type FC, useMemo, useRef, useState } from 'react';
+import { useLocalizedDndAccessibility } from '../../hooks/useLocalizedDnd';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useObjectUrl } from '../../hooks/useObjectUrl';
 import {
@@ -98,6 +99,7 @@ export const CharacterPortraitEditor: FC<Props> = ({
     portraitEntries: entries,
   });
   const disabled = operation != null || portraitQueryLoading || portraitQueryFailed;
+  const dndAccessibility = useLocalizedDndAccessibility();
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } }),
@@ -169,6 +171,7 @@ export const CharacterPortraitEditor: FC<Props> = ({
           <FormattedMessage defaultMessage="Portraits" />
         </h3>
         <DndContext
+          accessibility={dndAccessibility}
           sensors={sensors}
           collisionDetection={closestCenter}
           modifiers={[restrictToHorizontalAxis]}

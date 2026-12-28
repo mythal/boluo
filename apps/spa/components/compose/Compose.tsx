@@ -24,6 +24,7 @@ import { ComposeFallback } from '@boluo/ui/ComposeFallback';
 import { useBackupCompose } from '../../hooks/useBackupCompose';
 import clsx from 'clsx';
 import { ComposeResizer } from './ComposeResizer';
+import { composeSizeAtom } from '../../state/compose.atoms';
 import { AsCharacterPopover } from './AsCharacterPopover';
 
 interface Props {
@@ -108,10 +109,15 @@ export const Compose = ({ member, channelAtoms }: Props) => {
   const composeSource = useAtomValue(
     useMemo(() => selectAtom(composeAtom, ({ source }) => source), [composeAtom]),
   );
+  const previewId = useAtomValue(
+    useMemo(() => selectAtom(composeAtom, ({ previewId }) => previewId), [composeAtom]),
+  );
   const inGame = useAtomValue(inGameAtom);
   const isWhisper = useAtomValue(isWhisperAtom);
+  const isExpanded = useAtomValue(composeSizeAtom) === 'LARGE';
   useBackupCompose(
     member.channel.channelId,
+    previewId,
     composeSource,
     isEditing || hasStashedDraft,
     composingAt,
@@ -153,14 +159,18 @@ export const Compose = ({ member, channelAtoms }: Props) => {
           data-in-game={inGame}
           data-whisper={isWhisper}
           className={clsx(
-            'focus-within:border-border-strong border-border-default relative flex items-end gap-1 rounded border',
+            'focus-within:border-border-strong border-border-default relative flex items-end gap-x-1 rounded border',
+            isExpanded && 'flex-wrap',
             inGame ? 'bg-message-in-game-bg' : 'bg-message-out-of-game-bg',
             isWhisper && 'border-dashed',
           )}
         >
           {fileButton}
           {inGameSwitchButton}
-          <div ref={textAreaAnchorRef} className="flex min-w-0 flex-1">
+          <div
+            ref={textAreaAnchorRef}
+            className={clsx('flex min-w-0', isExpanded ? 'order-first basis-full' : 'flex-1')}
+          >
             <DeferredComposeTextArea
               parsedAtom={parsedAtom}
               currentUser={member.user}
@@ -169,8 +179,10 @@ export const Compose = ({ member, channelAtoms }: Props) => {
             />
           </div>
 
-          {addDiceButton}
-          {sendButton}
+          <div className="ml-auto flex shrink-0 items-end gap-1">
+            {addDiceButton}
+            {sendButton}
+          </div>
         </div>
       </div>
     </ErrorBoundary>

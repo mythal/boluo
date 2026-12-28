@@ -29,7 +29,9 @@ export interface MessageSpeakerPresentation {
 export type ChatActionMap = {
   receiveMessage: UpdateBody & { type: 'NEW_MESSAGE' };
   messageSending: {
+    channelId: string;
     newMessage: NewMessage;
+    sender: { id: string; isMaster: boolean };
     sendTime: number;
     media: File | null;
     composeState: ComposeState;
@@ -50,7 +52,7 @@ export type ChatActionMap = {
     baseRev?: number;
     basePos?: [number, number];
   };
-  initialized: Empty;
+  initialized: { at: number };
   enterSpace: { spaceId: string };
   spaceUpdated: SpaceWithRelated;
   initialHistoryLoaded: {
@@ -103,7 +105,7 @@ export const toChatAction = (update: Update): ChatActionUnion | null | undefined
     case 'NEW_MESSAGE':
       return { type: 'receiveMessage', payload: update.body };
     case 'INITIALIZED':
-      return { type: 'initialized', payload: {} };
+      return { type: 'initialized', payload: { at: update.id.timestamp } };
     case 'SPACE_UPDATED':
       return { type: 'spaceUpdated', payload: update.body.spaceWithRelated };
     case 'MESSAGE_EDITED':

@@ -1,8 +1,7 @@
 import type { ApiError, EditSpace, Space } from '@boluo/api';
 import { post } from '@boluo/api-browser';
-import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import Settings from '@boluo/icons/Settings';
-import { type FC, useCallback, useState } from 'react';
+import { type FC, useCallback } from 'react';
 import { useId } from 'react';
 import { FormProvider, useController, useForm, useFormContext, useWatch } from 'react-hook-form';
 import { FormattedMessage } from 'react-intl';
@@ -10,7 +9,7 @@ import type { MutationFetcher } from 'swr/mutation';
 import useSWRMutation from 'swr/mutation';
 import { neverMind } from '@boluo/utils/function';
 import { Button } from '@boluo/ui/Button';
-import { HelpText } from '@boluo/ui/HelpText';
+import { ChoiceField, Field } from '@boluo/ui/Field';
 import { Loading } from '@boluo/ui/Loading';
 import { Spinner } from '@boluo/ui/Spinner';
 import { TextArea, TextInput } from '@boluo/ui/TextInput';
@@ -18,14 +17,16 @@ import { type ChildrenProps } from '@boluo/types';
 import { useOpenPane } from '../../hooks/useOpenPane';
 import { usePaneClose } from '../../hooks/usePaneClose';
 import { useQuerySpace } from '@boluo/hooks/useQuerySpace';
-import { DicePresetsLink } from '../DicePresetsLink';
+import { PaneLink } from '../PaneLink';
 import { DiceSelect } from '@boluo/ui/DiceSelect';
 import { ErrorDisplay } from '../ErrorDisplay';
-import { InviteSpaceMember } from '../InviteSpaceMember';
+import { SpaceInviteLinkField } from '../InviteSpaceMember';
 import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
 import { Failed } from '@boluo/ui/Failed';
 import { DangerZoneRow } from '../DangerZoneRow';
+import { CurrentUserFailed } from '../CurrentUserFailed';
+import { useCurrentUserState } from '../../hooks/useCurrentUserState';
 import { PaneFooterBox } from '../PaneFooterBox';
 
 interface Props {
@@ -42,129 +43,90 @@ type FormSchema = {
   defaultDiceType: string;
 };
 
-const SectionTitle: FC<ChildrenProps> = ({ children }) => (
-  <h3 className="mb-2 font-bold">{children}</h3>
+const SectionTitle: FC<ChildrenProps & { id?: string }> = ({ id, children }) => (
+  <h3 id={id} className="mb-2 font-bold">
+    {children}
+  </h3>
 );
 
 const NameField: FC = () => {
   const { register } = useFormContext<FormSchema>();
   return (
-    <label className="flex flex-col">
-      <div className="py-1">
-        <FormattedMessage defaultMessage="Space Name" />
-      </div>
-      <TextInput {...register('name')} />
-    </label>
+    <Field label={<FormattedMessage defaultMessage="Space Name" />}>
+      {(control) => <TextInput {...control} {...register('name')} />}
+    </Field>
   );
 };
 
 const DescriptionField: FC = () => {
   const { register } = useFormContext<FormSchema>();
   return (
-    <label className="flex flex-col">
-      <div className="py-1">
-        <FormattedMessage defaultMessage="Space Description" />
-      </div>
-      <TextArea {...register('description')} />
-    </label>
-  );
-};
-
-const InvitationField: FC<{ spaceId: string }> = ({ spaceId }) => {
-  const [expanded, setExpanded] = useState(false);
-  return (
-    <div>
-      <div>
-        <Button
-          onClick={() => setExpanded((x) => !x)}
-          variant="detail"
-          aria-pressed={expanded}
-          type="button"
-        >
-          <FormattedMessage defaultMessage="Invite" />
-        </Button>
-      </div>
-      {expanded && (
-        <div className="py-2">
-          <InviteSpaceMember spaceId={spaceId} />
-        </div>
-      )}
-    </div>
+    <Field label={<FormattedMessage defaultMessage="Space Description" />}>
+      {(control) => <TextArea {...control} {...register('description')} autoGrow />}
+    </Field>
   );
 };
 
 const AllowsSpectatorField: FC = () => {
   const { register } = useFormContext<FormSchema>();
   const publicity = useWatch<FormSchema, 'publicity'>({ name: 'publicity' });
-  const id = useId();
   if (publicity === 'public') {
     return null;
   }
   return (
-    <>
-      <input id={id} type="checkbox" className="mr-2" {...register('allowSpectator')} />
-
-      <label htmlFor={id}>
-        <div>
-          <FormattedMessage defaultMessage="Allow Spectator" />
-        </div>
-      </label>
-
-      <label htmlFor={id} className="col-start-2">
-        <HelpText>
-          <FormattedMessage defaultMessage="Whether to allow everyone on the Internet to view this space" />
-        </HelpText>
-      </label>
-    </>
+    <ChoiceField
+      label={<FormattedMessage defaultMessage="Allow Spectator" />}
+      hint={
+        <FormattedMessage defaultMessage="Whether to allow everyone on the Internet to view this space." />
+      }
+    >
+      {(control) => (
+        <input type="checkbox" className="h-4 w-4" {...control} {...register('allowSpectator')} />
+      )}
+    </ChoiceField>
   );
 };
 
 const PublicityField: FC = () => {
+  const labelId = useId();
   const { register } = useFormContext<FormSchema>();
-  const id = useId();
-  const fieldId = {
-    public: id + 'public',
-    private: id + 'private',
-    spectator: id + 'spectator',
-  };
-
   return (
-    <div>
-      <div className="grid grid-cols-[1.5em_minmax(0,1fr)] gap-x-1 gap-y-0">
-        <input
-          id={fieldId.public}
-          type="radio"
-          value="public"
-          {...register('publicity')}
-          className="mr-2"
-        />
-        <label htmlFor={fieldId.public}>
-          <FormattedMessage defaultMessage="Public" />
-        </label>
-        <label htmlFor={fieldId.public} className="col-start-2 mb-2">
-          <HelpText>
-            <FormattedMessage defaultMessage="Everyone can join this space" />
-          </HelpText>
-        </label>
-
-        <input
-          id={fieldId.private}
-          type="radio"
-          value="private"
-          {...register('publicity')}
-          className="mr-2"
-        />
-        <label htmlFor={fieldId.private}>
-          <FormattedMessage defaultMessage="Private" />
-        </label>
-        <label htmlFor={fieldId.private} className="col-start-2 mb-2">
-          <HelpText>
-            <FormattedMessage defaultMessage="Only invited people can join this space" />
-          </HelpText>
-        </label>
+    <>
+      <SectionTitle id={labelId}>
+        <FormattedMessage defaultMessage="Space Publicity" />
+      </SectionTitle>
+      <div role="group" aria-labelledby={labelId} className="flex flex-col gap-2">
+        <ChoiceField
+          label={<FormattedMessage defaultMessage="Public" />}
+          hint={<FormattedMessage defaultMessage="Everyone can join this space." />}
+        >
+          {(control) => (
+            <input
+              type="radio"
+              className="h-4 w-4"
+              value="public"
+              {...control}
+              {...register('publicity')}
+            />
+          )}
+        </ChoiceField>
+        <ChoiceField
+          label={<FormattedMessage defaultMessage="Private" />}
+          hint={<FormattedMessage defaultMessage="Only invited people can join this space." />}
+        >
+          {(control) => (
+            <input
+              type="radio"
+              className="h-4 w-4"
+              value="private"
+              {...control}
+              {...register('publicity')}
+            />
+          )}
+        </ChoiceField>
         <AllowsSpectatorField />
       </div>
-    </div>
+    </>
   );
 };
 
@@ -178,24 +140,23 @@ const FieldDefaultDice: FC<{ spaceId: string }> = ({ spaceId }) => {
     defaultValue: DEFAULT_DICE_TYPE,
   });
   return (
-    <div>
-      <label>
-        <div className="py-1">
-          <FormattedMessage defaultMessage="Default Dice" />
-        </div>
-        <DiceSelect value={value ?? DEFAULT_DICE_TYPE} onChange={onChange} />
-      </label>
-      <div className="pt-1">
-        <HelpText>
-          <FormattedMessage
-            defaultMessage="For more complex rolls, use <link>dice presets</link>."
-            values={{
-              link: (chunks) => <DicePresetsLink spaceId={spaceId}>{chunks}</DicePresetsLink>,
-            }}
-          />
-        </HelpText>
-      </div>
-    </div>
+    <Field
+      label={<FormattedMessage defaultMessage="Default Dice" />}
+      hint={
+        <FormattedMessage
+          defaultMessage="For more complex rolls, use <link>dice presets</link>."
+          values={{
+            link: (chunks) => (
+              <PaneLink pane={{ type: 'DICE_PRESETS', spaceId }}>{chunks}</PaneLink>
+            ),
+          }}
+        />
+      }
+    >
+      {(control) => (
+        <DiceSelect {...control} value={value ?? DEFAULT_DICE_TYPE} onChange={onChange} />
+      )}
+    </Field>
   );
 };
 
@@ -255,20 +216,22 @@ const PaneSpaceSettingsForm: FC<{ space: Space }> = ({ space }) => {
       )}
       <form onSubmit={form.handleSubmit(onSubmit)}>
         <div className="p-pane flex h-full max-w-md flex-col gap-8">
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-3">
             <SectionTitle>
               <FormattedMessage defaultMessage="Basic" />
             </SectionTitle>
             <NameField />
             <FieldDefaultDice spaceId={space.id} />
             <DescriptionField />
-            <InvitationField spaceId={space.id} />
           </div>
           <div className="flex flex-col gap-2">
-            <SectionTitle>
-              <FormattedMessage defaultMessage="Space Publicity" />
-            </SectionTitle>
             <PublicityField />
+          </div>
+          <div>
+            <SectionTitle>
+              <FormattedMessage defaultMessage="Invite" />
+            </SectionTitle>
+            <SpaceInviteLinkField spaceId={space.id} />
           </div>
           <div>
             <SectionTitle>
@@ -290,7 +253,7 @@ const PaneSpaceSettingsForm: FC<{ space: Space }> = ({ space }) => {
           </Button>
 
           <Button type="submit" variant="primary" disabled={isMutating || !form.formState.isDirty}>
-            <FormattedMessage defaultMessage="Change Settings" />
+            <FormattedMessage defaultMessage="Save Changes" />
           </Button>
         </PaneFooterBox>
       </form>
@@ -299,7 +262,7 @@ const PaneSpaceSettingsForm: FC<{ space: Space }> = ({ space }) => {
 };
 
 export const PaneSpaceSettings: FC<Props> = ({ spaceId }) => {
-  const { data: currentUser, isLoading: isQueryingUser } = useQueryCurrentUser();
+  const { status } = useCurrentUserState();
   const { data: space, error } = useQuerySpace(spaceId);
   if (error != null) {
     if (space == null) {
@@ -311,38 +274,29 @@ export const PaneSpaceSettings: FC<Props> = ({ spaceId }) => {
       );
     }
   }
-  if (!space || isQueryingUser) {
+  if (!space || status === 'loading') {
     return <Loading />;
   }
-  if (!currentUser) {
+  const header = (
+    <PaneHeaderBox icon={<Settings />}>
+      <FormattedMessage defaultMessage="Space Settings: {name}" values={{ name: space.name }} />
+    </PaneHeaderBox>
+  );
+  if (status !== 'user') {
     return (
-      <PaneBox
-        header={
-          <PaneHeaderBox icon={<Settings />}>
-            <FormattedMessage
-              defaultMessage='Settings of "{spaceName}" Space'
-              values={{ spaceName: space.name ?? '...' }}
-            />
-          </PaneHeaderBox>
-        }
-      >
+      <PaneBox header={header}>
         <div className="text-text-subtle flex items-center justify-center p-8">
-          <FormattedMessage defaultMessage="You are not logged in" />
+          {status === 'guest' ? (
+            <FormattedMessage defaultMessage="You are not logged in" />
+          ) : (
+            <CurrentUserFailed />
+          )}
         </div>
       </PaneBox>
     );
   }
   return (
-    <PaneBox
-      header={
-        <PaneHeaderBox icon={<Settings />}>
-          <FormattedMessage
-            defaultMessage='Settings of "{spaceName}" Space'
-            values={{ spaceName: space.name }}
-          />
-        </PaneHeaderBox>
-      }
-    >
+    <PaneBox header={header}>
       <div className="relative">
         <PaneSpaceSettingsForm space={space} />
       </div>

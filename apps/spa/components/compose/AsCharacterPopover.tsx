@@ -8,6 +8,7 @@ import { modalPaneAtom } from '../../state/view.atoms';
 import { autoUpdate, flip, FloatingPortal, offset, shift, useFloating } from '@floating-ui/react';
 import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
 import { getShortestCharacterIdentifier } from '../../characters/directory';
+import { keepTextBoxFocused } from './keepTextBoxFocused';
 
 interface Props {
   spaceId: string;
@@ -44,6 +45,7 @@ export const AsCharacterPopover: FC<Props> = ({ spaceId, anchorRef }) => {
         style={floatingStyles}
         className="border-border-default bg-surface-unit text-text-muted z-overlay flex max-w-[min(28rem,calc(100vw-1rem))] flex-wrap items-center gap-x-2 gap-y-1 rounded border px-3 py-2 text-xs shadow-lg"
         onPointerDown={(event) => event.stopPropagation()}
+        onMouseDown={keepTextBoxFocused}
       >
         <FormattedMessage defaultMessage="A matching character is available:" />
         {suggestions.map((character) => (

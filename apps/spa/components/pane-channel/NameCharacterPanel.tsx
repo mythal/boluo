@@ -30,6 +30,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { sortEntries } from '../../entries/metadata';
 import { useCanEditCharacter } from '../../characters/permissions';
 import { type ChannelAtoms, ChannelAtomsContext } from '../../hooks/useChannelAtoms';
+import { useCanCompose } from '../../hooks/useCanCompose';
 import { useChannelId } from '../../hooks/useChannelId';
 import { useDefaultInGame } from '../../hooks/useDefaultInGame';
 import { useMember } from '../../hooks/useMember';
@@ -205,7 +206,7 @@ const EditableCharacterHoverStates: FC<{
     composeDispatch({ type: 'stageStateCommand', payload: plan });
     if (plan.stashDraft) {
       if (composeState.edit == null && composeState.source.trim() !== '') {
-        saveDraftInWorker(channelId, composeState.source);
+        saveDraftInWorker(channelId, composeState.previewId, composeState.source);
       }
       setStashToastId(makeId());
     }
@@ -256,7 +257,7 @@ const EditableCharacterHoverStates: FC<{
           <ButtonInline
             variant="primary"
             small
-            className="gap-1 px-2.5"
+            className="px-2.5"
             disabled={submitting || hasBlockingComposeIssue(composeIssues)}
             onClick={() => void handleSubmit()}
           >
@@ -308,8 +309,9 @@ const CharacterHoverStates: FC<{
   const canEditCharacter = useCanEditCharacter(character) && character.archivedAt == null;
   const channelAtoms = use(ChannelAtomsContext);
   const myMember = useMember();
+  const canCompose = useCanCompose();
 
-  if (canEditCharacter && channelAtoms != null && myMember != null) {
+  if (canEditCharacter && canCompose && channelAtoms != null && myMember != null) {
     return (
       <EditableCharacterHoverStates
         spaceId={spaceId}
@@ -413,7 +415,7 @@ export const NameCharacterPanel: FC<Props> = ({
               onClick={() => setShowPlayer((show) => !show)}
             >
               <Icon icon={Users} />
-              <span className="ml-1">{user.nickname}</span>
+              {user.nickname}
             </ButtonInline>
           </div>
         </div>

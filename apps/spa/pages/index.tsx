@@ -1,25 +1,19 @@
+import type { Locale } from '@boluo/types';
 import Head from 'next/head';
-import { useRouter } from 'next/router';
-import { useEffect } from 'react';
 
-const Redirector = () => {
-  const router = useRouter();
-  useEffect(() => {
-    const locale = navigator.language.toLocaleLowerCase();
-    const hash = location.hash;
-    let subpath = '/en';
-    if (locale.startsWith('ja')) {
-      subpath = '/ja';
-    } else if (locale.startsWith('zh-TW')) {
-      subpath = '/zh-TW';
-    } else if (locale.startsWith('zh')) {
-      subpath = '/zh-CN';
-    }
-
-    void router.replace(`${subpath}${hash}`);
-  }, [router]);
-  return <div className="animate-pulse p-8">Redirecting...</div>;
+const localeOf = (language: string): Locale => {
+  if (/^ja/i.test(language)) return 'ja';
+  if (/^zh-(tw|hk|mo|hant)/i.test(language)) return 'zh-TW';
+  if (/^zh/i.test(language)) return 'zh-CN';
+  return 'en';
 };
+
+const redirect = (toLocale: typeof localeOf) => {
+  location.replace(`/${toLocale(navigator.language)}${location.hash}`);
+};
+
+// These functions run from their source text, so they cannot use imports or outer variables.
+const inlineRedirectScript = `(${redirect.toString()})(${localeOf.toString()})`;
 
 export default function Page() {
   return (
@@ -37,7 +31,9 @@ export default function Page() {
         ></meta>
         <link rel="apple-touch-icon" href="/icons/app-180px.png"></link>
       </Head>
-      <Redirector />
+      <div className="animate-pulse p-8">Redirecting...</div>
+      {/* eslint-disable-next-line @eslint-react/dom-no-dangerously-set-innerhtml */}
+      <script dangerouslySetInnerHTML={{ __html: inlineRedirectScript }} />
     </>
   );
 }

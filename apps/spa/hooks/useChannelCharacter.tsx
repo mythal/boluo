@@ -1,6 +1,6 @@
 import type { Character, MemberWithUser } from '@boluo/api';
 import { useQueryCharacter } from '@boluo/hooks/useQueryCharacter';
-import { useQueryCharacters } from '@boluo/hooks/useQueryCharacters';
+import { useQueryCharacters, type UseQueryCharactersProps } from '@boluo/hooks/useQueryCharacters';
 import { useMemo } from 'react';
 import {
   indexCharactersById,
@@ -11,10 +11,12 @@ import {
 export const useSpaceCharacterMap = (
   spaceId: string | undefined,
   enabled = true,
+  config?: UseQueryCharactersProps['config'],
 ): ReadonlyMap<string, Character> => {
   const { data: characters } = useQueryCharacters({
     spaceId: enabled ? spaceId : undefined,
     includeArchived: true,
+    config,
   });
   return useMemo(() => indexCharactersById(characters), [characters]);
 };

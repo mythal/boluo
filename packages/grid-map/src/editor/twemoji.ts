@@ -1,3 +1,5 @@
+import { spriteContext } from './canvas';
+
 const ZWJ = '\u{200D}';
 const VARIATION_SELECTOR_16 = /\u{FE0F}/gu;
 
@@ -33,7 +35,7 @@ const loadTwemoji = async (url: string): Promise<HTMLCanvasElement> => {
     const canvas = document.createElement('canvas');
     canvas.width = TWEMOJI_BITMAP_SIZE;
     canvas.height = TWEMOJI_BITMAP_SIZE;
-    const ctx = canvas.getContext('2d');
+    const ctx = spriteContext(canvas);
     if (ctx == null) throw new Error('Could not create 2D context for Twemoji');
     ctx.drawImage(image, 0, 0, TWEMOJI_BITMAP_SIZE, TWEMOJI_BITMAP_SIZE);
     return canvas;
@@ -42,12 +44,17 @@ const loadTwemoji = async (url: string): Promise<HTMLCanvasElement> => {
   }
 };
 
+/** Each notification repaints the whole view. */
+const NOTIFY_BATCH_MS = 100;
+
 type Entry = HTMLCanvasElement | 'loading' | 'missing';
 
 export class TwemojiCache {
   private readonly entries = new Map<string, Entry>();
   private readonly listeners = new Set<() => void>();
+  private readonly pendingLoads = new Set<Promise<void>>();
   private version = 0;
+  private notifyTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly baseUrl: string | undefined) {}
 
@@ -66,30 +73,37 @@ export class TwemojiCache {
 
   readonly getVersion = (): number => this.version;
 
-  /** Resolves once nothing is loading, or after `timeoutMs`, whichever comes first. */
-  settled(timeoutMs: number): Promise<void> {
-    const loading = () => [...this.entries.values()].includes('loading');
-    if (!loading()) return Promise.resolve();
-    return new Promise((resolve) => {
-      const done = () => {
-        clearTimeout(timer);
-        unsubscribe();
-        resolve();
-      };
-      const timer = setTimeout(done, timeoutMs);
-      const unsubscribe = this.subscribe(() => {
-        if (!loading()) done();
-      });
+  async settlesWithin(timeoutMs: number): Promise<boolean> {
+    const allLoaded = async () => {
+      while (this.pendingLoads.size > 0) await Promise.all(this.pendingLoads);
+      return true;
+    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<false>((resolve) => {
+      timer = setTimeout(() => resolve(false), timeoutMs);
     });
+    const isSettled = await Promise.race([allLoaded(), timeout]);
+    clearTimeout(timer);
+    return isSettled;
+  }
+
+  private notifyLater() {
+    this.notifyTimer ??= setTimeout(() => {
+      this.notifyTimer = null;
+      this.version += 1;
+      for (const listener of this.listeners) listener();
+    }, NOTIFY_BATCH_MS);
   }
 
   private load(baseUrl: string, emoji: string) {
     this.entries.set(emoji, 'loading');
     const settle = (entry: Entry) => {
       this.entries.set(emoji, entry);
-      this.version += 1;
-      for (const listener of this.listeners) listener();
+      this.notifyLater();
     };
-    void loadTwemoji(twemojiUrl(baseUrl, emoji)).then(settle, () => settle('missing'));
+    const load = loadTwemoji(twemojiUrl(baseUrl, emoji))
+      .then(settle, () => settle('missing'))
+      .finally(() => this.pendingLoads.delete(load));
+    this.pendingLoads.add(load);
   }
 }

@@ -8,6 +8,7 @@ import { type Atom, atom, useAtomValue, useSetAtom } from 'jotai';
 import { type FC, useCallback, useMemo } from 'react';
 import { useIntl } from 'react-intl';
 import Icon from '@boluo/ui/Icon';
+import { useRequestComposeFocus } from '../../hooks/useComposeFocusRequest';
 import { useOpenPane } from '../../hooks/useOpenPane';
 import { paneHrefWithRoute } from '../../href';
 import { chatAtom, chatSessionGenerationAtom, isChatInitializedAtom } from '../../state/chat.atoms';
@@ -29,23 +30,27 @@ import { useSidebarChannelMessages } from '../../hooks/useSidebarChannelMessages
 
 interface Props {
   channel: Channel;
+  isMember: boolean;
   active: boolean;
   overlay?: boolean;
   myId: string | null | undefined;
   disableOrderingContainer?: boolean;
 }
-export type LatestMessageAtom = Atom<'UNLOAD' | 'EMPTY' | MessageItem>;
+export type LatestMessageAtom = Atom<
+  'UNREADABLE' | 'UNLOAD' | 'EMPTY' | 'NONE_VISIBLE' | MessageItem
+>;
 
 const styles = {
   container: clsx('px-3 py-0.5'),
   item: clsx(
-    'group relative w-full py-1.5 text-sm px-1 rounded',
+    'w-full py-1.5 text-sm px-1 rounded',
     'grid gap-1 grid-cols-[1.25rem_1fr_auto] grid-rows-[auto_auto] items-start',
   ),
 };
 
 export const SidebarChannelItem: FC<Props> = ({
   channel,
+  isMember,
   active,
   overlay = false,
   myId,
@@ -67,8 +72,12 @@ export const SidebarChannelItem: FC<Props> = ({
   const historyState = useAtomValue(historyStateAtom);
   const chatInitialized = useAtomValue(isChatInitializedAtom);
   const sessionGeneration = useAtomValue(chatSessionGenerationAtom);
+  const isReadable = channel.isPublic || isMember;
   const shouldPreload =
-    chatInitialized && !active && (historyState == null || historyState === 'UNINITIALIZED');
+    isReadable &&
+    chatInitialized &&
+    !active &&
+    (historyState == null || historyState === 'UNINITIALIZED');
   const { data: preloaded } = useSidebarChannelMessages(
     channel.spaceId,
     sessionGeneration,
@@ -81,13 +90,17 @@ export const SidebarChannelItem: FC<Props> = ({
   const latestMessageAtom: LatestMessageAtom = useMemo(
     () =>
       atom((read) => {
+        if (!isReadable) return 'UNREADABLE';
         const channelState = read(channelStateAtom);
         const messages = channelState?.messages.ordered;
         const latestMessage = messages
           ? findLast((message) => !message.folded, messages)
           : undefined;
         if (channelState && isChannelHistoryInitialized(channelState)) {
-          return latestMessage ?? 'EMPTY';
+          if (latestMessage) return latestMessage;
+          return channelState.messages.ordered.length === 0 && isChannelHistoryFull(channelState)
+            ? 'EMPTY'
+            : 'NONE_VISIBLE';
         }
 
         const preloadedLatestMessage = preloadedMessages
@@ -100,17 +113,12 @@ export const SidebarChannelItem: FC<Props> = ({
         }
         if (latestMessage) return latestMessage;
         if (preloadedLatestMessage) return preloadedLatestMessage;
-        if (
-          (messages && last(messages)) ||
-          (preloadedMessages && last(preloadedMessages)) ||
-          (channelState && isChannelHistoryFull(channelState)) ||
-          preloadedHistoryExhausted
-        ) {
-          return 'EMPTY';
+        if ((messages && last(messages)) || (preloadedMessages && last(preloadedMessages))) {
+          return 'NONE_VISIBLE';
         }
-        return 'UNLOAD';
+        return preloadedHistoryExhausted ? 'EMPTY' : 'UNLOAD';
       }),
-    [channelStateAtom, preloadedHistoryExhausted, preloadedMessages],
+    [channelStateAtom, isReadable, preloadedHistoryExhausted, preloadedMessages],
   );
   const hasUnread = useAtomValue(
     useMemo(() => {
@@ -118,12 +126,12 @@ export const SidebarChannelItem: FC<Props> = ({
       return atom((get) => {
         const latestMessage = get(latestMessageAtom);
         const readPosition = get(ReadPositionAtom);
-        if (latestMessage === 'EMPTY' || latestMessage === 'UNLOAD') return false;
+        if (typeof latestMessage === 'string') return false;
         return readPosition < latestMessage.pos;
       });
     }, [channel.id, latestMessageAtom]),
   );
-  const labelReorder = intl.formatMessage({ defaultMessage: 'Reorder channel' });
+  const requestComposeFocus = useRequestComposeFocus();
   const requestChannelJump = useRequestChannelJump();
   const dismissMessagePings = useSetAtom(dismissChannelMessagePingsAtom);
   const primaryRemotePing = useActiveRemotePings(channel.id, myId ?? null)[0] ?? null;
@@ -140,6 +148,7 @@ export const SidebarChannelItem: FC<Props> = ({
           messageId: primaryRemotePing.state.messageId,
         });
       }
+      requestComposeFocus(channel.id, e);
       openPane({ type: 'CHANNEL', channelId: channel.id }, 'auto');
     },
     [
@@ -149,30 +158,32 @@ export const SidebarChannelItem: FC<Props> = ({
       openPane,
       primaryRemotePing,
       requestChannelJump,
+      requestComposeFocus,
     ],
   );
   const channelHref = paneHrefWithRoute(channel.spaceId, {
     type: 'CHANNEL',
     channelId: channel.id,
   });
-  const iconButton = useMemo(
-    () => (
-      <button
-        className={clsx(
-          'group/icon relative h-full',
-          active ? 'text-text-primary' : 'text-text-subtle group-hover:text-text-secondary',
-          isOrderingEnabled ? 'cursor-grab' : '',
-        )}
-        aria-label={isOrderingEnabled ? labelReorder : undefined}
-      >
-        <ChannelItemIcon channelType={channel.type} isReordering={isOrderingEnabled} />
-      </button>
-    ),
-    [active, channel.type, isOrderingEnabled, labelReorder],
+  const icon = (
+    <span
+      className={clsx(
+        'relative h-full text-center',
+        active ? 'text-text-primary' : 'text-text-subtle group-hover:text-text-secondary',
+      )}
+    >
+      <ChannelItemIcon channelType={channel.type} isReordering={isOrderingEnabled} />
+    </span>
   );
   const channelName = (
     <span className="text-left">
-      {channel.isPublic ? '' : <Icon className="text-text-secondary mr-1" icon={Lock} />}
+      {!channel.isPublic && (
+        <Icon
+          className="text-text-secondary mr-1"
+          icon={Lock}
+          label={intl.formatMessage({ defaultMessage: 'Secret Channel' })}
+        />
+      )}
       <span className="font-semibold">{channel.name}</span>
     </span>
   );
@@ -198,71 +209,46 @@ export const SidebarChannelItem: FC<Props> = ({
       primaryRemotePing,
     ],
   );
-  const buttons = useMemo(() => <SidebarChannelItemButtons channelId={channel.id} />, [channel.id]);
-  if (isOrderingEnabled) {
-    return (
-      <SidebarChannelItemOrderableBox
-        channelId={channel.id}
-        ordering={isReordering}
-        overlay={overlay}
+  const buttons = useMemo(() => <SidebarChannelItemButtons channel={channel} />, [channel]);
+  const row = isOrderingEnabled ? (
+    <div className={styles.container}>
+      <span
+        className={clsx(styles.item, 'group bg-sidebar-item-hover-bg cursor-grab')}
+        onClick={handleClick}
       >
-        <div className={styles.container}>
-          <span
-            className={clsx(styles.item, 'bg-sidebar-item-hover-bg cursor-grab')}
-            onClick={handleClick}
-          >
-            {iconButton}
-            {channelName}
-            {messagePreview}
-          </span>
-        </div>
-      </SidebarChannelItemOrderableBox>
-    );
-  }
-
-  if (disableOrderingContainer) {
-    return (
-      <div className={styles.container}>
+        {icon}
+        {channelName}
+        {messagePreview}
+      </span>
+    </div>
+  ) : (
+    <div className={styles.container}>
+      <div className="group relative text-sm">
         <a
           href={channelHref}
           className={clsx(
             styles.item,
             'cursor-pointer',
-            active ? 'bg-sidebar-item-active-bg' : 'hover:bg-sidebar-item-hover-bg',
+            active ? 'bg-sidebar-item-active-bg' : 'group-hover:bg-sidebar-item-hover-bg',
           )}
           onClick={handleClick}
         >
-          {iconButton}
+          {icon}
           {channelName}
           {messagePreview}
-          {buttons}
         </a>
+        {buttons}
       </div>
-    );
-  }
-
+    </div>
+  );
+  if (disableOrderingContainer) return row;
   return (
     <SidebarChannelItemOrderableBox
       channelId={channel.id}
       ordering={isReordering}
       overlay={overlay}
     >
-      <div className={styles.container}>
-        <a
-          href={channelHref}
-          className={clsx(
-            styles.item,
-            'cursor-pointer',
-            active ? 'bg-sidebar-item-active-bg' : 'hover:bg-sidebar-item-hover-bg',
-          )}
-          onClick={handleClick}
-        >
-          {iconButton}
-          {channelName}
-          {messagePreview}
-          {buttons}
-        </a>
-      </div>
+      {row}
     </SidebarChannelItemOrderableBox>
   );
 };

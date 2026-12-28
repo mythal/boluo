@@ -17,6 +17,7 @@ import clsx from 'clsx';
 import { type FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Button } from '@boluo/ui/Button';
+import { ButtonWithLamp } from '@boluo/ui/ButtonWithLamp';
 import { TextInput } from '@boluo/ui/TextInput';
 import { type SearchOptions, useSearchChannelMessages } from '../../hooks/useSearchChannelMessages';
 import { LoadingText } from '@boluo/ui/LoadingText';
@@ -184,7 +185,7 @@ export const ChannelSearchPanel: FC<Props> = ({ channelId, spaceId, onClose }) =
     >
       <div className="border-border-subtle flex items-center gap-2 border-b px-3 py-2 text-sm">
         <span>
-          <FormattedMessage defaultMessage="Search" />
+          <FormattedMessage defaultMessage="Search this channel" />
         </span>
         <div className="ml-auto flex items-center gap-1">
           <PaneHeaderButton
@@ -205,8 +206,9 @@ export const ChannelSearchPanel: FC<Props> = ({ channelId, spaceId, onClose }) =
             <FormattedMessage defaultMessage="Search keyword" />
           </label>
           <TextInput
+            autoFocus
             placeholder={intl.formatMessage({ defaultMessage: 'Search messages' })}
-            className="shrink grow"
+            className="min-w-0 grow"
             value={keyword}
             onChange={(event) => {
               setKeyword(event.target.value);
@@ -215,6 +217,7 @@ export const ChannelSearchPanel: FC<Props> = ({ channelId, spaceId, onClose }) =
           <Button
             variant="primary"
             small
+            className="shrink-0"
             type="submit"
             disabled={isSearching || keyword.trim() === ''}
           >
@@ -223,17 +226,17 @@ export const ChannelSearchPanel: FC<Props> = ({ channelId, spaceId, onClose }) =
         </div>
 
         <div className="flex flex-wrap gap-1">
-          <Button small aria-pressed={direction === 'asc'} onClick={() => changeDirection('asc')}>
+          <ButtonWithLamp small on={direction === 'asc'} onClick={() => changeDirection('asc')}>
             <ArrowDownWideShort />
             <FormattedMessage defaultMessage="Oldest First" />
-          </Button>
-          <Button small aria-pressed={direction === 'desc'} onClick={() => changeDirection('desc')}>
+          </ButtonWithLamp>
+          <ButtonWithLamp small on={direction === 'desc'} onClick={() => changeDirection('desc')}>
             <ArrowUpWideShort />
             <FormattedMessage defaultMessage="Newest First" />
-          </Button>
-          <Button
+          </ButtonWithLamp>
+          <ButtonWithLamp
             small
-            aria-pressed={includeArchived}
+            on={includeArchived}
             onClick={() => {
               setIncludeArchived((prev) => !prev);
               void setSize(1);
@@ -241,10 +244,10 @@ export const ChannelSearchPanel: FC<Props> = ({ channelId, spaceId, onClose }) =
           >
             <Icon icon={Archive} />
             <FormattedMessage defaultMessage="Include Archived" />
-          </Button>
-          <Button
+          </ButtonWithLamp>
+          <ButtonWithLamp
             small
-            aria-pressed={filter === 'IN_GAME'}
+            on={filter === 'IN_GAME'}
             onClick={() => {
               setFilter((prev) => (prev === 'IN_GAME' ? 'ALL' : 'IN_GAME'));
               void setSize(1);
@@ -252,11 +255,11 @@ export const ChannelSearchPanel: FC<Props> = ({ channelId, spaceId, onClose }) =
           >
             <Icon icon={Mask} />
             <FormattedMessage defaultMessage="In-Game Only" />
-          </Button>
+          </ButtonWithLamp>
 
-          <Button
+          <ButtonWithLamp
             small
-            aria-pressed={nameFilter !== 'TEXT_ONLY'}
+            on={nameFilter !== 'TEXT_ONLY'}
             onClick={() => {
               setNameFilter((prevNameFilter) => {
                 if (prevNameFilter === 'TEXT_ONLY') {
@@ -270,7 +273,7 @@ export const ChannelSearchPanel: FC<Props> = ({ channelId, spaceId, onClose }) =
           >
             <Icon icon={SwatchBook} />
             <FormattedMessage defaultMessage="Include Names" />
-          </Button>
+          </ButtonWithLamp>
         </div>
       </form>
 
@@ -288,7 +291,7 @@ export const ChannelSearchPanel: FC<Props> = ({ channelId, spaceId, onClose }) =
           )}
           {!isSearching && results.length === 0 && activeKeyword && !error && (
             <div className="text-text-muted px-3 py-2 text-sm">
-              <FormattedMessage defaultMessage="No messages matched." />
+              <FormattedMessage defaultMessage="No messages matched in this channel." />
             </div>
           )}
           {results.map((message) => (

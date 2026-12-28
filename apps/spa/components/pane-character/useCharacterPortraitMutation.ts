@@ -112,7 +112,7 @@ export const useCharacterPortraitMutation = ({
         scopeId,
         key: makePortraitEntryKey(),
         aliases: [],
-        displayName: makePortraitDisplayName(characterName),
+        displayName: makePortraitDisplayName(intl, characterName),
         referenceNoteId: null,
         components: {
           [PORTRAIT_COMPONENT_TYPE]: { payloadType: 'ASSET', assetId: asset.id },
@@ -122,7 +122,7 @@ export const useCharacterPortraitMutation = ({
         messageId: null,
       }).then(unwrap);
     },
-    [characterName, scopeId, spaceId],
+    [characterName, intl, scopeId, spaceId],
   );
 
   const uploadPortrait = useCallback(
@@ -145,7 +145,7 @@ export const useCharacterPortraitMutation = ({
         const createdAsset = await post('/assets/create', null, {
           spaceId,
           mediaId,
-          name: makePortraitAssetName(file.name, characterName),
+          name: makePortraitAssetName(intl, file.name, characterName),
           policy: 'UNLISTED',
         }).then(unwrap);
         asset = createdAsset;

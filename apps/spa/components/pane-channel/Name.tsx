@@ -1,9 +1,7 @@
 import Gamemaster from '@boluo/icons/Gamemaster';
-import TriangleAlert from '@boluo/icons/TriangleAlert';
-import { Delay } from '@boluo/ui/Delay';
-import { FallbackIcon } from '@boluo/ui/FallbackIcon';
 import Icon from '@boluo/ui/Icon';
 import { NameBox } from '@boluo/ui/chat/NameBox';
+import { MissingNameLabel } from './MissingNameLabel';
 import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
 import {
   FloatingPortal,
@@ -100,12 +98,9 @@ export const Name: FC<Props> = ({
   );
 
   const nameLabel = isEmptyName ? (
-    <span className="font-pixel text-[12.5px]">
-      <Delay fallback={<FallbackIcon />}>
-        <Icon className="mr-1" icon={TriangleAlert} />
-      </Delay>
+    <MissingNameLabel className={layout === 'plate' ? 'text-sm' : undefined}>
       <FormattedMessage defaultMessage="No Name" />
-    </span>
+    </MissingNameLabel>
   ) : (
     name
   );

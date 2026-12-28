@@ -2,7 +2,7 @@ import type { EventId } from '@boluo/api';
 import type { Reducer } from 'react';
 import { eventIdCompare } from '@boluo/sort';
 import type { ChannelState } from './channel.reducer';
-import { channelReducer, makeInitialChannelState } from './channel.reducer';
+import { channelReducer, keepUnsentMessages, makeInitialChannelState } from './channel.reducer';
 import { type ChatAction, type ChatActionUnion, toChatAction } from './chat.actions';
 import type { ConnectionState } from './connection.reducer';
 import { connectionReducer, initialConnectionState } from './connection.reducer';
@@ -11,7 +11,8 @@ import { createEffectId, mergeEffects } from './chat.effects';
 
 export interface ChatReducerContext {
   spaceId: string;
-  initialized: boolean;
+  /** In server time, like the times of messages. */
+  initializedAt: number | null;
   /** Changes when switching spaces or resetting chat state, but not on reconnect. */
   sessionGeneration: number;
 }
@@ -41,7 +42,7 @@ export const initialChatState: ChatSpaceState = {
   channels: {},
   context: {
     spaceId: '',
-    initialized: false,
+    initializedAt: null,
     sessionGeneration: 0,
   },
   cursor: zeroEventId,
@@ -54,7 +55,7 @@ export const makeChatState = (spaceId: string, sessionGeneration: number): ChatS
   connection: initialConnectionState,
   context: {
     spaceId,
-    initialized: false,
+    initializedAt: null,
     sessionGeneration,
   },
   cursor: zeroEventId,
@@ -173,13 +174,14 @@ const handleUpdate = (
           },
         ];
       case 'SPACE_UPDATED': {
-        const { space } = update.body.spaceWithRelated;
+        const { space, members } = update.body.spaceWithRelated;
         return [
           {
             type: 'SPACE_CHANGED',
             id: createEffectId(),
             spaceId: space.id,
             space,
+            members,
             dedupeKey: `space:${space.id}`,
           },
         ];
@@ -287,7 +289,15 @@ export const chatReducer: Reducer<ChatSpaceState, ChatActionUnion> = (
         reason: 'CHAT_STATE_RESET',
       });
     }
-    const nextState = makeChatState(context.spaceId, context.sessionGeneration + 1);
+    const nextState = {
+      ...makeChatState(context.spaceId, context.sessionGeneration + 1),
+      channels: Object.fromEntries(
+        Object.values(state.channels)
+          .map(keepUnsentMessages)
+          .filter((channel) => Object.keys(channel.optimisticMessageMap).length > 0)
+          .map((channel) => [channel.id, channel]),
+      ),
+    };
     return effects.length === 0
       ? nextState
       : { ...nextState, effects: mergeEffects(nextState.effects, effects) };
@@ -311,8 +321,8 @@ export const chatReducer: Reducer<ChatSpaceState, ChatActionUnion> = (
     case 'channelDeleted':
       return handleChannelDeleted(state, action);
     case 'initialized':
-      if (context.initialized) return state;
-      return { ...state, context: { ...context, initialized: true } };
+      if (context.initializedAt !== null) return state;
+      return { ...state, context: { ...context, initializedAt: action.payload.at } };
   }
 
   const { channels, connection, ...rest } = state;

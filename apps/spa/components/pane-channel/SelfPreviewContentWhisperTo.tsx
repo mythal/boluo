@@ -7,20 +7,12 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import Icon from '@boluo/ui/Icon';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { useQueryChannelMembers } from '@boluo/hooks/useQueryChannelMembers';
-import {
-  FloatingPortal,
-  offset,
-  useClick,
-  useDismiss,
-  useFloating,
-  useInteractions,
-} from '@floating-ui/react';
 import { Avatar } from '@boluo/ui/users/Avatar';
 import { useQueryAppSettings } from '@boluo/hooks/useQueryAppSettings';
 import type { MediaUrls } from '@boluo/utils/media';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
-import { FloatingBox } from '@boluo/ui/FloatingBox';
-import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
+import { Popover } from '@boluo/ui/Popover';
+import { usePopover } from '@boluo/ui/hooks/usePopover';
 import { useMember } from '../../hooks/useMember';
 import { resolveMemberCharacter } from '../../characters/memberCharacter';
 import { useSpaceCharacterMap } from '../../hooks/useChannelCharacter';
@@ -64,9 +56,10 @@ export const ContentWhisperTo: FC<Props> = ({ channelId, whisperToUsernames, inG
 
   const whisperToAdd = useMemo(() => {
     if (!channelMembers) return null;
-    const members = channelMembers.members.filter(
-      (member) => !whisperToUsernames.includes(member.user.username),
-    );
+    // The masters can read every whisper anyway, so they are the least likely choice.
+    const members = channelMembers.members
+      .filter((member) => !whisperToUsernames.includes(member.user.username))
+      .sort((a, b) => Number(a.channel.isMaster) - Number(b.channel.isMaster));
     if (members.length === 0) return null;
     return (
       <WhisperToItemAdd
@@ -95,10 +88,21 @@ export const ContentWhisperTo: FC<Props> = ({ channelId, whisperToUsernames, inG
     );
   }
 
+  const hiddenFromMyself =
+    member != null &&
+    !member.channel.isMaster &&
+    !whisperToUsernames.includes(member.user.username);
+  const hiddenFromMyselfNote = hiddenFromMyself && (
+    <span className="text-text-muted">
+      <FormattedMessage defaultMessage="Not including yourself" />
+    </span>
+  );
+
   if (whisperToMembers.length === 0) {
     return (
       <div className="text-text-secondary pt-1 text-sm">
-        <FormattedMessage defaultMessage="Whisper to the Master only" /> {whisperToAdd}
+        <FormattedMessage defaultMessage="Whisper to the Master only" /> {whisperToAdd}{' '}
+        {hiddenFromMyselfNote}
       </div>
     );
   }
@@ -118,7 +122,8 @@ export const ContentWhisperTo: FC<Props> = ({ channelId, whisperToUsernames, inG
             myself={member.user.id === myId}
           />
         ))}
-      </span>
+      </span>{' '}
+      {hiddenFromMyselfNote}
     </div>
   );
 };
@@ -156,16 +161,7 @@ export const WhisperToItemAdd: FC<{
   mediaUrls?: MediaUrls | null | undefined;
 }> = ({ inGame, members, characterById, add, mediaUrls }) => {
   const [open, setOpen] = useState(false);
-  const { refs, floatingStyles, context } = useFloating({
-    placement: 'top-start',
-    open,
-    onOpenChange: setOpen,
-    middleware: [offset({ mainAxis: -4 })],
-  });
-  const { setReference, setFloating } = useFloatingSetters(refs);
-  const click = useClick(context, {});
-  const dismiss = useDismiss(context, {});
-  const { getReferenceProps, getFloatingProps } = useInteractions([click, dismiss]);
+  const popover = usePopover({ open, onOpenChange: setOpen, placement: 'top-start' });
   const handleAdd = useCallback(
     (username: string) => {
       setOpen(false);
@@ -176,30 +172,21 @@ export const WhisperToItemAdd: FC<{
 
   return (
     <>
-      <ButtonInline aria-pressed={open} ref={setReference} {...getReferenceProps()}>
+      <ButtonInline {...popover.triggerProps}>
         <Icon icon={Plus} />
       </ButtonInline>
-      {open && (
-        <FloatingPortal>
-          <FloatingBox
-            className=""
-            ref={setFloating}
-            style={floatingStyles}
-            {...getFloatingProps()}
-          >
-            {members.map((member) => (
-              <MemberItem
-                inGame={inGame}
-                key={member.user.id}
-                member={member}
-                resolvedCharacterName={resolveMemberCharacter(member.channel, characterById).name}
-                add={handleAdd}
-                mediaUrls={mediaUrls}
-              />
-            ))}
-          </FloatingBox>
-        </FloatingPortal>
-      )}
+      <Popover popover={popover} className="max-h-(--popover-available-height) overflow-y-auto">
+        {members.map((member) => (
+          <MemberItem
+            inGame={inGame}
+            key={member.user.id}
+            member={member}
+            resolvedCharacterName={resolveMemberCharacter(member.channel, characterById).name}
+            add={handleAdd}
+            mediaUrls={mediaUrls}
+          />
+        ))}
+      </Popover>
     </>
   );
 };
@@ -212,7 +199,9 @@ const MemberItem: FC<{
   mediaUrls?: MediaUrls | null | undefined;
 }> = ({ member, resolvedCharacterName, add, inGame, mediaUrls }) => {
   const characterName: ReactNode = resolvedCharacterName || (
-    <span className="font-pixel text-text-muted text-[12.5px]">[empty]</span>
+    <span className="font-pixel text-text-muted text-[12.5px]">
+      [<FormattedMessage defaultMessage="No Name" />]
+    </span>
   );
   const mainName: ReactNode = inGame ? characterName : member.user.nickname;
   const subName: ReactNode = inGame ? member.user.nickname : characterName;

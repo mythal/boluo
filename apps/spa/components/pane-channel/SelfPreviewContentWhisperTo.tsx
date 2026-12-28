@@ -64,9 +64,10 @@ export const ContentWhisperTo: FC<Props> = ({ channelId, whisperToUsernames, inG
 
   const whisperToAdd = useMemo(() => {
     if (!channelMembers) return null;
-    const members = channelMembers.members.filter(
-      (member) => !whisperToUsernames.includes(member.user.username),
-    );
+    // The masters can read every whisper anyway, so they are the least likely choice.
+    const members = channelMembers.members
+      .filter((member) => !whisperToUsernames.includes(member.user.username))
+      .sort((a, b) => Number(a.channel.isMaster) - Number(b.channel.isMaster));
     if (members.length === 0) return null;
     return (
       <WhisperToItemAdd

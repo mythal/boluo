@@ -209,6 +209,8 @@ export const ChatPaneChannel = memo(({ channelId, spaceId }: Props) => {
     const found = members.members.find((member) => member.user.id === currentUserId);
     return found ?? null;
   }, [currentUserId, members]);
+  // The server refuses to list the members of a secret channel to outsiders.
+  const isOutsider = queryMembersError?.code === 'NO_PERMISSION';
   let errorNode = null;
   if (queryChannelError) {
     const title = <FormattedMessage defaultMessage="Failed to query the channel" />;
@@ -218,7 +220,7 @@ export const ChatPaneChannel = memo(({ channelId, spaceId }: Props) => {
           banner,
         )
       : null;
-  } else if (queryMembersError) {
+  } else if (queryMembersError && !isOutsider) {
     const title = <FormattedMessage defaultMessage="Failed to query the channel members" />;
     errorNode = banner
       ? ReactDOM.createPortal(
@@ -243,8 +245,6 @@ export const ChatPaneChannel = memo(({ channelId, spaceId }: Props) => {
       />
     );
   }
-  // The server refuses to list the members of a secret channel to outsiders.
-  const isOutsider = queryMembersError?.code === 'NO_PERMISSION';
   return (
     <MemberContext value={myMember}>
       <ChatPaneChannelView

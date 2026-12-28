@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { EntryComponentMatch } from '@boluo/api';
+import type { IntlShape } from 'react-intl';
 import {
   makePortraitAssetName,
   makePortraitDisplayName,
@@ -8,6 +9,11 @@ import {
   parsePortraitComponent,
   sortPortraitEntries,
 } from './portrait';
+
+const intl = {
+  formatMessage: (_: unknown, { characterName }: { characterName: string }) =>
+    `Portrait of ${characterName}`,
+} as unknown as IntlShape;
 
 const portrait = (id: string, pos: number, assetId: string): EntryComponentMatch => ({
   id,
@@ -68,8 +74,8 @@ test('generates a portrait Entry key from local time and random letters', () => 
 });
 
 test('makes bounded portrait display and Asset names', () => {
-  assert.equal(makePortraitDisplayName('Alice'), 'Portrait - Alice');
-  assert.equal(Array.from(makePortraitDisplayName('魔'.repeat(40))).length, 32);
-  assert.equal(Array.from(makePortraitAssetName('画'.repeat(120), 'Alice')).length, 100);
-  assert.equal(makePortraitAssetName('   ', 'Alice'), 'Portrait - Alice');
+  assert.equal(makePortraitDisplayName(intl, 'Alice'), 'Portrait of Alice');
+  assert.equal(Array.from(makePortraitDisplayName(intl, '魔'.repeat(40))).length, 32);
+  assert.equal(Array.from(makePortraitAssetName(intl, '画'.repeat(120), 'Alice')).length, 100);
+  assert.equal(makePortraitAssetName(intl, '   ', 'Alice'), 'Portrait of Alice');
 });

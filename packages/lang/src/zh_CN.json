@@ -149,9 +149,6 @@
   "1cAsZN": {
     "message": "没有状态“{state}”。"
   },
-  "1eF8/3": {
-    "message": "保存元数据"
-  },
   "1iEPTM": {
     "message": "通用"
   },
@@ -582,6 +579,9 @@
   },
   "BAE6ka": {
     "message": "肖像"
+  },
+  "r3lFxf": {
+    "message": "肖像名称"
   },
   "BEbOqj": {
     "message": "糟糕！"
@@ -1294,6 +1294,9 @@
   },
   "RZme30": {
     "message": "真名"
+  },
+  "8Q504V": {
+    "message": "元数据"
   },
   "RdhaUj": {
     "message": "关闭"
@@ -2209,9 +2212,6 @@
   },
   "kTBy6r": {
     "message": "状态“{name}”的值必须是整数而且不能过大。"
-  },
-  "kWRZBe": {
-    "message": "条目元数据"
   },
   "kakC49": {
     "message": "中键拖动"

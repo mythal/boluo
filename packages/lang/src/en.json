@@ -213,9 +213,6 @@
   "1cAsZN": {
     "message": "There is no state “{state}”."
   },
-  "1eF8/3": {
-    "message": "Save metadata"
-  },
   "1iEPTM": {
     "message": "General"
   },
@@ -594,6 +591,9 @@
   },
   "8MYOsd": {
     "message": "Invalid token. Please retry."
+  },
+  "8Q504V": {
+    "message": "Metadata"
   },
   "8ScfM0": {
     "description": "Parameter of a dice preset for Sword World: the row of the power table. Letters, digits and underscores only.",
@@ -3071,9 +3071,6 @@
   "kTBy6r": {
     "message": "Counter “{name}” requires a safe integer value."
   },
-  "kWRZBe": {
-    "message": "Entry metadata"
-  },
   "kY/guG": {
     "message": "Shift other layers while editing or switching layers."
   },
@@ -3484,6 +3481,9 @@
   },
   "r3Enao": {
     "message": "No states"
+  },
+  "r3lFxf": {
+    "message": "Portrait name"
   },
   "r4YqDx": {
     "message": "Such as CSS Container Queries."

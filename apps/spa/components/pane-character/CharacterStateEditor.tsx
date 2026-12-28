@@ -76,6 +76,9 @@ import { UnsavedChangesBar } from '../entries/UnsavedChangesBar';
 import { StateCommandExamples } from './StateCommandExamples';
 import { LogChannelSelect } from './LogChannelSelect';
 import { useCharacterStateEditorMutation } from './useCharacterStateEditorMutation';
+import { useIsWide } from './useIsWide';
+
+const SIDE_BY_SIDE_BREAKPOINT_PX = 512;
 
 export interface CharacterStateEditorHandle {
   requestExit: () => void;
@@ -309,6 +312,8 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
   ref,
 }) => {
   const intl = useIntl();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const isFormBesideList = useIsWide(containerRef, SIDE_BY_SIDE_BREAKPOINT_PX);
   const sortedEntries = useMemo(() => sortEntries(entries), [entries]);
   const { data: scopeEntries } = useQueryEntries(spaceId, character.scopeId);
   const { busy, error, clearError, createState, saveState, moveState, deleteStates } =
@@ -708,7 +713,7 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
   };
 
   return (
-    <div className="border-border-subtle flex min-h-0 flex-1 flex-col border-t">
+    <div ref={containerRef} className="border-border-subtle flex min-h-0 flex-1 flex-col border-t">
       {pendingNav != null && (
         <UnsavedChangesBar
           busy={busy}
@@ -718,12 +723,20 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
         />
       )}
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 @[32rem]:grid-cols-[14.5rem_minmax(0,1fr)]">
+      <div
+        className={clsx(
+          'grid min-h-0 flex-1',
+          isFormBesideList ? 'grid-cols-[14.5rem_minmax(0,1fr)]' : 'grid-cols-1',
+        )}
+      >
         {/* Left master list */}
         <aside
           className={clsx(
-            'border-border-subtle bg-surface-canvas min-h-0 flex-col @[32rem]:border-r',
-            narrowManageListOpen || activeBulkDelete != null ? 'flex' : 'hidden @[32rem]:flex',
+            'border-border-subtle bg-surface-canvas min-h-0 flex-col',
+            isFormBesideList && 'border-r',
+            isFormBesideList || narrowManageListOpen || activeBulkDelete != null
+              ? 'flex'
+              : 'hidden',
           )}
         >
           {activeBulkDelete != null ? (
@@ -805,7 +818,7 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
                         key={entry.id}
                         entry={entry}
                         disabled={busy}
-                        isSelected={entry.id === selectedEntryId}
+                        isSelected={isFormBesideList && entry.id === selectedEntryId}
                         isDirty={isDirty && entry.id === selectedEntryId}
                         onSelect={() => requestNavigation({ type: 'SELECT', entryId: entry.id })}
                       />
@@ -887,7 +900,12 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
 
         {/* Right detail inspector */}
         {activeBulkDelete != null ? (
-          <div className="hidden min-h-0 min-w-0 flex-col gap-3 overflow-y-auto p-5 @[32rem]:flex">
+          <div
+            className={clsx(
+              'min-h-0 min-w-0 flex-col gap-3 overflow-y-auto p-5',
+              isFormBesideList ? 'flex' : 'hidden',
+            )}
+          >
             <div className="max-w-xl space-y-1.5">
               <h4 className="text-text-primary text-sm font-bold">
                 <FormattedMessage
@@ -917,14 +935,19 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
           <form
             className={clsx(
               'min-h-0 min-w-0 flex-col',
-              narrowManageListOpen ? 'hidden @[32rem]:flex' : 'flex',
+              narrowManageListOpen && !isFormBesideList ? 'hidden' : 'flex',
             )}
             onSubmit={(event) => {
               event.preventDefault();
               void handleSave();
             }}
           >
-            <div className="border-border-subtle bg-surface-canvas flex shrink-0 items-center gap-1.5 border-b px-3 py-2 @[32rem]:hidden">
+            <div
+              className={clsx(
+                'border-border-subtle bg-surface-canvas shrink-0 items-center gap-1.5 border-b px-3 py-2',
+                isFormBesideList ? 'hidden' : 'flex',
+              )}
+            >
               {sortedEntries.length > 0 && (
                 <ButtonInline
                   small
@@ -989,7 +1012,7 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
                     <p className="text-text-muted text-sm">
                       <FormattedMessage defaultMessage="Select a state on the left or create a new one." />
                     </p>
-                    <div className="@[32rem]:hidden">
+                    <div className={clsx(isFormBesideList && 'hidden')}>
                       <Button
                         small
                         disabled={busy}

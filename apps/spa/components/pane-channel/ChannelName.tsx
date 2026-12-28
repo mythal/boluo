@@ -1,5 +1,13 @@
 import MessageSquareText from '@boluo/icons/MessageSquareText';
-import { useCallback, useEffect, useRef, useState, type FC } from 'react';
+import {
+  type FC,
+  type MouseEvent,
+  type PointerEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { FormattedMessage } from 'react-intl';
 import Icon from '@boluo/ui/Icon';
 import { offset, shift, useFloating, useHover, useInteractions } from '@floating-ui/react';
@@ -8,6 +16,8 @@ import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
 import { type ChannelHeaderState } from './ChannelHeader';
 import { type PrimitiveAtom, useAtom } from 'jotai';
 import clsx from 'clsx';
+
+const DRAG_THRESHOLD_PX = 6;
 
 interface Props {
   stateAtom: PrimitiveAtom<ChannelHeaderState>;
@@ -21,6 +31,7 @@ export const ChannelName: FC<Props> = ({ stateAtom, name, topic, isPublic = true
   const [isTruncated, setIsTruncated] = useState(false);
   const hasTopic = topic != null && topic.trim() !== '';
   const topicRef = useRef<HTMLSpanElement>(null);
+  const topicPressRef = useRef({ x: 0, y: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
   const [headerState, setHeaderState] = useAtom(stateAtom);
   const { refs, floatingStyles, context } = useFloating({
@@ -76,6 +87,14 @@ export const ChannelName: FC<Props> = ({ stateAtom, name, topic, isPublic = true
   const handleClick = () => {
     setHeaderState(headerState === 'TOPIC' ? 'DEFAULT' : 'TOPIC');
   };
+  // The topic is also a handle for dragging a floating pane.
+  const handleTopicPointerDown = (e: PointerEvent) => {
+    topicPressRef.current = { x: e.clientX, y: e.clientY };
+  };
+  const handleTopicClick = (e: MouseEvent) => {
+    const { x, y } = topicPressRef.current;
+    if (Math.hypot(e.clientX - x, e.clientY - y) < DRAG_THRESHOLD_PX) handleClick();
+  };
   if (!name) {
     return <span>...</span>;
   }
@@ -86,6 +105,7 @@ export const ChannelName: FC<Props> = ({ stateAtom, name, topic, isPublic = true
         ref={setReference}
         {...getReferenceProps()}
         onClick={handleClick}
+        aria-expanded={headerState === 'TOPIC'}
       >
         {!isPublic ? (
           <span className="text-text-muted mr-1">
@@ -102,7 +122,12 @@ export const ChannelName: FC<Props> = ({ stateAtom, name, topic, isPublic = true
         ) : null}
       </button>
       {hasTopic && headerState !== 'TOPIC' && (
-        <span ref={topicRef} className="truncate opacity-75">
+        <span
+          ref={topicRef}
+          className="cursor-pointer truncate py-1 opacity-75"
+          onPointerDown={handleTopicPointerDown}
+          onClick={handleTopicClick}
+        >
           {topic}
         </span>
       )}

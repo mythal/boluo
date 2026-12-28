@@ -15,6 +15,6 @@ export const EntityCode: FC<Props> = ({
 }) => (
   <CopyableCode
     text={source.substring(start, start + len)}
-    className="EntityCode font-pixel px-1"
+    className="EntityCode px-1 font-mono text-[0.9em] leading-none"
   />
 );

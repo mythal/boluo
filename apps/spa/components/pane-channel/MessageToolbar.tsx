@@ -5,6 +5,7 @@ import React, {
   type RefObject,
   use,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useTransition,
@@ -135,8 +136,11 @@ export const MessageToolbar: FC<{
       const nextTarget = event.relatedTarget;
       if (nextTarget instanceof Node && messageBox.contains(nextTarget)) return;
       if (messageBox.matches(':hover')) return;
+      const isFocusElsewhere = nextTarget instanceof Node;
       startTransition(() => {
-        setDisplay((prevDisplay) => (prevDisplay.type !== 'SHOW' ? prevDisplay : HIDDEN));
+        setDisplay((prevDisplay) =>
+          prevDisplay.type === 'SHOW' || isFocusElsewhere ? HIDDEN : prevDisplay,
+        );
       });
     };
     messageBox.addEventListener('mouseenter', handleMouseEnter);
@@ -563,6 +567,8 @@ const shoudShowMore = (type: ToolbarDisplay['type']) => {
   }
 };
 
+const isPressedWithoutPointer = (event: React.MouseEvent): boolean => event.detail === 0;
+
 const MessageToolbarMoreButton: FC<{
   message: Message;
   longPressStart: number | null;
@@ -578,9 +584,16 @@ const MessageToolbarMoreButton: FC<{
     onOpenChange: (isOpen, _event, reason) => {
       switch (reason) {
         case 'outside-press':
-        case 'escape-key':
         case 'ancestor-scroll':
           setDisplay(HIDDEN);
+          break;
+        case 'escape-key':
+          setDisplay(
+            refs.domReference.current === document.activeElement ||
+              refs.floating.current?.contains(document.activeElement)
+              ? SHOW
+              : HIDDEN,
+          );
           break;
         default:
           setDisplay((prev) => (isOpen ? MORE : shoudShowMore(prev.type) ? SHOW : prev));
@@ -590,6 +603,19 @@ const MessageToolbarMoreButton: FC<{
     middleware: [flip()],
   });
   const { setReference, setFloating } = useFloatingSetters(refs);
+  const openMenuRef = useRef<HTMLElement | null>(null);
+  // Otherwise the focus is lost with the menu, or with the item that replaced its content.
+  useLayoutEffect(() => {
+    const previousMenu = openMenuRef.current;
+    // React clears the ref of a hidden `Activity`.
+    openMenuRef.current = open ? refs.floating.current : null;
+    if (previousMenu === null) return;
+    if (openMenuRef.current === null) {
+      if (previousMenu.contains(document.activeElement)) refs.domReference.current?.focus();
+    } else if (document.activeElement === document.body) {
+      previousMenu.focus({ preventScroll: true });
+    }
+  }, [display.type, open, refs]);
   useEffect(() => {
     if (shoudShowMore(display.type)) {
       update();
@@ -614,10 +640,15 @@ const MessageToolbarMoreButton: FC<{
   return (
     <>
       <MessageToolbarButton
-        pressed={open}
+        expanded={open}
         loading={showLongPressProgress}
         ref={setReference}
-        {...getReferenceProps()}
+        {...getReferenceProps({
+          onClick: (event) => {
+            // The mouse opens it by hovering.
+            if (isPressedWithoutPointer(event)) setDisplay(open ? SHOW : MORE);
+          },
+        })}
         aria-label={label}
         title={label}
       >
@@ -632,7 +663,9 @@ const MessageToolbarMoreButton: FC<{
           style={floatingStyles}
           ref={setFloating}
           {...getFloatingProps()}
-          className="bg-surface-default border-border-default text-text-primary z-20 flex w-56 flex-col gap-1 rounded-md border p-2 shadow-md transition-colors"
+          role="group"
+          aria-label={label}
+          className="bg-surface-default border-border-default text-text-primary z-20 flex w-56 flex-col gap-1 rounded-md border p-2 shadow-md transition-colors focus:outline-none"
         >
           {more}
         </div>

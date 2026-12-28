@@ -3397,6 +3397,9 @@
   "Eplo9U": {
     "message": "拖曳格子或選區，按住 {mod} 可複製，按住 {alt} 可設定朝向。"
   },
+  "EscgOO": {
+    "message": "還沒有加入位面。"
+  },
   "EtKLpO": {
     "message": "無法載入狀態，請重試。"
   },

@@ -71,15 +71,14 @@ export const SidebarSpaceList: FC<Props> = ({ currentUser, currentSpaceId }) => 
           <SidebarSkeletonItem />
         </div>
       )}
-      {spacesWithMemberData == null || spacesWithMemberData.length === 0 ? (
-        <SidebarItem>
-          <div className="text-text-muted text-center">- Ø -</div>
-        </SidebarItem>
-      ) : (
-        spacesWithMemberData.map(({ space }) => (
-          <SidebarSpaceItem key={space.id} space={space} currentSpaceId={currentSpaceId} />
-        ))
+      {spacesWithMemberData?.length === 0 && (
+        <div className="text-text-muted px-4 py-1.5 text-sm">
+          <FormattedMessage defaultMessage="No spaces yet." />
+        </div>
       )}
+      {spacesWithMemberData?.map(({ space }) => (
+        <SidebarSpaceItem key={space.id} space={space} currentSpaceId={currentSpaceId} />
+      ))}
       {currentUser != null && (
         <SidebarItem
           icon={<Plus />}

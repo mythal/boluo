@@ -2,7 +2,7 @@
   "name": "@boluo/script-engine",
   "version": "0.0.0",
   "dependencies": {
-    "quickjs-wasi": "3.10.0"
+    "quickjs-wasi": "3.11.0"
   },
   "devDependencies": {
     "@boluo/eslint-config": "0.0.0",

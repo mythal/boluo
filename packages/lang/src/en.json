@@ -165,8 +165,8 @@
     "message": "Away"
   },
   "0KvRJ0": {
-    "description": "Parameter of a sanity check: the loss on a success. Letters, digits and underscores only.",
-    "message": "on_success"
+    "message": "on_success",
+    "description": "Parameter of a sanity check: the loss on a success. Letters, digits and underscores only."
   },
   "0QeqCg": {
     "message": "An unexpected error occurred. Please try again later."
@@ -247,8 +247,8 @@
     "message": "Bio"
   },
   "2esRTb": {
-    "description": "Map edit, as in \"Undo Copy\"",
-    "message": "Copy"
+    "message": "Copy",
+    "description": "Map edit, as in \"Undo Copy\""
   },
   "2hZu3H": {
     "message": "The lowest"
@@ -317,8 +317,8 @@
     "message": "Takes the loss off the state san once the message is sent"
   },
   "3h2W5i": {
-    "description": "Move tool layer mode",
-    "message": "Auto"
+    "message": "Auto",
+    "description": "Move tool layer mode"
   },
   "3hzR9A": {
     "message": "Collaborative"
@@ -345,8 +345,8 @@
     "message": "Add Layer"
   },
   "43MoVI": {
-    "description": "Short for the background color, on a button next to its swatch",
-    "message": "Back"
+    "message": "Back",
+    "description": "Short for the background color, on a button next to its swatch"
   },
   "450Fty": {
     "message": "None"
@@ -418,8 +418,8 @@
     "message": "Find By Name"
   },
   "5byRnq": {
-    "description": "The space bar key",
-    "message": "Space"
+    "message": "Space",
+    "description": "The space bar key"
   },
   "5jeq8P": {
     "message": "Unknown"
@@ -464,8 +464,8 @@
     "message": "What a script can use"
   },
   "682RsH": {
-    "description": "Layer shift setting",
-    "message": "Always"
+    "message": "Always",
+    "description": "Layer shift setting"
   },
   "6CVXeu": {
     "message": "Failed to query the channel"
@@ -477,8 +477,8 @@
     "message": "The power table: a row for each power from 0, a column for each roll from 3"
   },
   "6GvNe5": {
-    "description": "Name of a dice preset for D&D. Letters, digits and underscores only.",
-    "message": "Advantage"
+    "message": "Advantage",
+    "description": "Name of a dice preset for D&D. Letters, digits and underscores only."
   },
   "6JNvt/": {
     "message": "Must be at least {min} characters."
@@ -511,8 +511,8 @@
     "message": "Connecting"
   },
   "6v/5D/": {
-    "description": "Move tool layer mode",
-    "message": "All"
+    "message": "All",
+    "description": "Move tool layer mode"
   },
   "6yXGic": {
     "message": "Set Default"
@@ -611,8 +611,8 @@
     "message": "Metadata"
   },
   "8ScfM0": {
-    "description": "Parameter of a dice preset for Sword World: the row of the power table. Letters, digits and underscores only.",
-    "message": "power"
+    "message": "power",
+    "description": "Parameter of a dice preset for Sword World: the row of the power table. Letters, digits and underscores only."
   },
   "8bcT5s": {
     "message": "A round without criticals counts as its highest die, and is the last"
@@ -768,8 +768,8 @@
     "message": "Terrain"
   },
   "AbGsze": {
-    "description": "Short label of a button that increases the value of a state by one.",
-    "message": "Inc"
+    "message": "Inc",
+    "description": "Short label of a button that increases the value of a state by one."
   },
   "AbXVP4": {
     "message": "Created at"
@@ -838,8 +838,8 @@
     "message": "Character name"
   },
   "BicOli": {
-    "description": "Map edit, as in \"Undo Move\"",
-    "message": "Move"
+    "message": "Move",
+    "description": "Map edit, as in \"Undo Move\""
   },
   "BkOSF2": {
     "message": "Parameters"
@@ -884,8 +884,8 @@
     "message": "Paint the other color with the brush"
   },
   "CHH1Vw": {
-    "description": "Name of a dice preset. Letters, digits and underscores only.",
-    "message": "Resonance"
+    "message": "Resonance",
+    "description": "Name of a dice preset. Letters, digits and underscores only."
   },
   "CNLipo": {
     "message": "Verification failed. Please try again or contact support."
@@ -915,8 +915,8 @@
     "message": "Move cells across all visible layers together."
   },
   "CiWjWE": {
-    "description": "3D layer bar",
-    "message": "Layers"
+    "message": "Layers",
+    "description": "3D layer bar"
   },
   "Ciussb": {
     "message": "Secret channels are only accessible by invitation."
@@ -997,8 +997,8 @@
     "message": "Dice presets shared by everyone in this space. You can also give a character its own presets, which come first."
   },
   "Ddapy8": {
-    "description": "Custom dice type",
-    "message": "Custom"
+    "message": "Custom",
+    "description": "Custom dice type"
   },
   "DfVT/P": {
     "message": "The map could not be created."
@@ -1016,8 +1016,8 @@
     "message": "Cone"
   },
   "DykfCH": {
-    "description": "Name of a dice preset. Letters, digits and underscores only.",
-    "message": "Shadowrun"
+    "message": "Shadowrun",
+    "description": "Name of a dice preset. Letters, digits and underscores only."
   },
   "E048/V": {
     "message": "Save as Draft"
@@ -1083,8 +1083,8 @@
     "message": "Last {day} days"
   },
   "F6PUfw": {
-    "description": "Short label of a button that decreases the value of a state by one.",
-    "message": "Dec"
+    "message": "Dec",
+    "description": "Short label of a button that decreases the value of a state by one."
   },
   "FB4kCY": {
     "message": "Open in Bottom Sheet"
@@ -1108,8 +1108,8 @@
     "message": "Open {channel} in Secondary Pane"
   },
   "FaPI50": {
-    "description": "Name of a dice preset for Delta Green. Letters, digits and underscores only.",
-    "message": "DeltaGreen"
+    "message": "DeltaGreen",
+    "description": "Name of a dice preset for Delta Green. Letters, digits and underscores only."
   },
   "Fabdmy": {
     "message": "Collapse Sidebar"
@@ -1331,8 +1331,8 @@
     "message": "Auto Select"
   },
   "IYa0UC": {
-    "description": "Parameter of a dice preset for Double Cross: the critical value. Letters, digits and underscores only.",
-    "message": "critical"
+    "message": "critical",
+    "description": "Parameter of a dice preset for Double Cross: the critical value. Letters, digits and underscores only."
   },
   "Ibwf8a": {
     "message": "The compose box crashed."
@@ -1416,8 +1416,8 @@
     "message": "Maximum of {max} aliases reached."
   },
   "Jh7SwL": {
-    "description": "Name of a dice preset for D&D. Letters, digits and underscores only.",
-    "message": "Disadvantage"
+    "message": "Disadvantage",
+    "description": "Name of a dice preset for D&D. Letters, digits and underscores only."
   },
   "JjaEd5": {
     "message": "Expression"
@@ -1621,8 +1621,8 @@
     "message": "Person not found"
   },
   "MrPG4M": {
-    "description": "Name of a dice preset for Shinobigami. Letters, digits and underscores only.",
-    "message": "Shinobigami"
+    "message": "Shinobigami",
+    "description": "Name of a dice preset for Shinobigami. Letters, digits and underscores only."
   },
   "Mri6ex": {
     "message": "View character card for {characterName}"
@@ -1679,8 +1679,8 @@
     "message": "Fear"
   },
   "NSsyL1": {
-    "description": "Name of a dice preset. Letters, digits and underscores only.",
-    "message": "WoD_old"
+    "message": "WoD_old",
+    "description": "Name of a dice preset. Letters, digits and underscores only."
   },
   "NXI/XL": {
     "message": "Auto"
@@ -1746,8 +1746,8 @@
     "message": "A game master can read whispers, kick members, move messages, and more."
   },
   "OkSBLu": {
-    "description": "Read out when a message arrives",
-    "message": "{name}: {text}"
+    "message": "{name}: {text}",
+    "description": "Read out when a message arrives"
   },
   "OlF3Sv": {
     "message": "Open characters"
@@ -1783,8 +1783,8 @@
     "message": "Join"
   },
   "P9hFCf": {
-    "description": "Bandit token, at most four characters",
-    "message": "Thug"
+    "message": "Thug",
+    "description": "Bandit token, at most four characters"
   },
   "PCJkO/": {
     "message": "WoD (old)"
@@ -1913,8 +1913,8 @@
     "message": "Remove Avatar"
   },
   "RFLe4+": {
-    "description": "Show all layers in 3D view",
-    "message": "All"
+    "message": "All",
+    "description": "Show all layers in 3D view"
   },
   "RIkCNT": {
     "message": "Select a character to use .st commands."
@@ -1926,8 +1926,8 @@
     "message": "Move to Secondary Pane"
   },
   "RQ1Hqu": {
-    "description": "Kind of dice roll",
-    "message": "Other"
+    "message": "Other",
+    "description": "Kind of dice roll"
   },
   "RQ4EKT": {
     "message": "Layout"
@@ -1942,8 +1942,8 @@
     "message": "1 bonus die (cocbb for 2)"
   },
   "RdhaUj": {
-    "description": "Layer shift setting",
-    "message": "Off"
+    "message": "Off",
+    "description": "Layer shift setting"
   },
   "RraqCg": {
     "message": "Username and password do not match"
@@ -1991,8 +1991,8 @@
     "message": "Export"
   },
   "SXwea7": {
-    "description": "Parameter of a dice preset. Letters, digits and underscores only.",
-    "message": "difficulty"
+    "message": "difficulty",
+    "description": "Parameter of a dice preset. Letters, digits and underscores only."
   },
   "SYLStO": {
     "message": "Description must be at most {maxLength} characters."
@@ -2037,8 +2037,8 @@
     "message": "Scroll"
   },
   "SyCNzR": {
-    "description": "Name of a dice preset for Triangle Agency. Letters, digits and underscores only.",
-    "message": "Triangle"
+    "message": "Triangle",
+    "description": "Name of a dice preset for Triangle Agency. Letters, digits and underscores only."
   },
   "T2ZVQY": {
     "message": "Lines"
@@ -2116,8 +2116,8 @@
     "message": "You can change default message color in the <link>Settings</link>."
   },
   "U3EfQ8": {
-    "description": "Setting for sliding map layers other than the active one aside",
-    "message": "Layer shift"
+    "message": "Layer shift",
+    "description": "Setting for sliding map layers other than the active one aside"
   },
   "U7Z0l+": {
     "message": "See the <link>source</link> for reference — PRs welcome!"
@@ -2177,8 +2177,8 @@
     "message": "Permanently delete this space and all of its channels."
   },
   "Un20Qh": {
-    "description": "Name of a dice preset for Daggerheart. Letters, digits and underscores only.",
-    "message": "Daggerheart"
+    "message": "Daggerheart",
+    "description": "Name of a dice preset for Daggerheart. Letters, digits and underscores only."
   },
   "Uzzz0w": {
     "message": "Ordinary dice"
@@ -2187,8 +2187,8 @@
     "message": "Forgot password?"
   },
   "V2pb1i": {
-    "description": "Parameter of a dice preset for Double Cross: added to the result. Letters, digits and underscores only.",
-    "message": "skill"
+    "message": "skill",
+    "description": "Parameter of a dice preset for Double Cross: added to the result. Letters, digits and underscores only."
   },
   "V512b5": {
     "message": "This character was updated elsewhere. Close and reopen the editor to load the latest version."
@@ -2221,8 +2221,8 @@
     "message": "Time Range"
   },
   "VlDtIU": {
-    "description": "Shown in place of the latest message of a secret channel the user is not a member of",
-    "message": "Not joined"
+    "message": "Not joined",
+    "description": "Shown in place of the latest message of a secret channel the user is not a member of"
   },
   "VlTrY6": {
     "message": "Failed to query members of the channel"
@@ -2249,8 +2249,8 @@
     "message": "Your edits replaced {count, plural, one {# cell} other {# cells}} that someone else changed at the same time."
   },
   "W5oy9K": {
-    "description": "Parameter of a dice preset for Sword World: the critical value. Letters, digits and underscores only.",
-    "message": "critical"
+    "message": "critical",
+    "description": "Parameter of a dice preset for Sword World: the critical value. Letters, digits and underscores only."
   },
   "W6nwjo": {
     "message": "Draft"
@@ -2295,8 +2295,8 @@
     "message": "This application requires many modern features that are not supported by your browser."
   },
   "Wi5+s+": {
-    "description": "Parameter of a dice preset. Letters, digits and underscores only.",
-    "message": "level"
+    "message": "level",
+    "description": "Parameter of a dice preset. Letters, digits and underscores only."
   },
   "Wj4YzT": {
     "message": "Back to Homepage"
@@ -2368,8 +2368,8 @@
     "message": "Character states (.st)"
   },
   "Y40WEU": {
-    "description": "Small badge on the Help sidebar item",
-    "message": "New"
+    "message": "New",
+    "description": "Small badge on the Help sidebar item"
   },
   "Y5AMsq": {
     "message": "The map could not be exported."
@@ -2573,8 +2573,8 @@
     "message": "No matching characters."
   },
   "bOwc1Y": {
-    "description": "Name of a dice preset for Call of Cthulhu. Letters, digits and underscores only.",
-    "message": "SanityCheck"
+    "message": "SanityCheck",
+    "description": "Name of a dice preset for Call of Cthulhu. Letters, digits and underscores only."
   },
   "bQjlzg": {
     "message": "GM notes"
@@ -2589,8 +2589,8 @@
     "message": "View archived ({count})…"
   },
   "bicImP": {
-    "description": "Short for the text color, on a button next to its swatch",
-    "message": "Text"
+    "message": "Text",
+    "description": "Short for the text color, on a button next to its swatch"
   },
   "bnUXb+": {
     "message": "Kind of preset"
@@ -2770,8 +2770,8 @@
     "message": "Sandbox"
   },
   "emaKlI": {
-    "description": "Parameter of a dice preset. Letters, digits and underscores only.",
-    "message": "target"
+    "message": "target",
+    "description": "Parameter of a dice preset. Letters, digits and underscores only."
   },
   "eqOw+7": {
     "message": "Dev Mode"
@@ -2897,8 +2897,8 @@
     "message": "Drop to attach a file"
   },
   "gGdYkf": {
-    "description": "Layer shift setting",
-    "message": "While editing"
+    "message": "While editing",
+    "description": "Layer shift setting"
   },
   "gIq7HF": {
     "message": "This character identifier is already in use."
@@ -2907,8 +2907,8 @@
     "message": "Did you mean {state}?"
   },
   "gKH8N6": {
-    "description": "Name of a dice preset for Blades in the Dark. Letters, digits and underscores only.",
-    "message": "Blades"
+    "message": "Blades",
+    "description": "Name of a dice preset for Blades in the Dark. Letters, digits and underscores only."
   },
   "gNyPvp": {
     "message": "Call of Cthulhu check"
@@ -3088,8 +3088,8 @@
     "message": "Two-Copper Crossing"
   },
   "jJpcM3": {
-    "description": "Parameter of a dice preset. Letters, digits and underscores only.",
-    "message": "dice"
+    "message": "dice",
+    "description": "Parameter of a dice preset. Letters, digits and underscores only."
   },
   "jU1Zqb": {
     "message": "Triangle Agency"
@@ -3167,12 +3167,12 @@
     "message": "Shift other layers while editing or switching layers."
   },
   "kZo8jt": {
-    "description": "No bonus or penalty dice",
-    "message": "None"
+    "message": "None",
+    "description": "No bonus or penalty dice"
   },
   "kakC49": {
-    "description": "Drag with the middle mouse button",
-    "message": "Middle-drag"
+    "message": "Middle-drag",
+    "description": "Drag with the middle mouse button"
   },
   "kdRsn5": {
     "message": "The message you were editing was deleted. Your edits have been saved as a draft."
@@ -3247,8 +3247,8 @@
     "message": "Don't log"
   },
   "lwlucY": {
-    "description": "Parameter of a dice preset for Vampire 5th edition. Letters, digits and underscores only.",
-    "message": "hunger"
+    "message": "hunger",
+    "description": "Parameter of a dice preset for Vampire 5th edition. Letters, digits and underscores only."
   },
   "lx+ssX": {
     "message": "Leave Space"
@@ -3257,8 +3257,8 @@
     "message": "Hide panel"
   },
   "m1xh4i": {
-    "description": "Parameter of a sanity check: the loss on a failure. Letters, digits and underscores only.",
-    "message": "on_failure"
+    "message": "on_failure",
+    "description": "Parameter of a sanity check: the loss on a failure. Letters, digits and underscores only."
   },
   "mE01ts": {
     "message": "Shown beside the result"
@@ -3477,8 +3477,8 @@
     "message": "OOC"
   },
   "pO6v38": {
-    "description": "Name of a dice preset for Sword World. Letters, digits and underscores only.",
-    "message": "SwordWorld"
+    "message": "SwordWorld",
+    "description": "Name of a dice preset for Sword World. Letters, digits and underscores only."
   },
   "pOEiwx": {
     "message": "Cannot be used in this version"
@@ -3532,8 +3532,8 @@
     "message": "Whisper to {targets}"
   },
   "qT+oX7": {
-    "description": "Parameter of a dice preset: added to the roll. Letters, digits and underscores only.",
-    "message": "modifier"
+    "message": "modifier",
+    "description": "Parameter of a dice preset: added to the roll. Letters, digits and underscores only."
   },
   "qXRz37": {
     "message": "Use portrait {number}"
@@ -3638,8 +3638,8 @@
     "message": "Verifying your email..."
   },
   "rrdyGF": {
-    "description": "Example name of a character state",
-    "message": "STR"
+    "message": "STR",
+    "description": "Example name of a character state"
   },
   "rtHotP": {
     "message": "Try the sandbox. Your edits won’t be saved."
@@ -3771,12 +3771,12 @@
     "message": "Pan when nothing is selected"
   },
   "tteWtB": {
-    "description": "Dice are never added to the pool",
-    "message": "Never"
+    "message": "Never",
+    "description": "Dice are never added to the pool"
   },
   "tujzNd": {
-    "description": "Name of a dice preset for Double Cross. Letters, digits and underscores only.",
-    "message": "DoubleCross"
+    "message": "DoubleCross",
+    "description": "Name of a dice preset for Double Cross. Letters, digits and underscores only."
   },
   "tyqELd": {
     "message": "View all ({count})"
@@ -3857,8 +3857,8 @@
     "message": "Bottom Sheet"
   },
   "vLda7e": {
-    "description": "Move tool layer mode",
-    "message": "Current"
+    "message": "Current",
+    "description": "Move tool layer mode"
   },
   "vMrnt6": {
     "message": "An error occurred while parsing the data."
@@ -4038,8 +4038,8 @@
     "message": "New preset"
   },
   "yEUkjg": {
-    "description": "Drag with the right mouse button",
-    "message": "Right-drag"
+    "message": "Right-drag",
+    "description": "Drag with the right mouse button"
   },
   "yG6fKd": {
     "message": "Badge"
@@ -4063,8 +4063,8 @@
     "message": "“{parameter}” must be a whole number or a state."
   },
   "ycSKl/": {
-    "description": "Layer icon for lighting or sun",
-    "message": "Light"
+    "message": "Light",
+    "description": "Layer icon for lighting or sun"
   },
   "ylkVp1": {
     "message": "Bonus 2"

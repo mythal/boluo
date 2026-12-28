@@ -185,7 +185,7 @@
     src: url('./fonts/fusion-pixel/fusion-pixel-10px-monospaced-zh_hant.woff2');
   }
   :lang(zh-TW) .font-pixel {
-    font-family: fusion-pixel-zh-hans, monospace;
+    font-family: fusion-pixel-zh-hant, monospace;
   }
   .font-pixel {
     -webkit-font-smoothing: none;

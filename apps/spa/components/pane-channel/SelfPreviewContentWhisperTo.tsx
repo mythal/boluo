@@ -95,10 +95,21 @@ export const ContentWhisperTo: FC<Props> = ({ channelId, whisperToUsernames, inG
     );
   }
 
+  const hiddenFromMyself =
+    member != null &&
+    !member.channel.isMaster &&
+    !whisperToUsernames.includes(member.user.username);
+  const hiddenFromMyselfNote = hiddenFromMyself && (
+    <span className="text-text-muted">
+      <FormattedMessage defaultMessage="Not including yourself" />
+    </span>
+  );
+
   if (whisperToMembers.length === 0) {
     return (
       <div className="text-text-secondary pt-1 text-sm">
-        <FormattedMessage defaultMessage="Whisper to the Master only" /> {whisperToAdd}
+        <FormattedMessage defaultMessage="Whisper to the Master only" /> {whisperToAdd}{' '}
+        {hiddenFromMyselfNote}
       </div>
     );
   }
@@ -118,7 +129,8 @@ export const ContentWhisperTo: FC<Props> = ({ channelId, whisperToUsernames, inG
             myself={member.user.id === myId}
           />
         ))}
-      </span>
+      </span>{' '}
+      {hiddenFromMyselfNote}
     </div>
   );
 };

@@ -2662,6 +2662,9 @@
   "dM/2ST": {
     "message": "Nudge the selection"
   },
+  "dMpqnK": {
+    "message": "Search this channel"
+  },
   "dOQCL8": {
     "message": "Display name"
   },
@@ -3566,6 +3569,9 @@
   "r5pj/5": {
     "message": "Drag"
   },
+  "rANsAf": {
+    "message": "No messages matched in this channel."
+  },
   "rELDbB": {
     "message": "Refresh"
   },
@@ -3851,9 +3857,6 @@
   },
   "vijGij": {
     "message": "enabled GM mode"
-  },
-  "vnAZKt": {
-    "message": "No messages matched."
   },
   "vnPoZm": {
     "message": "Tell your adventures"

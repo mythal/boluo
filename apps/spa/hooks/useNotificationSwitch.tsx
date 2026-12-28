@@ -1,35 +1,40 @@
 import { useAtom } from 'jotai';
+import { useState } from 'react';
 import { isNotificationSupported, notificationEnableAtom } from '../state/notification.atoms';
-import { useIntl } from 'react-intl';
+
+export type NotificationProblem = 'UNSUPPORTED' | 'BLOCKED' | 'UNANSWERED';
 
 export const useNotificationSwitch = (): {
   canNotify: boolean;
+  problem: NotificationProblem | null;
   startNotify: () => void;
   stopNotify: () => void;
+  dismissProblem: () => void;
 } => {
   const [notificationEnable, setNotificationEnable] = useAtom(notificationEnableAtom);
+  const [problem, setProblem] = useState<NotificationProblem | null>(null);
   const canNotify =
     isNotificationSupported && Notification.permission === 'granted' && notificationEnable;
-  const intl = useIntl();
 
   const startNotifyAsync = async () => {
     if (!isNotificationSupported) {
-      alert(
-        intl.formatMessage({
-          defaultMessage: 'Your device does not support sending notifications.',
-        }),
-      );
+      setProblem('UNSUPPORTED');
       return;
     }
-    if (Notification.permission !== 'granted') {
-      const result = await Notification.requestPermission();
-      if (result === 'denied') {
-        alert(intl.formatMessage({ defaultMessage: 'You have denied notification permission.' }));
-        return;
-      }
+    const permission =
+      Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+    setNotificationEnable(permission === 'granted');
+    switch (permission) {
+      case 'granted':
+        setProblem(null);
+        break;
+      case 'denied':
+        setProblem('BLOCKED');
+        break;
+      case 'default':
+        setProblem('UNANSWERED');
+        break;
     }
-    setNotificationEnable(Notification.permission === 'granted');
-    return;
   };
   const startNotify = () => {
     void startNotifyAsync();
@@ -37,5 +42,6 @@ export const useNotificationSwitch = (): {
   const stopNotify = () => {
     setNotificationEnable(false);
   };
-  return { canNotify, startNotify, stopNotify };
+  const dismissProblem = () => setProblem(null);
+  return { canNotify, problem, startNotify, stopNotify, dismissProblem };
 };

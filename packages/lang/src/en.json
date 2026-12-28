@@ -1126,6 +1126,9 @@
   "GGttO+": {
     "message": "Critical win"
   },
+  "GLvc1g": {
+    "message": "Your browser blocks notifications. Allow them in its site settings."
+  },
   "GM/hd6": {
     "message": "Invitation"
   },
@@ -2094,6 +2097,9 @@
   "USepg5": {
     "message": "100 always fails"
   },
+  "UTQOnx": {
+    "message": "New message from {name} in {channel}"
+  },
   "UZ8pxn": {
     "message": "Changes states. Use set instead of delta for a fixed value"
   },
@@ -2195,9 +2201,6 @@
   },
   "WGSprq": {
     "message": "Remove condition"
-  },
-  "WJSlkx": {
-    "message": "New message from {name}"
   },
   "WLr79I": {
     "message": "Typing previews broadcast live by default. Click Mute on the preview bar or start with .mute to hide your draft until sent."
@@ -2854,6 +2857,9 @@
   "gnlzuS": {
     "message": "Turn into a script"
   },
+  "h0YmiE": {
+    "message": "Choose “Allow” when the browser asks about notifications."
+  },
   "h1UCWi": {
     "message": "Failure with Fear"
   },
@@ -3323,9 +3329,6 @@
   },
   "oYpY9a": {
     "message": "Type a number to set (use =-2 for negative), or -15 / +4 to adjust"
-  },
-  "oaP8SV": {
-    "message": "You have denied notification permission."
   },
   "obxo0F": {
     "message": "Names cannot be empty, or look like 1x or d20."

@@ -1624,9 +1624,6 @@
   "WASph7": {
     "message": "踢走這個成員"
   },
-  "WJSlkx": {
-    "message": "來自「{name}」的新訊息"
-  },
   "WUV28A": {
     "message": "儲存中…"
   },
@@ -2153,6 +2150,9 @@
   "gnlzuS": {
     "message": "轉成腳本"
   },
+  "h0YmiE": {
+    "message": "瀏覽器詢問通知權限時，請選擇「允許」。"
+  },
   "h1UCWi": {
     "message": "失敗（恐懼）"
   },
@@ -2515,9 +2515,6 @@
   },
   "oYpY9a": {
     "message": "直接輸入數字設定（負數用 =-2），或輸入 -15 / +4 增減"
-  },
-  "oaP8SV": {
-    "message": "您已拒絕通知權限。"
   },
   "obxo0F": {
     "message": "名字不能留空，也不能以數字開頭或 d20 這樣寫。"
@@ -3430,6 +3427,9 @@
   "GGttO+": {
     "message": "大成功"
   },
+  "GLvc1g": {
+    "message": "瀏覽器封鎖了通知，請在網站設定裡允許。"
+  },
   "H/r5m6": {
     "message": "下移"
   },
@@ -4116,6 +4116,9 @@
   "Y40WEU": {
     "message": "新",
     "description": "Small badge on the Help sidebar item"
+  },
+  "UTQOnx": {
+    "message": "「{name}」在「{channel}」傳來新訊息"
   },
   "CRusdH": {
     "message": "取消管理員"

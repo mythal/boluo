@@ -6,7 +6,12 @@ import { notificationEnableAtom } from '../state/notification.atoms';
 import { useIntl } from 'react-intl';
 import { messageSummary } from '../message-summary';
 import { useIsMobileViewport } from '../breakpoint';
-import { desktopVisibleChannelIdsAtom, mobileVisibleChannelIdsAtom } from '../state/view.atoms';
+import {
+  desktopVisibleChannelIdsAtom,
+  mobileVisibleChannelIdsAtom,
+  routeAtom,
+} from '../state/view.atoms';
+import { useOpenPane } from './useOpenPane';
 import { useQueryChannelList } from '@boluo/hooks/useQueryChannelList';
 import { backwards } from 'list';
 
@@ -14,6 +19,7 @@ export const useNotify = (spaceId: string) => {
   const store = useStore();
   const intl = useIntl();
   const isMobile = useIsMobileViewport();
+  const openPane = useOpenPane();
   const enabled = useAtomValue(notificationEnableAtom);
   const { data: channelWithMaybeMemberList } = useQueryChannelList(spaceId);
   const joinedChannels = useMemo(() => {
@@ -67,6 +73,7 @@ export const useNotify = (spaceId: string) => {
         if (message.senderId === myId) {
           continue;
         }
+        const channel = joinedChannels.find(({ channel }) => channel.id === message.channelId);
         const options = {
           body: messageSummary(intl, message),
           tag: message.channelId,
@@ -76,8 +83,8 @@ export const useNotify = (spaceId: string) => {
         try {
           notification = new Notification(
             intl.formatMessage(
-              { defaultMessage: 'New message from {name}' },
-              { name: message.name },
+              { defaultMessage: 'New message from {name} in {channel}' },
+              { name: message.name, channel: channel?.channel.name },
             ),
             options,
           );
@@ -89,11 +96,14 @@ export const useNotify = (spaceId: string) => {
         if (notification) {
           notification.onclick = () => {
             window.focus();
+            // The user may be in another space by now.
+            store.set(routeAtom, { type: 'SPACE', spaceId });
+            openPane({ type: 'CHANNEL', channelId: message.channelId });
             notification.close();
           };
         }
       }
       startTime = new Date().getTime();
     });
-  }, [enabled, intl, isMobile, store, joinedChannels]);
+  }, [enabled, intl, isMobile, store, joinedChannels, openPane, spaceId]);
 };

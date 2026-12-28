@@ -1546,9 +1546,6 @@
   "WASph7": {
     "message": "踢走这个成员"
   },
-  "WJSlkx": {
-    "message": "来自「{name}」的新消息"
-  },
   "WUV28A": {
     "message": "保存中…"
   },
@@ -2036,6 +2033,9 @@
   "gnlzuS": {
     "message": "转成脚本"
   },
+  "h0YmiE": {
+    "message": "浏览器询问通知权限时，请选择「允许」。"
+  },
   "h1UCWi": {
     "message": "失败（恐惧）"
   },
@@ -2383,9 +2383,6 @@
   },
   "oVoEq0": {
     "message": "“{preset}”需要有状态“{state}”的角色。"
-  },
-  "oaP8SV": {
-    "message": "您已拒绝通知权限。"
   },
   "obxo0F": {
     "message": "名字不能留空，也不能以数字开头或 d20 这样写。"
@@ -3247,6 +3244,9 @@
   "GGttO+": {
     "message": "大成功"
   },
+  "GLvc1g": {
+    "message": "浏览器屏蔽了通知，请在网站设置里允许。"
+  },
   "H/r5m6": {
     "message": "下移"
   },
@@ -4083,6 +4083,9 @@
   "Y40WEU": {
     "message": "新",
     "description": "Small badge on the Help sidebar item"
+  },
+  "UTQOnx": {
+    "message": "「{name}」在「{channel}」发来新消息"
   },
   "CRusdH": {
     "message": "取消管理员"

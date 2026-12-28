@@ -1294,9 +1294,6 @@
   "WASph7": {
     "message": "このメンバーをキックする"
   },
-  "WJSlkx": {
-    "message": "{name} からの新しいメッセージ"
-  },
   "WUV28A": {
     "message": "保存中…"
   },
@@ -1983,9 +1980,6 @@
   },
   "oYpY9a": {
     "message": "数値を入力して設定（負の数は =-2）、-15 / +4 で増減"
-  },
-  "oaP8SV": {
-    "message": "通知権限を拒否しました。"
   },
   "obxo0F": {
     "message": "名前は空欄や 1x、d20 のような形にできません。"
@@ -2686,6 +2680,9 @@
   },
   "gnlzuS": {
     "message": "スクリプトに変換"
+  },
+  "h0YmiE": {
+    "message": "ブラウザに通知の許可を求められたら「許可」を選んでください。"
   },
   "h1UCWi": {
     "message": "失敗（恐怖）"
@@ -3436,6 +3433,9 @@
   "GGttO+": {
     "message": "クリティカル"
   },
+  "GLvc1g": {
+    "message": "ブラウザが通知をブロックしています。サイトの設定で許可してください。"
+  },
   "H/r5m6": {
     "message": "下へ移動"
   },
@@ -4122,5 +4122,8 @@
   "Y40WEU": {
     "message": "NEW",
     "description": "Small badge on the Help sidebar item"
+  },
+  "UTQOnx": {
+    "message": "「{channel}」に {name} からの新しいメッセージ"
   }
 }

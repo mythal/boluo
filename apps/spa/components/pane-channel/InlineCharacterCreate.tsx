@@ -46,7 +46,7 @@ export const InlineCharacterCreate: FC<Props> = ({
         }}
       >
         <Plus />
-        <FormattedMessage defaultMessage="Create character" />
+        <FormattedMessage defaultMessage="New character" />
       </Button>
     );
   }

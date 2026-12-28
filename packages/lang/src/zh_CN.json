@@ -1693,7 +1693,7 @@
     "message": "编辑肖像"
   },
   "ZsKE8Z": {
-    "message": "创建角色以使用肖像、颜色和数值。"
+    "message": "新建角色以使用肖像、颜色和数值。"
   },
   "ZseIVj": {
     "message": "收起输入框"
@@ -2232,9 +2232,6 @@
   },
   "kMogDE": {
     "message": "请输入合法的邮箱地址。"
-  },
-  "kP8cI1": {
-    "message": "创建角色"
   },
   "kQAf2d": {
     "message": "选区"

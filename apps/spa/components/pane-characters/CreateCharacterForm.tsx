@@ -54,7 +54,7 @@ export const CreateCharacterForm: FC<Props> = ({ spaceId, onCreated, onCancel })
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-2.5 pt-1">
       <h3 className="text-text-primary text-sm font-semibold">
-        <FormattedMessage defaultMessage="Create character" />
+        <FormattedMessage defaultMessage="New character" />
       </h3>
 
       <label className="flex flex-col gap-1">

@@ -237,6 +237,14 @@ export const createBottomFollowController = (
   };
 
   const handleResize = () => {
+    // Content that shrinks to a position already at the bottom reports no scroll event.
+    if (
+      mode === 'detached' &&
+      scroller.clientHeight > 0 &&
+      lastLimit - scrollLimit(scroller) > BOTTOM_TOLERANCE
+    ) {
+      mode = modeAtPosition();
+    }
     const keep =
       mode === 'detached' && scroller.clientHeight > 0 && (options.isComposeFocused?.() ?? false);
     keepSelfPreview(keep, scrollOwn);

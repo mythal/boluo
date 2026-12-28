@@ -53,33 +53,35 @@ export const InviteSpaceMember: FC<Props> = ({ spaceId }) => {
         <label htmlFor={id + 'link'} className="mb-1 block">
           <FormattedMessage defaultMessage="Invite Link" />
         </label>
-        <div className="flex gap-1">
+        <div className="flex flex-wrap gap-1">
           <TextInput
             ref={inviteLinkRef}
             id={id + 'link'}
-            className="w-full flex-1"
+            className="min-w-0 grow basis-64"
             value={link}
             readOnly
           />
 
-          <Button ref={setReference} onClick={() => void handleCopy()}>
-            <Icon icon={Clipboard} />
-            <span>
-              <FormattedMessage defaultMessage="Copy" />
-            </span>
-          </Button>
-          {copiedTooltip}
-          <Button
-            onClick={() => void regenerate().catch(neverMind)}
-            disabled={isRegenerating || isRegenerated}
-          >
-            <Icon icon={Refresh} />
-            {isRegenerated ? (
-              <FormattedMessage defaultMessage="Regenerated" />
-            ) : (
-              <FormattedMessage defaultMessage="Regenerate" />
-            )}
-          </Button>
+          <div className="flex gap-1">
+            <Button ref={setReference} onClick={() => void handleCopy()}>
+              <Icon icon={Clipboard} />
+              <span>
+                <FormattedMessage defaultMessage="Copy" />
+              </span>
+            </Button>
+            {copiedTooltip}
+            <Button
+              onClick={() => void regenerate().catch(neverMind)}
+              disabled={isRegenerating || isRegenerated}
+            >
+              <Icon icon={Refresh} />
+              {isRegenerated ? (
+                <FormattedMessage defaultMessage="Regenerated" />
+              ) : (
+                <FormattedMessage defaultMessage="Regenerate" />
+              )}
+            </Button>
+          </div>
         </div>
         {regenerateError && <ErrorDisplay type="banner" error={regenerateError} />}
       </div>

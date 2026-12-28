@@ -62,6 +62,7 @@ export interface ExportMessage {
   id: string;
   sender: ExportMember;
   name: string;
+  color: string;
   mediaUrl: string | null;
   inGame: boolean;
   isAction: boolean;
@@ -175,6 +176,9 @@ export const exportMessage = (
         .filter((member) => member !== undefined);
     }
     const sender = memberMap[senderId] || makeDefaultMember(intl);
+    const color = message.color
+      ? computeColors(message.characterId ?? senderId, parseGameColor(message.color)).light
+      : sender.color;
     let media: string | null = null;
     if (mediaId) {
       media = getMediaUrl(publicMediaUrl, mediaId);
@@ -183,6 +187,7 @@ export const exportMessage = (
       id,
       sender,
       name,
+      color,
       mediaUrl: media,
       inGame: inGame ?? false,
       isAction: isAction ?? false,
@@ -377,7 +382,7 @@ export function bbCodeTextBlob(context: ExportContext, messages: ExportMessage[]
       }
     }
     const lines: string[] = [];
-    const contentColor = message.inGame || colorOutGame ? message.sender.color : null;
+    const contentColor = message.inGame || colorOutGame ? message.color : null;
     let currentLine: string = '';
     for (const entity of message.entities) {
       const fragment = entityBbCode(entity, contentColor);

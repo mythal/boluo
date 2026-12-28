@@ -5,8 +5,9 @@ import { isChatInitializedAtom } from '../../state/chat.atoms';
 import { ChatListLoading } from './ChatContentLoading';
 import { IsScrollingContext } from '../../hooks/useIsScrolling';
 import { ChatContentErrorBoundry } from './ChatContentErrorBoundry';
+import { loadChatContentView } from './loadChatContentView';
 
-const ChatContentView = lazy(() => import('./ChatContentView'));
+const ChatContentView = lazy(loadChatContentView);
 
 interface Props {
   currentUserId?: string | undefined | null;

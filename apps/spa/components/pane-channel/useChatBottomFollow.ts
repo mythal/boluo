@@ -306,7 +306,9 @@ export const createBottomFollowController = (
   };
 
   const detachUpward = () => {
-    if (mode === 'following' && scroller.scrollTop > 0) {
+    // The browser may have scrolled to the top before it reports the input.
+    const canScrollUp = scroller.scrollTop > 0 || lastEventTop > 0;
+    if (mode === 'following' && canScrollUp) {
       mode = 'detached';
       scheduleUpdate();
     }

@@ -447,6 +447,9 @@
   "8HQJF3": {
     "message": "粘贴CSS变量或其他自定义CSS来覆盖主题。"
   },
+  "8Hhh6V": {
+    "message": "状态变更"
+  },
   "8Iv00Q": {
     "message": "复制失败"
   },
@@ -3442,6 +3445,12 @@
   "tlCGm1": {
     "message": "是动作"
   },
+  "Pki5CX": {
+    "message": "数值未公开"
+  },
+  "rV0XqI": {
+    "message": "变更已生效，但你无权查看这个角色的状态。"
+  },
   "ts5w+M": {
     "message": "未确认"
   },
@@ -3680,6 +3689,9 @@
   },
   "KjBP03": {
     "message": "选择状态"
+  },
+  "oobO9b": {
+    "message": "组件变更"
   },
   "oyVaSe": {
     "message": "状态列表"

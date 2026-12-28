@@ -687,7 +687,7 @@ const MessageDeleteButton: FC<{ messageId: string }> = ({ messageId }) => {
 const MessageDeleteConfirm: FC<{ message: Message }> = ({ message }) => {
   const intl = useIntl();
   const parsed = messageToParsed(message.text, message.entities);
-  const simpleText = toSimpleText(parsed.text, parsed.entities);
+  const simpleText = toSimpleText(intl, parsed.text, parsed.entities);
   const setDisplay = useSetAtom(use(DisplayContext));
   return (
     <div className="MessageDeleteConfirm px-1.5">

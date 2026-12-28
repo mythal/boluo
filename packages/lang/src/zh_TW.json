@@ -462,6 +462,9 @@
   "8HQJF3": {
     "message": "貼上 CSS 變數或任何自訂 CSS 來覆寫主題。"
   },
+  "8Hhh6V": {
+    "message": "狀態變更"
+  },
   "8Iv00Q": {
     "message": "複製失敗"
   },
@@ -2498,6 +2501,9 @@
   "onmBf2": {
     "message": "換一個隨機顏色"
   },
+  "oobO9b": {
+    "message": "元件變更"
+  },
   "oyVaSe": {
     "message": "狀態列表"
   },
@@ -3664,6 +3670,12 @@
   },
   "tlCGm1": {
     "message": "是動作"
+  },
+  "Pki5CX": {
+    "message": "數值未公開"
+  },
+  "rV0XqI": {
+    "message": "變更已生效，但你無權查看這個角色的狀態。"
   },
   "ts5w+M": {
     "message": "未確認"

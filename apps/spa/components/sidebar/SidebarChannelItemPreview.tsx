@@ -2,7 +2,9 @@ import { atom, useAtomValue, useStore } from 'jotai';
 import { type FC, useCallback, useEffect, useMemo, useState } from 'react';
 import { chatAtom } from '../../state/chat.atoms';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { messageToParsed, toSimpleText } from '@boluo/interpreter';
+import { COUNTER_COMPONENT_TYPE } from '@boluo/components/counter';
+import { messageToParsed } from '@boluo/interpreter';
+import { messageSummary } from '../../message-summary';
 import { binarySearchPosList } from '@boluo/sort';
 import { type LatestMessageAtom } from './SidebarChannelItem';
 import { type MessageItem, type PreviewItem } from '../../state/channel.types';
@@ -11,6 +13,9 @@ import type { ChannelPingEntry } from '../../channel-ping/store';
 import { PingIcon } from '@boluo/ui/chat/PingIcon';
 import clsx from 'clsx';
 import type { List } from 'list';
+import type { ComponentReportEntity, Message } from '@boluo/api';
+import { useMessageComponentChanges } from '../pane-channel/MessageComponentChanges';
+import { changeText } from '../pane-channel-export/component-report';
 
 interface Props {
   hasUnread: boolean;
@@ -23,6 +28,16 @@ interface Props {
 }
 
 const TYPING_TIMEOUT = 2000;
+
+const soleStateChange = (message: Message): ComponentReportEntity | null => {
+  if (message.whisperToUsers != null || !message.hasEntryEffects) return null;
+  const [entity, ...others] = messageToParsed(message.text, message.entities).entities;
+  return others.length === 0 &&
+    entity?.type === 'ComponentReport' &&
+    entity.report.type === 'Change'
+    ? entity
+    : null;
+};
 
 export const SidebarChannelItemPreview: FC<Props> = ({
   hasUnread,
@@ -123,16 +138,14 @@ export const SidebarChannelItemPreview: FC<Props> = ({
     return previews.map((preview) => preview.name);
   }, [recentPreviews]);
   const latestMessage = useAtomValue(latestMessageAtom);
-  const latestMessageText: string = useMemo(() => {
-    if (typeof latestMessage === 'string') {
-      return '';
-    }
-    if (latestMessage.whisperToUsers != null) {
-      return `[${intl.formatMessage({ defaultMessage: 'Whisper' })}]`;
-    }
-    const parsed = messageToParsed(latestMessage.text, latestMessage.entities);
-    return toSimpleText(parsed.text, parsed.entities);
-  }, [intl, latestMessage]);
+  const latestMessageText = useMemo(
+    () => (typeof latestMessage === 'string' ? '' : messageSummary(intl, latestMessage)),
+    [intl, latestMessage],
+  );
+  const stateChange = useMemo(
+    () => (typeof latestMessage === 'string' ? null : soleStateChange(latestMessage)),
+    [latestMessage],
+  );
   const someoneIsTyping = typingNames.length > 0;
   if (primaryPing != null) {
     return <SidebarChannelPingPreview spaceId={spaceId} ping={primaryPing} />;
@@ -182,7 +195,16 @@ export const SidebarChannelItemPreview: FC<Props> = ({
             {latestMessage.isAction ? '' : ':'}
           </span>
           <span className="text-text-muted group-hover:text-text-secondary">
-            {latestMessageText || '…'}
+            {stateChange != null ? (
+              <StateChangePreview
+                spaceId={spaceId}
+                message={latestMessage}
+                entity={stateChange}
+                fallback={latestMessageText}
+              />
+            ) : (
+              latestMessageText || '…'
+            )}
           </span>
         </div>
       )}
@@ -192,6 +214,35 @@ export const SidebarChannelItemPreview: FC<Props> = ({
       {latestMessage === 'EMPTY' && <div className="text-text-muted">-</div>}
     </div>
   );
+};
+
+// A sent change stays the same, and `useSend` refreshes the user's own ones.
+const STATE_CHANGE_QUERY_CONFIG = { refreshInterval: 0, revalidateOnFocus: false };
+
+const StateChangePreview: FC<{
+  spaceId: string;
+  message: Message;
+  entity: ComponentReportEntity;
+  fallback: string;
+}> = ({ spaceId, message, entity, fallback }) => {
+  const intl = useIntl();
+  const { changes } = useMessageComponentChanges(spaceId, message.id, {
+    messageRevision: message.rev,
+    entity,
+    historyConfig: STATE_CHANGE_QUERY_CONFIG,
+  });
+  if (
+    changes.length === 0 ||
+    changes.some(({ component }) => component.componentType !== COUNTER_COMPONENT_TYPE)
+  ) {
+    return fallback;
+  }
+  return changes
+    .map(
+      ({ component, displayName, before, after }) =>
+        `${displayName || component.key} ${changeText(intl, component.componentType, before, after)}`,
+    )
+    .join(', ');
 };
 
 const SidebarChannelPingPreview: FC<{ spaceId: string; ping: ChannelPingEntry }> = ({

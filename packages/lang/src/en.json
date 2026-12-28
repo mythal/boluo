@@ -577,6 +577,9 @@
   "8HQJF3": {
     "message": "Paste CSS variables or any custom CSS to override the theme."
   },
+  "8Hhh6V": {
+    "message": "State update"
+  },
   "8Iv00Q": {
     "message": "Failed to copy"
   },
@@ -1748,6 +1751,9 @@
   },
   "Pj+Qm4": {
     "message": "Keeps the highest dice"
+  },
+  "Pki5CX": {
+    "message": "Value hidden"
   },
   "PoXQ4N": {
     "message": "Make Admin"
@@ -3303,6 +3309,9 @@
   "onmBf2": {
     "message": "Shuffle Random Color"
   },
+  "oobO9b": {
+    "message": "Component update"
+  },
   "oyVaSe": {
     "message": "State list"
   },
@@ -3469,6 +3478,9 @@
   },
   "rTwa1P": {
     "message": "Channel's default die (e.g. 2d)"
+  },
+  "rV0XqI": {
+    "message": "The change was applied, but you cannot see the states of this character."
   },
   "rYQKZm": {
     "message": "log in"

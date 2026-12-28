@@ -169,6 +169,8 @@ export const CounterArrowValue = ({
   );
 };
 
+export type ReportLoadState = 'ready' | 'loading' | 'error' | 'no-permission';
+
 export interface EntityComponentReportProps {
   entity: ComponentReportEntity;
   source?: string;
@@ -177,7 +179,7 @@ export interface EntityComponentReportProps {
   changes?: ComponentChangePreview[];
   preview?: boolean;
   /** Loading state of committed history for Change reports. */
-  loadState?: 'ready' | 'loading' | 'error';
+  loadState?: ReportLoadState;
 }
 
 const reportForScope = (report: ComponentReport, scopeId: string): ComponentReport => {
@@ -197,7 +199,7 @@ const reportForScope = (report: ComponentReport, scopeId: string): ComponentRepo
   }
 };
 
-type ReportLoadStatus = 'loading' | 'error' | 'unconfirmed';
+type ReportLoadStatus = Exclude<ReportLoadState, 'ready'> | 'unconfirmed';
 
 const ReportStatus = ({ status }: { status: ReportLoadStatus }) => {
   const intl = useIntl();
@@ -216,6 +218,16 @@ const ReportStatus = ({ status }: { status: ReportLoadStatus }) => {
     return (
       <span title={label} aria-label={label}>
         <FormattedMessage defaultMessage="Failed" />
+      </span>
+    );
+  }
+  if (status === 'no-permission') {
+    const label = intl.formatMessage({
+      defaultMessage: 'The change was applied, but you cannot see the states of this character.',
+    });
+    return (
+      <span title={label} aria-label={label}>
+        <FormattedMessage defaultMessage="Value hidden" />
       </span>
     );
   }
@@ -238,7 +250,7 @@ interface ResolvedScopeReport {
 const resolveScopeReport = (
   report: ComponentReport,
   changes: ComponentChangePreview[] | undefined,
-  loadState: 'ready' | 'loading' | 'error',
+  loadState: ReportLoadState,
 ): ResolvedScopeReport => {
   const references = report.type === 'Change' ? report.items : [];
   const resolved = (changes ?? []).filter((change) =>

@@ -284,6 +284,9 @@ export const Deleted: Story = {
 };
 export const Unconfirmed: Story = { args: { ...Changed.args, changes: undefined } };
 export const Loading: Story = { args: { ...Unconfirmed.args, loadState: 'loading' } };
+export const NoPermission: Story = {
+  args: { ...Unconfirmed.args, loadState: 'no-permission' },
+};
 export const LoadFailed: Story = { args: { ...Unconfirmed.args, loadState: 'error' } };
 export const Narrow: Story = {
   decorators: [

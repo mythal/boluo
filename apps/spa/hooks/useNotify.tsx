@@ -4,7 +4,7 @@ import { type ChannelWithMember, type Message } from '@boluo/api';
 import { chatAtom, notifyTimestampAtom } from '../state/chat.atoms';
 import { notificationEnableAtom } from '../state/notification.atoms';
 import { useIntl } from 'react-intl';
-import { messageToParsed, toSimpleText } from '@boluo/interpreter';
+import { messageSummary } from '../message-summary';
 import { useIsMobileViewport } from '../breakpoint';
 import { desktopVisibleChannelIdsAtom, mobileVisibleChannelIdsAtom } from '../state/view.atoms';
 import { useQueryChannelList } from '@boluo/hooks/useQueryChannelList';
@@ -67,10 +67,8 @@ export const useNotify = (spaceId: string) => {
         if (message.senderId === myId) {
           continue;
         }
-        const parsed = messageToParsed(message.text, message.entities);
-        const text = toSimpleText(parsed.text, parsed.entities);
         const options = {
-          body: text,
+          body: messageSummary(intl, message),
           tag: message.channelId,
           renotify: true,
         } as NotificationOptions;

@@ -13,7 +13,7 @@ const payloadText = (intl: IntlShape, componentType: string, payload: ComponentP
   return JSON.stringify(payload.data);
 };
 
-const changeText = (
+export const changeText = (
   intl: IntlShape,
   componentType: string,
   before: ComponentPayload | null,

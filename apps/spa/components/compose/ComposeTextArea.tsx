@@ -10,6 +10,8 @@ import {
   useMemo,
   useRef,
 } from 'react';
+import { useIntl } from 'react-intl';
+import { useChannel } from '../../hooks/useChannel';
 import { browserKeepsInputAboveKeyboard } from '../../hooks/useUpdateViewHeight';
 import { useChannelId } from '../../hooks/useChannelId';
 import { type ComposeActionUnion } from '../../state/compose.actions';
@@ -79,8 +81,10 @@ const MAX_FIND_LENGTH = 64;
 export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) => {
   const { composeAtom, parsedAtom } = useChannelAtoms();
   const defaultInGame = useDefaultInGame();
+  const intl = useIntl();
   const ref = useRef<RichTextareaHandle | null>(null);
   const channelId = useChannelId();
+  const channelName = useChannel()?.name;
   const isCompositionRef = useRef(false);
   // Avoid overriding a user-clicked caret position when focus is regained via pointer.
   const skipFocusSelectionRef = useRef(false);
@@ -242,6 +246,10 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
   return (
     <RichTextarea
       ref={ref}
+      aria-label={intl.formatMessage(
+        { defaultMessage: 'Message in {channel}' },
+        { channel: channelName },
+      )}
       value={source}
       onChange={handleChange}
       onFocus={() => dispatch(focusAction)}

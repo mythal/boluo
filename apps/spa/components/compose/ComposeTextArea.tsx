@@ -10,6 +10,7 @@ import {
   useMemo,
   useRef,
 } from 'react';
+import { browserKeepsInputAboveKeyboard } from '../../hooks/useUpdateViewHeight';
 import { useChannelId } from '../../hooks/useChannelId';
 import { type ComposeActionUnion } from '../../state/compose.actions';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
@@ -142,7 +143,8 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
     const compose = store.get(composeAtom);
     const [start, end] = compose.range;
     lock.current = true;
-    textArea.focus();
+    // The browser's own scrolling would cancel a smooth scroll of the tiled strip.
+    textArea.focus({ preventScroll: !browserKeepsInputAboveKeyboard() });
     const timer = setTimeout(() => {
       textArea.setSelectionRange(start, end);
       lock.current = false;

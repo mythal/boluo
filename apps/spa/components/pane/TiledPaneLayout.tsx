@@ -55,6 +55,7 @@ const NEIGHBOR_PEEK_PX = 48;
 const reducedMotionQuery =
   typeof window !== 'undefined' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 const prefersReducedMotion = (): boolean => reducedMotionQuery?.matches ?? false;
+const scrollBehavior = (): ScrollBehavior => (prefersReducedMotion() ? 'auto' : 'smooth');
 
 interface ColumnResizeState {
   columnId: ColumnId;
@@ -584,7 +585,10 @@ export const TiledPaneLayout: FC<Props> = ({ layout, canvasWidth }) => {
       }
 
       if (targetLeft != null && Math.abs(targetLeft - strip.scrollLeft) > 1) {
-        strip.scrollTo({ left: Math.round(targetLeft), behavior: 'smooth' });
+        strip.scrollTo({
+          left: Math.round(targetLeft),
+          behavior: scrollBehavior(),
+        });
       }
     },
     [store],
@@ -598,9 +602,11 @@ export const TiledPaneLayout: FC<Props> = ({ layout, canvasWidth }) => {
     }
     const raf = requestAnimationFrame(() => {
       scrollColumnIntoView(focusedColumnId);
-      tabNodesRef.current
-        .get(focusedColumnId)
-        ?.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+      tabNodesRef.current.get(focusedColumnId)?.scrollIntoView({
+        behavior: scrollBehavior(),
+        inline: 'nearest',
+        block: 'nearest',
+      });
     });
     return () => cancelAnimationFrame(raf);
   }, [focusedSlot.kind, focusedColumnId, scrollColumnIntoView]);

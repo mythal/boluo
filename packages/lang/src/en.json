@@ -2602,6 +2602,9 @@
   "d1pgPr": {
     "message": "Previous input saved; it will be restored after sending or canceling."
   },
+  "d3gIAO": {
+    "message": "Join Space and Channel"
+  },
   "d5DHzi": {
     "message": "Switch to Tiled View"
   },

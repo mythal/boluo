@@ -4222,5 +4222,8 @@
   },
   "vi3Icq": {
     "message": "第 {position} 項，共 {total} 項"
+  },
+  "FZ9xHE": {
+    "message": "在副欄開啟 {channel}"
   }
 }

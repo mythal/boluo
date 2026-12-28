@@ -1,10 +1,10 @@
+import type { Channel } from '@boluo/api';
 import ArrowLeft from '@boluo/icons/ArrowLeft';
 import ArrowRight from '@boluo/icons/ArrowRight';
 import PanelRight from '@boluo/icons/PanelRight';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 import Icon from '@boluo/ui/Icon';
 import { Tooltip } from '@boluo/ui/Tooltip';
-import { stopPropagation } from '@boluo/utils/browser';
 import clsx from 'clsx';
 import { atom, useAtomValue, useSetAtom } from 'jotai';
 import { useMemo } from 'react';
@@ -16,10 +16,11 @@ import { isSamePane } from '../../state/panes';
 import { dockedLayoutAtom, isTiledModeAtom, paneWorkspaceAtom } from '../../state/view.atoms';
 
 interface Props {
-  channelId: string;
+  channel: Channel;
 }
 
-export const SidebarChannelItemButtons = ({ channelId }: Props) => {
+export const SidebarChannelItemButtons = ({ channel }: Props) => {
+  const channelId = channel.id;
   const isMobile = useIsMobileViewport();
   const isTiled = useAtomValue(isTiledModeAtom);
   const openPane = useOpenPane();
@@ -51,8 +52,6 @@ export const SidebarChannelItemButtons = ({ channelId }: Props) => {
     : intl.formatMessage({ defaultMessage: 'Open in Secondary Pane' });
 
   const handleClick = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
     if (isOpenInSub) {
       dispatch({ type: 'CLOSE_SUB' });
     } else {
@@ -62,10 +61,7 @@ export const SidebarChannelItemButtons = ({ channelId }: Props) => {
   };
 
   return (
-    <div
-      onClick={stopPropagation}
-      className="SidebarChannelItemButtons absolute top-1 right-1 flex items-center"
-    >
+    <div className="SidebarChannelItemButtons absolute top-1 right-1 flex items-center">
       {isOpenInSub && (
         <span
           aria-hidden
@@ -86,7 +82,14 @@ export const SidebarChannelItemButtons = ({ channelId }: Props) => {
             className="h-6"
             aria-pressed={isOpenInSub}
             onClick={handleClick}
-            aria-label={label}
+            aria-label={
+              isOpenInSub
+                ? label
+                : intl.formatMessage(
+                    { defaultMessage: 'Open {channel} in Secondary Pane' },
+                    { channel: channel.name },
+                  )
+            }
           >
             <Icon icon={isOpenInSub ? ArrowLeft : ArrowRight} className="h-3 w-3 shrink-0" />
             <Icon icon={PanelRight} className="h-3.5 w-3.5 shrink-0" />

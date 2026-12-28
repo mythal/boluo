@@ -1104,6 +1104,9 @@
   "FRJRYm": {
     "message": "Shadowrun 10d6 (srp 10 explodes on 6)"
   },
+  "FZ9xHE": {
+    "message": "Open {channel} in Secondary Pane"
+  },
   "FaPI50": {
     "description": "Name of a dice preset for Delta Green. Letters, digits and underscores only.",
     "message": "DeltaGreen"
@@ -3630,9 +3633,6 @@
   },
   "rjq4RM": {
     "message": "Live broadcast & Mute"
-  },
-  "rl4pg7": {
-    "message": "Reorder channel"
   },
   "ro9oGh": {
     "message": "Verifying your email..."

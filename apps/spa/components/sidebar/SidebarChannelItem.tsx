@@ -43,7 +43,7 @@ export type LatestMessageAtom = Atom<
 const styles = {
   container: clsx('px-3 py-0.5'),
   item: clsx(
-    'group relative w-full py-1.5 text-sm px-1 rounded',
+    'w-full py-1.5 text-sm px-1 rounded',
     'grid gap-1 grid-cols-[1.25rem_1fr_auto] grid-rows-[auto_auto] items-start',
   ),
 };
@@ -131,7 +131,6 @@ export const SidebarChannelItem: FC<Props> = ({
       });
     }, [channel.id, latestMessageAtom]),
   );
-  const labelReorder = intl.formatMessage({ defaultMessage: 'Reorder channel' });
   const requestComposeFocus = useRequestComposeFocus();
   const requestChannelJump = useRequestChannelJump();
   const dismissMessagePings = useSetAtom(dismissChannelMessagePingsAtom);
@@ -166,24 +165,25 @@ export const SidebarChannelItem: FC<Props> = ({
     type: 'CHANNEL',
     channelId: channel.id,
   });
-  const iconButton = useMemo(
-    () => (
-      <button
-        className={clsx(
-          'group/icon relative h-full',
-          active ? 'text-text-primary' : 'text-text-subtle group-hover:text-text-secondary',
-          isOrderingEnabled ? 'cursor-grab' : '',
-        )}
-        aria-label={isOrderingEnabled ? labelReorder : undefined}
-      >
-        <ChannelItemIcon channelType={channel.type} isReordering={isOrderingEnabled} />
-      </button>
-    ),
-    [active, channel.type, isOrderingEnabled, labelReorder],
+  const icon = (
+    <span
+      className={clsx(
+        'relative h-full text-center',
+        active ? 'text-text-primary' : 'text-text-subtle group-hover:text-text-secondary',
+      )}
+    >
+      <ChannelItemIcon channelType={channel.type} isReordering={isOrderingEnabled} />
+    </span>
   );
   const channelName = (
     <span className="text-left">
-      {channel.isPublic ? '' : <Icon className="text-text-secondary mr-1" icon={Lock} />}
+      {!channel.isPublic && (
+        <Icon
+          className="text-text-secondary mr-1"
+          icon={Lock}
+          label={intl.formatMessage({ defaultMessage: 'Secret Channel' })}
+        />
+      )}
       <span className="font-semibold">{channel.name}</span>
     </span>
   );
@@ -209,71 +209,46 @@ export const SidebarChannelItem: FC<Props> = ({
       primaryRemotePing,
     ],
   );
-  const buttons = useMemo(() => <SidebarChannelItemButtons channelId={channel.id} />, [channel.id]);
-  if (isOrderingEnabled) {
-    return (
-      <SidebarChannelItemOrderableBox
-        channelId={channel.id}
-        ordering={isReordering}
-        overlay={overlay}
+  const buttons = useMemo(() => <SidebarChannelItemButtons channel={channel} />, [channel]);
+  const row = isOrderingEnabled ? (
+    <div className={styles.container}>
+      <span
+        className={clsx(styles.item, 'group bg-sidebar-item-hover-bg cursor-grab')}
+        onClick={handleClick}
       >
-        <div className={styles.container}>
-          <span
-            className={clsx(styles.item, 'bg-sidebar-item-hover-bg cursor-grab')}
-            onClick={handleClick}
-          >
-            {iconButton}
-            {channelName}
-            {messagePreview}
-          </span>
-        </div>
-      </SidebarChannelItemOrderableBox>
-    );
-  }
-
-  if (disableOrderingContainer) {
-    return (
-      <div className={styles.container}>
+        {icon}
+        {channelName}
+        {messagePreview}
+      </span>
+    </div>
+  ) : (
+    <div className={styles.container}>
+      <div className="group relative text-sm">
         <a
           href={channelHref}
           className={clsx(
             styles.item,
             'cursor-pointer',
-            active ? 'bg-sidebar-item-active-bg' : 'hover:bg-sidebar-item-hover-bg',
+            active ? 'bg-sidebar-item-active-bg' : 'group-hover:bg-sidebar-item-hover-bg',
           )}
           onClick={handleClick}
         >
-          {iconButton}
+          {icon}
           {channelName}
           {messagePreview}
-          {buttons}
         </a>
+        {buttons}
       </div>
-    );
-  }
-
+    </div>
+  );
+  if (disableOrderingContainer) return row;
   return (
     <SidebarChannelItemOrderableBox
       channelId={channel.id}
       ordering={isReordering}
       overlay={overlay}
     >
-      <div className={styles.container}>
-        <a
-          href={channelHref}
-          className={clsx(
-            styles.item,
-            'cursor-pointer',
-            active ? 'bg-sidebar-item-active-bg' : 'hover:bg-sidebar-item-hover-bg',
-          )}
-          onClick={handleClick}
-        >
-          {iconButton}
-          {channelName}
-          {messagePreview}
-          {buttons}
-        </a>
-      </div>
+      {row}
     </SidebarChannelItemOrderableBox>
   );
 };

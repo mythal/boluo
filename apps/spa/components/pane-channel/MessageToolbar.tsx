@@ -12,6 +12,7 @@ import React, {
 import { type Message } from '@boluo/api';
 import { type ReactNode } from 'react';
 import Archive from '@boluo/icons/Archive';
+import Check from '@boluo/icons/Check';
 import ClipboardCopy from '@boluo/icons/ClipboardCopy';
 import Edit from '@boluo/icons/Edit';
 import EllipsisVertical from '@boluo/icons/EllipsisVertical';
@@ -20,9 +21,11 @@ import Trash from '@boluo/icons/Trash';
 import TriangleAlert from '@boluo/icons/TriangleAlert';
 import X from '@boluo/icons/X';
 import { SomethingWentWrong } from '@boluo/ui/SomethingWentWrong';
+import { useCanCompose } from '../../hooks/useCanCompose';
 import { useMember } from '../../hooks/useMember';
 import { Delay } from '@boluo/ui/Delay';
 import { useMutateMessageArchive } from '@boluo/hooks/useMutateMessageArchive';
+import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { useComposeAtom } from '../../hooks/useComposeAtom';
 import { atom, useAtom, useAtomValue, useSetAtom, useStore } from 'jotai';
 import { generateDetailDate } from '../../date';
@@ -44,6 +47,7 @@ import { MessageToolbarButton } from '@boluo/ui/chat/MessageToolbarButton';
 import { CircleIndicator } from '@boluo/ui/CircleIndicator';
 import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
 import { useCopyText } from '@boluo/ui/hooks/useCopyText';
+import { useIsTouch } from '@boluo/ui/hooks/useIsTouch';
 import { messageToParsed, parseModifiers, toSimpleText } from '@boluo/interpreter';
 import { useMutateMessageDelete } from '@boluo/hooks/useMutateMessageDelete';
 import { empty, identity, neverMind } from '@boluo/utils/function';
@@ -89,7 +93,8 @@ export const MessageToolbar: FC<{
 }> = ({ sendBySelf, messageBoxRef, message, timestamp, longPressStart, longPressDuration }) => {
   const optimistic = useIsOptimistic();
   const [, startTransition] = useTransition();
-  const permsEdit = sendBySelf && !optimistic;
+  const canCompose = useCanCompose();
+  const permsEdit = sendBySelf && !optimistic && canCompose;
   const [display, setDisplay] = useAtom(use(DisplayContext));
   const toolbarRef = useRef<HTMLDivElement | null>(null);
   const store = useStore();
@@ -216,9 +221,13 @@ const MessageArchive: FC<{ messageId: string; archived: boolean; variant: 'toolb
   const optimistic = useIsOptimistic();
   const intl = useIntl();
   const spaceId = useChannel()?.spaceId;
+  const setUndoableArchive = useSetAtom(useChannelAtoms().undoableArchiveMessageIdAtom);
   const { trigger: toggle, isMutating: isToggling } = useMutateMessageArchive(messageId, spaceId, {
     revalidate: false,
     populateCache: identity,
+    onSuccess: (message) => {
+      if (message?.folded) setUndoableArchive(message.id);
+    },
     onError: (error, key) => {
       reportSwrError(error, key);
       setDisplay({
@@ -512,18 +521,27 @@ const MessageEdit: FC<{ message: Message; variant: 'toolbar' | 'more' }> = ({
   const intl = useIntl();
   const label = intl.formatMessage({ defaultMessage: 'Edit' });
   const dispatch = useSetAtom(composeAtom);
+  const isTouch = useIsTouch();
   const member = useMember();
-  if (!member || member.user.id !== message.senderId) {
+  const canCompose = useCanCompose();
+  if (member?.user.id !== message.senderId || !canCompose) {
     return null;
   }
 
   const handleEditMessage = () => {
     dispatch({ type: 'editMessage', payload: { message } });
+    // On a touch screen this would bring up the keyboard.
+    if (!isTouch) dispatch({ type: 'focus', payload: {} });
   };
 
   if (variant === 'toolbar') {
     return (
-      <MessageToolbarButton onClick={handleEditMessage} optimistic={optimistic}>
+      <MessageToolbarButton
+        onClick={handleEditMessage}
+        optimistic={optimistic}
+        aria-label={label}
+        title={label}
+      >
         <Edit />
       </MessageToolbarButton>
     );
@@ -550,6 +568,8 @@ const MessageToolbarMoreButton: FC<{
   longPressStart: number | null;
   longPressDuration: number;
 }> = ({ message, longPressStart, longPressDuration }) => {
+  const intl = useIntl();
+  const label = intl.formatMessage({ defaultMessage: 'More' });
   const displayAtom = use(DisplayContext);
   const [display, setDisplay] = useAtom(displayAtom);
   const open = shoudShowMore(display.type);
@@ -598,6 +618,8 @@ const MessageToolbarMoreButton: FC<{
         loading={showLongPressProgress}
         ref={setReference}
         {...getReferenceProps()}
+        aria-label={label}
+        title={label}
       >
         {showLongPressProgress ? (
           <CircleIndicator className="h-4 w-4" progress={progress} />
@@ -610,7 +632,7 @@ const MessageToolbarMoreButton: FC<{
           style={floatingStyles}
           ref={setFloating}
           {...getFloatingProps()}
-          className="bg-surface-default border-border-default z-20 flex w-56 flex-col gap-1 rounded-md border p-2 shadow-md transition-colors"
+          className="bg-surface-default border-border-default text-text-primary z-20 flex w-56 flex-col gap-1 rounded-md border p-2 shadow-md transition-colors"
         >
           {more}
         </div>
@@ -682,7 +704,7 @@ const MessageDeleteButton: FC<{ messageId: string }> = ({ messageId }) => {
 const MessageDeleteConfirm: FC<{ message: Message }> = ({ message }) => {
   const intl = useIntl();
   const parsed = messageToParsed(message.text, message.entities);
-  const simpleText = toSimpleText(parsed.text, parsed.entities);
+  const simpleText = toSimpleText(intl, parsed.text, parsed.entities);
   const setDisplay = useSetAtom(use(DisplayContext));
   return (
     <div className="MessageDeleteConfirm px-1.5">
@@ -724,7 +746,7 @@ const MessageArchiveOrDelete: FC<{ message: Message }> = ({ message }) => {
         onClick={() => {
           setDisplay(CONFIRM_DELETE);
         }}
-        className=""
+        className="text-state-danger-text"
       />
     ),
     [intl, optimistic, setDisplay],
@@ -741,18 +763,28 @@ const MessageArchiveOrDelete: FC<{ message: Message }> = ({ message }) => {
 
 const CopyMessageSource: FC<{ source: string }> = ({ source }) => {
   const setDisplay = useSetAtom(use(DisplayContext));
-  const { copy } = useCopyText();
-  const copySource = () => {
-    void copy(source);
-    setDisplay(SHOW);
-  };
+  const { copied, failed, copy } = useCopyText();
   const intl = useIntl();
+  const showingResult = copied || failed;
+  useEffect(() => {
+    if (!showingResult) return;
+    return () => setDisplay((prev) => (prev.type === 'MORE' ? SHOW : prev));
+  }, [setDisplay, showingResult]);
+  let icon = ClipboardCopy;
+  let label = intl.formatMessage({ defaultMessage: 'Copy Source' });
+  if (copied) {
+    icon = Check;
+    label = intl.formatMessage({ defaultMessage: 'Copied' });
+  } else if (failed) {
+    icon = TriangleAlert;
+    label = intl.formatMessage({ defaultMessage: 'Failed to copy' });
+  }
   return (
     <MoreMenuItem
-      icon={ClipboardCopy}
-      label={intl.formatMessage({ defaultMessage: 'Copy Source' })}
-      onClick={copySource}
-      className=""
+      icon={icon}
+      label={label}
+      onClick={() => void copy(source)}
+      className={failed ? 'text-state-warning-text' : ''}
     />
   );
 };
@@ -790,7 +822,7 @@ const MoreMenuItem: FC<{
       aria-pressed={pressed}
       disabled={optimistic}
       className={clsx(
-        'MoreMenuItem text-text-primary flex gap-1 rounded-sm p-1.5 text-sm transition-colors',
+        'MoreMenuItem flex gap-1 rounded-sm p-1.5 text-sm transition-colors',
         optimistic ? 'cursor-progress' : '',
         pressed
           ? 'bg-surface-interactive-active shadow-inner'

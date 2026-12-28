@@ -20,6 +20,7 @@ import { selectAtom } from 'jotai/utils';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 import { useTooltip } from '@boluo/ui/hooks/useTooltip';
 import { TooltipBox } from '@boluo/ui/TooltipBox';
+import { keepTextBoxFocused } from '../compose/keepTextBoxFocused';
 
 interface Props {
   currentUser: User;
@@ -55,8 +56,10 @@ const ToolbarButton = ({
   return (
     <span ref={setReference} {...getReferenceProps()}>
       <ButtonInline
+        className="whitespace-nowrap"
         variant={variant}
         onClick={onClick}
+        onMouseDown={keepTextBoxFocused}
         onTouchEnd={(e) => {
           // https://stackoverflow.com/a/71725297
           e.preventDefault();
@@ -210,13 +213,14 @@ export const SelfPreviewToolbar: FC<Props> = ({ currentUser }) => {
   const actionButton = useMemo(() => <ActionButton intl={intl} />, [intl]);
   const sendButton = useMemo(() => <SendButton intl={intl} />, [intl]);
   return (
-    <div className="SelfPreviewToolbar pr-message-compact irc:pr-message font-ui relative flex w-full justify-start gap-1 text-sm">
+    <div className="SelfPreviewToolbar pr-message-compact irc:pr-message font-ui relative flex w-full flex-wrap justify-start gap-1 text-sm">
       {actionButton}
       {whisperButton}
       {muteButton}
-      <span className="grow" />
-      <SelfPreviewFeedback />
-      {sendButton}
+      <div className="ml-auto flex gap-1">
+        <SelfPreviewFeedback />
+        {sendButton}
+      </div>
     </div>
   );
 };

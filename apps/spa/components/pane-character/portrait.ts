@@ -1,4 +1,5 @@
 import type { EntryComponent, EntryComponentMatch } from '@boluo/api';
+import type { IntlShape } from 'react-intl';
 import { ENTRY_DISPLAY_NAME_MAX_LENGTH, truncateUnicode } from '../../entries/metadata';
 
 export const PORTRAIT_COMPONENT_TYPE = 'core/portrait';
@@ -48,10 +49,17 @@ export const makePortraitEntryKey = (
   return `portrait-${localTimestamp}-${suffix}`;
 };
 
-export const makePortraitDisplayName = (characterName: string): string =>
-  truncateUnicode(`Portrait - ${characterName}`, ENTRY_DISPLAY_NAME_MAX_LENGTH);
+export const makePortraitDisplayName = (intl: IntlShape, characterName: string): string =>
+  truncateUnicode(
+    intl.formatMessage({ defaultMessage: 'Portrait of {characterName}' }, { characterName }),
+    ENTRY_DISPLAY_NAME_MAX_LENGTH,
+  );
 
-export const makePortraitAssetName = (filename: string, characterName: string): string => {
-  const name = filename.trim() || makePortraitDisplayName(characterName);
+export const makePortraitAssetName = (
+  intl: IntlShape,
+  filename: string,
+  characterName: string,
+): string => {
+  const name = filename.trim() || makePortraitDisplayName(intl, characterName);
   return truncateUnicode(name, ASSET_NAME_MAX_LENGTH);
 };

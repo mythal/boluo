@@ -9,6 +9,7 @@ import clsx from 'clsx';
 import { useQueryChannelMembers } from '@boluo/hooks/useQueryChannelMembers';
 import { useQueryUsersStatus } from '@boluo/hooks/useQueryUsersStatus';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
+import { sortChannelMembers } from './channelMemberOrder';
 import { MemberInvitation } from './MemberInvitation';
 import { MemberListItem } from './MemberListItem';
 import { resolveMemberCharacter } from '../../characters/memberCharacter';
@@ -54,40 +55,10 @@ export const ChannelMemberPanel: FC<Props> = ({ currentUser, channel, onClose })
     setUiState((x) => (x === 'MEMBER' ? 'INVITE' : 'MEMBER'));
   };
 
-  const members: MemberWithUser[] = useMemo(() => {
-    if (membersData == null) {
-      return [];
-    }
-    if (userStatusMap == null) {
-      return membersData.members;
-    }
-    const members = [...membersData.members];
-    members.sort((a, b) => {
-      const idA = a.user.id;
-      const idB = b.user.id;
-      const statusA = userStatusMap[idA];
-      const statusB = userStatusMap[idB];
-      if (statusA == null) {
-        return 1;
-      }
-      if (statusB == null) {
-        return -1;
-      }
-      if (a.channel.isMaster && !b.channel.isMaster) {
-        return -1;
-      }
-      if (statusA.kind === statusB.kind) {
-        return a.user.username.localeCompare(b.user.username);
-      } else if (statusA.kind === 'ONLINE') {
-        return -1;
-      } else if (statusB.kind === 'ONLINE') {
-        return 1;
-      } else {
-        return a.user.username.localeCompare(b.user.username);
-      }
-    });
-    return members;
-  }, [membersData, userStatusMap]);
+  const members: MemberWithUser[] = useMemo(
+    () => sortChannelMembers(membersData?.members ?? [], userStatusMap),
+    [membersData, userStatusMap],
+  );
   const myMember: MemberWithUser | null = useMemo(() => {
     if (membersData == null || currentUser == null) {
       return null;

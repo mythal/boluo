@@ -60,7 +60,7 @@ const EditMasterCheckBox: FC<{ channelMember: ChannelMember }> = ({ channelMembe
         <Icon icon={Gamemaster} className={channelMember.isMaster ? '' : 'text-text-subtle'} />
       </span>
       <span className="text-text-secondary group-hover:text-text-primary col-start-2 text-sm">
-        A game master can read whispers, kick members, move messages, and other.
+        <FormattedMessage defaultMessage="A game master can read whispers, kick members, move messages, and more." />
       </span>
     </label>
   );

@@ -1,4 +1,5 @@
 import PersonRunning from '@boluo/icons/PersonRunning';
+import { FormattedMessage } from 'react-intl';
 import { Delay } from '../Delay';
 
 export const IsActionIndicator = () => {
@@ -7,7 +8,7 @@ export const IsActionIndicator = () => {
       <Delay fallback={null}>
         <PersonRunning className="mr-1 inline" />
       </Delay>
-      Action
+      <FormattedMessage defaultMessage="Action" />
     </span>
   );
 };

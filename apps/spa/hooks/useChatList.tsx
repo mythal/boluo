@@ -11,6 +11,7 @@ import {
 import { type ChatItem, type MessageItem, type PreviewItem } from '../state/channel.types';
 import { chatAtom } from '../state/chat.atoms';
 import { type ComposeState } from '../state/compose.reducer';
+import { useCanCompose } from './useCanCompose';
 import { type ChannelFilter, useChannelAtoms } from './useChannelAtoms';
 import { type PreviewEdit } from '@boluo/api';
 import { shallowEqual } from '@boluo/utils/equal';
@@ -479,7 +480,8 @@ interface ChatListViewState extends VirtualChatListState {
   optimisticMessageMap: ChannelState['optimisticMessageMap'];
 }
 
-export const useChatList = (channelId: string, myId?: string): UseChatListReturn => {
+export const useChatList = (channelId: string, myId: string | undefined): UseChatListReturn => {
+  const canCompose = useCanCompose();
   const {
     composeAtom,
     filterAtom,
@@ -527,10 +529,11 @@ export const useChatList = (channelId: string, myId?: string): UseChatListReturn
           showArchived: get(showArchivedAtom),
           isEmpty: get(parsedIsEmptyAtom),
           selfInGame: get(inGameAtom),
-          selfPreviewVisible: get(selfPreviewVisibleAtom),
+          selfPreviewVisible: canCompose && get(selfPreviewVisibleAtom),
         };
       }),
     [
+      canCompose,
       channelId,
       channelSliceAtom,
       composeSliceAtom,

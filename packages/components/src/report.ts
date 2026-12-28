@@ -10,18 +10,9 @@ export interface ComponentReportTextLabels {
   empty: string;
 }
 
-const defaultLabels: ComponentReportTextLabels = {
-  counterUpdate: 'Counter update',
-  componentUpdate: 'Component update',
-  deleted: 'deleted',
-  unsupportedComponent: 'Unsupported component',
-  preview: 'Preview',
-  empty: 'No components.',
-};
-
 export const componentReportToText = (
   entity: ComponentReportEntity,
-  labels: ComponentReportTextLabels = defaultLabels,
+  labels: ComponentReportTextLabels,
 ): string => {
   if (entity.report.type === 'Change') {
     const label = entity.report.items.every((item) => item.componentType === 'core/counter')

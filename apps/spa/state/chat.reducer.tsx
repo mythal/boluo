@@ -2,7 +2,7 @@ import type { EventId } from '@boluo/api';
 import type { Reducer } from 'react';
 import { eventIdCompare } from '@boluo/sort';
 import type { ChannelState } from './channel.reducer';
-import { channelReducer, makeInitialChannelState } from './channel.reducer';
+import { channelReducer, keepUnsentMessages, makeInitialChannelState } from './channel.reducer';
 import { type ChatAction, type ChatActionUnion, toChatAction } from './chat.actions';
 import type { ConnectionState } from './connection.reducer';
 import { connectionReducer, initialConnectionState } from './connection.reducer';
@@ -173,13 +173,14 @@ const handleUpdate = (
           },
         ];
       case 'SPACE_UPDATED': {
-        const { space } = update.body.spaceWithRelated;
+        const { space, members } = update.body.spaceWithRelated;
         return [
           {
             type: 'SPACE_CHANGED',
             id: createEffectId(),
             spaceId: space.id,
             space,
+            members,
             dedupeKey: `space:${space.id}`,
           },
         ];
@@ -287,7 +288,15 @@ export const chatReducer: Reducer<ChatSpaceState, ChatActionUnion> = (
         reason: 'CHAT_STATE_RESET',
       });
     }
-    const nextState = makeChatState(context.spaceId, context.sessionGeneration + 1);
+    const nextState = {
+      ...makeChatState(context.spaceId, context.sessionGeneration + 1),
+      channels: Object.fromEntries(
+        Object.values(state.channels)
+          .map(keepUnsentMessages)
+          .filter((channel) => Object.keys(channel.optimisticMessageMap).length > 0)
+          .map((channel) => [channel.id, channel]),
+      ),
+    };
     return effects.length === 0
       ? nextState
       : { ...nextState, effects: mergeEffects(nextState.effects, effects) };

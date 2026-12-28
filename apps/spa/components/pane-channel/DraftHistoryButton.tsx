@@ -12,7 +12,7 @@ import {
 import { type FC, useEffect } from 'react';
 import BookCopy from '@boluo/icons/BookCopy';
 import { FormattedMessage } from 'react-intl';
-import { dateTimeFormat } from '../../date';
+import { dateFormat, dateTimeFormat, timeFormat } from '../../date';
 import type { ComposeDraftEntry } from '../../state/compose-backup.worker.types';
 import { FloatingBox } from '@boluo/ui/FloatingBox';
 import Icon from '@boluo/ui/Icon';
@@ -20,6 +20,9 @@ import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { useAtom } from 'jotai';
 import { usePaneIsFocus } from '../../hooks/usePaneIsFocus';
+
+const draftTime = (date: Date): string =>
+  dateFormat(date) === dateFormat(new Date()) ? timeFormat(date) : dateTimeFormat(date);
 
 interface DraftHistoryButtonProps {
   drafts: ComposeDraftEntry[];
@@ -78,18 +81,14 @@ export const DraftHistoryButton: FC<DraftHistoryButtonProps> = ({ drafts, onRest
                     onRestore(draft.text);
                     setOpen(false);
                   }}
-                  className="hover:bg-surface-interactive-hover cursor-pointer rounded px-2 py-1 text-left"
+                  className="hover:bg-surface-interactive-hover flex cursor-pointer items-baseline gap-3 rounded px-2 py-1.5 text-left"
                 >
-                  <div className="text-text-secondary text-xs">
-                    <FormattedMessage
-                      defaultMessage="{start} Modified {updated}"
-                      values={{
-                        start: dateTimeFormat(new Date(draft.createdAt)),
-                        updated: dateTimeFormat(new Date(draft.updatedAt)),
-                      }}
-                    />
-                  </div>
-                  <div className="line-clamp-3 py-1 font-mono text-sm break-all">{draft.text}</div>
+                  <span className="line-clamp-3 min-w-0 flex-1 text-sm wrap-anywhere">
+                    {draft.text}
+                  </span>
+                  <span className="text-text-secondary shrink-0 text-xs tabular-nums">
+                    {draftTime(new Date(draft.updatedAt))}
+                  </span>
                 </button>
               ))}
             </div>

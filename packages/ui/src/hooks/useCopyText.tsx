@@ -26,27 +26,28 @@ interface UseCopyTextOptions {
 }
 
 export const useCopyText = ({ feedbackDuration = 1500 }: UseCopyTextOptions = {}) => {
-  const [copied, setCopied] = useState(false);
+  const [result, setResult] = useState<'copied' | 'failed' | null>(null);
   const feedbackTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(
     () => () => {
       clearTimeout(feedbackTimeout.current);
+      // State outlives this cleanup when an <Activity> hides the component.
+      setResult(null);
     },
     [],
   );
 
   const copy = useCallback(
     async (text: string): Promise<boolean> => {
-      if (!(await writeTextToClipboard(text))) return false;
-
-      setCopied(true);
+      const success = await writeTextToClipboard(text);
+      setResult(success ? 'copied' : 'failed');
       clearTimeout(feedbackTimeout.current);
-      feedbackTimeout.current = setTimeout(() => setCopied(false), feedbackDuration);
-      return true;
+      feedbackTimeout.current = setTimeout(() => setResult(null), feedbackDuration);
+      return success;
     },
     [feedbackDuration],
   );
 
-  return { copied, copy };
+  return { copied: result === 'copied', failed: result === 'failed', copy };
 };

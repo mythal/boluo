@@ -1,30 +1,19 @@
-import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
-import { type FC, lazy, type ReactNode, useEffect, useMemo } from 'react';
-import { PaneLayout } from './pane/PaneLayout';
-import { PaneWelcome } from './PaneWelcome';
+import { type FC, useEffect } from 'react';
 import { clearToken } from '@boluo/api-browser';
 import { setTelemetryUser } from '../frontend-telemetry-user';
-
-const PaneLogin = lazy(() => import('./PaneLogin'));
+import { useCurrentUserState } from '../hooks/useCurrentUserState';
+import { useRootDefaultPane } from '../hooks/useRootDefaultPane';
+import { PaneLayout } from './pane/PaneLayout';
 
 export const ChatRoot: FC = () => {
-  const { data: currentUser, isLoading } = useQueryCurrentUser({
+  const state = useCurrentUserState({
     onSuccess: (data) => {
       if (!data) clearToken();
     },
   });
+  const userId = state.status === 'user' ? state.user.id : undefined;
   useEffect(() => {
-    setTelemetryUser(currentUser?.id);
-  }, [currentUser?.id]);
-  const defaultPane: ReactNode = useMemo(() => {
-    if (isLoading) {
-      return null;
-    }
-    if (!currentUser) {
-      return <PaneLogin />;
-    } else {
-      return <PaneWelcome />;
-    }
-  }, [currentUser, isLoading]);
-  return <PaneLayout defaultPane={defaultPane} />;
+    setTelemetryUser(userId);
+  }, [userId]);
+  return <PaneLayout defaultPane={useRootDefaultPane(state.status)} />;
 };

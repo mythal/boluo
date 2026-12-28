@@ -7,6 +7,8 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { LoadFailed } from '@boluo/ui/LoadFailed';
+import { isChunkLoadError } from '@boluo/utils/errors';
 import { v7 as uuidv7 } from 'uuid';
 import { captureException } from '../error';
 
@@ -22,6 +24,7 @@ export type FallbackRender = (data: ErrorBoundaryData) => ReactElement;
 interface Props {
   children?: ReactNode;
   fallback?: ReactElement | FallbackRender;
+  chunkLoadErrorFallback?: ReactElement;
 }
 
 interface State {
@@ -35,6 +38,12 @@ const initialState: State = {
   error: null,
   eventId: '',
 };
+
+const PaddedLoadFailed = () => (
+  <div className="p-pane">
+    <LoadFailed />
+  </div>
+);
 
 export class ErrorBoundary extends Component<Props, State> {
   override state = initialState;
@@ -65,6 +74,9 @@ export class ErrorBoundary extends Component<Props, State> {
       return this.props.children;
     }
     if (typeof this.props.fallback === 'function') {
+      if (isChunkLoadError(this.state.error)) {
+        return this.props.chunkLoadErrorFallback ?? <PaddedLoadFailed />;
+      }
       return this.props.fallback({ ...this.state, resetError: this.resetError });
     }
     return isValidElement(this.props.fallback) ? this.props.fallback : null;

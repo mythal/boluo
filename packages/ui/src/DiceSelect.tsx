@@ -1,5 +1,6 @@
 'use client';
 import type { FC } from 'react';
+import { useIntl } from 'react-intl';
 import { Select } from './Select';
 import { TextInput } from './TextInput';
 
@@ -15,11 +16,10 @@ const items = [
   { label: 'D10', value: 'd10' },
   { label: 'D20', value: 'd20' },
   { label: 'D100', value: 'd100' },
-  { label: 'Custom', value: 'custom' },
 ];
 
 const getSelectValue = (value: string): string => {
-  const predefined = items.find((item) => item.value === value && value !== 'custom');
+  const predefined = items.find((item) => item.value === value);
   return predefined ? value : 'custom';
 };
 
@@ -30,6 +30,7 @@ const getCustomNumber = (value: string): number => {
 };
 
 export const DiceSelect: FC<Props> = ({ id, value, onChange }) => {
+  const intl = useIntl();
   const selectValue = getSelectValue(value);
 
   const handleSelectChange: React.ChangeEventHandler<HTMLSelectElement> = (event) => {
@@ -56,6 +57,9 @@ export const DiceSelect: FC<Props> = ({ id, value, onChange }) => {
             {item.label}
           </option>
         ))}
+        <option value="custom">
+          {intl.formatMessage({ defaultMessage: 'Custom', description: 'Custom dice type' })}
+        </option>
       </Select>
       <TextInput
         type="number"

@@ -92,11 +92,9 @@ export const groupDirectoryCharacters = ({
   currentUserId,
   query,
 }: GroupDirectoryCharactersParams): DirectoryCharacterGroups => {
-  const portrayableIds = new Set<string>();
   const byId = new Map<string, Character>();
 
   for (const character of portrayableCharacters) {
-    portrayableIds.add(character.id);
     const existing = byId.get(character.id);
     byId.set(
       character.id,
@@ -118,7 +116,7 @@ export const groupDirectoryCharacters = ({
   for (const character of byId.values()) {
     if (character.archivedAt != null) {
       archivedAll.push(character);
-    } else if (portrayableIds.has(character.id)) {
+    } else if (currentUserId != null && character.ownerId === currentUserId) {
       mineActive.push(character);
     } else {
       othersActive.push(character);
@@ -126,9 +124,7 @@ export const groupDirectoryCharacters = ({
   }
 
   return {
-    mine: sortCharactersOwnedFirst(mineActive, currentUserId).filter((character) =>
-      matchesCharacterSearch(character, query),
-    ),
+    mine: mineActive.filter((character) => matchesCharacterSearch(character, query)),
     others: othersActive.filter((character) => matchesCharacterSearch(character, query)),
     archived: sortCharactersOwnedFirst(archivedAll, currentUserId).filter((character) =>
       matchesCharacterSearch(character, query),

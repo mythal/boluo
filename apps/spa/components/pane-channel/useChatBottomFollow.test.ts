@@ -455,6 +455,18 @@ test('resumes following when a taller viewport clamps a detached reader to the b
   assert.equal(h.scroller.scrollTop, 700);
 });
 
+test('resumes following when a detached list at its top shrinks to fit the viewport', () => {
+  const h = createHarness({ scrollHeight: 500, clientHeight: 400, scrollTop: 100 });
+  h.wheelUpTo(0);
+
+  // Hiding the empty own preview. The position stays 0, so there is no scroll event.
+  h.setMetrics({ scrollHeight: 390 });
+  h.triggerResize();
+  h.setMetrics({ scrollHeight: 520 });
+  h.triggerResize();
+  assert.equal(h.scroller.scrollTop, 120);
+});
+
 test('an upward wheel or swipe detaches before its first scroll event', () => {
   const inputs: Array<[string, (h: ReturnType<typeof createHarness>) => void]> = [
     ['wheel', (h) => h.emitScroller('wheel', { deltaX: 0, deltaY: -100, ctrlKey: false })],

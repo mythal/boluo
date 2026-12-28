@@ -121,7 +121,7 @@ export const SelfPreview: FC<Props> = ({ preview, isLast }) => {
   const toolbar = useMemo(
     () => (
       <div
-        className={`h-6 pt-1 transition-opacity duration-2000 ${
+        className={`min-h-6 pt-1 transition-opacity duration-2000 ${
           hideToolbox ? 'opacity-40' : 'opacity-100'
         }`}
       >

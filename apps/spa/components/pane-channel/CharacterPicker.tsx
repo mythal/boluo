@@ -12,6 +12,7 @@ import { resolveCharacterDisplayColor } from '../../characters/color';
 import { getShortestCharacterIdentifier } from '../../characters/directory';
 import { createQuickCharacter } from '../../characters/quickCreate';
 import type { CharacterResolution } from '../../characters/resolveSpeaker';
+import { useChannelCharacterName } from '../../hooks/useChannelCharacter';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { useEditChannelCharacterName } from '../../hooks/useEditChannelCharacterName';
 import { useResolvedTheme } from '../../hooks/useResolvedTheme';
@@ -72,6 +73,7 @@ export const CharacterPicker: FC<Props> = ({
     return cached?.members.find((item) => item.user.id === userId) ?? latestMemberRef.current;
   };
   const temporaryTargetName = asTarget?.type === 'TemporaryName' ? asTarget.name.trim() : '';
+  const defaultCharacterName = useChannelCharacterName(member);
   const legacyDefaultName =
     member.channel.characterId == null ? member.channel.characterName.trim() : '';
   const suggestedName =
@@ -171,7 +173,7 @@ export const CharacterPicker: FC<Props> = ({
       {variant === 'recent' && hasAnyCharacters && (
         <div className="flex items-center justify-between gap-2">
           <div className="text-text-secondary text-xs">
-            <FormattedMessage defaultMessage="Recent characters" />
+            <FormattedMessage defaultMessage="Available characters" />
           </div>
           {onViewAll && (
             <ButtonInline onClick={onViewAll} className="text-xs">
@@ -215,7 +217,7 @@ export const CharacterPicker: FC<Props> = ({
       )}
       {showDefaultActionRow && (
         <div className="text-text-muted flex h-6 items-center justify-end gap-1 text-xs">
-          {canSetSelectedAsDefault && (
+          {canSetSelectedAsDefault ? (
             <>
               <span className="min-w-0 truncate text-right" title={selectedReference.name}>
                 <FormattedMessage
@@ -234,6 +236,15 @@ export const CharacterPicker: FC<Props> = ({
                 <span className="text-state-danger-text">{setDefaultError.code}</span>
               )}
             </>
+          ) : defaultCharacterName ? (
+            <span className="min-w-0 truncate" title={defaultCharacterName}>
+              <FormattedMessage
+                defaultMessage="Default character: {name}"
+                values={{ name: defaultCharacterName }}
+              />
+            </span>
+          ) : (
+            <FormattedMessage defaultMessage="No default character" />
           )}
         </div>
       )}

@@ -1,4 +1,5 @@
-import { useIntl } from 'react-intl';
+import { useAtom, useAtomValue } from 'jotai';
+import { FormattedMessage, useIntl } from 'react-intl';
 import Icon from '@boluo/ui/Icon';
 import TriangleAlert from '@boluo/icons/TriangleAlert';
 import HelpCircle from '@boluo/icons/HelpCircle';
@@ -18,6 +19,9 @@ import {
   useRole,
   useInteractions,
 } from '@floating-ui/react';
+import { replaceFirstStateName, stateKeysByDisplayName } from '../../counters/suggest-states';
+import { useChannelAtoms } from '../../hooks/useChannelAtoms';
+import { useChannelId } from '../../hooks/useChannelId';
 import { useComposeIssues } from '../../hooks/useComposeIssues';
 import {
   composeFeedback,
@@ -25,6 +29,39 @@ import {
   type ComposeFeedbackItem,
   type FeedbackPopoverState,
 } from '../compose/feedback';
+
+const StateSuggestions = ({ name }: { name: string }) => {
+  const channelId = useChannelId();
+  const { composeAtom, countersStateAtom } = useChannelAtoms();
+  const [{ source }, dispatch] = useAtom(composeAtom);
+  const counters = useAtomValue(countersStateAtom);
+  if (counters.type !== 'Ready') return null;
+  return stateKeysByDisplayName(name, counters.entries).map((key) => {
+    const replaced = replaceFirstStateName(source, name, key);
+    if (replaced == null) return null;
+    const replace = () => {
+      dispatch({ type: 'setSource', payload: { channelId, source: replaced } });
+      dispatch({ type: 'focus', payload: {} });
+    };
+    return (
+      <div key={key} className="mt-1 flex items-center gap-2">
+        <span>
+          <FormattedMessage defaultMessage="Did you mean {state}?" values={{ state: key }} />
+        </span>
+        <ButtonInline className="shrink-0" onClick={replace}>
+          <FormattedMessage defaultMessage="Replace" />
+        </ButtonInline>
+      </div>
+    );
+  });
+};
+
+const FeedbackItem = ({ item }: { item: ComposeFeedbackItem }) => (
+  <>
+    {item.message}
+    {item.unknownStateName != null && <StateSuggestions name={item.unknownStateName} />}
+  </>
+);
 
 const FeedbackPopover = ({
   items,
@@ -86,12 +123,14 @@ const FeedbackPopover = ({
           >
             {items.length > 1 ? (
               <ul className="list-disc space-y-1 pl-4">
-                {items.map(({ key, message }) => (
-                  <li key={key}>{message}</li>
+                {items.map((item) => (
+                  <li key={item.key}>
+                    <FeedbackItem item={item} />
+                  </li>
                 ))}
               </ul>
             ) : (
-              items[0]?.message
+              items[0] && <FeedbackItem item={items[0]} />
             )}
           </FloatingBox>
         </FloatingPortal>
@@ -105,7 +144,7 @@ export const SelfPreviewFeedback = () => {
   const intl = useIntl();
   const items = composeFeedback(intl, issues);
   const errorCount = items.filter((item) => item.kind === 'error').length;
-  const [popover, setPopover] = useState<FeedbackPopoverState>({ errorKeys: [], open: false });
+  const [popover, setPopover] = useState<FeedbackPopoverState>({ noticeKeys: [], open: false });
   const nextPopover = updateFeedbackPopover(popover, items);
   if (nextPopover !== popover) setPopover(nextPopover);
   return (

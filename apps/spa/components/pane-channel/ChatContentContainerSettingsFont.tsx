@@ -47,8 +47,7 @@ export const ChatContentContainerSettingsFont: FC<Props> = ({ inGameFont, update
         aria-pressed={enabled}
         className="relative"
         ref={setReference}
-        onClick={toggleSerifFont}
-        {...getReferenceProps()}
+        {...getReferenceProps({ onClick: toggleSerifFont })}
       >
         <span className="font-old">
           <FormattedMessage defaultMessage="Serif" />

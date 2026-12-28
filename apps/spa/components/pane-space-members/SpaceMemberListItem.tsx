@@ -1,11 +1,10 @@
 import { type SpaceMemberWithUser } from '@boluo/api';
-import { type FC, useCallback, useState } from 'react';
+import { type FC, useCallback } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { Badge } from '@boluo/ui/Badge';
 import { useOpenPane } from '../../hooks/useOpenPane';
 import { Avatar } from '@boluo/ui/users/Avatar';
-import { ExileButton } from './ExileButton';
-import { InListButton } from './InListButton';
+import { MemberActionsMenu } from './MemberActionsMenu';
 import { useQueryAppSettings } from '@boluo/hooks/useQueryAppSettings';
 
 interface Props {
@@ -23,7 +22,6 @@ export const SpaceMemberListItem: FC<Props> = ({
 }) => {
   const { data: appSettings } = useQueryAppSettings();
   const isAdmin = spaceMembership.isAdmin || spaceOwnerId === user.id;
-  const [isShowOperation, setShowOperation] = useState(false);
   const profileUrl = `/profile/${user.id}`;
   const openPane = useOpenPane();
   const openProfile: React.MouseEventHandler<HTMLAnchorElement> = useCallback(
@@ -34,6 +32,8 @@ export const SpaceMemberListItem: FC<Props> = ({
     [openPane, user.id],
   );
   const thisIsMe = myId === user.id;
+  const amIOwner = myId != null && myId === spaceOwnerId;
+  const canManage = amIOwner || (amIAdmin && !isAdmin);
 
   return (
     <div className="px-pane group grid grid-flow-col grid-cols-[auto_1fr_auto] grid-rows-[auto_auto] items-center gap-x-2 gap-y-1 py-2">
@@ -73,16 +73,14 @@ export const SpaceMemberListItem: FC<Props> = ({
       </div>
 
       <div className="text-text-subtle">{user.username}</div>
-      {amIAdmin && !thisIsMe && (
-        <div className="relative row-span-full">
-          <InListButton active={isShowOperation} onClick={() => setShowOperation((x) => !x)}>
-            <span>…</span>
-          </InListButton>
-          {isShowOperation && (
-            <div className="absolute top-0 right-full px-1">
-              <ExileButton spaceId={spaceMembership.spaceId} userId={user.id} />
-            </div>
-          )}
+      {canManage && !thisIsMe && (
+        <div className="row-span-full">
+          <MemberActionsMenu
+            spaceId={spaceMembership.spaceId}
+            user={user}
+            isAdmin={spaceMembership.isAdmin}
+            canEditAdmins={amIOwner}
+          />
         </div>
       )}
     </div>

@@ -3,7 +3,8 @@
 import { type ApiError } from '@boluo/api';
 import { login } from '@boluo/api-browser';
 import { explainError } from '@boluo/locale/errors';
-import { type FC, type ReactNode, useId, useState } from 'react';
+import { useSetAtom } from 'jotai';
+import { type FC, type ReactNode, useEffect, useId, useState } from 'react';
 import {
   type FieldError,
   FormProvider,
@@ -17,7 +18,10 @@ import { useSWRConfig } from 'swr';
 import { Button } from '@boluo/ui/Button';
 import { ErrorMessageBox } from '@boluo/ui/ErrorMessageBox';
 import { TextInput } from '@boluo/ui/TextInput';
+import { useIsTouch } from '@boluo/ui/hooks/useIsTouch';
 import { type StyleProps } from '@boluo/types';
+import { mainLoginFormAtom } from '../../state/ui.atoms';
+import { usePaneSlotContext } from '../../state/view.context';
 
 interface Props extends StyleProps {
   onSuccess?: () => void;
@@ -49,6 +53,7 @@ const ErrorMessage: FC<{ error?: FieldError }> = ({ error }) => {
 
 const UsernameField = () => {
   const id = useId();
+  const isTouch = useIsTouch();
   const intl = useIntl();
   const {
     register,
@@ -65,6 +70,8 @@ const UsernameField = () => {
       <TextInput
         className="w-full"
         id={id}
+        // Logged-out visitors get this form unasked, so do not bring up the soft keyboard.
+        autoFocus={!isTouch}
         autoCapitalize="off"
         autoCorrect="off"
         autoComplete="username"
@@ -144,7 +151,14 @@ const FormContent: FC<{ error: ApiError | null }> = ({ error }) => {
 export const LoginForm: FC<Props> = ({ onSuccess, onError, className = '' }) => {
   const { mutate } = useSWRConfig();
   const methods = useForm<Inputs>();
-  const { handleSubmit } = methods;
+  const { handleSubmit, setFocus } = methods;
+  const isInMain = usePaneSlotContext().slot?.kind === 'main';
+  const setMainLoginForm = useSetAtom(mainLoginFormAtom);
+  useEffect(() => {
+    if (!isInMain) return undefined;
+    setMainLoginForm({ focus: () => setFocus('username') });
+    return () => setMainLoginForm(null);
+  }, [isInMain, setFocus, setMainLoginForm]);
   const [error, setError] = useState<ApiError | null>(null);
   const onSubmit: SubmitHandler<Inputs> = async ({ password, username }) => {
     const result = await login(username, password);

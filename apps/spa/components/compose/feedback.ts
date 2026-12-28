@@ -1,18 +1,21 @@
 import type { ComposeIssue } from '../../state/compose-issues';
 import { commandIssueMessage } from '../../counters/feedback';
+import { unknownStateName } from '../../counters/suggest-states';
 import { type IntlShape } from 'react-intl';
 import { formatMediaError } from '../../media';
 
 export interface ComposeFeedbackItem {
   key: string;
-  kind: 'error' | 'status';
+  /** A hint opens by itself like an error, but does not stop the message from being sent. */
+  kind: 'error' | 'hint' | 'status';
   message: string;
   /** The preview already shows it, so it does not open by itself. */
   isShownInPreview?: boolean;
+  unknownStateName?: string;
 }
 
 export interface FeedbackPopoverState {
-  errorKeys: string[];
+  noticeKeys: string[];
   open: boolean;
 }
 
@@ -20,23 +23,23 @@ export const updateFeedbackPopover = (
   previous: FeedbackPopoverState,
   items: readonly ComposeFeedbackItem[],
 ): FeedbackPopoverState => {
-  const currentErrorKeys = items.filter((item) => item.kind === 'error').map((item) => item.key);
-  // Pending validation does not mean a previously reported error was resolved.
-  const errorKeys = items.some((item) => item.kind === 'status')
-    ? [...new Set([...previous.errorKeys, ...currentErrorKeys])]
-    : currentErrorKeys;
-  const hasNewError = items.some(
+  const currentKeys = items.filter((item) => item.kind !== 'status').map((item) => item.key);
+  // Pending validation does not mean a previously reported notice was resolved.
+  const noticeKeys = items.some((item) => item.kind === 'status')
+    ? [...new Set([...previous.noticeKeys, ...currentKeys])]
+    : currentKeys;
+  const hasNewNotice = items.some(
     ({ kind, key, isShownInPreview }) =>
-      kind === 'error' && !isShownInPreview && !previous.errorKeys.includes(key),
+      kind !== 'status' && !isShownInPreview && !previous.noticeKeys.includes(key),
   );
-  const open = items.length > 0 && (hasNewError || previous.open);
+  const open = items.length > 0 && (hasNewNotice || previous.open);
   if (
     open === previous.open &&
-    errorKeys.length === previous.errorKeys.length &&
-    errorKeys.every((key, index) => key === previous.errorKeys[index])
+    noticeKeys.length === previous.noticeKeys.length &&
+    noticeKeys.every((key, index) => key === previous.noticeKeys[index])
   )
     return previous;
-  return { errorKeys, open };
+  return { noticeKeys, open };
 };
 
 const isPending = (issue: ComposeIssue): boolean =>
@@ -44,6 +47,11 @@ const isPending = (issue: ComposeIssue): boolean =>
   issue.type === 'LoadingCounters' ||
   issue.type === 'LoadingPresets' ||
   (issue.type === 'CharacterReferenceUnavailable' && issue.reason === 'Loading');
+
+const feedbackKind = (issue: ComposeIssue): ComposeFeedbackItem['kind'] => {
+  if (isPending(issue)) return 'status';
+  return issue.type === 'NewCounterNamedLikeDisplayName' ? 'hint' : 'error';
+};
 
 const issueKey = (issue: ComposeIssue): string => {
   if (issue.type === 'CharacterReferenceUnavailable') {
@@ -62,9 +70,10 @@ export const composeFeedback = (
     .filter((issue) => issue.type !== 'TEXT_EMPTY')
     .map((issue) => ({
       key: issueKey(issue),
-      kind: isPending(issue) ? 'status' : 'error',
+      kind: feedbackKind(issue),
       message: composeIssueMessage(intl, issue),
       isShownInPreview: issue.type === 'MissingArgument',
+      unknownStateName: unknownStateName(issue) ?? undefined,
     }));
 
 export const composeIssueMessage = (intl: IntlShape, issue: ComposeIssue): string => {

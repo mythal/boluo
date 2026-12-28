@@ -5,6 +5,7 @@ import { closeWebSocketNormally } from '@boluo/api/websocket/close';
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { useAtomValue, useSetAtom, useStore } from 'jotai';
 import { useEffect, useRef } from 'react';
+import { useIntl } from 'react-intl';
 import { isUuid } from '@boluo/utils/id';
 import { PING, PONG } from '../const';
 import { chatAtom, type ChatDispatch, connectionStateAtom } from '../state/chat.atoms';
@@ -15,6 +16,12 @@ import { sleep, timeout } from '@boluo/utils/async';
 import { useLogout } from '@boluo/hooks/useLogout';
 import { type ClientConnectionError } from '../state/chat.actions';
 import { recordError, recordWarn } from '../error';
+import {
+  checkLiveness,
+  LIVENESS_CHECK_INTERVAL_MS,
+  messageReceived,
+  networkChanged,
+} from './connection-liveness';
 import { clearAwarenessAtom, receiveAwarenessAtom } from '../awareness/store';
 
 type Store = ReturnType<typeof useStore>;
@@ -45,6 +52,7 @@ const MAX_TOKEN_AGE_MS = TOKEN_VALIDITY_MS - TOKEN_EXPIRY_SAFETY_MS;
 
 const SLEEP_MS = [0, 32, 64, 126, 256, 256, 512, 1024, 512];
 const MAX_ATTEMPTS = 11;
+const NETWORK_ERROR_RETRY_MS = 30_000;
 
 const supportsDecompressionFormat = (format: string): boolean => {
   if (typeof DecompressionStream !== 'function') return false;
@@ -127,7 +135,6 @@ const handleIncomingMessage = async (
   encoding: UpdateEncoding,
 ): Promise<void> => {
   const raw = message.data;
-  lastAliveAt = Date.now();
   if (raw === PING) {
     connection.send(PONG);
     return;
@@ -217,6 +224,36 @@ const buildWebsocket = (
   return socket;
 };
 
+const watchLiveness = (connection: WebSocket, onLost: () => void): (() => void) => {
+  let liveness = messageReceived(Date.now());
+  const handleMessage = () => {
+    lastAliveAt = Date.now();
+    liveness = messageReceived(lastAliveAt);
+  };
+  const handleNetworkChange = () => {
+    liveness = networkChanged(liveness, Date.now());
+  };
+  const timer = window.setInterval(() => {
+    const checked = checkLiveness(liveness, Date.now());
+    if (checked !== 'lost') {
+      liveness = checked;
+      return;
+    }
+    stop();
+    onLost();
+  }, LIVENESS_CHECK_INTERVAL_MS);
+  const stop = () => {
+    window.clearInterval(timer);
+    connection.removeEventListener('message', handleMessage);
+    window.removeEventListener('offline', handleNetworkChange);
+    window.removeEventListener('online', handleNetworkChange);
+  };
+  connection.addEventListener('message', handleMessage);
+  window.addEventListener('offline', handleNetworkChange);
+  window.addEventListener('online', handleNetworkChange);
+  return stop;
+};
+
 const TOKEN_SPAN = 'CLIENT';
 
 const connect = async (
@@ -282,22 +319,41 @@ const connect = async (
     encoding,
     resumeCursor,
   );
+  const isReplaced = (): boolean => {
+    const current = store.get(connectionStateAtom);
+    return current.type === 'CONNECTED' && current.connection !== newConnection;
+  };
+  const handleClosed = () => {
+    if (isReplaced()) return;
+    if (!isDisposed()) store.set(clearAwarenessAtom);
+    dispatch({ type: 'connectionClosed', payload: { mailboxId, random: Math.random() } });
+  };
+  let stopWatching: (() => void) | undefined;
   newConnection.onopen = (_) => {
     if (isDisposed()) return;
     console.info(`connection established for ${mailboxId}`);
     lastAliveAt = Date.now();
     store.set(clearAwarenessAtom);
     dispatch({ type: 'connected', payload: { connection: newConnection, mailboxId } });
+    stopWatching = watchLiveness(newConnection, () => {
+      const current = store.get(connectionStateAtom);
+      if (current.type !== 'CONNECTED' || current.connection !== newConnection) return;
+      console.info(`connection lost for ${mailboxId}`);
+      // Without a network, the close event may take minutes.
+      newConnection.onclose = null;
+      closeWebSocketNormally(newConnection, 'CONNECTION_ERROR');
+      handleClosed();
+    });
   };
   newConnection.onclose = (event) => {
+    stopWatching?.();
     console.info('WebSocket connection closed', {
       mailboxId,
       code: event.code,
       reason: event.reason,
       wasClean: event.wasClean,
     });
-    if (!isDisposed()) store.set(clearAwarenessAtom);
-    dispatch({ type: 'connectionClosed', payload: { mailboxId, random: Math.random() } });
+    handleClosed();
   };
   let messageQueue = Promise.resolve();
   newConnection.onmessage = (message: MessageEvent<unknown>) => {
@@ -313,6 +369,7 @@ const connect = async (
 };
 
 export const useConnectionEffect = (mailboxId: string) => {
+  const intl = useIntl();
   const { data: user, isLoading: isQueryingUser } = useQueryCurrentUser();
   const apiEndpoint = useAtomValue(apiUrlAtom);
   const connectionState = useAtomValue(connectionStateAtom);
@@ -328,10 +385,31 @@ export const useConnectionEffect = (mailboxId: string) => {
     if (handledUnauthenticatedRef.current === connectionState.timestamp) return;
     handledUnauthenticatedRef.current = connectionState.timestamp;
     if (user == null) return;
-    if (confirm("Your session has expired. You'll be logged out now.")) {
+    if (
+      confirm(
+        intl.formatMessage({
+          defaultMessage: "Your session has expired. You'll be logged out now.",
+        }),
+      )
+    ) {
       logout();
     }
-  }, [connectionState, logout, user]);
+  }, [connectionState, intl, logout, user]);
+
+  // Attempts stop after a while without a network, so start over when it may be back.
+  useEffect(() => {
+    const isWaiting = connectionState.type === 'CLOSED' && connectionState.countdown > 0;
+    const isNetworkError =
+      connectionState.type === 'ERROR' && connectionState.code === NETWORK_ERROR;
+    if (!isWaiting && !isNetworkError) return;
+    const retry = () => dispatch({ type: 'retryConnection', payload: { mailboxId } });
+    window.addEventListener('online', retry);
+    const timer = isNetworkError ? window.setTimeout(retry, NETWORK_ERROR_RETRY_MS) : undefined;
+    return () => {
+      window.removeEventListener('online', retry);
+      window.clearTimeout(timer);
+    };
+  }, [connectionState, dispatch, mailboxId]);
 
   useEffect(() => {
     if (!isUuid(mailboxId)) return;

@@ -1,5 +1,5 @@
 import Avatar from 'boring-avatars';
-import type { ComponentProps } from 'react';
+import { type ComponentProps, useId } from 'react';
 import glyphCatalog from './glyphs.json';
 
 interface AvatarGlyph {
@@ -123,6 +123,58 @@ export function SymbolAvatar({ name, size, symbol: requestedSymbol }: SymbolAvat
   );
 }
 
+// Must match the hash in boring-avatars, so that existing users keep their colors.
+function hashBoringAvatarName(name: string): number {
+  let hash = 0;
+  for (let index = 0; index < name.length; index += 1) {
+    hash = (Math.imul(hash, 31) + name.charCodeAt(index)) | 0;
+  }
+  return Math.abs(hash);
+}
+
+// The `sunset` variant of boring-avatars puts the name in gradient ids, which breaks `url(#id)`.
+function SunsetAvatar({ name, size }: GeneratedAvatarProps) {
+  const id = useId();
+  const colors = getColors(name);
+  const colorSeed = hashBoringAvatarName(name);
+  const [skyTop, skyBottom, groundTop, groundBottom] = [0, 1, 2, 3].map(
+    (offset) => colors[(colorSeed + offset) % colors.length],
+  );
+  const skyId = `sky_${id}`;
+  const groundId = `ground_${id}`;
+
+  return (
+    <svg
+      fill="none"
+      height={size}
+      role="img"
+      viewBox="0 0 80 80"
+      width={size}
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path d="M0 0h80v40H0z" fill={`url(#${skyId})`} />
+      <path d="M0 40h80v40H0z" fill={`url(#${groundId})`} />
+      <defs>
+        <linearGradient gradientUnits="userSpaceOnUse" id={skyId} x1={40} x2={40} y1={0} y2={40}>
+          <stop stopColor={skyTop} />
+          <stop offset={1} stopColor={skyBottom} />
+        </linearGradient>
+        <linearGradient
+          gradientUnits="userSpaceOnUse"
+          id={groundId}
+          x1={40}
+          x2={40}
+          y1={40}
+          y2={80}
+        >
+          <stop stopColor={groundTop} />
+          <stop offset={1} stopColor={groundBottom} />
+        </linearGradient>
+      </defs>
+    </svg>
+  );
+}
+
 export function GeneratedAvatar({ name, size }: GeneratedAvatarProps) {
   // Salt each dimension so the category and palette do not move in lockstep.
   const categorySeed = hashString(`category:${name}`);
@@ -134,6 +186,9 @@ export function GeneratedAvatar({ name, size }: GeneratedAvatarProps) {
   }
 
   const variant = AVATAR_VARIANTS[category] ?? 'marble';
+  if (variant === 'sunset') {
+    return <SunsetAvatar name={name} size={size} />;
+  }
 
   return <Avatar colors={colors} name={name} size={size} square variant={variant} />;
 }

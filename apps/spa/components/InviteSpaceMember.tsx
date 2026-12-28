@@ -1,50 +1,42 @@
-import { get, post } from '@boluo/api-browser';
+import { type ApiError } from '@boluo/api';
+import { post } from '@boluo/api-browser';
 import Clipboard from '@boluo/icons/Clipboard';
 import Refresh from '@boluo/icons/Refresh';
-import { type FC, useCallback, useId, useRef, useState } from 'react';
-import { FormattedMessage, useIntl } from 'react-intl';
-import useSWR from 'swr';
+import { type FC, useId, useRef } from 'react';
+import { FormattedMessage } from 'react-intl';
+import useSWRMutation from 'swr/mutation';
 import { Button } from '@boluo/ui/Button';
 import Icon from '@boluo/ui/Icon';
 import { Loading } from '@boluo/ui/Loading';
 import { TextInput } from '@boluo/ui/TextInput';
+import { useCopiedTooltip } from '@boluo/ui/hooks/useCopiedTooltip';
+import { neverMind } from '@boluo/utils/function';
 import { unwrap } from '@boluo/utils/result';
-import { useQueryAppSettings } from '@boluo/hooks/useQueryAppSettings';
+import { useSpaceInviteLink } from '../hooks/useSpaceInviteLink';
+import { ErrorDisplay } from './ErrorDisplay';
 
 interface Props {
   spaceId: string;
 }
 
 export const InviteSpaceMember: FC<Props> = ({ spaceId }) => {
-  const { data: token, mutate } = useSWR(['/spaces/token' as const, spaceId], ([path, id]) =>
-    get(path, { id }).then(unwrap),
+  const link = useSpaceInviteLink(spaceId);
+  const {
+    trigger: regenerate,
+    data: regeneratedToken,
+    isMutating: isRegenerating,
+    error: regenerateError,
+  } = useSWRMutation<string, ApiError, readonly ['/spaces/token', string]>(
+    ['/spaces/token', spaceId],
+    ([, id]) => post('/spaces/refresh_token', { id }, {}).then(unwrap),
+    { populateCache: true, revalidate: false },
   );
-  const { data: appSettings, isLoading: isLoadingAppSettings } = useQueryAppSettings();
-  const appUrl = appSettings?.appUrl;
-  const siteUrl = appSettings?.siteUrl;
-  const intl = useIntl();
+  const isRegenerated = regeneratedToken != null;
   const id = useId();
   const inviteLinkRef = useRef<HTMLInputElement>(null);
-  const copy = useCallback(() => {
-    if (inviteLinkRef.current) {
-      inviteLinkRef.current.select();
-      document.execCommand('copy');
-    }
-  }, []);
-  const [didRefresh, setDidRefresh] = useState(false);
-  const handleRefresh = useCallback(() => {
-    setDidRefresh(true);
+  const { copy, setReference, copiedTooltip } = useCopiedTooltip();
 
-    void (async () => {
-      const result = await post('/spaces/refresh_token', { id: spaceId }, {});
-      if (result.isOk) {
-        const newToken = result.some;
-        await mutate(newToken);
-      }
-    })();
-  }, [mutate, spaceId]);
-
-  if (!token || isLoadingAppSettings) {
+  if (link == null) {
     return (
       <div className="py-2">
         <Loading />
@@ -52,19 +44,9 @@ export const InviteSpaceMember: FC<Props> = ({ spaceId }) => {
     );
   }
 
-  let link;
-  if (siteUrl) {
-    link = `${siteUrl}/space/invite/${spaceId}/${token}`;
-  } else {
-    let base = appUrl;
-    if (!base && typeof window !== 'undefined') {
-      base = window.location.origin;
-    }
-    if (!base) {
-      return <div>APP_URL is not set.</div>;
-    }
-    link = `${base}/${intl.locale}#route=invite?spaceId=${spaceId}&token=${token}`;
-  }
+  const handleCopy = async () => {
+    if (!(await copy(link))) inviteLinkRef.current?.select();
+  };
   return (
     <div className="InviteSpaceMember flex max-w-lg flex-col gap-4">
       <div>
@@ -80,21 +62,26 @@ export const InviteSpaceMember: FC<Props> = ({ spaceId }) => {
             readOnly
           />
 
-          <Button onClick={copy}>
+          <Button ref={setReference} onClick={() => void handleCopy()}>
             <Icon icon={Clipboard} />
             <span>
               <FormattedMessage defaultMessage="Copy" />
             </span>
           </Button>
-          <Button onClick={handleRefresh} disabled={didRefresh}>
+          {copiedTooltip}
+          <Button
+            onClick={() => void regenerate().catch(neverMind)}
+            disabled={isRegenerating || isRegenerated}
+          >
             <Icon icon={Refresh} />
-            {didRefresh ? (
+            {isRegenerated ? (
               <FormattedMessage defaultMessage="Regenerated" />
             ) : (
               <FormattedMessage defaultMessage="Regenerate" />
             )}
           </Button>
         </div>
+        {regenerateError && <ErrorDisplay type="banner" error={regenerateError} />}
       </div>
       <div>
         <div>

@@ -150,6 +150,35 @@ const newMessageOptimisticItem = (
   return { ref: preview, item };
 };
 
+/** Stands in for the preview when the server has not echoed it, e.g. while offline. */
+const makeUnsentPreview = (
+  state: ChannelState,
+  { newMessage, sender, sendTime }: ChatAction<'messageSending'>['payload'],
+  id: string,
+): PreviewItem => {
+  const lastPos = Math.max(
+    L.last(state.messages.ordered)?.pos ?? 0,
+    ...Object.values(state.previewMap).map((preview) => preview.pos),
+    ...Object.values(state.optimisticMessageMap).map(({ item }) => item.optimisticPos),
+  );
+  const pos = Math.ceil(lastPos) + 1;
+  return {
+    id,
+    type: 'PREVIEW',
+    key: sender.id,
+    senderId: sender.id,
+    isMaster: sender.isMaster,
+    channelId: newMessage.channelId,
+    name: newMessage.name,
+    text: newMessage.text,
+    entities: newMessage.entities ?? [],
+    pos,
+    posP: pos,
+    posQ: 1,
+    timestamp: sendTime,
+  };
+};
+
 export type ChannelHistoryState = 'UNINITIALIZED' | 'INITIAL_LOADING' | 'PARTIAL' | 'FULL';
 
 export interface ChannelState {
@@ -222,6 +251,14 @@ export const makeInitialChannelState = (id: string): ChannelState => {
   };
 };
 
+/** The server knows nothing about unsent messages, so reloading the channel can't restore them. */
+export const keepUnsentMessages = (state: ChannelState): ChannelState => ({
+  ...makeInitialChannelState(state.id),
+  optimisticMessageMap: Object.fromEntries(
+    Object.entries(state.optimisticMessageMap).filter(([, { ref }]) => ref.type === 'PREVIEW'),
+  ),
+});
+
 const invalidateMessageHistory = (state: ChannelState): ChannelState => ({
   ...state,
   historyState: 'UNINITIALIZED',
@@ -275,6 +312,9 @@ const handleNewMessage = (
   const { payload } = action;
   const { messages } = state;
   const message = toMessageItem(payload.message);
+  if (payload.previewId != null && payload.previewId in state.optimisticMessageMap) {
+    message.isSentInThisSession = true;
+  }
   const previewMap = filterPreviewMap(payload.previewId, state.previewMap);
   const optimisticMessageMap = filterOptimisticMessages(
     payload.previewId,
@@ -385,13 +425,17 @@ const handleInitialHistoryLoadFailed = (state: ChannelState): ChannelState => {
 
 const handleMessageSending = (
   state: ChannelState,
-  { payload: { newMessage, sendTime, media, composeState } }: ChatAction<'messageSending'>,
+  { payload }: ChatAction<'messageSending'>,
 ): ChannelState => {
-  if (!newMessage.previewId) return state;
-  const preview = Object.values(state.previewMap).find(
-    (preview) => preview.id === newMessage.previewId,
-  );
-  if (!preview) return state;
+  const { newMessage, sendTime, media, composeState } = payload;
+  const { previewId } = newMessage;
+  if (!previewId) return state;
+  const previousRef = state.optimisticMessageMap[previewId]?.ref;
+  const preview =
+    previousRef?.type === 'PREVIEW'
+      ? previousRef
+      : (Object.values(state.previewMap).find((preview) => preview.id === previewId) ??
+        makeUnsentPreview(state, payload, previewId));
   const optimisticItem = newMessageOptimisticItem(
     newMessage,
     preview,
@@ -401,7 +445,7 @@ const handleMessageSending = (
   );
   return {
     ...state,
-    optimisticMessageMap: { ...state.optimisticMessageMap, [newMessage.previewId]: optimisticItem },
+    optimisticMessageMap: { ...state.optimisticMessageMap, [previewId]: optimisticItem },
   };
 };
 

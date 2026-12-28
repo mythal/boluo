@@ -18,3 +18,5 @@ type Story = StoryObj<typeof ButtonWithLamp>;
 export const Off: Story = {};
 
 export const On: Story = { args: { on: true } };
+
+export const Small: Story = { args: { small: true, on: true } };

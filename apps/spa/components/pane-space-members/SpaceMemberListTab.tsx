@@ -5,6 +5,7 @@ import { useQuerySpaceMembers } from '@boluo/hooks/useQuerySpaceMembers';
 import { SpaceMemberListItem } from './SpaceMemberListItem';
 import { Failed } from '@boluo/ui/Failed';
 import { FormattedMessage } from 'react-intl';
+import { sortSpaceMembers } from '../../space-member-order';
 
 interface Props {
   spaceId: string;
@@ -21,7 +22,11 @@ export const SpaceMemberListTab: FC<Props> = ({ spaceId, spaceOwnerId }) => {
     if (membersMap == null) return false;
     return membersMap[myId]?.space.isAdmin ?? false;
   }, [myId, membersMap, spaceOwnerId]);
-  if (error != null && membersMap == null) {
+  const members = useMemo(
+    () => (membersMap == null ? null : sortSpaceMembers(membersMap, spaceOwnerId)),
+    [membersMap, spaceOwnerId],
+  );
+  if (error != null && members == null) {
     return (
       <Failed
         code={error.code}
@@ -29,10 +34,9 @@ export const SpaceMemberListTab: FC<Props> = ({ spaceId, spaceOwnerId }) => {
       />
     );
   }
-  if (membersMap == null) {
+  if (members == null) {
     return <Loading />;
   }
-  const members = Object.values(membersMap);
   return (
     <div className="py-4">
       {members.map((member) => (

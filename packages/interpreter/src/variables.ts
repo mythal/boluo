@@ -57,3 +57,6 @@ export const readVariable = (variables: Variables, name: string): number | undef
   const value = lookupVariable(variables, name);
   return Number.isFinite(value) ? value : undefined;
 };
+
+export const sameName = (a: string, b: string): boolean =>
+  normalizeVariableLookupKey(a) === normalizeVariableLookupKey(b);

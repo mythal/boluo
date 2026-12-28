@@ -20,7 +20,7 @@ import { chatAtom } from '../../state/chat.atoms';
 import * as L from 'list';
 import { useDefaultInGame } from '../../hooks/useDefaultInGame';
 import { composeSizeAtom } from '../../state/compose.atoms';
-import { COMPOSE_AUTO_MAX_HEIGHT, COMPOSE_LARGE_HEIGHT } from './composeSize';
+import { COMPOSE_AUTO_MAX_HEIGHT, COMPOSE_LARGE_TEXT_HEIGHT } from './composeSize';
 import { type ComposeState } from '../../state/compose.reducer';
 
 interface Props {
@@ -89,8 +89,8 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
   const style = useMemo(
     (): React.CSSProperties => ({
       width: '100%',
-      height: !autoSize ? COMPOSE_LARGE_HEIGHT : undefined,
-      maxHeight: !autoSize ? COMPOSE_LARGE_HEIGHT : COMPOSE_AUTO_MAX_HEIGHT,
+      height: !autoSize ? COMPOSE_LARGE_TEXT_HEIGHT : undefined,
+      maxHeight: !autoSize ? COMPOSE_LARGE_TEXT_HEIGHT : COMPOSE_AUTO_MAX_HEIGHT,
       scrollbarWidth: 'none',
       WebkitTextSizeAdjust: 'none',
       MozTextSizeAdjust: 'none',
@@ -231,11 +231,10 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
     }
   };
 
-  const handlePointerDown: PointerEventHandler<HTMLTextAreaElement> = () => {
-    const textArea = ref.current;
-    if (!textArea) return;
+  const handlePointerDown: PointerEventHandler<HTMLTextAreaElement> = (e) => {
     // Only skip selection restoration when the textarea is not already focused.
-    skipFocusSelectionRef.current = textArea !== document.activeElement;
+    // `ref.current` is a proxy, which never equals the element.
+    skipFocusSelectionRef.current = e.currentTarget !== document.activeElement;
   };
   return (
     <RichTextarea

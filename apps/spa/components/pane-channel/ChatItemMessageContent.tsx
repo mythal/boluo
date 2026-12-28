@@ -2,6 +2,7 @@ import { MessageComponentChanges } from './MessageComponentChanges';
 import { type FC, type ReactNode, useMemo } from 'react';
 import { type ParseResult } from '@boluo/interpreter';
 import { Content } from './Content';
+import { useMember } from '../../hooks/useMember';
 import { type MessageItem } from '../../state/channel.types';
 import { ContentGuard } from '@boluo/ui/chat/ContentGuard';
 import { stopPropagation } from '@boluo/utils/browser';
@@ -12,6 +13,7 @@ export const ChatItemMessageContent: FC<{
   parsed: ParseResult;
   nameNode: ReactNode;
 }> = ({ message, parsed, nameNode }) => {
+  const member = useMember();
   const media = useMemo(() => {
     if (message.mediaId != null) {
       return <MessageMedia className="pt-2" media={message.mediaId} />;
@@ -21,6 +23,8 @@ export const ChatItemMessageContent: FC<{
   }, [message.mediaId, message.optimisticMedia]);
   const shouldGuardContent =
     message.whisperToUsers != null && (parsed.text !== '' || media != null);
+  const isJustWritten =
+    message.isSentInThisSession || (message.optimistic && message.senderId === member?.user.id);
   const entities = parsed.entities;
 
   const body = useMemo(() => {
@@ -57,7 +61,7 @@ export const ChatItemMessageContent: FC<{
   ]);
 
   return (
-    <ContentGuard active={shouldGuardContent}>
+    <ContentGuard active={shouldGuardContent} initiallyRevealed={isJustWritten}>
       {body}
       {message.hasEntryEffects &&
         !parsed.entities.some(

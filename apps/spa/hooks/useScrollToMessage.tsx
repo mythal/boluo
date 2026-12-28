@@ -1,5 +1,6 @@
 import { useAtomValue, useSetAtom, useStore } from 'jotai';
 import { type RefObject, useEffect, useEffectEvent, useRef } from 'react';
+import { FormattedMessage } from 'react-intl';
 import type { VirtuosoHandle } from 'react-virtuoso';
 import { type ChannelAtoms, useChannelAtoms } from './useChannelAtoms';
 import { chatAtom } from '../state/chat.atoms';
@@ -147,7 +148,9 @@ export const useScrollToMessage = ({
       if (isChannelHistoryFull(channelState) || (oldestPos != null && pos >= oldestPos)) {
         setBanner({
           level: 'WARNING',
-          content: 'The message you are looking for is no longer available.',
+          content: (
+            <FormattedMessage defaultMessage="The message you are looking for is no longer available." />
+          ),
         });
         setScrollToMessage(null);
         clearRetryTimeouts();
@@ -205,7 +208,7 @@ export const useScrollToMessage = ({
         if (!isCurrentRequest()) return;
         setBanner({
           level: 'ERROR',
-          content: 'An error occurred while loading messages.',
+          content: <FormattedMessage defaultMessage="An error occurred while loading messages." />,
         });
         setScrollToMessage(null);
       } finally {

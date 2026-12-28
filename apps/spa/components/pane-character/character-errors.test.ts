@@ -17,6 +17,7 @@ test('maps character conflicts to actionable errors', () => {
     context: 'character_identifiers',
   });
   assert.ok(identifierConflict instanceof CharacterIdentifierConflictError);
+  assert.equal(identifierConflict.message, 'This character identifier is already in use.');
 
   const staleConflict = toCharacterMutationError(intl, {
     code: 'CONFLICT',

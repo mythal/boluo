@@ -1,11 +1,16 @@
 import type { ComponentChangePreview, ComponentReportEntity } from '@boluo/api';
 import { readCounterReportItem } from '@boluo/components/counter';
-import { CounterArrowValue, EntryName } from '@boluo/ui/entities/EntityComponentReport';
+import {
+  CounterArrowValue,
+  EntryName,
+  type ReportLoadState,
+} from '@boluo/ui/entities/EntityComponentReport';
 import { Spinner } from '@boluo/ui/Spinner';
 import { type FC } from 'react';
 import { FormattedMessage } from 'react-intl';
+import { useChannel } from '../../hooks/useChannel';
 import { ComponentReport } from './ComponentReport';
-import { useResolvedMessageComponentChanges } from './MessageComponentChanges';
+import { useMessageComponentChanges } from './MessageComponentChanges';
 
 const SYSTEM_INLINE_THRESHOLD = 4;
 
@@ -24,7 +29,7 @@ const isSimpleCounterChange = (item: ComponentChangePreview): boolean => {
 
 const ResolvedChangeBody: FC<{
   items: ComponentChangePreview[];
-  loadState: 'ready' | 'loading' | 'error';
+  loadState: ReportLoadState;
   entity: ComponentReportEntity;
   source?: string;
 }> = ({ items, loadState, entity, source }) => {
@@ -89,12 +94,11 @@ const CommittedSystemChangeBody: FC<Props> = ({
   entity,
   source,
 }) => {
-  const committed = useResolvedMessageComponentChanges(
-    messageId,
+  const committed = useMessageComponentChanges(useChannel()?.spaceId, messageId, {
     messageRevision,
     entity,
     hasEntryEffects,
-  );
+  });
   return (
     <ResolvedChangeBody
       items={committed.changes}

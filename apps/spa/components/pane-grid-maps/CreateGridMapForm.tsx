@@ -190,6 +190,7 @@ export const CreateGridMapForm: FC<Props> = ({
               <Select
                 value={grid}
                 disabled={isCreating}
+                className="py-2 text-sm"
                 onChange={(event) =>
                   setGrid(GRID_KINDS.find((kind) => kind === event.target.value) ?? 'square')
                 }

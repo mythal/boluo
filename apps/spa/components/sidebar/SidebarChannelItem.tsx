@@ -8,6 +8,7 @@ import { type Atom, atom, useAtomValue, useSetAtom } from 'jotai';
 import { type FC, useCallback, useMemo } from 'react';
 import { useIntl } from 'react-intl';
 import Icon from '@boluo/ui/Icon';
+import { useRequestComposeFocus } from '../../hooks/useComposeFocusRequest';
 import { useOpenPane } from '../../hooks/useOpenPane';
 import { paneHrefWithRoute } from '../../href';
 import { chatAtom, chatSessionGenerationAtom, isChatInitializedAtom } from '../../state/chat.atoms';
@@ -124,6 +125,7 @@ export const SidebarChannelItem: FC<Props> = ({
     }, [channel.id, latestMessageAtom]),
   );
   const labelReorder = intl.formatMessage({ defaultMessage: 'Reorder channel' });
+  const requestComposeFocus = useRequestComposeFocus();
   const requestChannelJump = useRequestChannelJump();
   const dismissMessagePings = useSetAtom(dismissChannelMessagePingsAtom);
   const primaryRemotePing = useActiveRemotePings(channel.id, myId ?? null)[0] ?? null;
@@ -140,6 +142,7 @@ export const SidebarChannelItem: FC<Props> = ({
           messageId: primaryRemotePing.state.messageId,
         });
       }
+      requestComposeFocus(channel.id, e);
       openPane({ type: 'CHANNEL', channelId: channel.id }, 'auto');
     },
     [
@@ -149,6 +152,7 @@ export const SidebarChannelItem: FC<Props> = ({
       openPane,
       primaryRemotePing,
       requestChannelJump,
+      requestComposeFocus,
     ],
   );
   const channelHref = paneHrefWithRoute(channel.spaceId, {

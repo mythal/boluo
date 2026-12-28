@@ -1,5 +1,6 @@
 import { type RefObject, useRef, useState } from 'react';
 import clsx from 'clsx';
+import ChevronDown from '@boluo/icons/ChevronDown';
 import ChevronUp from '@boluo/icons/ChevronUp';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 import Icon from '@boluo/ui/Icon';
@@ -7,6 +8,8 @@ import { useAtom } from 'jotai';
 import { composeSizeAtom, type ComposeSize } from '../../state/compose.atoms';
 import { useIsTouch } from '@boluo/ui/hooks/useIsTouch';
 import { COMPOSE_AUTO_MAX_HEIGHT, COMPOSE_LARGE_HEIGHT } from './composeSize';
+import { FormattedMessage, useIntl } from 'react-intl';
+import { keepTextBoxFocused } from './keepTextBoxFocused';
 
 const getTargetSize = (delta: number, current: ComposeSize) => {
   if (Math.abs(delta) < 6) return current;
@@ -25,6 +28,8 @@ export const ComposeResizer = ({ composeContainerRef }: Props) => {
   // Cache the last measured AUTO height so we can preview shrinking even when starting from LARGE.
   const [lastAutoHeight, setLastAutoHeight] = useState<number | null>(null);
   const isTouch = useIsTouch();
+  const intl = useIntl();
+  const isExpanded = size === 'LARGE';
 
   const getAutoHeight = () => {
     if (lastAutoHeight != null) {
@@ -84,10 +89,16 @@ export const ComposeResizer = ({ composeContainerRef }: Props) => {
       {isTouch ? (
         <div className="absolute -top-2 right-24 z-30 flex">
           <ButtonInline
-            aria-pressed={size === 'LARGE'}
-            onClick={() => setSize(size === 'LARGE' ? 'AUTO' : 'LARGE')}
+            aria-expanded={isExpanded}
+            aria-label={
+              isExpanded
+                ? intl.formatMessage({ defaultMessage: 'Collapse compose box' })
+                : intl.formatMessage({ defaultMessage: 'Expand compose box' })
+            }
+            onClick={() => setSize(isExpanded ? 'AUTO' : 'LARGE')}
+            onMouseDown={keepTextBoxFocused}
           >
-            <Icon icon={ChevronUp} />
+            <Icon icon={isExpanded ? ChevronDown : ChevronUp} />
           </ButtonInline>
         </div>
       ) : (
@@ -102,7 +113,11 @@ export const ComposeResizer = ({ composeContainerRef }: Props) => {
                 }}
               >
                 <div className="text-brand-strong absolute inset-x-0 bottom-1 text-center font-mono text-sm">
-                  {previewSize === 'LARGE' ? 'Expanded' : 'Auto size'}
+                  {previewSize === 'LARGE' ? (
+                    <FormattedMessage defaultMessage="Expanded" />
+                  ) : (
+                    <FormattedMessage defaultMessage="Auto size" />
+                  )}
                 </div>
               </div>
             </div>

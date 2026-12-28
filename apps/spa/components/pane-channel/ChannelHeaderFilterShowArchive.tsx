@@ -1,7 +1,7 @@
 import Archive from '@boluo/icons/Archive';
 import { useAtom } from 'jotai';
 import { type FC } from 'react';
-import { FormattedMessage } from 'react-intl';
+import { FormattedMessage, useIntl } from 'react-intl';
 import Icon from '@boluo/ui/Icon';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
@@ -9,6 +9,7 @@ import { useTooltip } from '@boluo/ui/hooks/useTooltip';
 import { TooltipBox } from '@boluo/ui/TooltipBox';
 
 export const ChannelHeaderFilterShowArchive: FC = () => {
+  const intl = useIntl();
   const { showArchivedAtom } = useChannelAtoms();
   const [show, setShow] = useAtom(showArchivedAtom);
   const {
@@ -22,7 +23,11 @@ export const ChannelHeaderFilterShowArchive: FC = () => {
   return (
     <>
       <div className="ChannelHeaderFilterShowArchive" ref={setReference} {...getReferenceProps()}>
-        <PaneHeaderButton active={show} onClick={() => setShow((x) => !x)}>
+        <PaneHeaderButton
+          active={show}
+          onClick={() => setShow((x) => !x)}
+          aria-label={intl.formatMessage({ defaultMessage: 'Show archived messages' })}
+        >
           <span>
             <Icon icon={Archive} />
           </span>

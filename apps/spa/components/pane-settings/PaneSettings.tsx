@@ -1,5 +1,4 @@
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
-import LogOut from '@boluo/icons/LogOut';
 import Settings from '@boluo/icons/Settings';
 import UserIcon from '@boluo/icons/User';
 import { useAtom, useAtomValue } from 'jotai';
@@ -9,12 +8,12 @@ import { FormattedMessage } from 'react-intl';
 import { Button } from '@boluo/ui/Button';
 import { ButtonWithLamp } from '@boluo/ui/ButtonWithLamp';
 import { type ChildrenProps } from '@boluo/types';
-import { useLogout } from '@boluo/hooks/useLogout';
 import { useOpenPane } from '../../hooks/useOpenPane';
 import { devMode as devModeAtom } from '../../state/dev.atoms';
 import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
 import { EneterSendField } from './EnterSendField';
+import { LogoutButton } from './LogoutButton';
 import { LocaleSelect } from './LocaleSelect';
 import { ThemeSelect } from './ThemeSelect';
 import { type User } from '@boluo/api';
@@ -58,8 +57,6 @@ interface LogoutFieldProps {
 }
 
 const LogoutField: FC<LogoutFieldProps> = ({ currentUser, onToggleProfile, profilePaneActive }) => {
-  const logout = useLogout();
-
   return (
     <div className="flex flex-col justify-between gap-4 select-none @md:flex-row @md:items-center">
       <div className="text-lg">
@@ -72,12 +69,7 @@ const LogoutField: FC<LogoutFieldProps> = ({ currentUser, onToggleProfile, profi
             <FormattedMessage defaultMessage="Profile" />
           </span>
         </Button>
-        <Button onClick={logout}>
-          <LogOut />
-          <span>
-            <FormattedMessage defaultMessage="Logout" />
-          </span>
-        </Button>
+        <LogoutButton />
       </div>
     </div>
   );

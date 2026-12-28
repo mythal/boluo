@@ -61,6 +61,25 @@ describe('avatar worker', () => {
     expect(symbolSvg).not.toContain('<text');
   });
 
+  it.each(['林屿舟', 'two words', '100%', 'left(right)', `"quoted" & 'single'`])(
+    'keeps SVG references resolvable for %j',
+    async (name) => {
+      for (let index = 0; index < 32; index += 1) {
+        const path = encodeURIComponent(`${name}${index}`);
+        const response = await avatarWorker.fetch(`https://avatars.example.com/${path}`);
+        const svg = await response.text();
+        const ids = Array.from(svg.matchAll(/ id="([^"]*)"/g), ([, id]) => id);
+        const references = Array.from(svg.matchAll(/"url\(#([^"]*)\)"/g), ([, id]) => id);
+
+        // Browsers percent-decode the fragment, and unquoted url() cannot contain parentheses.
+        for (const reference of references) {
+          expect(reference).toMatch(/^[\w-]+$/);
+          expect(ids).toContain(reference);
+        }
+      }
+    },
+  );
+
   it('uses the default size when the query is invalid', async () => {
     const response = await avatarWorker.fetch('https://avatars.example.com/bob?size=large');
     const svg = await response.text();

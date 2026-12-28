@@ -14,6 +14,7 @@ import {
   formulaVariables,
   isPlainName,
   normalizeVariableLookupKey,
+  sameName,
 } from '@boluo/interpreter';
 import { shallowEqual } from '@boluo/utils/equal';
 import { makeId } from '@boluo/utils/id';
@@ -26,7 +27,6 @@ import {
   type FormulaDraft,
   readFormulaDraft,
   renameInFormula,
-  sameName,
 } from './formula-draft';
 
 export interface ParamDraft {

@@ -1,7 +1,7 @@
-import { FloatingPortal } from '@floating-ui/react';
 import { type Channel, type SpaceMember, type User, type UserStatus } from '@boluo/api';
 import { type FC, useState } from 'react';
 import { Avatar } from '@boluo/ui/users/Avatar';
+import { Popover } from '@boluo/ui/Popover';
 import { usePopover } from '@boluo/ui/hooks/usePopover';
 import { MemberCard } from './MemberCard';
 import { useQueryAppSettings } from '@boluo/hooks/useQueryAppSettings';
@@ -21,6 +21,7 @@ export const MemberInvitationItem: FC<Props> = ({ user, spaceMember, channel, st
     open: showMemberCard,
     onOpenChange: setShowMemberCard,
     placement: 'left-start',
+    hasArrow: true,
   });
 
   return (
@@ -44,18 +45,15 @@ export const MemberInvitationItem: FC<Props> = ({ user, spaceMember, channel, st
           <span>{user.nickname}</span>
         </span>
       </button>
-      {showMemberCard && (
-        <FloatingPortal>
-          <MemberCard
-            channel={channel}
-            user={user}
-            status={status}
-            spaceMember={spaceMember}
-            canIInvite
-            {...popover.floatingProps}
-          />
-        </FloatingPortal>
-      )}
+      <Popover popover={popover} focus="stay" className="w-80 p-3">
+        <MemberCard
+          channel={channel}
+          user={user}
+          status={status}
+          spaceMember={spaceMember}
+          canIInvite
+        />
+      </Popover>
     </>
   );
 };

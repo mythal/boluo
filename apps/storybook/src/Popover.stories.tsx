@@ -4,9 +4,9 @@ import { type PopoverOptions, usePopover } from '@boluo/ui/hooks/usePopover';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 
-const Example = ({ placement }: Pick<PopoverOptions, 'placement'>) => {
+const Example = ({ placement, hasArrow }: Pick<PopoverOptions, 'placement' | 'hasArrow'>) => {
   const [open, setOpen] = useState(true);
-  const popover = usePopover({ open, onOpenChange: setOpen, placement });
+  const popover = usePopover({ open, onOpenChange: setOpen, placement, hasArrow });
   return (
     <>
       <Button active={open} {...popover.triggerProps}>
@@ -31,3 +31,5 @@ type Story = StoryObj<typeof Example>;
 export const Below: Story = { args: { placement: 'bottom-end' } };
 
 export const Above: Story = { args: { placement: 'top-start' } };
+
+export const Arrow: Story = { args: { placement: 'left-start', hasArrow: true } };

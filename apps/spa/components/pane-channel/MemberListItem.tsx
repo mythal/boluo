@@ -1,4 +1,4 @@
-import { FloatingPortal, safePolygon, useHover, useInteractions } from '@floating-ui/react';
+import { safePolygon, useHover, useInteractions } from '@floating-ui/react';
 import { type Channel, type MemberWithUser, type UserStatus } from '@boluo/api';
 import clsx from 'clsx';
 import HatGlasses from '@boluo/icons/HatGlasses';
@@ -6,6 +6,7 @@ import Mask from '@boluo/icons/Mask';
 import React, { type FC } from 'react';
 import Icon from '@boluo/ui/Icon';
 import { Avatar } from '@boluo/ui/users/Avatar';
+import { Popover } from '@boluo/ui/Popover';
 import { usePopover } from '@boluo/ui/hooks/usePopover';
 import { GameMasterBadge } from './GameMasterBadge';
 import { MemberCard } from './MemberCard';
@@ -49,6 +50,7 @@ export const MemberListItem: FC<Props> = ({
       }
     },
     placement: 'left-start',
+    hasArrow: true,
   });
   const hover = useHover(popover.context, {
     enabled: mini,
@@ -109,20 +111,21 @@ export const MemberListItem: FC<Props> = ({
           </>
         )}
       </button>
-      {isMemberCardOpen && (
-        <FloatingPortal>
-          <MemberCard
-            channel={channel}
-            user={member.user}
-            membership={{ member: member.channel, resolvedCharacter }}
-            spaceMember={member.space}
-            canIEditMaster={canIEditMaster}
-            status={status}
-            canIKick={canIKick}
-            {...getFloatingProps(popover.floatingProps)}
-          />
-        </FloatingPortal>
-      )}
+      <Popover
+        popover={{ ...popover, floatingProps: getFloatingProps(popover.floatingProps) }}
+        focus="stay"
+        className="w-80 p-3"
+      >
+        <MemberCard
+          channel={channel}
+          user={member.user}
+          membership={{ member: member.channel, resolvedCharacter }}
+          spaceMember={member.space}
+          canIEditMaster={canIEditMaster}
+          status={status}
+          canIKick={canIKick}
+        />
+      </Popover>
     </>
   );
 };

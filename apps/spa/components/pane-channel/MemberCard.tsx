@@ -23,7 +23,6 @@ import { ChoiceField } from '@boluo/ui/Field';
 import Icon from '@boluo/ui/Icon';
 import { Avatar } from '@boluo/ui/users/Avatar';
 import { neverMind } from '@boluo/utils/function';
-import { FloatingBox } from '@boluo/ui/FloatingBox';
 import { useQueryAppSettings } from '@boluo/hooks/useQueryAppSettings';
 import type { ResolvedMemberCharacter } from '../../characters/memberCharacter';
 import { ConfirmActions } from '../ConfirmActions';
@@ -294,7 +293,7 @@ export interface MemberCardChannelMembership {
   resolvedCharacter: ResolvedMemberCharacter;
 }
 
-interface Props extends React.HTMLAttributes<HTMLDivElement> {
+interface Props {
   channel: Channel;
   user: User;
   spaceMember: SpaceMember;
@@ -303,7 +302,6 @@ interface Props extends React.HTMLAttributes<HTMLDivElement> {
   canIKick?: boolean;
   canIInvite?: boolean;
   canIEditMaster?: boolean;
-  ref?: React.Ref<HTMLDivElement>;
 }
 
 export const MemberCard: React.FC<Props> = ({
@@ -315,8 +313,6 @@ export const MemberCard: React.FC<Props> = ({
   canIEditMaster = false,
   status,
   channel,
-  ref,
-  ...props
 }) => {
   const channelMember = membership?.member;
   const resolvedCharacter: ResolvedMemberCharacter = membership?.resolvedCharacter ?? {
@@ -346,117 +342,115 @@ export const MemberCard: React.FC<Props> = ({
     }
   }
   return (
-    <div {...props} ref={ref} className="w-[20rem]">
-      <FloatingBox className="p-3">
-        <div className="flex items-end">
-          <Avatar
-            size="6rem"
-            className="float-left mr-2 rounded"
-            id={user.id}
-            avatarId={user.avatarId}
-            name={user.nickname}
-            mediaUrls={appSettings}
-          />
-          <div className="min-w-0 flex-1 space-y-1">
-            <Names
-              username={user.username}
-              nickname={user.nickname}
-              resolvedCharacter={resolvedCharacter}
-              spaceId={spaceMember.spaceId}
-            />
-
-            {status != null && (
-              <div className="space-x-1 text-sm">
-                {status.kind === 'ONLINE' ? (
-                  <span className={clsx(status.kind === 'ONLINE' ? 'text-state-success-text' : '')}>
-                    {statusText}
-                  </span>
-                ) : (
-                  <LastSeen timestamp={status.timestamp} className="text-text-muted" />
-                )}
-              </div>
-            )}
-            <Badges
-              thisIsMe={thisIsMe}
-              isAdmin={spaceMember.isAdmin}
-              isMaster={channelMember?.isMaster ?? false}
-            />
-          </div>
-        </div>
-        {user.bio !== '' && (
-          <div className="pt-4">
-            <div className="max-h-32 overflow-y-auto text-sm whitespace-pre-line">{user.bio}</div>
-          </div>
-        )}
-        {uiState === 'VIEW' && canIManage && (
-          <div className="flex justify-end gap-1 pt-4">
-            {thisIsMe && channelMember != null && (
-              <Button small onClick={() => setUiState('CONFIRM_LEAVE')}>
-                <Icon icon={UserX} />
-                <FormattedMessage defaultMessage="Leave" />
-              </Button>
-            )}
-            <Button
-              small
-              onClick={() => setUiState((x) => (x === 'VIEW' ? 'MANAGE' : 'VIEW'))}
-              title={intl.formatMessage({ defaultMessage: 'Manage' })}
-            >
-              <Icon icon={UserCog} />
-            </Button>
-          </div>
-        )}
-
-        {uiState === 'MANAGE' && (
-          <div className="pt-4 pb-2">
-            {canIEditMaster && channelMember?.channelId === channel.id && (
-              <EditMasterCheckBox channelMember={channelMember} />
-            )}
-          </div>
-        )}
-
-        {uiState === 'MANAGE' && (
-          <div className="flex gap-1 pt-4">
-            {canIKick && !thisIsMe && (
-              <Button small onClick={() => setUiState('CONFIRM_KICK')}>
-                <Icon icon={UserX} />
-                <FormattedMessage defaultMessage="Kick this member" />
-              </Button>
-            )}
-            {canIInvite && channelMember?.channelId !== channel.id && !thisIsMe && (
-              <InviteButton userId={user.id} channelId={channel.id} />
-            )}
-
-            {thisIsMe && channelMember?.channelId === channel.id && (
-              <Button small onClick={() => setUiState('CONFIRM_LEAVE')}>
-                <Icon icon={UserX} />
-                <FormattedMessage defaultMessage="Leave" />
-              </Button>
-            )}
-
-            <Button small onClick={() => setUiState('VIEW')}>
-              <FormattedMessage defaultMessage="Done" />
-            </Button>
-          </div>
-        )}
-
-        {uiState === 'CONFIRM_KICK' && (
-          <ConfirmKick
-            spaceId={spaceMember.spaceId}
-            channelId={channel.id}
-            userId={user.id}
-            nickname={user.nickname}
+    <>
+      <div className="flex items-end">
+        <Avatar
+          size="6rem"
+          className="float-left mr-2 rounded"
+          id={user.id}
+          avatarId={user.avatarId}
+          name={user.nickname}
+          mediaUrls={appSettings}
+        />
+        <div className="min-w-0 flex-1 space-y-1">
+          <Names
             username={user.username}
-            dismiss={() => setUiState('VIEW')}
+            nickname={user.nickname}
+            resolvedCharacter={resolvedCharacter}
+            spaceId={spaceMember.spaceId}
           />
-        )}
-        {uiState === 'CONFIRM_LEAVE' && (
-          <ConfirmLeave
-            channelId={channel.id}
-            channelName={channel.name}
-            dismiss={() => setUiState('VIEW')}
+
+          {status != null && (
+            <div className="space-x-1 text-sm">
+              {status.kind === 'ONLINE' ? (
+                <span className={clsx(status.kind === 'ONLINE' ? 'text-state-success-text' : '')}>
+                  {statusText}
+                </span>
+              ) : (
+                <LastSeen timestamp={status.timestamp} className="text-text-muted" />
+              )}
+            </div>
+          )}
+          <Badges
+            thisIsMe={thisIsMe}
+            isAdmin={spaceMember.isAdmin}
+            isMaster={channelMember?.isMaster ?? false}
           />
-        )}
-      </FloatingBox>
-    </div>
+        </div>
+      </div>
+      {user.bio !== '' && (
+        <div className="pt-4">
+          <div className="max-h-32 overflow-y-auto text-sm whitespace-pre-line">{user.bio}</div>
+        </div>
+      )}
+      {uiState === 'VIEW' && canIManage && (
+        <div className="flex justify-end gap-1 pt-4">
+          {thisIsMe && channelMember != null && (
+            <Button small onClick={() => setUiState('CONFIRM_LEAVE')}>
+              <Icon icon={UserX} />
+              <FormattedMessage defaultMessage="Leave" />
+            </Button>
+          )}
+          <Button
+            small
+            onClick={() => setUiState((x) => (x === 'VIEW' ? 'MANAGE' : 'VIEW'))}
+            title={intl.formatMessage({ defaultMessage: 'Manage' })}
+          >
+            <Icon icon={UserCog} />
+          </Button>
+        </div>
+      )}
+
+      {uiState === 'MANAGE' && (
+        <div className="pt-4 pb-2">
+          {canIEditMaster && channelMember?.channelId === channel.id && (
+            <EditMasterCheckBox channelMember={channelMember} />
+          )}
+        </div>
+      )}
+
+      {uiState === 'MANAGE' && (
+        <div className="flex gap-1 pt-4">
+          {canIKick && !thisIsMe && (
+            <Button small onClick={() => setUiState('CONFIRM_KICK')}>
+              <Icon icon={UserX} />
+              <FormattedMessage defaultMessage="Kick this member" />
+            </Button>
+          )}
+          {canIInvite && channelMember?.channelId !== channel.id && !thisIsMe && (
+            <InviteButton userId={user.id} channelId={channel.id} />
+          )}
+
+          {thisIsMe && channelMember?.channelId === channel.id && (
+            <Button small onClick={() => setUiState('CONFIRM_LEAVE')}>
+              <Icon icon={UserX} />
+              <FormattedMessage defaultMessage="Leave" />
+            </Button>
+          )}
+
+          <Button small onClick={() => setUiState('VIEW')}>
+            <FormattedMessage defaultMessage="Done" />
+          </Button>
+        </div>
+      )}
+
+      {uiState === 'CONFIRM_KICK' && (
+        <ConfirmKick
+          spaceId={spaceMember.spaceId}
+          channelId={channel.id}
+          userId={user.id}
+          nickname={user.nickname}
+          username={user.username}
+          dismiss={() => setUiState('VIEW')}
+        />
+      )}
+      {uiState === 'CONFIRM_LEAVE' && (
+        <ConfirmLeave
+          channelId={channel.id}
+          channelName={channel.name}
+          dismiss={() => setUiState('VIEW')}
+        />
+      )}
+    </>
   );
 };

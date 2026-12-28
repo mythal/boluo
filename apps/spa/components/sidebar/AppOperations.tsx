@@ -42,7 +42,7 @@ export const NotificationSwitch: FC = () => {
       if (!open) dismissProblem();
     },
     placement: 'top-end',
-    role: null,
+    role: 'alert',
     opensOnTrigger: false,
   });
   const title = canNotify
@@ -70,12 +70,7 @@ export const NotificationSwitch: FC = () => {
         <Bell />
         <LampSwitch isOn={canNotify} />
       </Button>
-      <Popover
-        popover={popover}
-        focus="stay"
-        role="alert"
-        className="font-ui w-max max-w-56 px-3 py-2"
-      >
+      <Popover popover={popover} focus="stay" className="font-ui w-max max-w-56 px-3 py-2">
         {problem != null && <NotificationProblemMessage problem={problem} />}
       </Popover>
     </>

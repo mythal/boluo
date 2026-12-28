@@ -28,7 +28,13 @@ export const ConfirmPopover: FC<Props> = ({
   className = 'w-64',
 }) => {
   const questionId = useId();
-  const popover = usePopover({ open, onOpenChange, opensOnTrigger, role: 'alertdialog' });
+  const popover = usePopover({
+    open,
+    onOpenChange,
+    opensOnTrigger,
+    role: 'alertdialog',
+    hasArrow: true,
+  });
   return (
     <>
       {trigger(popover.triggerProps)}

@@ -1,6 +1,6 @@
 import { autoUpdate, useFloating } from '@floating-ui/react';
 import { FormattedMessage } from 'react-intl';
-import { floatingMiddleware } from '../floatingGap';
+import { floatingMiddleware } from '../floatingPosition';
 import { TooltipBox } from '../TooltipBox';
 import { useCopyText } from './useCopyText';
 import { useFloatingSetters } from './useFloatingSetters';

@@ -10,7 +10,7 @@ import {
   useRole,
 } from '@floating-ui/react';
 import { useCallback, useState } from 'react';
-import { floatingMiddleware } from '../floatingGap';
+import { floatingMiddleware } from '../floatingPosition';
 import { useFloatingSetters } from './useFloatingSetters';
 import { useIsTouch } from './useIsTouch';
 
@@ -54,7 +54,6 @@ export const useTooltip = ({
   return {
     setReference,
     getReferenceProps,
-    /** For the `TooltipBox`. */
     tooltipProps: getFloatingProps({ ref: setFloating, style: floatingStyles }),
     shown,
     dismiss: useCallback(() => setOpen(false), []),

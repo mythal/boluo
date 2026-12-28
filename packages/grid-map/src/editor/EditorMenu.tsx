@@ -4,7 +4,7 @@ import { type FC, type ReactNode, useState } from 'react';
 
 interface EditorMenuOptions extends Pick<
   PopoverOptions,
-  'triggerRef' | 'positionReference' | 'middleware' | 'nodeId'
+  'triggerRef' | 'positionReference' | 'middleware' | 'nodeId' | 'hasArrow' | 'arrowMiddleware'
 > {
   readonly placement: NonNullable<PopoverOptions['placement']>;
   readonly returnFocusToEditor: (() => void) | undefined;

@@ -142,8 +142,9 @@ export const PaneSignUp: FC = () => {
   const loginPaneHref = paneHref({ type: 'LOGIN' });
 
   const onSubmit: SubmitHandler<Schema> = useCallback(
-    ({ username, email, nickname, password }) =>
-      post('/users/register', null, {
+    ({ username, email, nickname, password }) => {
+      setError(null);
+      return post('/users/register', null, {
         username,
         email,
         nickname,
@@ -153,9 +154,9 @@ export const PaneSignUp: FC = () => {
           setError(result.err);
           return;
         }
-        setError(null);
         replacePane({ type: 'LOGIN' });
-      }),
+      });
+    },
     [replacePane],
   );
 

@@ -4192,5 +4192,38 @@
   },
   "UTQOnx": {
     "message": "「{channel}」に {name} からの新しいメッセージ"
+  },
+  "/uS/u+": {
+    "message": "{name} がささやきを送信しました"
+  },
+  "OkSBLu": {
+    "message": "{name}：{text}"
+  },
+  "eHqd0p": {
+    "message": "新着メッセージ {count} 件"
+  },
+  "5xfEkH": {
+    "message": "{channel} へのメッセージ"
+  },
+  "jomXBE": {
+    "message": "持ち上げました"
+  },
+  "le3DPJ": {
+    "message": "スペースキーで持ち上げ、矢印キーで移動し、もう一度スペースキーで置きます。"
+  },
+  "oZstCU": {
+    "message": "並べ替え可能"
+  },
+  "u5dTwR": {
+    "message": "置きました"
+  },
+  "uQAGHf": {
+    "message": "移動をキャンセルしました"
+  },
+  "vi3Icq": {
+    "message": "{total} 件中 {position} 番目"
+  },
+  "FZ9xHE": {
+    "message": "{channel} をサブペインで開く"
   }
 }

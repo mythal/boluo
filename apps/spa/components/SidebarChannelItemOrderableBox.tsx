@@ -1,4 +1,4 @@
-import { useSortable } from '@dnd-kit/sortable';
+import { useLocalizedSortable } from '../hooks/useLocalizedDnd';
 import { CSS } from '@dnd-kit/utilities';
 import { type FC } from 'react';
 
@@ -15,10 +15,11 @@ export const SidebarChannelItemOrderableBox: FC<Props> = ({
   overlay = false,
   children,
 }) => {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: channelId,
-    disabled: !ordering,
-  });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
+    useLocalizedSortable({
+      id: channelId,
+      disabled: !ordering,
+    });
 
   const style = {
     transform: CSS.Transform.toString(transform),

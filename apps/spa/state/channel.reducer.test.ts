@@ -12,7 +12,7 @@ import { channelReducer, makeInitialChannelState } from './channel.reducer';
 import { makeInitialComposeState } from './compose.reducer';
 
 const context: ChatReducerContext = {
-  initialized: true,
+  initializedAt: 0,
   sessionGeneration: 1,
   spaceId: 'space-1',
 };
@@ -934,7 +934,7 @@ describe('channelReducer', () => {
     const next = channelReducer(
       state,
       { type: 'initialHistoryLoadStarted', payload: { channelId } },
-      { ...context, initialized: false },
+      { ...context, initializedAt: null },
     );
 
     assert.strictEqual(next, state);

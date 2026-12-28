@@ -46,7 +46,7 @@ export const useNotify = (spaceId: string) => {
     return store.sub(notifyTimestampAtom, () => {
       const newMessages: Message[] = [];
       const chatState = store.get(chatAtom);
-      if (!chatState || !chatState.context.initialized) {
+      if (!chatState || chatState.context.initializedAt === null) {
         return;
       }
       for (const channelState of Object.values(chatState.channels)) {

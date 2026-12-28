@@ -5,6 +5,7 @@ interface Props extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'cla
   children: ReactNode;
   loading?: boolean;
   pressed?: boolean;
+  expanded?: boolean;
   optimistic?: boolean;
   ref?: Ref<HTMLButtonElement>;
 }
@@ -12,6 +13,7 @@ interface Props extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'cla
 export const MessageToolbarButton = ({
   children,
   pressed,
+  expanded,
   loading = false,
   optimistic = false,
   ref,
@@ -21,12 +23,13 @@ export const MessageToolbarButton = ({
     <button
       ref={ref}
       aria-pressed={pressed}
+      aria-expanded={expanded}
       disabled={optimistic || props.disabled}
       className={clsx(
         'MessageToolbarButton',
         'text-action-toggle-text inline-flex h-[30px] w-[30px] items-center justify-center rounded-sm text-base transition-colors',
         optimistic ? 'cursor-progress' : 'cursor-pointer',
-        pressed
+        pressed || expanded
           ? 'bg-action-toggle-selected-bg shadow-inner'
           : 'enabled:hover:bg-action-toggle-bg-hover',
         loading ? 'text-text-muted cursor-progress' : '',

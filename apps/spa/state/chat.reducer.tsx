@@ -11,7 +11,8 @@ import { createEffectId, mergeEffects } from './chat.effects';
 
 export interface ChatReducerContext {
   spaceId: string;
-  initialized: boolean;
+  /** In server time, like the times of messages. */
+  initializedAt: number | null;
   /** Changes when switching spaces or resetting chat state, but not on reconnect. */
   sessionGeneration: number;
 }
@@ -41,7 +42,7 @@ export const initialChatState: ChatSpaceState = {
   channels: {},
   context: {
     spaceId: '',
-    initialized: false,
+    initializedAt: null,
     sessionGeneration: 0,
   },
   cursor: zeroEventId,
@@ -54,7 +55,7 @@ export const makeChatState = (spaceId: string, sessionGeneration: number): ChatS
   connection: initialConnectionState,
   context: {
     spaceId,
-    initialized: false,
+    initializedAt: null,
     sessionGeneration,
   },
   cursor: zeroEventId,
@@ -320,8 +321,8 @@ export const chatReducer: Reducer<ChatSpaceState, ChatActionUnion> = (
     case 'channelDeleted':
       return handleChannelDeleted(state, action);
     case 'initialized':
-      if (context.initialized) return state;
-      return { ...state, context: { ...context, initialized: true } };
+      if (context.initializedAt !== null) return state;
+      return { ...state, context: { ...context, initializedAt: action.payload.at } };
   }
 
   const { channels, connection, ...rest } = state;

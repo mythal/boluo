@@ -962,12 +962,12 @@ const handleGc = (state: ChannelState, { payload }: ChatAction<'runGc'>): Channe
 export const channelReducer = (
   state: ChannelState,
   action: ChatActionUnion,
-  { initialized }: ChatReducerContext,
+  { initializedAt }: ChatReducerContext,
 ): ChannelState => {
   // The view protects visible messages and pending scroll targets before requesting GC.
   // Return immediately so a collection does not schedule itself again.
   if (action.type === 'runGc') return handleGc(state, action);
-  let nextState: ChannelState = channelReducer$(state, action, initialized);
+  let nextState: ChannelState = channelReducer$(state, action, initializedAt !== null);
   if (nextState.messages.length > GC_TRIGGER_LENGTH && !nextState.scheduledGc) {
     const pos = L.nth(GC_TRIGGER_LENGTH >> 1, nextState.messages.ordered)!.pos;
     nextState = { ...nextState, scheduledGc: { lowerPos: pos } };

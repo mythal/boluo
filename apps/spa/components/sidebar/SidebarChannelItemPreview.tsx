@@ -2,7 +2,6 @@ import { atom, useAtomValue, useStore } from 'jotai';
 import { type FC, useCallback, useEffect, useMemo, useState } from 'react';
 import { chatAtom } from '../../state/chat.atoms';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { COUNTER_COMPONENT_TYPE } from '@boluo/components/counter';
 import { messageToParsed } from '@boluo/interpreter';
 import { messageSummary } from '../../message-summary';
 import { binarySearchPosList } from '@boluo/sort';
@@ -15,8 +14,11 @@ import { PingIcon } from '@boluo/ui/chat/PingIcon';
 import clsx from 'clsx';
 import type { List } from 'list';
 import type { ComponentReportEntity, Message } from '@boluo/api';
-import { useMessageComponentChanges } from '../pane-channel/MessageComponentChanges';
-import { changeText } from '../pane-channel-export/component-report';
+import {
+  SENT_CHANGE_QUERY_CONFIG,
+  useMessageComponentChanges,
+} from '../pane-channel/MessageComponentChanges';
+import { counterChangesText } from '../../counters/change-text';
 
 interface Props {
   hasUnread: boolean;
@@ -243,9 +245,6 @@ const TypingHint: FC<{ spaceId: string; recentPreviews: PreviewItem[] }> = ({
   );
 };
 
-// A sent change stays the same, and `useSend` refreshes the user's own ones.
-const STATE_CHANGE_QUERY_CONFIG = { refreshInterval: 0, revalidateOnFocus: false };
-
 const StateChangePreview: FC<{
   spaceId: string;
   message: Message;
@@ -256,20 +255,9 @@ const StateChangePreview: FC<{
   const { changes } = useMessageComponentChanges(spaceId, message.id, {
     messageRevision: message.rev,
     entity,
-    historyConfig: STATE_CHANGE_QUERY_CONFIG,
+    historyConfig: SENT_CHANGE_QUERY_CONFIG,
   });
-  if (
-    changes.length === 0 ||
-    changes.some(({ component }) => component.componentType !== COUNTER_COMPONENT_TYPE)
-  ) {
-    return fallback;
-  }
-  return changes
-    .map(
-      ({ component, displayName, before, after }) =>
-        `${displayName || component.key} ${changeText(intl, component.componentType, before, after)}`,
-    )
-    .join(', ');
+  return counterChangesText(intl, changes) ?? fallback;
 };
 
 const SidebarChannelPingPreview: FC<{ spaceId: string; ping: ChannelPingEntry }> = ({

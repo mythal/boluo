@@ -110,6 +110,9 @@
   "/uQkH6": {
     "message": "Fit to View"
   },
+  "/uS/u+": {
+    "message": "{name} sent a whisper"
+  },
   "/vk7+t": {
     "message": "Enter whole numbers, or dice such as 1d6."
   },
@@ -438,6 +441,9 @@
   },
   "5x94v5": {
     "message": "Change to {code}"
+  },
+  "5xfEkH": {
+    "message": "Message in {channel}"
   },
   "62nsdy": {
     "message": "Retry"
@@ -1098,6 +1104,9 @@
   "FRJRYm": {
     "message": "Shadowrun 10d6 (srp 10 explodes on 6)"
   },
+  "FZ9xHE": {
+    "message": "Open {channel} in Secondary Pane"
+  },
   "FaPI50": {
     "description": "Name of a dice preset for Delta Green. Letters, digits and underscores only.",
     "message": "DeltaGreen"
@@ -1735,6 +1744,10 @@
   },
   "OjlD2x": {
     "message": "A game master can read whispers, kick members, move messages, and more."
+  },
+  "OkSBLu": {
+    "description": "Read out when a message arrives",
+    "message": "{name}: {text}"
   },
   "OlF3Sv": {
     "message": "Open characters"
@@ -2726,6 +2739,9 @@
   "eHA8Ex": {
     "message": "Whisper to …"
   },
+  "eHqd0p": {
+    "message": "{count, plural, one {# new message} other {# new messages}}"
+  },
   "eLCAEP": {
     "message": "Attachment"
   },
@@ -3084,6 +3100,9 @@
   "jm/spn": {
     "message": "Reset"
   },
+  "jomXBE": {
+    "message": "Picked up"
+  },
   "jrUpl0": {
     "message": "Add portrait"
   },
@@ -3208,6 +3227,9 @@
   },
   "la0rJX": {
     "message": "Will crop {count, plural, one {# cell} other {# cells}} with content."
+  },
+  "le3DPJ": {
+    "message": "Press space to pick up, the arrow keys to move, and space again to drop."
   },
   "lj1St2": {
     "message": "Default Character in the Channel (Optional)"
@@ -3393,6 +3415,9 @@
   },
   "oYpY9a": {
     "message": "Type a number to set (use =-2 for negative), or -15 / +4 to adjust"
+  },
+  "oZstCU": {
+    "message": "sortable"
   },
   "obxo0F": {
     "message": "Names cannot be empty, or look like 1x or d20."
@@ -3609,9 +3634,6 @@
   "rjq4RM": {
     "message": "Live broadcast & Mute"
   },
-  "rl4pg7": {
-    "message": "Reorder channel"
-  },
   "ro9oGh": {
     "message": "Verifying your email..."
   },
@@ -3762,6 +3784,9 @@
   "u0Jaxy": {
     "message": "Only the owner and game masters can view, edit, and portray it."
   },
+  "u5dTwR": {
+    "message": "Dropped"
+  },
   "u5kLuH": {
     "message": "Invalid colors were removed."
   },
@@ -3779,6 +3804,9 @@
   },
   "uMyr8d": {
     "message": "Place Text"
+  },
+  "uQAGHf": {
+    "message": "Move cancelled"
   },
   "uaWacP": {
     "message": "Import map"
@@ -3849,6 +3877,9 @@
   },
   "vhimqi": {
     "message": "Could not read “{preset}”. Check the brackets."
+  },
+  "vi3Icq": {
+    "message": "Position {position} of {total}"
   },
   "viXE32": {
     "message": "Private"

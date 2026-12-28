@@ -121,6 +121,7 @@ export const LoginForm: FC<Props> = ({ onSuccess, onError, className = '' }) => 
   }, [isInMain, setFocus, setMainLoginForm]);
   const [error, setError] = useState<ApiError | null>(null);
   const onSubmit: SubmitHandler<Inputs> = async ({ password, username }) => {
+    setError(null);
     const result = await login(username, password);
     if (result.isErr) {
       setError(result.err);
@@ -129,7 +130,6 @@ export const LoginForm: FC<Props> = ({ onSuccess, onError, className = '' }) => 
       }
       return;
     }
-    setError(null);
     const { me } = result.some;
     await mutate(['/users/query', null], me.user);
     await mutate(

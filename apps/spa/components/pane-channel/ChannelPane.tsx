@@ -22,6 +22,7 @@ import { ChatDisplaySettings } from './ChatDisplaySettings';
 import { ChannelMemberPanel } from './ChannelMemberPanel';
 import { ChannelSearchPanel } from './ChannelSearchPanel';
 import { FailedBanner } from '@boluo/ui/chat/FailedBanner';
+import { MessageAnnouncer } from './MessageAnnouncer';
 import { PaneFailed } from '../pane-failed/PaneFailed';
 import { ChannelContext } from '../../hooks/useChannel';
 import { parseDiceFace } from '../../dice';
@@ -158,6 +159,7 @@ const ChatPaneChannelView: FC<{
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
           >
+            <MessageAnnouncer channel={channel} />
             {isDraggingFile && <FileDropOverlay />}
             <div className="relative h-0 self-start [grid-area:body]">
               <ChatDisplaySettings />

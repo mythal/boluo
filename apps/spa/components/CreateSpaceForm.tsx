@@ -4,7 +4,7 @@ import { explainError } from '@boluo/locale/errors';
 import { channelNameValidation, spaceName } from '@boluo/common/validations';
 import type { FC } from 'react';
 import { useId } from 'react';
-import type { FieldError, SubmitHandler } from 'react-hook-form';
+import type { SubmitHandler } from 'react-hook-form';
 import { FormProvider, useController, useForm, useFormContext } from 'react-hook-form';
 import { FormattedMessage, type IntlShape, useIntl } from 'react-intl';
 import { useSWRConfig } from 'swr';
@@ -14,17 +14,11 @@ import { ErrorMessageBox } from '@boluo/ui/ErrorMessageBox';
 import { TextArea, TextInput } from '@boluo/ui/TextInput';
 import { DiceSelect } from '@boluo/ui/DiceSelect';
 import { neverMind } from '@boluo/utils/function';
+import { FieldErrorMessage } from './FieldErrorMessage';
 import { PaneFooterBox } from './PaneFooterBox';
 
 const FormErrorDispay: FC<{ error: ApiError; intl: IntlShape }> = ({ error, intl }) => {
   return <ErrorMessageBox>{explainError(intl, error)}</ErrorMessageBox>;
-};
-
-const FieldErrorDisplay: FC<{ error?: FieldError }> = ({ error }) => {
-  if (!error) {
-    return null;
-  }
-  return <div className="mt-1 text-sm">{error.message}</div>;
 };
 
 interface Props {
@@ -54,7 +48,7 @@ const NameField: FC = () => {
         variant={error ? 'error' : 'normal'}
         {...register('name', spaceName(intl))}
       />
-      <FieldErrorDisplay error={error} />
+      <FieldErrorMessage error={error} />
     </div>
   );
 };
@@ -76,7 +70,7 @@ const DefaultDiceField: FC = () => {
       <div>
         <DiceSelect value={value ?? 'd20'} onChange={onChange} />
       </div>
-      <FieldErrorDisplay error={error} />
+      <FieldErrorMessage error={error} />
     </div>
   );
 };
@@ -102,7 +96,7 @@ const FirstChannelNameField: FC = () => {
         variant={error ? 'error' : 'normal'}
         {...register('firstChannelName', channelNameValidation(intl))}
       />
-      <FieldErrorDisplay error={error} />
+      <FieldErrorMessage error={error} />
     </div>
   );
 };
@@ -121,7 +115,7 @@ const DescriptionField: FC = () => {
         <FormattedMessage defaultMessage="Description" />
       </label>
       <TextArea autoGrow variant={error ? 'error' : 'normal'} {...register('description')} />
-      <FieldErrorDisplay error={error} />
+      <FieldErrorMessage error={error} />
     </div>
   );
 };

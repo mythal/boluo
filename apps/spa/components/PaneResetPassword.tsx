@@ -1,13 +1,14 @@
 import { post } from '@boluo/api-browser';
 import Key from '@boluo/icons/Key';
 import { type FC, type MouseEventHandler, useCallback, useId, useState } from 'react';
-import { type SubmitHandler, type FieldError, useForm } from 'react-hook-form';
+import { type SubmitHandler, useForm } from 'react-hook-form';
 import { FormattedMessage, useIntl } from 'react-intl';
 import * as validators from '@boluo/common/validations';
 import { Button } from '@boluo/ui/Button';
 import { ErrorMessageBox } from '@boluo/ui/ErrorMessageBox';
 import { TextInput } from '@boluo/ui/TextInput';
 import * as classes from '@boluo/ui/classes';
+import { FieldErrorMessage } from './FieldErrorMessage';
 import { PaneBox } from './PaneBox';
 import { PaneHeaderBox } from './PaneHeaderBox';
 import { useReplacePane } from '../hooks/useOpenPane';
@@ -19,14 +20,6 @@ type PageState = 'FORM' | 'SUCCESS' | 'NOT_FOUND' | 'UNKNOWN_ERROR';
 interface FormSchema {
   email: string;
 }
-
-const FieldErrorMessage: FC<{ error?: FieldError }> = ({ error }) => {
-  if (!error) {
-    return null;
-  }
-
-  return <div className="mt-1 text-sm">{error.message}</div>;
-};
 
 export const PaneResetPassword: FC = () => {
   const intl = useIntl();
@@ -98,7 +91,7 @@ export const PaneResetPassword: FC = () => {
             </div>
 
             <div className="text-right">
-              <Button type="submit" disabled={isSubmitting}>
+              <Button variant="primary" type="submit" disabled={isSubmitting}>
                 <FormattedMessage defaultMessage="Send Password Reset Email" />
               </Button>
             </div>

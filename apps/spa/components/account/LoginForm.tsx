@@ -6,7 +6,6 @@ import { explainError } from '@boluo/locale/errors';
 import { useSetAtom } from 'jotai';
 import { type FC, type ReactNode, useEffect, useId, useState } from 'react';
 import {
-  type FieldError,
   FormProvider,
   type SubmitHandler,
   useForm,
@@ -22,6 +21,8 @@ import { useIsTouch } from '@boluo/ui/hooks/useIsTouch';
 import { type StyleProps } from '@boluo/types';
 import { mainLoginFormAtom } from '../../state/ui.atoms';
 import { usePaneSlotContext } from '../../state/view.context';
+import { FieldErrorMessage } from '../FieldErrorMessage';
+import { PasswordField } from './PasswordField';
 
 interface Props extends StyleProps {
   onSuccess?: () => void;
@@ -42,13 +43,6 @@ const FormErrorDisplay: FC<{ error: ApiError; intl: IntlShape }> = ({ error, int
   }
 
   return <ErrorMessageBox>{errorMessage}</ErrorMessageBox>;
-};
-
-const ErrorMessage: FC<{ error?: FieldError }> = ({ error }) => {
-  if (!error) {
-    return null;
-  }
-  return <div className="mt-1 text-sm">{error.message}</div>;
 };
 
 const UsernameField = () => {
@@ -82,44 +76,15 @@ const UsernameField = () => {
         })}
       />
 
-      <ErrorMessage error={error} />
-    </div>
-  );
-};
-
-const PasswordField = () => {
-  const id = useId();
-  const intl = useIntl();
-  const {
-    register,
-    formState: {
-      errors: { password: error },
-    },
-  } = useFormContext<Inputs>();
-  return (
-    <div>
-      <label htmlFor={id} className="block w-full py-1">
-        <FormattedMessage defaultMessage="Password" />
-      </label>
-      <TextInput
-        id={id}
-        type="password"
-        autoComplete="current-password"
-        enablePasswordManagerAutoComplete
-        className="w-full"
-        variant={error ? 'error' : 'normal'}
-        {...register('password', {
-          required: intl.formatMessage({ defaultMessage: "Can't be empty." }),
-        })}
-      />
-      <ErrorMessage error={error} />
+      <FieldErrorMessage error={error} />
     </div>
   );
 };
 
 const FormContent: FC<{ error: ApiError | null }> = ({ error }) => {
   const intl = useIntl();
-  const { isSubmitting, isDirty } = useFormState();
+  const { register } = useFormContext<Inputs>();
+  const { isSubmitting, isDirty, errors } = useFormState<Inputs>();
   return (
     <div className="flex flex-col gap-2">
       <div className="text-2xl">
@@ -130,7 +95,13 @@ const FormContent: FC<{ error: ApiError | null }> = ({ error }) => {
         <UsernameField />
       </div>
       <div className="w-full">
-        <PasswordField />
+        <PasswordField
+          autoComplete="current-password"
+          registration={register('password', {
+            required: intl.formatMessage({ defaultMessage: "Can't be empty." }),
+          })}
+          error={errors.password}
+        />
       </div>
 
       {error && (

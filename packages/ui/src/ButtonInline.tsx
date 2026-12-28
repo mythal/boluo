@@ -30,6 +30,7 @@ export const ButtonInline: React.FC<ButtonInlineProps> = function ButtonInline({
         'ButtonInline inline-flex items-center justify-center gap-1 rounded-sm px-[0.5em] transition-shadow duration-100',
         // 'ring-border-focus focus:ring',
         'cursor-pointer border disabled:cursor-not-allowed',
+        'disabled:bg-action-disabled-bg disabled:border-action-disabled-border disabled:text-action-disabled-text disabled:shadow-action-disabled-border',
         small ? 'h-6 py-0 text-xs' : 'py-0.5 text-[80%]',
         variant === 'default' && [
           'text-text-primary',
@@ -38,7 +39,6 @@ export const ButtonInline: React.FC<ButtonInlineProps> = function ButtonInline({
           'hover:enabled:bg-action-secondary-bg-hover',
           groupHover && 'group-hover:bg-action-secondary-bg-hover',
           'pressed:bg-action-secondary-bg-active',
-          'disabled:bg-action-secondary-bg-disabled disabled:text-text-muted disabled:opacity-50',
         ],
         variant === 'primary' && [
           'text-action-primary-text',
@@ -46,7 +46,6 @@ export const ButtonInline: React.FC<ButtonInlineProps> = function ButtonInline({
           'hover:bg-action-primary-bg-hover',
           groupHover && 'group-hover:bg-action-primary-bg-hover',
           'pressed:bg-action-primary-bg-active pressed:border-b-action-primary-bg-active pressed:shadow-[0_1px_0_0_var(--color-action-primary-border)_inset]',
-          'disabled:bg-action-primary-bg-disabled disabled:border-action-primary-border-disabled disabled:text-text-inverted-secondary disabled:shadow-action-primary-border-disabled disabled:cursor-not-allowed',
         ],
       )}
       ref={ref}

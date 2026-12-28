@@ -1,3 +1,4 @@
+import Lock from '@boluo/icons/Lock';
 import MessageSquareText from '@boluo/icons/MessageSquareText';
 import {
   type FC,
@@ -8,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { FormattedMessage } from 'react-intl';
+import { FormattedMessage, useIntl } from 'react-intl';
 import Icon from '@boluo/ui/Icon';
 import { offset, shift, useFloating, useHover, useInteractions } from '@floating-ui/react';
 import { TooltipBox } from '@boluo/ui/TooltipBox';
@@ -28,6 +29,7 @@ interface Props {
 }
 
 export const ChannelName: FC<Props> = ({ stateAtom, name, topic, isPublic = true, isArchived }) => {
+  const intl = useIntl();
   const [showTopic, setShowTopic] = useState(false);
   const [isTruncated, setIsTruncated] = useState(false);
   const hasTopic = topic != null && topic.trim() !== '';
@@ -96,6 +98,7 @@ export const ChannelName: FC<Props> = ({ stateAtom, name, topic, isPublic = true
     const { x, y } = topicPressRef.current;
     if (Math.hypot(e.clientX - x, e.clientY - y) < DRAG_THRESHOLD_PX) handleClick();
   };
+  const secretLabel = intl.formatMessage({ defaultMessage: 'Secret Channel' });
   if (!name) {
     return <span>...</span>;
   }
@@ -108,12 +111,15 @@ export const ChannelName: FC<Props> = ({ stateAtom, name, topic, isPublic = true
         onClick={handleClick}
         aria-expanded={headerState === 'TOPIC'}
       >
-        {!isPublic ? (
-          <span className="text-text-muted mr-1">
-            [<FormattedMessage defaultMessage="Secret" />]
+        {!isPublic && (
+          <span
+            role="img"
+            aria-label={secretLabel}
+            title={secretLabel}
+            className="text-text-secondary mr-1"
+          >
+            <Icon icon={Lock} />
           </span>
-        ) : (
-          ''
         )}
         {isArchived && (
           <span className="text-text-muted mr-1">

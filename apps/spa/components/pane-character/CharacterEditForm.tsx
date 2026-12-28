@@ -58,7 +58,7 @@ export const CharacterEditForm: FC<Props> = ({
     handleSubmit,
     clearErrors,
     setError,
-    formState: { errors, isSubmitting, isValid, isValidating },
+    formState: { errors, isDirty, isSubmitting, isValid, isValidating },
   } = form;
   const {
     field: colorField,
@@ -100,6 +100,7 @@ export const CharacterEditForm: FC<Props> = ({
   const disabled = isSubmitting;
   const cannotSubmit =
     disabled ||
+    !isDirty ||
     !isValid ||
     isValidating ||
     accessOptionsLoading ||

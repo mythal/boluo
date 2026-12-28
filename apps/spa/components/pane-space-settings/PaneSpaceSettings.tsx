@@ -293,7 +293,7 @@ const PaneSpaceSettingsForm: FC<{ space: Space }> = ({ space }) => {
           </Button>
 
           <Button type="submit" variant="primary" disabled={isMutating || !form.formState.isDirty}>
-            <FormattedMessage defaultMessage="Change Settings" />
+            <FormattedMessage defaultMessage="Save Changes" />
           </Button>
         </PaneFooterBox>
       </form>

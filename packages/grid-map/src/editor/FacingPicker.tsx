@@ -134,7 +134,6 @@ export const FacingPicker: FC<FacingPickerProps> = ({
           type="button"
           disabled={disabled}
           aria-label={value == null ? title : `${title}: ${FACING_ARROWS[value]}`}
-          aria-expanded={menu.open}
           className={clsx(
             'border-border-strong focus-visible:ring-border-focus flex shrink-0 cursor-pointer rounded-sm border p-2 outline-none focus-visible:ring-2 disabled:cursor-default disabled:opacity-40',
             menu.open || value != null

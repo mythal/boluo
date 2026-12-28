@@ -1,17 +1,3 @@
-import {
-  autoUpdate,
-  flip,
-  FloatingFocusManager,
-  FloatingPortal,
-  offset,
-  type OpenChangeReason,
-  shift,
-  useClick,
-  useDismiss,
-  useFloating,
-  useInteractions,
-  useRole,
-} from '@floating-ui/react';
 import { type ApiError, type Space, type SpaceMemberWithUser, type User } from '@boluo/api';
 import { post } from '@boluo/api-browser';
 import EllipsisVertical from '@boluo/icons/EllipsisVertical';
@@ -21,11 +7,11 @@ import clsx from 'clsx';
 import { type FC, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import useSWRMutation from 'swr/mutation';
-import { Button } from '@boluo/ui/Button';
 import Icon from '@boluo/ui/Icon';
+import { Popover } from '@boluo/ui/Popover';
+import { usePopover } from '@boluo/ui/hooks/usePopover';
 import { neverMind } from '@boluo/utils/function';
-import { FloatingBox } from '@boluo/ui/FloatingBox';
-import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
+import { ConfirmActions } from '../ConfirmActions';
 import { ErrorDisplay } from '../ErrorDisplay';
 import { InListButton } from './InListButton';
 
@@ -66,19 +52,13 @@ const ExileConfirm: FC<{ spaceId: string; user: User; onCancel: () => void }> = 
         />
       </div>
       {error != null && <ActionError error={error} />}
-      <div className="flex justify-end gap-2 pt-3">
-        <Button small autoFocus onClick={onCancel}>
-          <FormattedMessage defaultMessage="Cancel" />
-        </Button>
-        <Button
-          small
-          variant="danger"
-          disabled={isMutating}
-          onClick={() => void exile().catch(neverMind)}
-        >
-          <FormattedMessage defaultMessage="Exile" />
-        </Button>
-      </div>
+      <ConfirmActions
+        focusesCancel
+        confirmLabel={<FormattedMessage defaultMessage="Exile" />}
+        onConfirm={() => void exile().catch(neverMind)}
+        isConfirming={isMutating}
+        onCancel={onCancel}
+      />
     </div>
   );
 };
@@ -149,22 +129,11 @@ export const MemberActionsMenu: FC<Props> = ({ spaceId, user, isAdmin, canEditAd
   const intl = useIntl();
   const [view, setView] = useState<View>('CLOSED');
   const open = view !== 'CLOSED';
-  const handleOpenChange = (nextOpen: boolean, event?: Event, reason?: OpenChangeReason) => {
-    if (reason === 'escape-key') event?.preventDefault();
-    setView(nextOpen ? 'MENU' : 'CLOSED');
-  };
-  const { refs, floatingStyles, context } = useFloating({
+  const popover = usePopover({
     open,
-    onOpenChange: handleOpenChange,
-    placement: 'bottom-end',
-    middleware: [offset(4), flip(), shift({ padding: 8 })],
-    whileElementsMounted: autoUpdate,
+    onOpenChange: (nextOpen) => setView(nextOpen ? 'MENU' : 'CLOSED'),
+    role: view === 'CONFIRM_EXILE' ? 'alertdialog' : 'menu',
   });
-  const { setReference, setFloating } = useFloatingSetters(refs);
-  const click = useClick(context);
-  const dismiss = useDismiss(context);
-  const role = useRole(context, { role: view === 'CONFIRM_EXILE' ? 'alertdialog' : 'menu' });
-  const { getReferenceProps, getFloatingProps } = useInteractions([click, dismiss, role]);
   const label = intl.formatMessage(
     { defaultMessage: 'Actions for {name}' },
     { name: user.nickname },
@@ -172,52 +141,39 @@ export const MemberActionsMenu: FC<Props> = ({ spaceId, user, isAdmin, canEditAd
 
   return (
     <>
-      <InListButton
-        ref={setReference}
-        active={open}
-        {...getReferenceProps()}
-        aria-label={label}
-        title={label}
-      >
+      <InListButton aria-label={label} title={label} {...popover.triggerProps}>
         <Icon icon={EllipsisVertical} />
       </InListButton>
-      {open && (
-        <FloatingPortal>
-          <FloatingFocusManager context={context} modal={false}>
-            <FloatingBox
-              ref={setFloating}
-              style={floatingStyles}
-              {...getFloatingProps()}
-              aria-label={label}
-              className="max-w-[calc(100vw-16px)] shadow-lg focus:outline-none"
+      <Popover
+        popover={popover}
+        focus="first-item"
+        aria-label={label}
+        className="max-w-[calc(100vw-16px)] shadow-lg"
+      >
+        {view === 'CONFIRM_EXILE' ? (
+          <ExileConfirm spaceId={spaceId} user={user} onCancel={() => setView('CLOSED')} />
+        ) : (
+          <div className="min-w-36 p-1">
+            {canEditAdmins && (
+              <ToggleAdminItem
+                spaceId={spaceId}
+                userId={user.id}
+                isAdmin={isAdmin}
+                onDone={() => setView('CLOSED')}
+              />
+            )}
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => setView('CONFIRM_EXILE')}
+              className={clsx(MENU_ITEM_CLASS, 'text-state-danger-text')}
             >
-              {view === 'CONFIRM_EXILE' ? (
-                <ExileConfirm spaceId={spaceId} user={user} onCancel={() => setView('CLOSED')} />
-              ) : (
-                <div className="min-w-36 p-1">
-                  {canEditAdmins && (
-                    <ToggleAdminItem
-                      spaceId={spaceId}
-                      userId={user.id}
-                      isAdmin={isAdmin}
-                      onDone={() => setView('CLOSED')}
-                    />
-                  )}
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => setView('CONFIRM_EXILE')}
-                    className={clsx(MENU_ITEM_CLASS, 'text-state-danger-text')}
-                  >
-                    <Icon icon={UserX} />
-                    <FormattedMessage defaultMessage="Exile" />
-                  </button>
-                </div>
-              )}
-            </FloatingBox>
-          </FloatingFocusManager>
-        </FloatingPortal>
-      )}
+              <Icon icon={UserX} />
+              <FormattedMessage defaultMessage="Exile" />
+            </button>
+          </div>
+        )}
+      </Popover>
     </>
   );
 };

@@ -1,11 +1,3 @@
-import {
-  autoUpdate,
-  FloatingPortal,
-  useClick,
-  useDismiss,
-  useFloating,
-  useInteractions,
-} from '@floating-ui/react';
 import type { Entry } from '@boluo/api';
 import { post } from '@boluo/api-browser';
 import {
@@ -21,8 +13,6 @@ import FileDown from '@boluo/icons/FileDown';
 import ImageIcon from '@boluo/icons/Image';
 import Trash from '@boluo/icons/Trash';
 import { Button } from '@boluo/ui/Button';
-import { FloatingBox } from '@boluo/ui/FloatingBox';
-import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
 import { useTooltip } from '@boluo/ui/hooks/useTooltip';
 import Icon from '@boluo/ui/Icon';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
@@ -34,6 +24,7 @@ import { captureException } from '../../error';
 import { downloadBlob } from '../../grid-maps/download';
 import { useSetBanner } from '../../hooks/useBanner';
 import { usePaneClose } from '../../hooks/usePaneClose';
+import { ConfirmPopover } from '../ConfirmPopover';
 import { GridMapSize } from './GridMapSize';
 
 const ExportButton: FC<{
@@ -92,17 +83,6 @@ export const DeleteMapButton: FC<{ entry: Entry; spaceId: string }> = ({ entry, 
   const closePane = usePaneClose();
   const setBanner = useSetBanner();
   const intl = useIntl();
-  const { refs, context, floatingStyles } = useFloating({
-    open: confirmOpen,
-    placement: 'bottom-end',
-    onOpenChange: setConfirmOpen,
-    whileElementsMounted: autoUpdate,
-  });
-  const { setReference, setFloating } = useFloatingSetters(refs);
-  const { getReferenceProps, getFloatingProps } = useInteractions([
-    useClick(context),
-    useDismiss(context),
-  ]);
   const remove = async () => {
     setDeleting(true);
     const result = await post('/entries/delete', null, {
@@ -125,41 +105,30 @@ export const DeleteMapButton: FC<{ entry: Entry; spaceId: string }> = ({ entry, 
     closePane();
   };
   return (
-    <>
-      <PaneHeaderButton
-        isLoading={deleting}
-        aria-label={intl.formatMessage({ defaultMessage: 'Delete' })}
-        ref={setReference}
-        {...getReferenceProps()}
-      >
-        <Icon icon={Trash} />
-        <span className="hidden @xl:inline">
-          <FormattedMessage defaultMessage="Delete" />
-        </span>
-      </PaneHeaderButton>
-      {confirmOpen && (
-        <FloatingPortal>
-          <div
-            style={floatingStyles}
-            ref={setFloating}
-            {...getFloatingProps()}
-            className="z-overlay w-54"
-          >
-            <FloatingBox className="p-3">
-              <FormattedMessage
-                defaultMessage='Delete the map "{mapName}"?'
-                values={{ mapName: entry.displayName }}
-              />
-              <div className="pt-2 text-right">
-                <Button variant="danger" disabled={deleting} onClick={() => void remove()}>
-                  <FormattedMessage defaultMessage="Delete" />
-                </Button>
-              </div>
-            </FloatingBox>
-          </div>
-        </FloatingPortal>
+    <ConfirmPopover
+      open={confirmOpen}
+      onOpenChange={setConfirmOpen}
+      trigger={(props) => (
+        <PaneHeaderButton
+          isLoading={deleting}
+          aria-label={intl.formatMessage({ defaultMessage: 'Delete' })}
+          {...props}
+        >
+          <Icon icon={Trash} />
+          <span className="hidden @xl:inline">
+            <FormattedMessage defaultMessage="Delete" />
+          </span>
+        </PaneHeaderButton>
       )}
-    </>
+      confirmLabel={<FormattedMessage defaultMessage="Delete" />}
+      onConfirm={() => void remove()}
+      isConfirming={deleting}
+    >
+      <FormattedMessage
+        defaultMessage='Delete the map "{mapName}"?'
+        values={{ mapName: entry.displayName }}
+      />
+    </ConfirmPopover>
   );
 };
 

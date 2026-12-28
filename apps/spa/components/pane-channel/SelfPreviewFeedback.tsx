@@ -4,21 +4,9 @@ import Icon from '@boluo/ui/Icon';
 import TriangleAlert from '@boluo/icons/TriangleAlert';
 import HelpCircle from '@boluo/icons/HelpCircle';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
-import { FloatingBox } from '@boluo/ui/FloatingBox';
-import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
+import { Popover } from '@boluo/ui/Popover';
+import { usePopover } from '@boluo/ui/hooks/usePopover';
 import { useState } from 'react';
-import {
-  autoUpdate,
-  flip,
-  offset,
-  shift,
-  FloatingPortal,
-  useFloating,
-  useClick,
-  useDismiss,
-  useRole,
-  useInteractions,
-} from '@floating-ui/react';
 import { replaceFirstStateName, stateKeysByDisplayName } from '../../counters/suggest-states';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { useChannelId } from '../../hooks/useChannelId';
@@ -76,32 +64,18 @@ const FeedbackPopover = ({
 }) => {
   const statusOnly = errorCount === 0;
   const intl = useIntl();
-  const { refs, context, floatingStyles } = useFloating({
+  const popover = usePopover({
     open,
     onOpenChange,
     placement: 'top-end',
-    middleware: [offset(8), flip(), shift({ padding: 8 })],
-    whileElementsMounted: autoUpdate,
+    closesOnEscapeFirst: true,
   });
-  const { setReference, setFloating } = useFloatingSetters(refs);
-  const click = useClick(context);
-  // Handle Escape before other keyboard shortcuts.
-  const dismiss = useDismiss(context, { capture: { escapeKey: true } });
-  const role = useRole(context, { role: 'tooltip' });
-  const { getReferenceProps, getFloatingProps } = useInteractions([click, dismiss, role]);
   const label = statusOnly
     ? intl.formatMessage({ defaultMessage: 'Message status' })
     : intl.formatMessage({ defaultMessage: 'Message error' });
   return (
     <>
-      <ButtonInline
-        ref={setReference}
-        aria-label={label}
-        aria-expanded={open}
-        aria-pressed={open}
-        className="w-full shrink-0 px-0"
-        {...getReferenceProps()}
-      >
+      <ButtonInline aria-label={label} className="w-full shrink-0 px-0" {...popover.triggerProps}>
         <Icon
           icon={statusOnly ? HelpCircle : TriangleAlert}
           className={statusOnly ? 'text-text-muted' : 'text-state-danger-text'}
@@ -113,28 +87,24 @@ const FeedbackPopover = ({
       <span role="status" className="sr-only">
         {items.map(({ message }) => message).join('\n')}
       </span>
-      {open && (
-        <FloatingPortal>
-          <FloatingBox
-            ref={setFloating}
-            style={floatingStyles}
-            {...getFloatingProps()}
-            className="font-ui max-h-[min(20rem,calc(100dvh-1rem))] max-w-[min(28rem,calc(100vw-1rem))] overflow-y-auto px-3 py-2 text-sm break-words whitespace-pre-line"
-          >
-            {items.length > 1 ? (
-              <ul className="list-disc space-y-1 pl-4">
-                {items.map((item) => (
-                  <li key={item.key}>
-                    <FeedbackItem item={item} />
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              items[0] && <FeedbackItem item={items[0]} />
-            )}
-          </FloatingBox>
-        </FloatingPortal>
-      )}
+      <Popover
+        popover={popover}
+        focus="stay"
+        aria-label={label}
+        className="font-ui max-h-[min(20rem,var(--popover-available-height))] max-w-[min(28rem,calc(100vw-1rem))] overflow-y-auto px-3 py-2 text-sm break-words whitespace-pre-line"
+      >
+        {items.length > 1 ? (
+          <ul className="list-disc space-y-1 pl-4">
+            {items.map((item) => (
+              <li key={item.key}>
+                <FeedbackItem item={item} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          items[0] && <FeedbackItem item={items[0]} />
+        )}
+      </Popover>
     </>
   );
 };

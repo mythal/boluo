@@ -1224,9 +1224,7 @@ const ConeAnglePicker: FC<{
         <Button
           small
           variant="detail"
-          active={menu.open}
           aria-label={label}
-          aria-expanded={menu.open}
           className="px-2 whitespace-nowrap tabular-nums"
           {...menu.triggerProps}
         >
@@ -1480,7 +1478,7 @@ const MoveToLayerButton: FC<{
 
   return (
     <>
-      <Button small active={menu.open} aria-expanded={menu.open} {...menu.triggerProps}>
+      <Button small {...menu.triggerProps}>
         <Icon icon={Layers} />
         {label}
       </Button>
@@ -1548,7 +1546,7 @@ const FillSelectionButton: FC<{
 
   return (
     <>
-      <Button small active={menu.open} aria-expanded={menu.open} {...menu.triggerProps}>
+      <Button small {...menu.triggerProps}>
         <Icon icon={PaintBucket} />
         {fillLabel}
       </Button>

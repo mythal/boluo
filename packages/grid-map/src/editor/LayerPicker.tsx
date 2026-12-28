@@ -356,7 +356,6 @@ const AddLayerMenu: FC<AddLayerMenuProps> = ({ state, anchor, dispatch, onDone }
           type="button"
           disabled={disabled}
           aria-label={label}
-          aria-expanded={menu.open}
           className={clsx(
             'focus-visible:ring-border-focus flex h-6 w-6 shrink-0 items-center justify-center rounded-sm focus-visible:ring-2',
             disabled
@@ -538,7 +537,6 @@ const LayerSettingsMenu: FC<LayerSettingsMenuProps> = ({
         <button
           type="button"
           aria-label={`${settingsLabel}: ${formattedName}`}
-          aria-expanded={menu.open}
           onClick={(event) => event.stopPropagation()}
           className={clsx(
             'flex h-7 w-6 shrink-0 cursor-pointer items-center justify-center rounded-sm',
@@ -1059,7 +1057,6 @@ const LayerPickerInner: FC<PickerProps> = ({ state, dispatch, onToggleGmMode, on
         disabled={menu.open}
       >
         <PaneHeaderButton
-          active={menu.open}
           aria-label={`${triggerLabel} ([ / ])`}
           className="gap-1.5"
           {...menu.triggerProps}

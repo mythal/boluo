@@ -25,6 +25,7 @@ import { neverMind } from '@boluo/utils/function';
 import { FloatingBox } from '@boluo/ui/FloatingBox';
 import { useQueryAppSettings } from '@boluo/hooks/useQueryAppSettings';
 import type { ResolvedMemberCharacter } from '../../characters/memberCharacter';
+import { ConfirmActions } from '../ConfirmActions';
 import { CharacterDetailsButton } from '../pane-character/CharacterDetailsButton';
 
 const JUST_NOW = 1000 * 10;
@@ -111,19 +112,12 @@ const ConfirmLeave: FC<{ channelId: string; channelName: string; dismiss: () => 
           values={{ channelName }}
         />
       </div>
-      <div className="pt-2 text-right">
-        <Button small className="mx-1" onClick={dismiss}>
-          <FormattedMessage defaultMessage="Cancel" />
-        </Button>
-        <Button
-          small
-          variant="danger"
-          disabled={isKicking}
-          onClick={() => void kick().catch(neverMind)}
-        >
-          <FormattedMessage defaultMessage="Leave" />
-        </Button>
-      </div>
+      <ConfirmActions
+        confirmLabel={<FormattedMessage defaultMessage="Leave" />}
+        onConfirm={() => void kick().catch(neverMind)}
+        isConfirming={isKicking}
+        onCancel={dismiss}
+      />
     </div>
   );
 };
@@ -156,19 +150,12 @@ const ConfirmKick: FC<{
           values={{ nickname, username }}
         />
       </div>
-      <div className="pt-2 text-right">
-        <Button small className="mx-1" onClick={dismiss}>
-          <FormattedMessage defaultMessage="Cancel" />
-        </Button>
-        <Button
-          small
-          variant="danger"
-          disabled={isKicking}
-          onClick={() => void kick().catch(neverMind)}
-        >
-          <FormattedMessage defaultMessage="Yes, Kick" />
-        </Button>
-      </div>
+      <ConfirmActions
+        confirmLabel={<FormattedMessage defaultMessage="Yes, Kick" />}
+        onConfirm={() => void kick().catch(neverMind)}
+        isConfirming={isKicking}
+        onCancel={dismiss}
+      />
     </div>
   );
 };

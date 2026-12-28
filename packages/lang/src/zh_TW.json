@@ -207,7 +207,7 @@
     "message": "系統區分條目的主要識別碼，不能含空格。"
   },
   "3ImDYr": {
-    "message": "包含已封存"
+    "message": "包含已歸檔"
   },
   "3LmOu6": {
     "message": "訊息已傳送，但無法確認狀態是否已變更。請先用 .st 查看再重試。"
@@ -710,7 +710,7 @@
     "message": "無法建立地圖。"
   },
   "DgLeYa": {
-    "message": "刪除空間"
+    "message": "刪除位面"
   },
   "Dr6TZE": {
     "message": "共鳴性怪異"
@@ -851,7 +851,7 @@
     "message": "開發人員選項"
   },
   "HSaR2M": {
-    "message": "是否為秘密頻道？"
+    "message": "設為秘密頻道"
   },
   "HV3kfD": {
     "message": "在左側勾選需要批次刪除的狀態，按住 Shift 可連續選擇。"
@@ -905,7 +905,7 @@
     "message": "你必須登入後才能加入頻道。"
   },
   "IVGDSG": {
-    "message": "已封存的頻道"
+    "message": "已歸檔的頻道"
   },
   "IW0/M8": {
     "message": "自動選擇"
@@ -1314,7 +1314,7 @@
     "message": "查詢位面成員失敗"
   },
   "QGIvkQ": {
-    "message": "已封存的頻道預設會從清單中隱藏。"
+    "message": "已歸檔的頻道預設會從清單中隱藏。"
   },
   "QKNTHH": {
     "message": "平頂六邊形"
@@ -1560,7 +1560,7 @@
     "message": "還沒有預設角色"
   },
   "Ul0kVB": {
-    "message": "永久刪除此空間及其所有頻道。"
+    "message": "永久刪除此位面及其所有頻道。"
   },
   "Un20Qh": {
     "description": "Name of a dice preset for Daggerheart. Letters, digits and underscores only.",
@@ -1715,7 +1715,7 @@
     "message": "確定要離開「{channelName}」嗎？"
   },
   "YQwJw3": {
-    "message": "預設投骰指令"
+    "message": "預設擲骰指令"
   },
   "Yf3xiD": {
     "message": "{days} 天前"
@@ -2688,7 +2688,7 @@
     "message": "已搜尋完畢"
   },
   "rxjl9U": {
-    "message": "封存此頻道"
+    "message": "歸檔此頻道"
   },
   "rzbYbE": {
     "message": "目標值"

@@ -123,7 +123,7 @@
     "message": "位面"
   },
   "0eanrB": {
-    "message": "包括已存档的消息"
+    "message": "包括已归档的消息"
   },
   "0g2Anc": {
     "message": "画笔"
@@ -427,7 +427,7 @@
     "message": "频道设置"
   },
   "7tSUe8": {
-    "message": "返回登入"
+    "message": "返回登录"
   },
   "7thI9m": {
     "message": "取消选择"
@@ -548,7 +548,7 @@
     "message": "拆分"
   },
   "AYIKp4": {
-    "message": "已经有账户了？登入"
+    "message": "已经有账户了？登录"
   },
   "AZkKD4": {
     "message": "地形"
@@ -686,7 +686,7 @@
     "message": "无法创建地图。"
   },
   "DgLeYa": {
-    "message": "删除空间"
+    "message": "删除位面"
   },
   "Dr6TZE": {
     "message": "共鸣性怪异"
@@ -815,7 +815,7 @@
     "message": "开发者选项"
   },
   "HSaR2M": {
-    "message": "是否为秘密频道？"
+    "message": "设为秘密频道"
   },
   "HVtewj": {
     "message": "将{layer}设为默认图层"
@@ -1485,7 +1485,7 @@
     "message": "还没有默认角色"
   },
   "Ul0kVB": {
-    "message": "永久删除此空间及其所有频道。"
+    "message": "永久删除此位面及其所有频道。"
   },
   "Un20Qh": {
     "description": "Name of a dice preset for Daggerheart. Letters, digits and underscores only.",
@@ -1637,7 +1637,7 @@
     "message": "确定要离开「{channelName}」吗？"
   },
   "YQwJw3": {
-    "message": "默认投骰指令"
+    "message": "默认掷骰指令"
   },
   "Yf3xiD": {
     "message": "{days} 天前"
@@ -1829,7 +1829,7 @@
     "message": "在线"
   },
   "ceSWhW": {
-    "message": "显示已存档的消息"
+    "message": "显示已归档的消息"
   },
   "g90NVh": {
     "message": "回到底部"
@@ -3061,7 +3061,7 @@
     "message": "精彩"
   },
   "tVy4/L": {
-    "message": "投骰"
+    "message": "掷骰"
   },
   "u8BH56": {
     "message": "{name} 标记了一条消息"
@@ -4015,13 +4015,13 @@
     "message": "角色状态（.st）"
   },
   "YanWGN": {
-    "message": "行内投骰，【...】同样有效"
+    "message": "行内掷骰，【...】同样有效"
   },
   "aErw0v": {
     "message": "基础与修饰"
   },
   "f7bZnh": {
-    "message": "发起投骰"
+    "message": "发起掷骰"
   },
   "fGrFXI": {
     "message": "行内代码"
@@ -4045,7 +4045,7 @@
     "message": "1 个惩罚骰（cocpp 为 2 个）"
   },
   "pBaFbo": {
-    "message": "行首投骰，后面文字作为理由"
+    "message": "行首掷骰，后面文字作为理由"
   },
   "rTwa1P": {
     "message": "使用频道默认骰（如 2d）"

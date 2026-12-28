@@ -3,7 +3,7 @@ import { type Channel, type MemberWithUser, type UserStatus } from '@boluo/api';
 import clsx from 'clsx';
 import HatGlasses from '@boluo/icons/HatGlasses';
 import Mask from '@boluo/icons/Mask';
-import React, { type FC } from 'react';
+import React, { type FC, useState } from 'react';
 import Icon from '@boluo/ui/Icon';
 import { Avatar } from '@boluo/ui/users/Avatar';
 import { Popover } from '@boluo/ui/Popover';
@@ -38,10 +38,12 @@ export const MemberListItem: FC<Props> = ({
   setOpenedMemberCardUserId,
 }) => {
   const { data: appSettings } = useQueryAppSettings();
+  const [isOpenedByHover, setIsOpenedByHover] = useState(false);
   const popover = usePopover({
     open: isMemberCardOpen,
-    onOpenChange: (open) => {
+    onOpenChange: (open, reason) => {
       if (open) {
+        setIsOpenedByHover(reason === 'hover');
         setOpenedMemberCardUserId(member.user.id);
       } else {
         setOpenedMemberCardUserId((prevUserId) =>
@@ -113,7 +115,8 @@ export const MemberListItem: FC<Props> = ({
       </button>
       <Popover
         popover={{ ...popover, floatingProps: getFloatingProps(popover.floatingProps) }}
-        focus="stay"
+        focus={isOpenedByHover ? 'stay' : 'box'}
+        aria-label={member.user.nickname}
         className="w-80 p-3"
       >
         <MemberCard

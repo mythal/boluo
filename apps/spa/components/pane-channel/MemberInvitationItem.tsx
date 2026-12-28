@@ -45,7 +45,7 @@ export const MemberInvitationItem: FC<Props> = ({ user, spaceMember, channel, st
           <span>{user.nickname}</span>
         </span>
       </button>
-      <Popover popover={popover} focus="stay" className="w-80 p-3">
+      <Popover popover={popover} aria-label={user.nickname} className="w-80 p-3">
         <MemberCard
           channel={channel}
           user={user}

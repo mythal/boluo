@@ -1,7 +1,7 @@
 import type { ApiError, EditSpace, Space } from '@boluo/api';
 import { post } from '@boluo/api-browser';
 import Settings from '@boluo/icons/Settings';
-import { type FC, useCallback, useState } from 'react';
+import { type FC, useCallback } from 'react';
 import { useId } from 'react';
 import { FormProvider, useController, useForm, useFormContext, useWatch } from 'react-hook-form';
 import { FormattedMessage } from 'react-intl';
@@ -20,7 +20,7 @@ import { useQuerySpace } from '@boluo/hooks/useQuerySpace';
 import { PaneLink } from '../PaneLink';
 import { DiceSelect } from '@boluo/ui/DiceSelect';
 import { ErrorDisplay } from '../ErrorDisplay';
-import { InviteSpaceMember } from '../InviteSpaceMember';
+import { SpaceInviteLinkField } from '../InviteSpaceMember';
 import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
 import { Failed } from '@boluo/ui/Failed';
@@ -68,29 +68,6 @@ const DescriptionField: FC = () => {
       </div>
       <TextArea {...register('description')} autoGrow />
     </label>
-  );
-};
-
-const InvitationField: FC<{ spaceId: string }> = ({ spaceId }) => {
-  const [expanded, setExpanded] = useState(false);
-  return (
-    <div>
-      <div>
-        <Button
-          onClick={() => setExpanded((x) => !x)}
-          variant="detail"
-          aria-pressed={expanded}
-          type="button"
-        >
-          <FormattedMessage defaultMessage="Invite" />
-        </Button>
-      </div>
-      {expanded && (
-        <div className="py-2">
-          <InviteSpaceMember spaceId={spaceId} />
-        </div>
-      )}
-    </div>
   );
 };
 
@@ -265,13 +242,18 @@ const PaneSpaceSettingsForm: FC<{ space: Space }> = ({ space }) => {
             <NameField />
             <FieldDefaultDice spaceId={space.id} />
             <DescriptionField />
-            <InvitationField spaceId={space.id} />
           </div>
           <div className="flex flex-col gap-2">
             <SectionTitle>
               <FormattedMessage defaultMessage="Space Publicity" />
             </SectionTitle>
             <PublicityField />
+          </div>
+          <div>
+            <SectionTitle>
+              <FormattedMessage defaultMessage="Invite" />
+            </SectionTitle>
+            <SpaceInviteLinkField spaceId={space.id} />
           </div>
           <div>
             <SectionTitle>

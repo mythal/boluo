@@ -533,7 +533,12 @@ const MessageEdit: FC<{ message: Message; variant: 'toolbar' | 'more' }> = ({
 
   if (variant === 'toolbar') {
     return (
-      <MessageToolbarButton onClick={handleEditMessage} optimistic={optimistic}>
+      <MessageToolbarButton
+        onClick={handleEditMessage}
+        optimistic={optimistic}
+        aria-label={label}
+        title={label}
+      >
         <Edit />
       </MessageToolbarButton>
     );
@@ -560,6 +565,8 @@ const MessageToolbarMoreButton: FC<{
   longPressStart: number | null;
   longPressDuration: number;
 }> = ({ message, longPressStart, longPressDuration }) => {
+  const intl = useIntl();
+  const label = intl.formatMessage({ defaultMessage: 'More' });
   const displayAtom = use(DisplayContext);
   const [display, setDisplay] = useAtom(displayAtom);
   const open = shoudShowMore(display.type);
@@ -608,6 +615,8 @@ const MessageToolbarMoreButton: FC<{
         loading={showLongPressProgress}
         ref={setReference}
         {...getReferenceProps()}
+        aria-label={label}
+        title={label}
       >
         {showLongPressProgress ? (
           <CircleIndicator className="h-4 w-4" progress={progress} />

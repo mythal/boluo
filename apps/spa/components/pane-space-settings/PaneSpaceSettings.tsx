@@ -317,18 +317,14 @@ export const PaneSpaceSettings: FC<Props> = ({ spaceId }) => {
   if (!space || status === 'loading') {
     return <Loading />;
   }
+  const header = (
+    <PaneHeaderBox icon={<Settings />}>
+      <FormattedMessage defaultMessage="Space Settings: {name}" values={{ name: space.name }} />
+    </PaneHeaderBox>
+  );
   if (status !== 'user') {
     return (
-      <PaneBox
-        header={
-          <PaneHeaderBox icon={<Settings />}>
-            <FormattedMessage
-              defaultMessage='Settings of "{spaceName}" Space'
-              values={{ spaceName: space.name ?? '...' }}
-            />
-          </PaneHeaderBox>
-        }
-      >
+      <PaneBox header={header}>
         <div className="text-text-subtle flex items-center justify-center p-8">
           {status === 'guest' ? (
             <FormattedMessage defaultMessage="You are not logged in" />
@@ -340,16 +336,7 @@ export const PaneSpaceSettings: FC<Props> = ({ spaceId }) => {
     );
   }
   return (
-    <PaneBox
-      header={
-        <PaneHeaderBox icon={<Settings />}>
-          <FormattedMessage
-            defaultMessage='Settings of "{spaceName}" Space'
-            values={{ spaceName: space.name }}
-          />
-        </PaneHeaderBox>
-      }
-    >
+    <PaneBox header={header}>
       <div className="relative">
         <PaneSpaceSettingsForm space={space} />
       </div>

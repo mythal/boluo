@@ -1156,6 +1156,9 @@
   "GGttO+": {
     "message": "Critical win"
   },
+  "GHsNU0": {
+    "message": "Space Members: {name}"
+  },
   "GLvc1g": {
     "message": "Your browser blocks notifications. Allow them in its site settings."
   },
@@ -1869,9 +1872,6 @@
   "QQL5LE": {
     "message": "Visible to everyone with access. Every member in scope can edit and portray it."
   },
-  "QdsAIR": {
-    "message": "Members of \"{spaceName}\" Space"
-  },
   "QlsDcr": {
     "message": "Action"
   },
@@ -2259,9 +2259,6 @@
   "WZlcDP": {
     "message": "Character key"
   },
-  "Wa3nyB": {
-    "message": "Settings of \"{channelName}\" Channel"
-  },
   "WbPFiM": {
     "message": "Clear Selection"
   },
@@ -2283,6 +2280,9 @@
   },
   "Wj4YzT": {
     "message": "Back to Homepage"
+  },
+  "Wm4GVc": {
+    "message": "Space Settings: {name}"
   },
   "WpwrMM": {
     "message": "Fate dice (also .r fate, {code})"
@@ -2404,9 +2404,6 @@
   },
   "YkkXH5": {
     "message": "Draw temporary pointers or measure distance and area."
-  },
-  "Yq91Dy": {
-    "message": "Export \"{channelName}\""
   },
   "YukZFG": {
     "message": "You can find the source code at {githubUrl}."
@@ -3003,6 +3000,9 @@
   },
   "iU6/rV": {
     "message": "Move Pane"
+  },
+  "iWAsTf": {
+    "message": "Channel Settings: {name}"
   },
   "iWQZxe": {
     "message": "Count dice of 6 or more, and remove one success for each 1"
@@ -3833,9 +3833,6 @@
   },
   "vOIBBW": {
     "message": "Roll 6d4 and count the 3s"
-  },
-  "vRORF/": {
-    "message": "Settings of \"{spaceName}\" Space"
   },
   "vXCeIi": {
     "message": "Failed"

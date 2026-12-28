@@ -310,10 +310,7 @@ const PaneChannelExportHeader: FC<{ channel: Channel }> = ({ channel }) => {
   return (
     <PaneHeaderBox icon={<ScrollText />}>
       <span className="overflow-hidden overflow-ellipsis whitespace-nowrap">
-        <FormattedMessage
-          defaultMessage='Export "{channelName}"'
-          values={{ channelName: channel.name }}
-        />
+        <FormattedMessage defaultMessage="Export: {name}" values={{ name: channel.name }} />
       </span>
     </PaneHeaderBox>
   );

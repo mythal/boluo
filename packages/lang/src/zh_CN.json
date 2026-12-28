@@ -1273,9 +1273,6 @@
   "QQL5LE": {
     "message": "对所有有访问权限的人可见。范围内的所有成员都可以编辑和扮演。"
   },
-  "QdsAIR": {
-    "message": "「{spaceName}」位面成员"
-  },
   "QlsDcr": {
     "message": "动作"
   },
@@ -1569,9 +1566,6 @@
   "WZlcDP": {
     "message": "真名"
   },
-  "Wa3nyB": {
-    "message": "「{channelName}」频道设置"
-  },
   "WbPFiM": {
     "message": "清除选区"
   },
@@ -1586,6 +1580,9 @@
   },
   "Wj4YzT": {
     "message": "返回主页"
+  },
+  "Wm4GVc": {
+    "message": "位面设置：{name}"
   },
   "WwpJ5A": {
     "message": "发送密码重置邮件"
@@ -1667,9 +1664,6 @@
   },
   "YkR4BA": {
     "message": "无法读取文件。"
-  },
-  "Yq91Dy": {
-    "message": "导出「{channelName}」"
   },
   "YukZFG": {
     "message": "你可以在 {githubUrl} 查看源代码。"
@@ -2145,6 +2139,9 @@
   },
   "iU6/rV": {
     "message": "移动窗格"
+  },
+  "iWAsTf": {
+    "message": "频道设置：{name}"
   },
   "iWQZxe": {
     "message": "6 以上算成功但每个 1 抵消一个成功"
@@ -2725,9 +2722,6 @@
   "vOIBBW": {
     "message": "掷 6d4 并统计 3 的个数"
   },
-  "vRORF/": {
-    "message": "「{spaceName}」位面设置"
-  },
   "vXCeIi": {
     "message": "失败"
   },
@@ -3288,6 +3282,9 @@
   },
   "GGttO+": {
     "message": "大成功"
+  },
+  "GHsNU0": {
+    "message": "位面成员：{name}"
   },
   "GLvc1g": {
     "message": "浏览器屏蔽了通知，请在网站设置里允许。"

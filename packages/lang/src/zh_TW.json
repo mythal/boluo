@@ -1336,9 +1336,6 @@
   "QQL5LE": {
     "message": "對所有具備存取權限的人可見。範圍內的所有成員都可以編輯及以角色身分發言。"
   },
-  "QdsAIR": {
-    "message": "「{spaceName}」位面成員"
-  },
   "QlsDcr": {
     "message": "動作"
   },
@@ -1647,9 +1644,6 @@
   "WZlcDP": {
     "message": "角色真名"
   },
-  "Wa3nyB": {
-    "message": "「{channelName}」頻道設定"
-  },
   "WbPFiM": {
     "message": "清除選取範圍"
   },
@@ -1664,6 +1658,9 @@
   },
   "Wj4YzT": {
     "message": "返回主頁"
+  },
+  "Wm4GVc": {
+    "message": "位面設定：{name}"
   },
   "WwpJ5A": {
     "message": "寄送密碼重設電子郵件"
@@ -1745,9 +1742,6 @@
   },
   "YkR4BA": {
     "message": "無法讀取檔案。"
-  },
-  "Yq91Dy": {
-    "message": "匯出「{channelName}」"
   },
   "YukZFG": {
     "message": "你可以在 {githubUrl} 找到原始碼。"
@@ -2262,6 +2256,9 @@
   },
   "iU6/rV": {
     "message": "移動窗格"
+  },
+  "iWAsTf": {
+    "message": "頻道設定：{name}"
   },
   "iWQZxe": {
     "message": "6 以上算成功但每個 1 抵消一個成功"
@@ -2875,9 +2872,6 @@
   "vOIBBW": {
     "message": "擲 6d4 並統計 3 的個數"
   },
-  "vRORF/": {
-    "message": "「{spaceName}」位面設定"
-  },
   "vXCeIi": {
     "message": "失敗"
   },
@@ -3471,6 +3465,9 @@
   },
   "GGttO+": {
     "message": "大成功"
+  },
+  "GHsNU0": {
+    "message": "位面成員：{name}"
   },
   "GLvc1g": {
     "message": "瀏覽器封鎖了通知，請在網站設定裡允許。"

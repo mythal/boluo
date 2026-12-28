@@ -1,7 +1,4 @@
 {
-  "++9PoL": {
-    "message": "删除文件"
-  },
   "+0zv6g": {
     "message": "图片"
   },
@@ -1444,6 +1441,9 @@
   "TjcsAk": {
     "message": "角色"
   },
+  "TsWB1O": {
+    "message": "更换文件"
+  },
   "Tuwpkq": {
     "message": "添加一次掷骰"
   },
@@ -1994,9 +1994,6 @@
   },
   "fTHhSB": {
     "message": "新密码"
-  },
-  "fc2iho": {
-    "message": "添加文件"
   },
   "fnihsY": {
     "message": "离开"

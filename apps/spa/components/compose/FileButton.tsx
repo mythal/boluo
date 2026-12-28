@@ -1,8 +1,7 @@
-import Trash from '@boluo/icons/Trash';
 import Upload from '@boluo/icons/Upload';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { type FC, useRef } from 'react';
-import { FormattedMessage, useIntl } from 'react-intl';
+import { useIntl } from 'react-intl';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { InComposeButton } from './InComposeButton';
 import { useTooltip } from '@boluo/ui/hooks/useTooltip';
@@ -36,16 +35,10 @@ export const FileButton: FC<Props> = () => {
     // reset file input
     event.target.value = '';
   };
-  const handleClick = () => {
-    if (hasMedia) {
-      dispatch({ type: 'media', payload: { media: null } });
-    } else {
-      inputRef.current?.click();
-    }
-  };
+  const handleClick = () => inputRef.current?.click();
   const title = hasMedia
-    ? intl.formatMessage({ defaultMessage: 'Remove File' })
-    : intl.formatMessage({ defaultMessage: 'Add File' });
+    ? intl.formatMessage({ defaultMessage: 'Replace file' })
+    : intl.formatMessage({ defaultMessage: 'Add a file' });
   return (
     <div
       ref={setReference}
@@ -53,7 +46,7 @@ export const FileButton: FC<Props> = () => {
       className="FileButton relative shrink-0 py-1 pl-1"
     >
       <InComposeButton onClick={handleClick} label={title}>
-        {hasMedia ? <Trash /> : <Upload />}
+        <Upload />
       </InComposeButton>
       <input
         type="file"
@@ -70,7 +63,7 @@ export const FileButton: FC<Props> = () => {
         {...getFloatingProps()}
         defaultStyle
       >
-        <FormattedMessage defaultMessage="Add a file" />
+        {title}
       </TooltipBox>
     </div>
   );

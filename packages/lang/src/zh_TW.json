@@ -1,7 +1,4 @@
 {
-  "++9PoL": {
-    "message": "刪除檔案"
-  },
   "+0zv6g": {
     "message": "圖片"
   },
@@ -2112,9 +2109,6 @@
   "fTHhSB": {
     "message": "新密碼"
   },
-  "fc2iho": {
-    "message": "新增檔案"
-  },
   "ff2VGL": {
     "message": "傳送中…"
   },
@@ -3531,6 +3525,9 @@
   },
   "TjcsAk": {
     "message": "角色"
+  },
+  "TsWB1O": {
+    "message": "更換檔案"
   },
   "VkgzB/": {
     "message": "圖層設定"

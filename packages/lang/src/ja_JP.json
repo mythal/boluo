@@ -1,7 +1,4 @@
 {
-  "++9PoL": {
-    "message": "ファイルを削除"
-  },
   "+0zv6g": {
     "message": "画像"
   },
@@ -1678,9 +1675,6 @@
   },
   "fTHhSB": {
     "message": "新パスワード"
-  },
-  "fc2iho": {
-    "message": "ファイルを追加"
   },
   "ff2VGL": {
     "message": "送信中…"
@@ -3537,6 +3531,9 @@
   },
   "TjcsAk": {
     "message": "キャラクター"
+  },
+  "TsWB1O": {
+    "message": "ファイルを変更"
   },
   "VkgzB/": {
     "message": "レイヤー設定"

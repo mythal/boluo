@@ -1,7 +1,4 @@
 {
-  "++9PoL": {
-    "message": "Remove File"
-  },
   "+0zv6g": {
     "message": "Image"
   },
@@ -2090,6 +2087,9 @@
   "TjcsAk": {
     "message": "Characters"
   },
+  "TsWB1O": {
+    "message": "Replace file"
+  },
   "Tuwpkq": {
     "message": "Add a dice roll"
   },
@@ -2824,9 +2824,6 @@
   },
   "fUMkqg": {
     "message": "Show draft layers, see through masks, and manage layers. Recorded in map log."
-  },
-  "fc2iho": {
-    "message": "Add File"
   },
   "ff2VGL": {
     "message": "Sending…"

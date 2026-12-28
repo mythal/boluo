@@ -199,12 +199,12 @@ export const SignUpForm = () => {
   const [error, setError] = useState<ApiError | null>(null);
 
   const onSubmit: SubmitHandler<Schema> = async ({ password, username, email, nickname }) => {
+    setError(null);
     const result = await post('/users/register', null, { password, username, email, nickname });
     if (result.isErr) {
       reportApiError(result.err, { requestPath: '/users/register', source: 'sign-up-form' });
       return setError(result.err);
     }
-    setError(null);
     router.push('/account/login');
   };
 

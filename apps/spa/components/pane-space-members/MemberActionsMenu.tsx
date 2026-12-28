@@ -16,7 +16,7 @@ import { ErrorDisplay } from '../ErrorDisplay';
 import { InListButton } from './InListButton';
 
 const ActionError: FC<{ error: ApiError }> = ({ error }) => (
-  <div role="alert" className="py-2 text-sm">
+  <div className="py-2 text-sm">
     <ErrorDisplay type="banner" error={error} />
   </div>
 );

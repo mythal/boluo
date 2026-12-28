@@ -15,7 +15,7 @@ export const DefaultRollCommandField: FC<{ spaceId: string }> = ({ spaceId }) =>
         <FormattedMessage defaultMessage="Default Roll Command" />
       </label>
       <div>
-        <TextInput id={id} {...register('defaultRollCommand')} />
+        <TextInput className="w-full" id={id} {...register('defaultRollCommand')} />
       </div>
       <div className="pt-1">
         <HelpText>

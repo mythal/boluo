@@ -852,6 +852,9 @@
   "C7JPMG": {
     "message": "Leave empty to only roll"
   },
+  "C7OKh6": {
+    "message": "Search by name or character key…"
+  },
   "C81/uG": {
     "message": "Logout"
   },
@@ -3685,9 +3688,6 @@
   },
   "u8BH56": {
     "message": "{name} marked a message"
-  },
-  "u9XJJE": {
-    "message": "Search name or @key..."
   },
   "uDEzrF": {
     "message": "Brush shape"

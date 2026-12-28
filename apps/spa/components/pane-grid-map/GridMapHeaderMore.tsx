@@ -13,10 +13,9 @@ import FileDown from '@boluo/icons/FileDown';
 import ImageIcon from '@boluo/icons/Image';
 import Trash from '@boluo/icons/Trash';
 import { Button } from '@boluo/ui/Button';
-import { useTooltip } from '@boluo/ui/hooks/useTooltip';
 import Icon from '@boluo/ui/Icon';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
-import { TooltipBox } from '@boluo/ui/TooltipBox';
+import { Tooltip } from '@boluo/ui/Tooltip';
 import { type FC, type ReactNode, type RefObject, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useSWRConfig } from 'swr';
@@ -35,14 +34,6 @@ const ExportButton: FC<{
 }> = ({ icon, label, run, tooltip }) => {
   const [running, setRunning] = useState(false);
   const setBanner = useSetBanner();
-  const {
-    showTooltip,
-    floatingStyles,
-    getReferenceProps,
-    getFloatingProps,
-    setReference,
-    setFloating,
-  } = useTooltip('bottom-start');
   const handleClick = async () => {
     setRunning(true);
     try {
@@ -58,21 +49,12 @@ const ExportButton: FC<{
     }
   };
   return (
-    <span ref={setReference} {...getReferenceProps()} className="inline-flex">
+    <Tooltip content={tooltip} placement="bottom-start" showsOnTouch>
       <Button small disabled={running} onClick={() => void handleClick()}>
         <Icon icon={icon} />
         {label}
       </Button>
-      <TooltipBox
-        show={showTooltip && tooltip != null}
-        ref={setFloating}
-        style={floatingStyles}
-        {...getFloatingProps()}
-        defaultStyle
-      >
-        {tooltip}
-      </TooltipBox>
-    </span>
+    </Tooltip>
   );
 };
 

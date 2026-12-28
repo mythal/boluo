@@ -11,9 +11,8 @@ import {
 } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import Icon from '@boluo/ui/Icon';
-import { offset, shift, useFloating, useHover, useInteractions } from '@floating-ui/react';
 import { TooltipBox } from '@boluo/ui/TooltipBox';
-import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
+import { useTooltip } from '@boluo/ui/hooks/useTooltip';
 import { type ChannelHeaderState } from './ChannelHeader';
 import { type PrimitiveAtom, useAtom } from 'jotai';
 import clsx from 'clsx';
@@ -30,20 +29,22 @@ interface Props {
 
 export const ChannelName: FC<Props> = ({ stateAtom, name, topic, isPublic = true, isArchived }) => {
   const intl = useIntl();
-  const [showTopic, setShowTopic] = useState(false);
   const [isTruncated, setIsTruncated] = useState(false);
   const hasTopic = topic != null && topic.trim() !== '';
   const topicRef = useRef<HTMLSpanElement>(null);
   const topicPressRef = useRef({ x: 0, y: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
   const [headerState, setHeaderState] = useAtom(stateAtom);
-  const { refs, floatingStyles, context } = useFloating({
-    open: showTopic,
-    onOpenChange: setShowTopic,
-    middleware: [shift({ padding: 4 }), offset({ mainAxis: 4 })],
+  const {
+    setReference,
+    getReferenceProps,
+    tooltipProps,
+    shown,
+    dismiss: dismissTooltip,
+  } = useTooltip({
     placement: 'bottom-start',
+    disabled: !hasTopic || headerState === 'TOPIC' || !isTruncated,
   });
-  const { setReference, setFloating } = useFloatingSetters(refs);
 
   const checkTruncated = useCallback(() => {
     const element = topicRef.current;
@@ -55,7 +56,7 @@ export const ChannelName: FC<Props> = ({ stateAtom, name, topic, isPublic = true
   const [prevHeaderState, setPrevHeaderState] = useState(headerState);
   if (prevHeaderState !== headerState) {
     setPrevHeaderState(headerState);
-    setShowTopic(false);
+    dismissTooltip();
   }
 
   useEffect(() => {
@@ -82,11 +83,6 @@ export const ChannelName: FC<Props> = ({ stateAtom, name, topic, isPublic = true
     };
   }, [checkTruncated]);
 
-  const hover = useHover(context, {
-    enabled: hasTopic && headerState !== 'TOPIC' && isTruncated,
-    move: false,
-  });
-  const { getReferenceProps, getFloatingProps } = useInteractions([hover]);
   const handleClick = () => {
     setHeaderState(headerState === 'TOPIC' ? 'DEFAULT' : 'TOPIC');
   };
@@ -143,14 +139,8 @@ export const ChannelName: FC<Props> = ({ stateAtom, name, topic, isPublic = true
           {topic}
         </span>
       )}
-      <TooltipBox
-        defaultStyle
-        show={showTopic && headerState !== 'TOPIC'}
-        style={floatingStyles}
-        ref={setFloating}
-        {...getFloatingProps()}
-      >
-        <div className="max-w-sm whitespace-pre-line">{topic}</div>
+      <TooltipBox show={shown} {...tooltipProps} className="whitespace-pre-line">
+        {topic}
       </TooltipBox>
     </div>
   );

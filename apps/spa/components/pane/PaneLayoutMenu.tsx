@@ -14,6 +14,7 @@ import Icon from '@boluo/ui/Icon';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
 import { Popover } from '@boluo/ui/Popover';
 import { usePopover } from '@boluo/ui/hooks/usePopover';
+import { Tooltip } from '@boluo/ui/Tooltip';
 import { FloatingList, useInteractions, useListItem, useListNavigation } from '@floating-ui/react';
 import clsx from 'clsx';
 import {
@@ -30,7 +31,6 @@ import {
   useState,
 } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { PaneTooltip } from './PaneTooltip';
 
 interface PaneMenuContextValue {
   activeIndex: number | null;
@@ -268,7 +268,7 @@ export const PaneLayoutMenu: FC<PaneLayoutMenuProps> = ({
 
   return (
     <>
-      <PaneTooltip label={resolvedLabel} disabled={open}>
+      <Tooltip content={resolvedLabel} disabled={open}>
         <PaneHeaderButton
           size="small"
           aria-label={resolvedLabel}
@@ -281,7 +281,7 @@ export const PaneLayoutMenu: FC<PaneLayoutMenuProps> = ({
             </span>
           )}
         </PaneHeaderButton>
-      </PaneTooltip>
+      </Tooltip>
       <Popover
         popover={{ ...popover, floatingProps: getFloatingProps(popover.floatingProps) }}
         focus="first-item"

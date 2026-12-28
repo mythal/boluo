@@ -1,8 +1,7 @@
 import { type InGameFont } from '@boluo/settings';
 import { Button } from '@boluo/ui/Button';
-import { useTooltip } from '@boluo/ui/hooks/useTooltip';
 import { LampSwitch } from '@boluo/ui/LampSwitch';
-import { TooltipBox } from '@boluo/ui/TooltipBox';
+import { Tooltip } from '@boluo/ui/Tooltip';
 import { type FC } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { type MutateSettingsTrigger } from '@boluo/hooks/useMutateSettings';
@@ -16,14 +15,6 @@ interface Props {
 }
 
 export const ChatContentContainerSettingsFont: FC<Props> = ({ inGameFont, updateSettings }) => {
-  const {
-    showTooltip,
-    setReference,
-    setFloating,
-    getFloatingProps,
-    getReferenceProps,
-    floatingStyles,
-  } = useTooltip('bottom-start');
   const enabled = inGameFont === 'in-game-serif';
 
   const toggleSerifFont = () => {
@@ -41,28 +32,17 @@ export const ChatContentContainerSettingsFont: FC<Props> = ({ inGameFont, update
     return null;
   }
   return (
-    <>
-      <Button
-        small
-        aria-pressed={enabled}
-        className="relative"
-        ref={setReference}
-        {...getReferenceProps({ onClick: toggleSerifFont })}
-      >
+    <Tooltip
+      content={<FormattedMessage defaultMessage="Switch to serif font for In-Game messages." />}
+      placement="bottom-start"
+      showsOnTouch
+    >
+      <Button small on={enabled} className="relative" onClick={toggleSerifFont}>
         <span className="font-old">
           <FormattedMessage defaultMessage="Serif" />
         </span>
         <LampSwitch isOn={enabled} />
       </Button>
-      <TooltipBox
-        show={showTooltip}
-        style={floatingStyles}
-        ref={setFloating}
-        {...getFloatingProps()}
-        defaultStyle
-      >
-        <FormattedMessage defaultMessage="Switch to serif font for In-Game messages." />
-      </TooltipBox>
-    </>
+    </Tooltip>
   );
 };

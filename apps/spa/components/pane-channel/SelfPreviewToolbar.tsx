@@ -1,5 +1,5 @@
 import { SelfPreviewFeedback } from './SelfPreviewFeedback';
-import React, { Activity, type FC, type ReactNode, useMemo } from 'react';
+import React, { type FC, type ReactNode, useMemo } from 'react';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { useAtomValue, useSetAtom, useStore } from 'jotai';
 import Icon from '@boluo/ui/Icon';
@@ -18,8 +18,7 @@ import { type User } from '@boluo/api';
 import { useComposeAtom } from '../../hooks/useComposeAtom';
 import { selectAtom } from 'jotai/utils';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
-import { useTooltip } from '@boluo/ui/hooks/useTooltip';
-import { TooltipBox } from '@boluo/ui/TooltipBox';
+import { Tooltip } from '@boluo/ui/Tooltip';
 import { keepTextBoxFocused } from '../compose/keepTextBoxFocused';
 
 interface Props {
@@ -45,16 +44,8 @@ const ToolbarButton = ({
   tooltip,
   variant = 'default',
 }: ToolbarButtonProps) => {
-  const {
-    showTooltip,
-    setReference,
-    setFloating,
-    getFloatingProps,
-    getReferenceProps,
-    floatingStyles,
-  } = useTooltip('top-start');
   return (
-    <span ref={setReference} {...getReferenceProps()}>
+    <Tooltip content={tooltip} placement="top-start" className="">
       <ButtonInline
         className="whitespace-nowrap"
         variant={variant}
@@ -71,20 +62,7 @@ const ToolbarButton = ({
       >
         {children}
       </ButtonInline>
-      {tooltip && (
-        <Activity mode={showTooltip ? 'visible' : 'hidden'}>
-          <TooltipBox
-            show
-            style={floatingStyles}
-            ref={setFloating}
-            {...getFloatingProps()}
-            defaultStyle
-          >
-            {tooltip}
-          </TooltipBox>
-        </Activity>
-      )}
-    </span>
+    </Tooltip>
   );
 };
 

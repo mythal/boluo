@@ -7,7 +7,7 @@ import { Delay } from '@boluo/ui/Delay';
 import { FallbackIcon } from '@boluo/ui/FallbackIcon';
 import { Button } from '@boluo/ui/Button';
 import Icon from '@boluo/ui/Icon';
-import { PaneTooltip } from '../pane/PaneTooltip';
+import { Tooltip } from '@boluo/ui/Tooltip';
 
 export const RemoveMediaButton = memo(() => {
   const intl = useIntl();
@@ -18,13 +18,13 @@ export const RemoveMediaButton = memo(() => {
   }, [dispatch]);
   const label = intl.formatMessage({ defaultMessage: 'Remove attachment' });
   return (
-    <PaneTooltip label={label}>
+    <Tooltip content={label}>
       <Button small onClick={removeMedia} aria-label={label}>
         <Delay fallback={<FallbackIcon />}>
           <Icon icon={Trash} />
         </Delay>
       </Button>
-    </PaneTooltip>
+    </Tooltip>
   );
 });
 

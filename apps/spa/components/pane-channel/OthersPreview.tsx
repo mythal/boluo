@@ -11,8 +11,7 @@ import { Name } from './Name';
 import { OthersPreviewNoBroadcast } from './OthersPreviewNoBroadcast';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 import { PreviewBox } from '@boluo/ui/chat/PreviewBox';
-import { TooltipBox } from '@boluo/ui/TooltipBox';
-import { useTooltip } from '@boluo/ui/hooks/useTooltip';
+import { Tooltip } from '@boluo/ui/Tooltip';
 import { useIsInGameChannel } from '../../hooks/useIsInGameChannel';
 
 interface Props {
@@ -26,31 +25,12 @@ const ShowOriginalButton: FC<{ showOriginal: boolean; onToggle: () => void }> = 
 }) => {
   const intl = useIntl();
   const label = intl.formatMessage({ defaultMessage: 'Editing; Show original' });
-  const {
-    showTooltip,
-    setReference,
-    setFloating,
-    getFloatingProps,
-    getReferenceProps,
-    floatingStyles,
-  } = useTooltip('top-start');
   return (
-    <>
-      <span ref={setReference} {...getReferenceProps()}>
-        <ButtonInline aria-pressed={showOriginal} aria-label={label} onClick={onToggle}>
-          <span className="p-0.5">{showOriginal ? <View /> : <Edit />}</span>
-        </ButtonInline>
-      </span>
-      <TooltipBox
-        show={showTooltip}
-        style={floatingStyles}
-        ref={setFloating}
-        {...getFloatingProps()}
-        defaultStyle
-      >
-        {label}
-      </TooltipBox>
-    </>
+    <Tooltip content={label} placement="top-start" className="">
+      <ButtonInline aria-pressed={showOriginal} aria-label={label} onClick={onToggle}>
+        <span className="p-0.5">{showOriginal ? <View /> : <Edit />}</span>
+      </ButtonInline>
+    </Tooltip>
   );
 };
 

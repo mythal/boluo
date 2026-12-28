@@ -4,8 +4,7 @@ import { type FC, useRef } from 'react';
 import { useIntl } from 'react-intl';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { InComposeButton } from './InComposeButton';
-import { useTooltip } from '@boluo/ui/hooks/useTooltip';
-import { TooltipBox } from '@boluo/ui/TooltipBox';
+import { Tooltip } from '@boluo/ui/Tooltip';
 
 interface Props {
   className?: string;
@@ -17,14 +16,6 @@ export const FileButton: FC<Props> = () => {
   const { composeAtom, hasMediaAtom } = useChannelAtoms();
   const dispatch = useSetAtom(composeAtom);
   const hasMedia = useAtomValue(hasMediaAtom);
-  const {
-    showTooltip,
-    setReference,
-    setFloating,
-    getFloatingProps,
-    getReferenceProps,
-    floatingStyles,
-  } = useTooltip('top-start');
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
     if (!files || files.length === 0) {
@@ -40,9 +31,9 @@ export const FileButton: FC<Props> = () => {
     ? intl.formatMessage({ defaultMessage: 'Replace file' })
     : intl.formatMessage({ defaultMessage: 'Add a file' });
   return (
-    <div
-      ref={setReference}
-      {...getReferenceProps()}
+    <Tooltip
+      content={title}
+      placement="top-start"
       className="FileButton relative shrink-0 py-1 pl-1"
     >
       <InComposeButton onClick={handleClick} label={title}>
@@ -56,15 +47,6 @@ export const FileButton: FC<Props> = () => {
         hidden
         onChange={handleFileChange}
       />
-      <TooltipBox
-        show={showTooltip}
-        style={floatingStyles}
-        ref={setFloating}
-        {...getFloatingProps()}
-        defaultStyle
-      >
-        {title}
-      </TooltipBox>
-    </div>
+    </Tooltip>
   );
 };

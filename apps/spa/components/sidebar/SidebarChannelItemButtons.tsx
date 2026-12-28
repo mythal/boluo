@@ -3,6 +3,7 @@ import ArrowRight from '@boluo/icons/ArrowRight';
 import PanelRight from '@boluo/icons/PanelRight';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 import Icon from '@boluo/ui/Icon';
+import { Tooltip } from '@boluo/ui/Tooltip';
 import { stopPropagation } from '@boluo/utils/browser';
 import clsx from 'clsx';
 import { atom, useAtomValue, useSetAtom } from 'jotai';
@@ -13,7 +14,6 @@ import { useRequestComposeFocus } from '../../hooks/useComposeFocusRequest';
 import { useOpenPane } from '../../hooks/useOpenPane';
 import { isSamePane } from '../../state/panes';
 import { dockedLayoutAtom, isTiledModeAtom, paneWorkspaceAtom } from '../../state/view.atoms';
-import { PaneTooltip } from '../pane/PaneTooltip';
 
 interface Props {
   channelId: string;
@@ -81,7 +81,7 @@ export const SidebarChannelItemButtons = ({ channelId }: Props) => {
             : 'opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100',
         )}
       >
-        <PaneTooltip label={label} placement="right">
+        <Tooltip content={label} placement="right">
           <ButtonInline
             className="h-6"
             aria-pressed={isOpenInSub}
@@ -91,7 +91,7 @@ export const SidebarChannelItemButtons = ({ channelId }: Props) => {
             <Icon icon={isOpenInSub ? ArrowLeft : ArrowRight} className="h-3 w-3 shrink-0" />
             <Icon icon={PanelRight} className="h-3.5 w-3.5 shrink-0" />
           </ButtonInline>
-        </PaneTooltip>
+        </Tooltip>
       </div>
     </div>
   );

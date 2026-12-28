@@ -1,9 +1,9 @@
 import ChevronLeft from '@boluo/icons/ChevronLeft';
 import ChevronRight from '@boluo/icons/ChevronRight';
 import Icon from '@boluo/ui/Icon';
+import { Tooltip } from '@boluo/ui/Tooltip';
 import type { FC } from 'react';
 import { useIntl } from 'react-intl';
-import { PaneTooltip } from './PaneTooltip';
 
 interface Props {
   canBack: boolean;
@@ -19,7 +19,7 @@ export const SubPaneHistoryNav: FC<Props> = ({ canBack, canForward, onBack, onFo
 
   return (
     <div className="SubPaneHistoryNav border-border-default bg-surface-canvas h-pane-header-control flex shrink-0 items-stretch overflow-hidden rounded border">
-      <PaneTooltip label={prevLabel} disabled={!canBack}>
+      <Tooltip content={prevLabel} disabled={!canBack}>
         <button
           type="button"
           disabled={!canBack}
@@ -29,11 +29,11 @@ export const SubPaneHistoryNav: FC<Props> = ({ canBack, canForward, onBack, onFo
         >
           <Icon icon={ChevronLeft} className="h-3.5 w-3.5" />
         </button>
-      </PaneTooltip>
+      </Tooltip>
 
       <span aria-hidden className="bg-border-default h-3.5 w-px shrink-0 self-center" />
 
-      <PaneTooltip label={nextLabel} disabled={!canForward}>
+      <Tooltip content={nextLabel} disabled={!canForward}>
         <button
           type="button"
           disabled={!canForward}
@@ -43,7 +43,7 @@ export const SubPaneHistoryNav: FC<Props> = ({ canBack, canForward, onBack, onFo
         >
           <Icon icon={ChevronRight} className="h-3.5 w-3.5" />
         </button>
-      </PaneTooltip>
+      </Tooltip>
     </div>
   );
 };

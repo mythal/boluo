@@ -1,24 +1,9 @@
-import {
-  FloatingDelayGroup,
-  autoUpdate,
-  flip,
-  offset,
-  shift,
-  useDelayGroup,
-  useDismiss,
-  useFloating,
-  useFocus,
-  useHover,
-  useInteractions,
-  useRole,
-  type Placement,
-} from '@floating-ui/react';
+import { FloatingDelayGroup } from '@floating-ui/react';
 import { Kbd } from '@boluo/ui/Kbd';
 import { TooltipBox } from '@boluo/ui/TooltipBox';
-import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
-import { useIsTouch } from '@boluo/ui/hooks/useIsTouch';
+import { type TooltipOptions, useTooltip } from '@boluo/ui/hooks/useTooltip';
 import clsx from 'clsx';
-import { useState, type FC, type ReactNode } from 'react';
+import type { FC, ReactNode } from 'react';
 
 const OPEN_DELAY_MS = 350;
 const CLOSE_DELAY_MS = 80;
@@ -33,12 +18,10 @@ export const TooltipGroup: FC<{ children: ReactNode }> = ({ children }) => (
   </FloatingDelayGroup>
 );
 
-export interface EditorTooltipOptions {
+export interface EditorTooltipOptions extends Omit<TooltipOptions, 'showsOnTouch'> {
   label: string;
   shortcut?: string;
   description?: string;
-  placement?: Placement;
-  disabled?: boolean;
 }
 
 export const useEditorTooltip = ({
@@ -46,40 +29,15 @@ export const useEditorTooltip = ({
   shortcut,
   description,
   placement = 'bottom-start',
-  disabled = false,
+  disabled,
 }: EditorTooltipOptions) => {
-  const isTouch = useIsTouch();
-  const [open, setOpen] = useState(false);
-  const enabled = !disabled && !isTouch;
-  const shown = open && enabled;
-
-  const { refs, floatingStyles, context } = useFloating({
-    open: shown,
-    onOpenChange: setOpen,
+  const { setReference, getReferenceProps, tooltipProps, shown } = useTooltip({
     placement,
-    middleware: [offset(8), flip({ padding: 8 }), shift({ padding: 8 })],
-    whileElementsMounted: autoUpdate,
+    disabled,
   });
 
-  const { delay } = useDelayGroup(context);
-  const hover = useHover(context, { enabled, move: false, delay });
-  const focus = useFocus(context, { enabled });
-  const dismiss = useDismiss(context, { referencePress: true });
-  const role = useRole(context, { role: 'tooltip' });
-  const { getReferenceProps, getFloatingProps } = useInteractions([hover, focus, dismiss, role]);
-  const { setReference, setFloating } = useFloatingSetters(refs);
-
   const tooltip = (
-    <TooltipBox
-      show={shown}
-      ref={setFloating}
-      style={floatingStyles}
-      {...getFloatingProps()}
-      className={clsx(
-        'TooltipBox dark bg-tooltip-bg text-tooltip-text border-tooltip-border z-overlay pointer-events-none max-w-72 rounded-sm border text-left text-sm shadow-lg',
-        description != null ? 'px-3 py-2' : 'px-2.5 py-1.5',
-      )}
-    >
+    <TooltipBox show={shown} {...tooltipProps} className="border-tooltip-border border">
       <div className="flex items-center justify-between gap-2.5">
         <span className={clsx(description != null && 'font-medium')}>{label}</span>
         {shortcut != null && (
@@ -89,7 +47,7 @@ export const useEditorTooltip = ({
         )}
       </div>
       {description != null && (
-        <p className="text-tooltip-text-secondary mt-1 leading-snug">{description}</p>
+        <p className="text-tooltip-text-secondary mt-1 max-w-72 leading-snug">{description}</p>
       )}
     </TooltipBox>
   );

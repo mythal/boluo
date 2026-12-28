@@ -3,6 +3,7 @@ import GripVertical from '@boluo/icons/GripVertical';
 import PanelRight from '@boluo/icons/PanelRight';
 import SplitVertical from '@boluo/icons/SplitVertical';
 import Icon from '@boluo/ui/Icon';
+import { Tooltip } from '@boluo/ui/Tooltip';
 import { throttleToFrame } from '@boluo/utils/frame';
 import { clamp } from '@boluo/utils/number';
 import clsx from 'clsx';
@@ -45,7 +46,6 @@ import { SidebarToggleButton } from '../sidebar/SidebarToggleButton';
 import { PaneFrameContext, type PaneFrameContextValue } from './PaneFrameContext';
 import { PaneLayoutMenu } from './PaneLayoutMenu';
 import { PaneTitleLabel, PaneTitleMeta, PaneView } from './PaneRegistry';
-import { PaneTooltip } from './PaneTooltip';
 import { ResizePreviewOutline } from './ResizePreviewOutline';
 import { VerticalSplitView } from './VerticalSplitView';
 
@@ -258,8 +258,8 @@ const TiledCardSlot: FC<TiledCardSlotProps> = memo(
         onClose: handleClose,
         focusIndicator: 'header-only',
         headerLeading: canDrag ? (
-          <PaneTooltip
-            label={intl.formatMessage({ defaultMessage: 'Move Pane' })}
+          <Tooltip
+            content={intl.formatMessage({ defaultMessage: 'Move Pane' })}
             disabled={isDragging}
           >
             <button
@@ -270,7 +270,7 @@ const TiledCardSlot: FC<TiledCardSlotProps> = memo(
             >
               <Icon icon={GripVertical} className="h-3.5 w-3.5" />
             </button>
-          </PaneTooltip>
+          </Tooltip>
         ) : undefined,
         headerTrailing: (
           <PaneLayoutMenu

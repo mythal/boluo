@@ -233,14 +233,12 @@ export const SidebarToggleButton: FC<Props> = ({ compact = false, className }) =
   const connectionState = useAtomValue(connectionStateAtom);
   const route = useAtomValue(routeAtom);
   const {
-    showTooltip,
     setReference,
-    setFloating,
     getReferenceProps,
-    getFloatingProps,
-    floatingStyles,
+    tooltipProps,
+    shown: showTooltip,
     dismiss: dismissTooltip,
-  } = useTooltip('bottom-start', 6);
+  } = useTooltip({ placement: 'bottom-start' });
 
   const handleToggle = useCallback(
     (e: MouseEvent) => {
@@ -305,13 +303,7 @@ export const SidebarToggleButton: FC<Props> = ({ compact = false, className }) =
           </PaneHeaderButton>
         )}
 
-        <TooltipBox
-          show={showTooltip}
-          ref={setFloating}
-          style={floatingStyles}
-          {...getFloatingProps()}
-          className="TooltipBox dark bg-tooltip-bg text-tooltip-text z-overlay pointer-events-none w-max rounded-sm px-3 py-2 text-left text-xs shadow-lg"
-        >
+        <TooltipBox show={showTooltip} {...tooltipProps}>
           <div className="pb-1.5">
             {isApple() ? <Kbd>⌘</Kbd> : <Kbd>Ctrl</Kbd>} + <Kbd>/</Kbd>
           </div>

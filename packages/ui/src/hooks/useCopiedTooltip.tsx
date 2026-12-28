@@ -1,5 +1,6 @@
-import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/react';
+import { autoUpdate, useFloating } from '@floating-ui/react';
 import { FormattedMessage } from 'react-intl';
+import { floatingMiddleware } from '../floatingGap';
 import { TooltipBox } from '../TooltipBox';
 import { useCopyText } from './useCopyText';
 import { useFloatingSetters } from './useFloatingSetters';
@@ -9,12 +10,12 @@ export const useCopiedTooltip = () => {
   const { refs, floatingStyles } = useFloating({
     open: copied,
     placement: 'top',
-    middleware: [offset(6), flip(), shift({ padding: 8 })],
+    middleware: floatingMiddleware(),
     whileElementsMounted: autoUpdate,
   });
   const { setReference, setFloating } = useFloatingSetters(refs);
   const copiedTooltip = (
-    <TooltipBox defaultStyle show={copied} ref={setFloating} style={floatingStyles} role="status">
+    <TooltipBox show={copied} ref={setFloating} style={floatingStyles} role="status">
       <FormattedMessage defaultMessage="Copied" />
     </TooltipBox>
   );

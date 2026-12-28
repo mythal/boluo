@@ -43,6 +43,7 @@
   --spacing-pane-padding-tiled: 1.25rem;
   --spacing-tiled-gap: 5px;
   --spacing-pane-header: 2.75rem;
+  --spacing-pane-header-control: 2rem;
   /* The header's fade starts inside its bottom padding and overhangs the content below. */
   --spacing-pane-header-fade-under: 0.75rem;
   --spacing-pane-header-fade-overhang: 0.75rem;

@@ -90,7 +90,7 @@ export const ChannelMemberPanel: FC<Props> = ({ currentUser, channel, onClose })
     <div className={containerClassName}>
       <div
         className={clsx(
-          'border-border-subtle flex items-center border-b py-2 text-sm',
+          'border-border-subtle flex items-center gap-1 border-b py-2 text-sm',
           mini ? 'px-2' : 'pr-2 pl-3',
         )}
       >

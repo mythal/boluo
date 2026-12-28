@@ -29,7 +29,7 @@ export const PaneHeaderButton = ({
       aria-pressed={active}
       className={clsx(
         'PaneHeaderButton',
-        'inline-flex items-center gap-1 rounded-sm px-2 py-2',
+        'h-pane-header-control inline-flex items-center gap-1 rounded-sm px-2',
         'transition-shadow duration-100',
         active
           ? 'bg-action-toggle-selected-bg text-action-toggle-text shadow-[0_2px_0_0px_rgba(0,0,0,0.25)_inset]'

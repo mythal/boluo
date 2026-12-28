@@ -312,7 +312,6 @@ export const PaneLayoutMenu: FC<PaneLayoutMenuProps> = ({
           aria-pressed={undefined}
           aria-label={resolvedLabel}
           aria-expanded={open}
-          className={clsx('px-1.5 py-1.5', showText && '@2xl:px-2')}
         >
           <Icon icon={PanelsTopLeft} className="h-3.5 w-3.5" />
           {showText && (

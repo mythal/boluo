@@ -279,7 +279,6 @@ export const PresetFormulaFields: FC<Props> = ({
           id={`${id}-text`}
           className="w-full font-mono"
           autoComplete="off"
-          spellCheck={false}
           disabled={disabled}
           variant={isTextInvalid ? 'error' : 'normal'}
           value={text}

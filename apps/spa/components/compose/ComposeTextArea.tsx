@@ -15,6 +15,7 @@ import { type ComposeActionUnion } from '../../state/compose.actions';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { RichTextarea, type RichTextareaHandle } from 'rich-textarea';
 import { composeRender } from './render';
+import { hasCommandSyntax } from './commandSyntax';
 import { type ParseResult } from '@boluo/interpreter';
 import { chatAtom } from '../../state/chat.atoms';
 import * as L from 'list';
@@ -250,6 +251,7 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
       data-variant="normal"
       onPointerDown={handlePointerDown}
       onSelectionChange={updateRange}
+      spellCheck={!hasCommandSyntax(source)}
       style={style}
       autoHeight={autoSize}
       rows={1}

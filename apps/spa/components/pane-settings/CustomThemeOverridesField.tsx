@@ -59,6 +59,7 @@ export const CustomThemeOverridesField: FC = () => {
       </div>
       <TextArea
         className="min-h-40 w-full font-mono"
+        spellCheck={false}
         value={customCss}
         onChange={(event) => setCustomCss(event.target.value)}
         placeholder="--color-surface-default: #f6f9f4; --color-pane-bg: #333;"

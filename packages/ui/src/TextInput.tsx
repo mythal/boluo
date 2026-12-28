@@ -44,6 +44,7 @@ export const inputStyle = (variant: Variant['variant'] = 'normal', small = false
     ],
   );
 
+/** A single line mostly holds a name, an identifier or a formula, which a spell checker can only get wrong. */
 export const TextInput: FC<InputProps> = ({
   variant,
   small = false,
@@ -55,6 +56,7 @@ export const TextInput: FC<InputProps> = ({
   return (
     <input
       ref={ref}
+      spellCheck={false}
       {...props}
       className={clsx('TextInput', inputStyle(variant, small), className)}
       data-1p-ignore={!enablePasswordManagerAutoComplete}

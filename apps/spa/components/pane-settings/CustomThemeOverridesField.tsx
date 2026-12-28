@@ -1,8 +1,8 @@
-import { type FC, useMemo, useState } from 'react';
+import { type FC, useId, useMemo, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { Button } from '@boluo/ui/Button';
 import { ButtonWithLamp } from '@boluo/ui/ButtonWithLamp';
-import { HelpText } from '@boluo/ui/HelpText';
+import { FieldHint } from '@boluo/ui/Field';
 import { TextArea } from '@boluo/ui/TextInput';
 import { useSettings } from '../../hooks/useSettings';
 import { useMutateSettings } from '@boluo/hooks/useMutateSettings';
@@ -17,6 +17,8 @@ const normalizeSettings = (settings: Settings) => {
 
 export const CustomThemeOverridesField: FC = () => {
   const settings = useSettings();
+  const titleId = useId();
+  const helpId = useId();
   const { trigger: updateSettings, isMutating } = useMutateSettings();
   const { css: cssFromSettings, enabled: enabledFromSettings } = useMemo(
     () => normalizeSettings(settings),
@@ -46,18 +48,20 @@ export const CustomThemeOverridesField: FC = () => {
     <div className="flex flex-col gap-3">
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 space-y-1">
-          <div className="font-medium">
+          <div id={titleId} className="font-medium">
             <FormattedMessage defaultMessage="Custom theme overrides" />
           </div>
-          <HelpText>
+          <FieldHint id={helpId}>
             <FormattedMessage defaultMessage="Paste CSS variables or any custom CSS to override the theme." />
-          </HelpText>
+          </FieldHint>
         </div>
         <ButtonWithLamp on={enabled} onClick={() => setEnabled(!enabled)}>
           <FormattedMessage defaultMessage="Enable overrides" />
         </ButtonWithLamp>
       </div>
       <TextArea
+        aria-labelledby={titleId}
+        aria-describedby={helpId}
         className="min-h-40 w-full font-mono"
         spellCheck={false}
         value={customCss}

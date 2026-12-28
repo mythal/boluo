@@ -4,6 +4,7 @@ import { useQuerySpace } from '@boluo/hooks/useQuerySpace';
 import Trash from '@boluo/icons/Trash';
 import type { Empty } from '@boluo/types';
 import { Button } from '@boluo/ui/Button';
+import { Field } from '@boluo/ui/Field';
 import { TextInput } from '@boluo/ui/TextInput';
 import { neverMind } from '@boluo/utils/function';
 import { useSetAtom, useStore } from 'jotai';
@@ -87,21 +88,26 @@ const PaneDeleteSpaceForm: FC<{ space: Space }> = ({ space }) => {
               <FormattedMessage defaultMessage="This cannot be undone." />
             </span>
           </div>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-text-secondary">
+          <Field
+            small
+            label={
               <FormattedMessage
                 defaultMessage='Please type "{spaceName}" to confirm:'
                 values={{ spaceName: space.name }}
               />
-            </span>
-            <TextInput
-              autoFocus
-              value={confirmName}
-              disabled={isMutating}
-              placeholder={space.name}
-              onChange={(event) => setConfirmName(event.target.value)}
-            />
-          </label>
+            }
+          >
+            {(control) => (
+              <TextInput
+                {...control}
+                autoFocus
+                value={confirmName}
+                disabled={isMutating}
+                placeholder={space.name}
+                onChange={(event) => setConfirmName(event.target.value)}
+              />
+            )}
+          </Field>
         </div>
         <PaneFooterBox>
           <Button type="button" onClick={closePane} disabled={isMutating}>

@@ -3,7 +3,6 @@ import { post } from '@boluo/api-browser';
 import { explainError } from '@boluo/locale/errors';
 import { channelNameValidation, spaceName } from '@boluo/common/validations';
 import type { FC } from 'react';
-import { useId } from 'react';
 import type { SubmitHandler } from 'react-hook-form';
 import { FormProvider, useController, useForm, useFormContext } from 'react-hook-form';
 import { FormattedMessage, type IntlShape, useIntl } from 'react-intl';
@@ -11,10 +10,10 @@ import { useSWRConfig } from 'swr';
 import useSWRMutation, { type MutationFetcher } from 'swr/mutation';
 import { Button } from '@boluo/ui/Button';
 import { ErrorMessageBox } from '@boluo/ui/ErrorMessageBox';
+import { Field } from '@boluo/ui/Field';
 import { TextArea, TextInput } from '@boluo/ui/TextInput';
 import { DiceSelect } from '@boluo/ui/DiceSelect';
 import { neverMind } from '@boluo/utils/function';
-import { FieldErrorMessage } from './FieldErrorMessage';
 import { PaneFooterBox } from './PaneFooterBox';
 
 const FormErrorDispay: FC<{ error: ApiError; intl: IntlShape }> = ({ error, intl }) => {
@@ -28,7 +27,6 @@ interface Props {
 
 const NameField: FC = () => {
   const intl = useIntl();
-  const id = useId();
   const {
     register,
     formState: {
@@ -36,25 +34,17 @@ const NameField: FC = () => {
     },
   } = useFormContext<CreateSpace>();
   return (
-    <div className="NameField">
-      <label className="block pb-1" htmlFor={id}>
-        <FormattedMessage defaultMessage="Space Name" />
-      </label>
-
-      <TextInput
-        className="w-full"
-        id={id}
-        autoFocus
-        variant={error ? 'error' : 'normal'}
-        {...register('name', spaceName(intl))}
-      />
-      <FieldErrorMessage error={error} />
-    </div>
+    <Field
+      className="NameField"
+      label={<FormattedMessage defaultMessage="Space Name" />}
+      error={error?.message}
+    >
+      {(control) => <TextInput {...control} autoFocus {...register('name', spaceName(intl))} />}
+    </Field>
   );
 };
 
 const DefaultDiceField: FC = () => {
-  const id = useId();
   const {
     field: { onChange, value },
     fieldState: { error },
@@ -63,21 +53,18 @@ const DefaultDiceField: FC = () => {
     defaultValue: 'd20',
   });
   return (
-    <div className="DefaultDiceField">
-      <label className="block pb-1" htmlFor={id}>
-        <FormattedMessage defaultMessage="Default Dice" />
-      </label>
-      <div>
-        <DiceSelect value={value ?? 'd20'} onChange={onChange} />
-      </div>
-      <FieldErrorMessage error={error} />
-    </div>
+    <Field
+      className="DefaultDiceField"
+      label={<FormattedMessage defaultMessage="Default Dice" />}
+      error={error?.message}
+    >
+      {(control) => <DiceSelect {...control} value={value ?? 'd20'} onChange={onChange} />}
+    </Field>
   );
 };
 
 const FirstChannelNameField: FC = () => {
   const intl = useIntl();
-  const id = useId();
   const {
     register,
     formState: {
@@ -85,24 +72,19 @@ const FirstChannelNameField: FC = () => {
     },
   } = useFormContext<CreateSpace>();
   return (
-    <div className="FirstChannelNameField">
-      <label htmlFor={id} className="block pb-1">
-        <FormattedMessage defaultMessage="Initial Channel Name" />
-      </label>
-
-      <TextInput
-        className="w-full"
-        id={id}
-        variant={error ? 'error' : 'normal'}
-        {...register('firstChannelName', channelNameValidation(intl))}
-      />
-      <FieldErrorMessage error={error} />
-    </div>
+    <Field
+      className="FirstChannelNameField"
+      label={<FormattedMessage defaultMessage="Initial Channel Name" />}
+      error={error?.message}
+    >
+      {(control) => (
+        <TextInput {...control} {...register('firstChannelName', channelNameValidation(intl))} />
+      )}
+    </Field>
   );
 };
 
 const DescriptionField: FC = () => {
-  const id = useId();
   const {
     register,
     formState: {
@@ -110,13 +92,13 @@ const DescriptionField: FC = () => {
     },
   } = useFormContext<CreateSpace>();
   return (
-    <div className="DescriptionField">
-      <label htmlFor={id} className="block pb-1">
-        <FormattedMessage defaultMessage="Description" />
-      </label>
-      <TextArea autoGrow variant={error ? 'error' : 'normal'} {...register('description')} />
-      <FieldErrorMessage error={error} />
-    </div>
+    <Field
+      className="DescriptionField"
+      label={<FormattedMessage defaultMessage="Description" />}
+      error={error?.message}
+    >
+      {(control) => <TextArea {...control} autoGrow {...register('description')} />}
+    </Field>
   );
 };
 

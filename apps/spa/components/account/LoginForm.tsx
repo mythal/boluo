@@ -4,7 +4,7 @@ import { type ApiError } from '@boluo/api';
 import { login } from '@boluo/api-browser';
 import { explainError } from '@boluo/locale/errors';
 import { useSetAtom } from 'jotai';
-import { type FC, type ReactNode, useEffect, useId, useState } from 'react';
+import { type FC, type ReactNode, useEffect, useState } from 'react';
 import {
   FormProvider,
   type SubmitHandler,
@@ -16,12 +16,12 @@ import { FormattedMessage, type IntlShape, useIntl } from 'react-intl';
 import { useSWRConfig } from 'swr';
 import { Button } from '@boluo/ui/Button';
 import { ErrorMessageBox } from '@boluo/ui/ErrorMessageBox';
+import { Field } from '@boluo/ui/Field';
 import { TextInput } from '@boluo/ui/TextInput';
 import { useIsTouch } from '@boluo/ui/hooks/useIsTouch';
 import { type StyleProps } from '@boluo/types';
 import { mainLoginFormAtom } from '../../state/ui.atoms';
 import { usePaneSlotContext } from '../../state/view.context';
-import { FieldErrorMessage } from '../FieldErrorMessage';
 import { PasswordField } from './PasswordField';
 
 interface Props extends StyleProps {
@@ -46,7 +46,6 @@ const FormErrorDisplay: FC<{ error: ApiError; intl: IntlShape }> = ({ error, int
 };
 
 const UsernameField = () => {
-  const id = useId();
   const isTouch = useIsTouch();
   const intl = useIntl();
   const {
@@ -56,28 +55,22 @@ const UsernameField = () => {
     },
   } = useFormContext<Inputs>();
   return (
-    <div>
-      <label htmlFor={id} className="block w-full py-1">
-        <FormattedMessage defaultMessage="Username or Email" />
-      </label>
-
-      <TextInput
-        className="w-full"
-        id={id}
-        // Logged-out visitors get this form unasked, so do not bring up the soft keyboard.
-        autoFocus={!isTouch}
-        autoCapitalize="off"
-        autoCorrect="off"
-        autoComplete="username"
-        enablePasswordManagerAutoComplete
-        variant={error ? 'error' : 'normal'}
-        {...register('username', {
-          required: intl.formatMessage({ defaultMessage: "Can't be empty." }),
-        })}
-      />
-
-      <FieldErrorMessage error={error} />
-    </div>
+    <Field label={<FormattedMessage defaultMessage="Username or Email" />} error={error?.message}>
+      {(control) => (
+        <TextInput
+          {...control}
+          // Logged-out visitors get this form unasked, so do not bring up the soft keyboard.
+          autoFocus={!isTouch}
+          autoCapitalize="off"
+          autoCorrect="off"
+          autoComplete="username"
+          enablePasswordManagerAutoComplete
+          {...register('username', {
+            required: intl.formatMessage({ defaultMessage: "Can't be empty." }),
+          })}
+        />
+      )}
+    </Field>
   );
 };
 
@@ -86,31 +79,27 @@ const FormContent: FC<{ error: ApiError | null }> = ({ error }) => {
   const { register } = useFormContext<Inputs>();
   const { isSubmitting, isDirty, errors } = useFormState<Inputs>();
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
       <div className="text-2xl">
         <FormattedMessage defaultMessage="Login" />
       </div>
 
-      <div className="w-full">
-        <UsernameField />
-      </div>
-      <div className="w-full">
-        <PasswordField
-          autoComplete="current-password"
-          registration={register('password', {
-            required: intl.formatMessage({ defaultMessage: "Can't be empty." }),
-          })}
-          error={errors.password}
-        />
-      </div>
+      <UsernameField />
+      <PasswordField
+        autoComplete="current-password"
+        registration={register('password', {
+          required: intl.formatMessage({ defaultMessage: "Can't be empty." }),
+        })}
+        error={errors.password}
+      />
 
       {error && (
-        <div className="text-state-danger-text my-1">
+        <div className="text-state-danger-text">
           <FormErrorDisplay error={error} intl={intl} />
         </div>
       )}
 
-      <div className="mt-2 flex justify-end">
+      <div className="mt-1 flex justify-end">
         <Button variant="primary" type="submit" disabled={!isDirty || isSubmitting}>
           <FormattedMessage defaultMessage="Login" />
         </Button>

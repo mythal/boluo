@@ -4,12 +4,13 @@ import Plus from '@boluo/icons/Plus';
 import X from '@boluo/icons/X';
 import { Button } from '@boluo/ui/Button';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
+import { FieldGroup } from '@boluo/ui/Field';
 import { Select } from '@boluo/ui/Select';
 import { TextInput } from '@boluo/ui/TextInput';
 import { type FC } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { newRule, type PoolFields, type RuleFields } from '../../presets/formula-draft';
-import { FormField, type FormProps, SyntaxLabel } from './FormField';
+import { FormField, type FormProps, fieldSyntaxAside } from './FormField';
 
 const RULE_OPS: readonly CountRuleOp[] = ['>=', '<=', '=', '!=', '>', '<'];
 
@@ -58,67 +59,71 @@ export const PoolForm: FC<FormProps<PoolFields>> = ({
           onChange={(again) => onChange({ ...fields, again })}
         />
       </div>
-      <div className="space-y-1.5">
-        <SyntaxLabel syntax={syntax.rules}>
-          <FormattedMessage defaultMessage="Conditions for each die" />
-        </SyntaxLabel>
-        {fields.rules.map((rule) => (
-          <div key={rule.id} className="flex gap-1.5">
-            <div className="shrink-0">
-              <Select
-                className="h-full"
-                aria-label={intl.formatMessage({ defaultMessage: 'Effect' })}
-                value={rule.score}
-                onChange={(event) => updateRule(rule.id, { score: Number(event.target.value) })}
+      <FieldGroup
+        label={<FormattedMessage defaultMessage="Conditions for each die" />}
+        aside={fieldSyntaxAside(syntax.rules)}
+      >
+        <div className="space-y-1.5">
+          {fields.rules.map((rule) => (
+            <div key={rule.id} className="flex gap-1.5">
+              <div className="shrink-0">
+                <Select
+                  className="h-full"
+                  aria-label={intl.formatMessage({ defaultMessage: 'Effect' })}
+                  value={rule.score}
+                  onChange={(event) => updateRule(rule.id, { score: Number(event.target.value) })}
+                >
+                  <option value={1}>{intl.formatMessage({ defaultMessage: '+1' })}</option>
+                  <option value={-1}>{intl.formatMessage({ defaultMessage: '−1' })}</option>
+                  <option value={0}>{intl.formatMessage({ defaultMessage: 'Mark' })}</option>
+                </Select>
+              </div>
+              <div className="shrink-0">
+                <Select
+                  className="h-full"
+                  aria-label={intl.formatMessage({ defaultMessage: 'Comparison' })}
+                  value={rule.op}
+                  onChange={(event) =>
+                    updateRule(rule.id, { op: event.target.value as CountRuleOp })
+                  }
+                >
+                  {RULE_OPS.map((op) => (
+                    <option key={op} value={op}>
+                      {COUNT_RULE_SYMBOLS[op]}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <TextInput
+                className="min-w-0 flex-1 font-mono"
+                list={suggestionsId}
+                autoComplete="off"
+                aria-label={intl.formatMessage({ defaultMessage: 'Compare with' })}
+                aria-invalid={invalid.has(rule.id) || undefined}
+                value={rule.value}
+                onChange={(event) => updateRule(rule.id, { value: event.target.value })}
+              />
+              <ButtonInline
+                className="shrink-0"
+                title={intl.formatMessage({ defaultMessage: 'Remove condition' })}
+                aria-label={intl.formatMessage({ defaultMessage: 'Remove condition' })}
+                onClick={() =>
+                  onChange({ ...fields, rules: fields.rules.filter(({ id }) => id !== rule.id) })
+                }
               >
-                <option value={1}>{intl.formatMessage({ defaultMessage: '+1' })}</option>
-                <option value={-1}>{intl.formatMessage({ defaultMessage: '−1' })}</option>
-                <option value={0}>{intl.formatMessage({ defaultMessage: 'Mark' })}</option>
-              </Select>
+                <X className="h-4 w-4" />
+              </ButtonInline>
             </div>
-            <div className="shrink-0">
-              <Select
-                className="h-full"
-                aria-label={intl.formatMessage({ defaultMessage: 'Comparison' })}
-                value={rule.op}
-                onChange={(event) => updateRule(rule.id, { op: event.target.value as CountRuleOp })}
-              >
-                {RULE_OPS.map((op) => (
-                  <option key={op} value={op}>
-                    {COUNT_RULE_SYMBOLS[op]}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <TextInput
-              className="min-w-0 flex-1 font-mono"
-              list={suggestionsId}
-              autoComplete="off"
-              aria-label={intl.formatMessage({ defaultMessage: 'Compare with' })}
-              variant={invalid.has(rule.id) ? 'error' : 'normal'}
-              value={rule.value}
-              onChange={(event) => updateRule(rule.id, { value: event.target.value })}
-            />
-            <ButtonInline
-              className="shrink-0"
-              title={intl.formatMessage({ defaultMessage: 'Remove condition' })}
-              aria-label={intl.formatMessage({ defaultMessage: 'Remove condition' })}
-              onClick={() =>
-                onChange({ ...fields, rules: fields.rules.filter(({ id }) => id !== rule.id) })
-              }
-            >
-              <X className="h-4 w-4" />
-            </ButtonInline>
-          </div>
-        ))}
-        <Button
-          small
-          onClick={() => onChange({ ...fields, rules: [...fields.rules, newRule(1, '=', '1')] })}
-        >
-          <Plus className="h-3.5 w-3.5" />
-          <FormattedMessage defaultMessage="Add condition" />
-        </Button>
-      </div>
+          ))}
+          <Button
+            small
+            onClick={() => onChange({ ...fields, rules: [...fields.rules, newRule(1, '=', '1')] })}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <FormattedMessage defaultMessage="Add condition" />
+          </Button>
+        </div>
+      </FieldGroup>
     </>
   );
 };

@@ -1,5 +1,6 @@
 import type { Character } from '@boluo/api';
 import { Button } from '@boluo/ui/Button';
+import { FieldError } from '@boluo/ui/Field';
 import { TextInput } from '@boluo/ui/TextInput';
 import clsx from 'clsx';
 import { type FC, type SubmitEvent, useCallback } from 'react';
@@ -71,7 +72,7 @@ export const QuickCreateCharacterForm: FC<Props> = ({
           <FormattedMessage defaultMessage="Create" />
         </Button>
       </div>
-      {errorMessage != null && <div className="text-state-danger-text text-xs">{errorMessage}</div>}
+      {errorMessage != null && <FieldError small>{errorMessage}</FieldError>}
     </form>
   );
 };

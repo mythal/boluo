@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import useSWRMutation from 'swr/mutation';
 import { Badge } from '@boluo/ui/Badge';
 import { Button } from '@boluo/ui/Button';
+import { ChoiceField } from '@boluo/ui/Field';
 import Icon from '@boluo/ui/Icon';
 import { Avatar } from '@boluo/ui/users/Avatar';
 import { neverMind } from '@boluo/utils/function';
@@ -47,23 +48,29 @@ const EditMasterCheckBox: FC<{ channelMember: ChannelMember }> = ({ channelMembe
   });
 
   return (
-    <label className="group grid grid-cols-[auto_1fr] grid-rows-[auto_auto] gap-x-1 gap-y-0.5">
-      <input
-        type="checkbox"
-        checked={channelMember.isMaster}
-        onChange={() => void edit().catch(neverMind)}
-        disabled={isEditing}
-      />
-      <span className="space-x-1">
-        <span>
-          <FormattedMessage defaultMessage="Game Master" />
+    <ChoiceField
+      label={
+        <span className="space-x-1">
+          <span>
+            <FormattedMessage defaultMessage="Game Master" />
+          </span>
+          <Icon icon={Gamemaster} className={channelMember.isMaster ? '' : 'text-text-subtle'} />
         </span>
-        <Icon icon={Gamemaster} className={channelMember.isMaster ? '' : 'text-text-subtle'} />
-      </span>
-      <span className="text-text-secondary group-hover:text-text-primary col-start-2 text-sm">
+      }
+      hint={
         <FormattedMessage defaultMessage="A game master can read whispers, kick members, move messages, and more." />
-      </span>
-    </label>
+      }
+    >
+      {(control) => (
+        <input
+          type="checkbox"
+          {...control}
+          checked={channelMember.isMaster}
+          onChange={() => void edit().catch(neverMind)}
+          disabled={isEditing}
+        />
+      )}
+    </ChoiceField>
   );
 };
 

@@ -1,5 +1,6 @@
 import Plus from '@boluo/icons/Plus';
 import { Button } from '@boluo/ui/Button';
+import { FieldError } from '@boluo/ui/Field';
 import { TextInput } from '@boluo/ui/TextInput';
 import { type FC, type ReactNode, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
@@ -89,7 +90,7 @@ export const InlineCharacterCreate: FC<Props> = ({
           <FormattedMessage defaultMessage="Create" />
         </Button>
       </div>
-      {errorMessage != null && <div className="text-state-danger-text text-xs">{errorMessage}</div>}
+      {errorMessage != null && <FieldError small>{errorMessage}</FieldError>}
     </div>
   );
 };

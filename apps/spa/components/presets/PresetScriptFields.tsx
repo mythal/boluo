@@ -1,9 +1,9 @@
 import { Disclosure } from '@boluo/ui/Disclosure';
+import { Field, FieldHint } from '@boluo/ui/Field';
 import { TextArea, TextInput } from '@boluo/ui/TextInput';
-import { type FC, useId, useState } from 'react';
+import { type FC, useState } from 'react';
 import { FormattedMessage, type IntlShape, useIntl } from 'react-intl';
 import { isScriptTooLarge, type ScriptDraft, stateNamesIssue } from '../../presets/draft';
-import { FieldError, FieldHint, FieldLabel } from '../entries/Field';
 
 const apiExample = (intl: IntlShape): string => {
   const text = {
@@ -44,7 +44,6 @@ interface Props {
 
 export const PresetScriptFields: FC<Props> = ({ script, disabled, onChange }) => {
   const intl = useIntl();
-  const id = useId();
   const [isHelpOpen, setHelpOpen] = useState(false);
   const statesIssue = stateNamesIssue(script.statesText);
   const tooLarge = isScriptTooLarge(script.source);
@@ -52,56 +51,51 @@ export const PresetScriptFields: FC<Props> = ({ script, disabled, onChange }) =>
     onChange({ ...script, ...change, isGenerated: false });
   return (
     <div className="space-y-4">
-      <div className="space-y-1.5">
-        <FieldLabel htmlFor={`${id}-states`}>
-          <FormattedMessage defaultMessage="States to change" />
-        </FieldLabel>
-        <TextInput
-          id={`${id}-states`}
-          className="w-full font-mono"
-          autoComplete="off"
-          placeholder="hp, san"
-          disabled={disabled}
-          variant={statesIssue === null ? 'normal' : 'error'}
-          value={script.statesText}
-          onChange={(event) => edit({ statesText: event.target.value })}
-        />
-        {statesIssue === 'Invalid' && (
-          <FieldError>
+      <Field
+        label={<FormattedMessage defaultMessage="States to change" />}
+        hint={<FormattedMessage defaultMessage="Dice that change states must be rolled alone." />}
+        error={
+          statesIssue === 'Invalid' ? (
             <FormattedMessage defaultMessage="Separate the names with commas." />
-          </FieldError>
+          ) : (
+            statesIssue === 'Duplicate' && (
+              <FormattedMessage defaultMessage="Each state can only be listed once." />
+            )
+          )
+        }
+      >
+        {(control) => (
+          <TextInput
+            {...control}
+            className="font-mono"
+            autoComplete="off"
+            placeholder="hp, san"
+            disabled={disabled}
+            value={script.statesText}
+            onChange={(event) => edit({ statesText: event.target.value })}
+          />
         )}
-        {statesIssue === 'Duplicate' && (
-          <FieldError>
-            <FormattedMessage defaultMessage="Each state can only be listed once." />
-          </FieldError>
-        )}
-        <FieldHint>
-          <FormattedMessage defaultMessage="Dice that change states must be rolled alone." />
-        </FieldHint>
-      </div>
+      </Field>
       <div className="space-y-1.5">
-        <FieldLabel htmlFor={`${id}-source`}>
-          <FormattedMessage defaultMessage="Script" />
-        </FieldLabel>
-        <TextArea
-          id={`${id}-source`}
-          className="block h-80 w-full resize-y font-mono text-sm leading-relaxed whitespace-pre"
-          variant={tooLarge ? 'error' : 'normal'}
-          wrap="off"
-          autoCapitalize="off"
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-          disabled={disabled}
-          value={script.source}
-          onChange={(event) => edit({ source: event.target.value })}
-        />
-        {tooLarge && (
-          <FieldError>
-            <FormattedMessage defaultMessage="A script may be at most 64 KB." />
-          </FieldError>
-        )}
+        <Field
+          label={<FormattedMessage defaultMessage="Script" />}
+          error={tooLarge && <FormattedMessage defaultMessage="A script may be at most 64 KB." />}
+        >
+          {(control) => (
+            <TextArea
+              {...control}
+              className="block h-80 w-full resize-y font-mono text-sm leading-relaxed whitespace-pre"
+              wrap="off"
+              autoCapitalize="off"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              disabled={disabled}
+              value={script.source}
+              onChange={(event) => edit({ source: event.target.value })}
+            />
+          )}
+        </Field>
         <Disclosure
           className="-mx-1"
           label={

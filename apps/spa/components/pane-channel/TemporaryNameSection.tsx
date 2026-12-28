@@ -101,6 +101,7 @@ export const TemporaryNameSection: FC<Props> = ({ defaultTemporaryName, nameHist
       <TextInput
         autoFocus={disclosure === 'expanded-focused'}
         value={localName}
+        variant="normal"
         aria-invalid={hasReservedPrefix || undefined}
         className="w-full"
         placeholder={

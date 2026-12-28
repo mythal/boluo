@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import type { ComponentPropsWithoutRef, FC, Ref } from 'react';
+import type { AriaAttributes, ComponentPropsWithoutRef, FC, Ref } from 'react';
 
 interface Variant {
   variant?: 'normal' | 'error' | 'warning';
@@ -22,6 +22,9 @@ const autoGrowStyle = clsx(
   // Dragging the resize handle sets an inline height, which may exceed the automatic maximum.
   'not-[[style*=height]]:max-h-[calc(12lh+1rem+2px)]',
 );
+
+const variantOf = (ariaInvalid: AriaAttributes['aria-invalid']): Variant['variant'] =>
+  ariaInvalid === true ? 'error' : 'normal';
 
 export const inputStyle = (variant: Variant['variant'] = 'normal', small = false) =>
   clsx(
@@ -58,7 +61,11 @@ export const TextInput: FC<InputProps> = ({
       ref={ref}
       spellCheck={false}
       {...props}
-      className={clsx('TextInput', inputStyle(variant, small), className)}
+      className={clsx(
+        'TextInput',
+        inputStyle(variant ?? variantOf(props['aria-invalid']), small),
+        className,
+      )}
       data-1p-ignore={!enablePasswordManagerAutoComplete}
     />
   );
@@ -74,7 +81,12 @@ export const TextArea = ({
   return (
     <textarea
       {...props}
-      className={clsx('TextArea', inputStyle(variant), autoGrow && autoGrowStyle, className)}
+      className={clsx(
+        'TextArea',
+        inputStyle(variant ?? variantOf(props['aria-invalid'])),
+        autoGrow && autoGrowStyle,
+        className,
+      )}
       ref={ref}
     />
   );

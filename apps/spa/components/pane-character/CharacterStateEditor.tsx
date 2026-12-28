@@ -13,6 +13,7 @@ import { Button } from '@boluo/ui/Button';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 import { ErrorMessageBox } from '@boluo/ui/ErrorMessageBox';
 import { formatCounterSide } from '@boluo/ui/entities/EntityComponentReport';
+import { Field } from '@boluo/ui/Field';
 import { Select } from '@boluo/ui/Select';
 import { TextInput } from '@boluo/ui/TextInput';
 import {
@@ -70,7 +71,6 @@ import {
 } from './character-state-editor-session';
 import { DeleteConfirmBar } from '../entries/DeleteConfirmBar';
 import { EntryAliasesField } from '../entries/EntryAliasesField';
-import { FieldError, FieldHint, FieldLabel } from '../entries/Field';
 import { Notice } from '../entries/Notice';
 import { UnsavedChangesBar } from '../entries/UnsavedChangesBar';
 import { StateCommandExamples } from './StateCommandExamples';
@@ -271,7 +271,6 @@ const BulkSelectableRow: FC<BulkSelectableRowProps> = ({
 };
 
 const CounterNumberField: FC<{
-  id: string;
   label: ReactNode;
   value: string;
   invalid: boolean;
@@ -279,25 +278,23 @@ const CounterNumberField: FC<{
   disabled: boolean;
   inputRef?: Ref<HTMLInputElement>;
   onChange: (value: string) => void;
-}> = ({ id, label, value, invalid, placeholder, disabled, inputRef, onChange }) => (
-  <div className="min-w-0 space-y-1.5">
-    <FieldLabel small htmlFor={id}>
-      {label}
-    </FieldLabel>
-    <TextInput
-      small
-      ref={inputRef}
-      id={id}
-      type="text"
-      inputMode="numeric"
-      className="w-full font-mono tabular-nums"
-      disabled={disabled}
-      variant={invalid ? 'error' : 'normal'}
-      placeholder={placeholder}
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-    />
-  </div>
+}> = ({ label, value, invalid, placeholder, disabled, inputRef, onChange }) => (
+  <Field small label={label} invalid={invalid}>
+    {(control) => (
+      <TextInput
+        {...control}
+        small
+        ref={inputRef}
+        type="text"
+        inputMode="numeric"
+        className="w-full font-mono tabular-nums"
+        disabled={disabled}
+        placeholder={placeholder}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    )}
+  </Field>
 );
 
 export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
@@ -1025,35 +1022,35 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
                   </div>
                 ) : (
                   <>
-                    <div className="space-y-1.5">
-                      <FieldLabel small htmlFor="character-state-display-name">
-                        <FormattedMessage defaultMessage="Display name" />
-                      </FieldLabel>
-                      <TextInput
-                        small
-                        id="character-state-display-name"
-                        className="w-full"
-                        disabled={busy}
-                        variant={displayNameValid ? 'normal' : 'error'}
-                        placeholder={intl.formatMessage({ defaultMessage: 'Uses key if empty' })}
-                        value={draft.displayName}
-                        onChange={(event) =>
-                          updateDraft((current) => ({
-                            ...current,
-                            displayName: event.target.value,
-                          }))
-                        }
-                      />
-                      {!displayNameValid && (
-                        <span className="text-state-danger-text text-xs">
+                    <Field
+                      small
+                      label={<FormattedMessage defaultMessage="Display name" />}
+                      error={
+                        !displayNameValid && (
                           <FormattedMessage defaultMessage="Use up to 32 characters, or leave empty to use the key." />
-                        </span>
+                        )
+                      }
+                    >
+                      {(control) => (
+                        <TextInput
+                          {...control}
+                          small
+                          className="w-full"
+                          disabled={busy}
+                          placeholder={intl.formatMessage({ defaultMessage: 'Uses key if empty' })}
+                          value={draft.displayName}
+                          onChange={(event) =>
+                            updateDraft((current) => ({
+                              ...current,
+                              displayName: event.target.value,
+                            }))
+                          }
+                        />
                       )}
-                    </div>
+                    </Field>
 
                     <div className="grid grid-cols-3 gap-2.5">
                       <CounterNumberField
-                        id="character-state-current"
                         inputRef={valueInputRef}
                         label={<FormattedMessage defaultMessage="Current" />}
                         value={valueInput}
@@ -1064,7 +1061,6 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
                         }
                       />
                       <CounterNumberField
-                        id="character-state-min"
                         label={<FormattedMessage defaultMessage="Min" />}
                         value={minInput}
                         invalid={parsedMin === 'INVALID'}
@@ -1075,7 +1071,6 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
                         }
                       />
                       <CounterNumberField
-                        id="character-state-max"
                         label={<FormattedMessage defaultMessage="Max" />}
                         value={maxInput}
                         invalid={parsedMax === 'INVALID'}
@@ -1097,37 +1092,38 @@ export const CharacterStateEditor: FC<CharacterStateEditorProps> = ({
                     )}
 
                     <div className="border-border-subtle space-y-4 border-t pt-4">
-                      <div className="space-y-1.5">
-                        <FieldLabel small htmlFor="character-state-key">
-                          <FormattedMessage defaultMessage="Key" />
-                        </FieldLabel>
-                        <TextInput
-                          small
-                          id="character-state-key"
-                          ref={keyInputRef}
-                          className="w-full font-mono"
-                          disabled={busy}
-                          variant={!keyValid || keyConflict ? 'error' : 'normal'}
-                          placeholder={intl.formatMessage({ defaultMessage: 'spell_slot' })}
-                          value={draft.key}
-                          onChange={(event) =>
-                            updateDraft((current) => ({ ...current, key: event.target.value }))
-                          }
-                        />
-                        <FieldHint small>
+                      <Field
+                        small
+                        label={<FormattedMessage defaultMessage="Key" />}
+                        hint={
                           <FormattedMessage defaultMessage="Primary identifier used by the system, without spaces." />
-                        </FieldHint>
-                        {trimmedKey !== '' && !keyValid && (
-                          <FieldError small>
+                        }
+                        invalid={!keyValid}
+                        error={
+                          trimmedKey !== '' && !keyValid ? (
                             <FormattedMessage defaultMessage="Use 1–64 letters, numbers, emoji, or supported punctuation, without spaces." />
-                          </FieldError>
+                          ) : (
+                            keyConflict && (
+                              <FormattedMessage defaultMessage="This identifier is already in use." />
+                            )
+                          )
+                        }
+                      >
+                        {(control) => (
+                          <TextInput
+                            {...control}
+                            small
+                            ref={keyInputRef}
+                            className="w-full font-mono"
+                            disabled={busy}
+                            placeholder={intl.formatMessage({ defaultMessage: 'spell_slot' })}
+                            value={draft.key}
+                            onChange={(event) =>
+                              updateDraft((current) => ({ ...current, key: event.target.value }))
+                            }
+                          />
                         )}
-                        {keyConflict && (
-                          <FieldError small>
-                            <FormattedMessage defaultMessage="This identifier is already in use." />
-                          </FieldError>
-                        )}
-                      </div>
+                      </Field>
 
                       <EntryAliasesField
                         small

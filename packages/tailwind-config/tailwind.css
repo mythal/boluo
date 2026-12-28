@@ -140,6 +140,12 @@
     font-family: var(--font-ui);
     accent-color: var(--color-brand-strong);
   }
+
+  /* IBM Plex Sans has the backtick attach to the letter before it as a grave accent. */
+  textarea {
+    font-feature-settings: 'mark' 0;
+  }
+
   html.switching,
   html.switching * {
     transition-duration: 200ms;

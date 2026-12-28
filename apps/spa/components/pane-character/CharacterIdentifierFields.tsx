@@ -136,9 +136,6 @@ export const CharacterIdentifierFields: FC<Props> = ({
         <span className="text-text-secondary text-sm">
           <FormattedMessage defaultMessage="Aliases" />
         </span>
-        <span className="text-text-muted text-xs">
-          <FormattedMessage defaultMessage="Identifiers used to refer to this character." />
-        </span>
         {aliases.length > 0 && (
           <div className="grid gap-2 @md:grid-cols-2">
             {aliases.map((alias, index) => {
@@ -217,6 +214,9 @@ export const CharacterIdentifierFields: FC<Props> = ({
             <FormattedMessage defaultMessage="Add alias" />
           </Button>
         </div>
+        <span className="text-text-muted text-xs">
+          <FormattedMessage defaultMessage="Identifiers used to refer to this character." />
+        </span>
       </div>
     </>
   );

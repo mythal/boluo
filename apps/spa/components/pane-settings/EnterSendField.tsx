@@ -34,7 +34,7 @@ export const EneterSendField: FC = () => {
         title={
           <FormattedMessage
             defaultMessage="Use the {enter} key to send messages"
-            values={{ enter: <Kbd key="enter">Enter</Kbd> }}
+            values={{ enter: <Kbd key="enter">↵</Kbd> }}
           />
         }
         description={
@@ -66,6 +66,18 @@ export const EneterSendField: FC = () => {
                   <span> + </span>
                   <Kbd>↵</Kbd>
                 </React.Fragment>
+              ),
+            }}
+          />
+        }
+        description={
+          <FormattedMessage
+            defaultMessage="Use {key} to make a line break."
+            values={{
+              key: (
+                <Kbd key="key-indicator" variant="small">
+                  ↵
+                </Kbd>
               ),
             }}
           />

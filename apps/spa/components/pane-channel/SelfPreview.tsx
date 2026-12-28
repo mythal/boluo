@@ -110,10 +110,8 @@ export const SelfPreview: FC<Props> = ({ preview, isLast }) => {
   const mediaNode = useMemo(() => {
     if (media == null) return null;
     return (
-      <MessageMedia media={media} className="relative w-fit py-2">
-        <div className="absolute top-3 right-1">
-          <RemoveMediaButton />
-        </div>
+      <MessageMedia media={media} className="flex w-fit max-w-full items-start gap-1 py-2">
+        <RemoveMediaButton />
       </MessageMedia>
     );
   }, [media]);

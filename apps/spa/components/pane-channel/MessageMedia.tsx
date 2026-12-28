@@ -38,10 +38,10 @@ const Attachment = ({
 }) => {
   return (
     <div className={className}>
-      <div className="bg-surface-default border-border-default flex h-24 flex-col justify-between rounded border px-3 py-2">
+      <div className="bg-surface-default border-border-default flex h-24 min-w-0 flex-col justify-between rounded border px-3 py-2">
         <div className="flex items-center gap-1 font-mono text-lg">
-          <Paperclip />
-          {name}
+          <Paperclip className="shrink-0" />
+          <span className="line-clamp-2 wrap-anywhere">{name}</span>
         </div>
         <div className="text-text-secondary text-right">{showFileSize(size)}</div>
       </div>
@@ -93,7 +93,7 @@ const MediaContainer = ({
   <div className={className}>
     <div
       className={clsx(
-        'h-24 rounded-sm',
+        'h-24 min-w-0 rounded-sm',
         loadState === 'LOADING' ? 'bg-surface-interactive-active w-24 animate-pulse' : '',
         loadState === 'ERROR' ? 'bg-state-danger-bg w-24' : '',
       )}

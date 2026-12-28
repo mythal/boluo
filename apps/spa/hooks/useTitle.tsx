@@ -13,7 +13,7 @@ const hasUnreadMessages = (
 ) => {
   if (!channelWithMaybeMemberList || channelWithMaybeMemberList.length === 0) return false;
   const chatState = store.get(chatAtom);
-  if (!chatState || !chatState.context.initialized) {
+  if (!chatState || chatState.context.initializedAt === null) {
     return false;
   }
   let myId: string | undefined;
@@ -66,7 +66,7 @@ export const useTitle = (spaceId: string, space: Space | null | undefined) => {
     const update = () => {
       const chatState = store.get(chatAtom);
 
-      if (!chatState || !chatState.context.initialized) {
+      if (!chatState || chatState.context.initializedAt === null) {
         return false;
       }
       document.title =

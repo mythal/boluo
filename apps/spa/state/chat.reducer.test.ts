@@ -70,11 +70,11 @@ test('chatReducer ignores messagePreviewDiff for unknown channel', () => {
 
 test('chatReducer treats repeated initialized events as no-op', () => {
   const initial = makeChatState('space-1', 1);
-  const initialized = chatReducer(initial, { type: 'initialized', payload: {} });
-  const repeated = chatReducer(initialized, { type: 'initialized', payload: {} });
+  const initialized = chatReducer(initial, { type: 'initialized', payload: { at: 1 } });
+  const repeated = chatReducer(initialized, { type: 'initialized', payload: { at: 2 } });
 
-  assert.strictEqual(initial.context.initialized, false);
-  assert.strictEqual(initialized.context.initialized, true);
+  assert.strictEqual(initial.context.initializedAt, null);
+  assert.strictEqual(initialized.context.initializedAt, 1);
   assert.strictEqual(repeated, initialized);
   assert.strictEqual(repeated.context.sessionGeneration, 1);
 });

@@ -4159,5 +4159,14 @@
   },
   "PoXQ4N": {
     "message": "设为管理员"
+  },
+  "/uS/u+": {
+    "message": "{name} 发了一条悄悄话"
+  },
+  "OkSBLu": {
+    "message": "{name}：{text}"
+  },
+  "eHqd0p": {
+    "message": "{count} 条新消息"
   }
 }

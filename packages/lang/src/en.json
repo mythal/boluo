@@ -110,6 +110,9 @@
   "/uQkH6": {
     "message": "Fit to View"
   },
+  "/uS/u+": {
+    "message": "{name} sent a whisper"
+  },
   "/vk7+t": {
     "message": "Enter whole numbers, or dice such as 1d6."
   },
@@ -1736,6 +1739,10 @@
   "OjlD2x": {
     "message": "A game master can read whispers, kick members, move messages, and more."
   },
+  "OkSBLu": {
+    "description": "Read out when a message arrives",
+    "message": "{name}: {text}"
+  },
   "OlF3Sv": {
     "message": "Open characters"
   },
@@ -2725,6 +2732,9 @@
   },
   "eHA8Ex": {
     "message": "Whisper to …"
+  },
+  "eHqd0p": {
+    "message": "{count, plural, one {# new message} other {# new messages}}"
   },
   "eLCAEP": {
     "message": "Attachment"

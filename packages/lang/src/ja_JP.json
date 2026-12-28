@@ -4192,5 +4192,14 @@
   },
   "UTQOnx": {
     "message": "「{channel}」に {name} からの新しいメッセージ"
+  },
+  "/uS/u+": {
+    "message": "{name} がささやきを送信しました"
+  },
+  "OkSBLu": {
+    "message": "{name}：{text}"
+  },
+  "eHqd0p": {
+    "message": "新着メッセージ {count} 件"
   }
 }

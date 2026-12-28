@@ -11,6 +11,9 @@ import { componentChangesFromHistory } from '../../entries/component-history';
 // so opt out of the app-wide polling interval.
 const DISPLAY_NAME_QUERY_CONFIG = { refreshInterval: 0 };
 
+// A sent change stays the same, and `useSend` refreshes the user's own ones.
+export const SENT_CHANGE_QUERY_CONFIG = { refreshInterval: 0, revalidateOnFocus: false };
+
 interface MessageComponentChangesOptions {
   messageRevision?: number;
   entity?: ComponentReportEntity;

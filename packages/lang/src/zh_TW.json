@@ -4192,5 +4192,14 @@
   },
   "PoXQ4N": {
     "message": "設為管理員"
+  },
+  "/uS/u+": {
+    "message": "{name} 發了一則悄悄話"
+  },
+  "OkSBLu": {
+    "message": "{name}：{text}"
+  },
+  "eHqd0p": {
+    "message": "{count} 則新訊息"
   }
 }

@@ -46,14 +46,17 @@ export const chatAtom = atom<ChatSpaceState, [ChatActionUnion], void>(
     set(baseChatAtom, newState);
   },
 );
-export const isChatInitializedAtom = selectAtom(chatAtom, (chat) => chat.context.initialized);
+export const isChatInitializedAtom = selectAtom(
+  chatAtom,
+  (chat) => chat.context.initializedAt !== null,
+);
 export const chatSessionGenerationAtom = selectAtom(
   chatAtom,
   (chat) => chat.context.sessionGeneration,
 );
 
 export const notifyTimestampAtom = selectAtom(chatAtom, (chat) =>
-  chat.context.initialized ? chat.notifyTimestamp : -1,
+  chat.context.initializedAt !== null ? chat.notifyTimestamp : -1,
 );
 
 export type ChatDispatch = ReturnType<typeof useSetAtom<typeof chatAtom>>;

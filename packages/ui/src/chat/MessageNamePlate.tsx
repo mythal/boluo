@@ -21,7 +21,10 @@ export const MessageNamePlate: FC<Props> = ({
     >
       {!shouldConcealNameOnLeft && (
         <>
-          <span className="min-w-0">{children}:</span>
+          <span className="min-w-0">
+            {children}
+            <span className="irc:inline hidden">:</span>
+          </span>
           {timestamp != null && (
             <span className="irc:hidden shrink-0 select-none">{timestamp}</span>
           )}

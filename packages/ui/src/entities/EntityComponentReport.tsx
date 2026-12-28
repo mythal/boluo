@@ -488,7 +488,6 @@ const ComponentReportHeader = ({
         <span className="ml-auto flex shrink-0 items-center gap-2 pl-3">
           {status != null && (
             <span
-              role="status"
               className={clsx('text-text-muted items-center', statusVisibility ?? 'inline-flex')}
             >
               <ReportStatus status={status} />
@@ -593,10 +592,7 @@ const CompactReportGrid = ({
               }
             >
               <span className="min-w-0 wrap-break-word">{reference?.key}</span>
-              <span
-                role="status"
-                className="text-text-muted ml-auto inline-flex shrink-0 items-center justify-end text-right text-xs"
-              >
+              <span className="text-text-muted ml-auto inline-flex shrink-0 items-center justify-end text-right text-xs">
                 <ReportStatus status={state} />
               </span>
             </span>
@@ -907,10 +903,7 @@ const ComponentReportGroup = ({
                     }
                   >
                     <span className="min-w-0 pr-3 wrap-break-word">{reference?.key}</span>
-                    <span
-                      role="status"
-                      className="text-text-muted col-span-2 inline-flex items-center justify-end text-right"
-                    >
+                    <span className="text-text-muted col-span-2 inline-flex items-center justify-end text-right">
                       <ReportStatus status={state} />
                     </span>
                   </span>

@@ -1425,9 +1425,6 @@
   "JriM4G": {
     "message": "A 2 adds nothing. On the first roll it is an automatic failure"
   },
-  "Jxxkva": {
-    "message": "You can change default message color in the Settings."
-  },
   "JymNbZ": {
     "message": "Thin"
   },
@@ -2098,6 +2095,9 @@
   },
   "U1+ED7": {
     "message": "Brush size"
+  },
+  "U2Xvss": {
+    "message": "You can change default message color in the <link>Settings</link>."
   },
   "U3EfQ8": {
     "description": "Setting for sliding map layers other than the active one aside",

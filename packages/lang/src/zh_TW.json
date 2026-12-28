@@ -993,9 +993,6 @@
   "JriM4G": {
     "message": "擲出 2 時沒有傷害，如果是第一次擲骰則自動失敗"
   },
-  "Jxxkva": {
-    "message": "可以在設定中變更訊息顏色。"
-  },
   "JymNbZ": {
     "message": "細線"
   },
@@ -1524,6 +1521,9 @@
   },
   "U1+ED7": {
     "message": "畫筆大小"
+  },
+  "U2Xvss": {
+    "message": "可以在<link>設定</link>中變更訊息顏色。"
   },
   "U3EfQ8": {
     "message": "圖層錯開"

@@ -17,7 +17,7 @@ import { type ChildrenProps } from '@boluo/types';
 import { useOpenPane } from '../../hooks/useOpenPane';
 import { usePaneClose } from '../../hooks/usePaneClose';
 import { useQuerySpace } from '@boluo/hooks/useQuerySpace';
-import { DicePresetsLink } from '../DicePresetsLink';
+import { PaneLink } from '../PaneLink';
 import { DiceSelect } from '@boluo/ui/DiceSelect';
 import { ErrorDisplay } from '../ErrorDisplay';
 import { InviteSpaceMember } from '../InviteSpaceMember';
@@ -191,7 +191,9 @@ const FieldDefaultDice: FC<{ spaceId: string }> = ({ spaceId }) => {
           <FormattedMessage
             defaultMessage="For more complex rolls, use <link>dice presets</link>."
             values={{
-              link: (chunks) => <DicePresetsLink spaceId={spaceId}>{chunks}</DicePresetsLink>,
+              link: (chunks) => (
+                <PaneLink pane={{ type: 'DICE_PRESETS', spaceId }}>{chunks}</PaneLink>
+              ),
             }}
           />
         </HelpText>

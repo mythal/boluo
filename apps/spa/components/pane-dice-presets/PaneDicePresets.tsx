@@ -5,18 +5,17 @@ import ChevronLeft from '@boluo/icons/ChevronLeft';
 import Dice from '@boluo/icons/Dice';
 import Plus from '@boluo/icons/Plus';
 import { Button } from '@boluo/ui/Button';
-import { link } from '@boluo/ui/classes';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 import { Failed } from '@boluo/ui/Failed';
 import { Loading } from '@boluo/ui/Loading';
 import { type FC, useMemo, useRef, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
+import { PaneLink } from '../PaneLink';
 import { useCanEditCharacter } from '../../characters/permissions';
 import { buildVariableEnv } from '../../counters/operations';
 import { sortEntries } from '../../entries/metadata';
 import { entriesFromMatches } from '../../entries/scope-entries';
 import { usePresetEntries } from '../../entries/useScopeEntries';
-import { useOpenPane } from '../../hooks/useOpenPane';
 import { usePortrayableCharacters } from '../../hooks/usePortrayableCharacters';
 import { useSpaceScopeAccess } from '../../scopes/access';
 import { blockingError } from '../../scopes/queryError';
@@ -28,7 +27,6 @@ import { PresetList } from '../presets/PresetList';
 import { PresetOwnerSelect } from './PresetOwnerSelect';
 
 const PaneDicePresets: FC<{ spaceId: string }> = ({ spaceId }) => {
-  const openPane = useOpenPane();
   const accessState = useSpaceScopeAccess(spaceId);
   const access = accessState.status === 'ready' ? accessState.access : null;
   const charactersQuery = usePortrayableCharacters(spaceId);
@@ -144,15 +142,9 @@ const PaneDicePresets: FC<{ spaceId: string }> = ({ spaceId }) => {
                     defaultMessage="View character card for {characterName}"
                     values={{
                       characterName: (
-                        <button
-                          type="button"
-                          className={`${link} cursor-pointer`}
-                          onClick={() =>
-                            openPane({ type: 'CHARACTER', spaceId, characterId: character.id })
-                          }
-                        >
+                        <PaneLink pane={{ type: 'CHARACTER', spaceId, characterId: character.id }}>
                           {character.name}
-                        </button>
+                        </PaneLink>
                       ),
                     }}
                   />

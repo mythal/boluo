@@ -954,9 +954,6 @@
   "JriM4G": {
     "message": "掷出 2 时没有伤害，如果是第一次掷骰则自动失败"
   },
-  "Jxxkva": {
-    "message": "可以在设置中更改默认消息颜色。"
-  },
   "JymNbZ": {
     "message": "细线"
   },
@@ -1455,6 +1452,9 @@
   },
   "U1+ED7": {
     "message": "画笔大小"
+  },
+  "U2Xvss": {
+    "message": "可以在<link>设置</link>中更改默认消息颜色。"
   },
   "U3EfQ8": {
     "message": "图层错开"

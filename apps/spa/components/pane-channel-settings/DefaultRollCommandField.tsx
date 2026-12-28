@@ -3,7 +3,7 @@ import { useFormContext } from 'react-hook-form';
 import { FormattedMessage } from 'react-intl';
 import { HelpText } from '@boluo/ui/HelpText';
 import { TextInput } from '@boluo/ui/TextInput';
-import { DicePresetsLink } from '../DicePresetsLink';
+import { PaneLink } from '../PaneLink';
 import { type ChannelSettingsForm } from './form';
 
 export const DefaultRollCommandField: FC<{ spaceId: string }> = ({ spaceId }) => {
@@ -23,7 +23,9 @@ export const DefaultRollCommandField: FC<{ spaceId: string }> = ({ spaceId }) =>
           <FormattedMessage
             defaultMessage="It can also be a <link>dice preset</link>."
             values={{
-              link: (chunks) => <DicePresetsLink spaceId={spaceId}>{chunks}</DicePresetsLink>,
+              link: (chunks) => (
+                <PaneLink pane={{ type: 'DICE_PRESETS', spaceId }}>{chunks}</PaneLink>
+              ),
             }}
           />
         </HelpText>

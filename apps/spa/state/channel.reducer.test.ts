@@ -210,6 +210,8 @@ describe('channelReducer', () => {
     assert.deepStrictEqual(positions(next.messages), [1, 3, 5]);
     assert.deepStrictEqual(next.previewMap, {});
     assert.deepStrictEqual(next.optimisticMessageMap, {});
+    assert.equal(next.messages.get(messageId3)?.isSentInThisSession, true);
+    assert.equal(next.messages.get(messageId2)?.isSentInThisSession, undefined);
   });
 
   test('messageEdited reorders messages without adding reducer-level virtual list state', () => {

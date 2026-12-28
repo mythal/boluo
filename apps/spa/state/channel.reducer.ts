@@ -312,6 +312,9 @@ const handleNewMessage = (
   const { payload } = action;
   const { messages } = state;
   const message = toMessageItem(payload.message);
+  if (payload.previewId != null && payload.previewId in state.optimisticMessageMap) {
+    message.isSentInThisSession = true;
+  }
   const previewMap = filterPreviewMap(payload.previewId, state.previewMap);
   const optimisticMessageMap = filterOptimisticMessages(
     payload.previewId,

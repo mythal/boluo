@@ -4,11 +4,12 @@ import { ContentGuardButton } from './ContentGuardButton';
 
 interface Props {
   active: boolean;
+  initiallyRevealed?: boolean;
   children: ReactNode;
 }
 
-export const ContentGuard: FC<Props> = ({ active, children }) => {
-  const [revealed, setRevealed] = useState(!active);
+export const ContentGuard: FC<Props> = ({ active, initiallyRevealed = false, children }) => {
+  const [revealed, setRevealed] = useState(initiallyRevealed);
   const hidden = active && !revealed;
   return (
     <div className={clsx(active && 'relative')}>

@@ -26,6 +26,7 @@ export type MessageItem = Message & {
   type: 'MESSAGE';
   optimistic?: true;
   optimisticMedia?: File | null;
+  isSentInThisSession?: true;
   failTo?: FailTo;
   key: string;
 };

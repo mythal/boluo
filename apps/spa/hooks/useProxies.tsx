@@ -9,15 +9,14 @@ import { getDefaultBaseUrl, withFaroSessionId } from '@boluo/api-browser';
 import { useMemo } from 'react';
 import { useIntl } from 'react-intl';
 import useSWR from 'swr';
+import * as z from 'zod/mini';
 
-const proxyListSchemaPromise = import('zod/mini').then((z) =>
-  z.array(
-    z.object({
-      name: z.string(),
-      url: z.string(),
-      region: z.string(),
-    }),
-  ),
+const proxyListSchema = z.array(
+  z.object({
+    name: z.string(),
+    url: z.string(),
+    region: z.string(),
+  }),
 );
 
 const fetcher = async (): Promise<Proxy[]> => {
@@ -50,7 +49,7 @@ const fetcher = async (): Promise<Proxy[]> => {
     const error: NotJsonError = { code: 'NOT_JSON', cause, body };
     throw error;
   }
-  const result = (await proxyListSchemaPromise).safeParse(data);
+  const result = proxyListSchema.safeParse(data);
   if (!result.success) {
     const error: UnexpectedError = {
       code: 'UNEXPECTED',

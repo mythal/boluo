@@ -1,6 +1,5 @@
 import clsx from 'clsx';
 import ChevronDown from '@boluo/icons/ChevronDown';
-import TriangleAlert from '@boluo/icons/TriangleAlert';
 import { useEffect, useMemo, useState, type FC, type ReactNode } from 'react';
 import { FormattedMessage } from 'react-intl';
 import {
@@ -15,12 +14,11 @@ import {
   useInteractions,
 } from '@floating-ui/react';
 import { NameBox } from '@boluo/ui/chat/NameBox';
+import { MissingNameLabel } from './MissingNameLabel';
 import { NameEditContent } from './NameEditContent';
 import { SelectedCharacterPortraitPreview } from './SelectedCharacterPortraitPreview';
 import { type MemberWithUser } from '@boluo/api';
 import Icon from '@boluo/ui/Icon';
-import { Delay } from '@boluo/ui/Delay';
-import { FallbackIcon } from '@boluo/ui/FallbackIcon';
 import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { atom, useAtom, useAtomValue, useStore } from 'jotai';
@@ -121,14 +119,9 @@ export const NameEditable: FC<Props> = ({
         {...getReferenceProps()}
       >
         {isEmptyName ? (
-          <span className="font-pixel text-[12.5px]">
-            <Delay fallback={<FallbackIcon />}>
-              <Icon icon={TriangleAlert} className="mr-1" />
-            </Delay>
-            <span>
-              <FormattedMessage defaultMessage="Choose Character" />
-            </span>
-          </span>
+          <MissingNameLabel className="text-sm">
+            <FormattedMessage defaultMessage="Choose Character" />
+          </MissingNameLabel>
         ) : (
           name
         )}

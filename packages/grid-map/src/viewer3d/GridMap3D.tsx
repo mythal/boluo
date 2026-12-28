@@ -348,7 +348,7 @@ export function GridMap3D({
       <canvas ref={peerCanvas} aria-hidden className="pointer-events-none absolute inset-0" />
 
       <Card className="absolute top-2 left-2 flex p-1">
-        <PaneHeaderButton aria-pressed={undefined} onClick={onExit}>
+        <PaneHeaderButton onClick={onExit}>
           <Icon icon={ArrowLeft} />
           {intl.formatMessage({ defaultMessage: 'Back to 2D' })}
         </PaneHeaderButton>

@@ -340,7 +340,6 @@ export const ZoomControls: FC<ZoomControlsProps> = ({ cellSize, onZoom, onFit, c
       <Tooltip label={fitLabel} placement="top-end">
         <PaneHeaderButton
           aria-label={`${fitLabel} (${zoomLabel})`}
-          aria-pressed={undefined}
           onClick={onFit}
           className="w-12 px-1 text-xs tabular-nums"
         >
@@ -378,9 +377,8 @@ export const NotesButton: FC<NotesButtonProps> = ({ count, compact = false, onCl
       <PaneHeaderButton
         size="small"
         aria-label={`${label} (${count})`}
-        aria-pressed={undefined}
         onClick={onClick}
-        className="focus-visible:ring-border-focus gap-1.5 whitespace-nowrap focus-visible:ring-2"
+        className="gap-1.5 whitespace-nowrap"
       >
         <Icon icon={ScrollText} />
         {!compact && <span className="font-medium">{label}</span>}
@@ -574,7 +572,7 @@ const ColorPopoverButton: FC<{
         <Button
           ref={setAnchor}
           small
-          on={open}
+          active={open}
           aria-label={title}
           aria-expanded={open}
           className="gap-1 px-2"
@@ -979,7 +977,7 @@ const Segmented = <T extends string>({
           small
           role="radio"
           aria-checked={value === option.value}
-          on={value === option.value}
+          active={value === option.value}
           aria-label={option.label}
           className={clsx('px-2 whitespace-nowrap', fill && 'min-w-0 flex-1')}
           onClick={() => onChange(option.value)}
@@ -1226,7 +1224,7 @@ const ConeAnglePicker: FC<{
         <Button
           small
           variant="detail"
-          on={menu.open}
+          active={menu.open}
           aria-label={label}
           aria-expanded={menu.open}
           className="px-2 whitespace-nowrap tabular-nums"
@@ -1482,7 +1480,7 @@ const MoveToLayerButton: FC<{
 
   return (
     <>
-      <Button small on={menu.open} aria-expanded={menu.open} {...menu.triggerProps}>
+      <Button small active={menu.open} aria-expanded={menu.open} {...menu.triggerProps}>
         <Icon icon={Layers} />
         {label}
       </Button>
@@ -1550,7 +1548,7 @@ const FillSelectionButton: FC<{
 
   return (
     <>
-      <Button small on={menu.open} aria-expanded={menu.open} {...menu.triggerProps}>
+      <Button small active={menu.open} aria-expanded={menu.open} {...menu.triggerProps}>
         <Icon icon={PaintBucket} />
         {fillLabel}
       </Button>

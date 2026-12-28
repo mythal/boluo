@@ -5,7 +5,7 @@
 
 @import './theme.tailwind.css';
 
-@custom-variant pressed (&:is([data-active="true"],[aria-pressed="true"],:active):not(:disabled));
+@custom-variant pressed (&:is([data-active="true"],[aria-pressed="true"],[aria-haspopup][aria-expanded="true"],:active):not(:disabled));
 
 /* IRC-like messages layout */
 @custom-variant irc {

@@ -12,6 +12,8 @@ type Story = StoryObj<typeof ButtonInline>;
 
 export const Basic: Story = { args: {} };
 
+export const Pressed: Story = { args: { 'aria-pressed': true } };
+
 export const Primary: Story = { args: { variant: 'primary' } };
 
 export const PrimaryDisabled: Story = { args: { variant: 'primary', disabled: true } };

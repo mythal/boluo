@@ -309,7 +309,6 @@ export const PaneLayoutMenu: FC<PaneLayoutMenuProps> = ({
           size="small"
           active={open}
           {...getReferenceProps()}
-          aria-pressed={undefined}
           aria-label={resolvedLabel}
           aria-expanded={open}
         >

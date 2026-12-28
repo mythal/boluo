@@ -30,7 +30,6 @@ export const CharacterSelectorItem: FC<Props> = ({
       <Button
         small
         on={current}
-        active={current}
         disabled={archived}
         onClick={() => onSelect(character)}
         className="min-w-0 grow justify-start"

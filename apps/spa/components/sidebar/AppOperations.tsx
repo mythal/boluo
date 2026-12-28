@@ -74,7 +74,7 @@ export const NotificationSwitch: FC = () => {
       <Button
         small
         ref={setReference}
-        aria-pressed={canNotify}
+        on={canNotify}
         title={title}
         className={clsx('relative')}
         {...getReferenceProps({ onClick: handleClick })}

@@ -35,7 +35,7 @@ interface Props {
   myId: string | null | undefined;
   disableOrderingContainer?: boolean;
 }
-export type LatestMessageAtom = Atom<'UNLOAD' | 'EMPTY' | MessageItem>;
+export type LatestMessageAtom = Atom<'UNLOAD' | 'EMPTY' | 'NONE_VISIBLE' | MessageItem>;
 
 const styles = {
   container: clsx('px-3 py-0.5'),
@@ -88,7 +88,10 @@ export const SidebarChannelItem: FC<Props> = ({
           ? findLast((message) => !message.folded, messages)
           : undefined;
         if (channelState && isChannelHistoryInitialized(channelState)) {
-          return latestMessage ?? 'EMPTY';
+          if (latestMessage) return latestMessage;
+          return channelState.messages.ordered.length === 0 && isChannelHistoryFull(channelState)
+            ? 'EMPTY'
+            : 'NONE_VISIBLE';
         }
 
         const preloadedLatestMessage = preloadedMessages
@@ -101,15 +104,10 @@ export const SidebarChannelItem: FC<Props> = ({
         }
         if (latestMessage) return latestMessage;
         if (preloadedLatestMessage) return preloadedLatestMessage;
-        if (
-          (messages && last(messages)) ||
-          (preloadedMessages && last(preloadedMessages)) ||
-          (channelState && isChannelHistoryFull(channelState)) ||
-          preloadedHistoryExhausted
-        ) {
-          return 'EMPTY';
+        if ((messages && last(messages)) || (preloadedMessages && last(preloadedMessages))) {
+          return 'NONE_VISIBLE';
         }
-        return 'UNLOAD';
+        return preloadedHistoryExhausted ? 'EMPTY' : 'UNLOAD';
       }),
     [channelStateAtom, preloadedHistoryExhausted, preloadedMessages],
   );
@@ -119,7 +117,7 @@ export const SidebarChannelItem: FC<Props> = ({
       return atom((get) => {
         const latestMessage = get(latestMessageAtom);
         const readPosition = get(ReadPositionAtom);
-        if (latestMessage === 'EMPTY' || latestMessage === 'UNLOAD') return false;
+        if (typeof latestMessage === 'string') return false;
         return readPosition < latestMessage.pos;
       });
     }, [channel.id, latestMessageAtom]),

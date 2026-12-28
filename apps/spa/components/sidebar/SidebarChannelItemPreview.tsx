@@ -181,7 +181,12 @@ export const SidebarChannelItemPreview: FC<Props> = ({
       {latestMessage === 'UNLOAD' && (
         <div className="bg-text-subtle/20 h-4 w-full rounded-md"></div>
       )}
-      {latestMessage === 'EMPTY' && <div className="text-text-muted">-</div>}
+      {latestMessage === 'EMPTY' && (
+        <div className="text-text-muted truncate text-sm">
+          <FormattedMessage defaultMessage="No messages yet" />
+        </div>
+      )}
+      {latestMessage === 'NONE_VISIBLE' && <div className="text-text-muted">-</div>}
     </div>
   );
 };

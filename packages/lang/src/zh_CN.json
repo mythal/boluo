@@ -1223,14 +1223,14 @@
   "PqQcvG": {
     "message": "切换角色详情"
   },
+  "Ps4xKb": {
+    "message": "可用的角色"
+  },
   "PwaN2o": {
     "message": "欢迎"
   },
   "PxOtYI": {
     "message": "编辑中；显示原本"
-  },
-  "PypaKS": {
-    "message": "最近使用的角色"
   },
   "Q+Af6H": {
     "message": "游戏外"
@@ -1471,6 +1471,12 @@
   },
   "UjxD+u": {
     "message": "默认角色"
+  },
+  "08WnKY": {
+    "message": "默认角色：{name}"
+  },
+  "ADvUYH": {
+    "message": "还没有默认角色"
   },
   "Ul0kVB": {
     "message": "永久删除此空间及其所有频道。"

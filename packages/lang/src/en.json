@@ -131,6 +131,9 @@
   "08F21F": {
     "message": "Roll"
   },
+  "08WnKY": {
+    "message": "Default character: {name}"
+  },
   "08d23j": {
     "message": "Text formatting"
   },
@@ -724,6 +727,9 @@
   },
   "AAFkUv": {
     "message": "Cells outside the map were dropped."
+  },
+  "ADvUYH": {
+    "message": "No default character"
   },
   "AEMsy2": {
     "message": "Selection mode"
@@ -1770,14 +1776,14 @@
   "PqQcvG": {
     "message": "Toggle character details"
   },
+  "Ps4xKb": {
+    "message": "Available characters"
+  },
   "PwaN2o": {
     "message": "Welcome"
   },
   "PxOtYI": {
     "message": "Editing; Show original"
-  },
-  "PypaKS": {
-    "message": "Recent characters"
   },
   "Q+Af6H": {
     "message": "Out of Game"

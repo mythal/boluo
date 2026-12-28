@@ -1283,14 +1283,14 @@
   "PqQcvG": {
     "message": "切換角色詳細資料"
   },
+  "Ps4xKb": {
+    "message": "可用的角色"
+  },
   "PwaN2o": {
     "message": "歡迎"
   },
   "PxOtYI": {
     "message": "編輯中；顯示原文"
-  },
-  "PypaKS": {
-    "message": "最近使用的角色"
   },
   "Q+Af6H": {
     "message": "遊戲外"
@@ -1546,6 +1546,12 @@
   },
   "UjxD+u": {
     "message": "預設角色"
+  },
+  "08WnKY": {
+    "message": "預設角色：{name}"
+  },
+  "ADvUYH": {
+    "message": "還沒有預設角色"
   },
   "Ul0kVB": {
     "message": "永久刪除此空間及其所有頻道。"

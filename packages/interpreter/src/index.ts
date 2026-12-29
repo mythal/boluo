@@ -1,6 +1,7 @@
 export * from './child-nodes';
 export * from './coc-roll';
 export * from './evaluate';
+export type { StateNamePlace } from './name-log';
 export * from './node-to-text';
 export type { ScriptNode } from './script';
 export * from './entities';

@@ -715,6 +715,35 @@ test('stops counting a pointer as input once it is released', () => {
   }
 });
 
+test('detaches when a click on the scrollbar track scrolls after the release', () => {
+  const h = createHarness({ scrollHeight: 1000, clientHeight: 400, scrollTop: 600 });
+  h.flushFrames();
+
+  h.emitScroller('pointerdown', { button: 0, pointerId: 1, target: h.scroller });
+  h.emitWindow('pointerup');
+  h.externalScrollTo(460);
+  assert.equal(h.scroller.scrollTop, 460);
+});
+
+test('keeps following when the browser moves the list up right after a click on its content', () => {
+  const h = createHarness({ scrollHeight: 1000, clientHeight: 400, scrollTop: 600 });
+  h.flushFrames();
+
+  h.emitScroller('pointerdown', { button: 0, pointerId: 1, target: h.listEl });
+  h.emitWindow('pointerup');
+  h.externalScrollTo(598);
+  assert.equal(h.scroller.scrollTop, 600);
+});
+
+test('detaches when selecting text past the top edge scrolls the list', () => {
+  const h = createHarness({ scrollHeight: 1000, clientHeight: 400, scrollTop: 600 });
+  h.flushFrames();
+
+  h.emitScroller('pointerdown', { button: 0, pointerId: 1, target: h.listEl });
+  h.externalScrollTo(460);
+  assert.equal(h.scroller.scrollTop, 460);
+});
+
 test('detaches and resumes on touch scrolling', () => {
   const h = createHarness({ scrollHeight: 1000, clientHeight: 400, scrollTop: 600 });
   h.flushFrames();

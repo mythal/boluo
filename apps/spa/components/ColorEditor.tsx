@@ -14,7 +14,7 @@ import { ColorCell } from '@boluo/ui/ColorCell';
 import { ColorPickerInput } from '@boluo/ui/ColorPickerInput';
 import { getNameColorPresentation, nameContrastPlateClassName } from '@boluo/ui/chat/NameBox';
 import { classifyLightOrDark } from '@boluo/theme';
-import { type FC, type ReactNode, useMemo } from 'react';
+import { type FC, useMemo } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { useResolvedTheme } from '../hooks/useResolvedTheme';
 
@@ -27,7 +27,6 @@ interface Props {
   onTextChange: (color: string) => void;
   onSelectColor: (color: string) => void;
   disabled?: boolean;
-  title?: ReactNode;
 }
 
 export const ColorEditor: FC<Props> = ({
@@ -39,7 +38,6 @@ export const ColorEditor: FC<Props> = ({
   onTextChange,
   onSelectColor,
   disabled = false,
-  title,
 }) => {
   const resolvedTheme = useResolvedTheme();
   const lightOrDark = classifyLightOrDark(resolvedTheme);
@@ -63,11 +61,10 @@ export const ColorEditor: FC<Props> = ({
   });
 
   return (
-    <div>
-      {title != null && <div className="block pb-1 font-bold">{title}</div>}
-      <div className="flex w-full gap-2 py-4">
+    <div className="flex flex-col gap-2">
+      <div className="flex w-full gap-2">
         <div className="light mode-light">
-          <div className="border-border-strong rounded-lg border bg-white p-6">
+          <div className="border-border-strong rounded-sm border bg-white px-3 py-2">
             <span
               className={clsx(
                 'font-bold',
@@ -83,7 +80,7 @@ export const ColorEditor: FC<Props> = ({
           </div>
         </div>
         <div className="dark mode-dark">
-          <div className="border-border-strong rounded-lg border bg-slate-900 p-6">
+          <div className="border-border-strong rounded-sm border bg-slate-900 px-3 py-2">
             <span
               className={clsx(
                 'font-bold',
@@ -100,9 +97,8 @@ export const ColorEditor: FC<Props> = ({
         </div>
       </div>
 
-      <div className="flex items-center gap-2 py-2">
+      <div className="flex flex-wrap items-center gap-2">
         <ColorPickerInput
-          className="py-2"
           colorValue={colorPickerValue}
           textValue={textValue}
           onChange={onTextChange}
@@ -119,7 +115,7 @@ export const ColorEditor: FC<Props> = ({
         </Button>
       </div>
 
-      <div className="flex gap-1 py-2">
+      <div className="flex gap-1">
         {paletteKeys.map((colorKey) => {
           const selected = color === `${PALETTE_PREFIX}${colorKey}`;
           return (

@@ -140,9 +140,6 @@
   "16Qk5J": {
     "message": "省略面數時使用頻道預設骰"
   },
-  "198Skw": {
-    "message": "客製化"
-  },
   "1Btw52": {
     "message": "參數可以使用狀態，用括號包住後還能繼續加減"
   },
@@ -175,6 +172,9 @@
   },
   "23CLJf": {
     "message": "臨時名字不能以「@」或「.」開頭。"
+  },
+  "2GURQY": {
+    "message": "外觀"
   },
   "2J8pRn": {
     "message": "角色名稱最多 {maxLength} 個字元。"
@@ -226,6 +226,9 @@
   },
   "3RfEBr": {
     "message": "沒有骰子時自動失敗"
+  },
+  "3Rx6Qo": {
+    "message": "進階"
   },
   "3VG8rb": {
     "message": "發生未知錯誤"
@@ -476,9 +479,6 @@
   },
   "878nka": {
     "message": "去掉最高 1 個，或最低 1 個"
-  },
-  "8HQJF3": {
-    "message": "貼上 CSS 變數或任何自訂 CSS 來覆寫主題。"
   },
   "8Hhh6V": {
     "message": "狀態變更"
@@ -858,6 +858,9 @@
   "FqLpUP": {
     "message": "劍世界 2.5"
   },
+  "Frvb3o": {
+    "message": "緊湊版面"
+  },
   "G/yZLu": {
     "message": "移除"
   },
@@ -920,9 +923,6 @@
   },
   "HOcvb9": {
     "message": "加一個成功"
-  },
-  "HOuWsl": {
-    "message": "開發人員選項"
   },
   "HSaR2M": {
     "message": "設為秘密頻道"
@@ -989,9 +989,6 @@
   },
   "Ibwf8a": {
     "message": "輸入框已崩潰。"
-  },
-  "IvBid4": {
-    "message": "使用 {enter} 鍵傳送訊息"
   },
   "IvjoDS": {
     "message": "已連接"
@@ -1188,9 +1185,6 @@
   "Mjuljj": {
     "message": "第一輪全是 1 時判定失敗且結果為 0"
   },
-  "MoRJdV": {
-    "message": "要使用哪個按鍵傳送訊息？"
-  },
   "MoZLbF": {
     "message": "暫不支援"
   },
@@ -1323,9 +1317,6 @@
   },
   "PO83gc": {
     "message": "上次出現"
-  },
-  "PbDoyX": {
-    "message": "啟用覆寫"
   },
   "Pe0ogR": {
     "message": "主題"
@@ -1552,9 +1543,6 @@
   "Tuwpkq": {
     "message": "新增擲骰"
   },
-  "TwyMau": {
-    "message": "帳號"
-  },
   "U+dGE5": {
     "message": "顏色"
   },
@@ -1566,9 +1554,6 @@
   },
   "U3EfQ8": {
     "message": "圖層錯開"
-  },
-  "U7Z0l+": {
-    "message": "請參閱<link>原始碼</link>，歡迎提交 PR！"
   },
   "U98vMd": {
     "message": "快捷鍵與手勢"
@@ -1674,9 +1659,6 @@
   "W/V6+Y": {
     "message": "收合"
   },
-  "W14DRL": {
-    "message": "使用 {key} 傳送訊息"
-  },
   "W55alU": {
     "message": "你的修改覆蓋了其他人同時修改的 {count} 個格子。"
   },
@@ -1713,6 +1695,9 @@
   },
   "Wm4GVc": {
     "message": "位面設定：{name}"
+  },
+  "Wneg6/": {
+    "message": "傳送訊息"
   },
   "WwpJ5A": {
     "message": "寄送密碼重設電子郵件"
@@ -1770,9 +1755,6 @@
   },
   "Y9PMT/": {
     "message": "還沒有地圖。"
-  },
-  "YETHtM": {
-    "message": "介面"
   },
   "YNPiTV": {
     "message": "確定要離開「{channelName}」嗎？"
@@ -1908,6 +1890,9 @@
   },
   "yT0Woj": {
     "message": "「{parameter}」要填整數或狀態。"
+  },
+  "yba5H6": {
+    "message": "名字顯示在訊息上方，節省寬度。"
   },
   "bBG510": {
     "message": "最高的一顆是 6 時完全成功，是 4 或 5 時部分成功"
@@ -2119,9 +2104,6 @@
   "f0Sf6g": {
     "message": "新增檔案"
   },
-  "f2CunY": {
-    "message": "自訂主題覆寫"
-  },
   "f39KOE": {
     "message": "更多範本"
   },
@@ -2145,6 +2127,9 @@
   },
   "fTHhSB": {
     "message": "新密碼"
+  },
+  "fU0nEb": {
+    "message": "沒有單獨設定顏色的角色也會使用它。"
   },
   "ff2VGL": {
     "message": "傳送中…"
@@ -2287,6 +2272,9 @@
   },
   "i1+AIw": {
     "message": "畫牆"
+  },
+  "i3jpu0": {
+    "message": "覆寫主題的顏色和樣式。"
   },
   "i5C2BG": {
     "message": "臨時名字"
@@ -2556,6 +2544,9 @@
   "n4IuTH": {
     "message": "使用目前工具"
   },
+  "n9aWtw": {
+    "message": "可以填寫 CSS 變數或任意 CSS，變數名稱請參考<link>原始碼</link>。"
+  },
   "n9f3pm": {
     "message": "超出限額。"
   },
@@ -2765,6 +2756,9 @@
   "ro9oGh": {
     "message": "正在驗證您的電子郵件…"
   },
+  "rqdwq2": {
+    "message": "名字顏色"
+  },
   "rrdyGF": {
     "description": "Example name of a character state",
     "message": "力量"
@@ -2971,9 +2965,6 @@
   "wSL4YI": {
     "message": "悄悄話時始終不會廣播。"
   },
-  "wV1fJ2": {
-    "message": "預設顏色"
-  },
   "wVlIpb": {
     "message": "尺規"
   },
@@ -3107,6 +3098,9 @@
   },
   "z9LRLa": {
     "message": "修改於"
+  },
+  "z9yoYg": {
+    "message": "大號訊息文字"
   },
   "zINlao": {
     "message": "所有者"
@@ -4096,6 +4090,9 @@
   },
   "uzEXIg": {
     "message": "數字可以換成 {code} 這樣帶括號的表達式。"
+  },
+  "v2l9y7": {
+    "message": "自訂 CSS"
   },
   "yCkBLV": {
     "message": "新增預設"

@@ -128,9 +128,6 @@
   "16Qk5J": {
     "message": "面数を省くとチャンネルの既定ダイスを使う"
   },
-  "198Skw": {
-    "message": "カスタマイズ"
-  },
   "1Btw52": {
     "message": "状態も使えます。結果に足し引きするときは括弧で囲みます"
   },
@@ -395,9 +392,6 @@
   },
   "878nka": {
     "message": "最高 1 個、または最低 1 個を除外"
-  },
-  "8HQJF3": {
-    "message": "CSS変数やカスタムCSSを貼り付けると、テーマを上書きできます。"
   },
   "8Hhh6V": {
     "message": "状態の変更"
@@ -668,6 +662,9 @@
   "FqLpUP": {
     "message": "ソード・ワールド2.5"
   },
+  "Frvb3o": {
+    "message": "コンパクト表示"
+  },
   "GEhexi": {
     "message": "ダークモード中"
   },
@@ -715,9 +712,6 @@
   },
   "HOcvb9": {
     "message": "成功を 1 つ増やす"
-  },
-  "HOuWsl": {
-    "message": "開発者オプション"
   },
   "HSaR2M": {
     "message": "これは秘密のチャンネルですか？"
@@ -778,9 +772,6 @@
   },
   "Ibwf8a": {
     "message": "入力欄でエラーが発生しました。"
-  },
-  "IvBid4": {
-    "message": "{enter} キーを使ってメッセージを送信する。"
   },
   "IvjoDS": {
     "message": "接続済み"
@@ -920,9 +911,6 @@
   "Mjuljj": {
     "message": "最初の回がすべて 1 なら判定は失敗し、達成値は 0"
   },
-  "MoRJdV": {
-    "message": "メッセージを送信するには、どのキーを使用しますか？"
-  },
   "MoZLbF": {
     "message": "未対応"
   },
@@ -1028,9 +1016,6 @@
   },
   "PO83gc": {
     "message": "最近の活動時間"
-  },
-  "PbDoyX": {
-    "message": "上書きを有効化"
   },
   "Pe0ogR": {
     "message": "テーマ"
@@ -1221,14 +1206,8 @@
   "Tuwpkq": {
     "message": "サイコロロールを追加"
   },
-  "TwyMau": {
-    "message": "アカウント"
-  },
   "U3EfQ8": {
     "message": "レイヤーのずらし"
-  },
-  "U7Z0l+": {
-    "message": "<link>ソースコード</link>を参照してください。プルリクエスト歓迎です！"
   },
   "U98vMd": {
     "message": "ショートカットとジェスチャー"
@@ -1292,9 +1271,6 @@
   "W/V6+Y": {
     "message": "折りたたむ"
   },
-  "W14DRL": {
-    "message": "{key} キーを使ってメッセージを送信する"
-  },
   "W55alU": {
     "message": "他の人が同時に変更した {count} マスをあなたの編集で上書きしました。"
   },
@@ -1325,6 +1301,9 @@
   },
   "Wm4GVc": {
     "message": "次元の設定：{name}"
+  },
+  "Wneg6/": {
+    "message": "メッセージの送信"
   },
   "WwpJ5A": {
     "message": "パスワードリセット用メールを送信する"
@@ -1382,9 +1361,6 @@
   },
   "Y9PMT/": {
     "message": "マップはまだありません。"
-  },
-  "YETHtM": {
-    "message": "インターフェース"
   },
   "YNPiTV": {
     "message": "{channelName} から退出しますか？"
@@ -1656,9 +1632,6 @@
   "f0Sf6g": {
     "message": "ファイルを追加"
   },
-  "f2CunY": {
-    "message": "カスタムテーマの上書き"
-  },
   "f39KOE": {
     "message": "その他"
   },
@@ -1679,6 +1652,9 @@
   },
   "fTHhSB": {
     "message": "新パスワード"
+  },
+  "fU0nEb": {
+    "message": "色を設定していないキャラクターにも使われます。"
   },
   "ff2VGL": {
     "message": "送信中…"
@@ -1769,6 +1745,9 @@
   },
   "i1+AIw": {
     "message": "描く"
+  },
+  "i3jpu0": {
+    "message": "テーマの色やスタイルを上書きします。"
   },
   "i5C2BG": {
     "message": "一時的な名前"
@@ -1989,6 +1968,9 @@
   "n4IuTH": {
     "message": "現在のツールを使う"
   },
+  "n9aWtw": {
+    "message": "CSS 変数または任意の CSS を書けます。変数名は<link>ソースコード</link>を参照してください。"
+  },
   "n9f3pm": {
     "message": "制限を超過しました。"
   },
@@ -2171,6 +2153,9 @@
   "ro9oGh": {
     "message": "メールを確認中…"
   },
+  "rqdwq2": {
+    "message": "名前の色"
+  },
   "rrdyGF": {
     "description": "Example name of a character state",
     "message": "STR"
@@ -2328,9 +2313,6 @@
   "wSL4YI": {
     "message": "ささやく場合はブロードキャストしません。"
   },
-  "wV1fJ2": {
-    "message": "デフォルトの色"
-  },
   "wVlIpb": {
     "message": "定規"
   },
@@ -2431,6 +2413,9 @@
   },
   "z9LRLa": {
     "message": "編集日時"
+  },
+  "z9yoYg": {
+    "message": "メッセージの文字を大きくする"
   },
   "zINlao": {
     "message": "所有者"
@@ -2948,6 +2933,9 @@
   "3RfEBr": {
     "message": "ダイスなし：自動失敗"
   },
+  "3Rx6Qo": {
+    "message": "詳細設定"
+  },
   "3XyF4d": {
     "message": "やり直す"
   },
@@ -3045,6 +3033,9 @@
   "yT0Woj": {
     "message": "「{parameter}」には整数か状態を入れてください。"
   },
+  "yba5H6": {
+    "message": "名前をメッセージの上に表示して、幅を節約します。"
+  },
   "bBG510": {
     "message": "最も高い出目で決まる：6 は完全成功、4 か 5 は部分的成功"
   },
@@ -3098,6 +3089,9 @@
   },
   "23CLJf": {
     "message": "一時的な名前の先頭に「@」や「.」は使えません。"
+  },
+  "2GURQY": {
+    "message": "外観"
   },
   "4fHiNl": {
     "message": "複製"
@@ -4102,6 +4096,9 @@
   },
   "uzEXIg": {
     "message": "数値の代わりに、{code} のような括弧付きの式も使えます。"
+  },
+  "v2l9y7": {
+    "message": "カスタム CSS"
   },
   "yCkBLV": {
     "message": "新規プリセット"

@@ -198,9 +198,6 @@
   "16Qk5J": {
     "message": "Leave out the sides to use the channel's default die"
   },
-  "198Skw": {
-    "message": "Customization"
-  },
   "1Btw52": {
     "message": "Use states as values, and parentheses to add to the result"
   },
@@ -245,6 +242,9 @@
   },
   "23CLJf": {
     "message": "Temporary names cannot start with “@” or “.”."
+  },
+  "2GURQY": {
+    "message": "Appearance"
   },
   "2J8pRn": {
     "message": "Character name must be at most {maxLength} characters."
@@ -309,6 +309,9 @@
   },
   "3RfEBr": {
     "message": "No dice: automatic failure"
+  },
+  "3Rx6Qo": {
+    "message": "Advanced"
   },
   "3VG8rb": {
     "message": "An unknown error occurred"
@@ -621,9 +624,6 @@
   },
   "8Go5P2": {
     "message": "Gadgets"
-  },
-  "8HQJF3": {
-    "message": "Paste CSS variables or any custom CSS to override the theme."
   },
   "8Hhh6V": {
     "message": "State update"
@@ -1172,6 +1172,9 @@
   "FqLpUP": {
     "message": "Sword World 2.5"
   },
+  "Frvb3o": {
+    "message": "Compact layout"
+  },
   "FwKDd8": {
     "message": "Roll again"
   },
@@ -1267,9 +1270,6 @@
   },
   "HOcvb9": {
     "message": "Adds one success"
-  },
-  "HOuWsl": {
-    "message": "Developer Options"
   },
   "HQk9l6": {
     "message": "Open in Secondary Pane"
@@ -1373,9 +1373,6 @@
   },
   "Iskkcs": {
     "message": "Hope"
-  },
-  "IvBid4": {
-    "message": "Use the {enter} key to send messages"
   },
   "IvjoDS": {
     "message": "Connected"
@@ -1651,9 +1648,6 @@
   "Mmft+L": {
     "message": "Wait"
   },
-  "MoRJdV": {
-    "message": "Which key to use to send a message?"
-  },
   "MoZLbF": {
     "message": "Unsupported"
   },
@@ -1846,9 +1840,6 @@
   },
   "PTQWtj": {
     "message": "Enable GM mode"
-  },
-  "PbDoyX": {
-    "message": "Enable overrides"
   },
   "Pe0ogR": {
     "message": "Theme"
@@ -2146,9 +2137,6 @@
   "Tuwpkq": {
     "message": "Add a dice roll"
   },
-  "TwyMau": {
-    "message": "Account"
-  },
   "U+dGE5": {
     "message": "Colors"
   },
@@ -2164,9 +2152,6 @@
   "U3EfQ8": {
     "message": "Layer shift",
     "description": "Setting for sliding map layers other than the active one aside"
-  },
-  "U7Z0l+": {
-    "message": "See the <link>source</link> for reference — PRs welcome!"
   },
   "U98vMd": {
     "message": "Shortcuts and gestures"
@@ -2298,9 +2283,6 @@
   "W/V6+Y": {
     "message": "Collapse"
   },
-  "W14DRL": {
-    "message": "Use {key} to send messages"
-  },
   "W55alU": {
     "message": "Your edits replaced {count, plural, one {# cell} other {# cells}} that someone else changed at the same time."
   },
@@ -2356,6 +2338,9 @@
   },
   "Wm4GVc": {
     "message": "Space Settings: {name}"
+  },
+  "Wneg6/": {
+    "message": "Send messages with"
   },
   "WwpJ5A": {
     "message": "Send Password Reset Email"
@@ -2444,9 +2429,6 @@
   },
   "Y9PMT/": {
     "message": "No maps yet."
-  },
-  "YETHtM": {
-    "message": "Interface"
   },
   "YF9nMF": {
     "message": "Dice presets could not be loaded."
@@ -2877,9 +2859,6 @@
   "f0Sf6g": {
     "message": "Add a file"
   },
-  "f2CunY": {
-    "message": "Custom theme overrides"
-  },
   "f39KOE": {
     "message": "More templates"
   },
@@ -2912,6 +2891,9 @@
   },
   "fTHhSB": {
     "message": "New password"
+  },
+  "fU0nEb": {
+    "message": "Also used by your characters that have no color of their own."
   },
   "fUMkqg": {
     "message": "Show draft layers, see through masks, and manage layers. Recorded in map log."
@@ -3079,6 +3061,9 @@
   },
   "i1+AIw": {
     "message": "Draw"
+  },
+  "i3jpu0": {
+    "message": "Override the colors and styles of the theme."
   },
   "i5C2BG": {
     "message": "Temporary name"
@@ -3452,6 +3437,9 @@
   "n4IuTH": {
     "message": "Use the current tool"
   },
+  "n9aWtw": {
+    "message": "Write CSS variables or any CSS. See the <link>source</link> for the variables."
+  },
   "n9f3pm": {
     "message": "Limit exceeded."
   },
@@ -3751,6 +3739,9 @@
   "ro9oGh": {
     "message": "Verifying your email..."
   },
+  "rqdwq2": {
+    "message": "Name color"
+  },
   "rrdyGF": {
     "message": "STR",
     "description": "Example name of a character state"
@@ -3955,6 +3946,9 @@
   "uzEXIg": {
     "message": "Numbers can also be expressions in parentheses, such as {code}."
   },
+  "v2l9y7": {
+    "message": "Custom CSS"
+  },
   "v3aFf1": {
     "message": "Create Space"
   },
@@ -4055,9 +4049,6 @@
   },
   "wSqeYk": {
     "message": "Could not open 3D. Check your connection and WebGL 2 support."
-  },
-  "wV1fJ2": {
-    "message": "Default Color"
   },
   "wVlIpb": {
     "message": "Ruler"
@@ -4206,6 +4197,9 @@
   "yT0Woj": {
     "message": "“{parameter}” must be a whole number or a state."
   },
+  "yba5H6": {
+    "message": "Put names above messages to save width."
+  },
   "ycSKl/": {
     "message": "Light",
     "description": "Layer icon for lighting or sun"
@@ -4248,6 +4242,9 @@
   },
   "z9LRLa": {
     "message": "Edited at"
+  },
+  "z9yoYg": {
+    "message": "Large message text"
   },
   "zByy9l": {
     "message": "Channel Topic"

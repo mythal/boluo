@@ -3,8 +3,9 @@ import type { ReactNode } from 'react';
 import { ClientProviders } from '../../components/global/Providers';
 import { ThemedDocument } from '../../components/global/ThemedDocument';
 import '@boluo/tailwind-config';
-import { LOCALES, toLocale } from '@boluo/locale';
+import { isLocale, LOCALES } from '@boluo/locale';
 import { loadMessages } from '@boluo/locale/dynamic';
+import { notFound } from 'next/navigation';
 import { getIntl } from '@boluo/locale/server';
 import { type Params } from '../../server';
 
@@ -29,8 +30,10 @@ export default async function RootLayout({
   children: ReactNode;
   params: Promise<Params>;
 }) {
-  const { lang } = await params;
-  const locale = toLocale(lang);
+  const { lang: locale } = await params;
+  if (!isLocale(locale)) {
+    notFound();
+  }
 
   const messages = await loadMessages(locale);
   return (

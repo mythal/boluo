@@ -1,4 +1,4 @@
-import { narrowLocale, LOCALES } from '@boluo/locale';
+import { isLocale, narrowLocale } from '@boluo/locale';
 import { type Locale } from '@boluo/types';
 import Negotiator from 'negotiator';
 import { type NextRequest, NextResponse } from 'next/server';
@@ -25,9 +25,6 @@ function getLocale(request: NextRequest): Locale {
   // Default to English
   return 'en';
 }
-
-const isLocale = (locale: string = ''): locale is Locale =>
-  (LOCALES as readonly string[]).includes(locale);
 
 const IS_STATIC_FILES = /^\/\w+\.(png|ico|svg)/;
 const PRODUCTION_WORKER_HOSTNAME = 'boluo-site.mythal.workers.dev';
@@ -76,7 +73,7 @@ export function middleware(request: NextRequest): NextResponse | void {
   if (IS_STATIC_FILES.test(pathname) || pathname.startsWith('/docs/')) {
     return;
   }
-  const firstSegment = pathname.split('/')[1];
+  const firstSegment = pathname.split('/')[1] ?? '';
   if (isLocale(firstSegment)) {
     return;
   }

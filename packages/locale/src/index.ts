@@ -5,6 +5,9 @@ export type IntlMessages = IntlConfig['messages'];
 export const LOCALES: Locale[] = ['en', 'ja', 'zh-CN', 'zh-TW'] as const;
 export const defaultLocale = 'en';
 
+export const isLocale = (value: string): value is Locale =>
+  (LOCALES as readonly string[]).includes(value);
+
 export const narrowLocale = (locale: string): Locale | null => {
   locale = locale.toLowerCase();
   if (locale === 'zh-tw' || locale === 'zh-hant') {

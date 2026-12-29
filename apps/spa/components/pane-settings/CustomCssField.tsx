@@ -8,12 +8,13 @@ import { useSettings } from '../../hooks/useSettings';
 
 const CssEditor: FC<{
   savedCss: string;
+  draft: string;
+  onDraftChange: (draft: string) => void;
   isSaving: boolean;
   labelId: string;
   onSave: (css: string) => void;
-}> = ({ savedCss, isSaving, labelId, onSave }) => {
+}> = ({ savedCss, draft, onDraftChange, isSaving, labelId, onSave }) => {
   const helpId = useId();
-  const [draft, setDraft] = useState(savedCss);
   const css = draft.trim();
   return (
     <div className="flex flex-col gap-2">
@@ -23,7 +24,7 @@ const CssEditor: FC<{
         className="min-h-32 w-full font-mono text-sm"
         spellCheck={false}
         value={draft}
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={(event) => onDraftChange(event.target.value)}
         placeholder="--color-surface-default: #f6f9f4; --color-pane-bg: #333;"
       />
       <div className="flex items-start justify-between gap-4">
@@ -61,6 +62,9 @@ export const CustomCssField: FC = () => {
   const labelId = useId();
   const { updateSettings, isMutating } = useUpdateSettings();
   const enabled = settings.customThemeEnabled ?? false;
+  const savedCss = settings.customThemeCss ?? '';
+  // Kept here, as the editor goes away while custom CSS is turned off.
+  const [draft, setDraft] = useState<string | null>(null);
 
   return (
     <div className="flex flex-col gap-2">
@@ -83,7 +87,9 @@ export const CustomCssField: FC = () => {
       </ChoiceField>
       {enabled && (
         <CssEditor
-          savedCss={settings.customThemeCss ?? ''}
+          savedCss={savedCss}
+          draft={draft ?? savedCss}
+          onDraftChange={setDraft}
           isSaving={isMutating}
           labelId={labelId}
           onSave={(customThemeCss) => updateSettings({ customThemeCss })}

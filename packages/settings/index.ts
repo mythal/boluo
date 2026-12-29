@@ -8,7 +8,7 @@ export type InGameKey = 'escape' | 'tab' | 'mod-i' | 'none';
 
 export type DoublePinyinName = 'xiaohe' | 'ziranma' | 'microsoft';
 /** How names in Chinese characters can be typed when looking for them. */
-export type HanMatching = 'off' | 'pinyin' | DoublePinyinName;
+export type HanMatching = 'off' | 'pinyin' | DoublePinyinName | 'japanese';
 
 export interface Settings {
   locale?: Locale;

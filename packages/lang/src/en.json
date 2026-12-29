@@ -2544,9 +2544,6 @@
   "ZvI2/H": {
     "message": "Release to Load"
   },
-  "a+6oLc": {
-    "message": "How to type Chinese characters when finding characters, states and commands."
-  },
   "a+BhVZ": {
     "message": "Regenerated"
   },
@@ -2779,6 +2776,9 @@
   },
   "dZYazP": {
     "message": "Newest First"
+  },
+  "de3COy": {
+    "message": "How to match Chinese characters by their readings."
   },
   "djJp6c": {
     "message": "History"
@@ -3125,6 +3125,9 @@
   },
   "iLUQIP": {
     "message": "Invite Link"
+  },
+  "iNVX39": {
+    "message": "Japanese readings (inaccurate)"
   },
   "iSGX7+": {
     "message": "Resize Bottom Sheet"

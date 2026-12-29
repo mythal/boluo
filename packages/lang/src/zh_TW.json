@@ -1828,9 +1828,6 @@
   "ZvI2/H": {
     "message": "放開以載入"
   },
-  "a+6oLc": {
-    "message": "尋找角色、狀態和指令時，怎麼用字母輸入漢字。"
-  },
   "a+BhVZ": {
     "message": "已重新生成"
   },
@@ -2028,6 +2025,9 @@
   },
   "dZYazP": {
     "message": "由新至舊"
+  },
+  "de3COy": {
+    "message": "如何用讀音匹配漢字。"
   },
   "djJp6c": {
     "message": "歷史"
@@ -2324,6 +2324,9 @@
   },
   "iLUQIP": {
     "message": "邀請連結"
+  },
+  "iNVX39": {
+    "message": "日語讀音（不準確）"
   },
   "iU6/rV": {
     "message": "移動窗格"

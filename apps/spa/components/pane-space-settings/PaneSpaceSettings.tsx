@@ -215,7 +215,7 @@ const PaneSpaceSettingsForm: FC<{ space: Space }> = ({ space }) => {
         </div>
       )}
       <form onSubmit={form.handleSubmit(onSubmit)}>
-        <div className="p-pane flex h-full max-w-md flex-col gap-8">
+        <div className="p-pane flex h-full flex-col gap-8">
           <div className="flex flex-col gap-3">
             <SectionTitle>
               <FormattedMessage defaultMessage="Basic" />

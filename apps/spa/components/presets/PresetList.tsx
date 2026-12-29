@@ -73,7 +73,7 @@ const itemClassName =
   'border-border-default bg-surface-default block w-full rounded border px-3 py-2 text-left';
 
 export const PresetList: FC<Props> = ({ presets, small = false, onSelect }) => (
-  <ul className="flex flex-col gap-1.5">
+  <ul className="card-columns grid items-start gap-1.5">
     {presets.map((preset) => (
       <li key={preset.id}>
         {onSelect ? (

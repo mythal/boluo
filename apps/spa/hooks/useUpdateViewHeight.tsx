@@ -1,7 +1,8 @@
 import { getOS } from '@boluo/utils/browser';
 import { useEffect } from 'react';
 
-const measureAvailableViewHeight = () => {
+/** Height left by the browser UI and an on-screen keyboard. */
+export const measureAvailableViewHeight = () => {
   const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
   const virtualKeyboard = navigator.virtualKeyboard;
   const keyboardHeight = virtualKeyboard?.overlaysContent ? virtualKeyboard.boundingRect.height : 0;

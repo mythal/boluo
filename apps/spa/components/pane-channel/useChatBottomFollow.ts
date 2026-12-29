@@ -1,4 +1,5 @@
 import { useCallback, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
+import { type ChatRowMotion, createChatRowMotion } from './chatRowMotion';
 
 /*
  * Bottom following for the chat list.
@@ -58,6 +59,7 @@ export interface BottomFollowControllerOptions {
   /** Called when the reader scrolls or returns to the bottom, which ends any navigation. */
   onCancelNavigation?: () => void;
   isComposeFocused?: () => boolean;
+  rowMotion?: ChatRowMotion;
   env?: BottomFollowEnv;
 }
 
@@ -200,6 +202,13 @@ export const createBottomFollowController = (
   let pressedArea: 'scrollbar' | 'content' | undefined;
   // Whether the next frame update may pin: the last scroll was not the reader's.
   let pinOnFrame = false;
+  // A dropped row is already shown in its new place, before the list is reordered to match.
+  let dropping = false;
+
+  const setMode = (next: FollowMode) => {
+    mode = next;
+    if (next !== 'following') options.rowMotion?.sync(false);
+  };
 
   const setButtonVisible = (visible: boolean) => {
     if (buttonShown === visible) return;
@@ -234,6 +243,9 @@ export const createBottomFollowController = (
       const limit = scrollLimit(scroller);
       if (limit - scroller.scrollTop > BOTTOM_TOLERANCE) scrollOwn(limit);
     }
+    options.rowMotion?.sync(
+      mode === 'following' && !dragging && !dropping && scroller.clientHeight > 0,
+    );
     syncButton();
   };
 
@@ -244,7 +256,7 @@ export const createBottomFollowController = (
       scroller.clientHeight > 0 &&
       lastLimit - scrollLimit(scroller) > BOTTOM_TOLERANCE
     ) {
-      mode = modeAtPosition();
+      setMode(modeAtPosition());
     }
     const keep =
       mode === 'detached' && scroller.clientHeight > 0 && (options.isComposeFocused?.() ?? false);
@@ -257,6 +269,7 @@ export const createBottomFollowController = (
       frame = undefined;
       const pin = pinOnFrame;
       pinOnFrame = false;
+      dropping = false;
       update(pin);
     });
   };
@@ -266,13 +279,13 @@ export const createBottomFollowController = (
 
   const interruptNavigation = () => {
     if (mode !== 'navigating') return;
-    mode = modeAtPosition();
+    setMode(modeAtPosition());
     options.onCancelNavigation?.();
   };
 
   const goBottom = () => {
     options.onCancelNavigation?.();
-    mode = 'following';
+    setMode('following');
     update(true);
   };
 
@@ -301,8 +314,8 @@ export const createBottomFollowController = (
     pinOnFrame = !byInput;
     lastEventTop = top;
     lastLimit = limit;
-    if (result === 'detach') mode = 'detached';
-    else if (result === 'follow') mode = 'following';
+    if (result === 'detach') setMode('detached');
+    else if (result === 'follow') setMode('following');
     scheduleUpdate();
   };
 
@@ -310,7 +323,7 @@ export const createBottomFollowController = (
     // The browser may have scrolled to the top before it reports the input.
     const canScrollUp = scroller.scrollTop > 0 || lastEventTop > 0;
     if (mode === 'following' && canScrollUp) {
-      mode = 'detached';
+      setMode('detached');
       scheduleUpdate();
     }
   };
@@ -412,17 +425,20 @@ export const createBottomFollowController = (
     setNavigating: (navigating: boolean) => {
       if (navigating === (mode === 'navigating')) return;
       // A jump that ends at the bottom follows again.
-      mode = navigating ? 'navigating' : modeAtPosition();
+      setMode(navigating ? 'navigating' : modeAtPosition());
       scheduleUpdate();
     },
     setDragging: (nextDragging: boolean) => {
       if (dragging === nextDragging) return;
       dragging = nextDragging;
-      if (!dragging) update(true);
+      dropping = !dragging;
+      update(!dragging);
+      if (dropping) scheduleUpdate();
     },
     goBottom,
     dispose: () => {
       listeners.abort();
+      options.rowMotion?.dispose();
       observer.disconnect();
       env.clearTimeout(buttonTimer);
       env.clearTimeout(inputTimer);
@@ -472,6 +488,7 @@ export const useChatBottomFollow = ({
       onShowButtonChange: setShowButton,
       onCancelNavigation: cancelNavigation,
       isComposeFocused: composeFocused,
+      rowMotion: createChatRowMotion(scroller),
     });
     controllerRef.current = controller;
     return () => {

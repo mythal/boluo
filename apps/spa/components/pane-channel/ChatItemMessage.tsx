@@ -50,6 +50,7 @@ import {
 } from '../../channel-ping/hooks';
 import type { MessagePing } from '../../channel-ping/store';
 import { selectAtom } from 'jotai/utils';
+import clsx from 'clsx';
 
 const useMessageLongPress = (
   toolbarDisplayAtom: ReturnType<typeof makeMessageToolbarDisplayAtom>,
@@ -155,7 +156,7 @@ interface Props {
 
 const ChatItemMessageComponent: FC<Props> = ({
   message,
-  className = '',
+  className,
   continuous = false,
   overlay = false,
   isLast,
@@ -170,6 +171,10 @@ const ChatItemMessageComponent: FC<Props> = ({
   const { displayed: displayedPing, exiting: isPingExiting } = useExitingPing(
     useMessagePing(message.channelId, message.id, member?.user.id ?? null, overlay),
   );
+
+  // The badge of a ping sticks out by this much, and nothing below the last row makes room for it.
+  const hasBadgeAtEdge = isLast && displayedPing != null;
+  const rowClassName = clsx(className, hasBadgeAtEdge && 'border-b-10 border-b-transparent');
 
   const sendBySelf = member?.user.id === message.senderId;
   const iAmMaster = member?.channel.isMaster || false;
@@ -335,7 +340,7 @@ const ChatItemMessageComponent: FC<Props> = ({
             handlePointerUp={handlePointerUp}
             handlePointerLeave={handlePointerLeave}
             handlePointerCancel={handlePointerCancel}
-            className={className}
+            className={rowClassName}
             handle={handle}
             characterNode={nameNode}
             timestamp={timestamp}
@@ -378,7 +383,7 @@ const ChatItemMessageComponent: FC<Props> = ({
           handlePointerUp={handlePointerUp}
           handlePointerLeave={handlePointerLeave}
           handlePointerCancel={handlePointerCancel}
-          className={className}
+          className={rowClassName}
           timestamp={timestamp}
           toolbar={toolbar}
         >

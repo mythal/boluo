@@ -131,6 +131,9 @@
   "0pHoT3": {
     "message": "正在加载肖像"
   },
+  "16Qk5J": {
+    "message": "省略面数时使用频道默认骰"
+  },
   "198Skw": {
     "message": "个性化"
   },
@@ -157,6 +160,9 @@
   },
   "1lwscG": {
     "message": "为游戏外消息上色"
+  },
+  "1zcV/4": {
+    "message": "发送前隐藏这条草稿"
   },
   "2/2yg+": {
     "message": "添加"
@@ -242,11 +248,17 @@
   "3v7ncn": {
     "message": "复制并微调选区"
   },
+  "3wQ2es": {
+    "message": "黑暗世界，10d10。后一种写法每个 8 以上加骰一颗。"
+  },
   "43MoVI": {
     "message": "背景"
   },
   "47FYwb": {
     "message": "取消"
+  },
+  "4DAKx3": {
+    "message": "同时悄悄告诉某位玩家"
   },
   "4DU2+m": {
     "message": "选择角色肖像"
@@ -256,6 +268,9 @@
   },
   "4KGRux": {
     "message": "启用通知"
+  },
+  "4KnQZ/": {
+    "message": "以 60 为目标检定，也可以填状态名"
   },
   "4cZKxy": {
     "message": "圆角"
@@ -444,6 +459,9 @@
   "82Y7Sa": {
     "message": "发送中…"
   },
+  "878nka": {
+    "message": "去掉最高 1 个，或最低 1 个"
+  },
   "8HQJF3": {
     "message": "粘贴 CSS 变量或其他自定义 CSS 来覆盖主题。"
   },
@@ -510,9 +528,6 @@
   },
   "9XUYQt": {
     "message": "导入"
-  },
-  "9bj8lT": {
-    "message": "检定目标 60（同 .rc 60、.r coc 60，支持状态名）"
   },
   "9dRayY": {
     "message": "您的浏览器不受支持"
@@ -586,6 +601,66 @@
   },
   "BAE6ka": {
     "message": "肖像"
+  },
+  "EJpmPh": {
+    "message": "设置数值和上限"
+  },
+  "FPaLHa": {
+    "message": "减少或增加数值"
+  },
+  "LUWkXt": {
+    "message": "展示全部状态，或只展示一个"
+  },
+  "LpiJfm": {
+    "message": "作为动作发送，同预览栏的「动作」"
+  },
+  "MRnmql": {
+    "message": "引用名字里有符号或空格的状态"
+  },
+  "Sa1PHU": {
+    "message": "引用角色状态"
+  },
+  "UKn1k4": {
+    "message": "可以使用算式、其他状态或骰子"
+  },
+  "XGV2IO": {
+    "message": "带 1 或 2 个奖励骰"
+  },
+  "Y3tqMr": {
+    "message": "用面具按钮或 {key} 切换。"
+  },
+  "Yesfs1": {
+    "message": "其他规则与兼容写法"
+  },
+  "aPtLVB": {
+    "message": "保留最高 3 个，或最低 1 个"
+  },
+  "bs+BvX": {
+    "message": "别人能实时看到你正在输入的内容。点预览栏的「不广播」可以隐藏。"
+  },
+  "dQwaij": {
+    "message": "带 1 或 2 个惩罚骰"
+  },
+  "gim2De": {
+    "message": "角色有自己的名字、颜色、肖像，也可以设置状态、骰子预设等。多人也可以使用同一个角色。"
+  },
+  "hgRw3s": {
+    "message": "只有主持人和你选的玩家能看到，输入时也不会广播。点预览栏的「悄悄话」选人。"
+  },
+  "ifXPOF": {
+    "message": "作为游戏内或游戏外消息发送"
+  },
+  "jpuWVO": {
+    "message": "设置数值，上限不变"
+  },
+  "kaYygq": {
+    "message": "悄悄告诉主持人"
+  },
+  "lCgAr1": {
+    "message": "暗骰，仅主持人可见"
+  },
+  "pPbuCA": {
+    "message": "暗影狂奔，10d6。后一种写法每个 6 加骰一颗。"
   },
   "r3lFxf": {
     "message": "肖像名称"
@@ -1764,6 +1839,15 @@
   },
   "b8jGMU": {
     "message": "标记"
+  },
+  "ts0yYN": {
+    "message": "等同于 d100"
+  },
+  "uBA3P7": {
+    "message": "点击预览区的名字可以选择角色。"
+  },
+  "vq/JOs": {
+    "message": "可以用 + - * / 和括号计算"
   },
   "yT0Woj": {
     "message": "“{parameter}”要填整数或状态。"
@@ -3991,20 +4075,11 @@
   "08d23j": {
     "message": "文本格式"
   },
-  "0TMiEq": {
-    "message": "数值增减（也支持 +2）"
-  },
   "1UCM81": {
     "message": "帮助主题"
   },
   "3OkRut": {
     "message": "临时发言身份（.as）"
-  },
-  "3mRkEj": {
-    "message": "四则运算与括号，d% 即 d100"
-  },
-  "3uboj3": {
-    "message": "展示全部状态（单个用 .st hp）"
   },
   "7SnYCV": {
     "message": "免建卡，以临时名字戏内发言"
@@ -4012,32 +4087,17 @@
   "8typ4g": {
     "message": "代码块"
   },
-  "9m+UE8": {
-    "message": "仅主持人与指定玩家可见，且自动关闭实时广播。点预览栏「悄悄话」选人，或用 .h（仅主持人）、.h(@用户)、.rh（暗骰）。"
-  },
   "C0C1zp": {
     "message": "单条消息临时切换身份："
   },
   "CuC/VZ": {
     "message": "删除状态"
   },
-  "D4dfyu": {
-    "message": "设值与上限（.st hp:12 保留上限）"
-  },
   "D6CT/g": {
     "message": "点击输入框的骰子按钮插入默认指令，或展开选择预设。"
   },
-  "DDbFhF": {
-    "message": "点预览栏「动作」或以 .me 开头发送角色动作。"
-  },
   "Dkkmwm": {
     "message": "粗体"
-  },
-  "FRJRYm": {
-    "message": "暗影狂奔 10d6（srp 10 出 6 加骰）"
-  },
-  "FkyUgl": {
-    "message": "nWoD 10d10（w_8 10 为 8 加骰）"
   },
   "GE0v5f": {
     "message": "可在角色卡编辑，或用 .st 指令修改："
@@ -4045,17 +4105,11 @@
   "GM/hd6": {
     "message": "邀请"
   },
-  "IDwn4N": {
-    "message": "暗骰，仅主持人可见（{whisperLink}）"
-  },
   "IJjTab": {
     "message": "以已有角色发言（输入时自动提示）"
   },
   "IJjWgs": {
     "message": "克苏鲁的呼唤"
-  },
-  "IOmGeP": {
-    "message": "引用角色状态（特殊名用 $[名]；{statesLink}）"
   },
   "OlF3Sv": {
     "message": "打开角色列表"
@@ -4063,20 +4117,11 @@
   "RPO780": {
     "message": "游戏内 / 游戏外与动作"
   },
-  "RaI5Aa": {
-    "message": "1 个奖励骰（cocbb 为 2 个）"
-  },
-  "WLr79I": {
-    "message": "默认实时广播输入预览。点击预览栏「不广播」或以 .mute 开头，发送前隐藏草稿。"
-  },
   "WPaVbX": {
     "message": "没有自己"
   },
   "WTrOy3": {
     "message": "聊天"
-  },
-  "WpwrMM": {
-    "message": "Fate 骰（同 .r fate、{code}）"
   },
   "Y/0Ym3": {
     "message": "角色状态（.st）"
@@ -4096,26 +4141,14 @@
   "g2V+es": {
     "message": "斜体"
   },
-  "ib/UBn": {
-    "message": "用面具按钮、Esc 或 .in / .out 切换游戏内/外。"
-  },
   "icI5MO": {
     "message": "对 {name} 的操作"
-  },
-  "mQTh8R": {
-    "message": "取最高 3 个（h3；取最低用 kl1 / l1）"
   },
   "nOk9mh": {
     "message": "列表"
   },
-  "oWFvcA": {
-    "message": "1 个惩罚骰（cocpp 为 2 个）"
-  },
   "pBaFbo": {
     "message": "行首掷骰，后面文字作为理由"
-  },
-  "rTwa1P": {
-    "message": "使用频道默认骰（如 2d）"
   },
   "rjq4RM": {
     "message": "实时广播与不广播"
@@ -4123,29 +4156,14 @@
   "su42C3": {
     "message": "链接（网址自动识别）"
   },
-  "xb1i6i": {
-    "message": "弃最低 1 个（弃最高用 dh1）"
-  },
   "tQJZIf": {
     "message": "给常用的掷骰起名并保存到角色或位面里，也可以摆弄预设表单来熟悉骰子语法。"
-  },
-  "pAMWbU": {
-    "message": "兼容写法与其他规则（Fate、WoD、Shadowrun、.ww）"
   },
   "iiapgw": {
     "message": "点击代码即可复制。以 . 开头的指令也可使用中文句号「。」。"
   },
-  "ut8lCa": {
-    "message": "角色包含状态、专属骰子预设，以及可按情况切换的多张肖像；也可以建立公共角色供大家共用。"
-  },
-  "ffORyI": {
-    "message": "点击预览区名字可切换频道默认角色、当前肖像或临时名字。"
-  },
   "yztwyB": {
     "message": "批量赋值（支持空格、逗号或换行分隔）"
-  },
-  "3UIQL0": {
-    "message": "支持算式、子式与骰子（如 .st san-1d6、.st hp-(1d6+2)）"
   },
   "Y40WEU": {
     "message": "新",

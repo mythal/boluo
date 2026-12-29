@@ -8,9 +8,11 @@ import { readName } from './reading';
 test('names that can be read in many ways are searched without repeating any part', () => {
   let readings = 0;
   const unit = (startsWord: boolean): ReadingUnit => ({
+    script: 'kana',
+    allowsInitialOnly: true,
     startsWord,
     isOptional: true,
-    pinyin: [],
+    hanReadings: [],
     get spellings() {
       readings++;
       return ['a', 'aa'];
@@ -54,4 +56,26 @@ test('the first match is the item that is listed first', () => {
     }
     assert.equal(isFirstMatch(unlisted, query, items, readName), false, query);
   }
+});
+
+const named = (name: string) => ({ name, key: '-', aliases: [] });
+
+test('names found from their start come first, then those with whole syllables', () => {
+  const middle = named('李方');
+  const initials = named('福安歌');
+  const whole = named('方');
+  const listed = matchNamed('fang', [middle, initials, whole], readName);
+  assert.deepEqual(listed, [whole, initials, middle]);
+});
+
+test('two letters are not looked for in the middle of a name', () => {
+  assert.deepEqual(matchNamed('fa', [named('李方')], readName), []);
+});
+
+test('syllables are typed whole or as an initial, except for the last one', () => {
+  const name = named('福安歌');
+  for (const query of ['fuange', 'fag', 'fuang']) {
+    assert.deepEqual(matchNamed(query, [name], readName), [name], query);
+  }
+  assert.deepEqual(matchNamed('faan', [named('方安歌')], readName), []);
 });

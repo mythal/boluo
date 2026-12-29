@@ -2,8 +2,8 @@
 import type { DoublePinyinName } from '@boluo/settings';
 import { pinyin } from 'pinyin-pro';
 import { createDoublePinyin } from './doublePinyin';
-import { isLongVowel, readKana } from './kanaReading';
-import { createReadName, type ReadName } from './nameUnits';
+import { createReadNameWithKana } from './kanaReading';
+import type { ReadName } from './nameUnits';
 
 const readSyllables = (character: string): string[] =>
   pinyin(character, { multiple: true, toneType: 'none', type: 'array', v: true }).filter(
@@ -15,13 +15,12 @@ const readHan = (character: string): string[] =>
     reading.includes('v') ? [reading, reading.replace('v', 'u')] : reading,
   );
 
-export const readName = createReadName({ readHan, readKana, isLongVowel });
+export const readName = createReadNameWithKana({ readHan, allowsHanInitials: true });
 
 export const createReadNameInDoublePinyin = (name: DoublePinyinName): ReadName => {
   const typeSyllable = createDoublePinyin(name);
-  return createReadName({
+  return createReadNameWithKana({
     readHan: (character) => [...new Set(readSyllables(character).flatMap(typeSyllable))],
-    readKana,
-    isLongVowel,
+    allowsHanInitials: true,
   });
 };

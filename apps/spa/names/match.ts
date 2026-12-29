@@ -5,32 +5,60 @@ const MAX_QUERY_LENGTH = 24;
 
 const removeSyllableSeparators = (query: string): string => query.replace(/['’\s]/g, '');
 
-const matchesUnits = (
+const isAscii = (text: string): boolean => /^[\x20-\x7e]*$/.test(text);
+
+/** Fewer are found in the middle of too many names. */
+const MIN_LETTERS_FOR_MIDDLE = 3;
+const MIN_CHARACTERS_FOR_MIDDLE = 2;
+const canStartInMiddle = (query: string): boolean =>
+  query.length >= (isAscii(query) ? MIN_LETTERS_FOR_MIDDLE : MIN_CHARACTERS_FOR_MIDDLE);
+
+type IsStart = (unit: ReadingUnit) => boolean;
+const startsWord: IsStart = (unit) => unit.startsWord;
+const isHan: IsStart = (unit) => unit.script === 'han';
+
+const isInitial = (typed: string): boolean => typed.length === 1 || !/[aeiou]/.test(typed);
+
+const isTypedUpToLongVowel = (typed: string, reading: string): boolean =>
+  [...reading.slice(typed.length)].every((letter) => letter === 'ー' || letter === typed.at(-1));
+
+const NO_MATCH = Infinity;
+
+const countInitials = (unit: ReadingUnit, typed: string, reading: string): number => {
+  if (unit.script === 'word' || isTypedUpToLongVowel(typed, reading)) return 0;
+  return unit.allowsInitialOnly && isInitial(typed) ? 1 : NO_MATCH;
+};
+
+const fewestInitials = (
   units: readonly ReadingUnit[],
   query: string,
-  withPinyin: boolean,
-): boolean => {
-  const failed = new Set<string>();
-  const matchesFrom = (index: number, typed: number): boolean => {
-    if (typed === query.length) return true;
+  isStart: IsStart,
+  withHanReadings: boolean,
+): number => {
+  const fewestByState = new Map<string, number>();
+  const fewestFrom = (index: number, typed: number): number => {
+    if (typed === query.length) return 0;
     const unit = units[index];
+    if (unit == null) return NO_MATCH;
     const state = `${index} ${typed}`;
-    if (unit == null || failed.has(state)) return false;
-    const matchesReading = (reading: string): boolean => {
+    const knownFewest = fewestByState.get(state);
+    if (knownFewest != null) return knownFewest;
+    let fewest = unit.isOptional ? fewestFrom(index + 1, typed) : NO_MATCH;
+    const read = (reading: string) => {
       for (let length = 1; length <= reading.length && typed + length <= query.length; length++) {
-        if (reading[length - 1] !== query[typed + length - 1]) return false;
-        if (matchesFrom(index + 1, typed + length)) return true;
+        if (reading[length - 1] !== query[typed + length - 1]) return;
+        const isStillTyping = typed + length === query.length;
+        const initials = isStillTyping ? 0 : countInitials(unit, reading.slice(0, length), reading);
+        if (initials < fewest)
+          fewest = Math.min(fewest, initials + fewestFrom(index + 1, typed + length));
       }
-      return false;
     };
-    const isMatch =
-      (unit.isOptional && matchesFrom(index + 1, typed)) ||
-      unit.spellings.some(matchesReading) ||
-      (withPinyin && unit.pinyin.some(matchesReading));
-    if (!isMatch) failed.add(state);
-    return isMatch;
+    unit.spellings.forEach(read);
+    if (withHanReadings) unit.hanReadings.forEach(read);
+    fewestByState.set(state, fewest);
+    return fewest;
   };
-  return units.some((unit, index) => unit.startsWord && matchesFrom(index, 0));
+  return Math.min(...units.map((unit, index) => (isStart(unit) ? fewestFrom(index, 0) : NO_MATCH)));
 };
 
 const writtenForms = ({ name, key, aliases }: Named): string[] =>
@@ -39,37 +67,55 @@ const writtenForms = ({ name, key, aliases }: Named): string[] =>
 export const isSpelledOut = (named: Named, query: string): boolean =>
   writtenForms(named).includes(normalizeName(query));
 
-const MatchRank = { Key: 0, Exact: 1, Spelling: 2, Pinyin: 3 } as const;
+const MatchRank = { Key: 0, Exact: 1, Spelling: 2, HanReading: 3, MiddleOfWord: 4 } as const;
 type MatchRank = (typeof MatchRank)[keyof typeof MatchRank];
 
-const rankMatch = (named: Named, query: string, readName: ReadName): MatchRank | null => {
-  if (normalizeName(named.key) === query) return MatchRank.Key;
+interface Match {
+  rank: MatchRank;
+  initials: number;
+}
+
+const compareMatches = (a: Match, b: Match): number => a.rank - b.rank || a.initials - b.initials;
+
+const findMatch = (named: Named, query: string, readName: ReadName): Match | null => {
+  if (normalizeName(named.key) === query) return { rank: MatchRank.Key, initials: 0 };
   const written = writtenForms(named);
-  if (written.includes(query)) return MatchRank.Exact;
-  if (written.some((text) => text.startsWith(query))) return MatchRank.Spelling;
+  if (written.includes(query)) return { rank: MatchRank.Exact, initials: 0 };
+  if (written.some((text) => text.startsWith(query)))
+    return { rank: MatchRank.Spelling, initials: 0 };
   const syllables = removeSyllableSeparators(query);
   if (syllables === '') return null;
   const names = [named.name, named.key, ...named.aliases].map(readName);
-  const matches = (withPinyin: boolean) =>
-    names.some((units) => matchesUnits(units, syllables, withPinyin));
-  if (!matches(true)) return null;
-  return matches(false) ? MatchRank.Spelling : MatchRank.Pinyin;
+  const fewestIn = (isStart: IsStart, withHanReadings: boolean) =>
+    Math.min(...names.map((units) => fewestInitials(units, syllables, isStart, withHanReadings)));
+  const initials = fewestIn(startsWord, true);
+  if (initials < NO_MATCH) {
+    const spellingInitials = fewestIn(startsWord, false);
+    return spellingInitials < NO_MATCH
+      ? { rank: MatchRank.Spelling, initials: spellingInitials }
+      : { rank: MatchRank.HanReading, initials };
+  }
+  if (!canStartInMiddle(syllables)) return null;
+  const middleInitials = fewestIn(isHan, true);
+  return middleInitials < NO_MATCH
+    ? { rank: MatchRank.MiddleOfWord, initials: middleInitials }
+    : null;
 };
 
 export const matchNamed = <T extends Named>(
   rawQuery: string,
   items: readonly T[],
   readName: ReadName,
-  compareSameRank: (a: T, b: T) => number = () => 0,
+  compareEqualMatches: (a: T, b: T) => number = () => 0,
 ): T[] => {
   const query = normalizeName(rawQuery);
   if (query === '' || query.length > MAX_QUERY_LENGTH) return [];
   return items
     .flatMap((item) => {
-      const rank = rankMatch(item, query, readName);
-      return rank == null ? [] : [{ item, rank }];
+      const match = findMatch(item, query, readName);
+      return match == null ? [] : [{ item, match }];
     })
-    .sort((a, b) => a.rank - b.rank || compareSameRank(a.item, b.item))
+    .sort((a, b) => compareMatches(a.match, b.match) || compareEqualMatches(a.item, b.item))
     .map(({ item }) => item);
 };
 
@@ -79,18 +125,19 @@ export const isFirstMatch = <T extends Named>(
   rawQuery: string,
   items: readonly T[],
   readName: ReadName,
-  compareSameRank: (a: T, b: T) => number = () => 0,
+  compareEqualMatches: (a: T, b: T) => number = () => 0,
 ): boolean => {
   const query = normalizeName(rawQuery);
   if (query === '' || query.length > MAX_QUERY_LENGTH) return false;
   const itemIndex = items.indexOf(item);
-  const rank = itemIndex === -1 ? null : rankMatch(item, query, readName);
-  if (rank == null) return false;
+  const match = itemIndex === -1 ? null : findMatch(item, query, readName);
+  if (match == null) return false;
   return items.every((other, index) => {
     if (index === itemIndex) return true;
-    const otherRank = rankMatch(other, query, readName);
-    if (otherRank == null) return true;
-    const order = otherRank - rank || compareSameRank(other, item) || index - itemIndex;
+    const otherMatch = findMatch(other, query, readName);
+    if (otherMatch == null) return true;
+    const order =
+      compareMatches(otherMatch, match) || compareEqualMatches(other, item) || index - itemIndex;
     return order > 0;
   });
 };
@@ -104,29 +151,33 @@ function* abbreviationsFromShortest(
 ): Generator<string> {
   interface Typed {
     text: string;
-    next: number;
-    untypedReading: string;
+    index: number;
+    reading: string;
+    typedLength: number;
   }
   const maxLength = query.length + MAX_EXTRA_KEYS;
   const startUnit = (text: string, index: number): Typed[] => {
     const unit = units[index];
     if (unit == null) return [];
-    const typed = [...unit.pinyin, ...unit.spellings]
+    const typed = [...unit.hanReadings, ...unit.spellings]
       .filter((reading) => reading !== '' && isTypedInSameScript(reading))
       .map((reading) => ({
         text: text + reading[0]!,
-        next: index + 1,
-        untypedReading: reading.slice(1),
+        index,
+        reading,
+        typedLength: 1,
       }));
     return unit.isOptional ? [...typed, ...startUnit(text, index + 1)] : typed;
   };
   const seen = new Set<string>();
   const yielded = new Set<string>();
-  let typed = units.flatMap((unit, index) => (unit.startsWord ? startUnit('', index) : []));
+  const isStart: IsStart = (unit) => startsWord(unit) || (canStartInMiddle(query) && isHan(unit));
+  let typed = units.flatMap((unit, index) => (isStart(unit) ? startUnit('', index) : []));
   while (typed.length > 0) {
     const longer: Typed[] = [];
-    for (const { text, next, untypedReading } of typed) {
-      const state = `${text} ${next} ${untypedReading}`;
+    for (const current of typed) {
+      const { text, index, reading, typedLength } = current;
+      const state = `${text} ${index} ${typedLength} ${reading}`;
       if (seen.has(state) || !(text.startsWith(query) || query.startsWith(text))) continue;
       seen.add(state);
       if (text.length >= query.length && !yielded.has(text)) {
@@ -134,12 +185,14 @@ function* abbreviationsFromShortest(
         yield text;
       }
       if (text.length === maxLength) continue;
-      longer.push(...startUnit(text, next));
-      if (untypedReading !== '') {
+      const isEnough =
+        countInitials(units[index]!, reading.slice(0, typedLength), reading) < NO_MATCH;
+      if (isEnough) longer.push(...startUnit(text, index + 1));
+      if (typedLength < reading.length) {
         longer.push({
-          text: text + untypedReading[0]!,
-          next,
-          untypedReading: untypedReading.slice(1),
+          ...current,
+          text: text + reading[typedLength]!,
+          typedLength: typedLength + 1,
         });
       }
     }
@@ -162,7 +215,6 @@ export const shortestSelectingText = (
   const query = normalizeName(rawQuery);
   if (query !== '' && selects(query)) return query;
   const syllables = removeSyllableSeparators(query);
-  const isAscii = (text: string) => /^[\x20-\x7e]*$/.test(text);
   const isTypedInSameScript = (reading: string) => isAscii(reading) === isAscii(query);
   const found: string[] = [];
   const addFirst = (texts: Iterable<string>) => {

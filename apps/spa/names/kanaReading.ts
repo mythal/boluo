@@ -1,5 +1,5 @@
 import { toHiragana, toKatakana, toRomaji } from 'wanakana';
-import { createReadName } from './nameUnits';
+import { createReadName, type Dictionary, type ReadName } from './nameUnits';
 
 const LOANWORD_CONSONANTS: Partial<Record<string, string>> = {
   ゔ: 'v',
@@ -69,4 +69,8 @@ export const readKana = (kana: string): string[] => {
 export const isLongVowel = (before: string, syllable: string): boolean =>
   /^(aa|ii|uu|ee|oo|ou)$/.test(toRomaji(before).slice(-1) + toRomaji(syllable));
 
-export const readKanaName = createReadName({ readHan: () => [], readKana, isLongVowel });
+export const createReadNameWithKana = (
+  han: Pick<Dictionary, 'readHan' | 'allowsHanInitials'>,
+): ReadName => createReadName({ ...han, readKana, isLongVowel });
+
+export const readKanaName = createReadNameWithKana({ readHan: () => [], allowsHanInitials: false });

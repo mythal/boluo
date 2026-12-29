@@ -90,7 +90,8 @@ export function middleware(request: NextRequest): NextResponse | void {
     return NextResponse.rewrite(url);
   } else if (!segment2 || !segment2.startsWith(themePrefix)) {
     const theme = getTheme(request);
-    const url = new URL(`/${segment1}/theme:${theme}${pathname}`, request.url);
+    const pathInLocale = pathname.slice(`/${segment1}`.length);
+    const url = new URL(`/${segment1}/theme:${theme}${pathInLocale}`, request.url);
     return NextResponse.rewrite(url);
   }
 }

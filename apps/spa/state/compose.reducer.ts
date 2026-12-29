@@ -6,9 +6,14 @@ import {
   parseModifiers,
 } from '@boluo/interpreter';
 import { type MediaError, validateMedia } from '../media';
-import { type ComposeAction, type ComposeActionUnion } from './compose.actions';
+import {
+  type ComposeAction,
+  type ComposeActionMap,
+  type ComposeActionUnion,
+} from './compose.actions';
 import { type PreviewEdit } from '@boluo/api';
 import type { CharacterPortraitSelection } from './characterPortraitSelection';
+import { readMessage, separateMessage } from './separate-message';
 import { resolveSpeakerMode } from '../characters/resolveSpeaker';
 
 export type ComposeError = { type: 'TEXT_EMPTY' } | { type: 'NO_NAME' } | { type: MediaError };
@@ -557,7 +562,7 @@ export const handleCollided = (
   }
 };
 
-export const composeReducer = (state: ComposeState, action: ComposeActionUnion): ComposeState => {
+const reduce = (state: ComposeState, action: ComposeActionUnion): ComposeState => {
   switch (action.type) {
     case 'setSource':
       return handleSetComposeSource(state, action);
@@ -612,6 +617,43 @@ export const composeReducer = (state: ComposeState, action: ComposeActionUnion):
     case 'compositionEnd':
       return handleCompositionEnd(state, action);
   }
+};
+
+/** Whether an action changes only the commands in front of the message. */
+const IS_ONLY_FOR_COMMANDS: Record<keyof ComposeActionMap, boolean> = {
+  setSource: false,
+  setAsTargetText: true,
+  stageStateCommand: false,
+  selectCharacterPortrait: false,
+  toggleInGame: true,
+  setInGame: true,
+  toggleBroadcast: true,
+  addDice: false,
+  link: false,
+  bold: false,
+  recoverState: false,
+  restoreFailedEdit: false,
+  media: false,
+  editMessage: false,
+  sent: false,
+  reset: false,
+  focus: false,
+  blur: false,
+  setRange: false,
+  addWhisperTarget: true,
+  removeWhisperTarget: true,
+  toggleAction: true,
+  toggleWhisper: true,
+  collided: false,
+  compositionStart: false,
+  compositionEnd: false,
+};
+
+export const composeReducer = (state: ComposeState, action: ComposeActionUnion): ComposeState => {
+  const next = reduce(state, action);
+  if (!IS_ONLY_FOR_COMMANDS[action.type] || next.source === state.source) return next;
+  const source = separateMessage(next.source, readMessage(state.source));
+  return source === next.source ? next : { ...next, source, range: [source.length, source.length] };
 };
 
 type ComposeValidationInput = Pick<ComposeState, 'source' | 'media' | 'originalMessageAttribution'>;

@@ -1,9 +1,8 @@
+import type { HanMatching } from '@boluo/settings';
 import { atom } from 'jotai';
 import { type ReadName, readWrittenName } from '../names/nameUnits';
 
-export type NameDictionary = 'Kana' | 'KanaAndPinyin';
-
-export const nameReaderAtom = atom<{ readName: ReadName; dictionary: NameDictionary | null }>({
+export const nameReaderAtom = atom<{ readName: ReadName; hanMatching: HanMatching | null }>({
   readName: readWrittenName,
-  dictionary: null,
+  hanMatching: null,
 });

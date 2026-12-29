@@ -35,6 +35,9 @@
   "+kuxmm": {
     "message": "+1"
   },
+  "+nQK6U": {
+    "message": "Normal (full pinyin)"
+  },
   "+tsDQE": {
     "message": "Search keyword"
   },
@@ -289,6 +292,9 @@
   "3+htlk": {
     "message": "The bridge is burning and the toll went up. Drag tokens, switch to 3D, or toggle GM mode to see behind the locked door."
   },
+  "35c8zb": {
+    "message": "Xiaohe double pinyin"
+  },
   "39AHJm": {
     "message": "Sign Up"
   },
@@ -300,6 +306,9 @@
   },
   "3LmOu6": {
     "message": "The message was sent, but the counter update could not be confirmed. Check .st before trying again."
+  },
+  "3Lp/uO": {
+    "message": "Ziranma double pinyin"
   },
   "3OI9Og": {
     "message": "Effects"
@@ -621,6 +630,9 @@
   },
   "8AAF3z": {
     "message": ".as Innkeeper; Welcome!"
+  },
+  "8Dn7eX": {
+    "message": "Chinese character matching"
   },
   "8Go5P2": {
     "message": "Gadgets"
@@ -2478,6 +2490,9 @@
   "YkkXH5": {
     "message": "Draw temporary pointers or measure distance and area."
   },
+  "Ysl62z": {
+    "message": "Microsoft / Sogou double pinyin"
+  },
   "YukZFG": {
     "message": "You can find the source code at {githubUrl}."
   },
@@ -2528,6 +2543,9 @@
   },
   "ZvI2/H": {
     "message": "Release to Load"
+  },
+  "a+6oLc": {
+    "message": "How to type Chinese characters when finding characters, states and commands."
   },
   "a+BhVZ": {
     "message": "Regenerated"
@@ -3775,6 +3793,10 @@
   },
   "s6Rg3u": {
     "message": "Oops! Something went wrong, but it wasn't your fault"
+  },
+  "s7xGZs": {
+    "message": "Off",
+    "description": "Matching of characters"
   },
   "sAAAI/": {
     "message": "Copy alias {alias}"

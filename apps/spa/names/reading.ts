@@ -1,11 +1,27 @@
 // The pinyin dictionary is large, so only import this module lazily, as `useLoadReadings` does.
+import type { DoublePinyinName } from '@boluo/settings';
 import { pinyin } from 'pinyin-pro';
+import { createDoublePinyin } from './doublePinyin';
 import { isLongVowel, readKana } from './kanaReading';
-import { createReadName } from './nameUnits';
+import { createReadName, type ReadName } from './nameUnits';
+
+const readSyllables = (character: string): string[] =>
+  pinyin(character, { multiple: true, toneType: 'none', type: 'array', v: true }).filter(
+    (reading) => /^[a-z]+$/.test(reading),
+  );
 
 const readHan = (character: string): string[] =>
-  pinyin(character, { multiple: true, toneType: 'none', type: 'array', v: true })
-    .filter((reading) => /^[a-z]+$/.test(reading))
-    .flatMap((reading) => (reading.includes('v') ? [reading, reading.replace('v', 'u')] : reading));
+  readSyllables(character).flatMap((reading) =>
+    reading.includes('v') ? [reading, reading.replace('v', 'u')] : reading,
+  );
 
 export const readName = createReadName({ readHan, readKana, isLongVowel });
+
+export const createReadNameInDoublePinyin = (name: DoublePinyinName): ReadName => {
+  const typeSyllable = createDoublePinyin(name);
+  return createReadName({
+    readHan: (character) => [...new Set(readSyllables(character).flatMap(typeSyllable))],
+    readKana,
+    isLongVowel,
+  });
+};

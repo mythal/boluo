@@ -19,7 +19,7 @@ export const CopyableCode: FC<Props> = ({ text, className }) => {
         ref={setReference}
         className={clsx(
           'bg-surface-muted border-border-default hover:border-border-strong cursor-pointer rounded-sm border not-italic shadow-xs',
-          'active:relative active:top-px active:shadow-none',
+          'active:bg-surface-interactive-active active:shadow-none',
           className,
         )}
         role="button"

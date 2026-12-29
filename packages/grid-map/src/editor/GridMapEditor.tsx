@@ -49,7 +49,7 @@ import {
   resizeOffset,
   updateCellsText,
 } from '../operations';
-import { PALETTE, PALETTE_DIGITS } from '../presets';
+import { colorForDigit } from '../presets';
 import { emptySelection, selectAll } from '../selection';
 import { fitAreaForMarginNotes, locateAreaForMarginMode, marginRailMode } from './marginLayout';
 import { GmModeModal } from './GmModeModal';
@@ -94,6 +94,7 @@ import {
   editorReducer,
   fitView,
   isViewTool,
+  effectivePaintTarget,
   noModifiers,
   otherTarget,
   visibleLayers,
@@ -819,8 +820,9 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     // Use the physical key, since Shift changes the character (Shift+1 is "!").
     const digit = /^Digit([0-9])$/.exec(event.code)?.[1];
     if (digit != null) {
-      const color = PALETTE[PALETTE_DIGITS.indexOf(digit as (typeof PALETTE_DIGITS)[number])];
-      if (color != null) setColor(color, event.shiftKey);
+      const target = effectivePaintTarget(state, { shift: event.shiftKey });
+      const color = event.repeat ? null : colorForDigit(Number(digit), state.colors[target]);
+      if (color != null) dispatch({ type: 'setColor', target, color });
       return handled();
     }
     const tool = TOOL_BY_KEY.get(key.toLowerCase());

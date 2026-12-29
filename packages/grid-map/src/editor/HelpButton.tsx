@@ -4,6 +4,7 @@ import { Kbd } from '@boluo/ui/Kbd';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
 import { type FC, Fragment } from 'react';
 import { type MessageDescriptor, useIntl } from 'react-intl';
+import { COLOR_PAIRS } from '../presets';
 import { EditorMenu, useEditorMenu } from './EditorMenu';
 import {
   helpMessages,
@@ -31,6 +32,7 @@ interface Section {
   readonly rows: readonly Row[];
 }
 
+const COLOR_KEYS = `1–${COLOR_PAIRS.length}`;
 const m = helpMessages;
 const ARROWS: AnyKeyOf = { keys: ['↑', '↓', '←', '→'] };
 
@@ -76,8 +78,8 @@ const DESKTOP_EDITING: readonly Section[] = [
   {
     title: m.painting,
     rows: [
-      { inputs: [['1–0']], action: m.pickColor },
-      { inputs: [[KEY.shift, '1–0']], action: m.pickOtherColor },
+      { inputs: [[COLOR_KEYS]], action: m.pickColor },
+      { inputs: [[KEY.shift, COLOR_KEYS]], action: m.pickOtherColor },
       { inputs: [[KEY.shift, m.drag]], action: m.paintOther },
       { inputs: [[KEY.shift, m.drag]], action: wallMessages.lockDirection },
       { inputs: [['+'], ['-']], action: m.brushSize },

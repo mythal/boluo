@@ -3116,6 +3116,9 @@
   "2/2yg+": {
     "message": "追加"
   },
+  "23CLJf": {
+    "message": "一時的な名前の先頭に「@」や「.」は使えません。"
+  },
   "4fHiNl": {
     "message": "複製"
   },
@@ -3968,9 +3971,6 @@
   },
   "H7uPvO": {
     "message": "「{preset}」には「{parameter}」の値が必要です。"
-  },
-  "HAbqG9": {
-    "message": "一時的な名前は @ で始められません。"
   },
   "Ip2vhT": {
     "message": "すべてのプリセット"

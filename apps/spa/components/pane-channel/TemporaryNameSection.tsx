@@ -10,7 +10,7 @@ import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { NameEditContentNameHistory } from './NameEditContentNameHistory';
 import {
   getInitialTemporaryNameDisclosure,
-  hasCharacterReferencePrefix,
+  hasReservedNamePrefix,
   isValidTemporaryNameInput,
   temporaryNameDisclosureAtom,
   type TemporaryNameDisclosureView,
@@ -62,7 +62,7 @@ export const TemporaryNameSection: FC<Props> = ({ defaultTemporaryName, nameHist
   }
   const localName = hasMatchingDraft ? draft.value : displayValue;
 
-  const hasReservedPrefix = hasCharacterReferencePrefix(localName);
+  const hasReservedPrefix = hasReservedNamePrefix(localName);
 
   const applyTemporaryName = (next: string) => {
     if (isValidTemporaryNameInput(next)) setPersistedDisclosure('expanded');
@@ -71,7 +71,7 @@ export const TemporaryNameSection: FC<Props> = ({ defaultTemporaryName, nameHist
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const next = e.target.value;
-    if (hasCharacterReferencePrefix(next)) {
+    if (hasReservedNamePrefix(next)) {
       setDraft({ target: asTarget, value: next });
       return;
     }
@@ -117,7 +117,7 @@ export const TemporaryNameSection: FC<Props> = ({ defaultTemporaryName, nameHist
       />
       {hasReservedPrefix && (
         <div role="alert" className="text-state-warning-text text-xs">
-          <FormattedMessage defaultMessage="Temporary names cannot start with @." />
+          <FormattedMessage defaultMessage="Temporary names cannot start with “@” or “.”." />
         </div>
       )}
       <NameEditContentNameHistory names={nameHistory} onSelect={handleSelectHistoryName} />

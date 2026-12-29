@@ -170,6 +170,9 @@
   "2/2yg+": {
     "message": "添加"
   },
+  "23CLJf": {
+    "message": "临时名字不能以「@」或「.」开头。"
+  },
   "2J8pRn": {
     "message": "角色名称不能超过 {maxLength} 个字符。"
   },
@@ -887,9 +890,6 @@
   },
   "H6w2q9": {
     "message": "奖励 1"
-  },
-  "HAbqG9": {
-    "message": "临时名字不能以 @ 开头。"
   },
   "HAlOn1": {
     "message": "名字"

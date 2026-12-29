@@ -281,6 +281,14 @@ test('parse .as without name acts as in-game', () => {
   assert.strictEqual(spacedNewlineBody.rest, '写一些话');
 });
 
+test('a name after .as cannot start with a dot, so that commands are still read', () => {
+  const whispered = parseModifiers('.as .h @alice; secret');
+  assert.deepEqual(whispered.whisper && whispered.whisper.usernames, ['alice']);
+  assert.equal(whispered.asTarget, null);
+  assert.equal(whispered.rest, 'secret');
+  assert.notEqual(parseModifiers('.as 。mute hi; there').mute, false);
+});
+
 test('an overlong .as name is treated as message text', () => {
   const longText = 'a'.repeat(33);
   const modifiers = parseModifiers(`.as ${longText}\n换行继续写`);

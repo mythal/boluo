@@ -1165,7 +1165,12 @@ const asModifier: P<Modifier> = new P(({ text, rest }) => {
   const maxLength = characterName.startsWith('@')
     ? MAX_CHARACTER_IDENTIFIER_LENGTH + 1
     : MAX_CHARACTER_NAME_LENGTH;
-  if (!matchName || characterName === '' || characterName.length > maxLength) {
+  if (
+    !matchName ||
+    characterName === '' ||
+    characterName.length > maxLength ||
+    /^[.。]/.test(characterName)
+  ) {
     const consumedLen = prefix[0].length;
     const modifier: AsModifier = {
       type: 'As',

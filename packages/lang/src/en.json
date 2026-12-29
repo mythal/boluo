@@ -240,6 +240,9 @@
   "2/2yg+": {
     "message": "Add"
   },
+  "23CLJf": {
+    "message": "Temporary names cannot start with “@” or “.”."
+  },
   "2J8pRn": {
     "message": "Character name must be at most {maxLength} characters."
   },
@@ -1221,9 +1224,6 @@
   },
   "H7uPvO": {
     "message": "“{preset}” needs a value for “{parameter}”."
-  },
-  "HAbqG9": {
-    "message": "Temporary names cannot start with @."
   },
   "HAlOn1": {
     "message": "Name"

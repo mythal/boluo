@@ -176,6 +176,9 @@
   "2/2yg+": {
     "message": "新增"
   },
+  "23CLJf": {
+    "message": "臨時名字不能以「@」或「.」開頭。"
+  },
   "2J8pRn": {
     "message": "角色名稱最多 {maxLength} 個字元。"
   },
@@ -3962,9 +3965,6 @@
   },
   "H7uPvO": {
     "message": "「{preset}」缺少「{parameter}」的值。"
-  },
-  "HAbqG9": {
-    "message": "臨時名字不能以 @ 開頭。"
   },
   "Ip2vhT": {
     "message": "所有預設"

@@ -2,7 +2,7 @@
 
 Boluo is a monorepo for an app that helps people play tabletop role-playing games.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for maintenance and development guidance and [docs/DESIGN.md](docs/DESIGN.md) for design decisions. Ask for approval before editing the design document. You may propose changes to it.
+MUST See [CONTRIBUTING.md](CONTRIBUTING.md) for maintenance and development guidance and [docs/DESIGN.md](docs/DESIGN.md) for design decisions. Ask for approval before editing the design document. You may propose changes to it.
 
 - Treat questions as requests for an answer. Do any necessary read-only investigation first. Carry out changes when the user explicitly asks for them.
 - Use English by default. Follow the existing Chinese-language conventions in `apps/legacy`.
@@ -29,6 +29,10 @@ When the requested approach seems indirect for the user's underlying goal (a pos
 
 Tell the user when a problem encountered during the work reveals an opportunity to improve the project, tooling, or workflow. Explain its practical impact.
 
+When several bugs turn out to share a cause, stop patching and propose a design change. Show which of those bugs it would have prevented, and which it would not.
+
+The end-to-end tests are only smoke tests, and a full run takes a long time. Do not run them as a routine check. Suggest a run to the user when a change warrants it. Using them as a tool to investigate a specific problem is fine.
+
 ## UI
 
 Prefer the project's existing components and interaction patterns. Use layout, hierarchy, and familiar conventions to make the interface clear.
@@ -36,6 +40,8 @@ Prefer the project's existing components and interaction patterns. Use layout, h
 ## Review
 
 Evaluate feedback from users and tools in context. Check whether the concern applies, assess its practical impact, and explain any tradeoffs that affect the decision.
+
+Before fixing a list of findings, verify each one, then check whether any share a cause. Fix those together, and do not force unrelated findings into one explanation.
 
 ## Security
 

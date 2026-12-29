@@ -151,7 +151,9 @@ const parseWithEnv = (
     characterName,
     asTarget,
     isAction: Boolean(action),
-    whisperToUsernames: whisper ? whisper.usernames : null,
+    whisper: whisper
+      ? { usernames: whisper.usernames, excludesMaster: whisper.excludesMaster }
+      : null,
     broadcast: !mute,
     ...(stateCommand ? { stateCommand } : {}),
   };

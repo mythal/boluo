@@ -585,9 +585,9 @@ for (const space of resolvedSpaces) {
       }
 
       let whisperToUsers: string[] | null = null;
-      if (parsed.whisperToUsernames != null) {
+      if (parsed.whisper != null) {
         const recipients = new Set<string>([sender.id]);
-        for (const username of parsed.whisperToUsernames) {
+        for (const username of parsed.whisper.usernames) {
           const target = usersByUsername.get(username);
           if (!target) {
             throw new Error(`Unknown whisper recipient @${username} in "${msg.key}"`);

@@ -1,3 +1,4 @@
+import type { WhisperRecipients } from '@boluo/interpreter';
 import { type Message } from '@boluo/api';
 import { type Empty } from '@boluo/types';
 import { type MakeAction } from './actions';
@@ -32,10 +33,10 @@ export type ComposeActionMap = {
   focus: Empty;
   blur: Empty;
   setRange: { range: [number, number] | null };
-  addWhisperTarget: { username: string };
-  removeWhisperTarget: { username: string };
   toggleAction: Empty;
-  toggleWhisper: { usernames: string[] };
+  toggleWhisper: WhisperRecipients;
+  /** A change instead of the new recipients, as the parsed draft shown in the UI may be outdated. */
+  changeWhisperRecipients: { add?: string; remove?: string; excludesMaster?: boolean };
   collided: { previewId: string; newPreviewId: string };
   compositionStart: Empty;
   compositionEnd: Empty;

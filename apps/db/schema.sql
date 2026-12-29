@@ -522,7 +522,8 @@ CREATE TABLE public.messages (
     rev integer DEFAULT 0 NOT NULL,
     character_id uuid,
     portrait_id uuid,
-    has_entry_effects boolean DEFAULT false NOT NULL
+    has_entry_effects boolean DEFAULT false NOT NULL,
+    whisper_excludes_master boolean DEFAULT false NOT NULL
 );
 
 

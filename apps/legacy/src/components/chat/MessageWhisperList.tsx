@@ -28,7 +28,9 @@ function MessageWhisperList({ myMember, message, shown = false }: Props) {
 
   const canAccess =
     whisperToUsers == null ||
-    (myMember && (myMember.isMaster || whisperToUsers.indexOf(myMember.userId) !== -1));
+    (myMember &&
+      ((myMember.isMaster && !message.whisperExcludesMaster) ||
+        whisperToUsers.indexOf(myMember.userId) !== -1));
   const reveal = async () => {
     const result = await get('/messages/query', { id: message.id });
     if (result.isErr) {

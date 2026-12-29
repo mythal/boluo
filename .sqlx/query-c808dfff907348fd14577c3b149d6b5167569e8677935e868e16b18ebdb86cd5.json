@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO messages (id, sender_id, channel_id, name, character_id, portrait_id, text, entities, in_game, is_action, is_master, whisper_to_users, media_id, pos_p, pos_q, color)\n    SELECT $1, $2, channel.id, $4, target_character.id, target_portrait.id, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16\n    FROM channels channel\n    LEFT JOIN characters target_character\n        ON target_character.id = $5\n        AND target_character.space_id = channel.space_id\n        AND target_character.archived_at IS NULL\n    LEFT JOIN assets target_portrait\n        ON target_portrait.id = $6\n        AND target_portrait.space_id = channel.space_id\n        AND EXISTS (\n            SELECT 1\n            FROM media portrait_media\n            WHERE portrait_media.id = target_portrait.media_id\n              AND portrait_media.mime_type LIKE 'image/%'\n        )\n    WHERE channel.id = $3\n      AND ($5::uuid IS NULL OR target_character.id IS NOT NULL)\n      AND ($6::uuid IS NULL OR target_portrait.id IS NOT NULL)\nRETURNING\n    messages AS \"message!: Message\";\n",
+  "query": "INSERT INTO messages (id, sender_id, channel_id, name, character_id, portrait_id, text, entities, in_game, is_action, is_master, whisper_to_users, media_id, pos_p, pos_q, color, whisper_excludes_master)\n    SELECT $1, $2, channel.id, $4, target_character.id, target_portrait.id, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17\n    FROM channels channel\n    LEFT JOIN characters target_character\n        ON target_character.id = $5\n        AND target_character.space_id = channel.space_id\n        AND target_character.archived_at IS NULL\n    LEFT JOIN assets target_portrait\n        ON target_portrait.id = $6\n        AND target_portrait.space_id = channel.space_id\n        AND EXISTS (\n            SELECT 1\n            FROM media portrait_media\n            WHERE portrait_media.id = target_portrait.media_id\n              AND portrait_media.mime_type LIKE 'image/%'\n        )\n    WHERE channel.id = $3\n      AND ($5::uuid IS NULL OR target_character.id IS NOT NULL)\n      AND ($6::uuid IS NULL OR target_portrait.id IS NOT NULL)\nRETURNING\n    messages AS \"message!: Message\";\n",
   "describe": {
     "columns": [
       {
@@ -114,6 +114,10 @@
                 [
                   "has_entry_effects",
                   "Bool"
+                ],
+                [
+                  "whisper_excludes_master",
+                  "Bool"
                 ]
               ]
             }
@@ -139,12 +143,13 @@
         "Uuid",
         "Int4",
         "Int4",
-        "Text"
+        "Text",
+        "Bool"
       ]
     },
     "nullable": [
       null
     ]
   },
-  "hash": "ff031171f3b32b7bd5b00670adfa2d8fe243f507c39276cb813bd85893840860"
+  "hash": "c808dfff907348fd14577c3b149d6b5167569e8677935e868e16b18ebdb86cd5"
 }

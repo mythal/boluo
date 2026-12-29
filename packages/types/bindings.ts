@@ -971,6 +971,8 @@ export type Message = {
   characterId?: string | null;
   portraitId?: string | null;
   hasEntryEffects?: boolean;
+  /**  Masters who are not among `whisper_to_users` cannot read the whisper. */
+  whisperExcludesMaster?: boolean;
 };
 
 export type MessageEntryEffects = {
@@ -1018,6 +1020,7 @@ export type NewMessage = {
   whisperToUsers?: string[] | null;
   pos?: [number, number] | null;
   color?: string;
+  whisperExcludesMaster?: boolean;
 };
 
 export type Note = {

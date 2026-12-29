@@ -1,5 +1,7 @@
 import { sortMastersLast } from '../../characters/whisperTargets';
 import { type Character, type MemberWithUser } from '@boluo/api';
+import type { WhisperRecipients } from '@boluo/interpreter';
+import Gamemaster from '@boluo/icons/Gamemaster';
 import Plus from '@boluo/icons/Plus';
 import X from '@boluo/icons/X';
 import { useSetAtom } from 'jotai';
@@ -15,17 +17,24 @@ import { ButtonInline } from '@boluo/ui/ButtonInline';
 import { Popover } from '@boluo/ui/Popover';
 import { usePopover } from '@boluo/ui/hooks/usePopover';
 import { useMember } from '../../hooks/useMember';
+import type { ComposeAction } from '../../state/compose.actions';
 import { resolveMemberCharacter } from '../../characters/memberCharacter';
 import { useSpaceCharacterMap } from '../../hooks/useChannelCharacter';
 
 interface Props {
   inGame: boolean;
   channelId: string;
-  whisperToUsernames: string[];
+  whisper: WhisperRecipients;
   myId: string;
 }
 
-export const ContentWhisperTo: FC<Props> = ({ channelId, whisperToUsernames, inGame, myId }) => {
+export const ContentWhisperTo: FC<Props> = ({
+  channelId,
+  whisper: { usernames, excludesMaster },
+  inGame,
+  myId,
+}) => {
+  const intl = useIntl();
   const { data: appSettings } = useQueryAppSettings();
   const member = useMember();
   const { data: channelMembers, isLoading } = useQueryChannelMembers(
@@ -35,16 +44,9 @@ export const ContentWhisperTo: FC<Props> = ({ channelId, whisperToUsernames, inG
   const characterById = useSpaceCharacterMap(member?.space.spaceId);
   const { composeAtom } = useChannelAtoms();
   const dispatch = useSetAtom(composeAtom);
-  const removeUsername = useCallback(
-    (username: string) => () => {
-      dispatch({ type: 'removeWhisperTarget', payload: { username } });
-    },
-    [dispatch],
-  );
-  const addUsername = useCallback(
-    (username: string) => {
-      dispatch({ type: 'addWhisperTarget', payload: { username } });
-    },
+  const changeRecipients = useCallback(
+    (payload: ComposeAction<'changeWhisperRecipients'>['payload']) =>
+      dispatch({ type: 'changeWhisperRecipients', payload }),
     [dispatch],
   );
 
@@ -58,27 +60,38 @@ export const ContentWhisperTo: FC<Props> = ({ channelId, whisperToUsernames, inG
   const whisperToAdd = useMemo(() => {
     if (!channelMembers) return null;
     const members = sortMastersLast(
-      channelMembers.members.filter((member) => !whisperToUsernames.includes(member.user.username)),
+      channelMembers.members.filter((member) => !usernames.includes(member.user.username)),
     );
-    if (members.length === 0) return null;
+    if (members.length === 0 && !excludesMaster) return null;
     return (
       <WhisperToItemAdd
         inGame={inGame}
         members={members}
         characterById={characterById}
-        add={addUsername}
+        add={(username) => changeRecipients({ add: username })}
+        includeMaster={
+          excludesMaster ? () => changeRecipients({ excludesMaster: false }) : undefined
+        }
         mediaUrls={appSettings}
       />
     );
-  }, [addUsername, channelMembers, characterById, inGame, whisperToUsernames, appSettings]);
+  }, [
+    channelMembers,
+    characterById,
+    excludesMaster,
+    inGame,
+    changeRecipients,
+    usernames,
+    appSettings,
+  ]);
 
   const whisperToMembers: MemberWithUser[] = useMemo(() => {
-    return whisperToUsernames.flatMap((username) => {
+    return usernames.flatMap((username) => {
       const member = memberMap[username];
       if (!member) return [];
       return [member];
     });
-  }, [memberMap, whisperToUsernames]);
+  }, [memberMap, usernames]);
 
   if (channelMembers == null || isLoading) {
     return (
@@ -88,78 +101,73 @@ export const ContentWhisperTo: FC<Props> = ({ channelId, whisperToUsernames, inG
     );
   }
 
-  const hiddenFromMyself =
-    member != null &&
-    !member.channel.isMaster &&
-    !whisperToUsernames.includes(member.user.username);
-  const hiddenFromMyselfNote = hiddenFromMyself && (
-    <span className="text-text-muted">
-      <FormattedMessage defaultMessage="Not including yourself" />
-    </span>
-  );
+  const myUsername = member?.user.username;
+  const amRecipient = myUsername != null && usernames.includes(myUsername);
+  const amMaster = member?.channel.isMaster ?? false;
+  const hiddenFromMyself = member != null && !amRecipient && (excludesMaster || !amMaster);
 
-  if (whisperToMembers.length === 0) {
-    return (
-      <div className="text-text-secondary pt-1 text-sm">
-        <FormattedMessage defaultMessage="Whisper to the Master only" /> {whisperToAdd}{' '}
-        {hiddenFromMyselfNote}
-      </div>
-    );
-  }
+  const removeMaster = () => {
+    const wouldLoseAccess = amMaster && !amRecipient;
+    const wouldHaveNoReader = usernames.length === 0;
+    changeRecipients({
+      excludesMaster: true,
+      add: wouldLoseAccess || wouldHaveNoReader ? myUsername : undefined,
+    });
+  };
 
   return (
     <div className="text-text-secondary pt-1 text-sm">
-      <FormattedMessage defaultMessage="Whisper to the Master and" />{' '}
+      <FormattedMessage
+        defaultMessage="Whisper to"
+        description="Followed by a list of the recipients"
+      />{' '}
       <span className="space-x-1">
-        {whisperToAdd}
-        {whisperToMembers.map((member) => (
+        {!excludesMaster && (
           <WhisperToItem
-            inGame={inGame}
-            key={member.user.id}
-            member={member}
-            characterName={resolveMemberCharacter(member.channel, characterById).name}
-            remove={removeUsername(member.user.username)}
-            myself={member.user.id === myId}
+            name={intl.formatMessage({ defaultMessage: 'Master' })}
+            remove={removeMaster}
           />
-        ))}
+        )}
+        {whisperToMembers.map((member) => {
+          const characterName = resolveMemberCharacter(member.channel, characterById).name;
+          return (
+            <WhisperToItem
+              key={member.user.id}
+              name={
+                member.user.id === myId
+                  ? intl.formatMessage({ defaultMessage: 'Myself' })
+                  : (inGame && characterName) || member.user.nickname
+              }
+              remove={() => changeRecipients({ remove: member.user.username })}
+            />
+          );
+        })}
+        {whisperToAdd}
       </span>{' '}
-      {hiddenFromMyselfNote}
+      {hiddenFromMyself && (
+        <span className="text-text-muted">
+          <FormattedMessage defaultMessage="Not including yourself" />
+        </span>
+      )}
     </div>
   );
 };
 
-export const WhisperToItem: FC<{
-  member: MemberWithUser;
-  characterName: string;
-  inGame: boolean;
-  remove: () => void;
-  myself: boolean;
-}> = ({ member, characterName, remove, inGame, myself }) => {
-  const intl = useIntl();
-  const { nickname } = member.user;
-  let name;
-  if (myself) {
-    name = intl.formatMessage({ defaultMessage: 'Myself' });
-  } else if (inGame && characterName !== '') {
-    name = characterName;
-  } else {
-    name = nickname;
-  }
-  return (
-    <ButtonInline className="hover:line-through" onClick={remove}>
-      {name}
-      <Icon icon={X} />
-    </ButtonInline>
-  );
-};
+const WhisperToItem: FC<{ name: string; remove: () => void }> = ({ name, remove }) => (
+  <ButtonInline className="hover:line-through" onClick={remove}>
+    {name}
+    <Icon icon={X} />
+  </ButtonInline>
+);
 
-export const WhisperToItemAdd: FC<{
+const WhisperToItemAdd: FC<{
   inGame: boolean;
   members: MemberWithUser[];
   characterById: ReadonlyMap<string, Character>;
   add: (username: string) => void;
+  includeMaster?: () => void;
   mediaUrls?: MediaUrls | null | undefined;
-}> = ({ inGame, members, characterById, add, mediaUrls }) => {
+}> = ({ inGame, members, characterById, add, includeMaster, mediaUrls }) => {
   const [open, setOpen] = useState(false);
   const popover = usePopover({ open, onOpenChange: setOpen, placement: 'top-start' });
   const handleAdd = useCallback(
@@ -176,6 +184,20 @@ export const WhisperToItemAdd: FC<{
         <Icon icon={Plus} />
       </ButtonInline>
       <Popover popover={popover} className="max-h-(--popover-available-height) overflow-y-auto">
+        {includeMaster && (
+          <button
+            className="hover:bg-surface-interactive-hover flex w-full cursor-pointer items-center gap-x-1 rounded-t-sm px-2 py-1 text-left text-sm"
+            onClick={() => {
+              setOpen(false);
+              includeMaster();
+            }}
+          >
+            <span className="flex h-8 w-8 items-center justify-center">
+              <Icon icon={Gamemaster} />
+            </span>
+            <FormattedMessage defaultMessage="Master" />
+          </button>
+        )}
         {members.map((member) => (
           <MemberItem
             inGame={inGame}

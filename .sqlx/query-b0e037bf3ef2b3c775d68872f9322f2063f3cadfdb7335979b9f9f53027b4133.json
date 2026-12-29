@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT\n    msg AS \"message!: Message\",\n    (msg.whisper_to_users IS NOT NULL\n        AND cm.is_master IS NOT TRUE\n        AND ($2 IS NULL\n            OR $2 <> ALL (msg.whisper_to_users))) AS \"should_hide!\"\nFROM\n    messages msg\n    LEFT JOIN channel_members cm ON cm.channel_id = msg.channel_id\n        AND cm.user_id = $2\nWHERE\n    msg.id = $1\nLIMIT 1;\n\n",
+  "query": "SELECT\n    msg AS \"message!: Message\",\n    (cm.is_master IS TRUE) AS \"reader_is_master!\"\nFROM\n    messages msg\n    LEFT JOIN channel_members cm ON cm.channel_id = msg.channel_id\n        AND cm.user_id = $2\nWHERE\n    msg.id = $1\nLIMIT 1;\n\n",
   "describe": {
     "columns": [
       {
@@ -114,6 +114,10 @@
                 [
                   "has_entry_effects",
                   "Bool"
+                ],
+                [
+                  "whisper_excludes_master",
+                  "Bool"
                 ]
               ]
             }
@@ -123,7 +127,7 @@
       },
       {
         "ordinal": 1,
-        "name": "should_hide!",
+        "name": "reader_is_master!",
         "type_info": "Bool",
         "origin": "Expression"
       }
@@ -139,5 +143,5 @@
       null
     ]
   },
-  "hash": "b213185dfaf14aec88bd07b2acaea2a508968b9661dc8a0373679c1c8286e5e6"
+  "hash": "b0e037bf3ef2b3c775d68872f9322f2063f3cadfdb7335979b9f9f53027b4133"
 }

@@ -686,9 +686,6 @@
   "gim2De": {
     "message": "角色有自己的名字、顏色、肖像，也可以設定狀態、骰子預設等。多人也可以使用同一個角色。"
   },
-  "hgRw3s": {
-    "message": "只有主持人和你選的玩家能看到，輸入時也不會廣播。點預覽列的「悄悄話」選人。"
-  },
   "ifXPOF": {
     "message": "作為遊戲內或遊戲外訊息發送"
   },
@@ -793,9 +790,6 @@
   },
   "D3idYv": {
     "message": "設定"
-  },
-  "D3x69s": {
-    "message": "悄悄話給主持人"
   },
   "DBP+Od": {
     "message": "回聲"
@@ -986,6 +980,9 @@
   },
   "Hvp+/6": {
     "message": "取代"
+  },
+  "Hvtmuv": {
+    "message": "主持人可以查看悄悄話（除非被排除）、踢走成員、移動訊息等。"
   },
   "HySjPs": {
     "message": "加骰一顆"
@@ -1432,9 +1429,6 @@
   "QKNTHH": {
     "message": "平頂六邊形"
   },
-  "QOvY19": {
-    "message": "悄悄話給主持人以及"
-  },
   "QQL5LE": {
     "message": "對所有具備存取權限的人可見。範圍內的所有成員都可以編輯及以角色身分發言。"
   },
@@ -1693,6 +1687,9 @@
   },
   "VA/Z1S": {
     "message": "隱藏"
+  },
+  "VEXATV": {
+    "message": "悄悄告訴某位玩家，但不讓主持人看到"
   },
   "VHE5Mk": {
     "message": "傳送遊戲內訊息需要選擇角色或輸入臨時名字。"
@@ -2110,6 +2107,9 @@
   "dnBvWH": {
     "message": "選取相連的相同格子"
   },
+  "dnJna6": {
+    "message": "主持人看不到"
+  },
   "domxPs": {
     "message": "悄悄話"
   },
@@ -2381,6 +2381,10 @@
   "iHUUFA": {
     "message": "用於指稱此角色的識別碼。"
   },
+  "iIfUBc": {
+    "message": "悄悄話給",
+    "description": "Followed by a list of the recipients"
+  },
   "iLUQIP": {
     "message": "邀請連結"
   },
@@ -2429,6 +2433,9 @@
   "jU1Zqb": {
     "message": "三角機構"
   },
+  "jYo2Uk": {
+    "message": "排除主持人時，至少要選一個人。"
+  },
   "jd7fUZ": {
     "message": "在 {countdown} 秒後可以重發"
   },
@@ -2452,6 +2459,9 @@
   },
   "k56z3h": {
     "message": "登入已過期，即將登出。"
+  },
+  "k9P5A/": {
+    "message": "編輯不會改變誰能看到這則訊息"
   },
   "kCZBrb": {
     "message": "緊湊"
@@ -2995,6 +3005,9 @@
   },
   "v3aFf1": {
     "message": "建立位面"
+  },
+  "v5rIbS": {
+    "message": "只有主持人和你選的玩家能看到，輸入時也不會廣播。點預覽列的「悄悄話」選人，也可以去掉主持人。"
   },
   "vB7gug": {
     "message": "以下狀態將被永久刪除且無法恢復。"
@@ -4069,9 +4082,6 @@
   "OgyHrr": {
     "message": "點擊自己的名字可以重新開啟。"
   },
-  "OjlD2x": {
-    "message": "主持人可以查看悄悄話、踢走成員、移動訊息等。"
-  },
   "P++Ru7": {
     "message": "比較方式"
   },
@@ -4179,6 +4189,9 @@
   },
   "uwI1AT": {
     "message": "面數"
+  },
+  "uz8+nW": {
+    "message": "{targets}（主持人看不到）"
   },
   "uzEXIg": {
     "message": "數字可以換成 {code} 這樣帶括號的表達式。"

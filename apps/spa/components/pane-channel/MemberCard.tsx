@@ -57,7 +57,7 @@ const EditMasterCheckBox: FC<{ channelMember: ChannelMember }> = ({ channelMembe
         </span>
       }
       hint={
-        <FormattedMessage defaultMessage="A game master can read whispers, kick members, move messages, and more." />
+        <FormattedMessage defaultMessage="A game master can read whispers unless excluded, kick members, move messages, and more." />
       }
     >
       {(control) => (

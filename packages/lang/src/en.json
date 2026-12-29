@@ -997,9 +997,6 @@
   "D3idYv": {
     "message": "Settings"
   },
-  "D3x69s": {
-    "message": "Whisper to the Master only"
-  },
   "D6CT/g": {
     "message": "Click the dice button to insert the default roll, or open its menu for presets."
   },
@@ -1303,6 +1300,9 @@
   },
   "Hvp+/6": {
     "message": "Replace"
+  },
+  "Hvtmuv": {
+    "message": "A game master can read whispers unless excluded, kick members, move messages, and more."
   },
   "HySjPs": {
     "message": "Adds another die"
@@ -1785,9 +1785,6 @@
   "OgyHrr": {
     "message": "You can turn it on again by clicking your name."
   },
-  "OjlD2x": {
-    "message": "A game master can read whispers, kick members, move messages, and more."
-  },
   "OkSBLu": {
     "message": "{name}: {text}",
     "description": "Read out when a message arrives"
@@ -1918,9 +1915,6 @@
   },
   "QKNTHH": {
     "message": "Flat-top hex"
-  },
-  "QOvY19": {
-    "message": "Whisper to the Master and"
   },
   "QPhkEm": {
     "message": "Leaks a bit, seats three. Mooring rope is knotted solid."
@@ -2257,6 +2251,9 @@
   },
   "VA/Z1S": {
     "message": "Hide"
+  },
+  "VEXATV": {
+    "message": "Whisper to a player, but not to the Game Master"
   },
   "VHE5Mk": {
     "message": "Sending an in-game message requires a character or temporary name."
@@ -2783,6 +2780,9 @@
   "dnBvWH": {
     "message": "Select connected similar cells"
   },
+  "dnJna6": {
+    "message": "Hidden from the Master"
+  },
   "domxPs": {
     "message": "Whisper"
   },
@@ -3053,9 +3053,6 @@
   "hegj34": {
     "message": "The power must be from 0 to 100"
   },
-  "hgRw3s": {
-    "message": "Only the Game Master and the players you choose can see a whisper, and it is not broadcast while you type. Click Whisper on the preview bar to choose them."
-  },
   "hgvaRE": {
     "message": "Please provide this ID when reporting the prolblem."
   },
@@ -3109,6 +3106,10 @@
   },
   "iHUUFA": {
     "message": "Identifiers used to refer to this character."
+  },
+  "iIfUBc": {
+    "message": "Whisper to",
+    "description": "Followed by a list of the recipients"
   },
   "iLUQIP": {
     "message": "Invite Link"
@@ -3189,6 +3190,9 @@
   "jU1Zqb": {
     "message": "Triangle Agency"
   },
+  "jYo2Uk": {
+    "message": "Without the Master, a whisper needs a recipient."
+  },
   "jd7fUZ": {
     "message": "Resend in {countdown} seconds"
   },
@@ -3218,6 +3222,9 @@
   },
   "k56z3h": {
     "message": "Your session has expired. You'll be logged out now."
+  },
+  "k9P5A/": {
+    "message": "Editing does not change who can see this message"
   },
   "kAEQyV": {
     "message": "OK"
@@ -3951,11 +3958,17 @@
   "uwI1AT": {
     "message": "Faces"
   },
+  "uz8+nW": {
+    "message": "{targets} (hidden from the Master)"
+  },
   "uzEXIg": {
     "message": "Numbers can also be expressions in parentheses, such as {code}."
   },
   "v3aFf1": {
     "message": "Create Space"
+  },
+  "v5rIbS": {
+    "message": "Only the Game Master and the players you choose can see a whisper, and it is not broadcast while you type. Click Whisper on the preview bar to choose them, or to leave out the Game Master."
   },
   "vB7gug": {
     "message": "The following states will be permanently deleted and cannot be recovered."

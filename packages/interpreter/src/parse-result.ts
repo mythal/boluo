@@ -19,6 +19,11 @@ export interface PartialCall {
   params: Array<{ name: string; text: string | null }>;
 }
 
+export interface WhisperRecipients {
+  usernames: string[];
+  excludesMaster: boolean;
+}
+
 export interface ParseResult {
   text: string;
   entities: Entities;
@@ -29,7 +34,7 @@ export interface ParseResult {
   characterName: string;
   asTarget: AsTarget | null;
   modifiers: Modifier[];
-  whisperToUsernames: string[] | null;
+  whisper: WhisperRecipients | null;
   broadcast: boolean;
   stateCommand?: ParsedStateCommand;
   presetIssue?: PresetIssue;
@@ -45,7 +50,7 @@ export const emptyParseResult: ParseResult = {
   characterName: '',
   asTarget: null,
   modifiers: [],
-  whisperToUsernames: null,
+  whisper: null,
   broadcast: false,
 };
 
@@ -58,6 +63,6 @@ export const composeInitialParseResult: ParseResult = {
   characterName: '',
   asTarget: null,
   modifiers: [],
-  whisperToUsernames: null,
+  whisper: null,
   broadcast: false,
 };

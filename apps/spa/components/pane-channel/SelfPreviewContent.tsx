@@ -1,6 +1,7 @@
 import { type ChannelMember } from '@boluo/api';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { type FC, type ReactNode, useDeferredValue, useEffect } from 'react';
+import { FormattedMessage } from 'react-intl';
 import { useChannel } from '../../hooks/useChannel';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { calledScriptAssetIds } from '../../script-rolls/evaluate';
@@ -22,16 +23,17 @@ export const SelfPreviewContent: FC<Props> = ({
   mediaNode,
   hidePlaceholder,
 }) => {
-  const { parsedAtom, inGameAtom, composeAtom, lastWhisperTargetsAtom } = useChannelAtoms();
+  const { parsedAtom, inGameAtom, composeAtom, isEditingAtom, lastWhisperRecipientsAtom } =
+    useChannelAtoms();
   const inGame = useAtomValue(inGameAtom);
+  const isEditing = useAtomValue(isEditingAtom);
   const parsed = useAtomValue(parsedAtom);
-  const setLastWhisperTargets = useSetAtom(lastWhisperTargetsAtom);
+  const setLastWhisperRecipients = useSetAtom(lastWhisperRecipientsAtom);
+  const { whisper } = parsed;
 
   useEffect(() => {
-    if (parsed.whisperToUsernames != null) {
-      setLastWhisperTargets(parsed.whisperToUsernames);
-    }
-  }, [parsed.whisperToUsernames, setLastWhisperTargets]);
+    if (whisper != null) setLastWhisperRecipients(whisper);
+  }, [whisper, setLastWhisperRecipients]);
 
   // Load the script while the message is being written, so that sending does not wait for it.
   const spaceId = useChannel()?.spaceId;
@@ -46,13 +48,18 @@ export const SelfPreviewContent: FC<Props> = ({
   const deferredParsed = useDeferredValue(parsed);
   return (
     <div className="items-between pr-message-compact irc:pr-message flex h-full min-h-8 flex-col gap-1">
-      {parsed.whisperToUsernames != null && (
+      {whisper != null && !isEditing && (
         <ContentWhisperTo
           inGame={inGame}
           channelId={myMember.channelId}
-          whisperToUsernames={parsed.whisperToUsernames}
+          whisper={whisper}
           myId={myMember.userId}
         />
+      )}
+      {whisper != null && isEditing && (
+        <div className="text-text-secondary pt-1 text-sm">
+          <FormattedMessage defaultMessage="Editing does not change who can see this message" />
+        </div>
       )}
       <div>
         {parsed.entities.length > 0 ? (

@@ -143,21 +143,18 @@ const SendButton: FC<{ intl: IntlShape }> = () => {
 };
 
 const WhisperButton: FC<{ currentUser: User; intl: IntlShape }> = ({ currentUser, intl }) => {
-  const { isWhisperAtom, composeAtom, lastWhisperTargetsAtom } = useChannelAtoms();
+  const { isWhisperAtom, composeAtom, lastWhisperRecipientsAtom } = useChannelAtoms();
   const dispatch = useSetAtom(composeAtom);
   const isWhisper = useAtomValue(isWhisperAtom);
   const store = useStore();
   const onClick = () => {
-    const lastWhisperTargets = store.get(lastWhisperTargetsAtom);
-    const usernames =
-      lastWhisperTargets == null || lastWhisperTargets.length === 0
-        ? [currentUser.username]
-        : lastWhisperTargets;
+    const { usernames, excludesMaster } = store.get(lastWhisperRecipientsAtom);
 
     dispatch({
       type: 'toggleWhisper',
       payload: {
-        usernames,
+        usernames: usernames.length === 0 ? [currentUser.username] : usernames,
+        excludesMaster,
       },
     });
   };

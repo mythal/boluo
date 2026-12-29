@@ -405,27 +405,48 @@ test('adding dice leaves the cursor before the closing brace', () => {
   assert.equal(addDice('攻击|', '.sc '), '攻击 {d|} ');
 });
 
-test('changing the whisper targets keeps the whisper and its roll', () => {
+test('changing the whisper recipients keeps the whisper and its roll', () => {
   const change = (
-    type: 'addWhisperTarget' | 'removeWhisperTarget',
     source: string,
-    username: string,
+    ...changes: Array<{ add?: string; remove?: string; excludesMaster?: boolean }>
   ) =>
-    composeReducer({ ...makeInitialComposeState(), source }, { type, payload: { username } })
-      .source;
+    changes.reduce(
+      (state, payload) => composeReducer(state, { type: 'changeWhisperRecipients', payload }),
+      { ...makeInitialComposeState(), source },
+    ).source;
 
-  assert.equal(change('addWhisperTarget', '.h hello', 'alice'), '.h @alice; hello');
-  assert.equal(change('addWhisperTarget', '.rh 1d100', 'alice'), '.rh @alice; 1d100');
-  assert.equal(change('removeWhisperTarget', '.h @alice; hello', 'alice'), '.h hello');
-  assert.equal(change('removeWhisperTarget', '.rh @alice; @bob; d', 'bob'), '.rh @alice; d');
+  assert.equal(change('.h hello', { add: 'alice' }), '.h @alice; hello');
+  assert.equal(change('.rh! @alice; d', { add: 'bob' }), '.rh! @bob; @alice; d');
+  assert.equal(change('.h @alice; hello', { remove: 'alice' }), '.h hello');
+  assert.equal(change('.rh! @alice; @bob; d', { remove: 'bob' }), '.rh! @alice; d');
+  assert.equal(change('.rh! @alice; d', { excludesMaster: false }), '.rh @alice; d');
+  assert.equal(change('.h hi', { excludesMaster: true, add: 'alice' }), '.h! @alice; hi');
+  assert.equal(
+    change('.h @alice; @bob; hi', { excludesMaster: true }, { remove: 'bob' }),
+    '.h! @alice; hi',
+  );
+  assert.equal(change('hello', { add: 'alice' }), 'hello');
 });
 
 test('changing commands keeps the message and the other recipients', () => {
   const read = (source: string) => {
     const { rest, whisper } = parseModifiers(source);
-    return { message: rest.trimStart(), recipients: new Set(whisper ? whisper.usernames : []) };
+    return {
+      message: rest.trimStart(),
+      recipients: new Set(whisper ? whisper.usernames : []),
+      excludesMaster: whisper && whisper.excludesMaster,
+    };
   };
-  const whispers = ['', '.h ', '.h @alice; ', '.h @alice; @carol;\n', '.h(@alice) ', '.rh\n'];
+  const whispers = [
+    '',
+    '.h ',
+    '.h @alice; ',
+    '.h @alice; @carol;\n',
+    '.h(@alice) ',
+    '.rh\n',
+    '.h! @alice; ',
+    '.h!\n',
+  ];
   const others = ['', '.me ', '.mute ', '.in ', '.out ', '.as ', '.as\n', '.as @x; ', '.as Bob; '];
   const messages = [
     '',
@@ -436,6 +457,7 @@ test('changing commands keeps the message and the other recipients', () => {
     'one\ntwo; three',
     '; hi',
     '(@bob) hi',
+    '! hi',
   ];
   const actions: ComposeActionUnion[] = [
     { type: 'toggleAction', payload: {} },
@@ -445,10 +467,10 @@ test('changing commands keeps the message and the other recipients', () => {
     { type: 'setInGame', payload: { inGame: false } },
     { type: 'setAsTargetText', payload: { text: '@dolu', setInGame: true } },
     { type: 'setAsTargetText', payload: { text: '' } },
-    { type: 'addWhisperTarget', payload: { username: 'dave' } },
-    { type: 'removeWhisperTarget', payload: { username: 'alice' } },
-    { type: 'toggleWhisper', payload: { usernames: ['dave'] } },
-    { type: 'toggleWhisper', payload: { usernames: [] } },
+    { type: 'toggleWhisper', payload: { usernames: ['dave'], excludesMaster: true } },
+    { type: 'toggleWhisper', payload: { usernames: [], excludesMaster: false } },
+    { type: 'changeWhisperRecipients', payload: { add: 'dave', excludesMaster: true } },
+    { type: 'changeWhisperRecipients', payload: { remove: 'alice' } },
   ];
 
   for (const first of others)
@@ -462,14 +484,19 @@ test('changing commands keeps the message and the other recipients', () => {
             const after = read(next.source);
             const label = JSON.stringify([source, action, next.source]);
             assert.equal(after.message, before.message, label);
-            const chosen = new Set(before.recipients);
-            if (action.type === 'addWhisperTarget') chosen.add('dave');
-            if (action.type === 'removeWhisperTarget') chosen.delete('alice');
+            let { recipients, excludesMaster } = before;
             if (action.type === 'toggleWhisper') {
-              chosen.clear();
-              if (whisper === '') action.payload.usernames.forEach((name) => chosen.add(name));
+              recipients = new Set(whisper === '' ? action.payload.usernames : []);
+              excludesMaster = whisper === '' && action.payload.excludesMaster;
             }
-            assert.deepEqual(after.recipients, chosen, label);
+            if (action.type === 'changeWhisperRecipients' && whisper !== '') {
+              const { add, remove } = action.payload;
+              recipients = new Set([...recipients, ...(add == null ? [] : [add])]);
+              if (remove != null) recipients.delete(remove);
+              excludesMaster = action.payload.excludesMaster ?? excludesMaster;
+            }
+            assert.deepEqual(after.recipients, recipients, label);
+            assert.equal(after.excludesMaster, excludesMaster, label);
             if (next.source !== source) assert.equal(next.range[1], next.source.length, label);
           }
 });
@@ -478,7 +505,9 @@ test('a newline separates the message only where a command would take it', () =>
   const toggle = (type: 'toggleAction' | 'toggleWhisper', source: string) =>
     composeReducer(
       { ...makeInitialComposeState(), source },
-      type === 'toggleWhisper' ? { type, payload: { usernames: [] } } : { type, payload: {} },
+      type === 'toggleWhisper'
+        ? { type, payload: { usernames: [], excludesMaster: false } }
+        : { type, payload: {} },
     ).source;
   assert.equal(toggle('toggleWhisper', '@bob; hi'), '.h \n@bob; hi');
   assert.equal(toggle('toggleWhisper', '@bob hi'), '.h @bob hi');
@@ -490,7 +519,7 @@ test('a whisper can be turned on and off again with the same targets', () => {
   const toggle = (source: string) =>
     composeReducer(
       { ...makeInitialComposeState(), source },
-      { type: 'toggleWhisper', payload: { usernames: ['alice', 'bob'] } },
+      { type: 'toggleWhisper', payload: { usernames: ['alice', 'bob'], excludesMaster: false } },
     ).source;
   assert.equal(toggle('hello'), '.h @alice; @bob; hello');
   assert.equal(toggle('.h @alice; @bob; hello'), 'hello');

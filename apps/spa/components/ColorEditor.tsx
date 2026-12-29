@@ -85,9 +85,13 @@ export const ColorEditor: FC<Props> = ({
     basic: intl.formatMessage({ defaultMessage: 'Black or white' }),
     grey: intl.formatMessage({ defaultMessage: 'Grey' }),
     red: intl.formatMessage({ defaultMessage: 'Red' }),
+    orange: intl.formatMessage({ defaultMessage: 'Orange' }),
     yellow: intl.formatMessage({ defaultMessage: 'Yellow' }),
     green: intl.formatMessage({ defaultMessage: 'Green' }),
+    teal: intl.formatMessage({ defaultMessage: 'Teal' }),
     blue: intl.formatMessage({ defaultMessage: 'Blue' }),
+    purple: intl.formatMessage({ defaultMessage: 'Purple' }),
+    pink: intl.formatMessage({ defaultMessage: 'Pink' }),
   };
   const randomLabel = intl.formatMessage({ defaultMessage: 'Shuffle Random Color' });
 

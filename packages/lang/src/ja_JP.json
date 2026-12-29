@@ -1527,6 +1527,9 @@
   "c+gFrm": {
     "message": "エイリアス{alias}を削除"
   },
+  "c/BsMm": {
+    "message": "青緑"
+  },
   "c65UQI": {
     "message": "チャンネル名は最低2文字である必要があります。"
   },
@@ -2596,6 +2599,9 @@
   },
   "KIQp+q": {
     "message": "パラメーターやステータスの名前も使えます。例：{code}"
+  },
+  "KIm2E5": {
+    "message": "ピンク"
   },
   "KK0Q2T": {
     "message": "BBCode のみ"
@@ -3865,6 +3871,9 @@
   "n3JP+e": {
     "message": "{mapName}（プレイヤー版）"
   },
+  "n3m1xt": {
+    "message": "オレンジ"
+  },
   "xK0jEE": {
     "message": "GM モードが有効になっていないため、エクスポートに非表示の内容は含まれません。"
   },
@@ -3876,6 +3885,9 @@
   },
   "tiWkkl": {
     "message": "続けて選んで配置します。"
+  },
+  "tihmF3": {
+    "message": "紫"
   },
   "tlCGm1": {
     "message": "アクションです"

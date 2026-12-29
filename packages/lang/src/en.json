@@ -1519,6 +1519,9 @@
   "KIQp+q": {
     "message": "Names of parameters and states work too, such as {code}."
   },
+  "KIm2E5": {
+    "message": "Pink"
+  },
   "KK0Q2T": {
     "message": "BBCode only"
   },
@@ -2708,6 +2711,9 @@
   "c+gFrm": {
     "message": "Remove alias {alias}"
   },
+  "c/BsMm": {
+    "message": "Teal"
+  },
   "c65UQI": {
     "message": "Channel name must be at least 2 characters."
   },
@@ -3482,6 +3488,9 @@
   "n3JP+e": {
     "message": "{mapName} (player version)"
   },
+  "n3m1xt": {
+    "message": "Orange"
+  },
   "n4IuTH": {
     "message": "Use the current tool"
   },
@@ -3917,6 +3926,9 @@
   },
   "tiWkkl": {
     "message": "Choose and place one after another."
+  },
+  "tihmF3": {
+    "message": "Purple"
   },
   "tlCGm1": {
     "message": "Is Action"

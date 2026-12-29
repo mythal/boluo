@@ -8,8 +8,8 @@ import { binarySearchPosList } from '@boluo/sort';
 import { type LatestMessageAtom } from './SidebarChannelItem';
 import { type MessageItem, type PreviewItem } from '../../state/channel.types';
 import { useQuerySpaceMembers } from '@boluo/hooks/useQuerySpaceMembers';
-import { useResolvePingNickname } from '../../channel-ping/hooks';
-import type { ChannelPingEntry } from '../../channel-ping/store';
+import { ChannelPingSentence } from '../ChannelPingSentence';
+import type { ChannelPingEntry, WithMaster } from '../../channel-ping/store';
 import { PingIcon } from '@boluo/ui/chat/PingIcon';
 import clsx from 'clsx';
 import type { List } from 'list';
@@ -27,7 +27,7 @@ interface Props {
   channelId: string;
   myId: string | null | undefined;
   preloadedMessages: List<MessageItem> | undefined;
-  primaryPing?: ChannelPingEntry | null;
+  primaryPing?: WithMaster<ChannelPingEntry> | null;
 }
 
 const TYPING_TIMEOUT = 2000;
@@ -260,12 +260,10 @@ const StateChangePreview: FC<{
   return counterChangesText(intl, changes) ?? fallback;
 };
 
-const SidebarChannelPingPreview: FC<{ spaceId: string; ping: ChannelPingEntry }> = ({
+const SidebarChannelPingPreview: FC<{ spaceId: string; ping: WithMaster<ChannelPingEntry> }> = ({
   spaceId,
   ping,
 }) => {
-  const resolveNickname = useResolvePingNickname(spaceId);
-  const nickname = ping.state.senderName ?? resolveNickname(ping.senderId, ping.isSelf);
   const isStrong = ping.phase === 'strong';
   return (
     <div
@@ -276,7 +274,7 @@ const SidebarChannelPingPreview: FC<{ spaceId: string; ping: ChannelPingEntry }>
     >
       <PingIcon emoji={ping.state.emoji} className="h-3.5 w-3.5 shrink-0" />
       <span className={clsx('truncate', isStrong && 'font-medium')}>
-        <FormattedMessage defaultMessage="{name} marked a message" values={{ name: nickname }} />
+        <ChannelPingSentence spaceId={spaceId} ping={ping} />
       </span>
     </div>
   );

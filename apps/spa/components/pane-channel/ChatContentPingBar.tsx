@@ -7,19 +7,16 @@ import { PingIcon } from '@boluo/ui/chat/PingIcon';
 import clsx from 'clsx';
 import { atom, useAtomValue, useSetAtom } from 'jotai';
 import { type FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FormattedMessage } from 'react-intl';
 import { useIsMobileViewport } from '../../breakpoint';
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
-import {
-  pingScrollRequest,
-  useActiveRemotePings,
-  useResolvePingNickname,
-} from '../../channel-ping/hooks';
+import { pingScrollRequest, useActiveRemotePings } from '../../channel-ping/hooks';
 import {
   type ChannelPingEntry,
+  type WithMaster,
   dismissChannelMessagePingsAtom,
   dismissChannelPingAtom,
 } from '../../channel-ping/store';
+import { ChannelPingSentence } from '../ChannelPingSentence';
 import { useChannel } from '../../hooks/useChannel';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import type { ChatItem } from '../../state/channel.types';
@@ -97,7 +94,7 @@ export const ChatContentPingBar: FC<Props> = ({ channelId, scroller, chatList })
   const isObscured = hasModal || (isMobile && mobileSidebarOpen);
 
   const { data: currentUser } = useQueryCurrentUser();
-  const activeRemotePings = useActiveRemotePings(channelId, currentUser?.id ?? null);
+  const activeRemotePings = useActiveRemotePings(channelId, spaceId, currentUser?.id ?? null);
   const { scrollToMessageAtom } = useChannelAtoms();
   const setScrollToMessage = useSetAtom(scrollToMessageAtom);
   const dismissPing = useSetAtom(dismissChannelPingAtom);
@@ -220,15 +217,12 @@ export const ChatContentPingBar: FC<Props> = ({ channelId, scroller, chatList })
 
 const ChatContentPingBarBanner: FC<{
   spaceId: string;
-  primary: ChannelPingEntry;
+  primary: WithMaster<ChannelPingEntry>;
   direction: Direction;
   extraMessageCount: number;
   onJump: () => void;
   onDismiss: (e: React.MouseEvent) => void;
 }> = ({ spaceId, primary, direction, extraMessageCount, onJump, onDismiss }) => {
-  const resolveNickname = useResolvePingNickname(spaceId);
-  const nickname = primary.state.senderName ?? resolveNickname(primary.senderId, primary.isSelf);
-
   const isStrong = primary.phase === 'strong';
   const directionIcon =
     direction === 'up' ? ChevronUp : direction === 'down' ? ChevronDown : Pointer;
@@ -243,7 +237,7 @@ const ChatContentPingBarBanner: FC<{
       className="ChatContentPingBar pointer-events-auto"
     >
       <span className={clsx('truncate', isStrong ? 'font-medium' : 'font-normal')}>
-        <FormattedMessage defaultMessage="{name} marked a message" values={{ name: nickname }} />
+        <ChannelPingSentence spaceId={spaceId} ping={primary} />
       </span>
       {extraMessageCount > 0 && (
         <span className="text-tooltip-text-secondary shrink-0 text-sm">+{extraMessageCount}</span>

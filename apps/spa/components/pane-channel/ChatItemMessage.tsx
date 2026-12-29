@@ -44,6 +44,7 @@ import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { CHANNEL_PING_TOTAL_MS } from '../../channel-ping/constants';
 import {
   useMessagePing,
+  usePingsMastersFirst,
   useResolvePingNickname,
   useResolvePingSenderColor,
 } from '../../channel-ping/hooks';
@@ -434,30 +435,38 @@ const ChatItemMessagePing: FC<{ messagePing: MessagePing; exiting: boolean }> = 
   messagePing,
   exiting,
 }) => {
-  const spaceId = useChannel()?.spaceId;
-  if (spaceId == null) return null;
+  const channel = useChannel();
+  if (channel == null) return null;
   return (
-    <ChatItemMessagePingResolved spaceId={spaceId} messagePing={messagePing} exiting={exiting} />
+    <ChatItemMessagePingResolved
+      channelId={channel.id}
+      spaceId={channel.spaceId}
+      messagePing={messagePing}
+      exiting={exiting}
+    />
   );
 };
 
 const ChatItemMessagePingResolved: FC<{
+  channelId: string;
   spaceId: string;
   messagePing: MessagePing;
   exiting: boolean;
-}> = ({ spaceId, messagePing, exiting }) => {
+}> = ({ channelId, spaceId, messagePing, exiting }) => {
   const resolveNickname = useResolvePingNickname(spaceId);
   const resolveSenderColor = useResolvePingSenderColor(spaceId);
+  const pingSenders = usePingsMastersFirst(channelId, spaceId, messagePing.senders);
   const senders = useMemo(
     () =>
-      messagePing.senders.map((sender) => ({
+      pingSenders.map((sender) => ({
         id: sender.senderId,
         name: sender.senderName ?? resolveNickname(sender.senderId, sender.isSelf),
         emoji: sender.emoji,
+        isMaster: sender.isMaster,
       })),
-    [messagePing.senders, resolveNickname],
+    [pingSenders, resolveNickname],
   );
-  const primarySender = messagePing.senders[0];
+  const primarySender = pingSenders[0];
   const accentColor = primarySender != null ? resolveSenderColor(primarySender) : undefined;
 
   return (

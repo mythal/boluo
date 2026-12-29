@@ -15,6 +15,7 @@ import {
   channelPingTransportAtom,
   dismissChannelMessagePingsAtom,
   dismissChannelPingAtom,
+  mastersFirst,
   projectChannelPings,
   selectMessagePing,
   toggleChannelPingAtom,
@@ -355,4 +356,14 @@ test('deduplicates self echo, aggregates multi-sender pings, and tracks dismissa
     true,
   );
   assert.equal(entries.find((entry) => entry.senderId === 'dave')?.dismissed, false);
+});
+
+test('pings of Game Masters come first, and the others keep their order', () => {
+  const pings = ['alice', 'gm', 'bob', 'co-gm'].map((senderId) => ({ senderId }));
+  assert.deepEqual(mastersFirst(pings, new Set(['co-gm', 'gm'])), [
+    { senderId: 'gm', isMaster: true },
+    { senderId: 'co-gm', isMaster: true },
+    { senderId: 'alice', isMaster: false },
+    { senderId: 'bob', isMaster: false },
+  ]);
 });

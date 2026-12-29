@@ -25,6 +25,7 @@ import clsx from 'clsx';
 import ChevronDown from '@boluo/icons/ChevronDown';
 import Close from '@boluo/icons/Close';
 import Variable from '@boluo/icons/Variable';
+import TicketPlus from '@boluo/icons/TicketPlus';
 import Trash from '@boluo/icons/Trash';
 import Icon from '../Icon';
 import { Result } from './Result';
@@ -38,8 +39,7 @@ const stopPropagation = (event: SyntheticEvent) => {
 
 const COMPACT_THRESHOLD = 5;
 const DEFAULT_VISIBLE_ITEMS = 12;
-const PREVIEW_MID_VISIBLE_ITEMS = 6;
-const PREVIEW_WIDE_VISIBLE_ITEMS = 8;
+const PREVIEW_VISIBLE_ITEMS = 6;
 const NARROW_VISIBLE_ITEMS = 5;
 const MIN_HIDDEN_TO_COLLAPSE = 2;
 
@@ -110,6 +110,27 @@ interface CounterSide {
   max?: number | null;
 }
 
+const AfterValue = ({
+  value,
+  max,
+  changed,
+}: {
+  value: number | null;
+  max: number | null;
+  changed: boolean;
+}) => (
+  <span className="whitespace-nowrap">
+    {changed ? (
+      <Result final noEqual>
+        {formatCounterValue(value)}
+      </Result>
+    ) : (
+      <span className="text-text-muted">{formatCounterValue(value)}</span>
+    )}
+    {max != null && <span className="text-text-muted font-normal">/{max}</span>}
+  </span>
+);
+
 export const CounterArrowValue = ({
   before,
   after,
@@ -119,30 +140,28 @@ export const CounterArrowValue = ({
   after: Omit<CounterSide, 'value'> & { value: number | null };
   className?: string;
 }) => {
-  const afterMaxSuffix = after.max != null ? `/${after.max}` : '';
+  const intl = useIntl();
+  const afterMax = after.max ?? null;
   if (before == null) {
+    const createdLabel = intl.formatMessage({ defaultMessage: 'Created' });
     return (
       <span className={clsx('inline-flex items-baseline gap-1 font-mono tabular-nums', className)}>
-        <Result final noEqual>
-          {formatCounterValue(after.value)}
-        </Result>
-        {afterMaxSuffix && <span className="text-text-muted font-normal">{afterMaxSuffix}</span>}
-        <span className="text-text-muted font-sans text-xs whitespace-nowrap">
-          (<FormattedMessage defaultMessage="Created" />)
+        <span className="text-text-muted" title={createdLabel}>
+          <Icon icon={TicketPlus} label={createdLabel} />
         </span>
+        <AfterValue value={after.value} max={afterMax} changed />
       </span>
     );
   }
   const beforeMax = before.max ?? null;
-  const afterMax = after.max ?? null;
   const showBeforeMax = beforeMax !== afterMax;
   const beforeMin = before.min ?? null;
   const afterMin = after.min ?? null;
   const minChanged = beforeMin !== afterMin;
-  const onlyMinChanged = minChanged && !showBeforeMax && before.value === after.value;
+  const valueChanged = showBeforeMax || before.value !== after.value;
   return (
     <span className={clsx('inline-flex items-baseline gap-1 font-mono tabular-nums', className)}>
-      {!onlyMinChanged && (
+      {valueChanged && (
         <>
           <span className="text-text-muted">
             {formatCounterSide(before.value, showBeforeMax ? beforeMax : null)}
@@ -152,12 +171,7 @@ export const CounterArrowValue = ({
           </span>
         </>
       )}
-      <span className="whitespace-nowrap">
-        <Result final noEqual>
-          {formatCounterValue(after.value)}
-        </Result>
-        {afterMaxSuffix && <span className="text-text-muted font-normal">{afterMaxSuffix}</span>}
-      </span>
+      <AfterValue value={after.value} max={afterMax} changed={valueChanged} />
       {minChanged && (
         <span className="text-text-muted font-sans text-xs whitespace-nowrap">
           (<FormattedMessage defaultMessage="Min" />{' '}
@@ -511,15 +525,8 @@ const ComponentReportHeader = ({
   );
 };
 
-const compactCellDisplayClass = (
-  index: number,
-  narrowLimit?: number,
-  midLimit?: number,
-): string => {
-  if (midLimit != null && index >= midLimit) return 'hidden @[46rem]:flex';
-  if (narrowLimit != null && index >= narrowLimit) return 'hidden @[22rem]:flex';
-  return 'flex';
-};
+const compactCellDisplayClass = (index: number, narrowLimit?: number): string =>
+  narrowLimit != null && index >= narrowLimit ? 'hidden @[22rem]:flex' : 'flex';
 
 const findAmbiguousLabels = (
   items: ReadonlyArray<ComponentSnapshot | ComponentChangePreview>,
@@ -548,17 +555,15 @@ const CompactReportGrid = ({
   state,
   ambiguousLabels,
   narrowLimit,
-  midLimit,
 }: {
   items: ReadonlyArray<ComponentSnapshot | ComponentChangePreview>;
   statusReferences: ReadonlyArray<ComponentRef | null>;
   state: ReportLoadStatus | undefined;
   ambiguousLabels: ReadonlySet<string>;
   narrowLimit?: number;
-  midLimit?: number;
 }) => (
   <span className="block overflow-hidden">
-    <span className="-mr-px -mb-px grid grid-cols-1 @[22rem]:grid-cols-2 @[34rem]:grid-cols-3 @[46rem]:grid-cols-4">
+    <span className="-mr-px -mb-px grid grid-cols-1 @[22rem]:grid-cols-2 @[34rem]:grid-cols-3">
       {items.map((item, index) => {
         const { component } = item;
         // A report can contain several changes to the same component.
@@ -569,7 +574,7 @@ const CompactReportGrid = ({
             key={key}
             className={clsx(
               'border-border-subtle hover:bg-surface-muted/60 min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 border-r border-b px-2 py-1',
-              compactCellDisplayClass(index, narrowLimit, midLimit),
+              compactCellDisplayClass(index, narrowLimit),
             )}
           >
             <ComponentReportRow component={item} compact showKey={ambiguousLabels.has(label)} />
@@ -583,7 +588,7 @@ const CompactReportGrid = ({
             <span
               className={clsx(
                 'border-border-subtle min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 border-r border-b px-2 py-1',
-                compactCellDisplayClass(rowIndex, narrowLimit, midLimit),
+                compactCellDisplayClass(rowIndex, narrowLimit),
               )}
               key={
                 reference
@@ -606,48 +611,15 @@ const CollapseOverlayButton = ({
   buttonRef,
   expanded,
   narrowHidden,
-  midHidden,
-  wideHidden,
+  hidden,
   onToggle,
 }: {
   buttonRef: RefObject<HTMLButtonElement | null>;
   expanded: boolean;
-  narrowHidden: number | null;
-  midHidden: number | null;
-  wideHidden: number | null;
+  narrowHidden: number;
+  hidden: number | null;
   onToggle: () => void;
 }) => {
-  const buttonVisibility =
-    wideHidden != null
-      ? 'flex'
-      : midHidden != null
-        ? 'flex @[46rem]:hidden'
-        : 'flex @[22rem]:hidden';
-
-  const labels: Array<{ id: string; count: number; className?: string }> = [];
-  if (wideHidden != null) {
-    if (narrowHidden != null) {
-      labels.push({ id: 'narrow', count: narrowHidden, className: '@[22rem]:hidden' });
-    }
-    if (midHidden != null && midHidden !== wideHidden) {
-      labels.push({
-        id: 'mid',
-        count: midHidden,
-        className: 'hidden @[22rem]:inline @[46rem]:hidden',
-      });
-      labels.push({ id: 'wide', count: wideHidden, className: 'hidden @[46rem]:inline' });
-    } else {
-      labels.push({ id: 'wide', count: wideHidden, className: 'hidden @[22rem]:inline' });
-    }
-  } else if (midHidden != null) {
-    if (narrowHidden != null) {
-      labels.push({ id: 'narrow', count: narrowHidden, className: '@[22rem]:hidden' });
-    }
-    labels.push({ id: 'mid', count: midHidden, className: 'hidden @[22rem]:inline' });
-  } else if (narrowHidden != null) {
-    labels.push({ id: 'narrow', count: narrowHidden });
-  }
-
   return (
     <button
       ref={buttonRef}
@@ -656,7 +628,7 @@ const CollapseOverlayButton = ({
       aria-haspopup="dialog"
       className={clsx(
         'group text-text-secondary hover:text-text-primary focus-visible:outline-border-focus from-surface-raised/85 via-surface-raised/45 hover:from-surface-muted/85 hover:via-surface-muted/45 absolute inset-x-0 bottom-0 h-9 w-full cursor-pointer items-end justify-center bg-linear-to-t via-55% to-transparent px-2 pb-0.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2',
-        buttonVisibility,
+        hidden != null ? 'flex' : 'flex @[22rem]:hidden',
       )}
       onClick={(event) => {
         event.stopPropagation();
@@ -667,11 +639,14 @@ const CollapseOverlayButton = ({
     >
       <span className="bg-surface-raised/80 group-hover:bg-surface-muted/95 inline-flex items-center gap-1 rounded-full px-2 py-0.5 leading-none backdrop-blur-[1px] transition-colors">
         <Icon icon={ChevronDown} />
-        {labels.map(({ id, count, className }) => (
-          <span key={id} className={className}>
-            <FormattedMessage defaultMessage="Show {count} more" values={{ count }} />
+        <span className="@[22rem]:hidden">
+          <FormattedMessage defaultMessage="Show {count} more" values={{ count: narrowHidden }} />
+        </span>
+        {hidden != null && (
+          <span className="hidden @[22rem]:inline">
+            <FormattedMessage defaultMessage="Show {count} more" values={{ count: hidden }} />
           </span>
-        ))}
+        )}
       </span>
     </button>
   );
@@ -789,38 +764,26 @@ const ComponentReportGroup = ({
   );
 
   const isCompact = totalRowCount > COMPACT_THRESHOLD;
-  const midVisibleLimit = isPreview ? PREVIEW_MID_VISIBLE_ITEMS : DEFAULT_VISIBLE_ITEMS;
-  const wideVisibleLimit = isPreview ? PREVIEW_WIDE_VISIBLE_ITEMS : DEFAULT_VISIBLE_ITEMS;
-  const wideHidden =
-    totalRowCount >= wideVisibleLimit + MIN_HIDDEN_TO_COLLAPSE
-      ? totalRowCount - wideVisibleLimit
-      : null;
-  const midHidden =
-    totalRowCount >= midVisibleLimit + MIN_HIDDEN_TO_COLLAPSE
-      ? totalRowCount - midVisibleLimit
-      : null;
+  const visibleLimit = isPreview ? PREVIEW_VISIBLE_ITEMS : DEFAULT_VISIBLE_ITEMS;
+  const hidden =
+    totalRowCount >= visibleLimit + MIN_HIDDEN_TO_COLLAPSE ? totalRowCount - visibleLimit : null;
   const narrowHidden =
     totalRowCount >= NARROW_VISIBLE_ITEMS + MIN_HIDDEN_TO_COLLAPSE
       ? totalRowCount - NARROW_VISIBLE_ITEMS
       : null;
-  const isCollapsible = wideHidden != null || midHidden != null || narrowHidden != null;
+  // The narrow limit is the lowest, so this covers every width.
+  const isCollapsible = narrowHidden != null;
   if (overlayReference != null && !isCollapsible) {
     setOverlayReference(null);
   }
 
-  const collapsedVisibleCount = wideHidden != null ? wideVisibleLimit : totalRowCount;
+  const collapsedVisibleCount = hidden != null ? visibleLimit : totalRowCount;
   const visibleItems = items.slice(0, collapsedVisibleCount);
   const visibleStatusReferences = statusReferences.slice(
     0,
     Math.max(0, collapsedVisibleCount - visibleItems.length),
   );
-  const hasDistinctMidLimit = midHidden != null && midVisibleLimit !== wideVisibleLimit;
-  const headerStatusVisibility =
-    wideHidden != null
-      ? 'inline-flex'
-      : midHidden != null
-        ? 'inline-flex @[46rem]:hidden'
-        : 'inline-flex @[22rem]:hidden';
+  const headerStatusVisibility = hidden != null ? 'inline-flex' : 'inline-flex @[22rem]:hidden';
 
   let title: ReactNode;
   if (scopeName) {
@@ -832,7 +795,7 @@ const ComponentReportGroup = ({
   } else {
     title = <FormattedMessage defaultMessage="Counter update" />;
   }
-  const showCount = snapshot || isCompact || isCollapsible;
+  const showCount = snapshot || isCompact;
   const dialogLabel = scopeName ?? intl.formatMessage({ defaultMessage: 'Components' });
   const ambiguousLabels = isCompact ? findAmbiguousLabels(items) : new Set<string>();
 
@@ -842,7 +805,7 @@ const ComponentReportGroup = ({
         ref={cardRef}
         className={clsx(
           'EntityComponentReport font-ui bg-surface-raised border-border-strong text-text-primary max-w-full min-w-36 flex-col overflow-hidden rounded-sm border align-middle text-sm whitespace-normal not-italic shadow-sm',
-          isCompact ? '@container flex w-full max-w-3xl' : 'inline-flex',
+          isCompact ? '@container flex w-full max-w-xl' : 'inline-flex',
         )}
         title={source?.slice(entity.start, entity.start + entity.len) || undefined}
       >
@@ -862,15 +825,13 @@ const ComponentReportGroup = ({
                 state={state}
                 ambiguousLabels={ambiguousLabels}
                 narrowLimit={narrowHidden != null ? NARROW_VISIBLE_ITEMS : undefined}
-                midLimit={hasDistinctMidLimit ? midVisibleLimit : undefined}
               />
               {isCollapsible && (
                 <CollapseOverlayButton
                   buttonRef={triggerRef}
                   expanded={overlayReference != null}
                   narrowHidden={narrowHidden}
-                  midHidden={midHidden}
-                  wideHidden={wideHidden}
+                  hidden={hidden}
                   onToggle={() =>
                     setOverlayReference((current) => (current ? null : cardRef.current))
                   }

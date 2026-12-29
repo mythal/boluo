@@ -1,3 +1,4 @@
+import { formatStIdentifier } from '@boluo/interpreter';
 import type { IntlShape } from 'react-intl';
 import { presetIssueMessage } from '../presets/feedback';
 import type { CommandIssue } from './types';
@@ -12,6 +13,14 @@ export const commandIssueMessage = (intl: IntlShape, issue: CommandIssue): strin
       return intl.formatMessage({
         defaultMessage: 'Invalid command. Try .st hp12, .st hp-3, or .st show.',
       });
+    case 'MissingStateValue':
+      return intl.formatMessage(
+        { defaultMessage: 'Add a value for “{name}”, such as {example}.' },
+        {
+          name: issue.name,
+          example: `.st ${formatStIdentifier(issue.name)}${issue.operator}3`,
+        },
+      );
     case 'EditingCommand':
       return intl.formatMessage({ defaultMessage: 'Send a new message to change counters.' });
     case 'MissingCharacter':
@@ -20,6 +29,14 @@ export const commandIssueMessage = (intl: IntlShape, issue: CommandIssue): strin
       return intl.formatMessage(
         { defaultMessage: 'Counter “{name}” does not exist.' },
         { name: issue.counterName },
+      );
+    case 'UnknownShownCounter':
+      return intl.formatMessage(
+        { defaultMessage: 'There is no state “{name}”. Use {command} to create it.' },
+        {
+          name: issue.counterName,
+          command: `.st ${formatStIdentifier(issue.counterName)}=…`,
+        },
       );
     case 'NewCounterNamedLikeDisplayName':
       return intl.formatMessage(

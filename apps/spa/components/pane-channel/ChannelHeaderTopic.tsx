@@ -31,9 +31,11 @@ export const ChannelHeaderTopic: FC<Props> = ({ channelId, spaceId, dismiss }) =
   const handleEditClick: MouseEventHandler<HTMLButtonElement> = useCallback(
     (e) => {
       e.stopPropagation();
-      openPane({ type: 'CHANNEL_TOPIC', channelId }, 'auto', { toggle: true });
+      // `floating` would move a docked pane into a float instead of closing it.
+      const placement = topicPaneOpened ? 'auto' : 'floating';
+      openPane({ type: 'CHANNEL_TOPIC', channelId }, placement, { toggle: true });
     },
-    [channelId, openPane],
+    [channelId, openPane, topicPaneOpened],
   );
   if (isLoading) {
     return <div className={classes.box}>...</div>;

@@ -171,14 +171,14 @@
   "0QeqCg": {
     "message": "An unexpected error occurred. Please try again later."
   },
-  "0TMiEq": {
-    "message": "Adjust by a number (also +2)"
-  },
   "0afcdM": {
     "message": "A high enough die adds another one"
   },
   "0ah2ud": {
     "message": "Space"
+  },
+  "0dLua5": {
+    "message": "There is no state “{name}”. Use {command} to create it."
   },
   "0eanrB": {
     "message": "Include archived messages"
@@ -191,6 +191,9 @@
   },
   "0wwbzu": {
     "message": "Pick the color for text, symbols, and walls."
+  },
+  "16Qk5J": {
+    "message": "Leave out the sides to use the channel's default die"
   },
   "198Skw": {
     "message": "Customization"
@@ -230,6 +233,9 @@
   },
   "1q5bsd": {
     "message": "At least one non-draft layer is required."
+  },
+  "1zcV/4": {
+    "message": "Hide this draft until it is sent"
   },
   "2/2yg+": {
     "message": "Add"
@@ -292,9 +298,6 @@
   "3RfEBr": {
     "message": "No dice: automatic failure"
   },
-  "3UIQL0": {
-    "message": "Use expressions, sub-expressions, or dice (e.g. .st san-1d6, .st hp-(1d6+2))"
-  },
   "3VG8rb": {
     "message": "An unknown error occurred"
   },
@@ -326,20 +329,17 @@
   "3kOdlB": {
     "message": "No topic set"
   },
-  "3mRkEj": {
-    "message": "Math (+ - * / ()) and d% for d100"
-  },
   "3py9Sd": {
     "message": "Mini Member List"
   },
   "3s6Wcb": {
     "message": "This channel is archived"
   },
-  "3uboj3": {
-    "message": "Show all states (.st hp for one)"
-  },
   "3v7ncn": {
     "message": "Nudge a copy of the selection"
+  },
+  "3wQ2es": {
+    "message": "World of Darkness, 10d10. The second adds a die for each 8 or more."
   },
   "41BsWa": {
     "message": "Add Layer"
@@ -354,6 +354,9 @@
   "47FYwb": {
     "message": "Cancel"
   },
+  "4DAKx3": {
+    "message": "Whisper to a player as well"
+  },
   "4DU2+m": {
     "message": "Choose character portrait"
   },
@@ -362,6 +365,9 @@
   },
   "4KGRux": {
     "message": "Turn on notification"
+  },
+  "4KnQZ/": {
+    "message": "Check against 60. State names work too."
   },
   "4cZKxy": {
     "message": "Rounded"
@@ -589,6 +595,9 @@
   "84k5Hj": {
     "message": "Script error on line {line}: {message}"
   },
+  "878nka": {
+    "message": "Drop the highest 1, or the lowest 1"
+  },
   "8Go5P2": {
     "message": "Gadgets"
   },
@@ -713,9 +722,6 @@
   "9XUYQt": {
     "message": "Import"
   },
-  "9bj8lT": {
-    "message": "Check against 60 (same as .rc 60 or .r coc 60; accepts state names)"
-  },
   "9dRayY": {
     "message": "Your browser is not supported"
   },
@@ -724,9 +730,6 @@
   },
   "9hnizS": {
     "message": "Auto size"
-  },
-  "9m+UE8": {
-    "message": "Visible only to the Game Master and selected players, with live broadcast paused automatically. Pick recipients via Whisper on the preview bar, or use .h (GM only), .h(@user), or .rh (secret roll)."
   },
   "9rO7vl": {
     "message": "The same, but count dice of 7 or more"
@@ -966,9 +969,6 @@
   "D3x69s": {
     "message": "Whisper to the Master only"
   },
-  "D4dfyu": {
-    "message": "Set value and max (.st hp:12 keeps max)"
-  },
   "D6CT/g": {
     "message": "Click the dice button to insert the default roll, or open its menu for presets."
   },
@@ -980,9 +980,6 @@
   },
   "DCJXG6": {
     "message": "Lock wall direction"
-  },
-  "DDbFhF": {
-    "message": "Mark a message as an action with Action on the preview bar or .me."
   },
   "DDt0b6": {
     "message": "Previous Secondary Pane"
@@ -1036,6 +1033,9 @@
   },
   "EION96": {
     "message": "Penalty 2"
+  },
+  "EJpmPh": {
+    "message": "Set the value and the maximum"
   },
   "EQjIkI": {
     "message": "Could not load access options. Retry the request or save without changing permissions."
@@ -1098,11 +1098,11 @@
   "FN6jdd": {
     "message": "Hi, {username}!"
   },
+  "FPaLHa": {
+    "message": "Decrease or increase the value"
+  },
   "FQG1rw": {
     "message": "Crop Portrait"
-  },
-  "FRJRYm": {
-    "message": "Shadowrun 10d6 (srp 10 explodes on 6)"
   },
   "FZ9xHE": {
     "message": "Open {channel} in Secondary Pane"
@@ -1128,9 +1128,6 @@
   },
   "FhCmKd": {
     "message": "Paint background or text color on cells."
-  },
-  "FkyUgl": {
-    "message": "nWoD 10d10 (w_8 10 explodes on 8+)"
   },
   "FoKklC": {
     "message": "Keep from 1 up to the number of dice."
@@ -1294,9 +1291,6 @@
   "IAQ2vo": {
     "message": "Two sixes are a critical"
   },
-  "IDwn4N": {
-    "message": "Secret roll to Game Master ({whisperLink})"
-  },
   "IEBWYE": {
     "message": "Exile"
   },
@@ -1308,9 +1302,6 @@
   },
   "IN8rCW": {
     "message": "Invalid invitation link"
-  },
-  "IOmGeP": {
-    "message": "Character state (special names: $[name]; {statesLink})"
   },
   "IPvPs7": {
     "message": "Send verification email"
@@ -1545,6 +1536,9 @@
   "LTDPn/": {
     "message": "You have unsaved changes."
   },
+  "LUWkXt": {
+    "message": "Show all states, or just one"
+  },
   "LUrJwE": {
     "message": "Channels"
   },
@@ -1572,6 +1566,9 @@
   "LnM0On": {
     "message": "{a} and {b} are composing…"
   },
+  "LpiJfm": {
+    "message": "Send as an action, like Action on the preview bar"
+  },
   "Ls1is7": {
     "message": "Smaller brush"
   },
@@ -1589,6 +1586,9 @@
   },
   "MOhMJg": {
     "message": "The map could not be loaded."
+  },
+  "MRnmql": {
+    "message": "Use a state with symbols or spaces in its name"
   },
   "MSN3jT": {
     "message": "On lookout. Debating whether the mushroom next to him is edible."
@@ -1938,9 +1938,6 @@
   "RZme30": {
     "message": "Entry key"
   },
-  "RaI5Aa": {
-    "message": "1 bonus die (cocbb for 2)"
-  },
   "RdhaUj": {
     "message": "Off",
     "description": "Layer shift setting"
@@ -1959,6 +1956,9 @@
   },
   "Ryulue": {
     "message": "Failed to query the space"
+  },
+  "S//YEz": {
+    "message": "Add a value for “{name}”, such as {example}."
   },
   "S/29K3": {
     "message": "Clear the selected cells"
@@ -1996,6 +1996,9 @@
   },
   "SYLStO": {
     "message": "Description must be at most {maxLength} characters."
+  },
+  "Sa1PHU": {
+    "message": "Use a character state"
   },
   "SaSNIH": {
     "message": "Messages Display Settings"
@@ -2137,6 +2140,9 @@
   "UKhyJG": {
     "message": "File size must be less than {sizeLimit}M."
   },
+  "UKn1k4": {
+    "message": "Use expressions, other states, or dice"
+  },
   "UKqa2Q": {
     "message": "CoC sanity check"
   },
@@ -2261,9 +2267,6 @@
   "WGSprq": {
     "message": "Remove condition"
   },
-  "WLr79I": {
-    "message": "Typing previews broadcast live by default. Click Mute on the preview bar or start with .mute to hide your draft until sent."
-  },
   "WPaVbX": {
     "message": "Not including yourself"
   },
@@ -2304,9 +2307,6 @@
   "Wm4GVc": {
     "message": "Space Settings: {name}"
   },
-  "WpwrMM": {
-    "message": "Fate dice (also .r fate, {code})"
-  },
   "WwpJ5A": {
     "message": "Send Password Reset Email"
   },
@@ -2333,6 +2333,9 @@
   },
   "X5rIjZ": {
     "message": "Danger Zone"
+  },
+  "XGV2IO": {
+    "message": "With 1 or 2 bonus dice"
   },
   "XK053Y": {
     "message": "value is the result. Add summary for notes beside it, or detail for lines below"
@@ -2366,6 +2369,9 @@
   },
   "Y/0Ym3": {
     "message": "Character states (.st)"
+  },
+  "Y3tqMr": {
+    "message": "Switch with the mask button or {key}."
   },
   "Y40WEU": {
     "message": "New",
@@ -2406,6 +2412,9 @@
   },
   "YcEdRD": {
     "message": "+ Add \"{name}\" as alias"
+  },
+  "Yesfs1": {
+    "message": "Other systems & notations"
   },
   "Yf3xiD": {
     "message": "{days} days ago"
@@ -2512,6 +2521,9 @@
   "aLncO3": {
     "message": "Secret Channel"
   },
+  "aPtLVB": {
+    "message": "Keep the highest 3, or the lowest 1"
+  },
   "aRXRjQ": {
     "message": "Covers layers below it. GM mode sees through it."
   },
@@ -2607,6 +2619,9 @@
   "brU5mk": {
     "message": "Insert default dice"
   },
+  "bs+BvX": {
+    "message": "Others can see what you are typing before you send it. Click Mute on the preview bar to hide it."
+  },
   "bwPmqV": {
     "message": "A fumble loses the most that the failure could lose"
   },
@@ -2681,6 +2696,9 @@
   },
   "dOQCL8": {
     "message": "Display name"
+  },
+  "dQwaij": {
+    "message": "With 1 or 2 penalty dice"
   },
   "dTw4Q7": {
     "message": "Archive character"
@@ -2839,9 +2857,6 @@
   "ff2VGL": {
     "message": "Sending…"
   },
-  "ffORyI": {
-    "message": "Click your name in the preview area to switch your channel default, active portrait, or temporary name."
-  },
   "fg8dzN": {
     "message": "Add condition"
   },
@@ -2919,6 +2934,9 @@
   "gduNan": {
     "message": "In Light Mode"
   },
+  "gim2De": {
+    "message": "A character has its own name, color, and portraits, and can also have states, dice presets, and more. Several people can use the same character."
+  },
   "gk+yeE": {
     "message": "Failed to query character"
   },
@@ -2963,6 +2981,9 @@
   },
   "hegj34": {
     "message": "The power must be from 0 to 100"
+  },
+  "hgRw3s": {
+    "message": "Only the Game Master and the players you choose can see a whisper, and it is not broadcast while you type. Click Whisper on the preview bar to choose them."
   },
   "hgvaRE": {
     "message": "Please provide this ID when reporting the prolblem."
@@ -3033,11 +3054,11 @@
   "iXpep1": {
     "message": "Recent"
   },
-  "ib/UBn": {
-    "message": "Toggle In Game / Out of Game with the mask button, Esc, or .in / .out."
-  },
   "icI5MO": {
     "message": "Actions for {name}"
+  },
+  "ifXPOF": {
+    "message": "Send as In Game, or as Out of Game"
   },
   "ihr8Vi": {
     "message": "Select and reorder main portrait"
@@ -3102,6 +3123,9 @@
   },
   "jomXBE": {
     "message": "Picked up"
+  },
+  "jpuWVO": {
+    "message": "Set the value and keep the maximum"
   },
   "jrUpl0": {
     "message": "Add portrait"
@@ -3170,6 +3194,9 @@
     "message": "None",
     "description": "No bonus or penalty dice"
   },
+  "kaYygq": {
+    "message": "Whisper to the Game Master"
+  },
   "kakC49": {
     "message": "Middle-drag",
     "description": "Drag with the middle mouse button"
@@ -3212,6 +3239,9 @@
   },
   "lBfi+/": {
     "message": "{width}×{height} square grid"
+  },
+  "lCgAr1": {
+    "message": "Secret roll, visible only to the Game Master"
   },
   "lJEnpw": {
     "message": "Left"
@@ -3280,9 +3310,6 @@
   },
   "mPEd0M": {
     "message": "Or long-press the icon. Set the command in the channel settings."
-  },
-  "mQTh8R": {
-    "message": "Keep highest 3 (h3; lowest: kl1 / l1)"
   },
   "mWMv02": {
     "message": "Pick the background color for cells."
@@ -3410,9 +3437,6 @@
   "oVoEq0": {
     "message": "“{preset}” needs a character with the state “{state}”."
   },
-  "oWFvcA": {
-    "message": "1 penalty die (cocpp for 2)"
-  },
   "oYpY9a": {
     "message": "Type a number to set (use =-2 for negative), or -15 / +4 to adjust"
   },
@@ -3452,9 +3476,6 @@
   "p7SSd4": {
     "message": "Place in Secondary Pane"
   },
-  "pAMWbU": {
-    "message": "Compatibility & other systems (Fate, WoD, Shadowrun, .ww)"
-  },
   "pAYUk1": {
     "message": "Character info"
   },
@@ -3482,6 +3503,9 @@
   },
   "pOEiwx": {
     "message": "Cannot be used in this version"
+  },
+  "pPbuCA": {
+    "message": "Shadowrun, 10d6. The second adds a die for each 6."
   },
   "pRdcb3": {
     "message": "Mask {number}"
@@ -3603,9 +3627,6 @@
   },
   "rMXbTN": {
     "message": "The script could not finish"
-  },
-  "rTwa1P": {
-    "message": "Channel's default die (e.g. 2d)"
   },
   "rV0XqI": {
     "message": "The change was applied, but you cannot see the states of this character."
@@ -3764,6 +3785,9 @@
   "tlCGm1": {
     "message": "Is Action"
   },
+  "ts0yYN": {
+    "message": "Same as d100"
+  },
   "ts5w+M": {
     "message": "Unconfirmed"
   },
@@ -3792,6 +3816,9 @@
   },
   "u8BH56": {
     "message": "{name} marked a message"
+  },
+  "uBA3P7": {
+    "message": "Click the name in the preview area to choose a character."
   },
   "uDEzrF": {
     "message": "Brush shape"
@@ -3831,9 +3858,6 @@
   },
   "ulwJ59": {
     "message": "Absent"
-  },
-  "ut8lCa": {
-    "message": "Characters store states, dice presets, and multiple portraits you can switch between on the fly. You can also create shared public characters for everyone to use."
   },
   "uwI1AT": {
     "message": "Faces"
@@ -3892,6 +3916,9 @@
   },
   "vo0B1X": {
     "message": "Paint cell backgrounds."
+  },
+  "vq/JOs": {
+    "message": "Calculate with + - * / and parentheses"
   },
   "vvF7WQ": {
     "message": "Cells to update"
@@ -3991,9 +4018,6 @@
   },
   "xWN20+": {
     "message": "You can't see"
-  },
-  "xb1i6i": {
-    "message": "Drop lowest 1 (highest: dh1)"
   },
   "xbi38c": {
     "message": "Zoom in"

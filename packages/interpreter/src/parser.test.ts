@@ -164,7 +164,11 @@ test('state commands integrate with message modifiers and retain original source
   const invalid = parse('.me .st hp=');
   assert.equal(invalid.isAction, true);
   assert.equal(invalid.stateCommand?.command, null);
-  assert.deepEqual(invalid.stateCommand?.diagnostic, { type: 'InvalidStateCommand' });
+  assert.deepEqual(invalid.stateCommand?.diagnostic, {
+    type: 'MissingStateValue',
+    name: 'hp',
+    operator: '=',
+  });
   assert.deepEqual(structuredClone(invalid), invalid);
 
   for (const source of ['hello .st hp:12', '`.st hp:12`', '.status']) {

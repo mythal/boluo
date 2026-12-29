@@ -769,7 +769,12 @@ export type ExprNode =
   | ({ type: 'Num'; value: number } & { name?: never; node?: never })
   | ({ type: 'Max'; node: RollNode } & { name?: never; value?: never })
   | ({ type: 'Min'; node: RollNode } & { name?: never; value?: never })
-  | ({ type: 'SubExpr'; node: ExprNode } & { name?: never; value?: never })
+  | ({
+      type: 'SubExpr';
+      node: ExprNode;
+      /**  Name of the preset this expression came from, for display only. */
+      name?: string | null;
+    } & { value?: never })
   | ({
       type: 'CocRoll';
     } & CocRoll)
@@ -1467,6 +1472,7 @@ export type StatusKind = 'OFFLINE' | 'AWAY' | 'ONLINE';
 
 export type SubExprResult = {
   node: ExprNode;
+  name?: string | null;
   evaluatedNode: EvaluatedExprNode;
   value: number;
 };

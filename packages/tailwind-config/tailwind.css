@@ -67,6 +67,7 @@
   --z-index-sub-overlay: 30;
   --z-index-floating: 40;
   --z-index-sub-overlay-raised: 45;
+  --z-index-message-preview: 46;
   --z-index-sheet: 50;
   --z-index-drawer: 55;
   --z-index-modal: 60;

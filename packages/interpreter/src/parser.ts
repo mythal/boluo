@@ -14,7 +14,7 @@ import {
 } from './message-parser';
 import { mayChangeStates, type PresetIssue } from './preset';
 import { parseStateCommandSyntax } from './state-command';
-import { lookupVariable, normalizeVariableLookupKey, sameName } from './variables';
+import { lookupVariable, normalizeVariableLookupKey } from './variables';
 
 export {
   parseModifiers,
@@ -41,41 +41,6 @@ const partialCall = (
     preset: issue.preset,
     params: partial.params,
   };
-};
-
-const leadingCall = (
-  node: ExprNode,
-  calls: PresetCalls,
-): { node: ExprNode; preset: string } | null => {
-  const call = calls.nodes.get(node);
-  if (call) return { node, preset: call.preset };
-  if (node.type === 'Binary') return leadingCall(node.l, calls);
-  return node.type === 'SubExpr' ? leadingCall(node.node, calls) : null;
-};
-
-const carriesName = (node: ExprNode, name: string): boolean =>
-  ((node.type === 'CountRoll' || node.type === 'ScriptRoll') && node.name === name) ||
-  childNodes(node).some((child) => carriesName(child, name));
-
-/** Most expressions have no place for the name of their preset, so it stays as text before them. */
-const splitPresetName = (
-  source: string,
-  entity: EntityOf<'Expr'>,
-  calls: PresetCalls,
-): Entity[] => {
-  const call = leadingCall(entity.node, calls);
-  if (call === null || carriesName(call.node, call.preset)) return [entity];
-  const end = entity.start + entity.len;
-  const opening = source.slice(entity.start, end).match(/^[{【｛]?\s*/)![0];
-  const start = entity.start + opening.length;
-  const name = source.slice(start, end).match(BARE_NAME)?.[0];
-  if (name === undefined || !sameName(name, call.preset)) return [entity];
-  const space = source.slice(start + name.length, end).match(/^\s*/)![0];
-  const len = name.length + space.length;
-  return [
-    { type: 'Text', start, len },
-    { ...entity, start: start + len, len: end - start - len },
-  ];
 };
 
 const settlePresetCalls = (
@@ -107,14 +72,14 @@ const settlePresetCalls = (
     }
     return null;
   };
-  const settled = entities.flatMap((entity): Entity[] => {
-    if (entity.type !== 'Expr') return [entity];
+  const settled = entities.map((entity): Entity => {
+    if (entity.type !== 'Expr') return entity;
     const problem = findProblem(entity.node, true);
-    if (problem === null) return splitPresetName(source, entity, calls);
+    if (problem === null) return entity;
     presetIssue ??= problem.issue;
     const partial = partialCall(source, entity, problem);
     if (partial) partialCalls.push(partial);
-    return [{ type: 'Text', start: entity.start, len: entity.len }];
+    return { type: 'Text', start: entity.start, len: entity.len };
   });
   // Such as a call inside a bracket that is never closed.
   if (!hasCall) presetIssue = { type: 'UnreadableCall', preset: first.preset };

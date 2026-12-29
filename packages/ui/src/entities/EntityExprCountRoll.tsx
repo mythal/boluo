@@ -1,4 +1,3 @@
-import Cubes from '@boluo/icons/Cubes';
 import clsx from 'clsx';
 import { type FC, Fragment, memo } from 'react';
 import { type IntlShape, useIntl } from 'react-intl';
@@ -10,8 +9,7 @@ import {
   countRollNotices,
   dieSymbols,
 } from '@boluo/interpreter/count-roll';
-import { Delay } from '../Delay';
-import { FallbackIcon } from '../FallbackIcon';
+import { RollLabel } from './RollLabel';
 import { Result } from './Result';
 import { RollBox } from './RollBox';
 import { useIsTopLevel } from './top-level';
@@ -62,10 +60,7 @@ export const EntityExprCountRoll: FC<Props> = memo(({ node }: Props) => {
   const topLevel = useIsTopLevel();
   return (
     <RollBox>
-      <Delay fallback={<FallbackIcon />}>
-        <Cubes className="inline" />
-      </Delay>{' '}
-      {node.name && <span>{node.name} </span>}
+      <RollLabel presetName={node.name} />
       <span>{countRollDice(node)}</span>{' '}
       <span className="text-text-muted text-xs">
         (

@@ -117,6 +117,10 @@ pub enum ExprNode {
     },
     SubExpr {
         node: Box<ExprNode>,
+        /// Name of the preset this expression came from, for display only.
+        #[serde(default)]
+        #[specta(type = Option<String>)]
+        name: Option<CompactString>,
     },
     #[specta(type = CocRoll)]
     CocRoll(Box<CocRoll>),
@@ -452,6 +456,9 @@ pub struct CocRollResult {
 #[serde(rename_all = "camelCase")]
 pub struct SubExprResult {
     node: Box<ExprNode>,
+    #[serde(default)]
+    #[specta(type = Option<String>)]
+    name: Option<CompactString>,
     evaluated_node: Box<EvaluatedExprNode>,
     value: f64,
 }
@@ -609,6 +616,21 @@ mod tests {
             "face": 10, "again": 10, "rules": []
         });
         assert!(serde_json::from_value::<ExprNode>(json).is_ok());
+    }
+
+    #[test]
+    fn sub_expr_keeps_its_preset_name() {
+        let restore = |json| {
+            let node: ExprNode = serde_json::from_value(json).unwrap();
+            serde_json::to_value(node).unwrap()
+        };
+        let inner = serde_json::json!({ "type": "Num", "value": 8.0 });
+        let named = restore(serde_json::json!({
+            "type": "SubExpr", "node": inner, "name": "伤害"
+        }));
+        assert_eq!(named["name"], "伤害");
+        let plain = restore(serde_json::json!({ "type": "SubExpr", "node": inner }));
+        assert!(plain["name"].is_null());
     }
 
     #[test]

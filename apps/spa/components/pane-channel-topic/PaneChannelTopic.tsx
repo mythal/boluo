@@ -1,8 +1,14 @@
 import { type ApiError, type Channel } from '@boluo/api';
 import { post } from '@boluo/api-browser';
 import Edit from '@boluo/icons/Edit';
-import { type FC } from 'react';
-import { FormProvider, type SubmitHandler, useForm } from 'react-hook-form';
+import { type FC, useEffect, useRef } from 'react';
+import {
+  FormProvider,
+  type SubmitHandler,
+  useForm,
+  type UseFormReturn,
+  useWatch,
+} from 'react-hook-form';
 import { FormattedMessage } from 'react-intl';
 import useSWRMutation, { type MutationFetcher } from 'swr/mutation';
 import { Button } from '@boluo/ui/Button';
@@ -13,7 +19,6 @@ import { PaneFooterBox } from '../PaneFooterBox';
 import { TopicField } from '../pane-channel-settings/TopicField';
 import { ErrorDisplay } from '../ErrorDisplay';
 import { useQueryChannel } from '@boluo/hooks/useQueryChannel';
-import { usePaneClose } from '../../hooks/usePaneClose';
 import { Failed } from '@boluo/ui/Failed';
 import { neverMind } from '@boluo/utils/function';
 
@@ -21,15 +26,23 @@ interface ChannelTopicForm {
   topic: string;
 }
 
-const channelToInitialValues = (channel: Channel): ChannelTopicForm => ({
-  topic: channel.topic,
-});
+const useFollowTopicUntilEdited = (form: UseFormReturn<ChannelTopicForm>, topic: string) => {
+  const lastTopicRef = useRef(topic);
+  useEffect(() => {
+    if (form.getValues('topic') === lastTopicRef.current) {
+      form.reset({ topic });
+    }
+    lastTopicRef.current = topic;
+  }, [topic, form]);
+};
 
 const PaneChannelTopicForm: FC<{ channel: Channel }> = ({ channel }) => {
   const form = useForm<ChannelTopicForm>({
-    defaultValues: channelToInitialValues(channel),
+    defaultValues: { topic: channel.topic },
   });
-  const closePane = usePaneClose();
+  useFollowTopicUntilEdited(form, channel.topic);
+  const topic = useWatch({ control: form.control, name: 'topic' });
+  const isChanged = topic !== channel.topic;
   const key = ['/channels/query', channel.id] as const;
 
   const editTopic: MutationFetcher<Channel, typeof key, ChannelTopicForm> = async (
@@ -43,22 +56,20 @@ const PaneChannelTopicForm: FC<{ channel: Channel }> = ({ channel }) => {
     return result.unwrap();
   };
 
-  const { trigger, error } = useSWRMutation<Channel, ApiError, typeof key, ChannelTopicForm>(
-    key,
-    editTopic,
-    {
-      onSuccess: (updatedChannel) => {
-        form.reset(channelToInitialValues(updatedChannel));
-      },
-      populateCache: (updatedChannel) => updatedChannel,
-      revalidate: false,
-    },
-  );
+  const {
+    trigger,
+    error,
+    data: savedChannel,
+    isMutating,
+  } = useSWRMutation<Channel, ApiError, typeof key, ChannelTopicForm>(key, editTopic, {
+    populateCache: (updatedChannel) => updatedChannel,
+    revalidate: false,
+  });
+
+  const isSaved = !isChanged && savedChannel?.topic === channel.topic;
 
   const onSubmit: SubmitHandler<ChannelTopicForm> = async (data) => {
-    const channel = await trigger(data).catch(neverMind);
-    if (channel == null) return;
-    closePane();
+    await trigger(data).catch(neverMind);
   };
 
   return (
@@ -73,14 +84,10 @@ const PaneChannelTopicForm: FC<{ channel: Channel }> = ({ channel }) => {
           <TopicField autoFocus />
         </div>
         <PaneFooterBox>
-          <Button type="button" onClick={closePane}>
-            <FormattedMessage defaultMessage="Cancel" />
-          </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={!form.formState.isDirty || form.formState.isSubmitting}
-          >
+          <span role="status" className="text-text-secondary self-center text-sm">
+            {isSaved && <FormattedMessage defaultMessage="Saved" />}
+          </span>
+          <Button type="submit" variant="primary" disabled={!isChanged || isMutating}>
             <FormattedMessage defaultMessage="Save Topic" />
           </Button>
         </PaneFooterBox>

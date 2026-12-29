@@ -43,3 +43,17 @@ test('a name with a syllable on the semicolon is found without it', () => {
   const items = [{ name: '丁一', key: 'x', aliases: [] }];
   assert.deepEqual(matchNamed('dyi', items, readName), items);
 });
+
+test('the initial of a syllable typed with one key twice ranks below a whole syllable', () => {
+  const readName = createReadNameInDoublePinyin('xiaohe');
+  const cases = [
+    ['gd', '更大', '改'],
+    ['ud', '书大', '晒'],
+    ['id', '吃大', '拆'],
+  ] as const;
+  for (const [query, initials, whole] of cases) {
+    const items = [initials, whole].map((name) => ({ name, key: '-', aliases: [] }));
+    const listed = matchNamed(query, items, readName).map(({ name }) => name);
+    assert.deepEqual(listed, [whole, initials], query);
+  }
+});

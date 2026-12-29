@@ -25,7 +25,8 @@ const isTypedUpToLongVowel = (typed: string, reading: string): boolean =>
 const NO_MATCH = Infinity;
 
 const countInitials = (unit: ReadingUnit, typed: string, reading: string): number => {
-  if (unit.script === 'word' || isTypedUpToLongVowel(typed, reading)) return 0;
+  if (unit.script === 'word' || typed === reading) return 0;
+  if (unit.script === 'kana' && isTypedUpToLongVowel(typed, reading)) return 0;
   return unit.allowsInitialOnly && isInitial(typed) ? 1 : NO_MATCH;
 };
 

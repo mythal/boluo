@@ -11,6 +11,8 @@ const cases: Array<[behavior: string, name: string, typed: string[], notTyped: s
   ['readings used in names', '服部 健太', ['hattori', 'hattorikenta', 'kenta'], ['fukuda']],
   ['both ways of romanization', '新庄', ['shinjou', 'sinzyou', 'sinjou'], []],
   ['long vowels', '東京', ['toukyou', 'tokyo', 'とうきょう'], []],
+  ['long vowels in kana', 'ラーメン', ['ramen', 'raamen'], []],
+  ['a reading of two equal kana', '母方', ['ははかた'], ['はかた']],
   ['a kanji that repeats the next consonant', '結果', ['kekka', 'けっか'], []],
   ['the same before other consonants', '一歩', ['ippo', 'いっぽ', 'ichiho'], []],
   ['a reading that already has the consonant', '学校', ['gakkou', 'gakko', 'がっこう'], []],

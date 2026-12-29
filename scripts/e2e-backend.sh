@@ -38,6 +38,6 @@ env -i PATH="$PATH" \
     SECRET=ephemeral-boluo-e2e-secret \
     APP_URL="$BOLUO_E2E_APP_URL" SITE_URL="$BOLUO_E2E_APP_URL" \
     "$target_dir/debug/server" serve --host 127.0.0.1 --port "$BOLUO_E2E_API_PORT" --ci \
-    --insecure-cookies --disable-disk-cache --space-payload-disk-cache-mb 0 &
+    --trusted-proxy 127.0.0.1 --insecure-cookies --disable-disk-cache --space-payload-disk-cache-mb 0 &
 server_pid=$!
 wait "$server_pid"

@@ -232,6 +232,19 @@ export const ValueAndMaxChanged: Story = {
     ],
   },
 };
+export const Unchanged: Story = {
+  args: {
+    ...Changed.args,
+    changes: [
+      {
+        component: { entryId: 'hp', scopeId: 'scope', key: 'hp', componentType: 'core/counter' },
+        displayName: '血量',
+        before: { payloadType: 'JSON', schemaVersion: 1, data: { value: 12, max: 20 } },
+        after: { payloadType: 'JSON', schemaVersion: 1, data: { value: 12, max: 20 } },
+      },
+    ],
+  },
+};
 export const Preview: Story = {
   args: {
     entity: {

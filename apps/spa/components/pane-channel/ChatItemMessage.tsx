@@ -17,7 +17,7 @@ import { MessageNamePlate } from '@boluo/ui/chat/MessageNamePlate';
 import { SystemStateChangeRow } from '@boluo/ui/chat/SystemStateChangeRow';
 import { ChatItemMessageWhisperIndicator } from './ChatItemMessageWhisperIndicator';
 import { SystemChangeMessageBody } from './ChatItemSystemChangeRow';
-import { extractPureComponentChangeEntity } from './pureComponentChange';
+import { stateChangeOfRow } from './pureComponentChange';
 import { Name } from './Name';
 import { LONG_PRESS_DURATION_MS } from '../../hooks/useLongPressProgress';
 import { useReadObserve } from '../../hooks/useReadObserve';
@@ -193,10 +193,7 @@ const ChatItemMessageComponent: FC<Props> = ({
     [message.entities, message.text],
   );
   const unsent = failTo?.type === 'SEND' ? failTo : null;
-  const pureChange = useMemo(
-    () => (unsent == null ? extractPureComponentChangeEntity(parsed, message) : null),
-    [message, parsed, unsent],
-  );
+  const pureChange = useMemo(() => stateChangeOfRow(message, parsed), [message, parsed]);
   const isPureChange = pureChange != null;
 
   const nameNode = useMemo(

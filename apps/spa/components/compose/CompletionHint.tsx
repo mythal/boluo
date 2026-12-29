@@ -31,6 +31,20 @@ export const ConfirmingKey: FC<{ isOnlyKeyLeft: boolean; children: ReactNode }> 
   </span>
 );
 
+export const AlternatingConfirmingKeys: FC<{ first: ReactNode; second: ReactNode }> = ({
+  first,
+  second,
+}) => (
+  <span className="grid shrink-0 items-center justify-items-center *:col-start-1 *:row-start-1 motion-reduce:flex">
+    <span className="animate-first-key-turn inline-flex">
+      <ConfirmingKey isOnlyKeyLeft>{first}</ConfirmingKey>
+    </span>
+    <span className="animate-second-key-turn inline-flex">
+      <ConfirmingKey isOnlyKeyLeft>{second}</ConfirmingKey>
+    </span>
+  </span>
+);
+
 export const AbbreviationWithKey: FC<{
   abbreviation: string;
   query: string;

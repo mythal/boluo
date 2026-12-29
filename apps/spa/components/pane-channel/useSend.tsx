@@ -42,6 +42,7 @@ import { resolveSpeaker } from '../../characters/resolveSpeaker';
 import { hasBlockingComposeIssue } from '../../state/compose-issues';
 import { composeIssueMessage } from '../compose/feedback';
 import { recentCharacterIdsAtomFamily } from '../../characters/recentCharacters';
+import { recentStateKeysAtomFamily, usedStateKeys } from '../../counters/recent-states';
 import { calledPresetKeys, recentPresetKeysAtomFamily } from '../../presets/recentPresets';
 
 import { useSWRConfig } from 'swr';
@@ -272,6 +273,8 @@ export const useSend = () => {
       composeState.source,
       store.get(callablePresetsAtom).byName,
     );
+    const usedStates =
+      countersState.type === 'Ready' ? usedStateKeys(parsedForSend, countersState.entries) : [];
     const collapseCharacterReference =
       parsedForSend.asTarget?.type === 'CharacterReference' &&
       myMember.channel.characterId != null &&
@@ -301,6 +304,7 @@ export const useSend = () => {
       const recentKey = { spaceId: myMember.space.spaceId, userId: myMember.user.id };
       if (characterId != null) store.set(recentCharacterIdsAtomFamily(recentKey), [characterId]);
       store.set(recentPresetKeysAtomFamily(recentKey), usedPresetKeys);
+      store.set(recentStateKeysAtomFamily(recentKey), usedStates);
       const usernameListToUserIdList = (usernames: string[]): string[] => {
         if (channelMembersMapRef.current.size === 0 || usernames.length === 0) {
           return [];

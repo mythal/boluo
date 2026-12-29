@@ -2146,6 +2146,9 @@
   "po7PV2": {
     "message": "送信できません。チャネルにいるかどうかを確認してください。"
   },
+  "q0JqdL": {
+    "message": "キャラクターステータス"
+  },
   "q5+137": {
     "message": "フリーハンド"
   },
@@ -2473,6 +2476,10 @@
   "y6m2Mg": {
     "message": "パネルを表示"
   },
+  "y89gOd": {
+    "message": "全 {count} 件",
+    "description": "How many states there are, when only some are listed"
+  },
   "yEUkjg": {
     "message": "右ボタンでドラッグ"
   },
@@ -2553,6 +2560,9 @@
   },
   "2J8pRn": {
     "message": "キャラクター名は{maxLength}文字以内で入力してください。"
+  },
+  "2JzqHY": {
+    "message": "{name}のステータス"
   },
   "2S+c8D": {
     "message": "コマンドで使用する主要な識別子です。"

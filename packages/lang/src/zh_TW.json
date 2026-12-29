@@ -185,6 +185,9 @@
   "2J8pRn": {
     "message": "角色名稱最多 {maxLength} 個字元。"
   },
+  "2JzqHY": {
+    "message": "{name}的狀態"
+  },
   "2Kided": {
     "message": "放大畫筆"
   },
@@ -2727,6 +2730,9 @@
   "po7PV2": {
     "message": "無法傳送訊息，請確認您是否仍在這個頻道中。"
   },
+  "q0JqdL": {
+    "message": "角色狀態"
+  },
   "q5+137": {
     "message": "自由線"
   },
@@ -3141,6 +3147,10 @@
   },
   "y6m2Mg": {
     "message": "顯示面板"
+  },
+  "y89gOd": {
+    "message": "共 {count} 個",
+    "description": "How many states there are, when only some are listed"
   },
   "yEUkjg": {
     "message": "右鍵拖曳"

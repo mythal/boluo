@@ -2,11 +2,16 @@ import { atom, type Atom, type WritableAtom } from 'jotai';
 import type { WhisperMatch } from '../characters/whisperTargets';
 import type { CommandMatch } from '../interpreter/commandCompletion';
 import type { CommandHelpAtoms } from './command-help';
+import type { StateMatch } from '../counters/stateCompletion';
+import type { StateHelpAtoms } from './state-help';
 import type { NameHelp, NameHelpAtoms } from './name-help';
 import type { WhisperHelpAtoms } from './whisper-help';
 
 export type ComposeHelp =
-  { type: 'Whisper'; match: WhisperMatch } | { type: 'Command'; match: CommandMatch } | NameHelp;
+  | { type: 'Whisper'; match: WhisperMatch }
+  | { type: 'Command'; match: CommandMatch }
+  | { type: 'State'; match: StateMatch }
+  | NameHelp;
 
 export interface ComposeHelpAtoms {
   composeHelpAtom: Atom<ComposeHelp | null>;
@@ -17,6 +22,7 @@ export interface ComposeHelpAtoms {
 export const createComposeHelpAtoms = (
   { whisperHelpAtom, tryConfirmWhisperTargetAtom }: WhisperHelpAtoms,
   { commandHelpAtom, tryConfirmCommandAtom }: CommandHelpAtoms,
+  { stateHelpAtom, tryConfirmStateAtom }: StateHelpAtoms,
   { nameHelpAtom, tryConfirmQuickSwitchAtom }: NameHelpAtoms,
 ): ComposeHelpAtoms => {
   const composeHelpAtom = atom((get): ComposeHelp | null => {
@@ -24,6 +30,8 @@ export const createComposeHelpAtoms = (
     if (whisper != null) return { type: 'Whisper', match: whisper };
     const command = get(commandHelpAtom);
     if (command != null) return { type: 'Command', match: command };
+    const state = get(stateHelpAtom);
+    if (state != null) return { type: 'State', match: state };
     return get(nameHelpAtom);
   });
   return {
@@ -34,7 +42,8 @@ export const createComposeHelpAtoms = (
       (_, set, written: string, caret: number) =>
         (caret === written.length && set(tryConfirmQuickSwitchAtom, written)) ||
         set(tryConfirmWhisperTargetAtom, written, caret) ||
-        set(tryConfirmCommandAtom, written, caret),
+        set(tryConfirmCommandAtom, written, caret) ||
+        set(tryConfirmStateAtom, written, caret),
     ),
   };
 };

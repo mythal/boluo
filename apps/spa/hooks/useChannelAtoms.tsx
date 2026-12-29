@@ -8,7 +8,10 @@ import {
   type WhisperMembers,
 } from '../state/whisper-help';
 import { type CommandHelpAtoms, createCommandHelpAtoms } from '../state/command-help';
+import { createStateHelpAtoms, type StateHelpAtoms } from '../state/state-help';
+import { recentStateKeysAtomFamily } from '../counters/recent-states';
 import { type ComposeHelpAtoms, createComposeHelpAtoms } from '../state/compose-help';
+import type { createRecentIdsAtomFamily } from '../state/recent-ids';
 import { usePortrayableCharacters } from './usePortrayableCharacters';
 import { type Atom, atom, type PrimitiveAtom, useAtomValue, type WritableAtom } from 'jotai';
 import { atomWithStorage, selectAtom, unwrap } from 'jotai/utils';
@@ -54,7 +57,7 @@ export type ComposeParseResult = ParseResult & {
 };
 
 export interface ChannelAtoms
-  extends NameHelpAtoms, WhisperHelpAtoms, CommandHelpAtoms, ComposeHelpAtoms {
+  extends NameHelpAtoms, WhisperHelpAtoms, CommandHelpAtoms, StateHelpAtoms, ComposeHelpAtoms {
   composeIssuesAtom: Atom<ComposeIssue[]>;
   composeStashToastIdAtom: PrimitiveAtom<string | null>;
   sendingAtom: PrimitiveAtom<boolean>;
@@ -98,6 +101,16 @@ export interface ChannelAtoms
 
 export const ChannelAtomsContext = createContext<ChannelAtoms | null>(null);
 
+const useRecentIdsAtom = (
+  family: ReturnType<typeof createRecentIdsAtomFamily>,
+  spaceId: string | undefined,
+  userId: string | undefined,
+): Atom<string[]> =>
+  useMemo(
+    () => (spaceId == null || userId == null ? atom([]) : family({ spaceId, userId })),
+    [family, spaceId, userId],
+  );
+
 export const useMakeChannelAtoms = (
   channelId: string,
   characterName: string,
@@ -137,6 +150,7 @@ export const useMakeChannelAtoms = (
     | keyof NameHelpAtoms
     | keyof WhisperHelpAtoms
     | keyof CommandHelpAtoms
+    | keyof StateHelpAtoms
     | keyof ComposeHelpAtoms
   > = useMemo(() => {
     const sourceAtom = atom((get) => get(composeAtom).source);
@@ -351,13 +365,7 @@ export const useMakeChannelAtoms = (
     () => createCallablePresetsAtom(speakerCountersAtom, spacePresetsAtom),
     [speakerCountersAtom, spacePresetsAtom],
   );
-  const recentPresetKeysAtom = useMemo(
-    () =>
-      spaceId == null || userId == null
-        ? atom<string[]>([])
-        : recentPresetKeysAtomFamily({ spaceId, userId }),
-    [spaceId, userId],
-  );
+  const recentPresetKeysAtom = useRecentIdsAtom(recentPresetKeysAtomFamily, spaceId, userId);
   const commandHelpAtoms = useMemo(
     () =>
       createCommandHelpAtoms(
@@ -375,6 +383,24 @@ export const useMakeChannelAtoms = (
       callablePresetsAtom,
       recentPresetKeysAtom,
       speakerOptions,
+    ],
+  );
+  const recentStateKeysAtom = useRecentIdsAtom(recentStateKeysAtomFamily, spaceId, userId);
+  const stateHelpAtoms = useMemo(
+    () =>
+      createStateHelpAtoms({
+        composeAtom,
+        composeFocusedAtom: atoms.composeFocusedAtom,
+        speakerCountersAtom,
+        callablePresetsAtom,
+        recentStateKeysAtom,
+      }),
+    [
+      composeAtom,
+      atoms.composeFocusedAtom,
+      speakerCountersAtom,
+      callablePresetsAtom,
+      recentStateKeysAtom,
     ],
   );
   const nameHelpAtoms = useMemo(
@@ -403,14 +429,15 @@ export const useMakeChannelAtoms = (
     ],
   );
   const composeHelpAtoms = useMemo(
-    () => createComposeHelpAtoms(whisperHelpAtoms, commandHelpAtoms, nameHelpAtoms),
-    [commandHelpAtoms, nameHelpAtoms, whisperHelpAtoms],
+    () => createComposeHelpAtoms(whisperHelpAtoms, commandHelpAtoms, stateHelpAtoms, nameHelpAtoms),
+    [commandHelpAtoms, nameHelpAtoms, stateHelpAtoms, whisperHelpAtoms],
   );
   return {
     ...atoms,
     ...nameHelpAtoms,
     ...whisperHelpAtoms,
     ...commandHelpAtoms,
+    ...stateHelpAtoms,
     ...composeHelpAtoms,
     checkComposeAtom,
     composeAtom,

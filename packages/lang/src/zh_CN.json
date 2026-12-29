@@ -179,6 +179,9 @@
   "2J8pRn": {
     "message": "角色名称不能超过 {maxLength} 个字符。"
   },
+  "2JzqHY": {
+    "message": "{name}的状态"
+  },
   "2Kided": {
     "message": "放大画笔"
   },
@@ -2577,6 +2580,9 @@
   "po7PV2": {
     "message": "无法发送，请检查您是否还在这个频道。"
   },
+  "q0JqdL": {
+    "message": "角色状态"
+  },
   "q5+137": {
     "message": "自由线"
   },
@@ -2975,6 +2981,10 @@
   },
   "y6m2Mg": {
     "message": "显示面板"
+  },
+  "y89gOd": {
+    "message": "共 {count} 个",
+    "description": "How many states there are, when only some are listed"
   },
   "yEUkjg": {
     "message": "右键拖动"

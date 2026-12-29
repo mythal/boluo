@@ -2,7 +2,7 @@
 
 Boluo is a monorepo for an app that helps people play tabletop role-playing games.
 
-MUST See [CONTRIBUTING.md](CONTRIBUTING.md) for maintenance and development guidance and [docs/DESIGN.md](docs/DESIGN.md) for design decisions. Ask for approval before editing the design document. You may propose changes to it.
+MUST See [CONTRIBUTING.md](CONTRIBUTING.md) for maintenance and development guidance and [docs/DESIGN.md](docs/DESIGN.md) for design decisions. Ask for approval before editing any git tracked document, including this file. You may propose changes to it.
 
 - Treat questions as requests for an answer. Do any necessary read-only investigation first. Carry out changes when the user explicitly asks for them.
 - Use English by default. Follow the existing Chinese-language conventions in `apps/legacy`.

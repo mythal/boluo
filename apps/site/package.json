@@ -47,6 +47,7 @@
     "eslint": "^10.6.0",
     "postcss": "^8.5.16",
     "tailwindcss": "^4.3.2",
+    "tsx": "^4.23.0",
     "typescript": "^6"
   },
   "homepage": "https://github.com/mythal/boluo",
@@ -55,7 +56,8 @@
     "build": "next build",
     "check": "tsc --noEmit",
     "dev": "next dev --hostname 0.0.0.0 --port 3100 --turbopack",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "node --import tsx --test \"src/**/*.test.ts\""
   },
   "type": "module"
 }

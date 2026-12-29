@@ -1092,6 +1092,9 @@
   "KIQp+q": {
     "message": "可以寫參數和狀態的名字，比如 {code}。"
   },
+  "KIm2E5": {
+    "message": "粉色"
+  },
   "KK0Q2T": {
     "message": "僅 BBCode"
   },
@@ -1962,6 +1965,9 @@
   },
   "c+gFrm": {
     "message": "移除別名 {alias}"
+  },
+  "c/BsMm": {
+    "message": "青色"
   },
   "c65UQI": {
     "message": "頻道名稱至少需要 2 個字元。"
@@ -3859,6 +3865,9 @@
   "n3JP+e": {
     "message": "{mapName}（玩家版）"
   },
+  "n3m1xt": {
+    "message": "橙色"
+  },
   "xK0jEE": {
     "message": "現在沒有開啟 GM 模式，匯出不包含隱藏內容。"
   },
@@ -3870,6 +3879,9 @@
   },
   "tiWkkl": {
     "message": "連續選擇並放置。"
+  },
+  "tihmF3": {
+    "message": "紫色"
   },
   "tlCGm1": {
     "message": "是動作"

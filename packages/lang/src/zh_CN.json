@@ -1062,6 +1062,9 @@
   "KIQp+q": {
     "message": "可以写参数和状态的名字，比如 {code}。"
   },
+  "KIm2E5": {
+    "message": "粉色"
+  },
   "KK0Q2T": {
     "message": "仅 BBCode"
   },
@@ -3641,6 +3644,9 @@
   "n3JP+e": {
     "message": "{mapName}（玩家版）"
   },
+  "n3m1xt": {
+    "message": "橙色"
+  },
   "xK0jEE": {
     "message": "现在没有开启 GM 模式，导出不包含隐藏内容。"
   },
@@ -3652,6 +3658,9 @@
   },
   "tiWkkl": {
     "message": "连续选择并放置。"
+  },
+  "tihmF3": {
+    "message": "紫色"
   },
   "tlCGm1": {
     "message": "是动作"
@@ -3807,6 +3816,9 @@
   },
   "c+gFrm": {
     "message": "移除别名 {alias}"
+  },
+  "c/BsMm": {
+    "message": "青色"
   },
   "tyqELd": {
     "message": "查看全部 ({count})"

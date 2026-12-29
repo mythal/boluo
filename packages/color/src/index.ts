@@ -74,25 +74,41 @@ export const palette = {
     light: '#000000',
     dark: '#ffffff',
   },
-  blue: {
-    light: '#1D2B53',
-    dark: '#29ADFF',
+  grey: {
+    light: '#5F574F',
+    dark: '#C2C3C7',
   },
   red: {
     light: '#FF3366',
     dark: '#ff999d',
   },
-  green: {
-    light: '#008751',
-    dark: '#00E436',
+  orange: {
+    light: '#C2570C',
+    dark: '#FFA300',
   },
   yellow: {
     light: '#969600',
     dark: '#fcffa9',
   },
-  grey: {
-    light: '#5F574F',
-    dark: '#C2C3C7',
+  green: {
+    light: '#008751',
+    dark: '#00E436',
+  },
+  teal: {
+    light: '#007C89',
+    dark: '#4FE0D8',
+  },
+  blue: {
+    light: '#1D2B53',
+    dark: '#29ADFF',
+  },
+  purple: {
+    light: '#7E3FBF',
+    dark: '#C9A0FF',
+  },
+  pink: {
+    light: '#C11A8E',
+    dark: '#FF8BDB',
   },
 };
 

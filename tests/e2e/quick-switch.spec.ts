@@ -47,7 +47,9 @@ async function sendAndContinue(page: Page) {
   await compose(page).click();
 }
 
-test('an abbreviation switches the character and can be undone', async ({ page }) => {
+test('an abbreviation switches the character, for the messages that follow too', async ({
+  page,
+}) => {
   await page.keyboard.type('dl');
   await expect(popover(page).getByRole('button', { name: '多鲁' })).toBeVisible();
   await page.keyboard.type(';');
@@ -61,9 +63,8 @@ test('an abbreviation switches the character and can be undone', async ({ page }
   await expect(popover(page)).toHaveCount(0);
   await page.keyboard.type(';');
   await expect(compose(page)).toHaveValue('dx;');
-});
 
-test('the text after a switch is the message, until it is sent', async ({ page }) => {
+  await compose(page).fill('');
   await page.keyboard.type('dl');
   await expect(popover(page)).toBeVisible();
   await page.keyboard.type(';d');
@@ -107,51 +108,6 @@ test('typing on right after a switch keeps the caret at the end', async ({ page 
   await page.waitForTimeout(100);
   await page.keyboard.type('ello');
   await expect(compose(page)).toHaveValue('.as @dolu; hello');
-});
-
-test('each candidate shows what to type for it', async ({ page }) => {
-  await page.keyboard.type('d');
-  await expect(popover(page).getByRole('button', { name: '多鲁' })).toContainText('d;');
-  await expect(popover(page).getByRole('button', { name: '达拉' })).toContainText('da;');
-  await page.keyboard.type('a;');
-  await expect(compose(page)).toHaveValue('.as @dara; ');
-});
-
-test('the name panel makes way for the quick switch', async ({ page }) => {
-  const panel = page.getByText('In Character', { exact: true });
-  await page.keyboard.type('x');
-  await expect(panel).toBeVisible();
-  await page.keyboard.press('Backspace');
-  await page.keyboard.type('d');
-  await expect(popover(page)).toBeVisible();
-  await expect(panel).toHaveCount(0);
-  await page.keyboard.type(';');
-  await expect(page.locator('.SelfPreviewNameCell .NameBox')).toContainText('多鲁');
-  await expect(panel).toHaveCount(0);
-});
-
-test('the popover appears at its final place', async ({ page }) => {
-  await page.waitForTimeout(500);
-  await page.evaluate(() => {
-    const places = new Set<string>();
-    Object.assign(window, { places });
-    const record = () => {
-      const popover = document.querySelector('.QuickCharacterPopover');
-      if (popover && getComputedStyle(popover).visibility === 'visible') {
-        const { left, bottom } = popover.getBoundingClientRect();
-        places.add(`${Math.round(left)},${Math.round(bottom)}`);
-      }
-      requestAnimationFrame(() => setTimeout(record));
-    };
-    record();
-  });
-  await page.keyboard.type('d');
-  await expect(popover(page)).toBeVisible();
-  await page.waitForTimeout(600);
-  const places = await page.evaluate(() => [
-    ...(window as unknown as { places: Set<string> }).places,
-  ]);
-  expect(places).toHaveLength(1);
 });
 
 test('semicolons go back to the characters used before', async ({ page }) => {

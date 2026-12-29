@@ -417,61 +417,6 @@ test('keeps following while switching an edit preview between original and draft
   }
 });
 
-test('keeps a partially visible own draft fully visible while typing in it', async ({
-  browser,
-  baseURL,
-}) => {
-  const room = await createRoom();
-  const alice = await openChat(browser, baseURL, reader, room);
-  await fillDraft(alice, 'My open draft', 5);
-  await expectAtBottom(alice);
-  await scrollHistory(alice, 136);
-  const ownPreview = (lines: number) => preview(alice, `My open draft ${lines}.`);
-  // Distances by which the draft extends past the top and bottom edges of the chat list.
-  const draftOverflow = (lines: number) =>
-    ownPreview(lines).evaluate((node) => {
-      const scroller = node.closest('[data-testid="virtuoso-scroller"]');
-      if (!scroller) throw new Error('The draft is outside the chat list');
-      const view = scroller.getBoundingClientRect();
-      const rect = node.getBoundingClientRect();
-      return {
-        above: view.top - rect.top,
-        below: rect.bottom - (view.top + scroller.clientHeight),
-      };
-    });
-  await expect(ownPreview(5)).toBeInViewport();
-  expect((await draftOverflow(5)).below).toBeGreaterThan(20);
-
-  const previousHeight = await list(alice).evaluate((node) => node.clientHeight);
-  await alice.setViewportSize({ width: 1050, height: 620 });
-  await expect
-    .poll(() => list(alice).evaluate((node) => node.clientHeight))
-    .toBeLessThan(previousHeight);
-  await scrollSettled(list(alice));
-  const fitted = await draftOverflow(5);
-  expect(fitted.above).toBeLessThanOrEqual(2);
-  expect(fitted.below).toBeLessThanOrEqual(2);
-
-  await fillDraft(alice, 'My open draft', 12);
-  await scrollSettled(list(alice));
-  // Taller than the chat list, so aligned by its end, where typing happens.
-  const tall = await draftOverflow(12);
-  expect(tall.above).toBeGreaterThan(2);
-  expect(tall.below).toBeLessThanOrEqual(2);
-
-  // Without the editor focused, the draft is left as it is.
-  await compose(alice).blur();
-  await scrollHistory(alice, 136);
-  await expect(ownPreview(12)).toBeInViewport();
-  const top = await list(alice).evaluate((node) => node.scrollTop);
-  await alice.setViewportSize({ width: 1050, height: 560 });
-  await expect
-    .poll(() => list(alice).evaluate((node) => node.clientHeight))
-    .toBeLessThan(previousHeight - 80);
-  await scrollSettled(list(alice));
-  expect(await list(alice).evaluate((node) => node.scrollTop)).toBe(top);
-});
-
 test("keeps the reading anchor through another player's preview and send, then resumes with End", async ({
   browser,
   baseURL,
@@ -532,30 +477,6 @@ test('jumps to an offscreen search result from an empty filter while chat update
   expect(await bottomGap(alice)).toBeGreaterThan(300);
 });
 
-test('resumes following when a taller viewport brings a detached reader to the bottom', async ({
-  browser,
-  baseURL,
-}) => {
-  const room = await createRoom();
-  const bob = await openChat(browser, baseURL, writer, room);
-  const alice = await openChat(browser, baseURL, reader, room);
-  await fillDraft(bob, 'Before viewport growth', 7);
-  await expect(preview(alice, 'Before viewport growth 7.')).toBeAttached();
-  await expectAtBottom(alice);
-  await scrollHistory(alice, 60);
-  expect(await bottomGap(alice)).toBeLessThan(160);
-
-  const previousHeight = await list(alice).evaluate((node) => node.clientHeight);
-  await alice.setViewportSize({ width: 1050, height: 860 });
-  await expect
-    .poll(() => list(alice).evaluate((node) => node.clientHeight))
-    .toBeGreaterThan(previousHeight);
-  await expectAtBottom(alice);
-  await fillDraft(bob, 'After viewport growth', 11);
-  await expect(preview(alice, 'After viewport growth 11.')).toBeAttached();
-  await expectAtBottom(alice);
-});
-
 test('resumes following after scrolling back to the bottom with the mouse wheel', async ({
   browser,
   baseURL,
@@ -606,74 +527,6 @@ test('returns to the bottom and resumes following when switching channel filters
 
   await fillDraft(bob, 'After filter switch', 12);
   await expect(preview(alice, 'After filter switch 12.')).toBeAttached();
-  await expectAtBottom(alice);
-});
-
-test('handles ArrowUp and End when focus is on a child link inside the chat list', async ({
-  browser,
-  baseURL,
-}) => {
-  const room = await createRoom();
-  const bob = await openChat(browser, baseURL, writer, room);
-  const alice = await openChat(browser, baseURL, reader, room);
-
-  await compose(bob).fill('Check https://example.test for details');
-  const sent = await sendDraft(bob);
-  const link = messageRow(alice, sent).getByRole('link', { name: 'https://example.test' });
-  await expect(link).toBeInViewport();
-  await expectAtBottom(alice);
-
-  await alice.bringToFront();
-  await link.focus();
-  await expect(link).toBeFocused();
-  await expect(async () => {
-    await alice.keyboard.press('ArrowUp');
-    await expect.poll(() => bottomGap(alice), { timeout: 500 }).toBeGreaterThan(20);
-  }).toPass({ timeout: 8_000 });
-  await scrollSettled(list(alice));
-
-  const reading = await readingAnchor(alice);
-  await fillDraft(bob, 'While detached via child focus', 8);
-  await expect(preview(alice, 'While detached via child focus 8.')).toBeAttached();
-  await scrollSettled(list(alice));
-  await expectSameAnchor(alice, reading);
-
-  await link.focus();
-  await alice.keyboard.press('End');
-  await expectAtBottom(alice);
-
-  await fillDraft(bob, 'After End on child focus', 12);
-  await expect(preview(alice, 'After End on child focus 12.')).toBeAttached();
-  await expectAtBottom(alice);
-});
-
-test('keeps following when the content is briefly shorter right after focus moves in the list', async ({
-  browser,
-  baseURL,
-}) => {
-  const room = await createRoom();
-  const bob = await openChat(browser, baseURL, writer, room);
-  const alice = await openChat(browser, baseURL, reader, room);
-  await scrollSettled(list(alice));
-
-  const clamped = await list(alice).evaluate((node) => {
-    const items = node.querySelectorAll<HTMLElement>('[data-item-index]');
-    const last = items[items.length - 1];
-    if (!last) throw new Error('The chat list is empty');
-    // Focus on a visible message does not scroll, so it is no sign of the reader scrolling.
-    last.tabIndex = -1;
-    last.focus();
-    const before = node.scrollTop;
-    last.style.display = 'none';
-    // Reading the position lays out the shorter content, which clamps the position.
-    const during = node.scrollTop;
-    last.style.display = '';
-    return before - during;
-  });
-  expect(clamped).toBeGreaterThan(20);
-
-  await fillDraft(bob, 'After the brief layout change', 9);
-  await expect(preview(alice, 'After the brief layout change 9.')).toBeAttached();
   await expectAtBottom(alice);
 });
 

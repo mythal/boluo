@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
-import { SYMBOL_GROUPS, isSymbol, symbolGroupsFor } from './presets';
+import { PALETTE, SYMBOL_GROUPS, colorForDigit, isSymbol, symbolGroupsFor } from './presets';
 
 describe('symbol groups', () => {
   for (const group of SYMBOL_GROUPS) {
@@ -30,4 +30,25 @@ test('isSymbol recognizes preset non-emoji arrows for both text and badge, and l
   assert.equal(isSymbol('─'), true);
   assert.equal(isSymbol('─', 'badge'), false);
   assert.equal(isSymbol('A'), false);
+});
+
+test('typing the keys of any palette color picks it, whichever other pair was current', () => {
+  for (const { color, keys } of PALETTE) {
+    for (const { color: start, keys: startKeys } of PALETTE) {
+      if (startKeys[0] === keys[0]) continue;
+      let current: string = start;
+      for (const digit of keys) current = colorForDigit(Number(digit), current) ?? current;
+      assert.equal(current, color);
+    }
+  }
+});
+
+test('a number key returns to the first color of its pair on the third press', () => {
+  const first = colorForDigit(4, '#123456')!;
+  assert.equal(colorForDigit(4, colorForDigit(4, first)!), first);
+});
+
+test('number keys without a pair pick nothing', () => {
+  assert.equal(colorForDigit(9, '#ffffff'), null);
+  assert.equal(colorForDigit(0, '#ffffff'), null);
 });

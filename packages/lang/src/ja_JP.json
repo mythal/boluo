@@ -2080,8 +2080,8 @@
   "pPbuCA": {
     "message": "シャドウラン、10d6。2 つ目は 6 の出目ごとにダイスを 1 個追加。"
   },
-  "plSpjt": {
-    "message": "パレットの色を選ぶ"
+  "rYB+P1": {
+    "message": "パレットの色を選択。もう一度押すと下の色に切り替え"
   },
   "pm/HIR": {
     "message": "チャンネル名が必要です。"
@@ -4343,6 +4343,87 @@
   },
   "4TkLU6": {
     "message": "このチャンネルのキャラクターは未設定です。「{name}」として発言しますか？"
+  },
+  "ux2+IE": {
+    "message": "チャコール"
+  },
+  "Yp7v0H": {
+    "message": "グレー"
+  },
+  "k9Pe4O": {
+    "message": "ライトグレー"
+  },
+  "eM/4ho": {
+    "message": "ブラウン"
+  },
+  "6VgcEO": {
+    "message": "サンド"
+  },
+  "IDMQUl": {
+    "message": "ダークグリーン"
+  },
+  "UD1qT2": {
+    "message": "ライトグリーン"
+  },
+  "VDk6BO": {
+    "message": "ライトブルー"
+  },
+  "Z27U7v": {
+    "message": "ライトレッド"
+  },
+  "6qYmai": {
+    "message": "ライトパープル"
+  },
+  "OAG+sQ": {
+    "message": "ホワイト"
+  },
+  "Gx/ugh": {
+    "message": "文字、壁"
+  },
+  "5p29Gt": {
+    "message": "石、コンクリート、舗装路"
+  },
+  "nAXyOw": {
+    "message": "タイル、屋内の床"
+  },
+  "qCRaGx": {
+    "message": "扉、家具、木材"
+  },
+  "nB6kcs": {
+    "message": "砂地、土の道、板張りの床"
+  },
+  "VGAvRz": {
+    "message": "森、茂み"
+  },
+  "cqTkkG": {
+    "message": "草地"
+  },
+  "wzufxN": {
+    "message": "深い水、味方"
+  },
+  "v34Vkp": {
+    "message": "浅い水、氷、ガラス"
+  },
+  "VjoTOH": {
+    "message": "敵、危険"
+  },
+  "rfQZq2": {
+    "message": "危険な範囲"
+  },
+  "dGbtCb": {
+    "message": "炎、爆発"
+  },
+  "5PQ/GJ": {
+    "message": "明かり、重要なもの"
+  },
+  "A/a7di": {
+    "message": "魔法、怪異"
+  },
+  "o6YEAy": {
+    "message": "効果範囲"
+  },
+  "NxErNb": {
+    "message": "雪、濃い色の上の文字"
   },
   "Ezxl2o": {
     "message": "iPhone または iPad をお使いの場合は、iOS/iPadOS を 16.4 以上にアップデートしてください。"

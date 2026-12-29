@@ -2668,8 +2668,8 @@
     "description": "Name of a dice preset for Sword World. Letters, digits and underscores only.",
     "message": "劍世界"
   },
-  "plSpjt": {
-    "message": "選取調色盤顏色"
+  "rYB+P1": {
+    "message": "選取色板顏色，再按一次換成它下面的顏色"
   },
   "pm/HIR": {
     "message": "必須填寫頻道名稱。"
@@ -4343,6 +4343,87 @@
   },
   "4TkLU6": {
     "message": "在本頻道還未設定角色，以「{name}」身分發言嗎？"
+  },
+  "ux2+IE": {
+    "message": "墨灰色"
+  },
+  "Yp7v0H": {
+    "message": "灰色"
+  },
+  "k9Pe4O": {
+    "message": "淺灰色"
+  },
+  "eM/4ho": {
+    "message": "棕色"
+  },
+  "6VgcEO": {
+    "message": "沙色"
+  },
+  "IDMQUl": {
+    "message": "深綠色"
+  },
+  "UD1qT2": {
+    "message": "淺綠色"
+  },
+  "VDk6BO": {
+    "message": "淺藍色"
+  },
+  "Z27U7v": {
+    "message": "淺紅色"
+  },
+  "6qYmai": {
+    "message": "淺紫色"
+  },
+  "OAG+sQ": {
+    "message": "白色"
+  },
+  "Gx/ugh": {
+    "message": "文字、牆體"
+  },
+  "5p29Gt": {
+    "message": "石頭、水泥、馬路"
+  },
+  "nAXyOw": {
+    "message": "磁磚、室內地面"
+  },
+  "qCRaGx": {
+    "message": "門、家具、木頭"
+  },
+  "nB6kcs": {
+    "message": "沙地、土路、木地板"
+  },
+  "VGAvRz": {
+    "message": "森林、灌木"
+  },
+  "cqTkkG": {
+    "message": "草地"
+  },
+  "wzufxN": {
+    "message": "深水、友方"
+  },
+  "v34Vkp": {
+    "message": "淺水、冰面、玻璃"
+  },
+  "VjoTOH": {
+    "message": "敵人、危險"
+  },
+  "rfQZq2": {
+    "message": "危險區域"
+  },
+  "dGbtCb": {
+    "message": "火焰、爆炸"
+  },
+  "5PQ/GJ": {
+    "message": "燈光、重要物品"
+  },
+  "A/a7di": {
+    "message": "魔法、異常現象"
+  },
+  "o6YEAy": {
+    "message": "效果範圍"
+  },
+  "NxErNb": {
+    "message": "雪地、深色底上的文字"
   },
   "Ezxl2o": {
     "message": "如果您使用 iPhone 或 iPad，請將 iOS/iPadOS 更新到 16.4 或更高版本。"

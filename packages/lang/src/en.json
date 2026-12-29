@@ -450,6 +450,9 @@
   "5KOxCm": {
     "message": "Pan sideways"
   },
+  "5PQ/GJ": {
+    "message": "Light, important items"
+  },
   "5TTUfV": {
     "message": "Players cannot see a draft layer, so they start on the bottom layer."
   },
@@ -477,6 +480,9 @@
   },
   "5lqSZ6": {
     "message": "The message you are trying to move is no longer available."
+  },
+  "5p29Gt": {
+    "message": "Stone, concrete, paved roads"
   },
   "5sg7KC": {
     "message": "Password"
@@ -546,6 +552,9 @@
   "6TscC3": {
     "message": "Double"
   },
+  "6VgcEO": {
+    "message": "Sand"
+  },
   "6WiliO": {
     "message": "The forum is available at {forumUrl} (Chinese only for now), you can feedback issues and discuss there."
   },
@@ -554,6 +563,9 @@
   },
   "6q3tCn": {
     "message": "Connecting"
+  },
+  "6qYmai": {
+    "message": "Light purple"
   },
   "6v/5D/": {
     "message": "All",
@@ -781,6 +793,9 @@
   },
   "9to/Le": {
     "message": "Change Avatar"
+  },
+  "A/a7di": {
+    "message": "Magic, anomalies"
   },
   "A3J8Sf": {
     "message": "Waiting {countdown}s"
@@ -1259,6 +1274,9 @@
   "GvzQaI": {
     "message": "Select a state on the left or create a new one."
   },
+  "Gx/ugh": {
+    "message": "Text, walls"
+  },
   "GyGMin": {
     "message": "Hide {layer}"
   },
@@ -1345,6 +1363,9 @@
   },
   "IAQ2vo": {
     "message": "Two sixes are a critical"
+  },
+  "IDMQUl": {
+    "message": "Dark green"
   },
   "IEBWYE": {
     "message": "Exile"
@@ -1773,6 +1794,9 @@
   "No0obH": {
     "message": "Switch to serif font for In-Game messages."
   },
+  "NxErNb": {
+    "message": "Snow, text on dark colors"
+  },
   "O0UaP9": {
     "message": "Sanity never drops below 0"
   },
@@ -1781,6 +1805,9 @@
   },
   "O5epsB": {
     "message": "take"
+  },
+  "OAG+sQ": {
+    "message": "White"
   },
   "ODc/d2": {
     "message": "New Channel"
@@ -2192,6 +2219,9 @@
   "UBZpAW": {
     "message": "Top left"
   },
+  "UD1qT2": {
+    "message": "Light green"
+  },
   "UGMxlG": {
     "message": "Only the owner can view, edit, and portray it."
   },
@@ -2270,8 +2300,14 @@
   "VA/Z1S": {
     "message": "Hide"
   },
+  "VDk6BO": {
+    "message": "Light blue"
+  },
   "VEXATV": {
     "message": "Whisper to a player, but not to the Game Master"
+  },
+  "VGAvRz": {
+    "message": "Forests, bushes"
   },
   "VHE5Mk": {
     "message": "Sending an in-game message requires a character or temporary name."
@@ -2287,6 +2323,9 @@
   },
   "VhFANb": {
     "message": "“{preset}” is too complex."
+  },
+  "VjoTOH": {
+    "message": "Enemies, danger"
   },
   "VkgzB/": {
     "message": "Layer settings"
@@ -2508,6 +2547,9 @@
   "YkkXH5": {
     "message": "Draw temporary pointers or measure distance and area."
   },
+  "Yp7v0H": {
+    "message": "Gray"
+  },
   "Ysl62z": {
     "message": "Microsoft / Sogou double pinyin"
   },
@@ -2525,6 +2567,9 @@
   },
   "Z184O6": {
     "message": "Show {count} more"
+  },
+  "Z27U7v": {
+    "message": "Light red"
   },
   "Z45jwO": {
     "message": "Width and height must be between 1 and {max}."
@@ -2750,6 +2795,9 @@
   "cpFKi9": {
     "message": "Topics can be used to record and remind you of what you are currently focused on."
   },
+  "cqTkkG": {
+    "message": "Grass"
+  },
   "crnknf": {
     "message": "Drag to move the view."
   },
@@ -2773,6 +2821,9 @@
   },
   "dCNs/d": {
     "message": "On other devices, we recommend the latest version of {chromeLink}, {firefoxLink}, or {edgeLink}."
+  },
+  "dGbtCb": {
+    "message": "Fire, explosions"
   },
   "dGsoHG": {
     "message": "Game masters"
@@ -2854,6 +2905,9 @@
   },
   "eLCAEP": {
     "message": "Attachment"
+  },
+  "eM/4ho": {
+    "message": "Brown"
   },
   "eM6dhP": {
     "message": "Restore draft"
@@ -3265,6 +3319,9 @@
   "k9P5A/": {
     "message": "Editing does not change who can see this message"
   },
+  "k9Pe4O": {
+    "message": "Light gray"
+  },
   "kAEQyV": {
     "message": "OK"
   },
@@ -3500,6 +3557,12 @@
   "n9f3pm": {
     "message": "Limit exceeded."
   },
+  "nAXyOw": {
+    "message": "Tiles, indoor floors"
+  },
+  "nB6kcs": {
+    "message": "Sand, dirt roads, wooden floors"
+  },
   "nCAM1K": {
     "message": "No description yet."
   },
@@ -3544,6 +3607,9 @@
   },
   "o4MdZ2": {
     "message": "Remove parameter"
+  },
+  "o6YEAy": {
+    "message": "Areas of effect"
   },
   "o76nyY": {
     "message": "Uses key if empty"
@@ -3648,9 +3714,6 @@
   "pT8JhU": {
     "message": "Bonus and penalty dice"
   },
-  "plSpjt": {
-    "message": "Pick a palette color"
-  },
   "pm/HIR": {
     "message": "Channel name is required."
   },
@@ -3671,6 +3734,9 @@
   },
   "qB4s5L": {
     "message": "Add parameter"
+  },
+  "qCRaGx": {
+    "message": "Doors, furniture, wood"
   },
   "qEtcHN": {
     "message": "Only the Master can see the result"
@@ -3769,6 +3835,9 @@
   "rV0XqI": {
     "message": "The change was applied, but you cannot see the states of this character."
   },
+  "rYB+P1": {
+    "message": "Pick a palette color. Press again for the one below it."
+  },
   "rYQKZm": {
     "message": "log in"
   },
@@ -3786,6 +3855,9 @@
   },
   "rcHY+I": {
     "message": "Maps (experimental)"
+  },
+  "rfQZq2": {
+    "message": "Danger zones"
   },
   "rihWTl": {
     "message": "Structure"
@@ -4010,11 +4082,17 @@
   "uwI1AT": {
     "message": "Faces"
   },
+  "ux2+IE": {
+    "message": "Charcoal"
+  },
   "uzEXIg": {
     "message": "Numbers can also be expressions in parentheses, such as {code}."
   },
   "v2l9y7": {
     "message": "Custom CSS"
+  },
+  "v34Vkp": {
+    "message": "Shallow water, ice, glass"
   },
   "v3aFf1": {
     "message": "Create Space"
@@ -4152,6 +4230,9 @@
   },
   "wzayM2": {
     "message": "Difficult terrain…"
+  },
+  "wzufxN": {
+    "message": "Deep water, allies"
   },
   "x0gJoM": {
     "message": "Double-click"

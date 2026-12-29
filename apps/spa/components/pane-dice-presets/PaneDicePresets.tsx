@@ -112,7 +112,7 @@ const PaneDicePresets: FC<{ spaceId: string }> = ({ spaceId }) => {
           />
         </div>
       ) : (
-        <div className="p-pane flex max-w-md flex-col gap-4">
+        <div className="p-pane flex flex-col gap-4">
           <p className="text-text-secondary text-sm">
             <FormattedMessage defaultMessage="Dice presets shared by everyone in this space. You can also give a character its own presets, which come first." />
           </p>

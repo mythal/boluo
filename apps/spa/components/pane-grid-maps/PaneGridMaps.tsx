@@ -126,7 +126,7 @@ export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
         </PaneHeaderBox>
       }
     >
-      <div className="p-pane flex max-w-md flex-col gap-4">
+      <div className="p-pane flex flex-col gap-4">
         <ExperimentalNotice />
         {access != null && access.createTargets.length > 0 && creating != null ? (
           <CreateGridMapForm
@@ -179,7 +179,7 @@ export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
             </div>
           )
         ) : (
-          <div className="flex flex-col gap-1.5">
+          <div className="card-columns grid gap-1.5">
             {maps.map((map) => (
               <GridMapItem
                 key={map.entry.id}

@@ -99,6 +99,10 @@
     'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, 'Shippori Mincho', serif;
 }
 
+@utility card-columns {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+}
+
 @utility pane-padding-compact {
   --spacing-pane: var(--spacing-pane-padding-compact);
 }

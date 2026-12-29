@@ -90,7 +90,7 @@ const PaneChannelSettingsForm: FC<{ channel: Channel }> = ({ channel }) => {
         </div>
       )}
       <form onSubmit={form.handleSubmit(onSubmit)}>
-        <div className="p-pane flex max-w-md flex-col gap-4">
+        <div className="p-pane flex flex-col gap-4">
           <ChannelNameField spaceId={channel.spaceId} channelName={channel.name} />
           <ChannelTypeField />
           <DefaultDiceField />

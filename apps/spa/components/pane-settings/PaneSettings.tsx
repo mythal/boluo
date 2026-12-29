@@ -49,8 +49,12 @@ export const PaneSettings: FC = () => {
         </PaneHeaderBox>
       }
     >
-      <div className="p-pane flex max-w-lg min-w-[18rem] flex-col gap-8">
-        {currentUser && <AccountRow currentUser={currentUser} />}
+      <div className="p-pane grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] items-start gap-x-12 gap-y-8">
+        {currentUser && (
+          <div className="col-span-full">
+            <AccountRow currentUser={currentUser} />
+          </div>
+        )}
         <SettingsSection title={<FormattedMessage defaultMessage="Appearance" />}>
           <SettingsRow label={<FormattedMessage defaultMessage="Language" />}>
             {({ id }) => <LocaleSelect id={id} />}

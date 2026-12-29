@@ -7,6 +7,7 @@ import { getNameColorPresentation } from './nameColor';
 
 export {
   getNameColorPresentation,
+  getInGameColors,
   type NameColorPresentation,
   type NameColorSurface,
 } from './nameColor';

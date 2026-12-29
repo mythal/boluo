@@ -341,6 +341,9 @@
   "5TTUfV": {
     "message": "玩家看不到草稿图层，所以会从最底层开始。"
   },
+  "5Tw3Ta": {
+    "message": "黄色"
+  },
   "5VJGel": {
     "message": "其他图层始终保持错开。"
   },
@@ -754,6 +757,9 @@
   },
   "CxjNta": {
     "message": "请用圆括号。"
+  },
+  "D+ZFS/": {
+    "message": "红色"
   },
   "D/ncl6": {
     "message": "加值要填数字或名字。"
@@ -2292,6 +2298,9 @@
   "k1s9UW": {
     "message": "未找到"
   },
+  "k2tJ9k": {
+    "message": "蓝色"
+  },
   "k56z3h": {
     "message": "登录已过期，即将退出登录。"
   },
@@ -2981,6 +2990,9 @@
   "z16Lmv": {
     "message": "无法加载角色使用情况。"
   },
+  "z369g1": {
+    "message": "灰色"
+  },
   "z9LRLa": {
     "message": "修改于"
   },
@@ -3587,6 +3599,9 @@
   "MSN3jT": {
     "message": "放哨中，正纠结旁边的蘑菇能不能吃。"
   },
+  "MYVwOk": {
+    "message": "使用你的默认颜色"
+  },
   "MeuxOu": {
     "message": "要查看的消息已不存在。"
   },
@@ -4147,6 +4162,12 @@
   },
   "1UCM81": {
     "message": "帮助主题"
+  },
+  "1W4okO": {
+    "message": "绿色"
+  },
+  "1WYEh/": {
+    "message": "黑或白"
   },
   "3OkRut": {
     "message": "临时发言身份（.as）"

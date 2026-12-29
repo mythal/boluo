@@ -216,6 +216,12 @@
   "1UCM81": {
     "message": "Help topics"
   },
+  "1W4okO": {
+    "message": "Green"
+  },
+  "1WYEh/": {
+    "message": "Black or white"
+  },
   "1Wpign": {
     "message": "View all {count} characters…"
   },
@@ -446,6 +452,9 @@
   },
   "5TTUfV": {
     "message": "Players cannot see a draft layer, so they start on the bottom layer."
+  },
+  "5Tw3Ta": {
+    "message": "Yellow"
   },
   "5VJGel": {
     "message": "Keep other layers shifted."
@@ -996,6 +1005,9 @@
   },
   "CxjNta": {
     "message": "Use parentheses."
+  },
+  "D+ZFS/": {
+    "message": "Red"
   },
   "D/0Qn2": {
     "message": "You will still own it, and can come back through its invite link."
@@ -1641,6 +1653,9 @@
   },
   "MSN3jT": {
     "message": "On lookout. Debating whether the mushroom next to him is edible."
+  },
+  "MYVwOk": {
+    "message": "Use your default color"
   },
   "MeuxOu": {
     "message": "The message you are looking for is no longer available."
@@ -3235,6 +3250,9 @@
   "k1s9UW": {
     "message": "Not Found"
   },
+  "k2tJ9k": {
+    "message": "Blue"
+  },
   "k56z3h": {
     "message": "Your session has expired. You'll be logged out now."
   },
@@ -4273,6 +4291,9 @@
   },
   "z16Lmv": {
     "message": "Character usage could not be loaded."
+  },
+  "z369g1": {
+    "message": "Grey"
   },
   "z4XB0e": {
     "message": "Semicolon, then space: switch back to the previous character (;; for the one before)"

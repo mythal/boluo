@@ -7,6 +7,7 @@ const meta: Meta<typeof ColorCell> = {
   component: ColorCell,
   args: {
     color: '#3B82F6',
+    label: 'Blue',
     selected: false,
   },
 };
@@ -31,9 +32,9 @@ export const Basic: Story = {
   render: (args) => <SelectableColorCell {...args} />,
 };
 
-export const Loading: Story = {
+export const Disabled: Story = {
   args: {
-    isLoading: true,
+    disabled: true,
   },
   render: (args) => <SelectableColorCell {...args} />,
 };

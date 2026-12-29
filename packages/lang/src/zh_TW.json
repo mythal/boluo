@@ -341,6 +341,9 @@
   "5TTUfV": {
     "message": "玩家看不到草稿圖層，所以會從最底層開始。"
   },
+  "5Tw3Ta": {
+    "message": "黃色"
+  },
   "5VJGel": {
     "message": "其他圖層始終保持錯開。"
   },
@@ -766,6 +769,9 @@
   },
   "CxjNta": {
     "message": "請用圓括號。"
+  },
+  "D+ZFS/": {
+    "message": "紅色"
   },
   "D/ncl6": {
     "message": "加值要填數字或名字。"
@@ -2397,6 +2403,9 @@
   "k1s9UW": {
     "message": "未找到"
   },
+  "k2tJ9k": {
+    "message": "藍色"
+  },
   "k56z3h": {
     "message": "登入已過期，即將登出。"
   },
@@ -3120,6 +3129,9 @@
   "z16Lmv": {
     "message": "無法載入角色使用情況。"
   },
+  "z369g1": {
+    "message": "灰色"
+  },
   "z9LRLa": {
     "message": "修改於"
   },
@@ -3802,6 +3814,9 @@
   "MSN3jT": {
     "message": "放哨中，正糾結旁邊的蘑菇能不能吃。"
   },
+  "MYVwOk": {
+    "message": "使用你的預設顏色"
+  },
   "MeuxOu": {
     "message": "要查看的訊息已不存在。"
   },
@@ -4147,6 +4162,12 @@
   },
   "1UCM81": {
     "message": "說明主題"
+  },
+  "1W4okO": {
+    "message": "綠色"
+  },
+  "1WYEh/": {
+    "message": "黑或白"
   },
   "3OkRut": {
     "message": "臨時發言身分（.as）"

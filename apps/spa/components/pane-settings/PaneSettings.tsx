@@ -10,6 +10,7 @@ import { PaneHeaderBox } from '../PaneHeaderBox';
 import { AccountRow } from './AccountRow';
 import { CustomCssField } from './CustomCssField';
 import { EditDefaultColor } from './EditDefaultColor';
+import { InGameKeyField } from './InGameKeyField';
 import { LocaleSelect } from './LocaleSelect';
 import { MessageDisplayFields } from './MessageDisplayFields';
 import { SendKeyField } from './SendKeyField';
@@ -59,6 +60,7 @@ export const PaneSettings: FC = () => {
         </SettingsSection>
         <SettingsSection title={<FormattedMessage defaultMessage="Chat" />}>
           {currentUser && <SendKeyField />}
+          {currentUser && <InGameKeyField />}
           <MessageDisplayFields />
           {currentUser && <EditDefaultColor currentUser={currentUser} />}
         </SettingsSection>

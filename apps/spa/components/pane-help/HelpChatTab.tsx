@@ -1,6 +1,7 @@
-import { Kbd } from '@boluo/ui/Kbd';
 import { type FC } from 'react';
 import { FormattedMessage } from 'react-intl';
+import { useInGameKey } from '../../hooks/useInGameKey';
+import { InGameKeyKbd } from '../InGameKeyKbd';
 import {
   type HelpCommand,
   HelpCommandList,
@@ -58,6 +59,19 @@ const FORMAT_COMMANDS: HelpCommand[] = [
   },
 ];
 
+const InGameSwitchHelp: FC = () => {
+  const inGameKey = useInGameKey();
+  if (inGameKey === 'none') {
+    return <FormattedMessage defaultMessage="Switch with the mask button." />;
+  }
+  return (
+    <FormattedMessage
+      defaultMessage="Switch with the mask button or {key}."
+      values={{ key: <InGameKeyKbd key="in-game-key" inGameKey={inGameKey} variant="small" /> }}
+    />
+  );
+};
+
 export const HelpChatTab: FC = () => (
   <HelpTab>
     <HelpSection title={<FormattedMessage defaultMessage="Live broadcast & Mute" />}>
@@ -74,10 +88,7 @@ export const HelpChatTab: FC = () => (
     </HelpSection>
     <HelpSection title={<FormattedMessage defaultMessage="In Game / Out of Game & Actions" />}>
       <HelpText>
-        <FormattedMessage
-          defaultMessage="Switch with the mask button or {key}."
-          values={{ key: <Kbd variant="small">Esc</Kbd> }}
-        />
+        <InGameSwitchHelp />
       </HelpText>
       <HelpCommandList commands={MODE_COMMANDS} />
     </HelpSection>

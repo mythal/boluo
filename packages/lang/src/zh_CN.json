@@ -1759,6 +1759,9 @@
   "a+BhVZ": {
     "message": "已重新生成"
   },
+  "a1rLtq": {
+    "message": "按 Shift + Tab 离开输入框。"
+  },
   "a5msuh": {
     "message": "是"
   },
@@ -2724,6 +2727,9 @@
   "tcAs6X": {
     "message": "刷新页面后才能查看这次掷骰"
   },
+  "tceWOr": {
+    "message": "快捷键"
+  },
   "teLZyZ": {
     "message": "高"
   },
@@ -3074,6 +3080,9 @@
   },
   "YUUBpT": {
     "message": "交换上下窗格"
+  },
+  "YabdFX": {
+    "message": "不使用按键"
   },
   "YbstOx": {
     "message": "用 a0 关闭加骰并用 m6 换成六面骰"
@@ -3732,6 +3741,9 @@
   },
   "T4VxQN": {
     "message": "加载中…"
+  },
+  "T7fxfA": {
+    "message": "用面具按钮切换。"
   },
   "TKbCb2": {
     "message": "请输入整数或 -15 / +4"

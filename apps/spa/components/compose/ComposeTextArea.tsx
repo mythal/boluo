@@ -25,6 +25,8 @@ import { type ParseResult } from '@boluo/interpreter';
 import { chatAtom } from '../../state/chat.atoms';
 import * as L from 'list';
 import { useDefaultInGame } from '../../hooks/useDefaultInGame';
+import { useInGameKey } from '../../hooks/useInGameKey';
+import { isInGameKeyPress } from '../../in-game-key';
 import { composeSizeAtom } from '../../state/compose.atoms';
 import { COMPOSE_AUTO_MAX_HEIGHT, COMPOSE_LARGE_TEXT_HEIGHT } from './composeSize';
 import { canUndoExpansion, type ComposeState } from '../../state/compose.reducer';
@@ -143,6 +145,7 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
     [rangeAtom, store],
   );
   useEnterKeyHint(enterSend, ref);
+  const inGameKey = useInGameKey();
   useReflectRangeChange(rangeAtom, sourceAtom, caretRestorer, ref);
   useEffect(() => {
     if (!focused) return;
@@ -221,7 +224,7 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
       return;
     }
     const compose = store.get(composeAtom);
-    if (e.code === 'Escape') {
+    if (isInGameKeyPress(inGameKey, e)) {
       e.preventDefault();
       dispatch({
         type: 'toggleInGame',

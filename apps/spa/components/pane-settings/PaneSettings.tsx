@@ -10,6 +10,7 @@ import { PaneHeaderBox } from '../PaneHeaderBox';
 import { AccountRow } from './AccountRow';
 import { CustomCssField } from './CustomCssField';
 import { EditDefaultColor } from './EditDefaultColor';
+import { HanMatchingField } from './HanMatchingField';
 import { InGameKeyField } from './InGameKeyField';
 import { LocaleSelect } from './LocaleSelect';
 import { MessageDisplayFields } from './MessageDisplayFields';
@@ -65,6 +66,7 @@ export const PaneSettings: FC = () => {
           {currentUser && <EditDefaultColor currentUser={currentUser} />}
         </SettingsSection>
         <SettingsSection title={<FormattedMessage defaultMessage="Advanced" />}>
+          {currentUser && <HanMatchingField />}
           <CustomCssField />
           <DevModeField />
         </SettingsSection>

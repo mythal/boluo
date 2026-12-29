@@ -1,27 +1,33 @@
-import { useLocale } from '@boluo/hooks/useLocale';
+import type { HanMatching } from '@boluo/settings';
 import { useAtomValue, useStore } from 'jotai';
 import { useEffect } from 'react';
 import { recordWarn } from '../error';
 import type { ReadName } from '../names/nameUnits';
-import { type NameDictionary, nameReaderAtom } from '../state/name-reader';
+import { nameReaderAtom } from '../state/name-reader';
+import { useHanMatching } from './useHanMatching';
 
-const loadDictionary = async (dictionary: NameDictionary): Promise<ReadName> =>
-  dictionary === 'Kana'
-    ? (await import('../names/kanaReading')).readKanaName
-    : (await import('../names/reading')).readName;
+const loadReadName = async (hanMatching: HanMatching): Promise<ReadName> => {
+  if (hanMatching === 'off') return (await import('../names/kanaReading')).readKanaName;
+  const { createReadNameInDoublePinyin, readName } = await import('../names/reading');
+  return hanMatching === 'pinyin' ? readName : createReadNameInDoublePinyin(hanMatching);
+};
 
 export const useLoadReadings = (isNeeded: boolean): void => {
   const store = useStore();
-  const [locale] = useLocale();
-  // Pinyin is of no use to Japanese readers, and would only add unexpected matches.
-  const dictionary: NameDictionary = locale === 'ja' ? 'Kana' : 'KanaAndPinyin';
-  const isLoaded = useAtomValue(nameReaderAtom).dictionary === dictionary;
+  const hanMatching = useHanMatching();
+  const isLoaded = useAtomValue(nameReaderAtom).hanMatching === hanMatching;
   const shouldLoad = isNeeded && !isLoaded;
   useEffect(() => {
     if (!shouldLoad) return;
-    loadDictionary(dictionary).then(
-      (readName) => store.set(nameReaderAtom, { readName, dictionary }),
+    let isOutdated = false;
+    loadReadName(hanMatching).then(
+      (readName) => {
+        if (!isOutdated) store.set(nameReaderAtom, { readName, hanMatching });
+      },
       (error: unknown) => recordWarn('Failed to load the readings of names', { error }),
     );
-  }, [dictionary, shouldLoad, store]);
+    return () => {
+      isOutdated = true;
+    };
+  }, [hanMatching, shouldLoad, store]);
 };

@@ -1,6 +1,16 @@
 import type { InGameKey } from '@boluo/settings';
+import { isApple } from '@boluo/utils/browser';
 
-export const DEFAULT_IN_GAME_KEY: InGameKey = 'escape';
+export const inGameKeyParts = (inGameKey: Exclude<InGameKey, 'none'>): readonly string[] => {
+  switch (inGameKey) {
+    case 'escape':
+      return ['Esc'];
+    case 'tab':
+      return ['Tab'];
+    case 'mod-i':
+      return [isApple() ? '⌘' : 'Ctrl', 'I'];
+  }
+};
 
 type KeyPress = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>;
 

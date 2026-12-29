@@ -39,5 +39,3 @@ export const useMutateSettings = () => {
     revalidate: false,
   });
 };
-
-export type MutateSettingsTrigger = ReturnType<typeof useMutateSettings>['trigger'];

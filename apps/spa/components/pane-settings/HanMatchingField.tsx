@@ -1,7 +1,6 @@
-import { useMutateSettings } from '@boluo/hooks/useMutateSettings';
+import { useUpdateSettings } from '@boluo/hooks/useUpdateSettings';
 import type { HanMatching } from '@boluo/settings';
 import { Select } from '@boluo/ui/Select';
-import { neverMind } from '@boluo/utils/function';
 import { type FC } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useHanMatching } from '../../hooks/useHanMatching';
@@ -10,7 +9,7 @@ import { SettingsRow } from './SettingsLayout';
 export const HanMatchingField: FC = () => {
   const intl = useIntl();
   const hanMatching = useHanMatching();
-  const { trigger: updateSettings } = useMutateSettings();
+  const { updateSettings } = useUpdateSettings();
   const options: Array<{ value: HanMatching; label: string }> = [
     { value: 'pinyin', label: intl.formatMessage({ defaultMessage: 'Normal (full pinyin)' }) },
     {
@@ -24,12 +23,6 @@ export const HanMatchingField: FC = () => {
       label: intl.formatMessage({ defaultMessage: 'Microsoft / Sogou double pinyin' }),
     },
   ];
-  const handleChange = (hanMatching: HanMatching) => {
-    void updateSettings(
-      { hanMatching },
-      { optimisticData: (current) => ({ ...current, hanMatching }) },
-    ).catch(neverMind);
-  };
   return (
     <SettingsRow
       label={<FormattedMessage defaultMessage="Chinese character matching" />}
@@ -41,7 +34,7 @@ export const HanMatchingField: FC = () => {
         <Select
           {...control}
           value={hanMatching}
-          onChange={(event) => handleChange(event.target.value as HanMatching)}
+          onChange={(event) => updateSettings({ hanMatching: event.target.value as HanMatching })}
         >
           {options.map(({ value, label }) => (
             <option key={value} value={value}>

@@ -1,14 +1,15 @@
+import { useUpdateSettings } from '@boluo/hooks/useUpdateSettings';
 import type { InGameKey } from '@boluo/settings';
 import { Select } from '@boluo/ui/Select';
 import { type FC } from 'react';
 import { FormattedMessage } from 'react-intl';
-import { useInGameKey, useSetInGameKey } from '../../hooks/useInGameKey';
+import { useInGameKey } from '../../hooks/useInGameKey';
 import { useInGameKeyOptions } from '../../hooks/useInGameKeyOptions';
 import { SettingsRow } from './SettingsLayout';
 
 export const InGameKeyField: FC = () => {
   const inGameKey = useInGameKey();
-  const setInGameKey = useSetInGameKey();
+  const { updateSettings } = useUpdateSettings();
   const options = useInGameKeyOptions();
   return (
     <SettingsRow
@@ -23,7 +24,7 @@ export const InGameKeyField: FC = () => {
         <Select
           {...control}
           value={inGameKey}
-          onChange={(event) => setInGameKey(event.target.value as InGameKey)}
+          onChange={(event) => updateSettings({ inGameKey: event.target.value as InGameKey })}
         >
           {options.map(({ value, label }) => (
             <option key={value} value={value}>

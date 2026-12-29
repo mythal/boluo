@@ -3,7 +3,6 @@ import Icon from '@boluo/ui/Icon';
 import { type FC, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { useSettings } from '../../hooks/useSettings';
-import { useMutateSettings } from '@boluo/hooks/useMutateSettings';
 import { usePaneIsFocus } from '../../hooks/usePaneIsFocus';
 import { ChatContentContainerSettingsFont } from './ChatContentContainerSettingsFont';
 import { ChatContentContainerSettingsLayout } from './ChatContentContainerSettingsLayout';
@@ -12,7 +11,6 @@ import { ChatContentContainerSettingsSize } from './ChatContentContainerSettings
 export const ChatDisplaySettings: FC = () => {
   const focused = usePaneIsFocus();
   const settings = useSettings();
-  const { trigger: updateSettings } = useMutateSettings();
   const [showLayoutSettings, setShowLayoutSettings] = useState(false);
   const intl = useIntl();
   const settingsButtonLabel = intl.formatMessage({ defaultMessage: 'Messages Display Settings' });
@@ -21,18 +19,9 @@ export const ChatDisplaySettings: FC = () => {
     <div className="absolute top-0 right-0.5 z-20 flex items-center gap-1">
       {showLayoutSettings && (
         <>
-          <ChatContentContainerSettingsFont
-            inGameFont={settings.inGameFont}
-            updateSettings={updateSettings}
-          />
-          <ChatContentContainerSettingsSize
-            messageSize={settings.messageSize}
-            updateSettings={updateSettings}
-          />
-          <ChatContentContainerSettingsLayout
-            layout={settings.layout}
-            updateSettings={updateSettings}
-          />
+          <ChatContentContainerSettingsFont inGameFont={settings.inGameFont} />
+          <ChatContentContainerSettingsSize messageSize={settings.messageSize} />
+          <ChatContentContainerSettingsLayout layout={settings.layout} />
         </>
       )}
       <button

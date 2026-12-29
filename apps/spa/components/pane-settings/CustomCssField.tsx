@@ -3,9 +3,7 @@ import { FormattedMessage } from 'react-intl';
 import { Button } from '@boluo/ui/Button';
 import { ChoiceField, FieldHint } from '@boluo/ui/Field';
 import { TextArea } from '@boluo/ui/TextInput';
-import { useMutateSettings } from '@boluo/hooks/useMutateSettings';
-import type { Settings } from '@boluo/settings';
-import { neverMind } from '@boluo/utils/function';
+import { useUpdateSettings } from '@boluo/hooks/useUpdateSettings';
 import { useSettings } from '../../hooks/useSettings';
 
 const CssEditor: FC<{
@@ -61,14 +59,8 @@ const CssEditor: FC<{
 export const CustomCssField: FC = () => {
   const settings = useSettings();
   const labelId = useId();
-  const { trigger: updateSettings, isMutating } = useMutateSettings();
+  const { updateSettings, isMutating } = useUpdateSettings();
   const enabled = settings.customThemeEnabled ?? false;
-
-  const update = (patch: Partial<Settings>) => {
-    void updateSettings(patch, {
-      optimisticData: (current) => ({ ...current, ...patch }),
-    }).catch(neverMind);
-  };
 
   return (
     <div className="flex flex-col gap-2">
@@ -85,7 +77,7 @@ export const CustomCssField: FC = () => {
             type="checkbox"
             {...control}
             checked={enabled}
-            onChange={(event) => update({ customThemeEnabled: event.target.checked })}
+            onChange={(event) => updateSettings({ customThemeEnabled: event.target.checked })}
           />
         )}
       </ChoiceField>
@@ -94,7 +86,7 @@ export const CustomCssField: FC = () => {
           savedCss={settings.customThemeCss ?? ''}
           isSaving={isMutating}
           labelId={labelId}
-          onSave={(customThemeCss) => update({ customThemeCss })}
+          onSave={(customThemeCss) => updateSettings({ customThemeCss })}
         />
       )}
     </div>

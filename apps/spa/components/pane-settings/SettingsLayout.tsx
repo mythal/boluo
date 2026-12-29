@@ -1,4 +1,4 @@
-import { FieldHint } from '@boluo/ui/Field';
+import { FieldHint, useDescription } from '@boluo/ui/Field';
 import { type FC, type ReactNode, useId } from 'react';
 
 export const SettingsSection: FC<{ title: ReactNode; children: ReactNode }> = ({
@@ -19,13 +19,12 @@ interface SettingsRowProps {
 
 export const SettingsRow: FC<SettingsRowProps> = ({ label, hint, children }) => {
   const id = useId();
-  const hintId = `${id}hint`;
-  const hasHint = hint != null && hint !== false;
+  const { hintId, describedBy } = useDescription({ hint });
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,12rem)] items-center gap-x-4 gap-y-1">
       <label htmlFor={id}>{label}</label>
-      {children({ id, 'aria-describedby': hasHint ? hintId : undefined })}
-      {hasHint && (
+      {children({ id, 'aria-describedby': describedBy })}
+      {describedBy != null && (
         <div className="col-start-2">
           <FieldHint id={hintId}>{hint}</FieldHint>
         </div>

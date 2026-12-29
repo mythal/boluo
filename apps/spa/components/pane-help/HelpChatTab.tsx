@@ -67,7 +67,7 @@ const InGameSwitchHelp: FC = () => {
   return (
     <FormattedMessage
       defaultMessage="Switch with the mask button or {key}."
-      values={{ key: <InGameKeyKbd key="in-game-key" inGameKey={inGameKey} variant="small" /> }}
+      values={{ key: <InGameKeyKbd key="in-game-key" inGameKey={inGameKey} /> }}
     />
   );
 };

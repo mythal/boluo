@@ -4,9 +4,9 @@ import { ClientProviders } from '../../components/global/Providers';
 import { ThemedDocument } from '../../components/global/ThemedDocument';
 import '@boluo/tailwind-config';
 import { isLocale, LOCALES } from '@boluo/locale';
-import { loadMessages } from '@boluo/locale/dynamic';
 import { notFound } from 'next/navigation';
 import { getIntl } from '@boluo/locale/server';
+import { loadSiteMessages } from '../../messages';
 import { type Params } from '../../server';
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
@@ -35,7 +35,7 @@ export default async function RootLayout({
     notFound();
   }
 
-  const messages = await loadMessages(locale);
+  const messages = await loadSiteMessages(locale);
   return (
     <ThemedDocument lang={locale}>
       <ClientProviders locale={locale} messages={messages}>

@@ -33,6 +33,7 @@
   },
   "devDependencies": {
     "@boluo/eslint-config": "0.0.0",
+    "@boluo/lang": "0.0.0",
     "@boluo/tailwind-config": "0.0.0",
     "@boluo/typescript-config": "0.0.0",
     "@mdx-js/loader": "^3.1.1",
@@ -55,6 +56,7 @@
   "scripts": {
     "build": "next build",
     "check": "tsc --noEmit",
+    "codegen": "node ../../packages/lang/scripts/extract-app-messages.ts --ignore '../../packages/grid-map/**/*'",
     "dev": "next dev --hostname 0.0.0.0 --port 3100 --turbopack",
     "lint": "eslint .",
     "test": "node --import tsx --test \"src/**/*.test.ts\""

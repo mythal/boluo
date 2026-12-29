@@ -27,6 +27,7 @@ result-*
 node_modules
 
 # next.js
+apps/site/generated/
 .next/
 build/
 **/out/

@@ -80,6 +80,17 @@
       "inputs": ["src/**/*.json", "package.json"],
       "outputs": ["dist/**"]
     },
+    "site#codegen": {
+      "dependsOn": ["^codegen"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/**/*.{ts,tsx}",
+        "!$TURBO_ROOT$/packages/**/*.{test,spec}.{ts,tsx}",
+        "!$TURBO_ROOT$/packages/grid-map/**",
+        "!$TURBO_ROOT$/packages/icons/{src,generated}/**"
+      ],
+      "outputs": ["generated/**"]
+    },
     "@boluo/icons#codegen": {
       "inputs": ["icons/**", "scripts/**", "package.json"],
       "outputs": ["src/**", "generated/**"]

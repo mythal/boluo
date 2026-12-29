@@ -34,6 +34,14 @@ export const toLocale = (data: unknown): Locale => {
   return narrowLocale(data.trim()) ?? defaultLocale;
 };
 
+export const pickMessages = (
+  messages: IntlMessages,
+  appMessages: Record<string, string>,
+): NonNullable<IntlMessages> =>
+  Object.fromEntries(
+    Object.entries(messages ?? {}).filter(([id]) => Object.hasOwn(appMessages, id)),
+  );
+
 export const onIntlError: OnErrorFn = (e) => {
   if (e.code === IntlErrorCode.MISSING_TRANSLATION) {
     if (typeof window === 'undefined' /* SSR */) {

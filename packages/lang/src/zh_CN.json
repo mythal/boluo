@@ -824,6 +824,9 @@
   "EvkXlZ": {
     "message": "山丘"
   },
+  "F0gquN": {
+    "message": "“{target}”不在这个频道里。"
+  },
   "F3Wc9W": {
     "message": "过去 {day} 天"
   },
@@ -4163,6 +4166,9 @@
   },
   "8typ4g": {
     "message": "代码块"
+  },
+  "8vOO6J": {
+    "message": "{target} 看不到。要发给对方，在名字后加「;」。"
   },
   "C0C1zp": {
     "message": "单条消息临时切换身份："

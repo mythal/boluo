@@ -661,6 +661,9 @@
   "EvkXlZ": {
     "message": "丘"
   },
+  "F0gquN": {
+    "message": "「{target}」はこのチャンネルにいません。"
+  },
   "F3Wc9W": {
     "message": "直近の {day} 日"
   },
@@ -4202,6 +4205,9 @@
   },
   "8typ4g": {
     "message": "コードブロック"
+  },
+  "8vOO6J": {
+    "message": "{target} には見えません。送るには名前の後に「;」を付けてください。"
   },
   "C0C1zp": {
     "message": "1 件だけ発言者を切り替え："

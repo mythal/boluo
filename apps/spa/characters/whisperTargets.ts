@@ -43,6 +43,34 @@ export const listWhisperCandidates = (
     };
   });
 
+export type WhisperTargetIssue =
+  | { type: 'UnknownWhisperTarget'; target: string }
+  /** Mentioned before the message, but without the semicolon that would make them a target. */
+  | { type: 'MentionedOutsideWhisper'; target: string };
+
+// Only on the line of the command, since a newline ends the list.
+const TEXT_AFTER_MENTIONS = /^[^\S\n]*((?:[@＠]\w+(?!\w)(?:[^\S\n]|[,，])*)+)(?:\n|[^\s@＠,，])/;
+
+export const findWhisperTargetIssue = (
+  source: string,
+  members: readonly MemberWithUser[] | null,
+): WhisperTargetIssue | null => {
+  const { whisper } = parseModifiers(source);
+  if (!whisper || members == null) return null;
+  const isMember = (username: string) => members.some(({ user }) => user.username === username);
+  if (whisper.hasList) {
+    const stranger = whisper.usernames.find((username) => !isMember(username));
+    return stranger == null ? null : { type: 'UnknownWhisperTarget', target: `@${stranger}` };
+  }
+  const text = source.slice(whisper.start + whisper.len);
+  const [, mentions = ''] = TEXT_AFTER_MENTIONS.exec(text) ?? [];
+  // The masters can read it anyway.
+  const isLeftOut = (username: string) =>
+    members.some(({ user, channel }) => user.username === username && !channel.isMaster);
+  const mentioned = mentions.match(/\w+/g)?.find(isLeftOut);
+  return mentioned == null ? null : { type: 'MentionedOutsideWhisper', target: `@${mentioned}` };
+};
+
 interface WhisperInput {
   /** The source up to the target that is being written. */
   beforeTarget: string;

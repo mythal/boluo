@@ -6,6 +6,7 @@ import { readName } from '../names/reading';
 import {
   confirmWhisperTarget,
   findWhisperInput,
+  findWhisperTargetIssue,
   listWhisperCandidates,
   matchWhisperTargets,
   pickWhisperTarget,
@@ -256,4 +257,50 @@ test('hints do not select a member who is already listed', () => {
     ['bo'],
   );
   assert.equal(type('.h @alice; @bo;|', candidates), '.h @alice; @bob; |');
+});
+
+test('a target who is not a member is reported once the members are loaded', () => {
+  const issue = { type: 'UnknownWhisperTarget', target: '@小明' };
+  assert.deepEqual(findWhisperTargetIssue('.h @alice; @小明; hi', members), issue);
+  assert.equal(findWhisperTargetIssue('.h @alice; @小明; hi', null), null);
+  assert.equal(findWhisperTargetIssue('.h @alice; hi', members), null);
+  assert.equal(findWhisperTargetIssue('.h @小明 hi', members), null);
+  assert.equal(findWhisperTargetIssue('.h @alice; @bob_2 is lying', members), null);
+});
+
+test('a member mentioned in front of the message is reported', () => {
+  const issue = { type: 'MentionedOutsideWhisper', target: '@alice' };
+  for (const text of [
+    '@alice hi',
+    '@alice你好',
+    '@alice, @bob_2 hi',
+    '@alice @bob_2; hi',
+    '@stranger @alice hi',
+  ]) {
+    assert.deepEqual(findWhisperTargetIssue(`.h ${text}`, members), issue, text);
+  }
+});
+
+test('a mentioned master is not reported, as masters read every whisper', () => {
+  assert.equal(findWhisperTargetIssue('.h @master hi', members), null);
+  assert.deepEqual(findWhisperTargetIssue('.h @master @alice hi', members), {
+    type: 'MentionedOutsideWhisper',
+    target: '@alice',
+  });
+});
+
+test('a mention below the command is a part of the message', () => {
+  assert.equal(findWhisperTargetIssue('.h\n@alice hi', members), null);
+  assert.equal(findWhisperTargetIssue('.h\n@alice; hi', members), null);
+  assert.equal(findWhisperTargetIssue('.h @stranger\n@alice hi', members), null);
+  assert.deepEqual(findWhisperTargetIssue('.h @alice\nhi', members), {
+    type: 'MentionedOutsideWhisper',
+    target: '@alice',
+  });
+});
+
+test('nothing is reported while a mention is being written', () => {
+  for (const text of ['@alice', '@alice2', '@alice ', '@alice @bo', '@alice, ', '@alic hi']) {
+    assert.equal(findWhisperTargetIssue(`.h ${text}`, members), null, text);
+  }
 });

@@ -1,5 +1,5 @@
 import type { Character, MemberWithUser } from '@boluo/api';
-import { atom, type Atom, type Getter, type PrimitiveAtom, type WritableAtom } from 'jotai';
+import { atom, type Atom, type Getter, type WritableAtom } from 'jotai';
 import { resolveDraftSpeaker, type SpeakerOptions } from '../characters/resolveSpeaker';
 import {
   confirmWhisperTarget,
@@ -17,13 +17,16 @@ import { createSeenSuggestionAtoms, type MarkSeenAtom } from './seen-suggestion'
 import type { ComposeActionUnion } from './compose.actions';
 import type { ComposeState } from './compose.reducer';
 
-interface WhisperMembers {
-  members: readonly MemberWithUser[];
-  characterById: ReadonlyMap<string, Character>;
+export interface WhisperMembers {
+  /** Null until they are loaded. */
+  members: readonly MemberWithUser[] | null;
+  /** Null until they are loaded. */
+  characterById: ReadonlyMap<string, Character> | null;
 }
 
+export const UNLOADED_WHISPER_MEMBERS: WhisperMembers = { members: null, characterById: null };
+
 export interface WhisperHelpAtoms {
-  whisperMembersAtom: PrimitiveAtom<WhisperMembers>;
   whisperHelpAtom: Atom<WhisperMatch | null>;
   whisperNeedsReadingsAtom: Atom<boolean>;
   markWhisperTargetsSeenAtom: MarkSeenAtom;
@@ -34,19 +37,21 @@ export interface WhisperHelpAtoms {
 interface Sources {
   composeAtom: WritableAtom<ComposeState, [ComposeActionUnion], void>;
   composeFocusedAtom: Atom<boolean>;
+  whisperMembersAtom: Atom<WhisperMembers>;
 }
 
 export const createWhisperHelpAtoms = (
-  { composeAtom, composeFocusedAtom }: Sources,
+  { composeAtom, composeFocusedAtom, whisperMembersAtom }: Sources,
   speakerOptions: SpeakerOptions,
 ): WhisperHelpAtoms => {
   const draftAtom = createCaretDraftAtom(composeAtom);
   const { markSeenAtom, isSeenAtom } = createSeenSuggestionAtoms(composeAtom);
-  const whisperMembersAtom = atom<WhisperMembers>({ members: [], characterById: new Map() });
   const createCandidatesAtom = (inGame: boolean) =>
     atom((get) => {
       const { members, characterById } = get(whisperMembersAtom);
-      return listWhisperCandidates(members, characterById, inGame);
+      // Without the names of all characters, an abbreviation could select somebody else.
+      if (members == null || (inGame && characterById == null)) return [];
+      return listWhisperCandidates(members, characterById ?? new Map(), inGame);
     });
   const inGameCandidatesAtom = createCandidatesAtom(true);
   const outOfGameCandidatesAtom = createCandidatesAtom(false);
@@ -69,7 +74,6 @@ export const createWhisperHelpAtoms = (
   });
 
   return {
-    whisperMembersAtom,
     whisperNeedsReadingsAtom: atom(
       (get) => get(offerAtom)?.candidates.some(needsReadings) ?? false,
     ),

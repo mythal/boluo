@@ -51,12 +51,17 @@ const isPending = (issue: ComposeIssue): boolean =>
 
 const feedbackKind = (issue: ComposeIssue): ComposeFeedbackItem['kind'] => {
   if (isPending(issue)) return 'status';
-  return issue.type === 'NewCounterNamedLikeDisplayName' ? 'hint' : 'error';
+  return issue.type === 'NewCounterNamedLikeDisplayName' || issue.type === 'MentionedOutsideWhisper'
+    ? 'hint'
+    : 'error';
 };
 
 const issueKey = (issue: ComposeIssue): string => {
   if (issue.type === 'CharacterReferenceUnavailable') {
     return JSON.stringify([issue.type, issue.identifier, issue.reason]);
+  }
+  if ('target' in issue) {
+    return JSON.stringify([issue.type, issue.target]);
   }
   if ('preset' in issue) return JSON.stringify(issue);
   if ('counterName' in issue) return JSON.stringify([issue.type, issue.counterName]);
@@ -103,6 +108,16 @@ export const composeIssueMessage = (intl: IntlShape, issue: ComposeIssue): strin
       return intl.formatMessage({
         defaultMessage: 'Sending an in-game message requires a character or temporary name.',
       });
+    case 'UnknownWhisperTarget':
+      return intl.formatMessage(
+        { defaultMessage: '“{target}” is not in this channel.' },
+        { target: issue.target },
+      );
+    case 'MentionedOutsideWhisper':
+      return intl.formatMessage(
+        { defaultMessage: '{target} will not see this. To include them, add “;” after the name.' },
+        { target: issue.target },
+      );
     case 'MEDIA_TOO_LARGE':
     case 'MEDIA_TYPE_NOT_SUPPORTED':
       return formatMediaError(intl, issue.type);

@@ -662,6 +662,9 @@
   "8typ4g": {
     "message": "Code block"
   },
+  "8vOO6J": {
+    "message": "{target} will not see this. To include them, add “;” after the name."
+  },
   "8wX1Qo": {
     "message": "Start from a template"
   },
@@ -1106,6 +1109,9 @@
   },
   "EvkXlZ": {
     "message": "Hill"
+  },
+  "F0gquN": {
+    "message": "“{target}” is not in this channel."
   },
   "F3Wc9W": {
     "message": "Last {day} days"

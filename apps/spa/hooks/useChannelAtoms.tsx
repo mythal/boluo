@@ -1,7 +1,12 @@
 import { createComposeIssuesAtom, type ComposeIssue } from '../state/compose-issues';
 import { useMember } from './useMember';
 import { createNameHelpAtoms, type NameHelpAtoms } from '../state/name-help';
-import { createWhisperHelpAtoms, type WhisperHelpAtoms } from '../state/whisper-help';
+import {
+  createWhisperHelpAtoms,
+  UNLOADED_WHISPER_MEMBERS,
+  type WhisperHelpAtoms,
+  type WhisperMembers,
+} from '../state/whisper-help';
 import { type CommandHelpAtoms, createCommandHelpAtoms } from '../state/command-help';
 import { type ComposeHelpAtoms, createComposeHelpAtoms } from '../state/compose-help';
 import { usePortrayableCharacters } from './usePortrayableCharacters';
@@ -76,6 +81,7 @@ export interface ChannelAtoms
   asTargetTextAtom: Atom<string>;
   asTargetAtom: Atom<AsTarget | null>;
   isWhisperAtom: Atom<boolean>;
+  whisperMembersAtom: PrimitiveAtom<WhisperMembers>;
   lastWhisperTargetsAtom: PrimitiveAtom<string[] | null>;
   inGameAtom: Atom<boolean>;
   isEditingAtom: Atom<boolean>;
@@ -246,6 +252,7 @@ export const useMakeChannelAtoms = (
       hasMediaAtom,
       broadcastAtom,
       isWhisperAtom,
+      whisperMembersAtom: atom(UNLOADED_WHISPER_MEMBERS),
       composeFocusedAtom,
       isEditingAtom,
       isComposeEmptyAtom,
@@ -307,6 +314,18 @@ export const useMakeChannelAtoms = (
     }),
     [nickname, defaultInGame, channelCharacterId, characterName, resolveCharacter],
   );
+  const whisperHelpAtoms = useMemo(
+    () =>
+      createWhisperHelpAtoms(
+        {
+          composeAtom,
+          composeFocusedAtom: atoms.composeFocusedAtom,
+          whisperMembersAtom: atoms.whisperMembersAtom,
+        },
+        speakerOptions,
+      ),
+    [composeAtom, atoms.composeFocusedAtom, atoms.whisperMembersAtom, speakerOptions],
+  );
   const composeIssuesAtom = useMemo(
     () =>
       createComposeIssuesAtom(
@@ -315,18 +334,18 @@ export const useMakeChannelAtoms = (
           checkComposeAtom,
           commandIssueAtom: atoms.commandIssueAtom,
           sendingAtom: atoms.sendingAtom,
+          whisperMembersAtom: atoms.whisperMembersAtom,
         },
         speakerOptions,
       ),
-    [composeAtom, checkComposeAtom, atoms.commandIssueAtom, atoms.sendingAtom, speakerOptions],
-  );
-  const whisperHelpAtoms = useMemo(
-    () =>
-      createWhisperHelpAtoms(
-        { composeAtom, composeFocusedAtom: atoms.composeFocusedAtom },
-        speakerOptions,
-      ),
-    [composeAtom, atoms.composeFocusedAtom, speakerOptions],
+    [
+      composeAtom,
+      checkComposeAtom,
+      atoms.commandIssueAtom,
+      atoms.sendingAtom,
+      atoms.whisperMembersAtom,
+      speakerOptions,
+    ],
   );
   const callablePresetsAtom = useMemo(
     () => createCallablePresetsAtom(speakerCountersAtom, spacePresetsAtom),

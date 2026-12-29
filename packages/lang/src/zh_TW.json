@@ -854,6 +854,9 @@
   "EvkXlZ": {
     "message": "山丘"
   },
+  "F0gquN": {
+    "message": "「{target}」不在這個頻道裡。"
+  },
   "F3Wc9W": {
     "message": "過去 {day} 天"
   },
@@ -4196,6 +4199,9 @@
   },
   "8typ4g": {
     "message": "程式碼區塊"
+  },
+  "8vOO6J": {
+    "message": "{target} 看不到。要傳給對方，在名字後加「;」。"
   },
   "C0C1zp": {
     "message": "單則訊息臨時切換身分："

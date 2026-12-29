@@ -1,5 +1,5 @@
 import { type MessageSize } from '@boluo/settings';
-import { type MutateSettingsTrigger } from '@boluo/hooks/useMutateSettings';
+import { useUpdateSettings } from '@boluo/hooks/useUpdateSettings';
 import { type FC } from 'react';
 import { Button } from '@boluo/ui/Button';
 import Icon from '@boluo/ui/Icon';
@@ -7,26 +7,20 @@ import AArrowUp from '@boluo/icons/AArrowUp';
 import Shrink from '@boluo/icons/Shrink';
 import { FormattedMessage } from 'react-intl';
 import { LampSwitch } from '@boluo/ui/LampSwitch';
-import { neverMind } from '@boluo/utils/function';
 
 interface Props {
   messageSize?: MessageSize;
-  updateSettings: MutateSettingsTrigger;
 }
 
 const NORMAL_MESSAGE_SIZE: MessageSize = 'message-size-normal';
 const LARGE_MESSAGE_SIZE: MessageSize = 'message-size-large';
 
-export const ChatContentContainerSettingsSize: FC<Props> = ({ messageSize, updateSettings }) => {
+export const ChatContentContainerSettingsSize: FC<Props> = ({ messageSize }) => {
+  const { updateSettings } = useUpdateSettings();
   const toggleMessageSize = () => {
     const nextSize: MessageSize =
       messageSize === LARGE_MESSAGE_SIZE ? NORMAL_MESSAGE_SIZE : LARGE_MESSAGE_SIZE;
-    void updateSettings(
-      { messageSize: nextSize },
-      {
-        optimisticData: (current) => ({ ...current, messageSize: nextSize }),
-      },
-    ).catch(neverMind);
+    updateSettings({ messageSize: nextSize });
   };
   return (
     <Button

@@ -11,7 +11,6 @@ export interface ColorPickerInputProps {
   onChange: (value: string) => void;
   disabled?: boolean;
   placeholder?: string;
-  className?: string;
   colorInputClassName?: ColorInputProps['className'];
   textInputClassName?: string;
 }
@@ -23,7 +22,6 @@ export const ColorPickerInput: FC<ColorPickerInputProps> = ({
   onChange,
   disabled,
   placeholder = '#RRGGBB',
-  className,
   colorInputClassName,
   textInputClassName,
 }) => {
@@ -42,7 +40,7 @@ export const ColorPickerInput: FC<ColorPickerInputProps> = ({
   );
 
   return (
-    <div className={clsx('flex items-center gap-2', className)}>
+    <div className="flex items-center gap-2">
       <input
         id={id}
         type="color"

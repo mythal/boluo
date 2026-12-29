@@ -31,9 +31,11 @@ export const InGameSwitchButton: FC = () => {
   const [isOpen, setOpen] = useState(false);
   const selectRef = useRef<HTMLSelectElement>(null);
   const focusedBeforeSelectRef = useRef<HTMLElement | null>(null);
+  const isSelecting = () =>
+    selectRef.current != null && document.activeElement === selectRef.current;
   const close = () => {
     // Otherwise the focus would be lost together with the select.
-    if (selectRef.current != null && document.activeElement === selectRef.current) {
+    if (isSelecting()) {
       focusedBeforeSelectRef.current?.focus();
     }
     setOpen(false);
@@ -45,8 +47,7 @@ export const InGameSwitchButton: FC = () => {
         setOpen(true);
         return;
       }
-      const isSelecting = selectRef.current != null && document.activeElement === selectRef.current;
-      if (isSelecting && reason === 'escape-key') event?.preventDefault();
+      if (isSelecting() && reason === 'escape-key') event?.preventDefault();
       close();
     },
     placement: 'top-start',

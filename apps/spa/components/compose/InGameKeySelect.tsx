@@ -1,8 +1,9 @@
 import ChevronDown from '@boluo/icons/ChevronDown';
+import { useUpdateSettings } from '@boluo/hooks/useUpdateSettings';
 import type { InGameKey } from '@boluo/settings';
 import { type FC, type Ref } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { useInGameKey, useSetInGameKey } from '../../hooks/useInGameKey';
+import { useInGameKey } from '../../hooks/useInGameKey';
 import { useInGameKeyOptions } from '../../hooks/useInGameKeyOptions';
 import { InGameKeyKbd } from '../InGameKeyKbd';
 
@@ -17,7 +18,7 @@ interface Props {
 export const InGameKeySelect: FC<Props> = ({ ref, onFocus, onPress, onPicked }) => {
   const intl = useIntl();
   const inGameKey = useInGameKey();
-  const setInGameKey = useSetInGameKey();
+  const { updateSettings } = useUpdateSettings();
   const options = useInGameKeyOptions();
   return (
     <span className="group/key relative inline-flex items-center rounded-xs has-focus-visible:ring-1">
@@ -26,7 +27,7 @@ export const InGameKeySelect: FC<Props> = ({ ref, onFocus, onPress, onPicked }) 
           <FormattedMessage defaultMessage="No key" />
         </span>
       ) : (
-        <InGameKeyKbd inGameKey={inGameKey} variant="small" />
+        <InGameKeyKbd inGameKey={inGameKey} />
       )}
       <ChevronDown className="text-xs opacity-40 group-hover/key:opacity-100" />
       <select
@@ -37,7 +38,7 @@ export const InGameKeySelect: FC<Props> = ({ ref, onFocus, onPress, onPicked }) 
         onFocus={(event) => onFocus(event.relatedTarget)}
         onMouseDown={(event) => onPress(event.nativeEvent)}
         onChange={(event) => {
-          setInGameKey(event.target.value as InGameKey);
+          updateSettings({ inGameKey: event.target.value as InGameKey });
           onPicked();
         }}
       >

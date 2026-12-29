@@ -2107,8 +2107,8 @@
   "dnBvWH": {
     "message": "選取相連的相同格子"
   },
-  "dnJna6": {
-    "message": "主持人看不到"
+  "KA6XNr": {
+    "message": "已排除主持人"
   },
   "domxPs": {
     "message": "悄悄話"
@@ -4190,8 +4190,8 @@
   "uwI1AT": {
     "message": "面數"
   },
-  "uz8+nW": {
-    "message": "{targets}（主持人看不到）"
+  "waxS9V": {
+    "message": "{targets}（已排除主持人）"
   },
   "uzEXIg": {
     "message": "數字可以換成 {code} 這樣帶括號的表達式。"

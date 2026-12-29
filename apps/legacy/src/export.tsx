@@ -155,7 +155,7 @@ function whisperToText({ whisperTo, whisperExcludesMaster, inGame }: ExportMessa
   const names = whisperTo
     .map((member) => (inGame && member.characterName) || member.nickname)
     .join(', ');
-  if (whisperExcludesMaster) return `${names || '已离开的成员'}（主持人看不到）`;
+  if (whisperExcludesMaster) return `${names || '已离开的成员'}（已排除主持人）`;
   return names || '主持人';
 }
 

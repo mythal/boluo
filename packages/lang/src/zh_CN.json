@@ -1762,9 +1762,6 @@
   "ZvI2/H": {
     "message": "释放加载"
   },
-  "a+6oLc": {
-    "message": "查找角色、状态和指令时，怎么用字母输入汉字。"
-  },
   "a+BhVZ": {
     "message": "已重新生成"
   },
@@ -1944,6 +1941,9 @@
   },
   "dZYazP": {
     "message": "最新开始"
+  },
+  "de3COy": {
+    "message": "如何用读音匹配汉字。"
   },
   "djJp6c": {
     "message": "历史"
@@ -2222,6 +2222,9 @@
   },
   "iLUQIP": {
     "message": "邀请链接"
+  },
+  "iNVX39": {
+    "message": "日语读音（不准确）"
   },
   "iU6/rV": {
     "message": "移动窗格"

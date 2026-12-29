@@ -22,12 +22,16 @@ export const HanMatchingField: FC = () => {
       value: 'microsoft',
       label: intl.formatMessage({ defaultMessage: 'Microsoft / Sogou double pinyin' }),
     },
+    {
+      value: 'japanese',
+      label: intl.formatMessage({ defaultMessage: 'Japanese readings (inaccurate)' }),
+    },
   ];
   return (
     <SettingsRow
       label={<FormattedMessage defaultMessage="Chinese character matching" />}
       hint={
-        <FormattedMessage defaultMessage="How to type Chinese characters when finding characters, states and commands." />
+        <FormattedMessage defaultMessage="How to match Chinese characters by their readings." />
       }
     >
       {(control) => (

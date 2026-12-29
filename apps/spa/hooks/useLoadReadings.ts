@@ -8,6 +8,9 @@ import { useHanMatching } from './useHanMatching';
 
 const loadReadName = async (hanMatching: HanMatching): Promise<ReadName> => {
   if (hanMatching === 'off') return (await import('../names/kanaReading')).readKanaName;
+  if (hanMatching === 'japanese') {
+    return (await import('../names/japaneseReading')).readNameInJapanese;
+  }
   const { createReadNameInDoublePinyin, readName } = await import('../names/reading');
   return hanMatching === 'pinyin' ? readName : createReadNameInDoublePinyin(hanMatching);
 };

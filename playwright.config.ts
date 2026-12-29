@@ -1,12 +1,19 @@
 import { defineConfig } from '@playwright/test';
 import { apiPort, apiUrl, appPort, appUrl } from './tests/e2e/environment';
 
+const isCI = Boolean(process.env.CI);
+
 export default defineConfig({
   testDir: './tests/e2e',
   outputDir: './.tmp/playwright',
   timeout: 45_000,
   expect: { timeout: 8_000 },
-  workers: 1,
+  workers: isCI ? 2 : 1,
+  retries: isCI ? 1 : 0,
+  forbidOnly: isCI,
+  reporter: isCI
+    ? [['list'], ['github'], ['html', { outputFolder: '.tmp/playwright-report', open: 'never' }]]
+    : 'list',
   use: {
     baseURL: appUrl,
     locale: 'en-US',

@@ -7,7 +7,13 @@ export * from './entities';
 export * from './formula';
 export * from './parse-result';
 export * from './parser';
-export { formatVariableReference, isPlainName, isPure, parseDiceArgument } from './message-parser';
+export {
+  BARE_NAME,
+  formatVariableReference,
+  isPlainName,
+  isPure,
+  parseDiceArgument,
+} from './message-parser';
 export * from './preset';
 export * from './roll-formula';
 export * from './to-parsed';

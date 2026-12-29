@@ -158,6 +158,23 @@ const parseWithEnv = (
 export const parse = (source: string, env: MessageParseEnv = defaultMessageParseEnv): ParseResult =>
   parseWithEnv(source, env);
 
+export const readDotWord = (
+  word: string,
+  known: Pick<MessageParseEnv, 'variables' | 'presets'>,
+): 'NotCommand' | 'Command' | 'CommandRunIntoText' => {
+  const source = `.${word}`;
+  const { rest } = parseModifiers(source);
+  if (rest === source) {
+    const isStateCommand = parseStateCommandSyntax(source, 0)?.command != null;
+    return isStateCommand ? 'Command' : 'NotCommand';
+  }
+  if (!/^[a-z]\w*$/i.test(rest)) return 'Command';
+  const calls: PresetCalls = { names: new Set(), nodes: new Map() };
+  const env = { ...defaultMessageParseEnv, ...known };
+  const { entities } = parseWithEnv(source, env, 'resolve', calls);
+  return entities[0]?.type === 'Text' && calls.nodes.size === 0 ? 'CommandRunIntoText' : 'Command';
+};
+
 export const isPresetCommand = (source: string, name: string): boolean => {
   const presets = { [normalizeVariableLookupKey(name)]: { name, data: null } };
   return parse(source, { ...defaultMessageParseEnv, presets }).presetIssue !== undefined;

@@ -12,6 +12,7 @@ import {
   needsVariableEnvironment,
   parse,
   presetCallNames,
+  readDotWord,
 } from './parser';
 import { bindRollFormula, type Preset, type Presets } from './preset';
 import { parseRollFormula } from './roll-formula';
@@ -465,4 +466,24 @@ test('adding a negative number is written as a subtraction', () => {
   const read = () => ({ type: 'Num', value: -1 }) as const;
   assert.deepEqual(bindRollFormula(parseRollFormula('5+x')!, read), nodes('.r 5-1')[0]);
   assert.deepEqual(bindRollFormula(parseRollFormula('5-x')!, read), nodes('.r 5+1')[0]);
+});
+
+test('a word after a dot is a command, a command that text runs into, or neither', () => {
+  const roll = (name: string): Preset => {
+    const formula = parseRollFormula('1d20');
+    assert.ok(formula);
+    return { name, data: { kind: 'formula', params: [], formula } };
+  };
+  const presets: Presets = {
+    [normalizeVariableLookupKey('strike')]: roll('strike'),
+    [normalizeVariableLookupKey('ritual')]: roll('ritual'),
+  };
+  const variables: Variables = { [normalizeVariableLookupKey('str')]: 5 };
+  const read = (words: string) =>
+    words.split(' ').map((word) => readDotWord(word, { variables, presets }));
+  assert.ok(
+    read('r ra rd r2 r1d6 ww me ra侦查 rstrike rstr sthp5').every((kind) => kind === 'Command'),
+  );
+  assert.ok(read('rit ritual rage ran rush').every((kind) => kind === 'CommandRunIntoText'));
+  assert.ok(read('strike mex 攻击 status').every((kind) => kind === 'NotCommand'));
 });

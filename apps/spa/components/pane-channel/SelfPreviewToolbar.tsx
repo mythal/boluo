@@ -16,6 +16,7 @@ import { useComposeIssues } from '../../hooks/useComposeIssues';
 import { hasBlockingComposeIssue } from '../../state/compose-issues';
 import { useSend } from './useSend';
 import { type User } from '@boluo/api';
+import { useCancelEdit } from '../../hooks/useCancelEdit';
 import { useComposeAtom } from '../../hooks/useComposeAtom';
 import { selectAtom } from 'jotai/utils';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
@@ -115,7 +116,7 @@ const ActionButton: FC<{ intl: IntlShape }> = ({ intl }) => {
 
 const SendButton: FC<{ intl: IntlShape }> = () => {
   const composeAtom = useComposeAtom();
-  const dispatch = useSetAtom(composeAtom);
+  const cancelEdit = useCancelEdit();
   const editAtom = useMemo(() => selectAtom(composeAtom, ({ edit }) => edit), [composeAtom]);
   const editMode = useAtomValue(editAtom) != null;
   const issues = useComposeIssues();
@@ -135,7 +136,7 @@ const SendButton: FC<{ intl: IntlShape }> = () => {
         )}
       </ToolbarButton>
       {editMode && (
-        <ToolbarButton onClick={() => dispatch({ type: 'reset', payload: {} })}>
+        <ToolbarButton onClick={cancelEdit}>
           <Icon icon={X} />
         </ToolbarButton>
       )}

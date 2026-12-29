@@ -26,6 +26,7 @@ import { chatAtom } from '../../state/chat.atoms';
 import * as L from 'list';
 import { useDefaultInGame } from '../../hooks/useDefaultInGame';
 import { useInGameKey } from '../../hooks/useInGameKey';
+import { useCancelEdit } from '../../hooks/useCancelEdit';
 import { isInGameKeyPress } from '../../in-game-key';
 import { composeSizeAtom } from '../../state/compose.atoms';
 import { COMPOSE_AUTO_MAX_HEIGHT, COMPOSE_LARGE_TEXT_HEIGHT } from './composeSize';
@@ -86,6 +87,7 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
   const { composeAtom, parsedAtom, tryConfirmCompletionAtom } = useChannelAtoms();
   const tryConfirmCompletion = useSetAtom(tryConfirmCompletionAtom);
   const defaultInGame = useDefaultInGame();
+  const cancelEdit = useCancelEdit();
   const intl = useIntl();
   const ref = useRef<RichTextareaHandle | null>(null);
   const channelId = useChannelId();
@@ -230,6 +232,12 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
         type: 'toggleInGame',
         payload: { defaultInGame },
       });
+      return;
+    }
+    if (e.key === 'Escape' && compose.edit != null) {
+      // Keeps `useEscapeLayer` from closing the sheet or drawer around the message box.
+      e.preventDefault();
+      cancelEdit();
       return;
     }
     if (e.code === 'ArrowUp' && compose.edit == null) {

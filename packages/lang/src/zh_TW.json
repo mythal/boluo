@@ -125,6 +125,9 @@
   "0ah2ud": {
     "message": "位面"
   },
+  "0dLua5": {
+    "message": "沒有狀態「{name}」，可以用 {command} 建立。"
+  },
   "0eanrB": {
     "message": "包括已歸檔的訊息"
   },
@@ -640,6 +643,9 @@
   },
   "MRnmql": {
     "message": "引用名字裡有符號或空格的狀態"
+  },
+  "S//YEz": {
+    "message": "填上「{name}」的數值，例如 {example}。"
   },
   "Sa1PHU": {
     "message": "引用角色狀態"

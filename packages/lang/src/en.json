@@ -177,6 +177,9 @@
   "0ah2ud": {
     "message": "Space"
   },
+  "0dLua5": {
+    "message": "There is no state “{name}”. Use {command} to create it."
+  },
   "0eanrB": {
     "message": "Include archived messages"
   },
@@ -1953,6 +1956,9 @@
   },
   "Ryulue": {
     "message": "Failed to query the space"
+  },
+  "S//YEz": {
+    "message": "Add a value for “{name}”, such as {example}."
   },
   "S/29K3": {
     "message": "Clear the selected cells"

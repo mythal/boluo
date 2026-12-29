@@ -349,7 +349,7 @@ export const counterSnapshot = (
   for (const { entry, name } of selected) {
     const component = counterOf(entry);
     if (entry == null || component == null) {
-      const type = isPresetOnly(entry) ? 'PresetEntry' : 'UnknownCounter';
+      const type = isPresetOnly(entry) ? 'PresetEntry' : 'UnknownShownCounter';
       return new Err({ type, counterName: name });
     }
     if (seenIds.has(entry.id)) continue;

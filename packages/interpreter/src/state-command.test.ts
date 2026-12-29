@@ -68,7 +68,7 @@ test('state command separators are unambiguous and explicit names preserve punct
   assert.deepEqual(parsedAssignments('.st $[ HP:满 ]=0'), [
     { type: 'Set', name: 'HP:满', value: 0 },
   ]);
-  for (const source of ['.st hp:', '.st hp::20', '.st :hp=20', '.st hp:12:34', '.st $[ ]=2']) {
+  for (const source of ['.st hp::20', '.st :hp=20', '.st hp:12:34', '.st $[ ]=2']) {
     assert.equal(
       parseStateCommandSyntax(source, 0)?.diagnostic?.type,
       'InvalidStateCommand',
@@ -102,7 +102,6 @@ test('state commands collect every assignment in source order', () => {
     { type: 'Set', name: 'hp2', value: 5 },
   ]);
   for (const source of [
-    '.st hp:12 mp:',
     '.st hp:12 mp=2.5',
     '.st hp:12 mp=9007199254740992',
     '.st hp:12 trailing',
@@ -112,6 +111,37 @@ test('state commands collect every assignment in source order', () => {
     assert.deepEqual(parsed?.diagnostic, { type: 'InvalidStateCommand' }, source);
     assert.equal(parsed?.command, null, source);
   }
+});
+
+test('an assignment without its value names the state and its operator', () => {
+  for (const [source, name, operator] of [
+    ['.st a=', 'a', '='],
+    ['.st a = ', 'a', '='],
+    ['.st hp2=', 'hp2', '='],
+    ['.st 射击:手枪：', '射击:手枪', '：'],
+    ['.st $[hp-3]=', 'hp-3', '='],
+    ['.st a+', 'a', '+'],
+    ['.st a-=', 'a', '-='],
+    ['.st hp:12 mp=', 'mp', '='],
+    ['.st 力量60 敏捷=', '敏捷', '='],
+    ['.st 力量60敏捷=', '力量60敏捷', '='],
+    ['.st hp=1\n.st mp=', 'mp', '='],
+  ] as const) {
+    const parsed = parseStateCommandSyntax(source, 0);
+    assert.equal(parsed?.command, null, source);
+    assert.deepEqual(parsed?.diagnostic, { type: 'MissingStateValue', name, operator }, source);
+  }
+  assert.deepEqual(parsedAssignments('.st 力量60敏捷=5'), [
+    { type: 'Set', name: '力量60敏捷', value: 5 },
+  ]);
+  for (const source of ['.st =', '.st a=b=', '.st a=3+', '.st show a=']) {
+    assert.deepEqual(
+      parseStateCommandSyntax(source, 0)?.diagnostic,
+      { type: 'InvalidStateCommand' },
+      source,
+    );
+  }
+  assert.equal(parseStateCommandSyntax('.status:', 0), undefined);
 });
 
 test('adjacent adjustments cannot fall back to compact assignments', () => {

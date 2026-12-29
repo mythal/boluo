@@ -262,14 +262,30 @@ const commands: Parser<StateCommand, void>[] = [
   })),
   bareShowName.map((name) => ({ type: 'Show', names: [name] })), // match .st hp, .st 射击:手枪
 ];
+
+const assignmentWithoutValue = anyName
+  .skip(spaces)
+  .and(matchText(/^(?:[=＝:：]|[+＋\-－−][=＝]?)/))
+  .skip(end)
+  .map(([name, operator]) => ({ name, operator }));
+const notAssignmentWithoutValue = new Parser<null, void>((state, env) =>
+  assignmentWithoutValue.run(state, env) ? null : [null, state],
+);
+const updateWithoutLastValue = many(
+  notAssignmentWithoutValue.with(assignment).skip(assignmentSeparator),
+).with(assignmentWithoutValue);
+
 const commandBody = choice(commands.map((command) => command.skip(end)));
+
+export type StateCommandDiagnostic =
+  { type: 'InvalidStateCommand' } | { type: 'MissingStateValue'; name: string; operator: string };
 
 export type ParsedStateCommand = {
   prefix: SourceRange;
   body: SourceRange;
 } & (
   | { command: StateCommand; diagnostic?: never }
-  | { command: null; diagnostic: { type: 'InvalidStateCommand' } }
+  | { command: null; diagnostic: StateCommandDiagnostic }
 );
 
 const hasSafeNumbers = (node: Formula): boolean =>
@@ -316,19 +332,28 @@ export const parseStateCommandSyntax = (
   const command = commandBody.run({ text: '', rest: body }, undefined)?.[0];
   // Without a space after .st, only recognize a complete update, not words like .status.
   if (rest !== '' && !/^\s/.test(rest) && command?.type !== 'Update') return undefined;
+  if (!command) {
+    const missing = updateWithoutLastValue.run({ text: '', rest: body }, undefined)?.[0];
+    return {
+      ...ranges,
+      command: null,
+      diagnostic: missing
+        ? { type: 'MissingStateValue', ...missing }
+        : { type: 'InvalidStateCommand' },
+    };
+  }
   // Check for safe integers here to prevent backtracking into a name query.
   // For example, .st hp2.5 is an invalid assignment, not a query for "hp2.5".
   if (
-    !command ||
-    (command.type === 'Update' &&
-      command.assignments.some(
-        (assignment) =>
-          isTooComplex(assignment.expr) ||
-          !hasSafeNumbers(assignment.expr) ||
-          (assignment.type === 'Set' &&
-            assignment.max !== undefined &&
-            !Number.isSafeInteger(assignment.max)),
-      ))
+    command.type === 'Update' &&
+    command.assignments.some(
+      (assignment) =>
+        isTooComplex(assignment.expr) ||
+        !hasSafeNumbers(assignment.expr) ||
+        (assignment.type === 'Set' &&
+          assignment.max !== undefined &&
+          !Number.isSafeInteger(assignment.max)),
+    )
   ) {
     return { ...ranges, command: null, diagnostic: { type: 'InvalidStateCommand' } };
   }

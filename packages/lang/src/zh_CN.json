@@ -122,6 +122,9 @@
   "0ah2ud": {
     "message": "位面"
   },
+  "0dLua5": {
+    "message": "没有状态“{name}”，可以用 {command} 创建。"
+  },
   "0eanrB": {
     "message": "包括已归档的消息"
   },
@@ -616,6 +619,9 @@
   },
   "MRnmql": {
     "message": "引用名字里有符号或空格的状态"
+  },
+  "S//YEz": {
+    "message": "填上“{name}”的数值，例如 {example}。"
   },
   "Sa1PHU": {
     "message": "引用角色状态"

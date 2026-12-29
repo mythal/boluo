@@ -6,6 +6,7 @@ import type { StateRollPreparation } from '../script-rolls/state-changes';
 
 export type CounterErrorReason =
   | 'UnknownCounter'
+  | 'UnknownShownCounter'
   | 'UnsupportedComponent'
   | 'InvalidName'
   | 'InvalidNumber'

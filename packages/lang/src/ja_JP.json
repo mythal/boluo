@@ -119,6 +119,9 @@
   "0ah2ud": {
     "message": "次元"
   },
+  "0dLua5": {
+    "message": "状態「{name}」はありません。{command} で作成できます。"
+  },
   "0eanrB": {
     "message": "アーカイブされたメッセージも含める"
   },
@@ -1151,6 +1154,9 @@
   },
   "Ryulue": {
     "message": "次元の読み込みが失敗しました"
+  },
+  "S//YEz": {
+    "message": "「{name}」の値を入力してください（例：{example}）。"
   },
   "S/29K3": {
     "message": "選択したセルを消去"

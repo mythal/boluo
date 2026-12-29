@@ -20,7 +20,7 @@ const LARGE_MESSAGE_SIZE: MessageSize = 'message-size-large';
 export const ChatContentContainerSettingsSize: FC<Props> = ({ messageSize, updateSettings }) => {
   const toggleMessageSize = () => {
     const nextSize: MessageSize =
-      messageSize === NORMAL_MESSAGE_SIZE ? LARGE_MESSAGE_SIZE : NORMAL_MESSAGE_SIZE;
+      messageSize === LARGE_MESSAGE_SIZE ? NORMAL_MESSAGE_SIZE : LARGE_MESSAGE_SIZE;
     void updateSettings(
       { messageSize: nextSize },
       {

@@ -13,7 +13,7 @@ export const LogoutButton: FC = () => {
       open={isConfirmOpen}
       onOpenChange={setConfirmOpen}
       trigger={(props) => (
-        <Button {...props}>
+        <Button small {...props}>
           <LogOut />
           <span>
             <FormattedMessage defaultMessage="Logout" />

@@ -140,9 +140,6 @@
   "16Qk5J": {
     "message": "省略面数时使用频道默认骰"
   },
-  "198Skw": {
-    "message": "个性化"
-  },
   "1Btw52": {
     "message": "参数可以使用状态，用括号包住后还能继续加减"
   },
@@ -175,6 +172,9 @@
   },
   "23CLJf": {
     "message": "临时名字不能以「@」或「.」开头。"
+  },
+  "2GURQY": {
+    "message": "外观"
   },
   "2J8pRn": {
     "message": "角色名称不能超过 {maxLength} 个字符。"
@@ -226,6 +226,9 @@
   },
   "3RfEBr": {
     "message": "没有骰子时自动失败"
+  },
+  "3Rx6Qo": {
+    "message": "高级"
   },
   "3VG8rb": {
     "message": "发生未知错误"
@@ -473,9 +476,6 @@
   },
   "878nka": {
     "message": "去掉最高 1 个，或最低 1 个"
-  },
-  "8HQJF3": {
-    "message": "粘贴 CSS 变量或其他自定义 CSS 来覆盖主题。"
   },
   "8Hhh6V": {
     "message": "状态变更"
@@ -840,6 +840,9 @@
   "FqLpUP": {
     "message": "剑世界 2.5"
   },
+  "Frvb3o": {
+    "message": "紧凑布局"
+  },
   "G/yZLu": {
     "message": "移除"
   },
@@ -890,9 +893,6 @@
   },
   "HOcvb9": {
     "message": "加一个成功"
-  },
-  "HOuWsl": {
-    "message": "开发者选项"
   },
   "HSaR2M": {
     "message": "设为秘密频道"
@@ -956,9 +956,6 @@
   },
   "Ibwf8a": {
     "message": "输入框已经崩溃。"
-  },
-  "IvBid4": {
-    "message": "使用 {enter} 键发送消息"
   },
   "IvjoDS": {
     "message": "已连接"
@@ -1149,9 +1146,6 @@
   "Mjuljj": {
     "message": "第一轮全是 1 时判定失败且结果为 0"
   },
-  "MoRJdV": {
-    "message": "用哪个按键发送消息？"
-  },
   "MoZLbF": {
     "message": "暂不支持"
   },
@@ -1272,9 +1266,6 @@
   },
   "PO83gc": {
     "message": "上次出现"
-  },
-  "PbDoyX": {
-    "message": "开启覆盖"
   },
   "Pe0ogR": {
     "message": "主题"
@@ -1498,9 +1489,6 @@
   "Tuwpkq": {
     "message": "添加一次掷骰"
   },
-  "TwyMau": {
-    "message": "账号"
-  },
   "U+dGE5": {
     "message": "颜色"
   },
@@ -1512,9 +1500,6 @@
   },
   "U3EfQ8": {
     "message": "图层错开"
-  },
-  "U7Z0l+": {
-    "message": "请参考<link>源代码</link>，并且欢迎贡献！"
   },
   "U98vMd": {
     "message": "快捷键与手势"
@@ -1611,9 +1596,6 @@
   "W/V6+Y": {
     "message": "收起"
   },
-  "W14DRL": {
-    "message": "使用 {key} 键发送消息"
-  },
   "W55alU": {
     "message": "你的修改覆盖了其他人同时修改的 {count} 个格子。"
   },
@@ -1650,6 +1632,9 @@
   },
   "Wm4GVc": {
     "message": "位面设置：{name}"
+  },
+  "Wneg6/": {
+    "message": "发送消息"
   },
   "WwpJ5A": {
     "message": "发送密码重置邮件"
@@ -1707,9 +1692,6 @@
   },
   "Y9PMT/": {
     "message": "还没有地图。"
-  },
-  "YETHtM": {
-    "message": "界面"
   },
   "YNPiTV": {
     "message": "确定要离开「{channelName}」吗？"
@@ -1836,6 +1818,9 @@
   },
   "yT0Woj": {
     "message": "“{parameter}”要填整数或状态。"
+  },
+  "yba5H6": {
+    "message": "名字显示在消息上方，节省宽度。"
   },
   "bBG510": {
     "message": "最高的一颗是 6 时完全成功，是 4 或 5 时部分成功"
@@ -2029,9 +2014,6 @@
   "f0Sf6g": {
     "message": "添加文件"
   },
-  "f2CunY": {
-    "message": "自定义主题覆盖"
-  },
   "f39KOE": {
     "message": "更多模板"
   },
@@ -2052,6 +2034,9 @@
   },
   "fTHhSB": {
     "message": "新密码"
+  },
+  "fU0nEb": {
+    "message": "没有单独设置颜色的角色也会使用它。"
   },
   "fnihsY": {
     "message": "离开"
@@ -2188,6 +2173,9 @@
   },
   "i1+AIw": {
     "message": "画墙"
+  },
+  "i3jpu0": {
+    "message": "覆盖主题的颜色和样式。"
   },
   "i5C2BG": {
     "message": "临时名字"
@@ -2448,6 +2436,9 @@
   "n4IuTH": {
     "message": "使用当前工具"
   },
+  "n9aWtw": {
+    "message": "可以填写 CSS 变量或任意 CSS，变量名请参考<link>源代码</link>。"
+  },
   "n9f3pm": {
     "message": "超出限额。"
   },
@@ -2638,6 +2629,9 @@
   },
   "ro9oGh": {
     "message": "正在验证邮箱…"
+  },
+  "rqdwq2": {
+    "message": "名字颜色"
   },
   "rrdyGF": {
     "description": "Example name of a character state",
@@ -2838,9 +2832,6 @@
   "wSqeYk": {
     "message": "无法打开 3D。请检查网络连接和浏览器对 WebGL 2 的支持。"
   },
-  "wV1fJ2": {
-    "message": "默认颜色"
-  },
   "wVlIpb": {
     "message": "尺子"
   },
@@ -2971,6 +2962,9 @@
   },
   "z9LRLa": {
     "message": "修改于"
+  },
+  "z9yoYg": {
+    "message": "大号消息文字"
   },
   "zINlao": {
     "message": "所有者"
@@ -4096,6 +4090,9 @@
   },
   "uzEXIg": {
     "message": "数字可以换成 {code} 这样带括号的表达式。"
+  },
+  "v2l9y7": {
+    "message": "自定义 CSS"
   },
   "yCkBLV": {
     "message": "新建预设"

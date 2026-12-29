@@ -6,6 +6,7 @@ import useSWRMutation from 'swr/mutation';
 import { post } from '@boluo/api-browser';
 import { mutate } from 'swr';
 import { neverMind } from '@boluo/utils/function';
+import { FieldGroup } from '@boluo/ui/Field';
 import { ColorEditor } from '../ColorEditor';
 import { classifyLightOrDark } from '@boluo/theme';
 import { useResolvedTheme } from '../../hooks/useResolvedTheme';
@@ -86,14 +87,20 @@ export const EditDefaultColor: FC<{ currentUser: User }> = ({ currentUser }) => 
   }, []);
 
   return (
-    <ColorEditor
-      title={<FormattedMessage defaultMessage="Default Color" />}
-      color={currentUser.defaultColor}
-      colorSeed={currentUser.id}
-      textValue={customColor}
-      onTextChange={scheduleCustomColorUpdate}
-      onSelectColor={handleEditDefaultColor}
-      disabled={isMutating}
-    />
+    <FieldGroup
+      label={<FormattedMessage defaultMessage="Name color" />}
+      hint={
+        <FormattedMessage defaultMessage="Also used by your characters that have no color of their own." />
+      }
+    >
+      <ColorEditor
+        color={currentUser.defaultColor}
+        colorSeed={currentUser.id}
+        textValue={customColor}
+        onTextChange={scheduleCustomColorUpdate}
+        onSelectColor={handleEditDefaultColor}
+        disabled={isMutating}
+      />
+    </FieldGroup>
   );
 };

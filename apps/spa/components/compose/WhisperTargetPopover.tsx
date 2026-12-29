@@ -48,7 +48,7 @@ const WhisperTargetPopoverContent: FC<Props & { match: WhisperMatch }> = ({ matc
           <FormattedMessage defaultMessage="Whisper to …" />
         </span>
         {match.excludesMaster ? (
-          <FormattedMessage defaultMessage="Hidden from the Master" />
+          <FormattedMessage defaultMessage="Master excluded" />
         ) : !match.isAfterCommand ? (
           !match.hasAt && <FormattedMessage defaultMessage="Otherwise, the Master only" />
         ) : (

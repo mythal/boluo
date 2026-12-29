@@ -1656,8 +1656,8 @@
   "dnBvWH": {
     "message": "つながった同じセルを選択"
   },
-  "dnJna6": {
-    "message": "マスターには見えません"
+  "KA6XNr": {
+    "message": "マスターを除外"
   },
   "domxPs": {
     "message": "ささやき"
@@ -4196,8 +4196,8 @@
   "uwI1AT": {
     "message": "面数"
   },
-  "uz8+nW": {
-    "message": "{targets}（マスターには非公開）"
+  "waxS9V": {
+    "message": "{targets}（マスターを除外）"
   },
   "uzEXIg": {
     "message": "数値の代わりに、{code} のような括弧付きの式も使えます。"

@@ -396,10 +396,10 @@ test('export formats whisper targets using live character names with snapshot fa
   assert.doesNotMatch(text, /Alice Old/);
   assert.match(
     await exportText({ ...message, whisperExcludesMaster: true }),
-    /\[Whisper to Alice New, Bob Snapshot \(hidden from the Master\)\]/,
+    /\[Whisper to Alice New, Bob Snapshot \(Master excluded\)\]/,
   );
   assert.match(
     await exportText({ ...message, whisperExcludesMaster: true, whisperToUsers: ['left'] }),
-    /\[Whisper to \[?Left Member\]? \(hidden from the Master\)\]/,
+    /\[Whisper to \[?Left Member\]? \(Master excluded\)\]/,
   );
 });

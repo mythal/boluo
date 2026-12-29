@@ -217,10 +217,7 @@ function whisperToText(
   const names = whisperTo.map((member) => (inGame && member.characterName) || member.nickname);
   if (whisperExcludesMaster) {
     const targets = names.join(', ') || intl.formatMessage({ defaultMessage: 'Left Member' });
-    return intl.formatMessage(
-      { defaultMessage: '{targets} (hidden from the Master)' },
-      { targets },
-    );
+    return intl.formatMessage({ defaultMessage: '{targets} (Master excluded)' }, { targets });
   }
   return names.join(', ') || intl.formatMessage({ defaultMessage: 'Master' });
 }

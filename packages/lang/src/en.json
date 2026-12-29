@@ -1483,6 +1483,9 @@
   "K8uxGU": {
     "message": "The password reset email has been sent."
   },
+  "KA6XNr": {
+    "message": "Master excluded"
+  },
   "KBngJ1": {
     "message": "Circular brush"
   },
@@ -2780,9 +2783,6 @@
   "dnBvWH": {
     "message": "Select connected similar cells"
   },
-  "dnJna6": {
-    "message": "Hidden from the Master"
-  },
   "domxPs": {
     "message": "Whisper"
   },
@@ -3958,9 +3958,6 @@
   "uwI1AT": {
     "message": "Faces"
   },
-  "uz8+nW": {
-    "message": "{targets} (hidden from the Master)"
-  },
   "uzEXIg": {
     "message": "Numbers can also be expressions in parentheses, such as {code}."
   },
@@ -4070,6 +4067,9 @@
   },
   "wVlIpb": {
     "message": "Ruler"
+  },
+  "waxS9V": {
+    "message": "{targets} (Master excluded)"
   },
   "wb3MSp": {
     "message": "This username is already taken."

@@ -96,7 +96,7 @@ export const InGameSwitchButton: FC = () => {
             // `useHover` leaves alone what a press has opened, as the pointer moves to the list.
             context.onOpenChange(true, event, 'click');
           }}
-          onPicked={close}
+          onListClose={close}
         />
       </TooltipBox>
     </>

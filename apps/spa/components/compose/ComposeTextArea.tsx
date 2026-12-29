@@ -18,6 +18,7 @@ import { useChannelId } from '../../hooks/useChannelId';
 import { type ComposeActionUnion } from '../../state/compose.actions';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { RichTextarea, type RichTextareaHandle } from 'rich-textarea';
+import { type CaretRestorer, createCaretRestorer } from './caretRestorer';
 import { composeRender } from './render';
 import { hasCommandSyntax } from '../../interpreter/commandSyntax';
 import { type ParseResult } from '@boluo/interpreter';
@@ -48,38 +49,29 @@ const useEnterKeyHint = (enterSend: boolean, ref: React.RefObject<RichTextareaHa
 const useReflectRangeChange = (
   rangeAtom: Atom<ComposeState['range']>,
   sourceAtom: Atom<string>,
-  lock: React.RefObject<boolean>,
+  caretRestorer: CaretRestorer,
   ref: React.RefObject<RichTextareaHandle | null>,
 ) => {
   const store = useStore();
 
   return useEffect(() => {
-    let pendingSelection: ReturnType<typeof setTimeout> | undefined;
     const unsub = store.sub(rangeAtom, () => {
-      const range = store.get(rangeAtom);
+      const [start, end] = store.get(rangeAtom);
       const textArea = ref.current;
-      clearTimeout(pendingSelection);
-      lock.current = false;
-      if (!textArea) {
-        return;
-      }
-      const [a, b] = range;
+      caretRestorer.cancel();
+      if (!textArea) return;
       // The browser moves the caret to the end when the value is replaced with another text.
       const isTextUpToDate = textArea.value === store.get(sourceAtom);
-      if (isTextUpToDate && textArea.selectionStart === a && textArea.selectionEnd === b) {
+      if (isTextUpToDate && textArea.selectionStart === start && textArea.selectionEnd === end) {
         return;
       }
-      lock.current = true;
-      pendingSelection = setTimeout(() => {
-        textArea.setSelectionRange(a, b);
-        lock.current = false;
-      });
+      caretRestorer.schedule(textArea);
     });
     return () => {
       unsub();
-      clearTimeout(pendingSelection);
+      caretRestorer.cancel();
     };
-  }, [lock, rangeAtom, ref, sourceAtom, store]);
+  }, [caretRestorer, rangeAtom, ref, sourceAtom, store]);
 };
 
 const MAX_FIND_LENGTH = 64;
@@ -146,9 +138,12 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
   );
   const source = useAtomValue(sourceAtom);
 
-  const lock = useRef(false); // guards against loops when we programmatically move selection
+  const caretRestorer = useMemo(
+    () => createCaretRestorer(() => store.get(rangeAtom)),
+    [rangeAtom, store],
+  );
   useEnterKeyHint(enterSend, ref);
-  useReflectRangeChange(rangeAtom, sourceAtom, lock, ref);
+  useReflectRangeChange(rangeAtom, sourceAtom, caretRestorer, ref);
   useEffect(() => {
     if (!focused) return;
     const textArea = ref.current;
@@ -157,21 +152,15 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
       skipFocusSelectionRef.current = false;
       return;
     }
-    lock.current = true;
+    caretRestorer.schedule(textArea);
     // The browser's own scrolling would cancel a smooth scroll of the tiled strip.
     textArea.focus({ preventScroll: !browserKeepsInputAboveKeyboard() });
-    const timer = setTimeout(() => {
-      // Read now, as the user may have typed since the focus.
-      const [start, end] = store.get(composeAtom).range;
-      textArea.setSelectionRange(start, end);
-      lock.current = false;
-    });
-    return () => clearTimeout(timer);
-  }, [composeAtom, focused, store]);
+    return () => caretRestorer.cancel();
+  }, [caretRestorer, focused]);
 
   const updateRange = () => {
     startTransition(() => {
-      if (lock.current) return;
+      if (caretRestorer.isPending()) return;
       const textArea = ref.current;
       if (!textArea) return;
       const { selectionStart, selectionEnd } = textArea;
@@ -192,7 +181,7 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
       return;
     }
     // Typing moves the caret on from any range that is still waiting to be applied.
-    lock.current = false;
+    caretRestorer.cancel();
     const isTyping = TYPING_INPUT_TYPES.includes(inputType) && !isCompositionRef.current;
     if (isTyping && tryConfirmCompletion(value, e.target.selectionStart)) return;
     dispatch({

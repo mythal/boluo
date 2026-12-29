@@ -210,3 +210,14 @@ export const Archived: Story = {
     </div>
   ),
 };
+
+export const InIrcLayout: Story = {
+  ...InChatStream,
+  decorators: [
+    (Story) => (
+      <div className="irc-layout">
+        <Story />
+      </div>
+    ),
+  ],
+};

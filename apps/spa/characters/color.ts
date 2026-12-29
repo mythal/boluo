@@ -1,21 +1,25 @@
 import type { Character, User } from '@boluo/api';
-import { computeColors, parseGameColor } from '@boluo/color';
+import { type ByTheme, computeColors, parseGameColor } from '@boluo/color';
 
-export const resolveUserDisplayColor = (
-  user: Pick<User, 'id' | 'defaultColor'>,
-  lightOrDark: 'light' | 'dark',
-): string => computeColors(user.id, parseGameColor(user.defaultColor))[lightOrDark];
+type ColoredUser = Pick<User, 'id' | 'defaultColor'>;
+type ColoredCharacter = Pick<Character, 'id' | 'color'>;
+
+export const resolveUserColors = (user: ColoredUser): ByTheme<string> =>
+  computeColors(user.id, parseGameColor(user.defaultColor));
+
+export const resolveCharacterColors = (
+  { id, color }: ColoredCharacter,
+  fallbackUser?: ColoredUser | null,
+): ByTheme<string> | undefined => {
+  if (color !== '') return computeColors(id, parseGameColor(color));
+  return fallbackUser == null ? undefined : resolveUserColors(fallbackUser);
+};
+
+export const resolveUserDisplayColor = (user: ColoredUser, lightOrDark: 'light' | 'dark'): string =>
+  resolveUserColors(user)[lightOrDark];
 
 export const resolveCharacterDisplayColor = (
-  character: Pick<Character, 'id' | 'color'>,
+  character: ColoredCharacter,
   lightOrDark: 'light' | 'dark',
-  fallbackUser?: Pick<User, 'id' | 'defaultColor'> | null,
-): string | undefined => {
-  if (character.color !== '') {
-    return computeColors(character.id, parseGameColor(character.color))[lightOrDark];
-  }
-  if (fallbackUser != null) {
-    return resolveUserDisplayColor(fallbackUser, lightOrDark);
-  }
-  return undefined;
-};
+  fallbackUser?: ColoredUser | null,
+): string | undefined => resolveCharacterColors(character, fallbackUser)?.[lightOrDark];

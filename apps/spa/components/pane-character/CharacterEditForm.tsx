@@ -1,14 +1,14 @@
-import type { Character } from '@boluo/api';
-import { computeColors, isGameColor, parseGameColor, parseHexColor } from '@boluo/color';
-import { classifyLightOrDark } from '@boluo/theme';
+import type { Character, User } from '@boluo/api';
+import { computeColors, isGameColor, parseGameColor } from '@boluo/color';
 import { Button } from '@boluo/ui/Button';
-import { Field, FieldError, FieldGroup } from '@boluo/ui/Field';
+import { Field, FieldError } from '@boluo/ui/Field';
 import { TextArea, TextInput } from '@boluo/ui/TextInput';
-import { useState, type FC } from 'react';
+import { useId, useState, type FC } from 'react';
 import { FormProvider, useController, useForm } from 'react-hook-form';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { useResolvedTheme } from '../../hooks/useResolvedTheme';
+import { resolveCharacterColors } from '../../characters/color';
 import { ColorEditor } from '../ColorEditor';
+import { ColorEditorToggle } from '../ColorEditorToggle';
 import { PaneFooterBox } from '../PaneFooterBox';
 import { CharacterAccessFields } from './CharacterAccessFields';
 import { CharacterIdentifierFields } from './CharacterIdentifierFields';
@@ -24,21 +24,13 @@ const MAX_CHARACTER_DESCRIPTION_LENGTH = 512;
 
 interface Props {
   character: Character;
-  fallbackColor?: string;
-  fallbackColorSeed?: string;
+  fallbackUser?: User | null;
   onCancel: () => void;
   onSave: (draft: CharacterEditDraft) => Promise<void>;
 }
 
-export const CharacterEditForm: FC<Props> = ({
-  character,
-  fallbackColor,
-  fallbackColorSeed,
-  onCancel,
-  onSave,
-}) => {
+export const CharacterEditForm: FC<Props> = ({ character, fallbackUser, onCancel, onSave }) => {
   const intl = useIntl();
-  const lightOrDark = classifyLightOrDark(useResolvedTheme());
   const [expectedVersion] = useState(character.version);
   const [expectedScopeVersion] = useState(character.scopeVersion);
   const form = useForm<CharacterEditValues>({
@@ -75,13 +67,11 @@ export const CharacterEditForm: FC<Props> = ({
   });
   const { field: accessPolicyField } = useController({ control, name: 'accessPolicy' });
   const { field: accessChannelIdField } = useController({ control, name: 'accessChannelId' });
-  const [colorText, setColorText] = useState(() => {
-    const effectiveColor =
-      character.color === '' && fallbackColor != null ? fallbackColor : character.color;
-    const effectiveSeed =
-      character.color === '' && fallbackColorSeed != null ? fallbackColorSeed : character.id;
-    return computeColors(effectiveSeed, parseGameColor(effectiveColor))[lightOrDark];
-  });
+  const colorEditorId = useId();
+  const [isColorEditorOpen, setColorEditorOpen] = useState(false);
+  const shownColors =
+    resolveCharacterColors({ id: character.id, color: colorField.value.trim() }, fallbackUser) ??
+    computeColors(character.id, parseGameColor(''));
   const [mutationError, setMutationError] = useState<string | null>(null);
   const {
     channels,
@@ -110,6 +100,10 @@ export const CharacterEditForm: FC<Props> = ({
     staleError != null;
 
   const clearServerError = () => setMutationError(null);
+  const handleColorChange = (color: string) => {
+    clearServerError();
+    colorField.onChange(color);
+  };
   const clearIdentifierConflict = () => {
     setMutationError(null);
     clearErrors('root.identifierConflict');
@@ -228,39 +222,43 @@ export const CharacterEditForm: FC<Props> = ({
                 />
               )}
             </Field>
-            <FieldGroup
+            <Field
               small
               label={<FormattedMessage defaultMessage="Color" />}
               hint={
                 colorField.value === '' &&
-                fallbackColor != null && (
+                fallbackUser != null && (
                   <FormattedMessage defaultMessage="Inherits your default color." />
                 )
               }
               error={colorError?.message}
             >
-              <ColorEditor
-                color={colorField.value}
-                colorSeed={character.id}
-                fallbackColor={fallbackColor}
-                fallbackColorSeed={fallbackColorSeed}
-                textValue={colorText}
-                onTextChange={(value) => {
-                  clearServerError();
-                  colorField.onChange(value);
-                  setColorText(value);
-                }}
-                onSelectColor={(value) => {
-                  clearServerError();
-                  colorField.onChange(value);
-                  setColorText(
-                    parseHexColor(value)?.toUpperCase() ??
-                      computeColors(character.id, parseGameColor(value))[lightOrDark],
-                  );
-                }}
-                disabled={disabled}
-              />
-            </FieldGroup>
+              {({ id, 'aria-describedby': describedBy }) => (
+                <>
+                  <ColorEditorToggle
+                    id={id}
+                    aria-describedby={describedBy}
+                    editorId={colorEditorId}
+                    name={character.name}
+                    colors={shownColors}
+                    isOpen={isColorEditorOpen}
+                    onToggle={() => setColorEditorOpen(!isColorEditorOpen)}
+                  />
+                  {isColorEditorOpen && (
+                    <ColorEditor
+                      id={colorEditorId}
+                      name={character.name}
+                      color={colorField.value}
+                      colors={shownColors}
+                      onTextChange={handleColorChange}
+                      onSelectColor={handleColorChange}
+                      canInherit={fallbackUser != null}
+                      disabled={disabled}
+                    />
+                  )}
+                </>
+              )}
+            </Field>
           </section>
           <div>
             <CharacterAccessFields

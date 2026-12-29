@@ -5,6 +5,7 @@ import { useState } from 'react';
 const meta: Meta<typeof ColorPickerInput> = {
   title: 'Base/ColorPickerInput',
   component: ColorPickerInput,
+  args: { label: 'Custom color' },
 };
 
 export default meta;

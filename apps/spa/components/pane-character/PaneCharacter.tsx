@@ -1,6 +1,5 @@
 import type { Channel, Character, EntryComponentMatch } from '@boluo/api';
 import { COUNTER_COMPONENT_TYPE } from '@boluo/components/counter';
-import { computeColors, parseGameColor } from '@boluo/color';
 import { useQueryChannelList } from '@boluo/hooks/useQueryChannelList';
 import { useQueryCharacter } from '@boluo/hooks/useQueryCharacter';
 import { useQueryCharacterUsages } from '@boluo/hooks/useQueryCharacterUsages';
@@ -29,6 +28,7 @@ import { usePresetEntries } from '../../entries/useScopeEntries';
 import { blockingError } from '../../scopes/queryError';
 import { useIsMobileViewport } from '../../breakpoint';
 import { useCanEditCharacter } from '../../characters/permissions';
+import { resolveCharacterDisplayColor } from '../../characters/color';
 import { useResolvedTheme } from '../../hooks/useResolvedTheme';
 import {
   desktopVisibleChannelIdsAtom,
@@ -315,12 +315,7 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
     );
   }
 
-  const characterDisplayColor =
-    character.color === ''
-      ? currentUser == null
-        ? undefined
-        : computeColors(currentUser.id, parseGameColor(currentUser.defaultColor))[lightOrDark]
-      : computeColors(character.id, parseGameColor(character.color))[lightOrDark];
+  const characterDisplayColor = resolveCharacterDisplayColor(character, lightOrDark, currentUser);
   const characterNamePresentation =
     characterDisplayColor == null
       ? null
@@ -600,8 +595,7 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
               </section>
               <CharacterEditForm
                 character={character}
-                fallbackColor={currentUser?.defaultColor}
-                fallbackColorSeed={currentUser?.id}
+                fallbackUser={currentUser}
                 onCancel={() => setPaneState({ type: 'VIEW' })}
                 onSave={editCharacter}
               />

@@ -105,7 +105,7 @@ test('the mode is that of the draft, not of the channel', () => {
 
 test('an abbreviation after a chosen speaker is the message, but a semicolon still switches', () => {
   const { store, atoms, write, confirm } = setup(true);
-  store.set(recentCharacterIdsAtomFamily({ spaceId: 'space', userId: 'user' }), 'dolu');
+  store.set(recentCharacterIdsAtomFamily({ spaceId: 'space', userId: 'user' }), ['dolu']);
   write('.as Bob; do');
   assert.equal(store.get(atoms.nameHelpAtom), null);
   assert.equal(confirm('.as Bob; do;'), false);
@@ -121,7 +121,7 @@ test('a switch replaces the abbreviation and the previous speaker, but keeps oth
     ['.in ; ', '.as @dolu; '],
   ] as const) {
     const { store, write, see, confirm, source } = setup(true);
-    store.set(recentCharacterIdsAtomFamily({ spaceId: 'space', userId: 'user' }), 'dolu');
+    store.set(recentCharacterIdsAtomFamily({ spaceId: 'space', userId: 'user' }), ['dolu']);
     write(written.slice(0, -1));
     see();
     assert.equal(confirm(written), true, written);
@@ -193,7 +193,7 @@ test('the last character is the most recent one that can still be used', () => {
   const { store, atoms } = setup(true);
   assert.equal(store.get(atoms.lastSpokenCharacterAtom), null);
   const recentIdsAtom = recentCharacterIdsAtomFamily({ spaceId: 'space', userId: 'user' });
-  store.set(recentIdsAtom, 'dolu');
-  store.set(recentIdsAtom, 'archived');
+  store.set(recentIdsAtom, ['dolu']);
+  store.set(recentIdsAtom, ['archived']);
   assert.equal(store.get(atoms.lastSpokenCharacterAtom), dolu);
 });

@@ -113,6 +113,9 @@
   "0QeqCg": {
     "message": "想定外のエラーが発生しました。後でもう一度やり直してください。"
   },
+  "0Xjp7s": {
+    "message": "発言者"
+  },
   "0afcdM": {
     "message": "出目が十分大きければダイスを 1 つ追加"
   },
@@ -184,6 +187,9 @@
   },
   "3VI9mt": {
     "message": "変更を保存"
+  },
+  "3XVk3X": {
+    "message": ".mute 彼の背後に回り込む"
   },
   "3c9Xiy": {
     "message": "不明なエラー"
@@ -806,6 +812,9 @@
   "IvjoDS": {
     "message": "接続済み"
   },
+  "J04lyv": {
+    "message": ".r 1d20+4 弓を引く"
+  },
   "J2Mw5x": {
     "message": "誰でもこの次元に参加できます。"
   },
@@ -1139,6 +1148,9 @@
   },
   "RdhaUj": {
     "message": "オフ"
+  },
+  "Rm8s9K": {
+    "message": "マスターと指定した人だけに見えます"
   },
   "RraqCg": {
     "message": "ユーザー名とパスワードが一致しません"
@@ -1728,6 +1740,9 @@
   "ff2VGL": {
     "message": "送信中…"
   },
+  "ffJtgc": {
+    "message": ".me ドアを押し開けた"
+  },
   "fnihsY": {
     "message": "退出する"
   },
@@ -1820,6 +1835,9 @@
   },
   "i5fRYC": {
     "message": "拡大"
+  },
+  "i5ihGA": {
+    "message": "キャラクターとして発言します。名前の後にセミコロン"
   },
   "iATkrL": {
     "message": "ペインがクラッシュしました"
@@ -2015,6 +2033,9 @@
   },
   "my8z+8": {
     "message": "シノビガミ / インセイン"
+  },
+  "n+K7/L": {
+    "message": "シークレット"
   },
   "n1Whvj": {
     "message": "切り替え"
@@ -2322,11 +2343,17 @@
   "vB7gug": {
     "message": "以下の状態は完全に削除され、元に戻せません。"
   },
+  "vDGXRX": {
+    "message": ".rh 1d100 目星"
+  },
   "vH8sCb": {
     "message": "円"
   },
   "vMrnt6": {
     "message": "データを解析中にエラーが発生しました。"
+  },
+  "vNHC/W": {
+    "message": "後ろに文章も書けます"
   },
   "vNQ4IP": {
     "message": "状態の名前はカンマで区切ってください。"
@@ -2388,6 +2415,9 @@
   "wzayM2": {
     "message": "移動困難な地形…"
   },
+  "x6UCcZ": {
+    "message": "よく使うコマンド"
+  },
   "x82IOl": {
     "message": "ミュート"
   },
@@ -2420,6 +2450,9 @@
   },
   "xrKHS6": {
     "message": "成功"
+  },
+  "xwxkQC": {
+    "message": "動作として表示します"
   },
   "y/biAJ": {
     "message": "{key} でマスターのみ",
@@ -2804,11 +2837,17 @@
   "gnlzuS": {
     "message": "スクリプトに変換"
   },
+  "gs4pfq": {
+    "message": "本人として発言します"
+  },
   "h0YmiE": {
     "message": "ブラウザに通知の許可を求められたら「許可」を選んでください。"
   },
   "h1UCWi": {
     "message": "失敗（恐怖）"
+  },
+  "h1iKPS": {
+    "message": ".out 水を取ってきます"
   },
   "hjKHMa": {
     "message": "キャラクター情報を読み込み中…"
@@ -2926,6 +2965,10 @@
   },
   "wLePHh": {
     "message": "状態"
+  },
+  "wNQVyx": {
+    "message": "全 {count} 件",
+    "description": "How many dice presets there are, when only some are listed"
   },
   "wrxYAn": {
     "message": "サポートされていないコンポーネント：{types}"
@@ -3416,6 +3459,9 @@
   "ZOYrk7": {
     "message": "右下"
   },
+  "ZdrJLF": {
+    "message": "現在のキャラクターの状態を変更します"
+  },
   "gAnLDP": {
     "message": "右"
   },
@@ -3889,6 +3935,9 @@
   "Aj6ic0": {
     "message": "印のみ"
   },
+  "AjNRef": {
+    "message": "入力中の内容は他の人に見えません"
+  },
   "Aq8JVH": {
     "message": "獣の失敗"
   },
@@ -3940,6 +3989,9 @@
   },
   "84k5Hj": {
     "message": "スクリプトの {line} 行目でエラー：{message}"
+  },
+  "8AAF3z": {
+    "message": ".as 店主; いらっしゃいませ！"
   },
   "8Go5P2": {
     "message": "道具箱"
@@ -4015,6 +4067,9 @@
   },
   "P++Ru7": {
     "message": "比較"
+  },
+  "P/+KXX": {
+    "message": ".h @ユーザー名; 彼は嘘をついている"
   },
   "PCJkO/": {
     "message": "WoD（旧）"
@@ -4092,6 +4147,9 @@
   },
   "qB4s5L": {
     "message": "パラメーターを追加"
+  },
+  "qEtcHN": {
+    "message": "結果はマスターだけに見えます"
   },
   "qFZem4": {
     "message": "条件には数値か名前を入れてください。"

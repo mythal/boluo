@@ -42,6 +42,7 @@ import { resolveSpeaker } from '../../characters/resolveSpeaker';
 import { hasBlockingComposeIssue } from '../../state/compose-issues';
 import { composeIssueMessage } from '../compose/feedback';
 import { recentCharacterIdsAtomFamily } from '../../characters/recentCharacters';
+import { calledPresetKeys, recentPresetKeysAtomFamily } from '../../presets/recentPresets';
 
 import { useSWRConfig } from 'swr';
 import { commitCounterBatch, commitCounterMessage } from '../../counters/api';
@@ -79,6 +80,7 @@ export const useSend = () => {
     composeIssuesAtom,
     countersStateAtom,
     spacePresetsAtom,
+    callablePresetsAtom,
     defaultDiceFaceRef,
     sendingAtom,
     followBottomRequestAtom,
@@ -266,6 +268,10 @@ export const useSend = () => {
     const parsedForSend = prepared.parsed;
     const counterBatch = prepared.batch;
     const { text, entities, whisperToUsernames } = parsedForSend;
+    const usedPresetKeys = calledPresetKeys(
+      composeState.source,
+      store.get(callablePresetsAtom).byName,
+    );
     const collapseCharacterReference =
       parsedForSend.asTarget?.type === 'CharacterReference' &&
       myMember.channel.characterId != null &&
@@ -291,16 +297,10 @@ export const useSend = () => {
       color: speakerColor ?? '',
     };
     if (composeState.edit == null) {
-      if (characterId != null) {
-        // Do not wait for the server, as the next quick switch may be made before it answers.
-        store.set(
-          recentCharacterIdsAtomFamily({
-            spaceId: myMember.space.spaceId,
-            userId: myMember.user.id,
-          }),
-          characterId,
-        );
-      }
+      // Do not wait for the server, as the next message may be written before it answers.
+      const recentKey = { spaceId: myMember.space.spaceId, userId: myMember.user.id };
+      if (characterId != null) store.set(recentCharacterIdsAtomFamily(recentKey), [characterId]);
+      store.set(recentPresetKeysAtomFamily(recentKey), usedPresetKeys);
       const usernameListToUserIdList = (usernames: string[]): string[] => {
         if (channelMembersMapRef.current.size === 0 || usernames.length === 0) {
           return [];
@@ -509,6 +509,7 @@ export const useSend = () => {
     characters,
     countersStateAtom,
     spacePresetsAtom,
+    callablePresetsAtom,
     cache,
     mutate,
     store,

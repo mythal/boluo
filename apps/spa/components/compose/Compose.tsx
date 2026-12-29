@@ -29,6 +29,7 @@ import { AsCharacterPopover } from './AsCharacterPopover';
 import { QuickCharacterPopover } from './QuickCharacterPopover';
 import { WhisperMembersLoader } from './WhisperMembersLoader';
 import { WhisperTargetPopover } from './WhisperTargetPopover';
+import { CommandPopover } from './CommandPopover';
 
 interface Props {
   member: MemberWithUser;
@@ -160,6 +161,7 @@ export const Compose = ({ member, channelAtoms }: Props) => {
         <QuickCharacterPopover fallbackAnchorRef={textAreaAnchorRef} />
         <WhisperMembersLoader />
         <WhisperTargetPopover anchorRef={textAreaAnchorRef} />
+        <CommandPopover anchorRef={textAreaAnchorRef} />
         <div
           ref={composeContainerRef}
           data-in-game={inGame}

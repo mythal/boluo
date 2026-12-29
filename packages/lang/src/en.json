@@ -171,6 +171,9 @@
   "0QeqCg": {
     "message": "An unexpected error occurred. Please try again later."
   },
+  "0Xjp7s": {
+    "message": "Speak as …"
+  },
   "0afcdM": {
     "message": "A high enough die adds another one"
   },
@@ -309,6 +312,9 @@
   },
   "3VI9mt": {
     "message": "Save Changes"
+  },
+  "3XVk3X": {
+    "message": ".mute I sneak up behind him"
   },
   "3XyF4d": {
     "message": "Redo"
@@ -607,6 +613,9 @@
   "878nka": {
     "message": "Drop the highest 1, or the lowest 1"
   },
+  "8AAF3z": {
+    "message": ".as Innkeeper; Welcome!"
+  },
   "8Go5P2": {
     "message": "Gadgets"
   },
@@ -801,6 +810,9 @@
   },
   "Aj6ic0": {
     "message": "Mark"
+  },
+  "AjNRef": {
+    "message": "Others cannot see what you are typing"
   },
   "Aq8JVH": {
     "message": "Bestial failure"
@@ -1362,6 +1374,9 @@
   "IvjoDS": {
     "message": "Connected"
   },
+  "J04lyv": {
+    "message": ".r 1d20+4 shoot"
+  },
   "J2Mw5x": {
     "message": "Everyone can join this space."
   },
@@ -1792,6 +1807,9 @@
   "P++Ru7": {
     "message": "Comparison"
   },
+  "P/+KXX": {
+    "message": ".h @username; They are lying"
+  },
   "P/m0Nh": {
     "message": "Invalid layer settings were reset."
   },
@@ -1960,6 +1978,9 @@
   "RdhaUj": {
     "message": "Off",
     "description": "Layer shift setting"
+  },
+  "Rm8s9K": {
+    "message": "Only the Master and the chosen people can see it"
   },
   "RraqCg": {
     "message": "Username and password do not match"
@@ -2487,6 +2508,9 @@
   "ZOYrk7": {
     "message": "Bottom right"
   },
+  "ZdrJLF": {
+    "message": "Change the states of the current character"
+  },
   "ZgsEsn": {
     "message": "No permission"
   },
@@ -2886,6 +2910,9 @@
   "ff2VGL": {
     "message": "Sending…"
   },
+  "ffJtgc": {
+    "message": ".me pushes the door open"
+  },
   "fg8dzN": {
     "message": "Add condition"
   },
@@ -2972,11 +2999,17 @@
   "gnlzuS": {
     "message": "Turn into a script"
   },
+  "gs4pfq": {
+    "message": "Speak as yourself"
+  },
   "h0YmiE": {
     "message": "Choose “Allow” when the browser asks about notifications."
   },
   "h1UCWi": {
     "message": "Failure with Fear"
+  },
+  "h1iKPS": {
+    "message": ".out I am getting some water"
   },
   "hCMGkK": {
     "message": "You are not logged in"
@@ -3046,6 +3079,9 @@
   },
   "i5fRYC": {
     "message": "Expanded"
+  },
+  "i5ihGA": {
+    "message": "Speak as a character, with a semicolon after the name"
   },
   "i6h/mR": {
     "message": "Channel: {channel}"
@@ -3382,6 +3418,9 @@
   "myq2ZL": {
     "message": "Normal"
   },
+  "n+K7/L": {
+    "message": "Secret roll"
+  },
   "n1Whvj": {
     "message": "Switch"
   },
@@ -3568,6 +3607,9 @@
   },
   "qB4s5L": {
     "message": "Add parameter"
+  },
+  "qEtcHN": {
+    "message": "Only the Master can see the result"
   },
   "qFZem4": {
     "message": "Conditions need a number or a name."
@@ -3906,6 +3948,9 @@
   "vB7gug": {
     "message": "The following states will be permanently deleted and cannot be recovered."
   },
+  "vDGXRX": {
+    "message": ".rh 1d100 search"
+  },
   "vDNEI3": {
     "message": "Layer {number}"
   },
@@ -3921,6 +3966,9 @@
   },
   "vMrnt6": {
     "message": "An error occurred while parsing the data."
+  },
+  "vNHC/W": {
+    "message": "Text can be added after the dice"
   },
   "vNQ4IP": {
     "message": "Separate the names with commas."
@@ -3982,6 +4030,10 @@
   "wLePHh": {
     "message": "States"
   },
+  "wNQVyx": {
+    "message": "{count} in total",
+    "description": "How many dice presets there are, when only some are listed"
+  },
   "wSL4YI": {
     "message": "Will not broadcast when whispering."
   },
@@ -4026,6 +4078,9 @@
   },
   "x0gJoM": {
     "message": "Double-click"
+  },
+  "x6UCcZ": {
+    "message": "Common commands"
   },
   "x82IOl": {
     "message": "Mute"
@@ -4077,6 +4132,9 @@
   },
   "xrKHS6": {
     "message": "Success"
+  },
+  "xwxkQC": {
+    "message": "Mark as an action"
   },
   "y/biAJ": {
     "message": "{key} for the Master only",

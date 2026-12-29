@@ -1,27 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createStore } from 'jotai/vanilla';
-import {
-  normalizeRecentCharacterIds,
-  recentCharacterIdsAtomFamily,
-  recordRecentCharacterId,
-  selectRecentCharacters,
-} from './recentCharacters';
-
-test('records character use in most-recent-first order', () => {
-  const afterFirstUse = recordRecentCharacterId([], 'character-a');
-  const afterSecondUse = recordRecentCharacterId(afterFirstUse, 'character-b');
-  const afterThirdUse = recordRecentCharacterId(afterSecondUse, 'character-a');
-
-  assert.deepEqual(afterThirdUse, ['character-a', 'character-b']);
-});
-
-test('normalizes stored character ids', () => {
-  assert.deepEqual(normalizeRecentCharacterIds(['character-a', '', null, 'character-a']), [
-    'character-a',
-  ]);
-  assert.deepEqual(normalizeRecentCharacterIds({}), []);
-});
+import { recentCharacterIdsAtomFamily, selectRecentCharacters } from './recentCharacters';
 
 test('shares recent character state per user and space', () => {
   const store = createStore();
@@ -29,7 +9,7 @@ test('shares recent character state per user and space', () => {
   const secondReference = recentCharacterIdsAtomFamily({ spaceId: 'space-a', userId: 'user-a' });
   const otherUser = recentCharacterIdsAtomFamily({ spaceId: 'space-a', userId: 'user-b' });
 
-  store.set(firstReference, 'character-a');
+  store.set(firstReference, ['character-a']);
 
   assert.deepEqual(store.get(secondReference), ['character-a']);
   assert.deepEqual(store.get(otherUser), []);

@@ -17,7 +17,7 @@ export const AsCharacterPopover: FC<Props> = ({ spaceId, anchorRef }) => {
   const { composeAtom, asTargetAtom, composeHelpTypeAtom } = useChannelAtoms();
   const asTarget = useAtomValue(asTargetAtom);
   const helpType = useAtomValue(composeHelpTypeAtom);
-  const isPlaceTaken = helpType === 'QuickSwitch' || helpType === 'Whisper';
+  const isPlaceTaken = helpType != null && helpType !== 'ChooseName';
   const hasModal = useAtomValue(modalPaneAtom) != null;
   const dispatch = useSetAtom(composeAtom);
   const { suggest } = usePortrayableCharacters(spaceId);

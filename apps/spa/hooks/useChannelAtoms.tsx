@@ -2,6 +2,7 @@ import { createComposeIssuesAtom, type ComposeIssue } from '../state/compose-iss
 import { useMember } from './useMember';
 import { createNameHelpAtoms, type NameHelpAtoms } from '../state/name-help';
 import { createWhisperHelpAtoms, type WhisperHelpAtoms } from '../state/whisper-help';
+import { type CommandHelpAtoms, createCommandHelpAtoms } from '../state/command-help';
 import { type ComposeHelpAtoms, createComposeHelpAtoms } from '../state/compose-help';
 import { usePortrayableCharacters } from './usePortrayableCharacters';
 import { type Atom, atom, type PrimitiveAtom, useAtomValue, type WritableAtom } from 'jotai';
@@ -25,6 +26,9 @@ import { useComposeCountersAtoms } from '../counters/useComposeCountersAtom';
 import { buildDraftNameEnv } from '../counters/parse-env';
 import type { ComposeCountersState, SpeakerCountersState, CommandIssue } from '../counters/types';
 import { prepareCounterPreview, resolveCommandIssue } from '../counters/prepare-preview';
+import type { CallablePresets } from '../presets/lookup';
+import { createCallablePresetsAtom } from '../state/callable-presets';
+import { recentPresetKeysAtomFamily } from '../presets/recentPresets';
 import type { SpacePresetsState } from '../presets/types';
 import { useSpacePresetsAtom } from '../presets/useSpacePresetsAtom';
 
@@ -44,13 +48,15 @@ export type ComposeParseResult = ParseResult & {
   source: string;
 };
 
-export interface ChannelAtoms extends NameHelpAtoms, WhisperHelpAtoms, ComposeHelpAtoms {
+export interface ChannelAtoms
+  extends NameHelpAtoms, WhisperHelpAtoms, CommandHelpAtoms, ComposeHelpAtoms {
   composeIssuesAtom: Atom<ComposeIssue[]>;
   composeStashToastIdAtom: PrimitiveAtom<string | null>;
   sendingAtom: PrimitiveAtom<boolean>;
   countersStateAtom: Atom<ComposeCountersState>;
   speakerCountersAtom: Atom<SpeakerCountersState>;
   spacePresetsAtom: Atom<SpacePresetsState>;
+  callablePresetsAtom: Atom<CallablePresets>;
   commandIssueAtom: Atom<CommandIssue | null>;
   composeAtom: WritableAtom<ComposeState, [ComposeActionUnion], void>;
   checkComposeAtom: Atom<ComposeError | null>;
@@ -118,11 +124,13 @@ export const useMakeChannelAtoms = (
     | 'countersStateAtom'
     | 'speakerCountersAtom'
     | 'spacePresetsAtom'
+    | 'callablePresetsAtom'
     | 'inGameAtom'
     | 'defaultDiceFaceRef'
     | 'composeIssuesAtom'
     | keyof NameHelpAtoms
     | keyof WhisperHelpAtoms
+    | keyof CommandHelpAtoms
     | keyof ComposeHelpAtoms
   > = useMemo(() => {
     const sourceAtom = atom((get) => get(composeAtom).source);
@@ -320,6 +328,36 @@ export const useMakeChannelAtoms = (
       ),
     [composeAtom, atoms.composeFocusedAtom, speakerOptions],
   );
+  const callablePresetsAtom = useMemo(
+    () => createCallablePresetsAtom(speakerCountersAtom, spacePresetsAtom),
+    [speakerCountersAtom, spacePresetsAtom],
+  );
+  const recentPresetKeysAtom = useMemo(
+    () =>
+      spaceId == null || userId == null
+        ? atom<string[]>([])
+        : recentPresetKeysAtomFamily({ spaceId, userId }),
+    [spaceId, userId],
+  );
+  const commandHelpAtoms = useMemo(
+    () =>
+      createCommandHelpAtoms(
+        {
+          composeAtom,
+          composeFocusedAtom: atoms.composeFocusedAtom,
+          callablePresetsAtom,
+          recentPresetKeysAtom,
+        },
+        speakerOptions,
+      ),
+    [
+      composeAtom,
+      atoms.composeFocusedAtom,
+      callablePresetsAtom,
+      recentPresetKeysAtom,
+      speakerOptions,
+    ],
+  );
   const nameHelpAtoms = useMemo(
     () =>
       createNameHelpAtoms(
@@ -346,19 +384,21 @@ export const useMakeChannelAtoms = (
     ],
   );
   const composeHelpAtoms = useMemo(
-    () => createComposeHelpAtoms(whisperHelpAtoms, nameHelpAtoms),
-    [nameHelpAtoms, whisperHelpAtoms],
+    () => createComposeHelpAtoms(whisperHelpAtoms, commandHelpAtoms, nameHelpAtoms),
+    [commandHelpAtoms, nameHelpAtoms, whisperHelpAtoms],
   );
   return {
     ...atoms,
     ...nameHelpAtoms,
     ...whisperHelpAtoms,
+    ...commandHelpAtoms,
     ...composeHelpAtoms,
     checkComposeAtom,
     composeAtom,
     countersStateAtom,
     speakerCountersAtom,
     spacePresetsAtom,
+    callablePresetsAtom,
     inGameAtom,
     defaultDiceFaceRef,
     composeIssuesAtom,

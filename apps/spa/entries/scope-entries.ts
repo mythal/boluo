@@ -13,9 +13,11 @@ export type ScopeEntry = EntryMetadata & {
   components: Partial<Record<NamedComponentType, EntryComponent>>;
 };
 
+const NO_ENTRIES: readonly ScopeEntry[] = [];
+
 export const loadedEntries = (
   state: { type: string; entries?: readonly ScopeEntry[] } | null,
-): readonly ScopeEntry[] => state?.entries ?? [];
+): readonly ScopeEntry[] => state?.entries ?? NO_ENTRIES;
 
 /** Matches of entries that are not listed are left out. */
 export const joinEntryComponents = (

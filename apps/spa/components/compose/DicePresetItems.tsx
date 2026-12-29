@@ -1,21 +1,19 @@
 import { useAtomValue } from 'jotai';
 import { type FC } from 'react';
 import { FormattedMessage } from 'react-intl';
-import type { UsablePreset } from '@boluo/interpreter';
-import { loadedEntries } from '../../entries/scope-entries';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
-import { availablePresets } from '../../presets/lookup';
+import type { PresetSuggestion } from '../../presets/lookup';
 import { DiceMenuItem } from './DiceMenuItem';
 
 interface Props {
-  onPick: (preset: UsablePreset) => void;
+  onPick: (preset: PresetSuggestion) => void;
 }
 
 export const DicePresetItems: FC<Props> = ({ onPick }) => {
-  const { speakerCountersAtom, spacePresetsAtom } = useChannelAtoms();
+  const { callablePresetsAtom, speakerCountersAtom, spacePresetsAtom } = useChannelAtoms();
   const counters = useAtomValue(speakerCountersAtom);
   const spacePresets = useAtomValue(spacePresetsAtom);
-  const presets = availablePresets(loadedEntries(counters), loadedEntries(spacePresets));
+  const { suggestions: presets } = useAtomValue(callablePresetsAtom);
   if (presets.length === 0) {
     const sources = [counters.type, spacePresets.type];
     return (
@@ -31,8 +29,8 @@ export const DicePresetItems: FC<Props> = ({ onPick }) => {
     );
   }
   return presets.map((preset) => (
-    <DiceMenuItem key={preset.name} onClick={() => onPick(preset)}>
-      <span>{preset.name}</span>
+    <DiceMenuItem key={preset.key} onClick={() => onPick(preset)}>
+      <span>{preset.key}</span>
       {preset.data.params.map(({ name }) => (
         <span key={name} className="text-text-muted">
           {name}

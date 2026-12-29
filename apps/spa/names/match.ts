@@ -181,6 +181,17 @@ export const shortestSelectingText = (
   return found.sort((a, b) => a.length - b.length)[0] ?? null;
 };
 
+/** Nothing if the text can be read off the key, which is shown anyway. */
+export const shortestHiddenText = (
+  named: Named,
+  rawQuery: string,
+  readName: ReadName,
+  selects: (text: string) => boolean,
+): string | null => {
+  const text = shortestSelectingText(named, rawQuery, readName, selects);
+  return text != null && named.key.toLowerCase().startsWith(text) ? null : text;
+};
+
 export const splitTyped = (
   abbreviation: string,
   rawQuery: string,

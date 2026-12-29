@@ -1,9 +1,12 @@
 import { atom, type Atom, type WritableAtom } from 'jotai';
 import type { WhisperMatch } from '../characters/whisperTargets';
+import type { CommandMatch } from '../interpreter/commandCompletion';
+import type { CommandHelpAtoms } from './command-help';
 import type { NameHelp, NameHelpAtoms } from './name-help';
 import type { WhisperHelpAtoms } from './whisper-help';
 
-export type ComposeHelp = { type: 'Whisper'; match: WhisperMatch } | NameHelp;
+export type ComposeHelp =
+  { type: 'Whisper'; match: WhisperMatch } | { type: 'Command'; match: CommandMatch } | NameHelp;
 
 export interface ComposeHelpAtoms {
   composeHelpAtom: Atom<ComposeHelp | null>;
@@ -13,11 +16,15 @@ export interface ComposeHelpAtoms {
 
 export const createComposeHelpAtoms = (
   { whisperHelpAtom, tryConfirmWhisperTargetAtom }: WhisperHelpAtoms,
+  { commandHelpAtom, tryConfirmCommandAtom }: CommandHelpAtoms,
   { nameHelpAtom, tryConfirmQuickSwitchAtom }: NameHelpAtoms,
 ): ComposeHelpAtoms => {
   const composeHelpAtom = atom((get): ComposeHelp | null => {
-    const match = get(whisperHelpAtom);
-    return match != null ? { type: 'Whisper', match } : get(nameHelpAtom);
+    const whisper = get(whisperHelpAtom);
+    if (whisper != null) return { type: 'Whisper', match: whisper };
+    const command = get(commandHelpAtom);
+    if (command != null) return { type: 'Command', match: command };
+    return get(nameHelpAtom);
   });
   return {
     composeHelpAtom,
@@ -26,7 +33,8 @@ export const createComposeHelpAtoms = (
       null,
       (_, set, written: string, caret: number) =>
         (caret === written.length && set(tryConfirmQuickSwitchAtom, written)) ||
-        set(tryConfirmWhisperTargetAtom, written, caret),
+        set(tryConfirmWhisperTargetAtom, written, caret) ||
+        set(tryConfirmCommandAtom, written, caret),
     ),
   };
 };

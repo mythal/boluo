@@ -44,6 +44,7 @@ export const listWhisperCandidates = (
   });
 
 export type WhisperTargetIssue =
+  | { type: 'WhisperToNobody' }
   | { type: 'UnknownWhisperTarget'; target: string }
   /** Mentioned before the message, but without the semicolon that would make them a target. */
   | { type: 'MentionedOutsideWhisper'; target: string };
@@ -56,7 +57,9 @@ export const findWhisperTargetIssue = (
   members: readonly MemberWithUser[] | null,
 ): WhisperTargetIssue | null => {
   const { whisper } = parseModifiers(source);
-  if (!whisper || members == null) return null;
+  if (!whisper) return null;
+  if (whisper.excludesMaster && whisper.usernames.length === 0) return { type: 'WhisperToNobody' };
+  if (members == null) return null;
   const isMember = (username: string) => members.some(({ user }) => user.username === username);
   if (whisper.hasList) {
     const stranger = whisper.usernames.find((username) => !isMember(username));
@@ -79,13 +82,14 @@ interface WhisperInput {
   /** Whether a word without `@` is something else, such as dice after `.rh`. */
   needsAt: boolean;
   isAfterCommand: boolean;
+  excludesMaster: boolean;
   listed: string[];
 }
 
 export const findWhisperInput = (source: string): WhisperInput | null => {
   const { whisper } = parseModifiers(source);
   if (!whisper) return null;
-  const { usernames: listed, hasList } = whisper;
+  const { usernames: listed, hasList, excludesMaster } = whisper;
   const listEnd = whisper.start + whisper.len;
   const isListClosed = hasList && /[)）\n]/.test(source.slice(whisper.start, listEnd));
   if (isListClosed) return null;
@@ -104,11 +108,15 @@ export const findWhisperInput = (source: string): WhisperInput | null => {
     hasAt,
     needsAt,
     isAfterCommand: text === '',
+    excludesMaster,
     listed,
   };
 };
 
-export interface WhisperMatch extends Pick<WhisperInput, 'hasAt' | 'needsAt' | 'isAfterCommand'> {
+export interface WhisperMatch extends Pick<
+  WhisperInput,
+  'hasAt' | 'needsAt' | 'isAfterCommand' | 'excludesMaster'
+> {
   query: string;
   candidates: WhisperCandidate[];
   listed: WhisperCandidate[];
@@ -125,7 +133,7 @@ const unlessListed = (
 ];
 
 export const matchWhisperTargets = (
-  { hasAt, needsAt, isAfterCommand, query, listed: listedUsernames }: WhisperInput,
+  { hasAt, needsAt, isAfterCommand, excludesMaster, query, listed: listedUsernames }: WhisperInput,
   candidates: readonly WhisperCandidate[],
   readName: ReadName,
 ): WhisperMatch => {
@@ -137,7 +145,16 @@ export const matchWhisperTargets = (
       ? unlisted
       : matchCharacters(query, unlessListed(query, unlisted, listed), readName);
   const selected = query === '' ? null : (matches[0] ?? null);
-  return { hasAt, needsAt, isAfterCommand, query, candidates: matches, listed, selected };
+  return {
+    hasAt,
+    needsAt,
+    isAfterCommand,
+    excludesMaster,
+    query,
+    candidates: matches,
+    listed,
+    selected,
+  };
 };
 
 const canBeTyped = (text: string): boolean => !/[\s@＠;；,，()（）]/.test(text);

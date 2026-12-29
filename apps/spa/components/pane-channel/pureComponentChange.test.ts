@@ -20,7 +20,7 @@ const makeParsed = (text: string, entities: ParseResult['entities']): ParseResul
   characterName: '',
   asTarget: null,
   modifiers: [],
-  whisperToUsernames: null,
+  whisper: null,
   broadcast: true,
 });
 

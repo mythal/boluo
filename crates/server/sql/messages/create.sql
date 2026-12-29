@@ -1,5 +1,5 @@
-INSERT INTO messages (id, sender_id, channel_id, name, character_id, portrait_id, text, entities, in_game, is_action, is_master, whisper_to_users, media_id, pos_p, pos_q, color)
-    SELECT $1, $2, channel.id, $4, target_character.id, target_portrait.id, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16
+INSERT INTO messages (id, sender_id, channel_id, name, character_id, portrait_id, text, entities, in_game, is_action, is_master, whisper_to_users, media_id, pos_p, pos_q, color, whisper_excludes_master)
+    SELECT $1, $2, channel.id, $4, target_character.id, target_portrait.id, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17
     FROM channels channel
     LEFT JOIN characters target_character
         ON target_character.id = $5

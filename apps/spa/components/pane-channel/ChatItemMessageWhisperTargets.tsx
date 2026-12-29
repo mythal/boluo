@@ -22,19 +22,23 @@ export const ChatItemMessageWhisperTargets: FC<{
   const characterById = useSpaceCharacterMap(spaceId, message.inGame ?? false, ROW_QUERY_CONFIG);
   if (channelMembers == null) return <FormattedMessage defaultMessage="(Whisper)" />;
 
+  const excludesMaster = message.whisperExcludesMaster ?? false;
   const targets: string[] = [];
   for (const userId of whisperToUsers) {
     if (userId === message.senderId) continue;
     const target = channelMembers.members.find((member) => member.user.id === userId);
     if (target == null) {
       targets.push(`[${intl.formatMessage({ defaultMessage: 'Left Member' })}]`);
-    } else if (message.isMaster || !target.channel.isMaster) {
+    } else if (message.isMaster || excludesMaster || !target.channel.isMaster) {
       const characterName = resolveMemberCharacter(target.channel, characterById).name;
       targets.push((message.inGame && characterName) || target.user.nickname);
     }
   }
-  // Masters can read every whisper, whether or not they are listed.
-  if (!message.isMaster || targets.length === 0) {
+  if (excludesMaster) {
+    const isToSenderOnly = targets.length === 0;
+    // Nobody but the sender is shown the recipients then.
+    if (isToSenderOnly) targets.push(intl.formatMessage({ defaultMessage: 'Myself' }));
+  } else if (!message.isMaster || targets.length === 0) {
     targets.unshift(intl.formatMessage({ defaultMessage: 'Master' }));
   }
   return (

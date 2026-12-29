@@ -425,6 +425,33 @@ test('other text after a whisper command is the message', () => {
   }
 });
 
+test('an exclamation mark after a whisper command excludes the masters unless it starts the message', () => {
+  for (const [source, excludesMaster, usernames, text] of [
+    ['.h! @alice; hi', true, ['alice'], 'hi'],
+    ['.h！@alice；hi', true, ['alice'], 'hi'],
+    ['.rh! @alice; 1d6', true, ['alice'], '1d6'],
+    ['.hr! @alice; 1d6', true, ['alice'], '1d6'],
+    ['.h!', true, [], ''],
+    ['.h! hi', true, [], 'hi'],
+    ['.h @alice; hi', false, ['alice'], 'hi'],
+    ['.h!(@alice) hi', true, ['alice'], 'hi'],
+    ['.h!.me hi', true, [], 'hi'],
+    ['.h！（笑）', false, [], '！（笑）'],
+    ['.h！。。。', false, [], '！。。。'],
+    ['.h !', false, [], '!'],
+    ['.h！！救命', false, [], '！！救命'],
+    ['.h!hi', false, [], '!hi'],
+  ] as const) {
+    const { whisper, rest } = parseModifiers(source);
+    assert.ok(whisper, source);
+    assert.deepEqual(
+      [whisper.excludesMaster, whisper.usernames, rest],
+      [excludesMaster, usernames, text],
+      source,
+    );
+  }
+});
+
 test('whisper targets in brackets are still read, for editing earlier messages', () => {
   const read = (source: string) => {
     const { whisper, rest } = parseModifiers(source);

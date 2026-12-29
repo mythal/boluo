@@ -5,6 +5,7 @@ import {
   type Modifier,
   parse,
   parseModifiers,
+  type WhisperRecipients,
 } from '@boluo/interpreter';
 import { type MediaError, validateMedia } from '../media';
 import {
@@ -501,11 +502,15 @@ const handleToggleBroadcast = (
 
 const handleToggleWhisper = (
   state: ComposeState,
-  { payload: { usernames } }: ComposeAction<'toggleWhisper'>,
+  { payload: { usernames, excludesMaster } }: ComposeAction<'toggleWhisper'>,
 ): ComposeState => {
   const { whisper } = parseModifiers(state.source);
   const targets = usernames.filter((name) => name.trim() !== '');
-  return toggleModifier(state, whisper, whisperCommand(targets).trimEnd());
+  return toggleModifier(
+    state,
+    whisper,
+    whisperCommand({ usernames: targets, excludesMaster }).trimEnd(),
+  );
 };
 
 const handleToggleAction = (
@@ -609,37 +614,23 @@ const handleReset = (
   return makeInitialComposeState();
 };
 
-const whisperCommand = (usernames: string[], roll = false): string => {
-  const name = roll ? '.rh' : '.h';
+const whisperCommand = ({ usernames, excludesMaster }: WhisperRecipients, roll = false): string => {
+  const name = (roll ? '.rh' : '.h') + (excludesMaster ? '!' : '');
   return [name, ...usernames.map((username) => `@${username};`), ''].join(' ');
 };
 
-const handleAddWhisperTarget = (
+const handleChangeWhisperRecipients = (
   state: ComposeState,
-  { payload: { username } }: ComposeAction<'addWhisperTarget'>,
+  { payload: { add, remove, excludesMaster } }: ComposeAction<'changeWhisperRecipients'>,
 ): ComposeState => {
   const { whisper } = parseModifiers(state.source);
-  username = username.trim();
-  if (username === '') {
-    return state;
-  }
-  let mentionList = [username];
-  if (whisper && !whisper.usernames.includes(username)) {
-    mentionList = [username].concat(whisper.usernames);
-  }
-  return modifyModifier(state, whisper, whisperCommand(mentionList, whisper && whisper.roll));
-};
-
-const handleRemoveWhisperTarget = (
-  state: ComposeState,
-  { payload: { username } }: ComposeAction<'removeWhisperTarget'>,
-): ComposeState => {
-  const { whisper } = parseModifiers(state.source);
-  if (!whisper) {
-    return state;
-  }
-  const remaining = whisper.usernames.filter((u) => u !== username);
-  return modifyModifier(state, whisper, whisperCommand(remaining, whisper.roll));
+  if (!whisper) return state;
+  const others = whisper.usernames.filter((username) => username !== add && username !== remove);
+  const recipients = {
+    usernames: add == null ? others : [add, ...others],
+    excludesMaster: excludesMaster ?? whisper.excludesMaster,
+  };
+  return modifyModifier(state, whisper, whisperCommand(recipients, whisper.roll));
 };
 
 export const handleCollided = (
@@ -709,10 +700,8 @@ const reduce = (state: ComposeState, action: ComposeActionUnion): ComposeState =
       return handleToggleWhisper(state, action);
     case 'toggleBroadcast':
       return handleToggleBroadcast(state, action);
-    case 'addWhisperTarget':
-      return handleAddWhisperTarget(state, action);
-    case 'removeWhisperTarget':
-      return handleRemoveWhisperTarget(state, action);
+    case 'changeWhisperRecipients':
+      return handleChangeWhisperRecipients(state, action);
     case 'compositionStart':
       return handleCompositionStart(state, action);
     case 'compositionEnd':
@@ -746,10 +735,9 @@ const IS_ONLY_FOR_COMMANDS: Record<keyof ComposeActionMap, boolean> = {
   focus: false,
   blur: false,
   setRange: false,
-  addWhisperTarget: true,
-  removeWhisperTarget: true,
   toggleAction: true,
   toggleWhisper: true,
+  changeWhisperRecipients: true,
   collided: false,
   compositionStart: false,
   compositionEnd: false,

@@ -401,7 +401,7 @@ test('a dot before a preset rolls it, unless a command reads the message', () =>
     assert.equal(parse(source, env).isRoll, true, source);
   }
   const secret = parse('.h .共鸣判定 3 7', env);
-  assert.ok(secret.isRoll && secret.whisperToUsernames);
+  assert.ok(secret.isRoll && secret.whisper);
   assert.deepEqual(parse('.三角机构 开锁', env).modifiers, [{ type: 'Roll', start: 0, len: 1 }]);
   assert.deepEqual(parts('.三角机构 开锁'), [
     ['Expr', '三角机构'],

@@ -268,7 +268,7 @@ export const useSend = () => {
     }
     const parsedForSend = prepared.parsed;
     const counterBatch = prepared.batch;
-    const { text, entities, whisperToUsernames } = parsedForSend;
+    const { text, entities, whisper } = parsedForSend;
     const usedPresetKeys = calledPresetKeys(
       composeState.source,
       store.get(callablePresetsAtom).byName,
@@ -328,9 +328,8 @@ export const useSend = () => {
         inGame,
         isAction: parsedForSend.isAction,
         color: speakerColor,
-        whisperToUsers: whisperToUsernames
-          ? usernameListToUserIdList(whisperToUsernames)
-          : undefined,
+        whisperToUsers: whisper ? usernameListToUserIdList(whisper.usernames) : undefined,
+        whisperExcludesMaster: whisper?.excludesMaster,
       };
       const attachment = composeState.media instanceof File ? composeState.media : null;
       const markSending = () =>

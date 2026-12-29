@@ -113,6 +113,10 @@ export const composeIssueMessage = (intl: IntlShape, issue: ComposeIssue): strin
         { defaultMessage: '“{target}” is not in this channel.' },
         { target: issue.target },
       );
+    case 'WhisperToNobody':
+      return intl.formatMessage({
+        defaultMessage: 'Without the Master, a whisper needs a recipient.',
+      });
     case 'MentionedOutsideWhisper':
       return intl.formatMessage(
         { defaultMessage: '{target} will not see this. To include them, add “;” after the name.' },

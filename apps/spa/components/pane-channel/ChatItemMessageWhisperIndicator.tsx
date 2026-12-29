@@ -2,6 +2,7 @@ import { type FC } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { type ParseResult } from '@boluo/interpreter';
 import { useMember } from '../../hooks/useMember';
+import { canReadWhisper } from '../../whisper-access';
 import { type MessageItem } from '../../state/channel.types';
 import { ChatItemMessageShowWhisper } from './ChatItemMessageShowWhisper';
 import { ChatItemMessageWhisperTargets } from './ChatItemMessageWhisperTargets';
@@ -15,9 +16,7 @@ export const ChatItemMessageWhisperIndicator: FC<{
   if (whisperToUsers == null) return null;
   const canSeeTargets =
     member != null &&
-    (member.channel.isMaster ||
-      member.user.id === message.senderId ||
-      whisperToUsers.includes(member.user.id));
+    (member.user.id === message.senderId || canReadWhisper(message, member.channel));
   return (
     <span className="text-text-secondary text-sm italic">
       {canSeeTargets ? (
@@ -29,14 +28,7 @@ export const ChatItemMessageWhisperIndicator: FC<{
       ) : (
         <FormattedMessage defaultMessage="(Whisper)" />
       )}
-      {parsed.text === '' && (
-        <ChatItemMessageShowWhisper
-          className="ml-2"
-          messageId={message.id}
-          userIdList={whisperToUsers}
-          channelId={message.channelId}
-        />
-      )}
+      {parsed.text === '' && <ChatItemMessageShowWhisper className="ml-2" message={message} />}
     </span>
   );
 };

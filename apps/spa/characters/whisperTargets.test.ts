@@ -216,6 +216,13 @@ test('a username comes before the character of an older member with the same nam
   assert.equal(type('.h b;|', namesakes), '.h @carol; |');
 });
 
+test('completing a target keeps the masters excluded', () => {
+  const input = findWhisperInput('.h! @al');
+  assert.equal(input?.excludesMaster, true);
+  assert.equal(pick('.h!|'), '.h! @alice; ');
+  assert.equal(pick('.h! @al|'), '.h! @alice; ');
+});
+
 test('typing what a hint shows whispers to its member', () => {
   for (const source of [
     '.h',
@@ -264,6 +271,10 @@ test('a target who is not a member is reported once the members are loaded', () 
   assert.deepEqual(findWhisperTargetIssue('.h @alice; @小明; hi', members), issue);
   assert.equal(findWhisperTargetIssue('.h @alice; @小明; hi', null), null);
   assert.equal(findWhisperTargetIssue('.h @alice; hi', members), null);
+  assert.equal(findWhisperTargetIssue('.h! @alice; hi', members), null);
+  for (const source of ['.h! hi', '.h! @alice hi', '.h！\n@alice; hi']) {
+    assert.deepEqual(findWhisperTargetIssue(source, null), { type: 'WhisperToNobody' }, source);
+  }
   assert.equal(findWhisperTargetIssue('.h @小明 hi', members), null);
   assert.equal(findWhisperTargetIssue('.h @alice; @bob_2 is lying', members), null);
 });

@@ -10,27 +10,23 @@ import { chatAtom } from '../../state/chat.atoms';
 import { useQueryChannelMembers } from '@boluo/hooks/useQueryChannelMembers';
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { useMember } from '../../hooks/useMember';
+import { type MessageItem } from '../../state/channel.types';
+import { canReadWhisper } from '../../whisper-access';
 
 interface Props {
-  messageId: string;
-  userIdList: string[];
-  channelId: string;
+  message: MessageItem;
   className?: string;
 }
 
-export const ChatItemMessageShowWhisper: FC<Props> = ({
-  messageId,
-  userIdList,
-  channelId,
-  className,
-}) => {
+export const ChatItemMessageShowWhisper: FC<Props> = ({ message, className }) => {
+  const { id: messageId, channelId } = message;
   const member = useMember();
   const { data: chanenlMembers } = useQueryChannelMembers(channelId, member?.space.spaceId);
   if (chanenlMembers == null || chanenlMembers.members.length === 0 || member == null) {
     return null;
   }
 
-  if (!member.channel.isMaster && !userIdList.includes(member.user.id)) {
+  if (!canReadWhisper(message, member.channel)) {
     return (
       <span className={className}>
         <span className="italic">

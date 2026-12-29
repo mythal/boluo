@@ -23,6 +23,12 @@ const WHISPER_COMMANDS: HelpCommand[] = [
     description: <FormattedMessage defaultMessage="Whisper to a player as well" />,
   },
   {
+    codes: ['.h! @username;'],
+    description: (
+      <FormattedMessage defaultMessage="Whisper to a player, but not to the Game Master" />
+    ),
+  },
+  {
     codes: ['.rh 1d100'],
     description: <FormattedMessage defaultMessage="Secret roll, visible only to the Game Master" />,
   },
@@ -62,7 +68,7 @@ export const HelpChatTab: FC = () => (
     </HelpSection>
     <HelpSection title={<FormattedMessage defaultMessage="Whisper" />}>
       <HelpText>
-        <FormattedMessage defaultMessage="Only the Game Master and the players you choose can see a whisper, and it is not broadcast while you type. Click Whisper on the preview bar to choose them." />
+        <FormattedMessage defaultMessage="Only the Game Master and the players you choose can see a whisper, and it is not broadcast while you type. Click Whisper on the preview bar to choose them, or to leave out the Game Master." />
       </HelpText>
       <HelpCommandList commands={WHISPER_COMMANDS} />
     </HelpSection>

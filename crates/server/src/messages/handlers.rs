@@ -63,6 +63,7 @@ async fn send(
         whisper_to_users,
         pos: request_pos,
         mut color,
+        whisper_excludes_master,
     } = *new_message;
     let resolved = ctx
         .space_store
@@ -148,6 +149,7 @@ async fn send(
         media_id,
         request_pos,
         color,
+        whisper_excludes_master,
     )
     .await
     .inspect_err(|_| {
@@ -543,9 +545,15 @@ async fn toggle_fold(
     if !channel.is_document && message.sender_id != session.user_id && !channel_member.is_master {
         return Err(AppError::NoPermission("user id dismatch".to_string()));
     }
-    let edited_message = Message::set_folded(&ctx.db, &message.id, !message.folded)
-        .await?
-        .or_not_found()?;
+    let edited_message = Message::set_folded(
+        &ctx.db,
+        &message.id,
+        !message.folded,
+        &session.user_id,
+        channel_member.is_master,
+    )
+    .await?
+    .or_not_found()?;
     Update::message_edited(channel.space_id, edited_message.clone(), message.pos).await;
     metrics::counter!("boluo_server_messages_folded_total").increment(1);
     Ok(edited_message)

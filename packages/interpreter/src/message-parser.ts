@@ -1026,6 +1026,7 @@ interface PoolModifier {
 }
 interface WhisperModifier {
   type: 'Whisper';
+  excludesMaster: boolean;
   hasList: boolean;
   usernames: string[];
   roll?: boolean;
@@ -1121,26 +1122,27 @@ const readTargetList = (text: string): { usernames: string[]; len: number } | nu
   return { usernames: (list || wideList).match(/[^\s@＠;；]+/g) ?? [], len: entire.length };
 };
 
-const whisperModifier: P<WhisperModifier> = regex(/^[.。](r)h\b|^[.。]h(r)?\b/i).then(
-  ([match, state]) => {
-    const [entire, g1, g2] = match;
-    const rollMatch = g1 || g2 || '';
-    const roll = rollMatch.toLowerCase() === 'r';
-    const list = readTargetList(state.rest);
-    const len = list?.len ?? 0;
-    return [
-      {
-        type: 'Whisper',
-        start: state.text.length,
-        hasList: list != null,
-        usernames: list?.usernames ?? [],
-        roll,
-        len: entire.length + len,
-      },
-      { text: state.text + entire + state.rest.slice(0, len), rest: state.rest.slice(len) },
-    ];
-  },
-);
+const WHISPER = /^[.。](?:(r)h|h(r)?)\b([!！](?=[\s@＠]|[(（]\s*[@＠]|[.。][a-z]|$))?/i;
+
+const whisperModifier: P<WhisperModifier> = regex(WHISPER).then(([match, state]) => {
+  const [entire, g1, g2, exclusion] = match;
+  const rollMatch = g1 || g2 || '';
+  const roll = rollMatch.toLowerCase() === 'r';
+  const list = readTargetList(state.rest);
+  const len = list?.len ?? 0;
+  return [
+    {
+      type: 'Whisper',
+      start: state.text.length,
+      excludesMaster: exclusion != null,
+      hasList: list != null,
+      usernames: list?.usernames ?? [],
+      roll,
+      len: entire.length + len,
+    },
+    { text: state.text + entire + state.rest.slice(0, len), rest: state.rest.slice(len) },
+  ];
+});
 
 const muteModifier: P<Modifier> = regex(/^[.。]mute\b/i).then(([match, { text, rest }]) => {
   const [entire] = match;

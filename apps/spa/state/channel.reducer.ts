@@ -138,6 +138,7 @@ const newMessageOptimisticItem = (
     modified: created,
     entities: newMessage.entities ?? [],
     whisperToUsers: newMessage.whisperToUsers,
+    whisperExcludesMaster: newMessage.whisperExcludesMaster,
     created,
     tags: [],
   };

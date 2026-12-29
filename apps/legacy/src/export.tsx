@@ -40,6 +40,7 @@ export interface ExportMessage {
   text: string;
   entities: ExportEntity[];
   whisperTo: null | ExportMember[];
+  whisperExcludesMaster: boolean;
 }
 
 export const exportMessage = (members: ChannelMemberWithUser[]) => {
@@ -140,6 +141,7 @@ export const exportMessage = (members: ChannelMemberWithUser[]) => {
       text,
       entities: exportEntities,
       whisperTo,
+      whisperExcludesMaster: message.whisperExcludesMaster ?? false,
     };
   };
 };
@@ -148,21 +150,13 @@ export function jsonBlob(messages: ExportMessage[]): Blob {
   return new Blob([JSON.stringify(messages)], { type: 'text/json' });
 }
 
-function whisperToText(whisperTo: ExportMember[], inGame: boolean): string {
-  if (whisperTo.length > 0) {
-    const nameList = whisperTo
-      .map((member) => {
-        if (inGame) {
-          return member.characterName || member.nickname;
-        } else {
-          return member.nickname;
-        }
-      })
-      .join(', ');
-    return `${nameList}`;
-  } else {
-    return `主持人`;
-  }
+function whisperToText({ whisperTo, whisperExcludesMaster, inGame }: ExportMessage): string {
+  if (whisperTo == null) return '否';
+  const names = whisperTo
+    .map((member) => (inGame && member.characterName) || member.nickname)
+    .join(', ');
+  if (whisperExcludesMaster) return `${names || '已离开的成员'}（主持人看不到）`;
+  return names || '主持人';
 }
 
 function entityBbCode(entity: ExportEntity, color: string): string {
@@ -219,18 +213,8 @@ function booleanToText(value: boolean): string {
 export function csvBlob(messages: ExportMessage[]): Blob {
   let csv = '时间, 名字, 昵称, 主持人?, 动作?, 游戏内?, 内容, 悄悄话, 附件, 折叠?\n';
   for (const message of messages) {
-    const {
-      created,
-      name,
-      sender,
-      isMaster,
-      isAction,
-      inGame,
-      entities,
-      whisperTo,
-      mediaUrl,
-      folded,
-    } = message;
+    const { created, name, sender, isMaster, isAction, inGame, entities, mediaUrl, folded } =
+      message;
     const row: string[] = [
       dateTimeFormat(parseDateString(created)),
       name,
@@ -239,7 +223,7 @@ export function csvBlob(messages: ExportMessage[]): Blob {
       booleanToText(isAction),
       booleanToText(inGame),
       entities.map(entityMarkdown).join(''),
-      whisperTo == null ? '否' : whisperToText(whisperTo, inGame),
+      whisperToText(message),
       mediaUrl || '',
       booleanToText(folded),
     ].map((cell) => {
@@ -272,7 +256,7 @@ function messageMetaDataText(message: ExportMessage): string {
     span += '[已折叠]';
   }
   if (message.whisperTo) {
-    span += `[对 ${whisperToText(message.whisperTo, message.inGame)} 悄悄话]`;
+    span += `[对 ${whisperToText(message)} 悄悄话]`;
     if (message.entities.length === 0) {
       span += ' 内容已隐藏，需要主持人导出';
     }

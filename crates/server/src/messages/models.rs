@@ -68,6 +68,9 @@ pub struct Message {
     pub portrait_id: Option<Uuid>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub has_entry_effects: bool,
+    /// Masters who are not among `whisper_to_users` cannot read the whisper.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub whisper_excludes_master: bool,
 }
 
 fn is_zero(value: &i32) -> bool {
@@ -95,9 +98,7 @@ impl Message {
             .await?;
         if let Some(record) = result {
             let mut message: Message = record.message;
-            if record.should_hide {
-                message.hide(None);
-            }
+            message.hide_from(user_id, record.reader_is_master);
             Ok(Some(message))
         } else {
             Ok(None)
@@ -202,6 +203,7 @@ impl Message {
         media_id: Option<Uuid>,
         request_pos: Option<(i32, i32)>,
         color: String,
+        whisper_excludes_master: bool,
     ) -> Result<Message, AppError> {
         let id = Uuid::now_v1(b"server");
         let mut name = merge_blank(name);
@@ -213,6 +215,11 @@ impl Message {
             return Err(ValidationFailed("Empty content").into());
         }
         let whisper_to = whisper_to.as_deref();
+        if whisper_excludes_master && whisper_to.is_none_or(<[Uuid]>::is_empty) {
+            return Err(
+                ValidationFailed("A whisper that excludes masters needs a recipient").into(),
+            );
+        }
         let entities = serde_json::to_value(entities).unwrap_or(JsonValue::Array(vec![]));
 
         let pos = crate::messages::MESSAGE_POSITIONS
@@ -235,7 +242,8 @@ impl Message {
             media_id,
             pos.numer(),
             pos.denom(),
-            color
+            &color,
+            whisper_excludes_master
         )
         .fetch_one(pool)
         .await;
@@ -279,7 +287,8 @@ impl Message {
                 media_id,
                 new_pos.numer(),
                 new_pos.denom(),
-                color
+                &color,
+                whisper_excludes_master
             )
             .fetch_one(pool)
             .await;
@@ -327,6 +336,13 @@ impl Message {
         message.hide(None);
 
         Ok(message)
+    }
+
+    fn hide_from(&mut self, reader: Option<&Uuid>, reader_is_master: bool) {
+        if reader_is_master && !self.whisper_excludes_master {
+            return;
+        }
+        self.hide(reader);
     }
 
     pub fn hide(&mut self, current_user_id: Option<&Uuid>) {
@@ -612,11 +628,17 @@ impl Message {
         db: T,
         id: &Uuid,
         folded: bool,
+        reader: &Uuid,
+        reader_is_master: bool,
     ) -> Result<Option<Message>, ModelError> {
-        sqlx::query_file_scalar!("sql/messages/set_folded.sql", id, &folded)
-            .fetch_optional(db)
-            .await
-            .map_err(Into::into)
+        let message: Option<Message> =
+            sqlx::query_file_scalar!("sql/messages/set_folded.sql", id, &folded)
+                .fetch_optional(db)
+                .await?;
+        Ok(message.map(|mut message| {
+            message.hide_from(Some(reader), reader_is_master);
+            message
+        }))
     }
     pub(super) async fn edit(
         db: &sqlx::PgPool,
@@ -715,9 +737,7 @@ impl Message {
             .await?;
         Ok(result.map(|record| {
             let mut message: Message = record.message;
-            if record.should_hide {
-                message.hide(None);
-            }
+            message.hide_from(user_id, record.reader_is_master);
             message
         }))
     }
@@ -893,6 +913,7 @@ mod tests {
             None,
             request_pos,
             "#123456".to_string(),
+            false,
         )
         .await
         .expect("failed to create position test message")
@@ -1110,6 +1131,7 @@ mod tests {
                 None,
                 None,
                 "#abcdef".to_string(),
+                false,
             )
             .await
             .is_err(),
@@ -1137,6 +1159,7 @@ mod tests {
             None,
             None,
             "#abcdef".to_string(),
+            false,
         )
         .await
         .expect("failed to create message");
@@ -1168,6 +1191,7 @@ mod tests {
             Some(audio_media.id),
             None,
             "preset:orange".to_string(),
+            false,
         )
         .await
         .expect("failed to create whisper message");
@@ -1270,7 +1294,7 @@ mod tests {
             .expect("export failed");
         assert_eq!(exported.len(), 2);
 
-        let folded = Message::set_folded(&pool, &message.id, true)
+        let folded = Message::set_folded(&pool, &message.id, true, &owner.id, true)
             .await
             .expect("set_folded failed")
             .expect("message should exist");
@@ -1420,12 +1444,68 @@ mod tests {
                 .expect("failed to roll back delete");
         }
 
+        let excluding_masters = |recipients: Vec<Uuid>| {
+            Message::create(
+                &pool,
+                None,
+                channel.id,
+                space.id,
+                &bystander.id,
+                "Bystander",
+                "Bystander",
+                None,
+                None,
+                whisper_text,
+                sample_entities(whisper_text),
+                false,
+                false,
+                false,
+                Some(recipients),
+                None,
+                None,
+                String::new(),
+                true,
+            )
+        };
+        assert!(excluding_masters(vec![]).await.is_err());
+        for (recipients, master_can_read) in
+            [(vec![other.id], false), (vec![other.id, owner.id], true)]
+        {
+            let whisper = excluding_masters(recipients)
+                .await
+                .expect("failed to create a whisper that excludes masters");
+            assert!(whisper.whisper_excludes_master);
+            for (user_id, visible) in [(&owner.id, master_can_read), (&other.id, true)] {
+                let fetched = Message::get(&pool, &whisper.id, Some(user_id))
+                    .await
+                    .expect("get failed")
+                    .expect("whisper missing");
+                assert_eq!(!fetched.text.is_empty(), visible);
+                let is_master = *user_id == owner.id;
+                let folded = Message::set_folded(&pool, &whisper.id, true, user_id, is_master)
+                    .await
+                    .expect("fold failed")
+                    .expect("whisper missing");
+                assert_eq!(!folded.text.is_empty(), visible);
+                let mut transaction = pool.begin().await.expect("failed to begin delete");
+                let deleted = Message::delete(&mut *transaction, &whisper.id, Some(user_id))
+                    .await
+                    .expect("delete failed")
+                    .expect("whisper should be deleted");
+                assert_eq!(!deleted.text.is_empty(), visible);
+                transaction
+                    .rollback()
+                    .await
+                    .expect("failed to roll back delete");
+            }
+        }
+
         let after_delete = Message::get(&pool, &message.id, Some(&owner.id))
             .await
             .expect("get after delete failed");
         assert!(after_delete.is_none());
 
-        let folded_after_delete = Message::set_folded(&pool, &message.id, false)
+        let folded_after_delete = Message::set_folded(&pool, &message.id, false, &owner.id, true)
             .await
             .expect("set_folded after delete failed");
         assert!(folded_after_delete.is_none());
@@ -1502,6 +1582,7 @@ mod tests {
                 None,
                 None,
                 "#123456".to_string(),
+                false,
             ),
         )
         .await
@@ -1632,6 +1713,7 @@ mod tests {
             None,
             None,
             "#123456".to_string(),
+            false,
         )
         .await
         .expect("failed to create message 1");
@@ -1654,6 +1736,7 @@ mod tests {
             None,
             None,
             "#123456".to_string(),
+            false,
         )
         .await
         .expect("failed to create message 2");
@@ -1676,6 +1759,7 @@ mod tests {
             None,
             None,
             "#123456".to_string(),
+            false,
         )
         .await
         .expect("failed to create message 3");
@@ -1773,6 +1857,7 @@ mod tests {
             None,
             None,
             "#123456".to_string(),
+            false,
         )
         .await
         .expect("failed to create source message");
@@ -1795,6 +1880,7 @@ mod tests {
             None,
             None,
             "#123456".to_string(),
+            false,
         )
         .await
         .expect("failed to create other message A");
@@ -1817,6 +1903,7 @@ mod tests {
             None,
             None,
             "#123456".to_string(),
+            false,
         )
         .await
         .expect("failed to create other message B");
@@ -2264,6 +2351,7 @@ mod tests {
             None,
             None,
             "#abcdef".to_string(),
+            false,
         )
         .await
         .expect("failed to create message");
@@ -2384,6 +2472,7 @@ mod tests {
             None,
             None,
             "#abcdef".to_string(),
+            false,
         )
         .await
         .expect("failed to create message");
@@ -2460,6 +2549,7 @@ mod tests {
             None,
             None,
             "#abcdef".to_string(),
+            false,
         )
         .await
         .expect("failed to create document message");

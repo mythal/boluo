@@ -83,4 +83,6 @@ pub struct NewMessage {
     pub pos: Option<(i32, i32)>,
     #[serde(default)]
     pub color: String,
+    #[serde(default)]
+    pub whisper_excludes_master: bool,
 }

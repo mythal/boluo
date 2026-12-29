@@ -20,6 +20,7 @@ import { asyncParse } from '../interpreter/async-parse';
 import {
   composeInitialParseResult,
   parseModifiers,
+  type WhisperRecipients,
   type AsTarget,
   type ParseResult,
 } from '@boluo/interpreter';
@@ -85,7 +86,7 @@ export interface ChannelAtoms
   asTargetAtom: Atom<AsTarget | null>;
   isWhisperAtom: Atom<boolean>;
   whisperMembersAtom: PrimitiveAtom<WhisperMembers>;
-  lastWhisperTargetsAtom: PrimitiveAtom<string[] | null>;
+  lastWhisperRecipientsAtom: PrimitiveAtom<WhisperRecipients>;
   inGameAtom: Atom<boolean>;
   isEditingAtom: Atom<boolean>;
   filterAtom: PrimitiveAtom<ChannelFilter>;
@@ -223,10 +224,7 @@ export const useMakeChannelAtoms = (
     const isActionAtom = selectAtom(parsedAtom, ({ isAction }) => isAction);
     const hasMediaAtom = selectAtom(composeAtom, ({ media }) => media != null);
     const isEditingAtom = selectAtom(composeAtom, ({ edit }) => edit != null);
-    const isWhisperAtom = selectAtom(
-      parsedAtom,
-      ({ whisperToUsernames }) => whisperToUsernames != null,
-    );
+    const isWhisperAtom = selectAtom(parsedAtom, ({ whisper }) => whisper != null);
     const composeFocusedAtom = selectAtom(composeAtom, ({ focused }) => focused);
     const isComposeEmptyAtom = atom((get) => {
       const compose = get(composeAtom);
@@ -277,9 +275,9 @@ export const useMakeChannelAtoms = (
       selfPreviewHoverAtom,
       selfPreviewShouldHoldAtom,
       selfPreviewVisibleAtom,
-      lastWhisperTargetsAtom: atomWithStorage<string[] | null>(
-        `${channelId}:last-whisper-targets`,
-        null,
+      lastWhisperRecipientsAtom: atomWithStorage<WhisperRecipients>(
+        `${channelId}:last-whisper-recipients`,
+        { usernames: [], excludesMaster: false },
       ),
       filterAtom: atomWithStorage<ChannelFilter>(`${channelId}:filter`, 'ALL'),
       showArchivedAtom: atomWithStorage(`${channelId}:show-archived`, false),

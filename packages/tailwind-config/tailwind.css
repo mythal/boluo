@@ -53,6 +53,9 @@
 
   --spacing-message: 5rem;
   --spacing-message-compact: 0.5rem;
+  --spacing-message-gap: 0.5rem;
+  --spacing-message-handle: 1.5rem;
+  --spacing-message-name: 12rem;
   --spacing-pane: var(--spacing-pane-padding);
 
   /* Box shadow */
@@ -97,6 +100,28 @@
 :lang(ja) {
   --font-old:
     'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, 'Shippori Mincho', serif;
+}
+
+/* The handle, the name in the IRC layout, and the content, shared by everything in the message list. */
+@utility message-columns {
+  grid-template-columns: var(--spacing-message-handle) minmax(0, 1fr);
+  column-gap: var(--spacing-message-gap);
+  padding-inline: var(--spacing-message-gap);
+  @variant irc {
+    grid-template-columns:
+      var(--spacing-message-handle) var(--spacing-message-name)
+      minmax(0, 1fr);
+  }
+}
+
+/* Aligns an absolutely positioned child of `message-columns` with the content column. */
+@utility left-message-content {
+  left: calc(var(--spacing-message-handle) + 2 * var(--spacing-message-gap));
+  @variant irc {
+    left: calc(
+      var(--spacing-message-handle) + var(--spacing-message-name) + 3 * var(--spacing-message-gap)
+    );
+  }
 }
 
 @utility card-columns {

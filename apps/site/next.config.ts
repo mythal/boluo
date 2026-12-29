@@ -15,6 +15,7 @@ dotenv.config({
 const env = {
   APP_VERSION: process.env.APP_VERSION ?? process.env.GITHUB_SHA,
   ANALYZE: process.env.ANALYZE,
+  DEV_ALLOWED_ORIGINS: process.env.DEV_ALLOWED_ORIGINS,
 };
 
 const root = path.join(__dirname, '../..');
@@ -25,6 +26,10 @@ const config: NextConfig = {
   output: 'standalone',
   productionBrowserSourceMaps: true,
   agentRules: false,
+  // https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+  allowedDevOrigins: env.DEV_ALLOWED_ORIGINS?.split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
   turbopack: {
     // Workaround for https://github.com/vercel/next.js/issues/81628
     root,

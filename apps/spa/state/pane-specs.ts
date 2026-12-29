@@ -305,7 +305,7 @@ const PANE_DESCRIPTORS: { [K in PaneType]: PaneDescriptor<K> } = {
   },
   CHANNEL_TOPIC: {
     role: 'panel',
-    size: PANEL_SIZE_SPEC,
+    size: { ...PANEL_SIZE_SPEC, preferredHeightRatio: 0.4 },
     urlCode: 'ct',
     getIdentityKey: (p) => `CHANNEL_TOPIC:${p.channelId}`,
     urlFields: ['channelId'],

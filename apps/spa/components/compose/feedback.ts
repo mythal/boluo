@@ -12,6 +12,7 @@ export interface ComposeFeedbackItem {
   /** The preview already shows it, so it does not open by itself. */
   isShownInPreview?: boolean;
   unknownStateName?: string;
+  isNameMissing?: boolean;
 }
 
 export interface FeedbackPopoverState {
@@ -74,6 +75,7 @@ export const composeFeedback = (
       message: composeIssueMessage(intl, issue),
       isShownInPreview: issue.type === 'MissingArgument',
       unknownStateName: unknownStateName(issue) ?? undefined,
+      isNameMissing: issue.type === 'NO_NAME',
     }));
 
 export const composeIssueMessage = (intl: IntlShape, issue: ComposeIssue): string => {

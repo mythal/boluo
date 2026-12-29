@@ -7,6 +7,7 @@ import { getThumbnailUrl } from '@boluo/utils/media';
 import { type ComponentProps, type FC, useEffect } from 'react';
 import { useIntl } from 'react-intl';
 import { useIsScrolling } from '../../hooks/useIsScrolling';
+import { IMMUTABLE_QUERY_CONFIG } from '../pane/queryConfig';
 
 interface Props {
   spaceId: string;
@@ -16,12 +17,6 @@ interface Props {
   cardOpen: boolean;
   onOpenCard: () => void;
 }
-
-const IMMUTABLE_MEDIA_QUERY_CONFIG = {
-  revalidateIfStale: false,
-  revalidateOnFocus: false,
-  refreshInterval: 0,
-};
 
 /** Rendered only while needed, so that idle names do not re-render when scrolling. */
 const DismissOnScroll: FC<{ onDismiss: () => void }> = ({ onDismiss }) => {
@@ -38,7 +33,7 @@ const AssetPortraitPreview: FC<
 > = ({ spaceId, assetId, characterName, ...previewProps }) => {
   const intl = useIntl();
   const { data: appSettings } = useQueryAppSettings();
-  const { data: asset } = useQueryAsset(spaceId, assetId, IMMUTABLE_MEDIA_QUERY_CONFIG);
+  const { data: asset } = useQueryAsset(spaceId, assetId, IMMUTABLE_QUERY_CONFIG);
   const src = asset == null ? null : getThumbnailUrl(appSettings, asset.mediaId, 'small');
   if (src == null) return null;
 

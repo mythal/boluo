@@ -83,7 +83,7 @@ test('includes the required character without exceeding the recent limit', () =>
   ];
 
   assert.deepEqual(
-    selectRecentCharacters(characters, 'me', ['recent'], 2, 'default').map(({ id }) => id),
+    selectRecentCharacters(characters, 'me', ['recent'], 2, ['default']).map(({ id }) => id),
     ['recent', 'default'],
   );
 });
@@ -96,7 +96,19 @@ test('preserves the server-order fallback when the required character is present
   ];
 
   assert.deepEqual(
-    selectRecentCharacters(characters, 'me', [], 3, 'default').map(({ id }) => id),
+    selectRecentCharacters(characters, 'me', [], 3, ['default']).map(({ id }) => id),
     ['other-newer', 'default', 'other-older'],
   );
+});
+
+test('keeps every required character while there is room for it', () => {
+  const characters = ['a', 'b', 'c', 'default', 'selected'].map((id) => ({ id, ownerId: 'me' }));
+  const select = (limit: number) =>
+    selectRecentCharacters(characters, 'me', ['a', 'b'], limit, ['default', 'selected']).map(
+      ({ id }) => id,
+    );
+
+  assert.deepEqual(select(3), ['a', 'default', 'selected']);
+  assert.deepEqual(select(5), ['a', 'b', 'c', 'default', 'selected']);
+  assert.deepEqual(select(1), ['default']);
 });

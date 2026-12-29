@@ -262,6 +262,9 @@
   "2hZu3H": {
     "message": "The lowest"
   },
+  "2mO227": {
+    "message": "Otherwise, the Master only"
+  },
   "2mSiu0": {
     "message": "Draft History ({count})"
   },
@@ -371,6 +374,9 @@
   },
   "4KnQZ/": {
     "message": "Check against 60. State names work too."
+  },
+  "4TkLU6": {
+    "message": "You have no character in this channel yet. Speak as “{name}”?"
   },
   "4cZKxy": {
     "message": "Rounded"
@@ -671,9 +677,6 @@
   "99Xrhi": {
     "message": "unmasked {range} ({count})"
   },
-  "9DYjeh": {
-    "message": "Current character"
-  },
   "9HsZFp": {
     "message": "Draw a temporary line or ping"
   },
@@ -734,6 +737,9 @@
   "9hnizS": {
     "message": "Auto size"
   },
+  "9oy2W7": {
+    "message": "Turn off quick switch"
+  },
   "9rO7vl": {
     "message": "The same, but count dice of 7 or more"
   },
@@ -769,6 +775,10 @@
   },
   "AYIKp4": {
     "message": "Already have an account? Log in"
+  },
+  "AYv4/Q": {
+    "message": "Quick",
+    "description": "Short label of the button that turns quick switch on or off"
   },
   "AZkKD4": {
     "message": "Terrain"
@@ -1045,6 +1055,9 @@
   },
   "ER0H6Q": {
     "message": "Hunger dice"
+  },
+  "ES5lpL": {
+    "message": "Switch to the character whose name or alias matches the part you type"
   },
   "ESsJuV": {
     "message": "Ford"
@@ -1449,6 +1462,9 @@
   "KBngJ1": {
     "message": "Circular brush"
   },
+  "KEdKVq": {
+    "message": "Quick switch"
+  },
   "KEtgqm": {
     "message": "Choose symbol"
   },
@@ -1741,6 +1757,9 @@
   },
   "OZUW4z": {
     "message": "Dice"
+  },
+  "OgyHrr": {
+    "message": "You can turn it on again by clicking your name."
   },
   "OjlD2x": {
     "message": "A game master can read whispers, kick members, move messages, and more."
@@ -2161,6 +2180,10 @@
   "UTQOnx": {
     "message": "New message from {name} in {channel}"
   },
+  "UYMAsS": {
+    "message": "New",
+    "description": "Button below a list of characters"
+  },
   "UZ8pxn": {
     "message": "Changes states. Use set instead of delta for a fixed value"
   },
@@ -2357,6 +2380,12 @@
   },
   "XTqS60": {
     "message": "Please send {errorCode} to the system administrator."
+  },
+  "XZ+Fx6": {
+    "message": "Turn off"
+  },
+  "XjwNL0": {
+    "message": "Quick switch: start with part of a character’s name or alias, then press {key} to switch to that character."
   },
   "Xs60po": {
     "message": "{hours} hours ago"
@@ -3175,6 +3204,9 @@
   "kMogDE": {
     "message": "Must be a valid email address."
   },
+  "kP8cI1": {
+    "message": "Create character"
+  },
   "kQAf2d": {
     "message": "Select"
   },
@@ -3460,6 +3492,9 @@
   },
   "oyVaSe": {
     "message": "State list"
+  },
+  "p+H9e0": {
+    "message": "Or switch quickly with a short form of the name:"
   },
   "p03rjn": {
     "message": "This preset was deleted elsewhere."
@@ -4043,6 +4078,10 @@
   "xrKHS6": {
     "message": "Success"
   },
+  "y/biAJ": {
+    "message": "{key} for the Master only",
+    "description": "Press a key to whisper to nobody else"
+  },
   "y1De/5": {
     "message": "Example parameters"
   },
@@ -4122,6 +4161,9 @@
   },
   "z16Lmv": {
     "message": "Character usage could not be loaded."
+  },
+  "z4XB0e": {
+    "message": "Semicolon, then space: switch back to the previous character (;; for the one before)"
   },
   "z9LRLa": {
     "message": "Edited at"

@@ -224,8 +224,7 @@ const Names: FC<{
   username: string;
   nickname: string;
   resolvedCharacter: ResolvedMemberCharacter;
-  spaceId: string;
-}> = ({ username, nickname, resolvedCharacter, spaceId }) => {
+}> = ({ username, nickname, resolvedCharacter }) => {
   if (resolvedCharacter.type === 'None' || resolvedCharacter.name === '') {
     return (
       <div className="space-x-1">
@@ -243,9 +242,7 @@ const Names: FC<{
           <Icon icon={resolvedCharacter.type === 'Character' ? HatGlasses : Mask} />{' '}
           <span className="font-bold">{resolvedCharacter.name}</span>
         </span>
-        {visibleCharacter != null && (
-          <CharacterDetailsButton spaceId={spaceId} characterId={visibleCharacter.id} />
-        )}
+        {visibleCharacter != null && <CharacterDetailsButton character={visibleCharacter} />}
       </div>
       <div className="space-x-1 text-sm">
         <span className="text-text-secondary">{nickname}</span>
@@ -357,7 +354,6 @@ export const MemberCard: React.FC<Props> = ({
             username={user.username}
             nickname={user.nickname}
             resolvedCharacter={resolvedCharacter}
-            spaceId={spaceMember.spaceId}
           />
 
           {status != null && (

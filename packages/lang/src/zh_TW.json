@@ -197,6 +197,9 @@
   "2hZu3H": {
     "message": "最低的"
   },
+  "2mO227": {
+    "message": "不選則僅主持人可見"
+  },
   "2mSiu0": {
     "message": "草稿記錄 ({count})"
   },
@@ -529,9 +532,6 @@
   "98c0D6": {
     "message": "包括遊戲外訊息"
   },
-  "9DYjeh": {
-    "message": "目前角色"
-  },
   "9HsZFp": {
     "message": "繪製臨時線條或標記位置"
   },
@@ -826,6 +826,9 @@
   },
   "ER0H6Q": {
     "message": "慾望骰"
+  },
+  "ES5lpL": {
+    "message": "輸入角色名或別名的部分讀音或拼寫，切換到符合的角色"
   },
   "EWw/tK": {
     "message": "套用"
@@ -2657,6 +2660,9 @@
   "oyVaSe": {
     "message": "狀態列表"
   },
+  "p+H9e0": {
+    "message": "也可以用名字的簡寫快速切換："
+  },
   "p556q3": {
     "message": "已拷貝"
   },
@@ -3073,6 +3079,10 @@
   },
   "xrKHS6": {
     "message": "成功"
+  },
+  "y/biAJ": {
+    "message": "按 {key} 僅主持人可見",
+    "description": "Press a key to whisper to nobody else"
   },
   "y1De/5": {
     "message": "參數範例"
@@ -3991,6 +4001,9 @@
   "OZUW4z": {
     "message": "骰子"
   },
+  "OgyHrr": {
+    "message": "點擊自己的名字可以重新開啟。"
+  },
   "OjlD2x": {
     "message": "主持人可以查看悄悄話、踢走成員、移動訊息等。"
   },
@@ -4249,5 +4262,32 @@
   },
   "FZ9xHE": {
     "message": "在副欄開啟 {channel}"
+  },
+  "9oy2W7": {
+    "message": "關閉快速切換"
+  },
+  "KEdKVq": {
+    "message": "快速切換"
+  },
+  "z4XB0e": {
+    "message": "分號加空格：切回上一個角色（;; 為上上個）"
+  },
+  "XZ+Fx6": {
+    "message": "關閉"
+  },
+  "XjwNL0": {
+    "message": "快速切換：在開頭輸入角色名或別名的部分讀音，再按 {key} 切換。"
+  },
+  "UYMAsS": {
+    "message": "新增"
+  },
+  "AYv4/Q": {
+    "message": "快速"
+  },
+  "kP8cI1": {
+    "message": "建立角色"
+  },
+  "4TkLU6": {
+    "message": "在本頻道還未設定角色，以「{name}」身分發言嗎？"
   }
 }

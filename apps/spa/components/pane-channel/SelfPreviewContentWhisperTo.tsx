@@ -1,3 +1,4 @@
+import { sortMastersLast } from '../../characters/whisperTargets';
 import { type Character, type MemberWithUser } from '@boluo/api';
 import Plus from '@boluo/icons/Plus';
 import X from '@boluo/icons/X';
@@ -56,10 +57,9 @@ export const ContentWhisperTo: FC<Props> = ({ channelId, whisperToUsernames, inG
 
   const whisperToAdd = useMemo(() => {
     if (!channelMembers) return null;
-    // The masters can read every whisper anyway, so they are the least likely choice.
-    const members = channelMembers.members
-      .filter((member) => !whisperToUsernames.includes(member.user.username))
-      .sort((a, b) => Number(a.channel.isMaster) - Number(b.channel.isMaster));
+    const members = sortMastersLast(
+      channelMembers.members.filter((member) => !whisperToUsernames.includes(member.user.username)),
+    );
     if (members.length === 0) return null;
     return (
       <WhisperToItemAdd

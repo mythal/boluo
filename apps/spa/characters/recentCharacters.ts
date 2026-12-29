@@ -1,7 +1,7 @@
 import { atom } from 'jotai';
 import { atomFamily } from 'jotai-family';
 import { atomWithStorage } from 'jotai/utils';
-import { createSafeSessionStorage } from '../../state/safe-session-storage';
+import { createSafeSessionStorage } from '../state/safe-session-storage';
 
 const RECENT_CHARACTER_STORAGE_PREFIX = 'boluo:recent-characters';
 const MAX_STORED_RECENT_CHARACTERS = 50;
@@ -61,7 +61,7 @@ export const selectRecentCharacters = <T extends { id: string; ownerId: string |
   userId: string,
   recentIds: readonly string[],
   limit: number,
-  requiredCharacterId?: string | null,
+  requiredIds: ReadonlyArray<string | null> = [],
 ): T[] => {
   const charactersById = new Map(characters.map((character) => [character.id, character]));
   const selected: T[] = [];
@@ -81,10 +81,7 @@ export const selectRecentCharacters = <T extends { id: string; ownerId: string |
   }
 
   const result = selected.length === 0 ? characters.slice(0, limit) : selected.slice(0, limit);
-  if (requiredCharacterId == null || result.some(({ id }) => id === requiredCharacterId)) {
-    return result;
-  }
-  const requiredCharacter = charactersById.get(requiredCharacterId);
-  if (requiredCharacter == null || limit <= 0) return result;
-  return [...result.slice(0, limit - 1), requiredCharacter];
+  const required = requiredIds.flatMap((id) => (id == null ? [] : (charactersById.get(id) ?? [])));
+  const kept = new Set([...new Set([...required, ...result])].slice(0, limit));
+  return [...new Set([...result, ...required])].filter((character) => kept.has(character));
 };

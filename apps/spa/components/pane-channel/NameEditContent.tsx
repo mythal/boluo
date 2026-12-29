@@ -5,9 +5,14 @@ import { FormattedMessage } from 'react-intl';
 import { TemporaryNameSection } from './TemporaryNameSection';
 import { chatAtom } from '../../state/chat.atoms';
 import { type MemberWithUser } from '@boluo/api';
+import { QuickSwitchToggle } from './QuickSwitchToggle';
 import { CharacterPicker } from './CharacterPicker';
 import { usePortrayableCharacters } from '../../hooks/usePortrayableCharacters';
-import { recentCharacterIdsAtomFamily, selectRecentCharacters } from './recentCharacters';
+import {
+  recentCharacterIdsAtomFamily,
+  selectRecentCharacters,
+} from '../../characters/recentCharacters';
+import { resolveReferencedCharacter } from '../../characters/resolveSpeaker';
 import { collectTemporaryNameHistory } from './temporaryNameHistory';
 
 interface Props {
@@ -19,7 +24,7 @@ interface Props {
 const RECENT_CHARACTER_LIMIT = 5;
 
 export const NameEditContent: FC<Props> = ({ member, dismiss, onViewAllCharacters }) => {
-  const { inGameAtom, composeAtom } = useChannelAtoms();
+  const { inGameAtom, composeAtom, asTargetAtom } = useChannelAtoms();
   const dispatch = useSetAtom(composeAtom);
   const inGame = useAtomValue(inGameAtom);
   const baseId = useId();
@@ -41,6 +46,8 @@ export const NameEditContent: FC<Props> = ({ member, dismiss, onViewAllCharacter
     activeCharacters,
     resolve: resolveCharacter,
   } = usePortrayableCharacters(spaceId);
+  const asTarget = useAtomValue(asTargetAtom);
+  const selectedCharacterId = resolveReferencedCharacter(asTarget, resolveCharacter)?.id ?? null;
   const recentCharacters = useMemo(
     () =>
       activeCharacters == null
@@ -50,9 +57,9 @@ export const NameEditContent: FC<Props> = ({ member, dismiss, onViewAllCharacter
             myId,
             recentCharacterIds,
             RECENT_CHARACTER_LIMIT,
-            member.channel.characterId,
+            [member.channel.characterId, selectedCharacterId],
           ),
-    [activeCharacters, member.channel.characterId, myId, recentCharacterIds],
+    [activeCharacters, member.channel.characterId, myId, recentCharacterIds, selectedCharacterId],
   );
   const characterNames = useMemo(
     () => new Set(activeCharacters?.map((character) => character.name) ?? []),
@@ -117,6 +124,7 @@ export const NameEditContent: FC<Props> = ({ member, dismiss, onViewAllCharacter
           error={charactersError}
           isLoading={charactersLoading}
           onViewAll={onViewAllCharacters}
+          collapsedSideAction={<QuickSwitchToggle />}
         />
         <TemporaryNameSection
           defaultTemporaryName={defaultTemporaryName}

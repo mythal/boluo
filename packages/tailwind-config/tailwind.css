@@ -562,8 +562,30 @@
     animation-delay: 280ms !important;
   }
 
+  @keyframes hop-twice-then-rest {
+    0%,
+    8.33% {
+      transform: none;
+      animation-timing-function: ease-out;
+    }
+    4.17%,
+    12.5% {
+      transform: translateY(-3px);
+      animation-timing-function: ease-in;
+    }
+    16.67%,
+    100% {
+      transform: none;
+    }
+  }
+
+  .animate-confirming-key {
+    animation: hop-twice-then-rest 3s infinite;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .animate-pane-pop-in,
+    .animate-confirming-key,
     .animate-tiled-card-in,
     .animate-tiled-card-out,
     .animate-tiled-highlight,

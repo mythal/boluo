@@ -17,6 +17,7 @@ import {
   type ComposeFeedbackItem,
   type FeedbackPopoverState,
 } from '../compose/feedback';
+import { LastCharacterSuggestion } from './LastCharacterSuggestion';
 
 const StateSuggestions = ({ name }: { name: string }) => {
   const channelId = useChannelId();
@@ -46,7 +47,7 @@ const StateSuggestions = ({ name }: { name: string }) => {
 
 const FeedbackItem = ({ item }: { item: ComposeFeedbackItem }) => (
   <>
-    {item.message}
+    {item.isNameMissing ? <LastCharacterSuggestion fallback={item.message} /> : item.message}
     {item.unknownStateName != null && <StateSuggestions name={item.unknownStateName} />}
   </>
 );

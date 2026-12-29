@@ -41,6 +41,7 @@ import { selectedPortraitIdForCharacter } from '../../state/characterPortraitSel
 import { resolveSpeaker } from '../../characters/resolveSpeaker';
 import { hasBlockingComposeIssue } from '../../state/compose-issues';
 import { composeIssueMessage } from '../compose/feedback';
+import { recentCharacterIdsAtomFamily } from '../../characters/recentCharacters';
 
 import { useSWRConfig } from 'swr';
 import { commitCounterBatch, commitCounterMessage } from '../../counters/api';
@@ -290,6 +291,16 @@ export const useSend = () => {
       color: speakerColor ?? '',
     };
     if (composeState.edit == null) {
+      if (characterId != null) {
+        // Do not wait for the server, as the next quick switch may be made before it answers.
+        store.set(
+          recentCharacterIdsAtomFamily({
+            spaceId: myMember.space.spaceId,
+            userId: myMember.user.id,
+          }),
+          characterId,
+        );
+      }
       const usernameListToUserIdList = (usernames: string[]): string[] => {
         if (channelMembersMapRef.current.size === 0 || usernames.length === 0) {
           return [];

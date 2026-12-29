@@ -21,6 +21,21 @@ const SPEAKER_COMMANDS: HelpCommand[] = [
   },
 ];
 
+const QUICK_SWITCH_COMMANDS: HelpCommand[] = [
+  {
+    codes: ['al;'],
+    description: (
+      <FormattedMessage defaultMessage="Switch to the character whose name or alias matches the part you type" />
+    ),
+  },
+  {
+    codes: ['; '],
+    description: (
+      <FormattedMessage defaultMessage="Semicolon, then space: switch back to the previous character (;; for the one before)" />
+    ),
+  },
+];
+
 const STATE_COMMANDS: HelpCommand[] = [
   {
     codes: ['.st hp:12/20'],
@@ -73,6 +88,10 @@ export const HelpCharactersTab: FC<{ spaceId: string | null }> = ({ spaceId }) =
         <FormattedMessage defaultMessage="Switch speaker for a single message:" />
       </HelpText>
       <HelpCommandList commands={SPEAKER_COMMANDS} />
+      <HelpText>
+        <FormattedMessage defaultMessage="Or switch quickly with a short form of the name:" />
+      </HelpText>
+      <HelpCommandList commands={QUICK_SWITCH_COMMANDS} />
     </HelpSection>
     <HelpSection title={<FormattedMessage defaultMessage="Character states (.st)" />}>
       <HelpText>

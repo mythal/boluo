@@ -3,6 +3,7 @@ import test from 'node:test';
 import { parseModifiers } from '@boluo/interpreter';
 import type { ComposeAction, ComposeActionUnion } from './compose.actions';
 import {
+  canUndoExpansion,
   checkCompose,
   composeReducer,
   hasRestorableDraftBackup,
@@ -41,14 +42,23 @@ test('omits a referenced character after sending when it is the default', () => 
     payload: { collapseCharacterReference: true },
   });
 
-  assert.equal(sent.source, '.as ');
+  assert.equal(sent.source, '.in ');
 });
 
 test('omits an explicit default-character target after sending', () => {
   const state = { ...makeInitialComposeState(), source: '.as @; hello' };
   const sent = composeReducer(state, { type: 'sent', payload: {} });
 
-  assert.equal(sent.source, '.as ');
+  assert.equal(sent.source, '.in ');
+});
+
+test('a semicolon in the next message does not turn its start into a temporary name', () => {
+  const state = { ...makeInitialComposeState(), source: '.as @; hello' };
+  const sent = composeReducer(state, { type: 'sent', payload: {} });
+
+  const next = parseModifiers(`${sent.source}wait; what`);
+  assert.equal(next.asTarget, null);
+  assert.equal(next.rest, 'wait; what');
 });
 
 test('restores a failed edit without changing its message id or media', () => {
@@ -484,4 +494,141 @@ test('a whisper can be turned on and off again with the same targets', () => {
     ).source;
   assert.equal(toggle('hello'), '.h @alice; @bob; hello');
   assert.equal(toggle('.h @alice; @bob; hello'), 'hello');
+});
+
+test('a quick switch can be undone until the draft changes', () => {
+  const undo = { type: 'undoExpansion', payload: {} } as const;
+  const switched = composeReducer(
+    { ...makeInitialComposeState(), source: 'dl' },
+    {
+      type: 'quickSwitch',
+      payload: { target: '@dolu', rest: '', written: 'dl;' },
+    },
+  );
+  assert.equal(composeReducer(switched, undo).source, 'dl;');
+
+  const written = composeReducer(switched, {
+    type: 'setSource',
+    payload: { channelId: 'channel', source: `${switched.source}hello` },
+  });
+  assert.equal(composeReducer(written, undo).source, written.source);
+
+  const sent = composeReducer(switched, { type: 'sent', payload: {} });
+  assert.equal(composeReducer(sent, undo).source, sent.source);
+});
+
+test('a chosen speaker belongs to the message being written', () => {
+  const switched = composeReducer(
+    { ...makeInitialComposeState(), source: 'dl' },
+    {
+      type: 'quickSwitch',
+      payload: { target: '@dolu', rest: '', written: 'dl;' },
+    },
+  );
+  assert.equal(switched.isSpeakerChosenForDraft, true);
+
+  const collided = composeReducer(switched, {
+    type: 'collided',
+    payload: { previewId: switched.previewId, newPreviewId: 'new' },
+  });
+  assert.equal(collided.isSpeakerChosenForDraft, true);
+
+  const undone = composeReducer(switched, { type: 'undoExpansion', payload: {} });
+  assert.ok(!undone.isSpeakerChosenForDraft);
+  const sent = composeReducer(switched, { type: 'sent', payload: {} });
+  assert.ok(!sent.isSpeakerChosenForDraft);
+});
+
+test('undoing a quick switch keeps an earlier choice of the speaker', () => {
+  const chosen = composeReducer(
+    { ...makeInitialComposeState(), source: 'hi' },
+    { type: 'setAsTargetText', payload: { text: '@alice' } },
+  );
+  const switched = composeReducer(chosen, {
+    type: 'quickSwitch',
+    payload: { target: '@dolu', rest: '.as @alice; ', written: '.as @alice; ; ' },
+  });
+  const undone = composeReducer(switched, { type: 'undoExpansion', payload: {} });
+  assert.equal(undone.isSpeakerChosenForDraft, true);
+});
+
+test('what was decided for a draft is stashed and restored with it', () => {
+  let state = composeReducer(
+    { ...makeInitialComposeState(), source: 'da' },
+    { type: 'setAsTargetText', payload: { text: '@dolu' } },
+  );
+  state = composeReducer(state, { type: 'dismissNamePrompt', payload: {} });
+  const staged = composeReducer(state, {
+    type: 'stageStateCommand',
+    payload: { source: '.st hp-1', stashDraft: true, ensureEmptyRestore: true },
+  });
+  const restored = composeReducer(staged, { type: 'sent', payload: {} });
+  assert.equal(restored.source, '.as @dolu; da');
+  assert.equal(restored.isSpeakerChosenForDraft, true);
+  assert.equal(restored.namePrompt, 'Dismissed');
+
+  const cleared = composeReducer(restored, {
+    type: 'setSource',
+    payload: { channelId: 'channel', source: '' },
+  });
+  assert.ok(!cleared.isSpeakerChosenForDraft);
+  assert.equal(cleared.namePrompt, undefined);
+});
+
+const write = (state: ReturnType<typeof makeInitialComposeState>, source: string) =>
+  composeReducer(state, { type: 'setSource', payload: { channelId: 'channel', source } });
+
+test('writing `.as` chooses the speaker, until it is removed or the message is sent', () => {
+  let state = makeInitialComposeState();
+  for (const char of '.as @dolu; da') state = write(state, state.source + char);
+  assert.equal(state.isSpeakerChosenForDraft, true);
+  assert.ok(!write(state, 'da').isSpeakerChosenForDraft);
+
+  const sent = composeReducer(state, { type: 'sent', payload: {} });
+  assert.equal(sent.source, '.as @dolu; ');
+  assert.ok(!write(sent, `${sent.source}da`).isSpeakerChosenForDraft);
+});
+
+test('canceling a state command keeps the chosen speaker', () => {
+  const written = write(makeInitialComposeState(), '.as @dolu; .st hp-1');
+  const canceled = composeReducer(written, {
+    type: 'stageStateCommand',
+    payload: { source: '', stashDraft: false, ensureEmptyRestore: false },
+  });
+  assert.equal(canceled.source, '.as @dolu; ');
+  assert.equal(canceled.isSpeakerChosenForDraft, true);
+});
+
+test('a completion can be undone if the caret is at the end', () => {
+  const complete = (source: string, caret: number) =>
+    composeReducer(makeInitialComposeState(), {
+      type: 'completeText',
+      payload: { source, caret, written: '.h al;' },
+    });
+  const undo = { type: 'undoExpansion', payload: {} } as const;
+  assert.equal(composeReducer(complete('.h @alice; ', 11), undo).source, '.h al;');
+  assert.equal(composeReducer(complete('.h @alice; hi', 11), undo).source, '.h @alice; hi');
+});
+
+test('a completion that changes nothing leaves nothing to undo', () => {
+  const source = '.h @alice; ';
+  const completed = composeReducer(makeInitialComposeState(), {
+    type: 'completeText',
+    payload: { source, caret: source.length, written: source },
+  });
+  assert.equal(canUndoExpansion(completed), false);
+});
+
+test('replacing `.as` by toggling the game lets another speaker be chosen', () => {
+  const chosen = write(makeInitialComposeState(), '.as @dolu; ');
+  assert.equal(chosen.isSpeakerChosenForDraft, true);
+  const toggled = composeReducer(chosen, {
+    type: 'toggleInGame',
+    payload: { defaultInGame: true },
+  });
+  const set = composeReducer(chosen, { type: 'setInGame', payload: { inGame: false } });
+  for (const state of [toggled, set]) {
+    assert.equal(state.source, '.out ');
+    assert.ok(!state.isSpeakerChosenForDraft);
+  }
 });

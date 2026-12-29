@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import ChevronDown from '@boluo/icons/ChevronDown';
-import { useEffect, useMemo, useState, type FC, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FC, type ReactNode } from 'react';
 import { FormattedMessage } from 'react-intl';
 import {
   FloatingPortal,
@@ -21,7 +21,7 @@ import { type MemberWithUser } from '@boluo/api';
 import Icon from '@boluo/ui/Icon';
 import { useFloatingSetters } from '@boluo/ui/hooks/useFloatingSetters';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
-import { atom, useAtom, useAtomValue, useStore } from 'jotai';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { useVirtualKeybroadChange } from '../../hooks/useVirtualKeybroadChange';
 import { CharacterPopover } from './CharacterPopover';
 import { useResolvedTheme } from '../../hooks/useResolvedTheme';
@@ -47,28 +47,29 @@ export const NameEditable: FC<Props> = ({
   originalPortraitId,
 }) => {
   const theme = useResolvedTheme();
-  const store = useStore();
-  const { composeFocusedAtom, selfPreviewNamePanelOpenAtom, isComposeEmptyAtom } =
-    useChannelAtoms();
-  const [isOpen, setIsOpen] = useAtom(selfPreviewNamePanelOpenAtom);
+  const {
+    composeAtom,
+    selfPreviewNamePanelOpenAtom,
+    selfPreviewNameElementAtom,
+    composeHelpTypeAtom,
+    dismissNamePromptAtom,
+  } = useChannelAtoms();
+  const dispatch = useSetAtom(composeAtom);
+  const dismissNamePrompt = useSetAtom(dismissNamePromptAtom);
+  const setNameElement = useSetAtom(selfPreviewNameElementAtom);
+  const [isOpened, setIsOpened] = useAtom(selfPreviewNamePanelOpenAtom);
   const [content, setContent] = useState<'name' | 'characters'>('name');
   const isEmptyName = name === '' || name == null;
-  const shouldForceOpenAtom = useMemo(
-    () =>
-      atom((get) => {
-        const isComposeEmpty = get(isComposeEmptyAtom);
-        const composeFocused = get(composeFocusedAtom);
-        return inGame && isEmptyName && !isComposeEmpty && composeFocused;
-      }),
-    [composeFocusedAtom, inGame, isComposeEmptyAtom, isEmptyName],
-  );
-
+  const isNeeded = useAtomValue(composeHelpTypeAtom) === 'ChooseName';
   useEffect(() => {
-    return store.sub(shouldForceOpenAtom, () => {
-      const shouldForceOpen = store.get(shouldForceOpenAtom);
-      if (shouldForceOpen) setIsOpen(true);
-    });
-  }, [store, shouldForceOpenAtom, setIsOpen]);
+    if (isNeeded) dispatch({ type: 'showNamePrompt', payload: {} });
+  }, [dispatch, isNeeded]);
+  const isOpen = isOpened || isNeeded;
+  const close = () => {
+    setIsOpened(false);
+    setContent('name');
+    dismissNamePrompt();
+  };
 
   const icon: ReactNode = useMemo(() => {
     return (
@@ -85,8 +86,8 @@ export const NameEditable: FC<Props> = ({
   const { refs, floatingStyles, context, update } = useFloating({
     open: isOpen,
     onOpenChange: (open) => {
-      setIsOpen(open);
-      if (!open) setContent('name');
+      if (open) setIsOpened(true);
+      else close();
     },
     placement: 'top-end',
     // The hide middleware will cause the keyboard flickering in Android
@@ -99,10 +100,20 @@ export const NameEditable: FC<Props> = ({
   });
   const { setReference, setFloating } = useFloatingSetters(refs);
 
+  const setNameBox = useCallback(
+    (element: HTMLElement | null) => {
+      setReference(element);
+      setNameElement(element);
+    },
+    [setNameElement, setReference],
+  );
+
   useVirtualKeybroadChange(update);
 
   const click = useClick(context);
   const dismiss = useDismiss(context);
+
+  const keepOpenOnceNamed = () => setIsOpened(true);
 
   const { getReferenceProps, getFloatingProps } = useInteractions([click, dismiss]);
 
@@ -114,7 +125,7 @@ export const NameEditable: FC<Props> = ({
         color={color}
         theme={theme}
         inGame={inGame}
-        ref={setReference}
+        ref={setNameBox}
         icon={icon}
         {...getReferenceProps()}
       >
@@ -134,6 +145,8 @@ export const NameEditable: FC<Props> = ({
             className="bg-surface-unit z-overlay rounded-sm border px-4 py-3 shadow"
             style={floatingStyles}
             {...getFloatingProps()}
+            onPointerDownCapture={keepOpenOnceNamed}
+            onFocusCapture={keepOpenOnceNamed}
           >
             <SelectedCharacterPortraitPreview
               spaceId={member.space.spaceId}
@@ -143,10 +156,7 @@ export const NameEditable: FC<Props> = ({
             {content === 'name' ? (
               <NameEditContent
                 member={member}
-                dismiss={() => {
-                  setContent('name');
-                  setIsOpen(false);
-                }}
+                dismiss={close}
                 onViewAllCharacters={() => setContent('characters')}
               />
             ) : (

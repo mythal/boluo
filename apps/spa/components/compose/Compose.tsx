@@ -26,6 +26,9 @@ import clsx from 'clsx';
 import { ComposeResizer } from './ComposeResizer';
 import { composeSizeAtom } from '../../state/compose.atoms';
 import { AsCharacterPopover } from './AsCharacterPopover';
+import { QuickCharacterPopover } from './QuickCharacterPopover';
+import { WhisperMembersLoader } from './WhisperMembersLoader';
+import { WhisperTargetPopover } from './WhisperTargetPopover';
 
 interface Props {
   member: MemberWithUser;
@@ -154,6 +157,9 @@ export const Compose = ({ member, channelAtoms }: Props) => {
         {!isEditing && (
           <AsCharacterPopover spaceId={member.space.spaceId} anchorRef={textAreaAnchorRef} />
         )}
+        <QuickCharacterPopover fallbackAnchorRef={textAreaAnchorRef} />
+        <WhisperMembersLoader />
+        <WhisperTargetPopover anchorRef={textAreaAnchorRef} />
         <div
           ref={composeContainerRef}
           data-in-game={inGame}

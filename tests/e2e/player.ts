@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { expect, request, type APIResponse } from '@playwright/test';
 import { apiUrl } from './environment';
 
@@ -14,8 +14,14 @@ export async function apiResult<T>(
   return result.ok;
 }
 
+const randomClientAddress = () => `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`;
+
 export async function registerPlayer(nickname: string) {
-  const session = await request.newContext({ baseURL: apiUrl });
+  const session = await request.newContext({
+    baseURL: apiUrl,
+    // The server limits logins per client address.
+    extraHTTPHeaders: { 'X-Forwarded-For': randomClientAddress() },
+  });
   const username = `e2e_${randomUUID().replaceAll('-', '').slice(0, 16)}`;
   const password = randomUUID();
   try {

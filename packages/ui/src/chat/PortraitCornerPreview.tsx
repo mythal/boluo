@@ -223,7 +223,7 @@ export const PortraitCornerPreview: FC<PortraitCornerPreviewProps> = ({
           width: PORTRAIT_EXPANDED_PX,
           height: PORTRAIT_EXPANDED_PX,
         }}
-        className={clsx('z-overlay pointer-events-none flex', cornerClasses.align)}
+        className={clsx('z-message-preview pointer-events-none flex', cornerClasses.align)}
       >
         <button
           type="button"

@@ -2083,6 +2083,9 @@
   "T4VxQN": {
     "message": "Loading…"
   },
+  "T7fxfA": {
+    "message": "Switch with the mask button."
+  },
   "TAyWna": {
     "message": "You have been invited to the space"
   },
@@ -2442,6 +2445,9 @@
   "YUUBpT": {
     "message": "Swap upper and lower panes"
   },
+  "YabdFX": {
+    "message": "No key"
+  },
   "YanWGN": {
     "message": "Roll inline (【...】 works too)"
   },
@@ -2525,6 +2531,9 @@
   },
   "a+BhVZ": {
     "message": "Regenerated"
+  },
+  "a1rLtq": {
+    "message": "Shift + Tab leaves the text box."
   },
   "a5msuh": {
     "message": "Yes"
@@ -3853,6 +3862,9 @@
   },
   "tcAs6X": {
     "message": "Refresh the page to see this roll"
+  },
+  "tceWOr": {
+    "message": "Shortcut"
   },
   "teLZyZ": {
     "message": "Height"

@@ -1416,6 +1416,9 @@
   "a+BhVZ": {
     "message": "再生成しました"
   },
+  "a1rLtq": {
+    "message": "Shift + Tab で入力欄を離れます。"
+  },
   "a5msuh": {
     "message": "はい"
   },
@@ -2223,6 +2226,9 @@
   "tcAs6X": {
     "message": "このロールを見るにはページを再読み込みしてください"
   },
+  "tceWOr": {
+    "message": "ショートカット"
+  },
   "teLZyZ": {
     "message": "高さ"
   },
@@ -2635,6 +2641,9 @@
   },
   "T4VxQN": {
     "message": "読み込み中…"
+  },
+  "T7fxfA": {
+    "message": "仮面ボタンで切り替えます。"
   },
   "TZbufw": {
     "message": "肖像ギャラリー"
@@ -3219,6 +3228,9 @@
   },
   "YUUBpT": {
     "message": "上下のペインを入れ替える"
+  },
+  "YabdFX": {
+    "message": "キーなし"
   },
   "YbstOx": {
     "message": "a0 は追加なし、m6 は 6 面ダイス"

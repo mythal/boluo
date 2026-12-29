@@ -1501,6 +1501,9 @@
   "T4VxQN": {
     "message": "載入中…"
   },
+  "T7fxfA": {
+    "message": "用面具按鈕切換。"
+  },
   "TAyWna": {
     "message": "邀請你到此位面"
   },
@@ -1821,6 +1824,9 @@
   },
   "a+BhVZ": {
     "message": "已重新生成"
+  },
+  "a1rLtq": {
+    "message": "按 Shift + Tab 離開輸入框。"
   },
   "a5msuh": {
     "message": "是"
@@ -2850,6 +2856,9 @@
   "tcAs6X": {
     "message": "重新整理頁面後才能查看這次擲骰"
   },
+  "tceWOr": {
+    "message": "快捷鍵"
+  },
   "teLZyZ": {
     "message": "高"
   },
@@ -3213,6 +3222,9 @@
   },
   "YUUBpT": {
     "message": "交換上下窗格"
+  },
+  "YabdFX": {
+    "message": "不使用按鍵"
   },
   "YbstOx": {
     "message": "用 a0 關閉加骰並用 m6 換成六面骰"

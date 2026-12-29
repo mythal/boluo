@@ -50,6 +50,8 @@ test('blank and @-prefixed text are not valid temporary names', () => {
   assert.equal(isValidTemporaryNameInput('Guard'), true);
   assert.equal(isValidTemporaryNameInput('   '), false);
   assert.equal(isValidTemporaryNameInput(' @alice'), false);
+  assert.equal(isValidTemporaryNameInput('.h'), false);
+  assert.equal(isValidTemporaryNameInput('。守卫'), false);
 });
 
 test('unexpected persisted values are treated as untracked', () => {

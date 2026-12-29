@@ -1,7 +1,19 @@
 import { createComposeIssuesAtom, type ComposeIssue } from '../state/compose-issues';
 import { useMember } from './useMember';
+import { createNameHelpAtoms, type NameHelpAtoms } from '../state/name-help';
+import {
+  createWhisperHelpAtoms,
+  UNLOADED_WHISPER_MEMBERS,
+  type WhisperHelpAtoms,
+  type WhisperMembers,
+} from '../state/whisper-help';
+import { type CommandHelpAtoms, createCommandHelpAtoms } from '../state/command-help';
+import { createStateHelpAtoms, type StateHelpAtoms } from '../state/state-help';
+import { recentStateKeysAtomFamily } from '../counters/recent-states';
+import { type ComposeHelpAtoms, createComposeHelpAtoms } from '../state/compose-help';
+import type { createRecentIdsAtomFamily } from '../state/recent-ids';
 import { usePortrayableCharacters } from './usePortrayableCharacters';
-import { type Atom, atom, type PrimitiveAtom, type WritableAtom } from 'jotai';
+import { type Atom, atom, type PrimitiveAtom, useAtomValue, type WritableAtom } from 'jotai';
 import { atomWithStorage, selectAtom, unwrap } from 'jotai/utils';
 import { createContext, use, useLayoutEffect, useMemo, useRef } from 'react';
 import { asyncParse } from '../interpreter/async-parse';
@@ -11,6 +23,7 @@ import {
   type AsTarget,
   type ParseResult,
 } from '@boluo/interpreter';
+import type { MemberWithUser } from '@boluo/api';
 import type { ComposeActionUnion } from '../state/compose.actions';
 import { checkCompose, type ComposeError, type ComposeState } from '../state/compose.reducer';
 import { useChannelComposeAtom } from '../state/compose.atoms';
@@ -21,6 +34,9 @@ import { useComposeCountersAtoms } from '../counters/useComposeCountersAtom';
 import { buildDraftNameEnv } from '../counters/parse-env';
 import type { ComposeCountersState, SpeakerCountersState, CommandIssue } from '../counters/types';
 import { prepareCounterPreview, resolveCommandIssue } from '../counters/prepare-preview';
+import type { CallablePresets } from '../presets/lookup';
+import { createCallablePresetsAtom } from '../state/callable-presets';
+import { recentPresetKeysAtomFamily } from '../presets/recentPresets';
 import type { SpacePresetsState } from '../presets/types';
 import { useSpacePresetsAtom } from '../presets/useSpacePresetsAtom';
 
@@ -40,13 +56,15 @@ export type ComposeParseResult = ParseResult & {
   source: string;
 };
 
-export interface ChannelAtoms {
+export interface ChannelAtoms
+  extends NameHelpAtoms, WhisperHelpAtoms, CommandHelpAtoms, StateHelpAtoms, ComposeHelpAtoms {
   composeIssuesAtom: Atom<ComposeIssue[]>;
   composeStashToastIdAtom: PrimitiveAtom<string | null>;
   sendingAtom: PrimitiveAtom<boolean>;
   countersStateAtom: Atom<ComposeCountersState>;
   speakerCountersAtom: Atom<SpeakerCountersState>;
   spacePresetsAtom: Atom<SpacePresetsState>;
+  callablePresetsAtom: Atom<CallablePresets>;
   commandIssueAtom: Atom<CommandIssue | null>;
   composeAtom: WritableAtom<ComposeState, [ComposeActionUnion], void>;
   checkComposeAtom: Atom<ComposeError | null>;
@@ -55,6 +73,7 @@ export interface ChannelAtoms {
   isActionAtom: Atom<boolean>;
   hasMediaAtom: Atom<boolean>;
   selfPreviewNamePanelOpenAtom: PrimitiveAtom<boolean>;
+  selfPreviewNameElementAtom: PrimitiveAtom<HTMLElement | null>;
   selfPreviewDraftHistoryOpenAtom: PrimitiveAtom<boolean>;
   selfPreviewHideAtAtom: PrimitiveAtom<number | null>;
   selfPreviewHoverAtom: PrimitiveAtom<boolean>;
@@ -65,6 +84,7 @@ export interface ChannelAtoms {
   asTargetTextAtom: Atom<string>;
   asTargetAtom: Atom<AsTarget | null>;
   isWhisperAtom: Atom<boolean>;
+  whisperMembersAtom: PrimitiveAtom<WhisperMembers>;
   lastWhisperTargetsAtom: PrimitiveAtom<string[] | null>;
   inGameAtom: Atom<boolean>;
   isEditingAtom: Atom<boolean>;
@@ -80,6 +100,16 @@ export interface ChannelAtoms {
 }
 
 export const ChannelAtomsContext = createContext<ChannelAtoms | null>(null);
+
+const useRecentIdsAtom = (
+  family: ReturnType<typeof createRecentIdsAtomFamily>,
+  spaceId: string | undefined,
+  userId: string | undefined,
+): Atom<string[]> =>
+  useMemo(
+    () => (spaceId == null || userId == null ? atom([]) : family({ spaceId, userId })),
+    [family, spaceId, userId],
+  );
 
 export const useMakeChannelAtoms = (
   channelId: string,
@@ -113,9 +143,15 @@ export const useMakeChannelAtoms = (
     | 'countersStateAtom'
     | 'speakerCountersAtom'
     | 'spacePresetsAtom'
+    | 'callablePresetsAtom'
     | 'inGameAtom'
     | 'defaultDiceFaceRef'
     | 'composeIssuesAtom'
+    | keyof NameHelpAtoms
+    | keyof WhisperHelpAtoms
+    | keyof CommandHelpAtoms
+    | keyof StateHelpAtoms
+    | keyof ComposeHelpAtoms
   > = useMemo(() => {
     const sourceAtom = atom((get) => get(composeAtom).source);
     const editingAtom = atom((get) => get(composeAtom).edit != null);
@@ -230,10 +266,12 @@ export const useMakeChannelAtoms = (
       hasMediaAtom,
       broadcastAtom,
       isWhisperAtom,
+      whisperMembersAtom: atom(UNLOADED_WHISPER_MEMBERS),
       composeFocusedAtom,
       isEditingAtom,
       isComposeEmptyAtom,
       selfPreviewNamePanelOpenAtom,
+      selfPreviewNameElementAtom: atom<HTMLElement | null>(null),
       selfPreviewDraftHistoryOpenAtom,
       selfPreviewHideAtAtom,
       selfPreviewHoverAtom,
@@ -275,9 +313,33 @@ export const useMakeChannelAtoms = (
       }),
     [atoms.parsedAtom, defaultInGame, originalMessageInGameAtom],
   );
-  const { resolve } = usePortrayableCharacters(member?.space.spaceId);
+  const spaceId = member?.space.spaceId;
+  const userId = member?.user.id;
+  const { activeCharacters, resolve: resolveCharacter } = usePortrayableCharacters(spaceId);
   const nickname = member?.user.nickname ?? '';
   const channelCharacterId = member?.channel.characterId ?? null;
+  const speakerOptions = useMemo(
+    () => ({
+      nickname,
+      defaultInGame,
+      channelCharacterId,
+      channelCharacterName: characterName,
+      resolveCharacter,
+    }),
+    [nickname, defaultInGame, channelCharacterId, characterName, resolveCharacter],
+  );
+  const whisperHelpAtoms = useMemo(
+    () =>
+      createWhisperHelpAtoms(
+        {
+          composeAtom,
+          composeFocusedAtom: atoms.composeFocusedAtom,
+          whisperMembersAtom: atoms.whisperMembersAtom,
+        },
+        speakerOptions,
+      ),
+    [composeAtom, atoms.composeFocusedAtom, atoms.whisperMembersAtom, speakerOptions],
+  );
   const composeIssuesAtom = useMemo(
     () =>
       createComposeIssuesAtom(
@@ -286,34 +348,103 @@ export const useMakeChannelAtoms = (
           checkComposeAtom,
           commandIssueAtom: atoms.commandIssueAtom,
           sendingAtom: atoms.sendingAtom,
+          whisperMembersAtom: atoms.whisperMembersAtom,
         },
-        {
-          nickname,
-          defaultInGame,
-          channelCharacterId,
-          channelCharacterName: characterName,
-          resolveCharacter: resolve,
-        },
+        speakerOptions,
       ),
     [
       composeAtom,
       checkComposeAtom,
       atoms.commandIssueAtom,
       atoms.sendingAtom,
-      nickname,
-      defaultInGame,
-      channelCharacterId,
-      characterName,
-      resolve,
+      atoms.whisperMembersAtom,
+      speakerOptions,
     ],
+  );
+  const callablePresetsAtom = useMemo(
+    () => createCallablePresetsAtom(speakerCountersAtom, spacePresetsAtom),
+    [speakerCountersAtom, spacePresetsAtom],
+  );
+  const recentPresetKeysAtom = useRecentIdsAtom(recentPresetKeysAtomFamily, spaceId, userId);
+  const commandHelpAtoms = useMemo(
+    () =>
+      createCommandHelpAtoms(
+        {
+          composeAtom,
+          composeFocusedAtom: atoms.composeFocusedAtom,
+          callablePresetsAtom,
+          recentPresetKeysAtom,
+        },
+        speakerOptions,
+      ),
+    [
+      composeAtom,
+      atoms.composeFocusedAtom,
+      callablePresetsAtom,
+      recentPresetKeysAtom,
+      speakerOptions,
+    ],
+  );
+  const recentStateKeysAtom = useRecentIdsAtom(recentStateKeysAtomFamily, spaceId, userId);
+  const stateHelpAtoms = useMemo(
+    () =>
+      createStateHelpAtoms({
+        composeAtom,
+        composeFocusedAtom: atoms.composeFocusedAtom,
+        speakerCountersAtom,
+        callablePresetsAtom,
+        recentStateKeysAtom,
+      }),
+    [
+      composeAtom,
+      atoms.composeFocusedAtom,
+      speakerCountersAtom,
+      callablePresetsAtom,
+      recentStateKeysAtom,
+    ],
+  );
+  const nameHelpAtoms = useMemo(
+    () =>
+      createNameHelpAtoms(
+        {
+          composeAtom,
+          composeFocusedAtom: atoms.composeFocusedAtom,
+          isComposeEmptyAtom: atoms.isComposeEmptyAtom,
+          namePanelOpenAtom: atoms.selfPreviewNamePanelOpenAtom,
+        },
+        spaceId == null || userId == null
+          ? null
+          : { channelId, spaceId, userId, activeCharacters, speakerOptions },
+      ),
+    [
+      composeAtom,
+      atoms.composeFocusedAtom,
+      atoms.isComposeEmptyAtom,
+      atoms.selfPreviewNamePanelOpenAtom,
+      channelId,
+      spaceId,
+      userId,
+      activeCharacters,
+      speakerOptions,
+    ],
+  );
+  const composeHelpAtoms = useMemo(
+    () => createComposeHelpAtoms(whisperHelpAtoms, commandHelpAtoms, stateHelpAtoms, nameHelpAtoms),
+    [commandHelpAtoms, nameHelpAtoms, stateHelpAtoms, whisperHelpAtoms],
   );
   return {
     ...atoms,
+    ...nameHelpAtoms,
+    ...whisperHelpAtoms,
+    ...commandHelpAtoms,
+    ...stateHelpAtoms,
+    ...composeHelpAtoms,
     checkComposeAtom,
     composeAtom,
     countersStateAtom,
     speakerCountersAtom,
     spacePresetsAtom,
+    callablePresetsAtom,
     inGameAtom,
     defaultDiceFaceRef,
     composeIssuesAtom,

@@ -1,57 +1,21 @@
-import { randomUUID } from 'node:crypto';
 import {
   expect,
-  request,
   test,
   type APIRequestContext,
-  type APIResponse,
   type Browser,
   type BrowserContext,
   type Locator,
   type Page,
   type WebSocket,
 } from '@playwright/test';
-import type {
-  ChannelWithMaybeMember,
-  Message,
-  SpaceWithMember,
-} from '../../packages/types/bindings';
+import type { Message } from '../../packages/types/bindings';
 import { apiUrl } from './environment';
+import { apiResult, registerPlayer } from './player';
+import { compose, createSpace, roomUrl, sendDraft } from './room';
 
-const channelName = 'Session notes';
 let reader: APIRequestContext;
 let writer: APIRequestContext;
 const contexts: BrowserContext[] = [];
-
-async function apiResult<T>(
-  response: Pick<APIResponse, 'url' | 'status' | 'ok' | 'json'>,
-): Promise<T> {
-  const endpoint = new URL(response.url()).pathname;
-  const result = (await response.json()) as { isOk: boolean; ok: T; err?: { code: string } };
-  expect(
-    response.ok() && result.isOk,
-    `${endpoint} returned ${response.status()} ${result.err?.code ?? ''}`,
-  ).toBe(true);
-  return result.ok;
-}
-
-async function registerPlayer(nickname: string) {
-  const session = await request.newContext({ baseURL: apiUrl });
-  const username = `e2e_${randomUUID().replaceAll('-', '').slice(0, 16)}`;
-  const password = randomUUID();
-  try {
-    await apiResult(
-      await session.post('/api/users/register', {
-        data: { email: `${username}@example.test`, username, nickname, password },
-      }),
-    );
-    await apiResult(await session.post('/api/users/login', { data: { username, password } }));
-    return session;
-  } catch (error) {
-    await session.dispose();
-    throw error;
-  }
-}
 
 test.beforeAll(async () => {
   reader = await registerPlayer('Alice');
@@ -70,25 +34,12 @@ async function createRoom(historyCount = 21) {
   // A fresh host per room keeps each account under the server's hourly space creation limit.
   const host = await registerPlayer('Host');
   try {
-    const { space } = await apiResult<SpaceWithMember>(
-      await host.post('/api/spaces/create', {
-        data: {
-          name: 'Chat scrolling E2E',
-          description: '',
-          password: null,
-          defaultDiceType: 'd20',
-          firstChannelName: channelName,
-          firstChannelType: 'IN_GAME',
-        },
-      }),
-    );
-    const channels = await apiResult<ChannelWithMaybeMember[]>(
-      await host.get('/api/channels/by_space', { params: { id: space.id } }),
-    );
-    const channel = channels.find(({ channel }) => channel.name === channelName)?.channel;
-    if (!channel) throw new Error('The new space has no chat channel');
+    const { spaceId, channelId } = await createSpace(host, {
+      spaceName: 'Chat scrolling E2E',
+      channelName: 'Session notes',
+    });
     const invitation = await apiResult<string>(
-      await host.get('/api/spaces/token', { params: { id: space.id } }),
+      await host.get('/api/spaces/token', { params: { id: spaceId } }),
     );
     for (const [player, characterName] of [
       [reader, 'Alice'],
@@ -96,17 +47,17 @@ async function createRoom(historyCount = 21) {
     ] as const) {
       await apiResult(
         await player.post('/api/spaces/join', {
-          params: { spaceId: space.id, token: invitation },
+          params: { spaceId, token: invitation },
           data: {},
         }),
       );
       await apiResult(
         await player.post('/api/channels/join', {
-          data: { channelId: channel.id, characterName },
+          data: { channelId, characterName },
         }),
       );
     }
-    const room = { spaceId: space.id, channelId: channel.id, messages: [] as Message[] };
+    const room = { spaceId, channelId, messages: [] as Message[] };
     for (let index = 1; index <= historyCount; index++) {
       const text = `Session note ${String(index).padStart(2, '0')}. The party waits by the harbor.`;
       room.messages.push(await postMessage(room, index % 2 === 0 ? reader : writer, text));
@@ -159,14 +110,10 @@ async function openChat(
   context.setDefaultTimeout(10_000);
   contexts.push(context);
   const page = await context.newPage();
-  const fragment = new URLSearchParams({
-    route: room.spaceId,
-    m: `c.${room.channelId}`,
-  });
   const connected = page.waitForEvent('websocket', (socket) =>
     socket.url().includes('/api/updates/connect?'),
   );
-  await page.goto(`${appUrl}/en#${fragment}`);
+  await page.goto(roomUrl(appUrl, room));
   const socket = await connected;
   onConnected?.(socket);
   const latest = room.messages.at(-1);
@@ -176,8 +123,9 @@ async function openChat(
   return page;
 }
 
+const moreButton = (page: Page) =>
+  page.locator('.PaneHeaderBox').getByRole('button', { name: 'More', exact: true });
 const list = (page: Page) => page.getByTestId('virtuoso-scroller');
-const compose = (page: Page) => page.locator('.Compose textarea');
 const messageRow = (page: Page, message: Message) =>
   list(page).locator(`[data-pos="${message.pos}"]`);
 const preview = (page: Page, text: string) =>
@@ -204,21 +152,6 @@ async function fillDraft(page: Page, label: string, lines: number) {
   await expect(preview(page, `${label} ${lines}.`)).toBeAttached();
   // A shorter draft keeps its first lines, so also wait for the line after its last to go.
   await expect(preview(page, `${label} ${lines + 1}.`)).toHaveCount(0);
-}
-
-async function sendDraft(page: Page) {
-  const button = page.locator('.Compose').getByRole('button', { name: 'Send', exact: true });
-  await expect(button).toBeEnabled();
-  const [response] = await Promise.all([
-    page.waitForResponse(
-      (response) =>
-        new URL(response.url()).pathname === '/api/messages/send' &&
-        response.request().method() === 'POST',
-      { timeout: 8_000 },
-    ),
-    button.click(),
-  ]);
-  return apiResult<Message>(response);
 }
 
 async function scrollHistory(page: Page, minimumGap: number) {
@@ -292,7 +225,8 @@ test('follows a remote preview through text updates and narrower wrapping', asyn
   }
   const draftRow = preview(alice, 'Remote draft 14.');
   const wideHeight = await draftRow.evaluate((node) => node.getBoundingClientRect().height);
-  await alice.setViewportSize({ width: 660, height: 700 });
+  // Still wide enough to keep the sidebar, without which the text would get wider instead.
+  await alice.setViewportSize({ width: 800, height: 700 });
   await expect
     .poll(() => draftRow.evaluate((node) => node.getBoundingClientRect().height))
     .toBeGreaterThan(wideHeight);
@@ -577,7 +511,7 @@ test('jumps to an offscreen search result from an empty filter while chat update
   const target = room.messages[2]!;
   await expect(messageRow(alice, target)).toHaveCount(0);
 
-  const more = alice.locator('.ChannelHeaderMoreButton button');
+  const more = moreButton(alice);
   await more.click();
   await alice.locator('.ChannelHeaderFilter select').selectOption('OOC');
   await expect(list(alice).locator('[data-pos]')).toHaveCount(0);
@@ -664,7 +598,7 @@ test('returns to the bottom and resumes following when switching channel filters
   await scrollHistory(alice, 320);
   expect(await bottomGap(alice)).toBeGreaterThan(200);
 
-  await alice.locator('.ChannelHeaderMoreButton button').click();
+  await moreButton(alice).click();
   const filterSelect = alice.locator('.ChannelHeaderFilter select');
   await expect(filterSelect).toBeVisible();
   await filterSelect.selectOption('IN_GAME');

@@ -562,8 +562,52 @@
     animation-delay: 280ms !important;
   }
 
+  @keyframes hop-twice-then-rest {
+    0%,
+    8.33% {
+      transform: none;
+      animation-timing-function: ease-out;
+    }
+    4.17%,
+    12.5% {
+      transform: translateY(-3px);
+      animation-timing-function: ease-in;
+    }
+    16.67%,
+    100% {
+      transform: none;
+    }
+  }
+
+  .animate-confirming-key {
+    animation: hop-twice-then-rest 3s infinite;
+  }
+
+  @keyframes show-every-other-turn {
+    0% {
+      opacity: 1;
+    }
+    50%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  /* Each turn lasts as long as the animation of a confirming key. */
+  .animate-first-key-turn,
+  .animate-second-key-turn {
+    animation: show-every-other-turn 6s step-end infinite;
+  }
+
+  .animate-second-key-turn {
+    animation-delay: -3s;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .animate-pane-pop-in,
+    .animate-confirming-key,
+    .animate-first-key-turn,
+    .animate-second-key-turn,
     .animate-tiled-card-in,
     .animate-tiled-card-out,
     .animate-tiled-highlight,

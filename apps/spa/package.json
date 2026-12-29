@@ -33,6 +33,7 @@
     "jotai-family": "^1.0.2",
     "list": "^2.0.19",
     "next": "^16.2.11",
+    "pinyin-pro": "^3.29.5",
     "prando": "^6.0.1",
     "quickjs-wasi": "3.11.0",
     "react": "^19.2.7",
@@ -43,6 +44,7 @@
     "rich-textarea": "^0.28.0",
     "swr": "^2.4.2",
     "uuid": "^14",
+    "wanakana": "^5.3.1",
     "zod": "^4.4.3"
   },
   "devDependencies": {

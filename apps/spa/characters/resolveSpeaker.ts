@@ -1,5 +1,5 @@
 import type { Character } from '@boluo/api';
-import type { AsTarget } from '@boluo/interpreter';
+import { type AsTarget, parseModifiers } from '@boluo/interpreter';
 
 export type CharacterResolution =
   | { status: 'Loading' }
@@ -170,4 +170,34 @@ export const resolveSpeaker = ({
     },
     issue,
   };
+};
+
+export type SpeakerOptions = Omit<
+  ResolveSpeakerOptions,
+  'parsedInGame' | 'asTarget' | 'originalMessageAttribution'
+>;
+
+export const resolveDraftSpeaker = (
+  {
+    source,
+    originalMessageAttribution,
+  }: { source: string; originalMessageAttribution?: SpeakerAttribution },
+  options: SpeakerOptions,
+): SpeakerResolution => {
+  const { inGame, asTarget } = parseModifiers(source);
+  return resolveSpeaker({
+    ...options,
+    parsedInGame: inGame ? inGame.inGame : null,
+    asTarget,
+    originalMessageAttribution,
+  });
+};
+
+export const resolveReferencedCharacter = (
+  asTarget: AsTarget | null,
+  resolveCharacter: (identifier: string) => CharacterResolution,
+): Character | null => {
+  if (asTarget?.type !== 'CharacterReference') return null;
+  const resolution = resolveCharacter(asTarget.identifier);
+  return resolution.status === 'Found' ? resolution.character : null;
 };

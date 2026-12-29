@@ -1,3 +1,4 @@
+import { shallowEqual } from '@boluo/utils/equal';
 import { makeId } from '@boluo/utils/id';
 import {
   MAX_CHARACTER_IDENTIFIER_LENGTH,
@@ -6,9 +7,14 @@ import {
   parseModifiers,
 } from '@boluo/interpreter';
 import { type MediaError, validateMedia } from '../media';
-import { type ComposeAction, type ComposeActionUnion } from './compose.actions';
+import {
+  type ComposeAction,
+  type ComposeActionMap,
+  type ComposeActionUnion,
+} from './compose.actions';
 import { type PreviewEdit } from '@boluo/api';
 import type { CharacterPortraitSelection } from './characterPortraitSelection';
+import { readMessage, separateMessage } from './separate-message';
 import { resolveSpeakerMode } from '../characters/resolveSpeaker';
 
 export type ComposeError = { type: 'TEXT_EMPTY' } | { type: 'NO_NAME' } | { type: MediaError };
@@ -41,7 +47,18 @@ export interface ComposeState {
   edit: PreviewEdit | null;
   selectedCharacterPortrait: CharacterPortraitSelection | null;
   originalMessageAttribution?: OriginalMessageAttribution;
+  expansion?: { before: Pick<ComposeState, 'source' | 'isSpeakerChosenForDraft'>; after: string };
+  isSpeakerChosenForDraft?: boolean;
+  namePrompt?: 'Shown' | 'Dismissed';
 }
+
+const makeNewDraftFields = () =>
+  ({
+    previewId: makeId(),
+    expansion: undefined,
+    isSpeakerChosenForDraft: undefined,
+    namePrompt: undefined,
+  }) satisfies Partial<ComposeState>;
 
 export const makeInitialComposeState = (): ComposeState => ({
   previewId: makeId(),
@@ -73,15 +90,18 @@ const restoreBackupState = (backup: ComposeState): ComposeState => ({
   composingAt: null,
 });
 
-const handleSetComposeSource = (
-  state: ComposeState,
-  action: ComposeAction<'setSource'>,
-): ComposeState => {
-  const { source } = action.payload;
-  let { previewId, backup } = state;
-  if ((source === '' || state.source === '') && state.edit == null) {
-    previewId = makeId();
-  }
+const chooseWrittenSpeaker = (
+  before: string,
+  after: string,
+): Pick<ComposeState, 'isSpeakerChosenForDraft'> | undefined => {
+  const target = parseModifiers(after).asTarget;
+  if (shallowEqual({ ...parseModifiers(before).asTarget }, { ...target })) return undefined;
+  return { isSpeakerChosenForDraft: target != null };
+};
+
+const withSource = (state: ComposeState, source: string): ComposeState => {
+  let { backup } = state;
+  const isNewDraft = (source === '' || state.source === '') && state.edit == null;
   if (
     state.edit == null &&
     backup != null &&
@@ -90,8 +110,20 @@ const handleSetComposeSource = (
   ) {
     backup = undefined;
   }
-  return { ...state, source, previewId, backup };
+  return {
+    ...state,
+    ...(isNewDraft && makeNewDraftFields()),
+    ...chooseWrittenSpeaker(state.source, source),
+    source,
+    backup,
+    expansion: undefined,
+  };
 };
+
+const handleSetComposeSource = (
+  state: ComposeState,
+  { payload: { source } }: ComposeAction<'setSource'>,
+): ComposeState => withSource(state, source);
 
 const handleStageStateCommand = (
   state: ComposeState,
@@ -108,6 +140,8 @@ const handleStageStateCommand = (
       source: typedModifiers,
       range: [typedModifiers.length, typedModifiers.length],
       selectedCharacterPortrait: state.selectedCharacterPortrait,
+      isSpeakerChosenForDraft: state.isSpeakerChosenForDraft,
+      namePrompt: state.namePrompt,
     };
   }
 
@@ -123,10 +157,10 @@ const handleStageStateCommand = (
     };
   }
 
-  const nextPreviewId = state.edit != null || state.source === '' ? makeId() : state.previewId;
+  const isNewDraft = state.edit != null || state.source === '';
   return {
     ...state,
-    previewId: nextPreviewId,
+    ...(isNewDraft && makeNewDraftFields()),
     source,
     media: null,
     edit: null,
@@ -156,6 +190,7 @@ const handleToggleInGame = (
   }
   return {
     ...state,
+    ...chooseWrittenSpeaker(source, nextSource),
     source: nextSource,
     range: [nextSource.length, nextSource.length],
   };
@@ -183,6 +218,7 @@ const handleSetInGame = (
   }
   return {
     ...state,
+    ...chooseWrittenSpeaker(source, nextSource),
     source: nextSource,
     range: [nextSource.length, nextSource.length],
   };
@@ -369,12 +405,72 @@ const handleSetAsTargetText = (
     ...state,
     source: nextSource,
     range: nextRange,
+    isSpeakerChosenForDraft: true,
   };
   if (payload.setInGame) {
     return handleSetInGame(nextState, { type: 'setInGame', payload: { inGame: true } });
   }
   return nextState;
 };
+
+const expandDraft = (
+  state: ComposeState,
+  written: string,
+  source: string,
+  caret = source.length,
+): ComposeState => {
+  const writtenState = withSource(state, written);
+  const canBeUndone = source !== written && caret === source.length;
+  const before = { source: written, isSpeakerChosenForDraft: writtenState.isSpeakerChosenForDraft };
+  return {
+    ...writtenState,
+    source,
+    range: [caret, caret],
+    expansion: canBeUndone ? { before, after: source } : undefined,
+  };
+};
+
+const handleQuickSwitch = (
+  state: ComposeState,
+  { payload: { target, rest, written } }: ComposeAction<'quickSwitch'>,
+): ComposeState => ({
+  ...expandDraft(state, written, setAsTargetText(rest, target)),
+  isSpeakerChosenForDraft: true,
+});
+
+const handleCompleteText = (
+  state: ComposeState,
+  { payload: { source, caret, written } }: ComposeAction<'completeText'>,
+): ComposeState => expandDraft(state, written, source, caret);
+
+type ExpandedState = ComposeState & Required<Pick<ComposeState, 'expansion'>>;
+
+export const canUndoExpansion = (state: ComposeState): state is ExpandedState =>
+  state.expansion != null && state.expansion.after === state.source;
+
+const handleUndoExpansion = (
+  state: ComposeState,
+  _: ComposeAction<'undoExpansion'>,
+): ComposeState => {
+  if (!canUndoExpansion(state)) return state;
+  const { before } = state.expansion;
+  return {
+    ...state,
+    ...before,
+    range: [before.source.length, before.source.length],
+    expansion: undefined,
+  };
+};
+
+const handleDismissNamePrompt = (
+  state: ComposeState,
+  _: ComposeAction<'dismissNamePrompt'>,
+): ComposeState => ({ ...state, namePrompt: 'Dismissed' });
+
+const handleShowNamePrompt = (
+  state: ComposeState,
+  _: ComposeAction<'showNamePrompt'>,
+): ComposeState => ({ ...state, namePrompt: 'Shown' });
 
 const handleSelectCharacterPortrait = (
   state: ComposeState,
@@ -409,7 +505,7 @@ const handleToggleWhisper = (
 ): ComposeState => {
   const { whisper } = parseModifiers(state.source);
   const targets = usernames.filter((name) => name.trim() !== '');
-  return toggleModifier(state, whisper, whisperCommand(targets));
+  return toggleModifier(state, whisper, whisperCommand(targets).trimEnd());
 };
 
 const handleToggleAction = (
@@ -441,7 +537,7 @@ const handleSent = (
         : target?.type === 'TemporaryName'
           ? target.name.trim()
           : undefined;
-    source += text ? `.as ${text}; ` : '.as ';
+    source += text ? `.as ${text}; ` : '.in ';
   } else if (modifiers.inGame) {
     source += modifiers.inGame.inGame ? '.in ' : '.out ';
   }
@@ -453,7 +549,7 @@ const handleSent = (
   }
   return {
     ...state,
-    previewId: makeId(),
+    ...makeNewDraftFields(),
     edit: null,
     range: [source.length, source.length],
     media: null,
@@ -515,8 +611,7 @@ const handleReset = (
 
 const whisperCommand = (usernames: string[], roll = false): string => {
   const name = roll ? '.rh' : '.h';
-  const mentions = usernames.map((username) => `@${username}`).join(' ');
-  return mentions ? `${name}(${mentions}) ` : `${name} `;
+  return [name, ...usernames.map((username) => `@${username};`), ''].join(' ');
 };
 
 const handleAddWhisperTarget = (
@@ -558,12 +653,22 @@ export const handleCollided = (
   }
 };
 
-export const composeReducer = (state: ComposeState, action: ComposeActionUnion): ComposeState => {
+const reduce = (state: ComposeState, action: ComposeActionUnion): ComposeState => {
   switch (action.type) {
     case 'setSource':
       return handleSetComposeSource(state, action);
     case 'setAsTargetText':
       return handleSetAsTargetText(state, action);
+    case 'quickSwitch':
+      return handleQuickSwitch(state, action);
+    case 'completeText':
+      return handleCompleteText(state, action);
+    case 'undoExpansion':
+      return handleUndoExpansion(state, action);
+    case 'showNamePrompt':
+      return handleShowNamePrompt(state, action);
+    case 'dismissNamePrompt':
+      return handleDismissNamePrompt(state, action);
     case 'stageStateCommand':
       return handleStageStateCommand(state, action);
     case 'selectCharacterPortrait':
@@ -613,6 +718,48 @@ export const composeReducer = (state: ComposeState, action: ComposeActionUnion):
     case 'compositionEnd':
       return handleCompositionEnd(state, action);
   }
+};
+
+/** Whether an action changes only the commands in front of the message. */
+const IS_ONLY_FOR_COMMANDS: Record<keyof ComposeActionMap, boolean> = {
+  setSource: false,
+  setAsTargetText: true,
+  quickSwitch: false,
+  completeText: false,
+  undoExpansion: false,
+  showNamePrompt: false,
+  dismissNamePrompt: false,
+  stageStateCommand: false,
+  selectCharacterPortrait: false,
+  toggleInGame: true,
+  setInGame: true,
+  toggleBroadcast: true,
+  addDice: false,
+  link: false,
+  bold: false,
+  recoverState: false,
+  restoreFailedEdit: false,
+  media: false,
+  editMessage: false,
+  sent: false,
+  reset: false,
+  focus: false,
+  blur: false,
+  setRange: false,
+  addWhisperTarget: true,
+  removeWhisperTarget: true,
+  toggleAction: true,
+  toggleWhisper: true,
+  collided: false,
+  compositionStart: false,
+  compositionEnd: false,
+};
+
+export const composeReducer = (state: ComposeState, action: ComposeActionUnion): ComposeState => {
+  const next = reduce(state, action);
+  if (!IS_ONLY_FOR_COMMANDS[action.type] || next.source === state.source) return next;
+  const source = separateMessage(next.source, readMessage(state.source));
+  return source === next.source ? next : { ...next, source, range: [source.length, source.length] };
 };
 
 type ComposeValidationInput = Pick<ComposeState, 'source' | 'media' | 'originalMessageAttribution'>;

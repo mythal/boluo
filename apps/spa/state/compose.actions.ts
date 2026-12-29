@@ -3,10 +3,17 @@ import { type Empty } from '@boluo/types';
 import { type MakeAction } from './actions';
 import type { ComposeState } from './compose.reducer';
 import type { CharacterPortraitSelection } from './characterPortraitSelection';
+import type { TextCompletion } from './text-completion';
 
 export type ComposeActionMap = {
   setSource: { channelId: string; source: string };
   setAsTargetText: { text: string; setInGame?: boolean };
+  /** `rest` is the draft without the text that chose the target. */
+  quickSwitch: { target: string; rest: string; written: string };
+  completeText: TextCompletion & { written: string };
+  undoExpansion: Empty;
+  showNamePrompt: Empty;
+  dismissNamePrompt: Empty;
   stageStateCommand: { source: string; stashDraft: boolean; ensureEmptyRestore: boolean };
   selectCharacterPortrait: CharacterPortraitSelection | null;
   toggleInGame: { defaultInGame: boolean };

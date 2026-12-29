@@ -2,6 +2,7 @@ import { useAtomValue, useSetAtom, useStore, type Atom } from 'jotai';
 import { selectAtom } from 'jotai/utils';
 import {
   type ChangeEventHandler,
+  type CompositionEventHandler,
   type FC,
   type KeyboardEvent,
   type PointerEventHandler,
@@ -18,14 +19,14 @@ import { type ComposeActionUnion } from '../../state/compose.actions';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { RichTextarea, type RichTextareaHandle } from 'rich-textarea';
 import { composeRender } from './render';
-import { hasCommandSyntax } from './commandSyntax';
+import { hasCommandSyntax } from '../../interpreter/commandSyntax';
 import { type ParseResult } from '@boluo/interpreter';
 import { chatAtom } from '../../state/chat.atoms';
 import * as L from 'list';
 import { useDefaultInGame } from '../../hooks/useDefaultInGame';
 import { composeSizeAtom } from '../../state/compose.atoms';
 import { COMPOSE_AUTO_MAX_HEIGHT, COMPOSE_LARGE_TEXT_HEIGHT } from './composeSize';
-import { type ComposeState } from '../../state/compose.reducer';
+import { canUndoExpansion, type ComposeState } from '../../state/compose.reducer';
 
 interface Props {
   myId: string;
@@ -46,40 +47,50 @@ const useEnterKeyHint = (enterSend: boolean, ref: React.RefObject<RichTextareaHa
 
 const useReflectRangeChange = (
   rangeAtom: Atom<ComposeState['range']>,
+  sourceAtom: Atom<string>,
   lock: React.RefObject<boolean>,
   ref: React.RefObject<RichTextareaHandle | null>,
 ) => {
   const store = useStore();
 
   return useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let pendingSelection: ReturnType<typeof setTimeout> | undefined;
     const unsub = store.sub(rangeAtom, () => {
       const range = store.get(rangeAtom);
       const textArea = ref.current;
+      clearTimeout(pendingSelection);
+      lock.current = false;
       if (!textArea) {
         return;
       }
       const [a, b] = range;
-      if (textArea.selectionStart === a && textArea.selectionEnd === b) {
+      // The browser moves the caret to the end when the value is replaced with another text.
+      const isTextUpToDate = textArea.value === store.get(sourceAtom);
+      if (isTextUpToDate && textArea.selectionStart === a && textArea.selectionEnd === b) {
         return;
       }
       lock.current = true;
-      timer = setTimeout(() => {
+      pendingSelection = setTimeout(() => {
         textArea.setSelectionRange(a, b);
         lock.current = false;
       });
     });
     return () => {
       unsub();
-      if (timer !== undefined) clearTimeout(timer);
+      clearTimeout(pendingSelection);
     };
-  }, [lock, rangeAtom, ref, store]);
+  }, [lock, rangeAtom, ref, sourceAtom, store]);
 };
 
 const MAX_FIND_LENGTH = 64;
 
+const TYPING_INPUT_TYPES = ['insertText', 'insertCompositionText', 'insertFromComposition'];
+
+const inputTypeOf = (event: Event): string => (event instanceof InputEvent ? event.inputType : '');
+
 export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) => {
-  const { composeAtom, parsedAtom } = useChannelAtoms();
+  const { composeAtom, parsedAtom, tryConfirmCompletionAtom } = useChannelAtoms();
+  const tryConfirmCompletion = useSetAtom(tryConfirmCompletionAtom);
   const defaultInGame = useDefaultInGame();
   const intl = useIntl();
   const ref = useRef<RichTextareaHandle | null>(null);
@@ -129,13 +140,15 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
   const focused = useAtomValue(
     useMemo(() => selectAtom(composeAtom, ({ focused }) => focused), [composeAtom]),
   );
-  const source = useAtomValue(
-    useMemo(() => selectAtom(composeAtom, (compose) => compose.source), [composeAtom]),
+  const sourceAtom = useMemo(
+    () => selectAtom(composeAtom, (compose) => compose.source),
+    [composeAtom],
   );
+  const source = useAtomValue(sourceAtom);
 
   const lock = useRef(false); // guards against loops when we programmatically move selection
   useEnterKeyHint(enterSend, ref);
-  useReflectRangeChange(rangeAtom, lock, ref);
+  useReflectRangeChange(rangeAtom, sourceAtom, lock, ref);
   useEffect(() => {
     if (!focused) return;
     const textArea = ref.current;
@@ -168,11 +181,25 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
 
   const handleChange: ChangeEventHandler<HTMLTextAreaElement> = (e) => {
     const { value } = e.target;
-    updateRange();
+    const inputType = inputTypeOf(e.nativeEvent);
+    const compose = store.get(composeAtom);
+    if (
+      inputType === 'deleteContentBackward' &&
+      canUndoExpansion(compose) &&
+      value === compose.source.slice(0, -1)
+    ) {
+      dispatch({ type: 'undoExpansion', payload: {} });
+      return;
+    }
+    // Typing moves the caret on from any range that is still waiting to be applied.
+    lock.current = false;
+    const isTyping = TYPING_INPUT_TYPES.includes(inputType) && !isCompositionRef.current;
+    if (isTyping && tryConfirmCompletion(value, e.target.selectionStart)) return;
     dispatch({
       type: 'setSource',
       payload: { channelId, source: value },
     });
+    updateRange();
   };
 
   const handlePaste: React.ClipboardEventHandler<HTMLTextAreaElement> = (e) => {
@@ -188,8 +215,15 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
     dispatch({ type: 'compositionStart', payload: {} });
   };
 
-  const handleCompositionEnd = () => {
+  const handleCompositionEnd: CompositionEventHandler<HTMLTextAreaElement> = ({ data }) => {
     isCompositionRef.current = false;
+    // Browsers disagree on whether the last input comes before or after this event.
+    const { source } = store.get(composeAtom);
+    const isCanceled = data === '';
+    const caret = ref.current?.selectionStart;
+    if (caret != null && !isCanceled) {
+      tryConfirmCompletion(source, caret);
+    }
     dispatch({ type: 'compositionEnd', payload: {} });
   };
 

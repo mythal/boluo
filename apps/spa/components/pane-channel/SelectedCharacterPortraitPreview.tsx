@@ -104,7 +104,7 @@ export const SelectedCharacterPortraitPreview: FC<Props> = ({
   const multiple = portraitOptions.length > 0;
 
   return (
-    <div className="absolute -top-6 -right-6 z-10">
+    <div className="absolute -top-6 -right-6 z-10 md:-right-15">
       {multiple && (
         <div
           aria-hidden={!expanded}

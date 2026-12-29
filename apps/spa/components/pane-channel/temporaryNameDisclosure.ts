@@ -9,11 +9,11 @@ export const parsePersistedTemporaryNameDisclosure = (
 ): PersistedTemporaryNameDisclosure =>
   value === 'expanded' || value === 'collapsed' ? value : 'untracked';
 
-export const hasCharacterReferencePrefix = (value: string): boolean =>
-  value.trimStart().startsWith('@');
+/** `@` refers to a character, and a dot starts a command. */
+export const hasReservedNamePrefix = (value: string): boolean => /^\s*[@.。]/.test(value);
 
 export const isValidTemporaryNameInput = (value: string): boolean =>
-  value.trim() !== '' && !hasCharacterReferencePrefix(value);
+  value.trim() !== '' && !hasReservedNamePrefix(value);
 
 export const getInitialTemporaryNameDisclosure = (
   persisted: PersistedTemporaryNameDisclosure,

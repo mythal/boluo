@@ -18,6 +18,7 @@ import type { PureRollFormula, RollFormula, ScriptRollParam } from '@boluo/compo
 import { childNodes } from './child-nodes';
 import { isTooComplex, MAX_DICE_COUNTER, MAX_EXPRESSION_LAYER } from './evaluate';
 import { arithmetic, keepFilter, matchRoll } from './expression';
+import type { NameLog } from './name-log';
 import type { AsTarget, PartialCall } from './parse-result';
 import { callScript, expandPreset, type Preset, type PresetIssue, type Presets } from './preset';
 import { lookupVariable, readVariable, type Variables } from './variables';
@@ -58,7 +59,14 @@ interface ParseEnv extends MessageParseEnv {
    * the next one, while ` - 1` and `-1` right after a value subtract.
    */
   signs?: 'read' | 'split';
+  nameLog?: NameLog;
+  /** How much of the message follows the text being read, as when reading what is in braces. */
+  outerRestLength?: number;
+  /** After the start of a roll command, where words are most likely just text. */
+  isReason?: boolean;
 }
+
+export type LoggingParseEnv = MessageParseEnv & Pick<ParseEnv, 'nameLog'>;
 
 export const defaultMessageParseEnv: MessageParseEnv = {
   defaultDiceFace: 20,
@@ -201,14 +209,6 @@ const span: P<EntityOf<'Text'>> = regex(TEXT_REGEX).then(([match, { text, rest }
   };
   text += content;
   return [entity, { text, rest }];
-});
-
-const mention: P<string> = regex(/^@([\w_\d]{3,32})\s*/).then(([match, { text, rest }]) => {
-  const [entire, username] = match;
-  if (!username) {
-    return null;
-  }
-  return [username, { text: text + entire, rest }];
 });
 
 const LINK_REGEX = /^\[(.+?)]\(([^)]+?)\)/;
@@ -368,6 +368,15 @@ const variable: P<ExprOf<'Variable'>> = new P((state, env) => {
   const match = explicit ?? bare;
   if (match == null) return null;
   const name = explicit ? explicit[1]! : match[0];
+  if (!env.isReason) {
+    const restLengthAtStart = state.rest.length + (env.outerRestLength ?? 0);
+    env.nameLog?.push({
+      place: 'Value',
+      restLengthAtStart,
+      restLengthAtEnd: restLengthAtStart - match[0].length,
+      canBePreset: env.canCall ?? false,
+    });
+  }
   // Probe values only identify references in the resulting AST; they are never evaluated.
   const value =
     env.variableMode === 'probe' ? 0 : env.variables && readVariable(env.variables, name);
@@ -563,6 +572,9 @@ const readArguments = <Arg>(
       parser.run(advance(state, gap[0].length), {
         defaultDiceFace: env.defaultDiceFace,
         variableMode: 'probe',
+        nameLog: env.nameLog,
+        outerRestLength: env.outerRestLength,
+        isReason: env.isReason,
         signs: index < params.length - 1 ? 'split' : 'read',
       });
     if (result == null) return stop({ type: 'MissingArgument', preset, parameter });
@@ -791,14 +803,17 @@ const expression: P<Entity> = regex(EXPRESSION).then(([match, { text, rest }], e
     return null;
   }
   const calls: PresetCalls | undefined = env.calls && { names: env.calls.names, nodes: new Map() };
-  const exprResult = expr.run({ text: '', rest: content }, { ...env, calls, canCall: true });
+  const exprResult = expr.run(
+    { text: '', rest: content },
+    { ...env, calls, canCall: true, isReason: false, outerRestLength: rest.length + 1 },
+  );
   calls?.nodes.forEach(({ partial }) => {
     if (!partial) return;
     partial.restLengthAtStart += rest.length + 1;
     partial.restLengthAtEnd += rest.length + 1;
   });
   let node = exprResult?.[0];
-  if (node === undefined || exprResult?.[1].rest !== '' || isTooComplex(node)) {
+  if (node === undefined || exprResult?.[1].rest.trim() !== '' || isTooComplex(node)) {
     const [call] = calls?.nodes.values() ?? [];
     if (call === undefined) return null;
     // Braces that call a preset are meant to be a roll, so say why they are not.
@@ -903,7 +918,10 @@ const rollCommand: P<Entity[]> = new P((state, env) => {
     if (result == null) break;
     const [entity, next] = result;
     entities.push(entity);
+    const text = state.rest.slice(0, state.rest.length - next.rest.length);
     state = next;
+    const isBlank = entity.type === 'Text' && text.trim() === '';
+    if (!isBlank) env = { ...env, isReason: true };
     // After a roll comes its reason, which may well mention a preset.
     if (entity.type === 'Expr' && !isPure(entity.node)) env = { ...env, canCall: false };
   }
@@ -947,7 +965,7 @@ const mergeTextEntitiesReducer = (entities: Entity[], entity: Entity) => {
 export const parseMessageContent = (
   state: State,
   mode: 'message' | 'roll' | 'check' | 'pool',
-  env: MessageParseEnv = defaultMessageParseEnv,
+  env: LoggingParseEnv = defaultMessageParseEnv,
   variableMode: 'resolve' | 'probe' = 'resolve',
   calls?: PresetCalls,
 ): [Entity[], State] | null => {
@@ -1008,6 +1026,7 @@ interface PoolModifier {
 }
 interface WhisperModifier {
   type: 'Whisper';
+  hasList: boolean;
   usernames: string[];
   roll?: boolean;
   start: number;
@@ -1089,54 +1108,37 @@ const poolModifier: P<Modifier> = regex(/^[.。]ww(?![a-z_])/i).then(([match, { 
   ];
 });
 
-const mentionList: P<{ start: number; len: number; usernames: string[] }> = regex(
-  /^\(\s*(.*?)\)\s*|^（\s*(.*?)）\s*/,
-).then(([match, { text, rest }], env) => {
-  const [entire, a, b] = match;
-  const content = a || b;
-  if (!content) {
-    return [
-      { start: text.length, len: entire.length, usernames: [] },
-      { text: text + entire, rest },
-    ];
-  }
-  const result = many(mention).run({ text: '', rest: content }, env);
-  if (!result) {
-    return null;
-  }
-  const [usernames] = result;
-  return [
-    { start: text.length, len: entire.length, usernames },
-    { text: text + entire, rest },
-  ];
-});
+const TARGET = String.raw`[@＠][^\s@＠;；,，()（）]+`;
+// match @alice; and @alice; @bob;
+const TARGET_LIST = new RegExp(`^((?:[^\\S\\n]*${TARGET}[^\\S\\n]*[;；])+)\\s*`);
+// The earlier syntax, which messages written with it still have when they are edited.
+const BRACKETED_TARGET_LIST = /^\(\s*((?:@\w{3,32}\s*)*)\)\s*|^（\s*((?:@\w{3,32}\s*)*)）\s*/;
+
+const readTargetList = (text: string): { usernames: string[]; len: number } | null => {
+  const match = TARGET_LIST.exec(text) ?? BRACKETED_TARGET_LIST.exec(text);
+  if (match == null) return null;
+  const [entire, list = '', wideList = ''] = match;
+  return { usernames: (list || wideList).match(/[^\s@＠;；]+/g) ?? [], len: entire.length };
+};
 
 const whisperModifier: P<WhisperModifier> = regex(/^[.。](r)h\b|^[.。]h(r)?\b/i).then(
-  ([match, state], env) => {
+  ([match, state]) => {
     const [entire, g1, g2] = match;
     const rollMatch = g1 || g2 || '';
     const roll = rollMatch.toLowerCase() === 'r';
-    const memtionListResult = mentionList.run({ text: state.text + entire, rest: state.rest }, env);
-    if (!memtionListResult) {
-      const modifier: WhisperModifier = {
+    const list = readTargetList(state.rest);
+    const len = list?.len ?? 0;
+    return [
+      {
         type: 'Whisper',
         start: state.text.length,
-        usernames: [],
+        hasList: list != null,
+        usernames: list?.usernames ?? [],
         roll,
-        len: entire.length,
-      };
-      return [modifier, { text: state.text + entire, rest: state.rest }];
-    } else {
-      const [mentionList, state2] = memtionListResult;
-      const modifier: WhisperModifier = {
-        type: 'Whisper',
-        start: state.text.length,
-        usernames: mentionList.usernames,
-        roll,
-        len: entire.length + mentionList.len,
-      };
-      return [modifier, state2];
-    }
+        len: entire.length + len,
+      },
+      { text: state.text + entire + state.rest.slice(0, len), rest: state.rest.slice(len) },
+    ];
   },
 );
 
@@ -1189,7 +1191,12 @@ const asModifier: P<Modifier> = new P(({ text, rest }) => {
   const maxLength = characterName.startsWith('@')
     ? MAX_CHARACTER_IDENTIFIER_LENGTH + 1
     : MAX_CHARACTER_NAME_LENGTH;
-  if (!matchName || characterName === '' || characterName.length > maxLength) {
+  if (
+    !matchName ||
+    characterName === '' ||
+    characterName.length > maxLength ||
+    /^[.。]/.test(characterName)
+  ) {
     const consumedLen = prefix[0].length;
     const modifier: AsModifier = {
       type: 'As',

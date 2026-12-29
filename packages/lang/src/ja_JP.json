@@ -113,6 +113,9 @@
   "0QeqCg": {
     "message": "想定外のエラーが発生しました。後でもう一度やり直してください。"
   },
+  "0Xjp7s": {
+    "message": "発言者"
+  },
   "0afcdM": {
     "message": "出目が十分大きければダイスを 1 つ追加"
   },
@@ -149,6 +152,9 @@
   "2VUPdI": {
     "message": "実行が長すぎるため、スクリプトを停止しました"
   },
+  "2mO227": {
+    "message": "選ばなければマスターのみ"
+  },
   "2mSiu0": {
     "message": "草稿履歴 ({count})"
   },
@@ -181,6 +187,9 @@
   },
   "3VI9mt": {
     "message": "変更を保存"
+  },
+  "3XVk3X": {
+    "message": ".mute 彼の背後に回り込む"
   },
   "3c9Xiy": {
     "message": "不明なエラー"
@@ -652,6 +661,9 @@
   "EvkXlZ": {
     "message": "丘"
   },
+  "F0gquN": {
+    "message": "「{target}」はこのチャンネルにいません。"
+  },
   "F3Wc9W": {
     "message": "直近の {day} 日"
   },
@@ -802,6 +814,9 @@
   },
   "IvjoDS": {
     "message": "接続済み"
+  },
+  "J04lyv": {
+    "message": ".r 1d20+4 弓を引く"
   },
   "J2Mw5x": {
     "message": "誰でもこの次元に参加できます。"
@@ -1136,6 +1151,9 @@
   },
   "RdhaUj": {
     "message": "オフ"
+  },
+  "Rm8s9K": {
+    "message": "マスターと指定した人だけに見えます"
   },
   "RraqCg": {
     "message": "ユーザー名とパスワードが一致しません"
@@ -1725,6 +1743,9 @@
   "ff2VGL": {
     "message": "送信中…"
   },
+  "ffJtgc": {
+    "message": ".me ドアを押し開けた"
+  },
   "fnihsY": {
     "message": "退出する"
   },
@@ -1817,6 +1838,9 @@
   },
   "i5fRYC": {
     "message": "拡大"
+  },
+  "i5ihGA": {
+    "message": "キャラクターとして発言します。名前の後にセミコロン"
   },
   "iATkrL": {
     "message": "ペインがクラッシュしました"
@@ -2013,6 +2037,9 @@
   "my8z+8": {
     "message": "シノビガミ / インセイン"
   },
+  "n+K7/L": {
+    "message": "シークレット"
+  },
   "n1Whvj": {
     "message": "切り替え"
   },
@@ -2088,6 +2115,9 @@
   "oyVaSe": {
     "message": "状態一覧"
   },
+  "p+H9e0": {
+    "message": "名前の略称ですばやく切り替えることもできます："
+  },
   "p556q3": {
     "message": "コピーしました"
   },
@@ -2115,6 +2145,9 @@
   },
   "po7PV2": {
     "message": "送信できません。チャネルにいるかどうかを確認してください。"
+  },
+  "q0JqdL": {
+    "message": "キャラクターステータス"
   },
   "q5+137": {
     "message": "フリーハンド"
@@ -2316,11 +2349,17 @@
   "vB7gug": {
     "message": "以下の状態は完全に削除され、元に戻せません。"
   },
+  "vDGXRX": {
+    "message": ".rh 1d100 目星"
+  },
   "vH8sCb": {
     "message": "円"
   },
   "vMrnt6": {
     "message": "データを解析中にエラーが発生しました。"
+  },
+  "vNHC/W": {
+    "message": "後ろに文章も書けます"
   },
   "vNQ4IP": {
     "message": "状態の名前はカンマで区切ってください。"
@@ -2382,6 +2421,9 @@
   "wzayM2": {
     "message": "移動困難な地形…"
   },
+  "x6UCcZ": {
+    "message": "よく使うコマンド"
+  },
   "x82IOl": {
     "message": "ミュート"
   },
@@ -2415,6 +2457,13 @@
   "xrKHS6": {
     "message": "成功"
   },
+  "xwxkQC": {
+    "message": "動作として表示します"
+  },
+  "y/biAJ": {
+    "message": "{key} でマスターのみ",
+    "description": "Press a key to whisper to nobody else"
+  },
   "y1De/5": {
     "message": "パラメーターの例"
   },
@@ -2426,6 +2475,10 @@
   },
   "y6m2Mg": {
     "message": "パネルを表示"
+  },
+  "y89gOd": {
+    "message": "全 {count} 件",
+    "description": "How many states there are, when only some are listed"
   },
   "yEUkjg": {
     "message": "右ボタンでドラッグ"
@@ -2508,6 +2561,9 @@
   "2J8pRn": {
     "message": "キャラクター名は{maxLength}文字以内で入力してください。"
   },
+  "2JzqHY": {
+    "message": "{name}のステータス"
+  },
   "2S+c8D": {
     "message": "コマンドで使用する主要な識別子です。"
   },
@@ -2531,9 +2587,6 @@
   },
   "77x9YH": {
     "message": "このメッセージは、編集を送信する前に別の場所で編集されました。編集内容は下書きとして保存されています。"
-  },
-  "9DYjeh": {
-    "message": "現在のキャラクター"
   },
   "9HsZFp": {
     "message": "一時的な線を描く・ピン留め"
@@ -2573,6 +2626,9 @@
   },
   "ER0H6Q": {
     "message": "ハンガーダイス"
+  },
+  "ES5lpL": {
+    "message": "キャラクター名やエイリアスの読みやつづりの一部で、一致するキャラクターに切り替え"
   },
   "Far9+n": {
     "message": "肖像を読み込めませんでした。"
@@ -2794,11 +2850,17 @@
   "gnlzuS": {
     "message": "スクリプトに変換"
   },
+  "gs4pfq": {
+    "message": "本人として発言します"
+  },
   "h0YmiE": {
     "message": "ブラウザに通知の許可を求められたら「許可」を選んでください。"
   },
   "h1UCWi": {
     "message": "失敗（恐怖）"
+  },
+  "h1iKPS": {
+    "message": ".out 水を取ってきます"
   },
   "hjKHMa": {
     "message": "キャラクター情報を読み込み中…"
@@ -2916,6 +2978,10 @@
   },
   "wLePHh": {
     "message": "状態"
+  },
+  "wNQVyx": {
+    "message": "全 {count} 件",
+    "description": "How many dice presets there are, when only some are listed"
   },
   "wrxYAn": {
     "message": "サポートされていないコンポーネント：{types}"
@@ -3115,6 +3181,9 @@
   },
   "2/2yg+": {
     "message": "追加"
+  },
+  "23CLJf": {
+    "message": "一時的な名前の先頭に「@」や「.」は使えません。"
   },
   "4fHiNl": {
     "message": "複製"
@@ -3402,6 +3471,9 @@
   },
   "ZOYrk7": {
     "message": "右下"
+  },
+  "ZdrJLF": {
+    "message": "現在のキャラクターの状態を変更します"
   },
   "gAnLDP": {
     "message": "右"
@@ -3876,6 +3948,9 @@
   "Aj6ic0": {
     "message": "印のみ"
   },
+  "AjNRef": {
+    "message": "入力中の内容は他の人に見えません"
+  },
   "Aq8JVH": {
     "message": "獣の失敗"
   },
@@ -3928,6 +4003,9 @@
   "84k5Hj": {
     "message": "スクリプトの {line} 行目でエラー：{message}"
   },
+  "8AAF3z": {
+    "message": ".as 店主; いらっしゃいませ！"
+  },
   "8Go5P2": {
     "message": "道具箱"
   },
@@ -3969,9 +4047,6 @@
   "H7uPvO": {
     "message": "「{preset}」には「{parameter}」の値が必要です。"
   },
-  "HAbqG9": {
-    "message": "一時的な名前は @ で始められません。"
-  },
   "Ip2vhT": {
     "message": "すべてのプリセット"
   },
@@ -3997,11 +4072,17 @@
   "OZUW4z": {
     "message": "ダイス"
   },
+  "OgyHrr": {
+    "message": "自分の名前をクリックすると再びオンにできます。"
+  },
   "OjlD2x": {
     "message": "ゲームマスターは、ささやきの閲覧、メンバーのキック、メッセージの移動などができます。"
   },
   "P++Ru7": {
     "message": "比較"
+  },
+  "P/+KXX": {
+    "message": ".h @ユーザー名; 彼は嘘をついている"
   },
   "PCJkO/": {
     "message": "WoD（旧）"
@@ -4080,6 +4161,9 @@
   "qB4s5L": {
     "message": "パラメーターを追加"
   },
+  "qEtcHN": {
+    "message": "結果はマスターだけに見えます"
+  },
   "qFZem4": {
     "message": "条件には数値か名前を入れてください。"
   },
@@ -4131,6 +4215,9 @@
   },
   "8typ4g": {
     "message": "コードブロック"
+  },
+  "8vOO6J": {
+    "message": "{target} には見えません。送るには名前の後に「;」を付けてください。"
   },
   "C0C1zp": {
     "message": "1 件だけ発言者を切り替え："
@@ -4249,5 +4336,32 @@
   },
   "FZ9xHE": {
     "message": "{channel} をサブペインで開く"
+  },
+  "9oy2W7": {
+    "message": "クイック切り替えをオフ"
+  },
+  "KEdKVq": {
+    "message": "クイック切り替え"
+  },
+  "z4XB0e": {
+    "message": "セミコロンとスペース：前のキャラクターに戻る（;; でその前）"
+  },
+  "XZ+Fx6": {
+    "message": "オフ"
+  },
+  "XjwNL0": {
+    "message": "クイック切り替え：先頭にキャラクター名やエイリアスの読みの一部を入力し、{key} キーを押すと、そのキャラクターに切り替わります。"
+  },
+  "UYMAsS": {
+    "message": "新規"
+  },
+  "AYv4/Q": {
+    "message": "クイック"
+  },
+  "kP8cI1": {
+    "message": "キャラクターを作成"
+  },
+  "4TkLU6": {
+    "message": "このチャンネルのキャラクターは未設定です。「{name}」として発言しますか？"
   }
 }

@@ -1,17 +1,19 @@
+import type { Character } from '@boluo/api';
 import HatGlasses from '@boluo/icons/HatGlasses';
 import { Button } from '@boluo/ui/Button';
 import clsx from 'clsx';
 import { type FC } from 'react';
 import { useIntl } from 'react-intl';
 import { useIsPaneOpen, useOpenPane } from '../../hooks/useOpenPane';
+import { CharacterMiniPortrait } from './CharacterMiniPortrait';
 
 interface Props {
-  spaceId: string;
-  characterId: string;
+  character: Pick<Character, 'id' | 'spaceId' | 'scopeId'>;
   className?: string;
 }
 
-export const CharacterDetailsButton: FC<Props> = ({ spaceId, characterId, className }) => {
+export const CharacterDetailsButton: FC<Props> = ({ character, className }) => {
+  const { id: characterId, spaceId } = character;
   const intl = useIntl();
   const openPane = useOpenPane();
   const open = useIsPaneOpen({ type: 'CHARACTER', spaceId, characterId });
@@ -24,9 +26,9 @@ export const CharacterDetailsButton: FC<Props> = ({ spaceId, characterId, classN
       onClick={() =>
         openPane({ type: 'CHARACTER', spaceId, characterId }, 'auto', { toggle: true })
       }
-      className={clsx('shrink-0 px-2', className)}
+      className={clsx('h-8 w-8 shrink-0 px-0!', className)}
     >
-      <HatGlasses />
+      <CharacterMiniPortrait character={character} fallback={<HatGlasses />} />
     </Button>
   );
 };

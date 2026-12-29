@@ -1,5 +1,5 @@
 import { COUNTER_COMPONENT_TYPE } from '@boluo/components/counter';
-import { readRollPayload, ROLL_COMPONENT_TYPE } from '@boluo/components/roll';
+import { readRollPayload, ROLL_COMPONENT_TYPE, type RollData } from '@boluo/components/roll';
 import {
   buildVariables,
   findByVariableName,
@@ -10,10 +10,12 @@ import {
   presetCallNames,
   type PresetIssue,
   type Presets,
-  type UsablePreset,
+  type Variables,
 } from '@boluo/interpreter';
-import { sortEntries } from '../entries/metadata';
+import { buildVariableEnv } from '../counters/operations';
+import { entryLabel, sortEntries } from '../entries/metadata';
 import type { ScopeEntry } from '../entries/scope-entries';
+import { presetCommandName } from './command';
 import type { PresetCallIssue } from './types';
 
 const isStateOrPreset = ({ components }: ScopeEntry): boolean =>
@@ -31,15 +33,47 @@ export const buildPresets = (
     },
   );
 
-export const availablePresets = (
+export interface PresetSuggestion {
+  key: string;
+  name: string;
+  aliases: string[];
+  command: string;
+  data: RollData;
+}
+
+export interface CallablePresets {
+  byName: Presets;
+  variables: Variables;
+  suggestions: readonly PresetSuggestion[];
+  /** Whether presets may be missing because they are loading or failed to load. */
+  isIncomplete: boolean;
+}
+
+export const readCallablePresets = (
   characterEntries: readonly ScopeEntry[],
   spacePresets: readonly ScopeEntry[],
-): UsablePreset[] => {
-  const presets = buildPresets(characterEntries, spacePresets);
-  const listed = [...sortEntries(characterEntries), ...sortEntries(spacePresets)].flatMap(
-    ({ key }) => lookupVariable(presets, key) ?? [],
+): Omit<CallablePresets, 'isIncomplete'> => {
+  const byName = buildPresets(characterEntries, spacePresets);
+  const listed = new Set<Preset>();
+  const suggestions = [...sortEntries(characterEntries), ...sortEntries(spacePresets)].flatMap(
+    (entry): PresetSuggestion[] => {
+      if (entry.components[ROLL_COMPONENT_TYPE] == null) return [];
+      const preset = lookupVariable(byName, entry.key);
+      if (preset == null || listed.has(preset)) return [];
+      listed.add(preset);
+      if (!isUsablePreset(preset)) return [];
+      return [
+        {
+          key: entry.key,
+          name: entryLabel(entry),
+          aliases: entry.aliases.filter((alias) => lookupVariable(byName, alias) === preset),
+          command: presetCommandName(entry.key, preset.data.params),
+          data: preset.data,
+        },
+      ];
+    },
   );
-  return [...new Set(listed)].filter(isUsablePreset);
+  return { byName, variables: buildVariableEnv(characterEntries), suggestions };
 };
 
 export const needsArguments = (presets: Presets, command: string): boolean => {

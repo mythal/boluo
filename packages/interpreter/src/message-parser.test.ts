@@ -281,6 +281,14 @@ test('parse .as without name acts as in-game', () => {
   assert.strictEqual(spacedNewlineBody.rest, '写一些话');
 });
 
+test('a name after .as cannot start with a dot, so that commands are still read', () => {
+  const whispered = parseModifiers('.as .h @alice; secret');
+  assert.deepEqual(whispered.whisper && whispered.whisper.usernames, ['alice']);
+  assert.equal(whispered.asTarget, null);
+  assert.equal(whispered.rest, 'secret');
+  assert.notEqual(parseModifiers('.as 。mute hi; there').mute, false);
+});
+
 test('an overlong .as name is treated as message text', () => {
   const longText = 'a'.repeat(33);
   const modifiers = parseModifiers(`.as ${longText}\n换行继续写`);
@@ -378,4 +386,54 @@ test('one-sided dice can be kept and dropped one by one', () => {
     assert.ok(node);
     assert.equal(evaluate(node, makeRng([0, 0, 0, 0])).value, value, source);
   }
+});
+
+test('each whisper target is a mention that ends with a semicolon', () => {
+  for (const [source, usernames, text] of [
+    ['.h @alice; hi', ['alice'], 'hi'],
+    ['.h@alice;hi', ['alice'], 'hi'],
+    ['.rh @alice; @bob; 1d6', ['alice', 'bob'], '1d6'],
+    ['.h @alice;@bob;@carol;hi', ['alice', 'bob', 'carol'], 'hi'],
+    ['.h ＠alice；＠bob ；hi', ['alice', 'bob'], 'hi'],
+    ['.h @小明; hi', ['小明'], 'hi'],
+    ['.h @alice; @bob is lying; run', ['alice'], '@bob is lying; run'],
+    ['.h @alice;\n@bob; hi', ['alice'], '@bob; hi'],
+    ['.h @alice; bob; hi', ['alice'], 'bob; hi'],
+  ] as const) {
+    const { whisper, rest } = parseModifiers(source);
+    assert.ok(whisper && whisper.hasList, source);
+    assert.deepEqual([whisper.usernames, rest], [usernames, text], source);
+  }
+});
+
+test('other text after a whisper command is the message', () => {
+  for (const text of [
+    'hi',
+    '(笑)你好',
+    'hi all; bye',
+    '@alice is lying',
+    '@alice is lying; run',
+    '@alice @bob; hi',
+    '@alice, @bob; hi',
+    '@alice\n; hi',
+    '; hi',
+    '@; hi',
+  ]) {
+    const { whisper, rest } = parseModifiers(`.h ${text}`);
+    assert.deepEqual(whisper && whisper.usernames, [], text);
+    assert.equal(rest, text);
+  }
+});
+
+test('whisper targets in brackets are still read, for editing earlier messages', () => {
+  const read = (source: string) => {
+    const { whisper, rest } = parseModifiers(source);
+    return whisper && [whisper.usernames, rest];
+  };
+  assert.deepEqual(read('.h(@alice @bob) hi'), [['alice', 'bob'], 'hi']);
+  assert.deepEqual(read('.rh（@alice） 1d6'), [['alice'], '1d6']);
+  assert.deepEqual(read('.h() hi'), [[], 'hi']);
+  assert.deepEqual(read('.h (@alice) hi'), [[], '(@alice) hi']);
+  assert.deepEqual(read('.h(笑)你好'), [[], '(笑)你好']);
+  assert.deepEqual(read('.h(@alice ask @bob) hi'), [[], '(@alice ask @bob) hi']);
 });

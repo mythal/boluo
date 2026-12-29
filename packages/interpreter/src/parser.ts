@@ -7,11 +7,13 @@ import {
   defaultMessageParseEnv,
   parseMessageContent,
   parseModifiers,
+  type LoggingParseEnv,
   type MessageParseEnv,
   type Modifier,
   type PresetCall,
   type PresetCalls,
 } from './message-parser';
+import type { LoggedName, NameLog, StateNamePlace } from './name-log';
 import { mayChangeStates, type PresetIssue } from './preset';
 import { parseStateCommandSyntax } from './state-command';
 import { lookupVariable, normalizeVariableLookupKey } from './variables';
@@ -108,7 +110,7 @@ const presetCommand = (
 
 const parseWithEnv = (
   source: string,
-  env: MessageParseEnv,
+  env: LoggingParseEnv,
   variableMode: 'resolve' | 'probe' = 'resolve',
   calls: PresetCalls = { names: new Set(), nodes: new Map() },
 ): ParseResult => {
@@ -117,7 +119,7 @@ const parseWithEnv = (
   let { isRoll, modifiers } = modifiersParseResult;
   let state: State = { text: modifiersParseResult.text, rest: modifiersParseResult.rest };
 
-  const stateCommand = parseStateCommandSyntax(state.rest, state.text.length);
+  const stateCommand = parseStateCommandSyntax(state.rest, state.text.length, env.nameLog);
   const command = isRoll || stateCommand ? null : presetCommand(state, env, calls);
   if (command) {
     isRoll = true;
@@ -157,6 +159,23 @@ const parseWithEnv = (
 
 export const parse = (source: string, env: MessageParseEnv = defaultMessageParseEnv): ParseResult =>
   parseWithEnv(source, env);
+
+export const readDotWord = (
+  word: string,
+  known: Pick<MessageParseEnv, 'variables' | 'presets'>,
+): 'NotCommand' | 'Command' | 'CommandRunIntoText' => {
+  const source = `.${word}`;
+  const { rest } = parseModifiers(source);
+  if (rest === source) {
+    const isStateCommand = parseStateCommandSyntax(source, 0)?.command != null;
+    return isStateCommand ? 'Command' : 'NotCommand';
+  }
+  if (!/^[a-z]\w*$/i.test(rest)) return 'Command';
+  const calls: PresetCalls = { names: new Set(), nodes: new Map() };
+  const env = { ...defaultMessageParseEnv, ...known };
+  const { entities } = parseWithEnv(source, env, 'resolve', calls);
+  return entities[0]?.type === 'Text' && calls.nodes.size === 0 ? 'CommandRunIntoText' : 'Command';
+};
 
 export const isPresetCommand = (source: string, name: string): boolean => {
   const presets = { [normalizeVariableLookupKey(name)]: { name, data: null } };
@@ -206,4 +225,97 @@ export const presetCallNames = (
   parseWithEnv(source, defaultMessageParseEnv, 'probe', calls);
   parseWithEnv(source, { ...defaultMessageParseEnv, ...known }, 'resolve', calls);
   return [...calls.names];
+};
+
+export interface StateNameInput {
+  start: number;
+  place: StateNamePlace;
+  /** Whether nothing but the name of a state is likely to come here, even before it is typed. */
+  expectsState: boolean;
+  canBePreset: boolean;
+  /** Set in braces, whether they are closed yet or not. */
+  closingBrace: string | null;
+}
+
+const CLOSING_BRACES: Record<string, string> = { '{': '}', '【': '】', '｛': '｝' };
+
+const openBraceBefore = (before: string): { start: number; closing: string } | null => {
+  const opening = /[{【｛](?=[^{【｛\n]*$)/.exec(before);
+  if (opening == null) return null;
+  const closing = CLOSING_BRACES[opening[0]]!;
+  const isClosed = before.slice(opening.index).includes(closing);
+  return isClosed ? null : { start: opening.index, closing };
+};
+
+const isInOpenCode = (before: string): boolean => {
+  const withoutBlocks = before.replace(/```[^]*?```/g, '');
+  const line = withoutBlocks.slice(withoutBlocks.lastIndexOf('\n') + 1);
+  return withoutBlocks.includes('```') || line.replace(/`[^`]+`/g, '').includes('`');
+};
+
+/**
+ * Where the name of a state that ends at the caret may start, from the longest name on.
+ * There can be several, since `hp2m` in `.st hp2m` is one name or follows a value.
+ */
+export const findStateNames = (
+  source: string,
+  caret: number,
+  known: Pick<MessageParseEnv, 'variables' | 'presets'> = {},
+): StateNameInput[] => {
+  const before = source.slice(0, caret);
+  const after = source.slice(caret);
+  if (/^[\p{L}\p{N}\p{M}_]/u.test(after) || isInOpenCode(before)) return [];
+  const { text: modifiers, isCheck } = parseModifiers(before);
+
+  const readNames = (written: string, closing: string, following: string) => {
+    const nameLog: NameLog = [];
+    const text = written + closing + following;
+    parseWithEnv(text, { ...defaultMessageParseEnv, ...known, nameLog }, 'probe');
+    const starts = new Map<number, LoggedName>();
+    for (const name of nameLog) {
+      const start = text.length - name.restLengthAtStart;
+      const isAtCaret = text.length - name.restLengthAtEnd === written.length;
+      const isRunIntoWord =
+        /[a-z]$/i.test(written.slice(0, start)) && /^[a-z\d]/i.test(written.slice(start));
+      const isRunIntoNumber = name.place === 'Value' && /\d$/.test(written.slice(0, start));
+      if (isAtCaret && !isRunIntoWord && !isRunIntoNumber && !starts.has(start)) {
+        starts.set(start, name);
+      }
+    }
+    return starts;
+  };
+
+  const readInputs = (
+    closing: string,
+    following: string,
+    expectsState: (start: number, place: StateNamePlace) => boolean,
+  ): StateNameInput[] => {
+    const toInputs = (starts: Map<number, LoggedName>) =>
+      [...starts]
+        .sort(([a], [b]) => a - b)
+        .map(([start, { place, canBePreset }]) => ({
+          start,
+          place,
+          canBePreset,
+          expectsState: expectsState(start, place),
+          closingBrace: closing === '' ? null : closing,
+        }));
+    const written = toInputs(readNames(before, closing, following));
+    if (written.length > 0) return written;
+    return toInputs(readNames(`${before}x`, closing, following)).filter(
+      ({ start }) => start === caret,
+    );
+  };
+
+  const brace = openBraceBefore(before);
+  if (brace != null) {
+    const inBraces = readInputs(brace.closing, after, (start) => start === brace.start + 1);
+    if (inBraces.length > 0) return inBraces;
+  }
+  return readInputs('', '', (start, place) => {
+    const command = before.slice(modifiers.length, start);
+    if (place === 'Update') return /(?:^|\n)[^\S\n]*[.。]st\s*$/i.test(command);
+    if (place === 'Existing') return /^\s*[.。]st\s*(?:show|list|del|rm)\s+$/i.test(command);
+    return isCheck && command.trim() === '';
+  });
 };

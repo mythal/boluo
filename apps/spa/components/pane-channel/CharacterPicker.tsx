@@ -1,28 +1,26 @@
 import type { ApiError, Character, MemberWithUser } from '@boluo/api';
-import { channelMembersKey, getCachedChannelMembers } from '@boluo/hooks/useQueryChannelMembers';
-import { parseModifiers } from '@boluo/interpreter';
+import { getCachedChannelMembers } from '@boluo/hooks/useQueryChannelMembers';
 import { classifyLightOrDark } from '@boluo/theme';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 import { neverMind } from '@boluo/utils/function';
-import { useAtomValue, useSetAtom, useStore } from 'jotai';
-import { Fragment, type FC, useLayoutEffect, useMemo, useRef } from 'react';
+import { useAtomValue, useSetAtom } from 'jotai';
+import { Fragment, type FC, type ReactNode, useLayoutEffect, useMemo, useRef } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { useSWRConfig } from 'swr';
 import { resolveCharacterDisplayColor } from '../../characters/color';
-import { getShortestCharacterIdentifier } from '../../characters/directory';
+import { getAsTargetText } from '../../characters/directory';
 import { createQuickCharacter } from '../../characters/quickCreate';
-import type { CharacterResolution } from '../../characters/resolveSpeaker';
+import {
+  type CharacterResolution,
+  resolveReferencedCharacter,
+} from '../../characters/resolveSpeaker';
 import { useChannelCharacterName } from '../../hooks/useChannelCharacter';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
-import { useEditChannelCharacterName } from '../../hooks/useEditChannelCharacterName';
+import { useSetDefaultCharacter } from '../../hooks/useSetDefaultCharacter';
 import { useResolvedTheme } from '../../hooks/useResolvedTheme';
-import {
-  resolvePostDefaultComposeAction,
-  shouldAutoSetCreatedCharacterAsDefault,
-} from './channelDefaultCharacter';
+import { shouldAutoSetCreatedCharacterAsDefault } from '../../characters/channelDefaultCharacter';
 import { CharacterSelectorItem } from './CharacterSelectorItem';
 import { InlineCharacterCreate } from './InlineCharacterCreate';
-import { recentCharacterIdsAtomFamily } from './recentCharacters';
 
 interface Props {
   member: MemberWithUser;
@@ -33,6 +31,7 @@ interface Props {
   isLoading: boolean;
   variant?: 'recent' | 'all';
   onViewAll?: () => void;
+  collapsedSideAction?: ReactNode;
 }
 
 export const CharacterPicker: FC<Props> = ({
@@ -44,23 +43,22 @@ export const CharacterPicker: FC<Props> = ({
   isLoading,
   variant = 'recent',
   onViewAll,
+  collapsedSideAction,
 }) => {
   const spaceId = member.space.spaceId;
   const channelId = member.channel.channelId;
   const userId = member.user.id;
   const lightOrDark = classifyLightOrDark(useResolvedTheme());
-  const store = useStore();
   const { cache, mutate } = useSWRConfig();
-  const { composeAtom, asTargetAtom, inGameAtom } = useChannelAtoms();
+  const { composeAtom, asTargetAtom } = useChannelAtoms();
   const asTarget = useAtomValue(asTargetAtom);
   const dispatch = useSetAtom(composeAtom);
-  const recordCharacterUse = useSetAtom(recentCharacterIdsAtomFamily({ spaceId, userId }));
   const {
-    trigger: setDefault,
-    isMutating: isSettingDefault,
+    setDefaultAndSpeakAs,
+    isSettingDefault,
     error: setDefaultError,
     reset: resetSetDefault,
-  } = useEditChannelCharacterName(channelId);
+  } = useSetDefaultCharacter(channelId);
   const latestMemberRef = useRef(member);
   const isSettingDefaultRef = useRef(isSettingDefault);
   useLayoutEffect(() => {
@@ -81,10 +79,7 @@ export const CharacterPicker: FC<Props> = ({
     (suggestionCharacters?.some((character) => character.name === legacyDefaultName)
       ? ''
       : legacyDefaultName);
-  const selectedResolution =
-    asTarget?.type === 'CharacterReference' ? resolveCharacter(asTarget.identifier) : null;
-  const selectedReference =
-    selectedResolution?.status === 'Found' ? selectedResolution.character : null;
+  const selectedReference = resolveReferencedCharacter(asTarget, resolveCharacter);
   const selectedCharacterId =
     selectedReference?.id ??
     (asTarget == null || asTarget.type === 'DefaultCharacter' ? member.channel.characterId : null);
@@ -106,51 +101,28 @@ export const CharacterPicker: FC<Props> = ({
 
   const selectCharacter = (character: Character) => {
     if (!isSettingDefaultRef.current) resetSetDefault();
-    recordCharacterUse(character.id);
-    const currentDefaultCharacterId = getLatestMember().channel.characterId;
     dispatch({
       type: 'setAsTargetText',
       payload: {
-        text:
-          character.id === currentDefaultCharacterId
-            ? '@'
-            : `@${getShortestCharacterIdentifier(character)}`,
+        text: getAsTargetText(character, getLatestMember().channel.characterId),
         setInGame: true,
       },
     });
   };
 
-  const applyDefaultCharacter = async (character: Character) => {
-    await setDefault({ characterName: character.name, characterId: character.id });
-    await mutate(channelMembersKey(channelId));
-    const currentCompose = store.get(composeAtom);
-    const currentModifiers = parseModifiers(currentCompose.source);
-    const action = resolvePostDefaultComposeAction({
-      hasAsTarget: currentModifiers.asTarget != null,
-      isEditing: currentCompose.edit != null,
-      inGame: store.get(inGameAtom),
-    });
-    if (action === 'USE_DEFAULT_CHARACTER') {
-      dispatch({ type: 'setAsTargetText', payload: { text: '@', setInGame: true } });
-    } else if (action === 'SET_IN_GAME') {
-      dispatch({ type: 'setInGame', payload: { inGame: true } });
-    }
-  };
-
   const handleSetSelectedAsDefault = () => {
     if (!canSetSelectedAsDefault) return;
-    void applyDefaultCharacter(selectedReference).catch(neverMind);
+    void setDefaultAndSpeakAs(selectedReference).catch(neverMind);
   };
 
   const createCharacter = async (name: string) => {
     const character = await createQuickCharacter(spaceId, name, mutate);
-    recordCharacterUse(character.id);
     if (
       !isSettingDefaultRef.current &&
       shouldAutoSetCreatedCharacterAsDefault(getLatestMember().channel, name)
     ) {
       try {
-        await applyDefaultCharacter(character);
+        await setDefaultAndSpeakAs(character);
         return;
       } catch {
         // Fall back to selecting the new character for the current message.
@@ -201,7 +173,6 @@ export const CharacterPicker: FC<Props> = ({
               <Fragment key={character.id}>
                 <CharacterSelectorItem
                   character={character}
-                  spaceId={spaceId}
                   displayColor={resolveCharacterDisplayColor(character, lightOrDark)}
                   current={selectedCharacterId === character.id}
                   isDefault={isDefault}
@@ -251,6 +222,7 @@ export const CharacterPicker: FC<Props> = ({
       {!isLoading && (
         <InlineCharacterCreate
           suggestedName={suggestedName}
+          collapsedSideAction={collapsedSideAction}
           defaultExpanded={variant === 'recent' && isEmpty}
           hint={
             variant === 'recent' && isEmpty ? (

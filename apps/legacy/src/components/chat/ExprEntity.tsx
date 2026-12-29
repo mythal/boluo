@@ -314,7 +314,11 @@ const Node: React.FC<{ node: EvaluatedExprNode }> = ({ node }) => {
       </React.Fragment>
     );
   } else if (node.type === 'SubExpr') {
-    return <React.Fragment>({<Node node={node.evaluatedNode} />})</React.Fragment>;
+    return (
+      <React.Fragment>
+        {node.name}({<Node node={node.evaluatedNode} />})
+      </React.Fragment>
+    );
   } else if (node.type === 'FateRoll') {
     return <FateRollNode node={node} />;
   } else if (node.type === 'Repeat') {

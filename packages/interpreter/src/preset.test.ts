@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { ExprNode } from '@boluo/api';
 import { describeValue } from './describe-value';
+import { toSimpleText } from './entities';
+import { evaluate, makeRng } from './evaluate';
 import type { MessageParseEnv } from './message-parser';
+import { nodeToText } from './node-to-text';
 import {
   isPresetCommand,
   isTextWithoutNames,
@@ -41,6 +44,7 @@ const env: MessageParseEnv = {
       ['目标', ['x'], 'coc x'],
       ['过关', [], 'coc 60'],
       ['简单', [], 'coc 60+20'],
+      ['括号过关', [], '(coc 60)'],
       ['两组', ['x'], '2#(x)d10e10s>=7'],
     ),
     [normalizeVariableLookupKey('脚本')]: { name: '脚本', data: null },
@@ -57,6 +61,11 @@ const expanded = (source: string, name = '共鸣判定'): ExprNode => {
   assert.ok(node?.type === 'CountRoll');
   return { ...node, name };
 };
+const preset = (name: string, source: string): ExprNode => {
+  const [node] = nodes(`.r ${source}`);
+  assert.ok(node);
+  return { type: 'SubExpr', node, name };
+};
 const parts = (source: string) => {
   const { entities } = parse(source, env);
   return entities.map(({ type, start, len }) => [type, source.slice(start, start + len)]);
@@ -65,64 +74,51 @@ const parts = (source: string) => {
 test('a call expands into an ordinary node that carries the name', () => {
   assert.deepEqual(nodes('.r 共鸣判定 3 7'), [expanded('3d10s<=7 s=1 f=10')]);
   assert.deepEqual(nodes('.r 三角机构'), [expanded('6d4s=3', '三角机构')]);
-  assert.deepEqual(nodes('.r 目标 60'), nodes('.r coc 60'));
-  assert.deepEqual(nodes('.r 过关+20'), nodes('.r coc 60+20'));
-  assert.deepEqual(nodes('{过关+20}'), nodes('.r coc 60+20'));
-  assert.deepEqual(nodes('.r 简单/2'), nodes('.r coc (60+20)/2'));
-  assert.deepEqual(nodes('.r 简单-10'), nodes('.r coc 60+20-10'));
-  assert.deepEqual(nodes('.r 攻击 1'), nodes('.r (1d20+力量+1)'));
-  assert.deepEqual(nodes('.r 两组 5'), [
-    { type: 'Repeat', count: 2, node: expanded('5d10e10s>=7', '两组') },
-  ]);
+  assert.deepEqual(nodes('.r 目标 60'), [preset('目标', 'coc 60')]);
+  assert.deepEqual(nodes('.r 简单/2'), [preset('简单', 'coc (60+20)/2')]);
+  assert.deepEqual(nodes('.r 简单-10'), [preset('简单', 'coc 60+20-10')]);
+  assert.deepEqual(nodes('.r 攻击 1'), [preset('攻击', '1d20+力量+1')]);
+  assert.deepEqual(nodes('.r 两组 5'), [preset('两组', '2#5d10e10s>=7')]);
 });
 
-test('the name of a call stays as text before an expression that cannot carry it', () => {
+test('a call is one expression, with its name inside', () => {
   for (const [source, expected] of [
-    [
-      '.双倍 3',
-      [
-        ['Text', '双倍 '],
-        ['Expr', '3'],
-      ],
-    ],
+    ['.双倍 3', [['Expr', '双倍 3']]],
     [
       '.r 双倍(3) 开锁',
       [
-        ['Text', '双倍'],
-        ['Expr', '(3)'],
+        ['Expr', '双倍(3)'],
         ['Text', ' 开锁'],
       ],
     ],
-    [
-      '.r 过关',
-      [
-        ['Text', '过关'],
-        ['Expr', ''],
-      ],
-    ],
-    [
-      '.r 过关+20',
-      [
-        ['Text', '过关'],
-        ['Expr', '+20'],
-      ],
-    ],
+    ['.r 过关', [['Expr', '过关']]],
     [
       '我 {双倍 3} 次',
       [
         ['Text', '我 '],
-        ['Text', '双倍 '],
-        ['Expr', '3}'],
+        ['Expr', '{双倍 3}'],
         ['Text', ' 次'],
       ],
     ],
-    ['.r 共鸣判定 3 7', [['Expr', '共鸣判定 3 7']]],
-    ['.r 两组 5', [['Expr', '两组 5']]],
-    ['.r (双倍 3)', [['Expr', '(双倍 3)']]],
     ['.r 力量+双倍 3', [['Expr', '力量+双倍 3']]],
   ] as const) {
     assert.deepEqual(parts(source), expected, source);
   }
+});
+
+test('a roll in plain text starts with the name of its preset', () => {
+  const intl = {} as never;
+  const text = (source: string) => toSimpleText(intl, source, parse(source, env).entities);
+  assert.equal(text('我 {双倍 3} 次'), '我 双倍 🎲 次');
+  assert.equal(text('{共鸣判定 3 7}'), '共鸣判定 🎲');
+  assert.equal(text('{双倍 3+2}'), '双倍 🎲');
+  assert.equal(text('{(攻击 3)+2}'), '攻击 🎲');
+  assert.equal(text('{2#共鸣判定 3 7}'), '共鸣判定 🎲');
+  assert.equal(text('{1+双倍 3}'), '🎲');
+  assert.equal(text('{(1+2)}'), '🎲');
+  const [node] = nodes('{攻击 1}');
+  const rolled = nodeToText(intl, evaluate(node!, makeRng([1, 2, 3, 4])));
+  assert.match(rolled, /^攻击\(1d20=\d+\+力量\[4\]=\d+\+1=\d+\)$/);
 });
 
 test('arguments are arithmetic, whatever the spacing', () => {
@@ -159,9 +155,9 @@ test('a sign after a space and before a value starts the next argument', () => {
   ] as const) {
     assert.deepEqual(args(source), [[count, target]], source);
   }
-  assert.deepEqual(nodes('.r 攻击 -1'), nodes('.r (1d20+力量-1)'));
-  assert.deepEqual(nodes('.r 攻击 +1'), nodes('.r (1d20+力量+1)'));
-  assert.deepEqual(nodes('.r 攻击 力量 -1'), nodes('.r (1d20+力量+(力量-1))'));
+  assert.deepEqual(nodes('.r 攻击 -1'), [preset('攻击', '1d20+力量-1')]);
+  assert.deepEqual(nodes('.r 攻击 +1'), [preset('攻击', '1d20+力量+1')]);
+  assert.deepEqual(nodes('.r 攻击 力量 -1'), [preset('攻击', '1d20+力量+(力量-1)')]);
   for (const source of ['- 1 7', '--1 7', '-']) {
     assert.equal(issue(`.r 共鸣判定 ${source}`)?.type, 'MissingArgument', source);
   }
@@ -185,8 +181,24 @@ test('brackets around the call apply arithmetic to its result', () => {
 });
 
 test('arguments and results are substituted as trees, not as text', () => {
-  assert.deepEqual(nodes('.r 双倍 1+2'), nodes('.r ((1+2)*2)'));
-  assert.deepEqual(nodes('.r 10 - 双倍 1+2'), nodes('.r 10 - ((1+2)*2)'));
+  const double = preset('双倍', '(1+2)*2');
+  const ten = { type: 'Num', value: 10 } as const;
+  assert.deepEqual(nodes('.r 双倍 1+2'), [double]);
+  assert.deepEqual(nodes('.r 10 - 双倍 1+2'), [{ type: 'Binary', op: '-', l: ten, r: double }]);
+});
+
+test('a modifier right after a preset check changes its target', () => {
+  assert.deepEqual(nodes('.r 过关+20'), [preset('过关', 'coc 60+20')]);
+  assert.deepEqual(nodes('{过关+20}'), [preset('过关', 'coc 60+20')]);
+});
+
+test('a modifier after brackets around a check stays out of its target', () => {
+  const l = { type: 'SubExpr', node: preset('过关', 'coc 60') } as const;
+  const r = { type: 'Num', value: 20 } as const;
+  assert.deepEqual(nodes('.r (过关)+20'), [{ type: 'Binary', op: '+', l, r }]);
+  assert.deepEqual(nodes('.r 括号过关+20'), [
+    { type: 'Binary', op: '+', l: preset('括号过关', '(coc 60)'), r },
+  ]);
 });
 
 test('text after the last argument is the reason', () => {

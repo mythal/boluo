@@ -387,13 +387,15 @@ const BRACKETS = [
 const insideBrackets = <T>(inner: P<T>): P<T> =>
   new P((state, env) => inner.run(state, env.signs === 'split' ? { ...env, signs: 'read' } : env));
 
+const isUnnamedGroup = (node: ExprNode): boolean => node.type === 'SubExpr' && !node.name;
+
 const grouped = <T extends ExprNode>(inner: P<T>, group: (node: T) => T): P<T> =>
   choice(
     BRACKETS.map(([open, close]) =>
       regex(open)
         .with(insideBrackets(inner))
         .skip(regex(close))
-        .map((node) => (node.type === 'SubExpr' ? node : group(node))),
+        .map((node) => (isUnnamedGroup(node) ? node : group(node))),
     ),
   );
 
@@ -476,6 +478,8 @@ const repeat: P<ExprNode> = regex(/^(\d{1,2})#/).then(([match, state], env) => {
 
 const lastCocRoll = (node: ExprNode): ExprOf<'CocRoll'> | null => {
   if (node.type === 'Binary') return lastCocRoll(node.r);
+  const isPreset = node.type === 'SubExpr' && node.name;
+  if (isPreset && node.node.type === 'CocRoll') return node.node;
   return node.type === 'CocRoll' ? node : null;
 };
 
@@ -676,10 +680,7 @@ const presetCall: P<ExprNode> = new P((state, env) => {
     issue,
     ...(partial && { partial: { ...partial, restLengthAtStart: state.rest.length } }),
   });
-  return [
-    node.type === 'Binary' ? { type: 'SubExpr', node } : node,
-    result.isOk ? result.some[1] : advance(state, unreadableLength(state.rest)),
-  ];
+  return [node, result.isOk ? result.some[1] : advance(state, unreadableLength(state.rest))];
 });
 
 const DEFAULT_POOL_FACE = 10;

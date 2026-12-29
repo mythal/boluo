@@ -71,12 +71,8 @@ const bindValue = (node: PureRollFormula, read: ReadVariable): PureExprNode => {
   return value.type === 'SubExpr' ? value.node : value;
 };
 
-export const bindRollFormula = (
-  node: RollFormula,
-  read: ReadVariable,
-  presetName?: string,
-): ExprNode => {
-  const bind = (node: RollFormula) => bindRollFormula(node, read, presetName);
+export const bindRollFormula = (node: RollFormula, read: ReadVariable): ExprNode => {
+  const bind = (node: RollFormula) => bindRollFormula(node, read);
   switch (node.type) {
     case 'Num':
     case 'Variable':
@@ -104,7 +100,6 @@ export const bindRollFormula = (
         face: node.face,
         again: node.again,
         rules: node.rules.map((rule) => ({ ...rule, value: bindValue(rule.value, read) })),
-        ...(presetName === undefined ? {} : { name: presetName }),
       };
   }
 };
@@ -143,6 +138,13 @@ export const callScript = (
   return isTooComplex(node) ? new Err({ type: 'TooComplexPreset', preset: name }) : new Ok(node);
 };
 
+const named = (node: ExprNode, name: string): ExprNode => {
+  if (node.type === 'CountRoll') return { ...node, name };
+  const isGroupedCheck = node.type === 'SubExpr' && node.node.type === 'CocRoll';
+  const content = node.type === 'SubExpr' && !isGroupedCheck ? node.node : node;
+  return { type: 'SubExpr', node: content, name };
+};
+
 /** `args` are in the order of the parameters. */
 export const expandPreset = (
   name: string,
@@ -154,19 +156,16 @@ export const expandPreset = (
     params.map((param, index) => [normalizeVariableLookupKey(param.name), args[index]]),
   );
   let missing: string | null = null;
-  const node = bindRollFormula(
-    formula,
-    (variable) => {
-      const arg = byParameter.get(normalizeVariableLookupKey(variable));
-      if (arg !== undefined) return arg;
-      const value = readVariable(variables, variable);
-      if (value === undefined) missing ??= variable;
-      return { type: 'Variable', name: variable, value: value ?? 0 };
-    },
-    name,
-  );
+  const bound = bindRollFormula(formula, (variable) => {
+    const arg = byParameter.get(normalizeVariableLookupKey(variable));
+    if (arg !== undefined) return arg;
+    const value = readVariable(variables, variable);
+    if (value === undefined) missing ??= variable;
+    return { type: 'Variable', name: variable, value: value ?? 0 };
+  });
   if (missing !== null) {
     return new Err(missingState(name, missing));
   }
+  const node = named(bound, name);
   return isTooComplex(node) ? new Err({ type: 'TooComplexPreset', preset: name }) : new Ok(node);
 };

@@ -34,7 +34,8 @@ export const nodeToText = (
   } else if (node.type === 'Variable') {
     return `${node.name}[${node.value}]`;
   } else if (node.type === 'SubExpr') {
-    return `(${toText(node.evaluatedNode)})=${formatTotal(node.value)}`;
+    const inner = toText(node.evaluatedNode);
+    return node.name ? `${node.name}(${inner})` : `(${inner})=${formatTotal(node.value)}`;
   } else if (node.type === 'FateRoll') {
     return `${node.values.map(fateDiceToText).join('')}=${node.value}`;
   } else if (node.type === 'DicePool') {

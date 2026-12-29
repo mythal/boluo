@@ -180,7 +180,7 @@ test('known Space presets are only loaded again while they may be out of date', 
   ]) {
     const changed = preset('共鸣判定', [], '1d6');
     const node = await roll('.r 共鸣判定', { entries: [], lastPresets, spacePresets: [changed] });
-    assert.equal(node?.type, 'Roll');
+    assert.equal(node?.type === 'SubExpr' && node.node.type, 'Roll');
   }
 });
 

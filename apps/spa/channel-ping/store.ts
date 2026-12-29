@@ -545,3 +545,14 @@ export const areMessagePingsEqual = (
     a.senders.every((sender, i) => shallowEqual(sender, b.senders[i]!))
   );
 };
+
+export type WithMaster<T> = T & { readonly isMaster: boolean };
+
+/** Marks the pings of Game Masters and moves them to the front, otherwise keeping the order. */
+export const mastersFirst = <T extends { readonly senderId: string }>(
+  pings: readonly T[],
+  masterIds: ReadonlySet<string>,
+): readonly WithMaster<T>[] =>
+  pings
+    .map((ping) => ({ ...ping, isMaster: masterIds.has(ping.senderId) }))
+    .sort((a, b) => Number(b.isMaster) - Number(a.isMaster));

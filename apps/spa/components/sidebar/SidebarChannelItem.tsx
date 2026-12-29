@@ -134,7 +134,8 @@ export const SidebarChannelItem: FC<Props> = ({
   const requestComposeFocus = useRequestComposeFocus();
   const requestChannelJump = useRequestChannelJump();
   const dismissMessagePings = useSetAtom(dismissChannelMessagePingsAtom);
-  const primaryRemotePing = useActiveRemotePings(channel.id, myId ?? null)[0] ?? null;
+  const primaryRemotePing =
+    useActiveRemotePings(channel.id, channel.spaceId, myId ?? null)[0] ?? null;
   const handleClick: React.MouseEventHandler<HTMLAnchorElement> = useCallback(
     (e) => {
       e.preventDefault();

@@ -1,3 +1,4 @@
+import { useQueryChannelMembers } from '@boluo/hooks/useQueryChannelMembers';
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { useQuerySpaceMembers } from '@boluo/hooks/useQuerySpaceMembers';
 import { classifyLightOrDark } from '@boluo/theme';
@@ -13,9 +14,11 @@ import type { ChannelPingTarget, PingEmoji } from './codec';
 import {
   type ChannelPingEntry,
   type MessagePing,
+  type WithMaster,
   areMessagePingsEqual,
   channelPingClockAtomFamily,
   channelPingProjectionAtomFamily,
+  mastersFirst,
   reconnectedChannelPingsAtom,
   resetChannelPingsAtom,
   selectMessagePing,
@@ -58,15 +61,42 @@ export const useChannelPingConnection = (spaceId: string): void => {
   }, [connection, reconnected]);
 };
 
+// Events keep loaded members up to date, so they are only requested if they are missing.
+const MASTERS_QUERY_CONFIG = {
+  refreshInterval: 0,
+  revalidateIfStale: false,
+  revalidateOnFocus: false,
+};
+
+/** Pings with those of Game Masters first. Members are only requested while there are pings. */
+export const usePingsMastersFirst = <T extends { readonly senderId: string }>(
+  channelId: string,
+  spaceId: string | undefined,
+  pings: readonly T[],
+): readonly WithMaster<T>[] => {
+  const { data } = useQueryChannelMembers(
+    pings.length > 0 ? channelId : null,
+    spaceId,
+    MASTERS_QUERY_CONFIG,
+  );
+  return useMemo(() => {
+    const masterIds = new Set(
+      data?.members.filter(({ channel }) => channel.isMaster).map(({ user }) => user.id),
+    );
+    return mastersFirst(pings, masterIds);
+  }, [data, pings]);
+};
+
 /**
- * Returns remote pings for `channelId` that have not been dismissed, newest first,
- * and drives the per-channel phase/expiry clock whenever a ping has an upcoming
- * `strong -> linger` or expiry boundary.
+ * Returns remote pings for `channelId` that have not been dismissed, those of Game Masters
+ * first and then newest first, and drives the per-channel phase/expiry clock whenever a
+ * ping has an upcoming `strong -> linger` or expiry boundary.
  */
 export const useActiveRemotePings = (
   channelId: string,
+  spaceId: string | undefined,
   selfUserId: string | null,
-): readonly ChannelPingEntry[] => {
+): readonly WithMaster<ChannelPingEntry>[] => {
   const projection = useAtomValue(channelPingProjectionAtomFamily({ channelId, selfUserId }));
   const setClock = useSetAtom(channelPingClockAtomFamily(channelId));
 
@@ -82,10 +112,11 @@ export const useActiveRemotePings = (
     };
   }, [projection, setClock]);
 
-  return useMemo(
+  const active = useMemo(
     () => projection.entries.filter((ping) => !ping.isSelf && !ping.dismissed),
     [projection],
   );
+  return usePingsMastersFirst(channelId, spaceId, active);
 };
 
 /** Narrow per-message ping selector so un-pinged rows never re-render or read member/theme hooks. */

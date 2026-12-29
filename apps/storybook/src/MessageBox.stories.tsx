@@ -241,7 +241,7 @@ export const PingShowcase: Story = {
             phase="strong"
             accentColor="#2563eb"
             durationMs={45_000}
-            senders={[{ id: 'alice', name: 'Alice', emoji: '🎲' }]}
+            senders={[{ id: 'alice', name: 'Alice', emoji: '🎲', isMaster: true }]}
           />
           {getChildren({
             name: 'Elara',
@@ -259,8 +259,8 @@ export const PingShowcase: Story = {
             accentColor="#d97706"
             durationMs={45_000}
             senders={[
-              { id: 'bob', name: 'Bob', emoji: '👀' },
-              { id: 'carol', name: 'Carol', emoji: '⏳' },
+              { id: 'bob', name: 'Bob', emoji: '👀', isMaster: false },
+              { id: 'carol', name: 'Carol', emoji: '⏳', isMaster: false },
             ]}
           />
           {getChildren({

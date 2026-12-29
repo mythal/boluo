@@ -157,12 +157,12 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
       skipFocusSelectionRef.current = false;
       return;
     }
-    const compose = store.get(composeAtom);
-    const [start, end] = compose.range;
     lock.current = true;
     // The browser's own scrolling would cancel a smooth scroll of the tiled strip.
     textArea.focus({ preventScroll: !browserKeepsInputAboveKeyboard() });
     const timer = setTimeout(() => {
+      // Read now, as the user may have typed since the focus.
+      const [start, end] = store.get(composeAtom).range;
       textArea.setSelectionRange(start, end);
       lock.current = false;
     });

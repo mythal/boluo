@@ -123,6 +123,8 @@ async function openChat(
   return page;
 }
 
+const moreButton = (page: Page) =>
+  page.locator('.PaneHeaderBox').getByRole('button', { name: 'More', exact: true });
 const list = (page: Page) => page.getByTestId('virtuoso-scroller');
 const messageRow = (page: Page, message: Message) =>
   list(page).locator(`[data-pos="${message.pos}"]`);
@@ -223,7 +225,8 @@ test('follows a remote preview through text updates and narrower wrapping', asyn
   }
   const draftRow = preview(alice, 'Remote draft 14.');
   const wideHeight = await draftRow.evaluate((node) => node.getBoundingClientRect().height);
-  await alice.setViewportSize({ width: 660, height: 700 });
+  // Still wide enough to keep the sidebar, without which the text would get wider instead.
+  await alice.setViewportSize({ width: 800, height: 700 });
   await expect
     .poll(() => draftRow.evaluate((node) => node.getBoundingClientRect().height))
     .toBeGreaterThan(wideHeight);
@@ -508,7 +511,7 @@ test('jumps to an offscreen search result from an empty filter while chat update
   const target = room.messages[2]!;
   await expect(messageRow(alice, target)).toHaveCount(0);
 
-  const more = alice.locator('.ChannelHeaderMoreButton button');
+  const more = moreButton(alice);
   await more.click();
   await alice.locator('.ChannelHeaderFilter select').selectOption('OOC');
   await expect(list(alice).locator('[data-pos]')).toHaveCount(0);
@@ -595,7 +598,7 @@ test('returns to the bottom and resumes following when switching channel filters
   await scrollHistory(alice, 320);
   expect(await bottomGap(alice)).toBeGreaterThan(200);
 
-  await alice.locator('.ChannelHeaderMoreButton button').click();
+  await moreButton(alice).click();
   const filterSelect = alice.locator('.ChannelHeaderFilter select');
   await expect(filterSelect).toBeVisible();
   await filterSelect.selectOption('IN_GAME');

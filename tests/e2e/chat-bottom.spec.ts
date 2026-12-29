@@ -11,7 +11,7 @@ import {
 import type { Message } from '../../packages/types/bindings';
 import { apiUrl } from './environment';
 import { apiResult, registerPlayer } from './player';
-import { compose, createSpace, roomUrl, sendDraft } from './room';
+import { compose, createSpace, joinRoom, roomUrl, sendDraft } from './room';
 
 let reader: APIRequestContext;
 let writer: APIRequestContext;
@@ -38,24 +38,11 @@ async function createRoom(historyCount = 21) {
       spaceName: 'Chat scrolling E2E',
       channelName: 'Session notes',
     });
-    const invitation = await apiResult<string>(
-      await host.get('/api/spaces/token', { params: { id: spaceId } }),
-    );
     for (const [player, characterName] of [
       [reader, 'Alice'],
       [writer, 'Bob'],
     ] as const) {
-      await apiResult(
-        await player.post('/api/spaces/join', {
-          params: { spaceId, token: invitation },
-          data: {},
-        }),
-      );
-      await apiResult(
-        await player.post('/api/channels/join', {
-          data: { channelId, characterName },
-        }),
-      );
+      await joinRoom(host, player, { spaceId, channelId }, characterName);
     }
     const room = { spaceId, channelId, messages: [] as Message[] };
     for (let index = 1; index <= historyCount; index++) {

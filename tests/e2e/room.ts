@@ -4,6 +4,7 @@ import type {
   Message,
   SpaceWithMember,
 } from '../../packages/types/bindings';
+import { apiUrl } from './environment';
 import { apiResult } from './player';
 
 export interface Room {
@@ -38,6 +39,34 @@ export async function createSpace(
 export function roomUrl(appUrl: string | undefined, { spaceId, channelId }: Room): string {
   if (!appUrl) throw new Error('The Playwright project needs a base URL');
   return `${appUrl}/en#${new URLSearchParams({ route: spaceId, m: `c.${channelId}` })}`;
+}
+
+export async function joinRoom(
+  host: APIRequestContext,
+  player: APIRequestContext,
+  { spaceId, channelId }: Room,
+  characterName: string,
+) {
+  const token = await apiResult<string>(
+    await host.get('/api/spaces/token', { params: { id: spaceId } }),
+  );
+  await apiResult(await player.post('/api/spaces/join', { params: { spaceId, token }, data: {} }));
+  await apiResult(await player.post('/api/channels/join', { data: { channelId, characterName } }));
+}
+
+export async function openRoom(
+  page: Page,
+  appUrl: string | undefined,
+  player: APIRequestContext,
+  room: Room,
+) {
+  await page.context().addCookies((await player.storageState()).cookies);
+  await page.addInitScript(
+    (url) => localStorage.setItem('boluo-backend-config-v1', JSON.stringify(url)),
+    apiUrl,
+  );
+  await page.goto(roomUrl(appUrl, room));
+  await compose(page).click();
 }
 
 export const compose = (page: Page) => page.locator('.Compose textarea');

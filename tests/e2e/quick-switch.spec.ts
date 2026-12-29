@@ -1,7 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { apiUrl } from './environment';
 import { apiResult, registerPlayer } from './player';
-import { compose, createSpace, type Room, roomUrl, sendDraft } from './room';
+import { compose, createSpace, openRoom, type Room, sendDraft } from './room';
 
 let player: APIRequestContext;
 let room: Room;
@@ -33,13 +32,7 @@ test.afterAll(() => player?.dispose());
 const popover = (page: Page) => page.getByRole('group', { name: 'Quick switch', exact: true });
 
 test.beforeEach(async ({ page, baseURL }) => {
-  await page.context().addCookies((await player.storageState()).cookies);
-  await page.addInitScript(
-    (url) => localStorage.setItem('boluo-backend-config-v1', JSON.stringify(url)),
-    apiUrl,
-  );
-  await page.goto(roomUrl(baseURL, room));
-  await compose(page).click();
+  await openRoom(page, baseURL, player, room);
 });
 
 async function sendAndContinue(page: Page) {

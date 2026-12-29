@@ -63,7 +63,7 @@ export const nodeToText = (
     return `${node.value}${modifier}${successLevel}`;
   } else if (node.type === 'Repeat') {
     const textList: string[] = node.evaluated.map(toText);
-    return textList.join(', ');
+    return `{${textList.join(', ')}}=${formatTotal(node.value)}`;
   }
   return '[???]';
 };

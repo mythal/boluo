@@ -46,6 +46,8 @@ const env: MessageParseEnv = {
       ['简单', [], 'coc 60+20'],
       ['括号过关', [], '(coc 60)'],
       ['两组', ['x'], '2#(x)d10e10s>=7'],
+      ['双骰', [], '2#1d6'],
+      ['括号双骰', [], '(2#1d6)'],
     ),
     [normalizeVariableLookupKey('脚本')]: { name: '脚本', data: null },
   },
@@ -119,6 +121,19 @@ test('a roll in plain text starts with the name of its preset', () => {
   const [node] = nodes('{攻击 1}');
   const rolled = nodeToText(intl, evaluate(node!, makeRng([1, 2, 3, 4])));
   assert.match(rolled, /^攻击\(1d20=\d+\+力量\[4\]=\d+\+1=\d+\)$/);
+});
+
+test('repeated rolls in plain text end with their total', () => {
+  const text = (source: string) => {
+    const [node] = nodes(source);
+    assert.ok(node, source);
+    return nodeToText({} as never, evaluate(node, makeRng([1, 2, 3, 4])));
+  };
+  const plain = text('.r 2#1d6');
+  const [, first, second, total] = plain.match(/^\{1d6=(\d), 1d6=(\d)\}=(\d+)$/) ?? [];
+  assert.equal(Number(first) + Number(second), Number(total), plain);
+  assert.equal(text('.r 双骰'), `双骰(${plain})`);
+  assert.equal(text('.r 括号双骰'), `括号双骰(${plain})`);
 });
 
 test('arguments are arithmetic, whatever the spacing', () => {

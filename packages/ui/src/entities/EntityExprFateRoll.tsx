@@ -1,6 +1,8 @@
 import type { FC } from 'react';
 import { type MaybeEvalutedExprOf } from '@boluo/api';
 import { EntityExprFateDice as FateDice } from './EntityExprFateDice';
+import { Result } from './Result';
+import { useIsTopLevel } from './top-level';
 import clsx from 'clsx';
 
 interface Props {
@@ -8,7 +10,8 @@ interface Props {
 }
 
 export const EntityExprFateRoll: FC<Props> = ({ node }) => {
-  const className = clsx('EntityExprFateRoll inline-flex h-full items-end gap-0.5');
+  const isTopLevel = useIsTopLevel();
+  const className = clsx('EntityExprFateRoll inline-flex h-full items-baseline gap-0.5');
   if ('values' in node) {
     const [first, second, third, fourth] = node.values;
     return (
@@ -17,6 +20,7 @@ export const EntityExprFateRoll: FC<Props> = ({ node }) => {
         <FateDice value={second} />
         <FateDice value={third} />
         <FateDice value={fourth} />
+        <Result final={isTopLevel}>{node.value}</Result>
       </div>
     );
   } else {

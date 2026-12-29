@@ -90,7 +90,7 @@ export const nodeToText = (node: EvaluatedExprNode): string => {
     return `${node.value}${modifier}${successLevel}`;
   } else if (node.type === 'Repeat') {
     const textList: string[] = node.evaluated.map(nodeToText);
-    return textList.join(', ');
+    return `{${textList.join(', ')}}=${formatTotal(node.value)}`;
   }
   return '[未知]';
 };

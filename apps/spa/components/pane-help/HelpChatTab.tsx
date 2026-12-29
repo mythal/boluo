@@ -19,7 +19,7 @@ const MUTE_COMMANDS: HelpCommand[] = [
 const WHISPER_COMMANDS: HelpCommand[] = [
   { codes: ['.h'], description: <FormattedMessage defaultMessage="Whisper to the Game Master" /> },
   {
-    codes: ['.h(@username)'],
+    codes: ['.h @username;'],
     description: <FormattedMessage defaultMessage="Whisper to a player as well" />,
   },
   {

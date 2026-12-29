@@ -409,7 +409,7 @@ const handleToggleWhisper = (
 ): ComposeState => {
   const { whisper } = parseModifiers(state.source);
   const targets = usernames.filter((name) => name.trim() !== '');
-  return toggleModifier(state, whisper, whisperCommand(targets));
+  return toggleModifier(state, whisper, whisperCommand(targets).trimEnd());
 };
 
 const handleToggleAction = (
@@ -515,8 +515,7 @@ const handleReset = (
 
 const whisperCommand = (usernames: string[], roll = false): string => {
   const name = roll ? '.rh' : '.h';
-  const mentions = usernames.map((username) => `@${username}`).join(' ');
-  return mentions ? `${name}(${mentions}) ` : `${name} `;
+  return [name, ...usernames.map((username) => `@${username};`), ''].join(' ');
 };
 
 const handleAddWhisperTarget = (

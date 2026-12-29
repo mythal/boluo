@@ -404,8 +404,18 @@ test('changing the whisper targets keeps the whisper and its roll', () => {
     composeReducer({ ...makeInitialComposeState(), source }, { type, payload: { username } })
       .source;
 
-  assert.equal(change('addWhisperTarget', '.h hello', 'alice'), '.h(@alice) hello');
-  assert.equal(change('addWhisperTarget', '.rh 1d100', 'alice'), '.rh(@alice) 1d100');
-  assert.equal(change('removeWhisperTarget', '.h(@alice) hello', 'alice'), '.h hello');
-  assert.equal(change('removeWhisperTarget', '.rh(@alice @bob) d', 'bob'), '.rh(@alice) d');
+  assert.equal(change('addWhisperTarget', '.h hello', 'alice'), '.h @alice; hello');
+  assert.equal(change('addWhisperTarget', '.rh 1d100', 'alice'), '.rh @alice; 1d100');
+  assert.equal(change('removeWhisperTarget', '.h @alice; hello', 'alice'), '.h hello');
+  assert.equal(change('removeWhisperTarget', '.rh @alice; @bob; d', 'bob'), '.rh @alice; d');
+});
+
+test('a whisper can be turned on and off again with the same targets', () => {
+  const toggle = (source: string) =>
+    composeReducer(
+      { ...makeInitialComposeState(), source },
+      { type: 'toggleWhisper', payload: { usernames: ['alice', 'bob'] } },
+    ).source;
+  assert.equal(toggle('hello'), '.h @alice; @bob; hello');
+  assert.equal(toggle('.h @alice; @bob; hello'), 'hello');
 });

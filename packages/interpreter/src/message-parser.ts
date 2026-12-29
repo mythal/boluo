@@ -203,14 +203,6 @@ const span: P<EntityOf<'Text'>> = regex(TEXT_REGEX).then(([match, { text, rest }
   return [entity, { text, rest }];
 });
 
-const mention: P<string> = regex(/^@([\w_\d]{3,32})\s*/).then(([match, { text, rest }]) => {
-  const [entire, username] = match;
-  if (!username) {
-    return null;
-  }
-  return [username, { text: text + entire, rest }];
-});
-
 const LINK_REGEX = /^\[(.+?)]\(([^)]+?)\)/;
 const link: P<Entity> = regex(LINK_REGEX).then(([match, { text, rest }]) => {
   const [entire, content = '', link = ''] = match;
@@ -1008,6 +1000,7 @@ interface PoolModifier {
 }
 interface WhisperModifier {
   type: 'Whisper';
+  hasList: boolean;
   usernames: string[];
   roll?: boolean;
   start: number;
@@ -1089,54 +1082,37 @@ const poolModifier: P<Modifier> = regex(/^[.。]ww(?![a-z_])/i).then(([match, { 
   ];
 });
 
-const mentionList: P<{ start: number; len: number; usernames: string[] }> = regex(
-  /^\(\s*(.*?)\)\s*|^（\s*(.*?)）\s*/,
-).then(([match, { text, rest }], env) => {
-  const [entire, a, b] = match;
-  const content = a || b;
-  if (!content) {
-    return [
-      { start: text.length, len: entire.length, usernames: [] },
-      { text: text + entire, rest },
-    ];
-  }
-  const result = many(mention).run({ text: '', rest: content }, env);
-  if (!result) {
-    return null;
-  }
-  const [usernames] = result;
-  return [
-    { start: text.length, len: entire.length, usernames },
-    { text: text + entire, rest },
-  ];
-});
+const TARGET = String.raw`[@＠][^\s@＠;；,，()（）]+`;
+// match @alice; and @alice; @bob;
+const TARGET_LIST = new RegExp(`^((?:[^\\S\\n]*${TARGET}[^\\S\\n]*[;；])+)\\s*`);
+// The earlier syntax, which messages written with it still have when they are edited.
+const BRACKETED_TARGET_LIST = /^\(\s*((?:@\w{3,32}\s*)*)\)\s*|^（\s*((?:@\w{3,32}\s*)*)）\s*/;
+
+const readTargetList = (text: string): { usernames: string[]; len: number } | null => {
+  const match = TARGET_LIST.exec(text) ?? BRACKETED_TARGET_LIST.exec(text);
+  if (match == null) return null;
+  const [entire, list = '', wideList = ''] = match;
+  return { usernames: (list || wideList).match(/[^\s@＠;；]+/g) ?? [], len: entire.length };
+};
 
 const whisperModifier: P<WhisperModifier> = regex(/^[.。](r)h\b|^[.。]h(r)?\b/i).then(
-  ([match, state], env) => {
+  ([match, state]) => {
     const [entire, g1, g2] = match;
     const rollMatch = g1 || g2 || '';
     const roll = rollMatch.toLowerCase() === 'r';
-    const memtionListResult = mentionList.run({ text: state.text + entire, rest: state.rest }, env);
-    if (!memtionListResult) {
-      const modifier: WhisperModifier = {
+    const list = readTargetList(state.rest);
+    const len = list?.len ?? 0;
+    return [
+      {
         type: 'Whisper',
         start: state.text.length,
-        usernames: [],
+        hasList: list != null,
+        usernames: list?.usernames ?? [],
         roll,
-        len: entire.length,
-      };
-      return [modifier, { text: state.text + entire, rest: state.rest }];
-    } else {
-      const [mentionList, state2] = memtionListResult;
-      const modifier: WhisperModifier = {
-        type: 'Whisper',
-        start: state.text.length,
-        usernames: mentionList.usernames,
-        roll,
-        len: entire.length + mentionList.len,
-      };
-      return [modifier, state2];
-    }
+        len: entire.length + len,
+      },
+      { text: state.text + entire + state.rest.slice(0, len), rest: state.rest.slice(len) },
+    ];
   },
 );
 

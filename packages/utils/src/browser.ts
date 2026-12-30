@@ -53,20 +53,13 @@ export function isApple(): boolean {
   return os === 'macOS' || os === 'iOS';
 }
 
-export const isBrowserSupported = (): boolean => {
-  const arrayPrototype = Array.prototype as unknown as {
-    at?: unknown;
-    findLast?: unknown;
-  };
-  return (
-    typeof CSS !== 'undefined' &&
-    typeof CSS.supports === 'function' &&
-    CSS.supports('container-type', 'inline-size') &&
-    CSS.supports('grid-template-rows', 'subgrid') &&
-    typeof arrayPrototype.at === 'function' &&
-    typeof arrayPrototype.findLast === 'function'
-  );
-};
+// Safari 16.4, Chrome 117 and Firefox 128 are the first versions with both features.
+// Pages inline the source text of this function, so it cannot use imports, outer variables or
+// syntax that old browsers cannot parse.
+export const isBrowserSupported = (): boolean =>
+  typeof CSS !== 'undefined' &&
+  typeof CSS.registerProperty === 'function' &&
+  CSS.supports('grid-template-rows', 'subgrid');
 
 /** Whether the page runs inside a frame, such as an Owlbear Rodeo extension popover. */
 export const isEmbedded = () => {

@@ -17,6 +17,7 @@ import { TextInput } from '@boluo/ui/TextInput';
 import { type StyleProps } from '@boluo/types';
 import { required } from '@boluo/common/validations';
 import { reportApiError } from '../error';
+import { resolveTrustedNextUrl } from '../next-url';
 
 // https://web.dev/sign-in-form-best-practices/
 
@@ -139,7 +140,6 @@ const FormContent: FC<{ error: ApiError | null }> = ({ error }) => {
 
 export const LoginForm: FC<Props> = () => {
   const searchParams = useSearchParams();
-  const nextUrl = searchParams.get('next');
   const { mutate } = useSWRConfig();
   const methods = useForm<Inputs>();
   const { handleSubmit } = methods;
@@ -152,7 +152,8 @@ export const LoginForm: FC<Props> = () => {
       reportApiError(result.err, { requestPath: '/users/login', source: 'login-form' });
       return setError(result.err);
     }
-    if (typeof nextUrl === 'string' && nextUrl.trim() !== '') {
+    const nextUrl = resolveTrustedNextUrl(searchParams.get('next'), window.location.origin);
+    if (nextUrl != null) {
       // eslint-disable-next-line react-hooks/immutability
       window.location.href = nextUrl;
     } else {

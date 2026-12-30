@@ -19,8 +19,6 @@ const env = {
   DEV_ALLOWED_ORIGINS: process.env.DEV_ALLOWED_ORIGINS,
 };
 
-// console.log(env);
-
 const withBundleAnalyzer = generateWithBundleAnalyzer({
   enabled: env.ANALYZE === 'true',
 });
@@ -57,8 +55,6 @@ const config: NextConfig = {
   experimental: {
     agentUpgrade: false,
     agentFeedback: false,
-    // TODO: Turn off it if the app switched to `app` router.
-    externalDir: true,
     swcPlugins: [
       [
         '@swc/plugin-formatjs',
@@ -71,17 +67,6 @@ const config: NextConfig = {
   },
   env: {
     APP_VERSION: env.APP_VERSION,
-    BACKEND_URL: env.BACKEND_URL,
-  },
-
-  webpack: (config) => {
-    // See `config.turbo.resolveAlias`
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-    config.resolve.alias['@formatjs/icu-messageformat-parser'] =
-      '@formatjs/icu-messageformat-parser/no-parser';
-
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return config;
   },
 };
 module.exports = withBundleAnalyzer(config);

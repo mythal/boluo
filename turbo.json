@@ -44,7 +44,7 @@
         "$TURBO_ROOT$/.env",
         "$TURBO_ROOT$/.env.local"
       ],
-      "env": ["ANALYZE", "APP_VERSION", "BACKEND_URL", "GITHUB_SHA"],
+      "env": ["ANALYZE", "APP_VERSION", "GITHUB_SHA"],
       "outputs": ["out/**", ".next/**", "!.next/cache/**"]
     },
     "site#build": {
@@ -79,6 +79,27 @@
     "@boluo/lang#generate": {
       "inputs": ["src/**/*.json", "package.json"],
       "outputs": ["dist/**"]
+    },
+    "site#codegen": {
+      "dependsOn": ["^codegen"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/**/*.{ts,tsx}",
+        "!$TURBO_ROOT$/packages/**/*.{test,spec}.{ts,tsx}",
+        "!$TURBO_ROOT$/packages/grid-map/**",
+        "!$TURBO_ROOT$/packages/icons/{src,generated}/**"
+      ],
+      "outputs": ["generated/**"]
+    },
+    "spa#codegen": {
+      "dependsOn": ["^codegen"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/**/*.{ts,tsx}",
+        "!$TURBO_ROOT$/packages/**/*.{test,spec}.{ts,tsx}",
+        "!$TURBO_ROOT$/packages/icons/{src,generated}/**"
+      ],
+      "outputs": ["generated/**"]
     },
     "@boluo/icons#codegen": {
       "inputs": ["icons/**", "scripts/**", "package.json"],

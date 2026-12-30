@@ -1,5 +1,3 @@
-// TODO: Refactor
-
 import { type ResolvedTheme, type Theme } from '@boluo/types';
 
 export const CONCRETE_THEMES = ['light', 'dark', 'graphite', 'dusha'] as const;
@@ -13,27 +11,12 @@ export const isTheme = (value: string): value is Theme =>
 
 const DARK_MEDIA_QUERY = '(prefers-color-scheme: dark)';
 
-const THEME_PREFIX = 'theme:';
-const THEME_PREFIX_ENCODED = encodeURIComponent(THEME_PREFIX);
-
 const setModeClass = (classList: DOMTokenList, mode: 'light' | 'dark') => {
   classList.toggle('mode-light', mode === 'light');
   classList.toggle('mode-dark', mode === 'dark');
 };
 
-export const toTheme = (value: string): Theme => {
-  if (value.startsWith('theme:')) {
-    value = value.slice(THEME_PREFIX.length);
-  } else if (value.startsWith(THEME_PREFIX_ENCODED)) {
-    value = decodeURIComponent(value.slice(THEME_PREFIX_ENCODED.length));
-  }
-
-  if (value === 'light') return 'light';
-  if (value === 'dark') return 'dark';
-  if (value === 'graphite') return 'graphite';
-  if (value === 'dusha') return 'dusha';
-  return DEFAULT_THEME;
-};
+export const toTheme = (value: string): Theme => (isTheme(value) ? value : DEFAULT_THEME);
 
 export const writeThemeToCookie = (data: unknown) => {
   if (typeof data !== 'string') {

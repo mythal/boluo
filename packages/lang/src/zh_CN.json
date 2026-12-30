@@ -359,12 +359,6 @@
   "5x94v5": {
     "message": "改成 {code}"
   },
-  "5zHF5n": {
-    "message": "打开新窗格"
-  },
-  "60KMrS": {
-    "message": "设作默认"
-  },
   "62nsdy": {
     "message": "重试"
   },
@@ -577,9 +571,6 @@
   "ASpFsY": {
     "message": "上一个或下一个图层"
   },
-  "AVI/0j": {
-    "message": "拆分"
-  },
   "AYIKp4": {
     "message": "已经有账户了？登录"
   },
@@ -761,14 +752,8 @@
   "D/ncl6": {
     "message": "加值要填数字或名字。"
   },
-  "D2E+9y": {
-    "message": "正在加载角色……"
-  },
   "D3idYv": {
     "message": "设置"
-  },
-  "DBP+Od": {
-    "message": "回声"
   },
   "DCJXG6": {
     "message": "锁定画墙方向"
@@ -870,9 +855,6 @@
   "GV6GZ6": {
     "message": "此角色目前正由 {usageCount, plural, one {# 名成员} other {# 名成员}} 使用。归档会将其从对应频道中解绑。确定要归档吗？"
   },
-  "GaOcCS": {
-    "message": "若要使用此应用程序，请将您的 iOS/iPadOS 版本升级到 16 或更高版本。"
-  },
   "GbWVAh": {
     "message": "是的，踢走"
   },
@@ -917,9 +899,6 @@
   },
   "HVtewj": {
     "message": "将{layer}设为默认图层"
-  },
-  "HTmh5Q": {
-    "message": "目标"
   },
   "HlQPHQ": {
     "message": "加入位面"
@@ -1143,26 +1122,17 @@
   "LaoRGw": {
     "message": "反转"
   },
-  "Ln00Sy": {
-    "message": "无法发送信息。"
-  },
   "LnM0On": {
     "message": "{a} 和 {b} 正撰写…"
   },
   "Ls1is7": {
     "message": "缩小画笔"
   },
-  "LtEjKk": {
-    "message": "聚焦下一个"
-  },
   "LtJqeU": {
     "message": "请输入有效的颜色值。"
   },
   "Lzb4s2": {
     "message": "移动失败"
-  },
-  "M8AFCu": {
-    "message": "长按垂直拆分"
   },
   "MCobqc": {
     "message": "地图上的原笔记已变动，无法保存。"
@@ -1390,9 +1360,6 @@
   "R59CS8": {
     "message": "移除头像"
   },
-  "R5iTJ0": {
-    "message": "如果您看到这个文本，为了显示内容请尝试向下滑动 ↓ 。"
-  },
   "RZme30": {
     "message": "真名"
   },
@@ -1407,9 +1374,6 @@
   },
   "RraqCg": {
     "message": "账号与密码不匹配"
-  },
-  "Rtr4mH": {
-    "message": "拖拽移动整列"
   },
   "RvUa7+": {
     "message": "无名称"
@@ -1807,9 +1771,6 @@
   "ZugATZ": {
     "message": "失败时掷出 100 或两位相同的数字算大失败"
   },
-  "ZsZAvL": {
-    "message": "拖动移动子窗格"
-  },
   "ZvI2/H": {
     "message": "释放加载"
   },
@@ -1974,9 +1935,6 @@
   },
   "dMpqnK": {
     "message": "搜索此频道"
-  },
-  "dMEGZV": {
-    "message": "拆分窗格"
   },
   "dOQCL8": {
     "message": "显示名称"
@@ -2349,17 +2307,11 @@
   "kGQJcD": {
     "message": "排序"
   },
-  "kHHCWR": {
-    "message": "调整尺寸"
-  },
   "kIUNDX": {
     "message": "默认使用的骰子"
   },
   "kIf5T2": {
     "message": "无法识别指令，可以试试 .st hp12、.st hp-3 或 .st show。"
-  },
-  "kLjOdv": {
-    "message": "请使用 2–32 个字符。"
   },
   "kMogDE": {
     "message": "请输入合法的邮箱地址。"
@@ -2388,14 +2340,8 @@
   "kdvHW7": {
     "message": "文件中的地图数据已损坏。"
   },
-  "kh4wt0": {
-    "message": "切换侧边栏"
-  },
   "knwSYE": {
     "message": "请使用 1–64 个字母、数字、表情符号或支持的标点符号，且不含空格。"
-  },
-  "ku+mDU": {
-    "message": "状态"
   },
   "l+qC1C": {
     "message": "包括名字"
@@ -2657,9 +2603,6 @@
   "r2rV1X": {
     "message": "游戏外"
   },
-  "r4YqDx": {
-    "message": "例如 CSS 容器查询。"
-  },
   "r5RhP0": {
     "message": "无法提交修改，已把你编辑的内容存为草稿。"
   },
@@ -2693,9 +2636,6 @@
   "rcHY+I": {
     "message": "地图（实验）"
   },
-  "rl4pg7": {
-    "message": "重排频道"
-  },
   "ro9oGh": {
     "message": "正在验证邮箱…"
   },
@@ -2726,9 +2666,6 @@
   },
   "sJuYcw": {
     "message": "请刷新页面后再编辑。"
-  },
-  "sNa4oH": {
-    "message": "关闭窗格"
   },
   "sWVioT": {
     "message": "物件"
@@ -2786,9 +2723,6 @@
   },
   "tYlFjt": {
     "message": "G / 🌲 森林…"
-  },
-  "taJuye": {
-    "message": "为了使用本应用，推荐使用最新版本的 {chromeLink}、{firefoxLink} 或 {edgeLink}。"
   },
   "tb1a3K": {
     "message": "保存失败"
@@ -4343,5 +4277,11 @@
   },
   "4TkLU6": {
     "message": "在本频道还未设置角色，以“{name}”身份发言吗？"
+  },
+  "Ezxl2o": {
+    "message": "如果您使用 iPhone 或 iPad，请将 iOS/iPadOS 升级到 16.4 或更高版本。"
+  },
+  "dCNs/d": {
+    "message": "其他设备推荐使用最新版本的 {chromeLink}、{firefoxLink} 或 {edgeLink}。"
   }
 }

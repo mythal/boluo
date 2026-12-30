@@ -28,6 +28,7 @@ node_modules
 
 # next.js
 apps/site/generated/
+apps/spa/generated/
 .next/
 build/
 **/out/

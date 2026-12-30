@@ -10,6 +10,7 @@ use crate::error::{AppError, Find, ValidationFailed};
 use crate::interface::{self, response};
 use crate::interface::{missing, ok_response, parse_body, parse_query};
 use crate::mail;
+use crate::media::models::is_allowed_image_type;
 use crate::media::{check_upload_rate_limit, upload, upload_params};
 use crate::rate_limit;
 use crate::session::{
@@ -330,14 +331,6 @@ pub async fn edit(
     .map_err(Into::into)
 }
 
-/// Avatar types; WebP comes from client-side compression before upload.
-pub fn is_image(mime: &Option<String>) -> bool {
-    matches!(
-        mime.as_deref(),
-        Some("image/png" | "image/gif" | "image/jpeg" | "image/webp")
-    )
-}
-
 pub async fn update_settings(
     ctx: &crate::context::AppContext,
     req: Request<impl Body>,
@@ -368,7 +361,11 @@ pub async fn edit_avatar(
     let session = authenticate(ctx, &req).await?;
     check_upload_rate_limit(&session.user_id)?;
     let params = upload_params(req.uri())?;
-    if !is_image(&params.mime_type) {
+    if !params
+        .mime_type
+        .as_deref()
+        .is_some_and(is_allowed_image_type)
+    {
         return Err(ValidationFailed("Incorrect File Format").into());
     }
     let media_id = id();
@@ -1051,19 +1048,5 @@ pub async fn router(
             response(confirm_email_change(ctx, req).await).await
         }
         _ => missing(),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::is_image;
-
-    #[test]
-    fn avatar_accepts_compressed_webp_and_rejects_other_types() {
-        for mime in ["image/png", "image/gif", "image/jpeg", "image/webp"] {
-            assert!(is_image(&Some(mime.to_string())), "{mime}");
-        }
-        assert!(!is_image(&Some("image/svg+xml".to_string())));
-        assert!(!is_image(&None));
     }
 }

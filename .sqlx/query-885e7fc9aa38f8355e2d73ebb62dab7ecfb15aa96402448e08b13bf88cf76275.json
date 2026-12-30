@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH updated_space AS (\n    UPDATE spaces\n    SET icon_id = $2\n    WHERE id = $1\n    RETURNING *\n)\nSELECT\n    updated_space AS \"space!: SpaceRecord\",\n    COALESCE(activity.latest_activity, updated_space.created) AS \"latest_activity!\"\nFROM updated_space\nLEFT JOIN space_activity activity ON activity.space_id = updated_space.id;\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "space!: SpaceRecord",
+        "type_info": "Record",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "latest_activity!",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "885e7fc9aa38f8355e2d73ebb62dab7ecfb15aa96402448e08b13bf88cf76275"
+}

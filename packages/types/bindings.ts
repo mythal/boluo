@@ -526,6 +526,11 @@ export type EditSpace = {
   removeGameMasters?: string[];
 };
 
+export type EditSpaceIcon = {
+  spaceId: string;
+  iconId: string | null;
+};
+
 export type EditSpaceScope = {
   spaceId: string;
   scopeId: string;
@@ -1432,6 +1437,7 @@ export type SpaceRecord = {
   explorable: boolean;
   allowSpectator: boolean;
   scopeId: string;
+  iconId: string | null;
 };
 
 export type SpaceScope = {

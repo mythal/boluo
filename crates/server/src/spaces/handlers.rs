@@ -1,7 +1,8 @@
 use std::collections::HashMap;
 
 use super::api::{
-    CreateSpace, EditSpace, EditSpaceScope, EnsureSpaceScope, QuerySpace, SpaceWithRelated,
+    CreateSpace, EditSpace, EditSpaceIcon, EditSpaceScope, EnsureSpaceScope, QuerySpace,
+    SpaceWithRelated,
 };
 use super::{AccessPolicy, resolve_resource_access_context};
 use super::{Space, SpaceMember};
@@ -10,10 +11,11 @@ use crate::channels::{Channel, ChannelMember, ChannelType};
 use crate::committed_changes::CommittedChanges;
 use crate::context::SpaceList;
 use crate::csrf::{authenticate, authenticate_optional};
-use crate::error::{AppError, Find};
+use crate::error::{AppError, Find, ValidationFailed};
 use crate::events::models::space_users_status;
 use crate::events::{StatusMap, Update};
 use crate::interface::{self, IdQuery, Response, missing, ok_response, parse_query, response};
+use crate::media::models::{Media, is_allowed_image_type};
 use crate::rate_limit;
 use crate::scopes::models::{Scope, SpaceScope};
 use crate::spaces::api::{JoinSpace, KickFromSpace, SearchParams, SpaceScopes, SpaceWithMember};
@@ -25,6 +27,8 @@ use hyper::Request;
 use hyper::body::Body;
 use std::sync::LazyLock;
 use uuid::Uuid;
+
+const MAX_ICON_BYTES: i32 = 1024 * 1024;
 
 static CREATE_SPACE_LIMITER: LazyLock<DefaultKeyedRateLimiter<Uuid>> = LazyLock::new(|| {
     RateLimiter::keyed(rate_limit::per_hour(rate_limit::CREATE_SPACE_USER_PER_HOUR))
@@ -501,6 +505,51 @@ async fn edit(
     Ok(space)
 }
 
+async fn edit_icon(
+    ctx: &crate::context::AppContext,
+    req: Request<impl Body>,
+) -> Result<Space, AppError> {
+    let session = authenticate(ctx, &req).await?;
+    let payload = interface::parse_body(req).await?;
+    edit_space_icon(ctx, session.user_id, payload).await
+}
+
+async fn edit_space_icon(
+    ctx: &crate::context::AppContext,
+    user_id: Uuid,
+    EditSpaceIcon { space_id, icon_id }: EditSpaceIcon,
+) -> Result<Space, AppError> {
+    let mutation = ctx.space_store.acquire_mutation(space_id).await?;
+    let mut trans = ctx.db.begin().await?;
+    ensure_space_manager(&mut trans, space_id, user_id).await?;
+    if let Some(icon_id) = icon_id {
+        let media = Media::get_by_id(&mut *trans, &icon_id)
+            .await
+            .or_not_found()?;
+        if media.uploader_id != user_id {
+            return Err(AppError::NoPermission(
+                "Only the uploader can use this Media as a space icon".to_string(),
+            ));
+        }
+        if !is_allowed_image_type(&media.mime_type) {
+            return Err(ValidationFailed("Incorrect File Format").into());
+        }
+        if media.size > MAX_ICON_BYTES {
+            return Err(ValidationFailed("Space icon must be at most 1MB.").into());
+        }
+    }
+    let space = Space::set_icon(&mut *trans, space_id, icon_id)
+        .await?
+        .or_not_found()?;
+    let mutation = mutation.commit(trans).await?;
+    let mut changes = CommittedChanges::default();
+    changes.space_updated(&space);
+    changes.apply_with_mutation(ctx, &mutation).await;
+
+    Update::space_updated(ctx, space_id);
+    Ok(space)
+}
+
 async fn join(
     ctx: &crate::context::AppContext,
     req: Request<impl Body>,
@@ -818,7 +867,7 @@ async fn ensure_space_manager(
         .is_some_and(|space_member| space_member.is_admin);
     if !is_admin && space.owner_id != user_id {
         return Err(AppError::NoPermission(
-            "Only admins can manage Space Scopes".to_string(),
+            "Only admins can manage this space".to_string(),
         ));
     }
     Ok(())
@@ -915,6 +964,7 @@ pub async fn router(
         ("/search", Method::GET) => response(search(ctx, req).await).await,
         ("/create", Method::POST) => response(create(ctx, req).await).await,
         ("/edit", Method::POST) => response(edit(ctx, req).await).await,
+        ("/edit_icon", Method::POST) => response(edit_icon(ctx, req).await).await,
         ("/join", Method::POST) => response(join(ctx, req).await).await,
         ("/leave", Method::POST) => leave(ctx, req).await.map(ok_response),
         ("/kick", Method::POST) => response(kick(ctx, req).await).await,
@@ -1257,5 +1307,109 @@ mod tests {
                 .unwrap()
                 .is_empty()
         );
+    }
+
+    async fn create_test_media(
+        pool: &sqlx::PgPool,
+        uploader: &User,
+        mime_type: &str,
+        size: i32,
+    ) -> Uuid {
+        Media::create(
+            pool,
+            &Uuid::new_v4(),
+            mime_type,
+            uploader.id,
+            "",
+            "icon",
+            String::new(),
+            size,
+            "",
+        )
+        .await
+        .expect("failed to create test media")
+        .id
+    }
+
+    #[sqlx::test(migrator = "crate::db::MIGRATOR")]
+    async fn db_test_edit_and_remove_space_icon(pool: sqlx::PgPool) {
+        let owner = create_test_user(&pool).await;
+        let space = create_test_space(&pool, &owner).await;
+        assert_eq!(space.icon_id, None);
+        let icon = create_test_media(&pool, &owner, "image/webp", MAX_ICON_BYTES).await;
+        let ctx = AppContext::new(pool.clone(), None);
+        space_related(&ctx, &space.id)
+            .await
+            .expect("failed to load the Space runtime");
+
+        for icon_id in [Some(icon), None] {
+            let edited = edit_space_icon(
+                &ctx,
+                owner.id,
+                EditSpaceIcon {
+                    space_id: space.id,
+                    icon_id,
+                },
+            )
+            .await
+            .expect("failed to edit icon");
+            assert_eq!(edited.icon_id, icon_id);
+            let related = space_related(&ctx, &space.id)
+                .await
+                .expect("failed to query space");
+            assert_eq!(related.space.icon_id, icon_id);
+            let stored = Space::get_by_id(&pool, &space.id)
+                .await
+                .expect("failed to load space")
+                .expect("space is missing");
+            assert_eq!(stored.icon_id, icon_id);
+        }
+    }
+
+    #[sqlx::test(migrator = "crate::db::MIGRATOR")]
+    async fn db_test_edit_space_icon_rejects_invalid_requests(pool: sqlx::PgPool) {
+        let owner = create_test_user(&pool).await;
+        let player = create_test_user(&pool).await;
+        let space = create_test_space(&pool, &owner).await;
+        SpaceMember::add_user(&pool, &player.id, &space.id)
+            .await
+            .expect("failed to add player");
+        let players_image = create_test_media(&pool, &player, "image/png", 100).await;
+        let svg = create_test_media(&pool, &owner, "image/svg+xml", 100).await;
+        let too_large = create_test_media(&pool, &owner, "image/png", MAX_ICON_BYTES + 1).await;
+        let ctx = AppContext::new(pool.clone(), None);
+        let edit = |user_id, icon_id| {
+            edit_space_icon(
+                &ctx,
+                user_id,
+                EditSpaceIcon {
+                    space_id: space.id,
+                    icon_id,
+                },
+            )
+        };
+
+        assert!(matches!(
+            edit(player.id, Some(players_image)).await,
+            Err(AppError::NoPermission(_))
+        ));
+        assert!(matches!(
+            edit(player.id, None).await,
+            Err(AppError::NoPermission(_))
+        ));
+        assert!(matches!(
+            edit(owner.id, Some(players_image)).await,
+            Err(AppError::NoPermission(_))
+        ));
+        assert!(matches!(
+            edit(owner.id, Some(Uuid::new_v4())).await,
+            Err(AppError::NotFound(_))
+        ));
+        for icon_id in [svg, too_large] {
+            assert!(matches!(
+                edit(owner.id, Some(icon_id)).await,
+                Err(AppError::Validation(_))
+            ));
+        }
     }
 }

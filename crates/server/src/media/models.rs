@@ -2,6 +2,13 @@ use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
+pub fn is_allowed_image_type(mime_type: &str) -> bool {
+    matches!(
+        mime_type,
+        "image/png" | "image/gif" | "image/jpeg" | "image/webp"
+    )
+}
+
 pub struct MediaFile {
     pub id: Uuid,
     pub mime_type: String,
@@ -46,6 +53,15 @@ mod tests {
         User::register(pool, &email, &username, "Media Tester", "MediaPass123!")
             .await
             .expect("failed to create test user")
+    }
+
+    #[test]
+    fn allowed_image_types_include_compressed_webp_and_exclude_svg() {
+        for mime in ["image/png", "image/gif", "image/jpeg", "image/webp"] {
+            assert!(is_allowed_image_type(mime), "{mime}");
+        }
+        assert!(!is_allowed_image_type("image/svg+xml"));
+        assert!(!is_allowed_image_type(""));
     }
 
     #[sqlx::test(migrator = "crate::db::MIGRATOR")]

@@ -10,6 +10,8 @@ import { Content } from './Content';
 import { Name } from './Name';
 import { OthersPreviewNoBroadcast } from './OthersPreviewNoBroadcast';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
+import { DraftLabel } from '@boluo/ui/chat/DraftLabel';
+import { NameColon } from '@boluo/ui/chat/NameColon';
 import { PreviewBox } from '@boluo/ui/chat/PreviewBox';
 import { Tooltip } from '@boluo/ui/Tooltip';
 import { useIsInGameChannel } from '../../hooks/useIsInGameChannel';
@@ -80,6 +82,8 @@ export const OthersPreview: FC<Props> = ({ preview, isLast }) => {
     id: preview.id,
     disabled: { draggable: true, droppable: false },
   });
+  const isDraft = original == null;
+  const displayIsMaster = (original != null ? original.isMaster : isMaster) ?? false;
   const displayIsAction = (original != null ? original.isAction : isAction) ?? false;
 
   const handle =
@@ -100,17 +104,19 @@ export const OthersPreview: FC<Props> = ({ preview, isLast }) => {
       isSelf={false}
       inGame={(original != null ? original.inGame : preview.inGame) ?? false}
       isInGameChannel={isInGameChannel}
+      isMaster={displayIsMaster}
       isLast={isLast}
       pos={preview.pos}
-      disablePreviewStyle={original != null}
+      isDraft={isDraft}
       handle={handle}
       className="text-text-secondary pr-message-compact irc:pr-message"
     >
+      {isDraft && <DraftLabel isEditing={preview.edit != null} />}
       <div className="irc:text-right">
         {displayIsAction ? null : (
           <>
             {nameNode}
-            <span className="irc:inline hidden">:</span>
+            <NameColon isMaster={displayIsMaster} />
           </>
         )}
       </div>

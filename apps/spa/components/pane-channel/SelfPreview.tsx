@@ -153,7 +153,6 @@ export const SelfPreview: FC<Props> = ({ preview, isLast }) => {
   return (
     <DisableDelay.Provider value={isFocused}>
       <PreviewBox
-        className="relative"
         isLast={isLast}
         id={preview.id}
         inGame={inGame}
@@ -162,6 +161,7 @@ export const SelfPreview: FC<Props> = ({ preview, isLast }) => {
         onDrop={onDrop}
         pos={preview.pos}
         isInGameChannel={isInGameChannel}
+        isMaster={isMaster}
         transform={CSS.Transform.toString(transform)}
         transition={transition}
         onMouseEnter={() => setSelfPreviewHover(true)}

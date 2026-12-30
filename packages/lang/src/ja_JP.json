@@ -677,9 +677,6 @@
   "GQpRbH": {
     "message": "デフォルトレイヤー"
   },
-  "GaOcCS": {
-    "message": "このアプリを使用するには、iOS/iPadOSのバージョン16以上が必要です。"
-  },
   "GbWVAh": {
     "message": "キックする"
   },
@@ -2138,9 +2135,6 @@
   "r3Enao": {
     "message": "状態はありません"
   },
-  "r4YqDx": {
-    "message": "例えば、CSS コンテナクエリなど。"
-  },
   "r5RhP0": {
     "message": "編集を送信できませんでした。編集中の内容を下書きに保存しました。"
   },
@@ -2237,9 +2231,6 @@
   },
   "tYlFjt": {
     "message": "G / 🌲 森…"
-  },
-  "taJuye": {
-    "message": "このアプリを使用するには、最新バージョンの {chromeLink}、{firefoxLink}、または {edgeLink} を使用することをお勧めします。"
   },
   "tb1a3K": {
     "message": "保存できませんでした"
@@ -4286,5 +4277,11 @@
   },
   "4TkLU6": {
     "message": "このチャンネルのキャラクターは未設定です。「{name}」として発言しますか？"
+  },
+  "Ezxl2o": {
+    "message": "iPhone または iPad をお使いの場合は、iOS/iPadOS を 16.4 以上にアップデートしてください。"
+  },
+  "dCNs/d": {
+    "message": "その他のデバイスでは、最新バージョンの {chromeLink}、{firefoxLink}、または {edgeLink} の使用をお勧めします。"
   }
 }

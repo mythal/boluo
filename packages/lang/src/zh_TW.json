@@ -873,9 +873,6 @@
   "GV6GZ6": {
     "message": "此角色目前正由 {usageCount, plural, one {# 位成員} other {# 位成員}} 使用。歸檔會將其從對應頻道中解除綁定。確定要歸檔嗎？"
   },
-  "GaOcCS": {
-    "message": "若要使用此應用程式，請將您的 iOS/iPadOS 版本更新到 16 或更高版本。"
-  },
   "GbWVAh": {
     "message": "是的，踢走"
   },
@@ -2732,9 +2729,6 @@
   "r3Enao": {
     "message": "目前沒有狀態"
   },
-  "r4YqDx": {
-    "message": "例如 CSS 容器查詢。"
-  },
   "r5RhP0": {
     "message": "無法提交修改，已把你編輯的內容存為草稿。"
   },
@@ -2855,9 +2849,6 @@
   },
   "tYlFjt": {
     "message": "G / 🌲 森林…"
-  },
-  "taJuye": {
-    "message": "為了使用本應用，推薦使用最新版本的 {chromeLink}、{firefoxLink} 或 {edgeLink}。"
   },
   "tb1a3K": {
     "message": "儲存失敗"
@@ -4286,5 +4277,11 @@
   },
   "4TkLU6": {
     "message": "在本頻道還未設定角色，以「{name}」身分發言嗎？"
+  },
+  "Ezxl2o": {
+    "message": "如果您使用 iPhone 或 iPad，請將 iOS/iPadOS 更新到 16.4 或更高版本。"
+  },
+  "dCNs/d": {
+    "message": "其他裝置推薦使用最新版本的 {chromeLink}、{firefoxLink} 或 {edgeLink}。"
   }
 }

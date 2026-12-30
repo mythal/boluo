@@ -1107,6 +1107,9 @@
   "EvkXlZ": {
     "message": "Hill"
   },
+  "Ezxl2o": {
+    "message": "On an iPhone or iPad, please upgrade iOS/iPadOS to version 16.4 or above."
+  },
   "F0gquN": {
     "message": "“{target}” is not in this channel."
   },
@@ -1210,9 +1213,6 @@
   },
   "GV6GZ6": {
     "message": "This character is currently used by {usageCount, plural, one {# member} other {# members}}. Archiving it will unbind it from their channels. Are you sure?"
-  },
-  "GaOcCS": {
-    "message": "To use this app, please upgrade your iOS/iPadOS version to 16 or above."
   },
   "GbWVAh": {
     "message": "Yes, Kick"
@@ -2744,6 +2744,9 @@
   "d5DHzi": {
     "message": "Switch to Tiled View"
   },
+  "dCNs/d": {
+    "message": "On other devices, we recommend the latest version of {chromeLink}, {firefoxLink}, or {edgeLink}."
+  },
   "dGsoHG": {
     "message": "Game masters"
   },
@@ -3700,9 +3703,6 @@
   "r3lFxf": {
     "message": "Portrait name"
   },
-  "r4YqDx": {
-    "message": "Such as CSS Container Queries."
-  },
   "r5RhP0": {
     "message": "The edit could not be submitted. Your edits have been saved as a draft."
   },
@@ -3856,9 +3856,6 @@
   },
   "tYlFjt": {
     "message": "G / 🌲 Forest…"
-  },
-  "taJuye": {
-    "message": "We recommend using the latest version of {chromeLink}, {firefoxLink}, or {edgeLink} to use this application."
   },
   "tb1a3K": {
     "message": "Could not save."

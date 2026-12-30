@@ -8,10 +8,8 @@ import { useIntl } from 'react-intl';
 import { useEffect } from 'react';
 import Chat from '../../components/Chat';
 import { ChatErrorBoundary } from '../../components/ChatErrorBoundary';
-import { UnsupportedBrowser } from '@boluo/ui/UnsupportedBrowser';
+import { UnsupportedBrowserNotice } from '../../components/UnsupportedBrowserNotice';
 import { useDetectBrowserSupport } from '@boluo/hooks/useDetectBrowserSupport';
-import { getOS } from '@boluo/utils/browser';
-import { useQueryAppSettings } from '@boluo/hooks/useQueryAppSettings';
 import spaMessages from '../../generated/messages.json';
 
 export const getStaticPaths = (() => {
@@ -60,17 +58,15 @@ const PageHead = () => {
 
 export default function Page({ lang, messages }: Props) {
   const isSupportedBrowser = useDetectBrowserSupport();
-  const { data: appSettings } = useQueryAppSettings();
   return (
     <ClientProviders lang={lang} messages={messages}>
       <PageHead />
-      <ChatErrorBoundary>
-        {isSupportedBrowser ? (
+      <UnsupportedBrowserNotice />
+      {isSupportedBrowser && (
+        <ChatErrorBoundary>
           <Chat />
-        ) : (
-          <UnsupportedBrowser isIos={getOS() === 'iOS'} siteUrl={appSettings?.siteUrl} />
-        )}
-      </ChatErrorBoundary>
+        </ChatErrorBoundary>
+      )}
     </ClientProviders>
   );
 }

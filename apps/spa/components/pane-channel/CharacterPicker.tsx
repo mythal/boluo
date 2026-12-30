@@ -1,13 +1,12 @@
 import type { ApiError, Character, MemberWithUser } from '@boluo/api';
 import { getCachedChannelMembers } from '@boluo/hooks/useQueryChannelMembers';
-import { classifyLightOrDark } from '@boluo/theme';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 import { neverMind } from '@boluo/utils/function';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { Fragment, type FC, type ReactNode, useLayoutEffect, useMemo, useRef } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { useSWRConfig } from 'swr';
-import { resolveCharacterDisplayColor } from '../../characters/color';
+import { useCharacterDisplayColor } from '../../hooks/useCharacterDisplayColor';
 import { getAsTargetText } from '../../characters/directory';
 import { createQuickCharacter } from '../../characters/quickCreate';
 import {
@@ -17,7 +16,6 @@ import {
 import { useChannelCharacterName } from '../../hooks/useChannelCharacter';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { useSetDefaultCharacter } from '../../hooks/useSetDefaultCharacter';
-import { useResolvedTheme } from '../../hooks/useResolvedTheme';
 import { shouldAutoSetCreatedCharacterAsDefault } from '../../characters/channelDefaultCharacter';
 import { CharacterSelectorItem } from './CharacterSelectorItem';
 import { InlineCharacterCreate } from './InlineCharacterCreate';
@@ -48,7 +46,7 @@ export const CharacterPicker: FC<Props> = ({
   const spaceId = member.space.spaceId;
   const channelId = member.channel.channelId;
   const userId = member.user.id;
-  const lightOrDark = classifyLightOrDark(useResolvedTheme());
+  const getCharacterColor = useCharacterDisplayColor();
   const { cache, mutate } = useSWRConfig();
   const { composeAtom, asTargetAtom } = useChannelAtoms();
   const asTarget = useAtomValue(asTargetAtom);
@@ -173,7 +171,7 @@ export const CharacterPicker: FC<Props> = ({
               <Fragment key={character.id}>
                 <CharacterSelectorItem
                   character={character}
-                  displayColor={resolveCharacterDisplayColor(character, lightOrDark)}
+                  displayColor={getCharacterColor(character)}
                   current={selectedCharacterId === character.id}
                   isDefault={isDefault}
                   onSelect={selectCharacter}

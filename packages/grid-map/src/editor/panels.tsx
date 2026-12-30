@@ -1,3 +1,4 @@
+import { useMapDisplay } from './display';
 import BrickWall from '@boluo/icons/BrickWall';
 import Circle from '@boluo/icons/Circle';
 import Cone from '@boluo/icons/Cone';
@@ -1004,7 +1005,7 @@ const Segmented = <T extends string>({
 export const ColorChip: FC<{ color: string }> = ({ color }) => (
   <span
     className="border-border-strong inline-block h-3.5 w-3.5 shrink-0 rounded-xs border"
-    style={{ backgroundColor: color }}
+    style={{ backgroundColor: useMapDisplay().color(color) }}
   />
 );
 

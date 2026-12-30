@@ -1,3 +1,4 @@
+import { useMapVision } from '../../state/colorVision';
 import type { Entry } from '@boluo/api';
 import { type AutosaveStatus, type Saved, type LaserStroke, encodeLaser } from '@boluo/grid-map';
 import {
@@ -118,6 +119,7 @@ const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, ref
   );
   const peerLasers = useGridMapPeerLasers(spaceId, entry.id);
   const laserColor = useCurrentUserMapColor();
+  const colorVision = useMapVision();
   const editorRef = useRef<GridMapEditorHandle>(null);
   return (
     <PaneBox
@@ -155,6 +157,7 @@ const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, ref
       }
     >
       <GridMapEditor
+        colorVision={colorVision}
         ref={editorRef}
         map={map}
         readOnly={!canEdit || actor == null}

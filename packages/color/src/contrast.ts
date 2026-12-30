@@ -11,7 +11,7 @@ interface RgbColor {
   b: number;
 }
 
-const hexToRgb = (color: string): RgbColor | null => {
+export const hexToRgb = (color: string): RgbColor | null => {
   const parsed = parseHexColor(color);
   if (parsed == null) return null;
   return {
@@ -21,7 +21,7 @@ const hexToRgb = (color: string): RgbColor | null => {
   };
 };
 
-const rgbToHex = ({ r, g, b }: RgbColor): string => {
+export const rgbToHex = ({ r, g, b }: RgbColor): string => {
   const channelToHex = (channel: number) =>
     Math.round(Math.max(0, Math.min(1, channel)) * 255)
       .toString(16)
@@ -29,10 +29,10 @@ const rgbToHex = ({ r, g, b }: RgbColor): string => {
   return `#${channelToHex(r)}${channelToHex(g)}${channelToHex(b)}`.toUpperCase();
 };
 
-const srgbChannelToLinear = (channel: number): number =>
+export const srgbChannelToLinear = (channel: number): number =>
   channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
 
-const linearChannelToSrgb = (channel: number): number =>
+export const linearChannelToSrgb = (channel: number): number =>
   channel <= 0.0031308 ? 12.92 * channel : 1.055 * channel ** (1 / 2.4) - 0.055;
 
 /** WCAG relative luminance for an sRGB hex color. */
@@ -75,7 +75,13 @@ export interface OklchColor {
   h: number;
 }
 
-const rgbToOklch = ({ r, g, b }: RgbColor): OklchColor => {
+export interface OklabColor {
+  l: number;
+  a: number;
+  b: number;
+}
+
+const rgbToOklab = ({ r, g, b }: RgbColor): OklabColor => {
   const lr = srgbChannelToLinear(r);
   const lg = srgbChannelToLinear(g);
   const lb = srgbChannelToLinear(b);
@@ -92,11 +98,19 @@ const rgbToOklch = ({ r, g, b }: RgbColor): OklchColor => {
   const a = 1.9779984951 * l_ - 2.428592205 * m_ + 0.4505937099 * s_;
   const b_ = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.808675766 * s_;
 
-  const C = Math.hypot(a, b_);
-  let H = (Math.atan2(b_, a) * 180) / Math.PI;
-  if (H < 0) H += 360;
+  return { l: L, a, b: b_ };
+};
 
-  return { l: L, c: C, h: H };
+export const hexToOklab = (color: string): OklabColor | null => {
+  const rgb = hexToRgb(color);
+  return rgb && rgbToOklab(rgb);
+};
+
+const rgbToOklch = (rgb: RgbColor): OklchColor => {
+  const { l, a, b } = rgbToOklab(rgb);
+  let h = (Math.atan2(b, a) * 180) / Math.PI;
+  if (h < 0) h += 360;
+  return { l, c: Math.hypot(a, b), h };
 };
 
 export const hexToOklch = (color: string): OklchColor | null => {

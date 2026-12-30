@@ -1,3 +1,4 @@
+import { useNameColorMapper } from '../state/colorVision';
 import {
   PALETTE_PREFIX,
   RANDOM_PREFIX,
@@ -72,6 +73,7 @@ export const ColorEditor: FC<Props> = ({
   disabled = false,
 }) => {
   const intl = useIntl();
+  const mapNameColor = useNameColorMapper();
   const lightOrDark = classifyLightOrDark(useResolvedTheme());
   // An invalid color is shown as it was typed, also after the editor was closed.
   const [draft, setDraft] = useState(isGameColor(color.trim()) ? null : color);
@@ -115,7 +117,7 @@ export const ColorEditor: FC<Props> = ({
         {paletteKeys.map((key) => (
           <ColorCell
             key={key}
-            color={palette[key][lightOrDark]}
+            color={mapNameColor(palette[key][lightOrDark])}
             label={paletteLabels[key]}
             selected={color === `${PALETTE_PREFIX}${key}`}
             onClick={() => selectColor(`${PALETTE_PREFIX}${key}`)}

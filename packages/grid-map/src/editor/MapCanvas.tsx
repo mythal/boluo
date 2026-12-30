@@ -1,3 +1,4 @@
+import { useMapDisplay } from './display';
 import { autoUpdate, flip, offset, shift, useFloating, useMergeRefs } from '@floating-ui/react';
 import Rulers from '@boluo/icons/Rulers';
 import Icon from '@boluo/ui/Icon';
@@ -772,6 +773,18 @@ export const MapCanvas: FC<Props> = ({
     return command?.changes ?? hoverPreview;
   }, [map, trace, move, facingCommand, hoverPreview, gmMode]);
 
+  const display = useMapDisplay();
+  const shownLayers = useMemo(() => display.layers(layers), [display, layers]);
+  const shownPreview = useMemo(
+    () =>
+      display.isEnabled
+        ? preview.map((change) => ({
+            ...change,
+            after: change.after && display.cell(change.after),
+          }))
+        : preview,
+    [display, preview],
+  );
   const editedLayerId = soleEditedLayerId(gesture);
   const editing = editedLayerId != null;
   const layerIdOnBadge = (): LayerId | null => {
@@ -824,8 +837,8 @@ export const MapCanvas: FC<Props> = ({
         ...size,
         emoji,
         emojiVersion,
-        layers,
-        preview,
+        layers: shownLayers,
+        preview: shownPreview,
         presentation: currentPresentation(),
         gmMode,
         erasing,
@@ -842,13 +855,13 @@ export const MapCanvas: FC<Props> = ({
     raisedRef,
     layout,
     map,
-    preview,
+    shownPreview,
     erasing,
     view,
     size,
     emoji,
     emojiVersion,
-    layers,
+    shownLayers,
     focus,
     layerShift,
     hoveredLayer,
@@ -1490,7 +1503,7 @@ export const MapCanvas: FC<Props> = ({
             getVisibleCell(layers, point.x, point.y, { grid: map.grid }))
           : getVisibleCell(layers, point.x, point.y, { stopAtMask: true, grid: map.grid });
         if (cell == null) return;
-        pickOverlay.triggerPickPop(point, cell);
+        pickOverlay.triggerPickPop(point, display.cell(cell));
         const pickedWall = hexWallGlyph(map.grid, cell.text);
         if (pickedWall != null) {
           dispatch({ type: 'setWallStyle', style: pickedWall.style });

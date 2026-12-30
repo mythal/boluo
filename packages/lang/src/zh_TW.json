@@ -38,6 +38,9 @@
   "/+v5jy": {
     "message": "{seconds} 秒前"
   },
+  "//Ise8": {
+    "message": "僅改變目前瀏覽器中的顏色顯示。"
+  },
   "/DDi9b": {
     "message": "把點數加起來。"
   },
@@ -310,6 +313,9 @@
   },
   "4l6vz1": {
     "message": "拷貝"
+  },
+  "4q0qI/": {
+    "message": "角色和玩家名稱"
   },
   "4udfbj": {
     "message": "匯出頻道"
@@ -629,6 +635,12 @@
   "BAE6ka": {
     "message": "肖像"
   },
+  "C2lUBe": {
+    "message": "強度"
+  },
+  "DUPl9C": {
+    "message": "顯示原色"
+  },
   "EJpmPh": {
     "message": "設定數值和上限"
   },
@@ -644,11 +656,20 @@
   "MRnmql": {
     "message": "引用名字裡有符號或空格的狀態"
   },
+  "OvzONl": {
+    "message": "關閉"
+  },
   "S//YEz": {
     "message": "填上「{name}」的數值，例如 {example}。"
   },
   "Sa1PHU": {
     "message": "引用角色狀態"
+  },
+  "SbkPHP": {
+    "message": "色覺輔助"
+  },
+  "U4j+ta": {
+    "message": "紅色覺缺陷（Protan）"
   },
   "UKn1k4": {
     "message": "可以使用算式、其他狀態或骰子"
@@ -665,17 +686,29 @@
   "aPtLVB": {
     "message": "保留最高 3 個，或最低 1 個"
   },
+  "awwJkp": {
+    "message": "網格地圖"
+  },
   "bs+BvX": {
     "message": "別人能即時看到你正在輸入的內容。點預覽列的「不廣播」可以隱藏。"
   },
   "dQwaij": {
     "message": "帶 1 或 2 個懲罰骰"
   },
+  "ecDje/": {
+    "message": "藍色覺缺陷（Tritan）"
+  },
+  "gGcM7s": {
+    "message": "顯示調整後的顏色"
+  },
   "gim2De": {
     "message": "角色有自己的名字、顏色、肖像，也可以設定狀態、骰子預設等。多人也可以使用同一個角色。"
   },
   "ifXPOF": {
     "message": "作為遊戲內或遊戲外訊息發送"
+  },
+  "jKtUzI": {
+    "message": "綠色覺缺陷（Deutan）"
   },
   "jpuWVO": {
     "message": "設定數值，上限不變"
@@ -685,6 +718,9 @@
   },
   "lCgAr1": {
     "message": "暗骰，僅主持人可見"
+  },
+  "mrOnjM": {
+    "message": "模式"
   },
   "pPbuCA": {
     "message": "暗影狂奔，10d6。後一種寫法每個 6 加骰一顆。"

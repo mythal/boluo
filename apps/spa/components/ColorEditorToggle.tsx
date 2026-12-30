@@ -1,3 +1,4 @@
+import { useNameColorMapper } from '../state/colorVision';
 import type { ByTheme } from '@boluo/color';
 import ChevronDown from '@boluo/icons/ChevronDown';
 import { classifyLightOrDark } from '@boluo/theme';
@@ -26,6 +27,7 @@ export const ColorEditorToggle: FC<Props> = ({
   ...control
 }) => {
   const theme = useResolvedTheme();
+  const mapNameColor = useNameColorMapper();
   const color = colors[classifyLightOrDark(theme)];
   return (
     <button
@@ -42,7 +44,7 @@ export const ColorEditorToggle: FC<Props> = ({
       <span
         aria-hidden
         className="border-border-subtle h-4 w-4 shrink-0 rounded-xs border"
-        style={{ backgroundColor: color }}
+        style={{ backgroundColor: mapNameColor(color) }}
       />
       <NamePreview name={name} color={color} theme={theme} />
       <ChevronDown

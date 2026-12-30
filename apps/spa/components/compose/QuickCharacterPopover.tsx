@@ -1,13 +1,12 @@
 import Drama from '@boluo/icons/Drama';
 import X from '@boluo/icons/X';
-import { classifyLightOrDark } from '@boluo/theme';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 import { Kbd } from '@boluo/ui/Kbd';
 import { Tooltip } from '@boluo/ui/Tooltip';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { type FC, type RefObject, useEffect, useMemo, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { resolveCharacterDisplayColor } from '../../characters/color';
+import { useCharacterDisplayColor } from '../../hooks/useCharacterDisplayColor';
 import {
   MAX_SHOWN_CANDIDATES,
   type QuickSwitch,
@@ -17,7 +16,6 @@ import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { useHasPausedTyping } from '../../hooks/useHasPausedTyping';
 import { useLoadCharacterReader } from '../../hooks/useLoadCharacterReader';
 import { useMarkSuggestionsSeen } from '../../hooks/useMarkSuggestionsSeen';
-import { useResolvedTheme } from '../../hooks/useResolvedTheme';
 import { nameReaderAtom } from '../../state/name-reader';
 import { type NameHelp, quickSwitchEnabledAtom } from '../../state/name-help';
 import { useShownComposeHelp } from '../../hooks/useShownComposeHelp';
@@ -87,7 +85,7 @@ interface ContentProps {
 const QuickCharacterPopoverContent: FC<ContentProps> = ({ help, fallbackAnchorRef }) => {
   const { quickSwitch } = help;
   const intl = useIntl();
-  const lightOrDark = classifyLightOrDark(useResolvedTheme());
+  const getCharacterColor = useCharacterDisplayColor();
   const setEnabled = useSetAtom(quickSwitchEnabledAtom);
   const { selfPreviewNameElementAtom, switchCharacterAtom, markQuickSwitchSeenAtom } =
     useChannelAtoms();
@@ -151,7 +149,7 @@ const QuickCharacterPopoverContent: FC<ContentProps> = ({ help, fallbackAnchorRe
             character={character}
             current={isSelected}
             isDefault={false}
-            displayColor={resolveCharacterDisplayColor(character, lightOrDark)}
+            displayColor={getCharacterColor(character)}
             onSelect={switchCharacter}
             trailing={
               typed != null && (

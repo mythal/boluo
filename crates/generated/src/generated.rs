@@ -247,6 +247,7 @@ pub struct SpaceRecord {
     pub explorable: bool,
     pub allow_spectator: bool,
     pub scope_id: ::uuid::Uuid,
+    pub icon_id: ::std::option::Option<::uuid::Uuid>,
 }
 
 #[allow(deprecated, non_camel_case_types, non_snake_case)]

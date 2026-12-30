@@ -70,7 +70,7 @@ fn check_size(size: usize, max_size: usize) -> Result<(), AppError> {
         return Err(ValidationFailed("File size must be greater than 0.").into());
     }
     if size > max_size {
-        return Err(ValidationFailed("File size must be less than 16MB.").into());
+        return Err(ValidationFailed("File size exceeds the limit.").into());
     }
     Ok(())
 }

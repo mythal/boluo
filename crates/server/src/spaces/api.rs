@@ -64,6 +64,13 @@ pub struct EditSpace {
     pub remove_game_masters: Vec<Uuid>,
 }
 
+#[derive(Deserialize, Debug, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct EditSpaceIcon {
+    pub space_id: Uuid,
+    pub icon_id: Option<Uuid>,
+}
+
 #[derive(Serialize, Debug, Clone, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SpaceWithRelated {

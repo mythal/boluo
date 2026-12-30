@@ -22,6 +22,17 @@ test('feedback keeps simultaneous errors and distinguishes pending states from e
   assert.ok(items.every(({ message }) => message.length > 0));
 });
 
+test('a missing state leads to the command that creates it', () => {
+  const messages = composeFeedback(intl, [
+    { type: 'UnknownShownCounter', counterName: 'a' },
+    { type: 'MissingStateValue', name: 'a', operator: '=' },
+    { type: 'MissingStateValue', name: 'hp-3', operator: '+' },
+  ]).map(({ message }) => message);
+  assert.match(messages[0]!, /\.st a=…/);
+  assert.match(messages[1]!, /\.st a=3/);
+  assert.match(messages[2]!, /\.st \$\[hp-3\]\+3/);
+});
+
 test('error identity distinguishes references and survives translated message changes', () => {
   const issues: ComposeIssue[] = [
     { type: 'UnknownCounter', counterName: 'hp' },

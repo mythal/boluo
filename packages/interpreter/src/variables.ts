@@ -40,9 +40,10 @@ export const buildVariables = <T extends Named, V>(
 ): NameTable<V> => {
   const variables = Object.create(null) as Partial<Record<VariableLookupKey, V>>;
   for (const entry of entries) {
+    const value = readValue(entry);
     for (const name of [entry.key, ...entry.aliases]) {
       const key = normalizeVariableLookupKey(name);
-      if (!(key in variables)) variables[key] = readValue(entry);
+      if (!(key in variables)) variables[key] = value;
     }
   }
   return variables;

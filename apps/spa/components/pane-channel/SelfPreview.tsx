@@ -12,7 +12,7 @@ import { PreviewBox } from '@boluo/ui/chat/PreviewBox';
 import { RemoveMediaButton } from './RemoveMediaButton';
 import { SelfPreviewContent } from './SelfPreviewContent';
 import { SelfPreviewNameCell } from './SelfPreviewNameCell';
-import { SelfPreviewToolbar } from './SelfPreviewToolbar';
+import { SelfPreviewToolbar, SelfPreviewToolbarSpacer } from './SelfPreviewToolbar';
 import { useMessageColor } from '../../hooks/useMessageColor';
 import { usePaneIsFocus } from '../../hooks/usePaneIsFocus';
 import { NameEditable } from './NameEditable';
@@ -119,11 +119,15 @@ export const SelfPreview: FC<Props> = ({ preview, isLast }) => {
   const toolbar = useMemo(
     () => (
       <div
-        className={`min-h-6 pt-1 transition-opacity duration-2000 ${
+        className={`pt-1 transition-opacity duration-2000 ${
           hideToolbox ? 'opacity-40' : 'opacity-100'
         }`}
       >
-        {isFocused && <SelfPreviewToolbar currentUser={member.user} />}
+        {isFocused ? (
+          <SelfPreviewToolbar currentUser={member.user} />
+        ) : (
+          <SelfPreviewToolbarSpacer />
+        )}
       </div>
     ),
     [hideToolbox, isFocused, member.user],
@@ -149,7 +153,6 @@ export const SelfPreview: FC<Props> = ({ preview, isLast }) => {
   return (
     <DisableDelay.Provider value={isFocused}>
       <PreviewBox
-        className="relative"
         isLast={isLast}
         id={preview.id}
         inGame={inGame}
@@ -158,6 +161,7 @@ export const SelfPreview: FC<Props> = ({ preview, isLast }) => {
         onDrop={onDrop}
         pos={preview.pos}
         isInGameChannel={isInGameChannel}
+        isMaster={isMaster}
         transform={CSS.Transform.toString(transform)}
         transition={transition}
         onMouseEnter={() => setSelfPreviewHover(true)}

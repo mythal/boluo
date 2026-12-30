@@ -3,22 +3,33 @@ import { type FC } from 'react';
 
 export interface ColorCellProps {
   color: string;
+  label: string;
   selected: boolean;
-  onClick: (color: string) => void;
-  isLoading?: boolean;
+  onClick: () => void;
+  disabled?: boolean;
 }
 
-export const ColorCell: FC<ColorCellProps> = ({ color, selected, onClick, isLoading = false }) => {
+export const ColorCell: FC<ColorCellProps> = ({
+  color,
+  label,
+  selected,
+  onClick,
+  disabled = false,
+}) => {
   return (
     <button
       type="button"
+      aria-label={label}
+      aria-pressed={selected}
+      title={label}
+      disabled={disabled}
       className={clsx(
-        'h-10 w-10 rounded border-2',
-        isLoading && 'grayscale',
-        selected ? 'border-border-strong' : 'border-border-subtle',
+        'border-border-subtle h-8 w-8 rounded-sm border enabled:cursor-pointer disabled:grayscale',
+        'focus-visible:outline-border-focus outline-offset-2 focus-visible:outline-2',
+        selected && 'outline-border-strong outline-2',
       )}
       style={{ backgroundColor: color }}
-      onClick={() => onClick(color)}
+      onClick={onClick}
     />
   );
 };

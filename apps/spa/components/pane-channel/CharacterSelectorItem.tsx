@@ -1,26 +1,26 @@
 import type { Character } from '@boluo/api';
 import Archive from '@boluo/icons/Archive';
+import Pin from '@boluo/icons/Pin';
 import { Button } from '@boluo/ui/Button';
-import clsx from 'clsx';
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { CharacterDetailsButton } from '../pane-character/CharacterDetailsButton';
 
 interface Props {
   character: Character;
-  spaceId: string;
   current: boolean;
   isDefault: boolean;
   displayColor?: string;
+  trailing?: ReactNode;
   onSelect: (character: Character) => void;
 }
 
 export const CharacterSelectorItem: FC<Props> = ({
   character,
-  spaceId,
   current,
   isDefault,
   displayColor,
+  trailing,
   onSelect,
 }) => {
   const intl = useIntl();
@@ -32,7 +32,7 @@ export const CharacterSelectorItem: FC<Props> = ({
         on={current}
         disabled={archived}
         onClick={() => onSelect(character)}
-        className="min-w-0 grow justify-start"
+        className="min-h-8 min-w-0 grow justify-start"
         style={displayColor ? { borderColor: displayColor } : undefined}
       >
         <span className="min-w-0 truncate text-left" title={character.name}>
@@ -40,15 +40,13 @@ export const CharacterSelectorItem: FC<Props> = ({
         </span>
         {isDefault && (
           <span
-            className={clsx(
-              'inline-flex shrink-0 rounded border px-1 py-0.5 text-xs leading-none',
-              current
-                ? 'border-border-strong bg-surface-unit/70'
-                : 'border-border-default bg-surface-canvas',
-            )}
+            className="text-text-secondary ml-auto inline-flex shrink-0 items-center"
             title={intl.formatMessage({ defaultMessage: 'Default character' })}
           >
-            <FormattedMessage defaultMessage="Default" />
+            <Pin />
+            <span className="sr-only">
+              <FormattedMessage defaultMessage="Default character" />
+            </span>
           </span>
         )}
         {archived && (
@@ -62,25 +60,9 @@ export const CharacterSelectorItem: FC<Props> = ({
             </span>
           </span>
         )}
-        {current && (
-          <span
-            className={
-              archived
-                ? 'inline-flex shrink-0 items-center'
-                : 'ml-auto inline-flex shrink-0 items-center'
-            }
-          >
-            <span
-              aria-hidden
-              className="bg-action-toggle-indicator-on shadow-action-toggle-indicator-on/20 inline-block h-2 w-2 rounded-full shadow-[0_0_0_1px]"
-            />
-            <span className="sr-only">
-              <FormattedMessage defaultMessage="Current character" />
-            </span>
-          </span>
-        )}
+        {trailing != null && <span className="ml-auto flex shrink-0 items-center">{trailing}</span>}
       </Button>
-      <CharacterDetailsButton spaceId={spaceId} characterId={character.id} />
+      <CharacterDetailsButton character={character} />
     </div>
   );
 };

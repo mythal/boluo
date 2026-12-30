@@ -2,6 +2,7 @@ import type { CocRollSubType, ExprNode, Operator } from '@boluo/api';
 import type { CountRuleFormula, PureRollFormula, RollFormula } from '@boluo/components/roll';
 import { childNodes } from './child-nodes';
 import { isTooComplex, isWithinDiceLimits } from './evaluate';
+import type { Formula } from './formula';
 import { formatVariableReference, isPure, parseUnboundExpression } from './message-parser';
 import { bindRollFormula } from './preset';
 import { normalizeVariableLookupKey } from './variables';
@@ -131,9 +132,9 @@ export const formatRollFormula = (node: RollFormula): string => {
   }
 };
 
-export const formulaVariables = (node: RollFormula): string[] => {
+export const formulaVariables = (node: ExprNode | Formula | RollFormula): string[] => {
   const names = new Map<string, string>();
-  const visit = (node: RollFormula) => {
+  const visit = (node: ExprNode | Formula | RollFormula) => {
     if (node.type === 'Variable') {
       const key = normalizeVariableLookupKey(node.name);
       if (!names.has(key)) names.set(key, node.name);

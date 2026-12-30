@@ -61,6 +61,7 @@ pub struct SpaceRecord {
     pub invite_token: Uuid,
     pub allow_spectator: bool,
     pub scope_id: Uuid,
+    pub icon_id: Option<Uuid>,
 }
 
 impl std::ops::Deref for Space {
@@ -263,6 +264,17 @@ impl Space {
         .await
         .map(|row| row.map(|row| Self::from_record(row.space, row.latest_activity)))
         .map_err(Into::into)
+    }
+
+    pub async fn set_icon<'c, T: sqlx::PgExecutor<'c>>(
+        db: T,
+        space_id: Uuid,
+        icon_id: Option<Uuid>,
+    ) -> Result<Option<Space>, sqlx::Error> {
+        sqlx::query_file!("sql/spaces/set_icon.sql", space_id, icon_id)
+            .fetch_optional(db)
+            .await
+            .map(|row| row.map(|row| Self::from_record(row.space, row.latest_activity)))
     }
 
     pub async fn search<'c, T: sqlx::PgExecutor<'c>>(

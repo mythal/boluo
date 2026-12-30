@@ -1,7 +1,7 @@
 import { type IntlShape, defineMessages, type MessageDescriptor } from 'react-intl';
 import { type CommandKind } from '../command';
 import { type LayerIcon, type LayerName, type PresetLayer } from '../model';
-import { type SymbolGroupId } from '../presets';
+import { type PresetColor, type SymbolGroupId } from '../presets';
 import { type Tool } from './state';
 
 export const toolMessages = defineMessages({
@@ -71,6 +71,44 @@ export const commandMessages = defineMessages({
   setDefaultLayer: { defaultMessage: 'Set Default Layer' },
 }) satisfies Record<CommandKind, MessageDescriptor>;
 
+export const colorNameMessages = defineMessages({
+  charcoal: { defaultMessage: 'Charcoal' },
+  gray: { defaultMessage: 'Gray' },
+  lightGray: { defaultMessage: 'Light gray' },
+  brown: { defaultMessage: 'Brown' },
+  sand: { defaultMessage: 'Sand' },
+  darkGreen: { defaultMessage: 'Dark green' },
+  lightGreen: { defaultMessage: 'Light green' },
+  blue: { defaultMessage: 'Blue' },
+  lightBlue: { defaultMessage: 'Light blue' },
+  red: { defaultMessage: 'Red' },
+  lightRed: { defaultMessage: 'Light red' },
+  orange: { defaultMessage: 'Orange' },
+  yellow: { defaultMessage: 'Yellow' },
+  purple: { defaultMessage: 'Purple' },
+  lightPurple: { defaultMessage: 'Light purple' },
+  white: { defaultMessage: 'White' },
+}) satisfies Record<PresetColor['name'], MessageDescriptor>;
+
+export const colorUseMessages = defineMessages({
+  charcoal: { defaultMessage: 'Text, walls' },
+  gray: { defaultMessage: 'Stone, concrete, paved roads' },
+  lightGray: { defaultMessage: 'Tiles, indoor floors' },
+  brown: { defaultMessage: 'Doors, furniture, wood' },
+  sand: { defaultMessage: 'Sand, dirt roads, wooden floors' },
+  darkGreen: { defaultMessage: 'Forests, bushes' },
+  lightGreen: { defaultMessage: 'Grass' },
+  blue: { defaultMessage: 'Deep water, allies' },
+  lightBlue: { defaultMessage: 'Shallow water, ice, glass' },
+  red: { defaultMessage: 'Enemies, danger' },
+  lightRed: { defaultMessage: 'Danger zones' },
+  orange: { defaultMessage: 'Fire, explosions' },
+  yellow: { defaultMessage: 'Light, important items' },
+  purple: { defaultMessage: 'Magic, anomalies' },
+  lightPurple: { defaultMessage: 'Areas of effect' },
+  white: { defaultMessage: 'Snow, text on dark colors' },
+}) satisfies Record<PresetColor['name'], MessageDescriptor>;
+
 export const symbolGroupMessages = defineMessages({
   line: { defaultMessage: 'Lines' },
   terrain: { defaultMessage: 'Terrain' },
@@ -111,7 +149,7 @@ export const helpMessages = defineMessages({
   nudgeCopy: { defaultMessage: 'Nudge a copy of the selection' },
   moveCopy: { defaultMessage: 'Copy with the move tool' },
   moveFacing: { defaultMessage: 'Set or clear facing with the move tool' },
-  pickColor: { defaultMessage: 'Pick a palette color' },
+  pickColor: { defaultMessage: 'Pick a palette color. Press again for the one below it.' },
   pickOtherColor: { defaultMessage: 'Pick it for the other color' },
   paintOther: { defaultMessage: 'Paint the other color with the brush' },
   brushSize: { defaultMessage: 'Brush size' },

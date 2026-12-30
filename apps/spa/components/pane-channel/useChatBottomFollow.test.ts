@@ -164,6 +164,7 @@ const createHarness = (initial?: {
   };
 
   const buttonStates: boolean[] = [];
+  const rowMotionSyncs: boolean[] = [];
   let cancelNavigationCalls = 0;
   const controller = createBottomFollowController(scroller, {
     initialNavigating: initial?.initialNavigating ?? false,
@@ -173,6 +174,7 @@ const createHarness = (initial?: {
       cancelNavigationCalls += 1;
     },
     isComposeFocused: () => composeFocused,
+    rowMotion: { sync: (enabled) => rowMotionSyncs.push(enabled), dispose: () => {} },
     env,
   });
 
@@ -270,6 +272,7 @@ const createHarness = (initial?: {
     headerEl,
     listEl,
     buttonStates,
+    rowMotionSyncs,
     get cancelNavigationCalls() {
       return cancelNavigationCalls;
     },
@@ -715,6 +718,35 @@ test('stops counting a pointer as input once it is released', () => {
   }
 });
 
+test('detaches when a click on the scrollbar track scrolls after the release', () => {
+  const h = createHarness({ scrollHeight: 1000, clientHeight: 400, scrollTop: 600 });
+  h.flushFrames();
+
+  h.emitScroller('pointerdown', { button: 0, pointerId: 1, target: h.scroller });
+  h.emitWindow('pointerup');
+  h.externalScrollTo(460);
+  assert.equal(h.scroller.scrollTop, 460);
+});
+
+test('keeps following when the browser moves the list up right after a click on its content', () => {
+  const h = createHarness({ scrollHeight: 1000, clientHeight: 400, scrollTop: 600 });
+  h.flushFrames();
+
+  h.emitScroller('pointerdown', { button: 0, pointerId: 1, target: h.listEl });
+  h.emitWindow('pointerup');
+  h.externalScrollTo(598);
+  assert.equal(h.scroller.scrollTop, 600);
+});
+
+test('detaches when selecting text past the top edge scrolls the list', () => {
+  const h = createHarness({ scrollHeight: 1000, clientHeight: 400, scrollTop: 600 });
+  h.flushFrames();
+
+  h.emitScroller('pointerdown', { button: 0, pointerId: 1, target: h.listEl });
+  h.externalScrollTo(460);
+  assert.equal(h.scroller.scrollTop, 460);
+});
+
 test('detaches and resumes on touch scrolling', () => {
   const h = createHarness({ scrollHeight: 1000, clientHeight: 400, scrollTop: 600 });
   h.flushFrames();
@@ -771,6 +803,15 @@ test('ignores scrolling by a jump to a message and offers the bottom after it', 
   h.flushFrames();
   h.advanceTime(2000);
   assert.deepEqual(h.buttonStates, [true]);
+});
+
+test('a jump stops the row motion without waiting for the next frame', () => {
+  const h = createHarness({ scrollHeight: 1000, clientHeight: 400, scrollTop: 600 });
+  h.flushFrames();
+  assert.equal(h.rowMotionSyncs.at(-1), true);
+
+  h.controller.setNavigating(true);
+  assert.equal(h.rowMotionSyncs.at(-1), false);
 });
 
 test('follows again after a jump that ends at the bottom', () => {

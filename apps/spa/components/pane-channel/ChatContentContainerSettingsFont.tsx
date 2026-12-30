@@ -4,28 +4,22 @@ import { LampSwitch } from '@boluo/ui/LampSwitch';
 import { Tooltip } from '@boluo/ui/Tooltip';
 import { type FC } from 'react';
 import { FormattedMessage } from 'react-intl';
-import { type MutateSettingsTrigger } from '@boluo/hooks/useMutateSettings';
+import { useUpdateSettings } from '@boluo/hooks/useUpdateSettings';
 import { useAtomValue } from 'jotai';
 import { devMode } from '../../state/dev.atoms';
-import { neverMind } from '@boluo/utils/function';
 
 interface Props {
   inGameFont?: InGameFont;
-  updateSettings: MutateSettingsTrigger;
 }
 
-export const ChatContentContainerSettingsFont: FC<Props> = ({ inGameFont, updateSettings }) => {
+export const ChatContentContainerSettingsFont: FC<Props> = ({ inGameFont }) => {
+  const { updateSettings } = useUpdateSettings();
   const enabled = inGameFont === 'in-game-serif';
 
   const toggleSerifFont = () => {
     const nextFont: InGameFont =
       inGameFont === 'in-game-serif' ? 'in-game-sans-serif' : 'in-game-serif';
-    void updateSettings(
-      { inGameFont: nextFont },
-      {
-        optimisticData: (current) => ({ ...current, inGameFont: nextFont }),
-      },
-    ).catch(neverMind);
+    updateSettings({ inGameFont: nextFont });
   };
   const isDev = useAtomValue(devMode);
   if (!isDev) {

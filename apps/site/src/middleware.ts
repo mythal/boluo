@@ -1,5 +1,5 @@
-import { narrowLocale, LOCALES } from '@boluo/locale';
-import { type Locale, type Theme } from '@boluo/types';
+import { isLocale, narrowLocale } from '@boluo/locale';
+import { type Locale } from '@boluo/types';
 import Negotiator from 'negotiator';
 import { type NextRequest, NextResponse } from 'next/server';
 
@@ -26,14 +26,7 @@ function getLocale(request: NextRequest): Locale {
   return 'en';
 }
 
-function getTheme(request: NextRequest): Theme {
-  return 'light';
-}
-const isLocale = (locale: string = ''): locale is Locale =>
-  (LOCALES as readonly string[]).includes(locale);
-
 const IS_STATIC_FILES = /^\/\w+\.(png|ico|svg)/;
-const themePrefix = 'theme:';
 const PRODUCTION_WORKER_HOSTNAME = 'boluo-site.mythal.workers.dev';
 const WORKERS_DEV_SUFFIX = '.workers.dev';
 const PRODUCTION_BACKEND_URL = 'https://production.boluochat.com';
@@ -80,26 +73,14 @@ export function middleware(request: NextRequest): NextResponse | void {
   if (IS_STATIC_FILES.test(pathname) || pathname.startsWith('/docs/')) {
     return;
   }
-  const segments = pathname.split('/');
-  const [segment0, segment1, segment2] = segments;
-  console.assert(segment0 === '', 'Unexpected root segment');
-  if (segments.length === 1 || !isLocale(segment1)) {
-    const locale = getLocale(request);
-    const theme = getTheme(request);
-    const url = new URL(`/${locale}/theme:${theme}${pathname}`, request.url);
-    return NextResponse.rewrite(url);
-  } else if (!segment2 || !segment2.startsWith(themePrefix)) {
-    const theme = getTheme(request);
-    const url = new URL(`/${segment1}/theme:${theme}${pathname}`, request.url);
-    return NextResponse.rewrite(url);
+  const firstSegment = pathname.split('/')[1] ?? '';
+  if (isLocale(firstSegment)) {
+    return;
   }
+  const url = new URL(`/${getLocale(request)}${pathname}`, request.url);
+  return NextResponse.rewrite(url);
 }
 
 export const config = {
-  matcher: [
-    // Skip all internal paths (_next)
-    '/((?!_next).*)',
-    // Optional: only run on root (/) URL
-    // '/'
-  ],
+  matcher: ['/((?!_next).*)'],
 };

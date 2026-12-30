@@ -3,26 +3,74 @@ import { type GridKind } from './geometry';
 import { type Color } from './model';
 import { isSingleEmoji } from './text';
 
-export const PALETTE: readonly Color[] = [
-  '#1f2937',
-  '#9ca3af',
-  '#e5e7eb',
-  '#78350f',
-  '#d6b98c',
-  '#166534',
-  '#86efac',
-  '#1d4ed8',
-  '#93c5fd',
-  '#b91c1c',
-  '#fca5a5',
-  '#c2410c',
-  '#facc15',
-  '#7e22ce',
-  '#d8b4fe',
-  '#ffffff',
+interface NamedColor {
+  readonly name: string;
+  readonly color: Color;
+}
+
+/** Each number key, from 1, switches between the two colors of its pair. */
+export const COLOR_PAIRS = [
+  [
+    { name: 'charcoal', color: '#1f2937' },
+    { name: 'white', color: '#ffffff' },
+  ],
+  [
+    { name: 'gray', color: '#8b939c' },
+    { name: 'lightGray', color: '#d3d7dc' },
+  ],
+  [
+    { name: 'brown', color: '#b0703f' },
+    { name: 'sand', color: '#ead4aa' },
+  ],
+  [
+    { name: 'darkGreen', color: '#346524' },
+    { name: 'lightGreen', color: '#84b868' },
+  ],
+  [
+    { name: 'blue', color: '#3b5dc9' },
+    { name: 'lightBlue', color: '#6fb7dc' },
+  ],
+  [
+    { name: 'red', color: '#b91c1c' },
+    { name: 'lightRed', color: '#fca5a5' },
+  ],
+  [
+    { name: 'orange', color: '#f77622' },
+    { name: 'yellow', color: '#facc15' },
+  ],
+  [
+    { name: 'purple', color: '#8e3fb5' },
+    { name: 'lightPurple', color: '#cda5f3' },
+  ],
+] as const satisfies readonly (readonly [NamedColor, NamedColor])[];
+
+export type PresetColor = (typeof COLOR_PAIRS)[number][number];
+
+type PaletteSwatch = PresetColor & {
+  /** What to type to get from another pair to this color. */
+  readonly keys: string;
+};
+
+/** The pairs are the columns when laid out in rows of `COLOR_PAIRS.length`. */
+export const PALETTE: readonly PaletteSwatch[] = [
+  ...COLOR_PAIRS.map(([preset], index) => ({ ...preset, keys: `${index + 1}` })),
+  ...COLOR_PAIRS.map(([, preset], index) => ({ ...preset, keys: `${index + 1}`.repeat(2) })),
 ];
 
-export const PALETTE_DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'] as const;
+const PRESET_COLORS: readonly PresetColor[] = COLOR_PAIRS.flat();
+
+export const presetColor = (name: PresetColor['name']): Color =>
+  PRESET_COLORS.find((preset) => preset.name === name)!.color;
+
+export const findPresetColor = (color: Color): PresetColor | undefined =>
+  PRESET_COLORS.find((preset) => preset.color === color);
+
+export const colorForDigit = (digit: number, current: Color): Color | null => {
+  const pair = COLOR_PAIRS[digit - 1];
+  if (pair == null) return null;
+  const [first, second] = pair;
+  return current === first.color ? second.color : first.color;
+};
 
 export type SymbolGroupId = 'line' | 'terrain' | 'object' | 'effect' | 'creature' | 'marker';
 

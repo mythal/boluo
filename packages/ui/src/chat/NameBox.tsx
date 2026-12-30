@@ -7,6 +7,7 @@ import { getNameColorPresentation } from './nameColor';
 
 export {
   getNameColorPresentation,
+  getInGameColors,
   type NameColorPresentation,
   type NameColorSurface,
 } from './nameColor';
@@ -62,7 +63,7 @@ export const NameBox = ({
         'NameBox rounded-sm font-bold',
         layout === 'plate'
           ? [
-              'irc:w-48 relative mr-1 w-32 flex-none wrap-anywhere @xl:w-40',
+              'irc:w-message-name relative mr-1 w-32 flex-none wrap-anywhere @xl:w-40',
               interactive && 'cursor-pointer select-text focus:ring',
             ]
           : [

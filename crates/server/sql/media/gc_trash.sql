@@ -14,6 +14,7 @@ WITH candidates AS (
     WHERE
         m.created < now() - make_interval(days => $1)
         AND NOT EXISTS (SELECT 1 FROM users u WHERE u.avatar_id = m.id)
+        AND NOT EXISTS (SELECT 1 FROM spaces s WHERE s.icon_id = m.id)
         AND NOT EXISTS (SELECT 1 FROM assets a WHERE a.media_id = m.id)
         AND NOT EXISTS (SELECT 1 FROM messages msg WHERE msg.media_id = m.id)
         AND NOT EXISTS (

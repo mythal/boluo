@@ -12,6 +12,7 @@ interface Props {
   suggestedName: string;
   defaultExpanded?: boolean;
   hint?: ReactNode;
+  collapsedSideAction?: ReactNode;
   onCreate: (name: string) => Promise<void>;
 }
 
@@ -19,6 +20,7 @@ export const InlineCharacterCreate: FC<Props> = ({
   suggestedName,
   defaultExpanded = false,
   hint,
+  collapsedSideAction,
   onCreate,
 }) => {
   const intl = useIntl();
@@ -39,21 +41,28 @@ export const InlineCharacterCreate: FC<Props> = ({
 
   if (visibility === 'collapsed') {
     return (
-      <Button
-        small
-        onClick={() => {
-          setName((current) => (current.trim() === '' ? suggestedName : current));
-          setVisibility('expanded-focused');
-        }}
-      >
-        <Plus />
-        <FormattedMessage defaultMessage="New character" />
-      </Button>
+      <div className="flex flex-wrap items-center justify-between gap-1">
+        <Button
+          small
+          aria-label={intl.formatMessage({ defaultMessage: 'New character' })}
+          onClick={() => {
+            setName((current) => (current.trim() === '' ? suggestedName : current));
+            setVisibility('expanded-focused');
+          }}
+        >
+          <Plus />
+          <FormattedMessage defaultMessage="New" description="Button below a list of characters" />
+        </Button>
+        {collapsedSideAction}
+      </div>
     );
   }
 
   return (
     <div className="space-y-2">
+      <div className="text-sm font-bold">
+        <FormattedMessage defaultMessage="Create character" />
+      </div>
       {hint && <div className="text-text-secondary text-xs">{hint}</div>}
       <TextInput
         autoFocus={visibility === 'expanded-focused'}

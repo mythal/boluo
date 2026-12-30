@@ -1,5 +1,5 @@
 import { componentReportToText, type ComponentReportTextLabels } from '@boluo/components/report';
-import type { Entity, EntityOf, EvaluatedExprNode, Span } from '@boluo/api';
+import type { Entity, EntityOf, EvaluatedExprNode, ExprNode, Span } from '@boluo/api';
 import type { IntlShape } from 'react-intl';
 
 export interface ExportExpr extends Span {
@@ -37,6 +37,27 @@ const componentReportLabels = (intl: IntlShape): ComponentReportTextLabels => ({
   empty: intl.formatMessage({ defaultMessage: 'No components.' }),
 });
 
+const leadingPresetName = (node: ExprNode): string | null => {
+  switch (node.type) {
+    case 'CountRoll':
+    case 'ScriptRoll':
+      return node.name || null;
+    case 'SubExpr':
+      return node.name || leadingPresetName(node.node);
+    case 'Binary':
+      return leadingPresetName(node.l);
+    case 'Repeat':
+      return leadingPresetName(node.node);
+    default:
+      return null;
+  }
+};
+
+const rollLabel = (node: ExprNode): string => {
+  const name = leadingPresetName(node);
+  return name === null ? '🎲' : `${name} 🎲`;
+};
+
 export const toSimpleText = (intl: IntlShape, source: string, entities: Entity[]): string => {
   let text = '';
   for (const entity of entities) {
@@ -58,7 +79,7 @@ export const toSimpleText = (intl: IntlShape, source: string, entities: Entity[]
         text += '🔗';
         break;
       case 'Expr':
-        text += '🎲';
+        text += rollLabel(entity.node);
         break;
       default:
         text += '…';

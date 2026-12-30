@@ -1213,6 +1213,7 @@ mod tests {
             character_id: None,
             portrait_id: None,
             has_entry_effects: false,
+            whisper_excludes_master: false,
         }
     }
 

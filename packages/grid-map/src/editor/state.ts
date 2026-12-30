@@ -27,7 +27,7 @@ import {
   viewableLayers,
 } from '../model';
 import { type BrushShape, MAX_BRUSH_SIZE, MIN_BRUSH_SIZE } from '../operations';
-import { PALETTE, type SymbolTarget } from '../presets';
+import { type SymbolTarget, presetColor } from '../presets';
 import {
   type Selection,
   type SelectionMode,
@@ -84,8 +84,10 @@ export interface Modifiers {
 
 export const noModifiers: Modifiers = { shift: false, alt: false, ctrl: false };
 
-export const effectivePaintTarget = (state: EditorState, { shift }: Modifiers): PaintTarget =>
-  shift ? otherTarget(state.paintTarget) : state.paintTarget;
+export const effectivePaintTarget = (
+  state: EditorState,
+  { shift }: Pick<Modifiers, 'shift'>,
+): PaintTarget => (shift ? otherTarget(state.paintTarget) : state.paintTarget);
 
 const emptyHiddenLayers: ReadonlySet<LayerId> = new Set();
 
@@ -299,7 +301,7 @@ export const createEditorState = (map: GridMap, initialLayer?: LayerId): EditorS
       : ensureValidLayer(map, initialLayer, false),
   hiddenLayers: emptyHiddenLayers,
   hoveredLayer: null,
-  colors: { bg: PALETTE[1]!, fg: PALETTE[0]! },
+  colors: { bg: presetColor('gray'), fg: presetColor('charcoal') },
   paintTarget: 'bg',
   selectionMode: 'replace',
   textMode: 'text',

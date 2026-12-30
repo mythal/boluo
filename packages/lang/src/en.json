@@ -35,6 +35,9 @@
   "+kuxmm": {
     "message": "+1"
   },
+  "+nQK6U": {
+    "message": "Normal (full pinyin)"
+  },
   "+tsDQE": {
     "message": "Search keyword"
   },
@@ -171,14 +174,17 @@
   "0QeqCg": {
     "message": "An unexpected error occurred. Please try again later."
   },
-  "0TMiEq": {
-    "message": "Adjust by a number (also +2)"
+  "0Xjp7s": {
+    "message": "Speak as …"
   },
   "0afcdM": {
     "message": "A high enough die adds another one"
   },
   "0ah2ud": {
     "message": "Space"
+  },
+  "0dLua5": {
+    "message": "There is no state “{name}”. Use {command} to create it."
   },
   "0eanrB": {
     "message": "Include archived messages"
@@ -192,8 +198,8 @@
   "0wwbzu": {
     "message": "Pick the color for text, symbols, and walls."
   },
-  "198Skw": {
-    "message": "Customization"
+  "16Qk5J": {
+    "message": "Leave out the sides to use the channel's default die"
   },
   "1Btw52": {
     "message": "Use states as values, and parentheses to add to the result"
@@ -209,6 +215,12 @@
   },
   "1UCM81": {
     "message": "Help topics"
+  },
+  "1W4okO": {
+    "message": "Green"
+  },
+  "1WYEh/": {
+    "message": "Black or white"
   },
   "1Wpign": {
     "message": "View all {count} characters…"
@@ -231,11 +243,23 @@
   "1q5bsd": {
     "message": "At least one non-draft layer is required."
   },
+  "1zcV/4": {
+    "message": "Hide this draft until it is sent"
+  },
   "2/2yg+": {
     "message": "Add"
   },
+  "23CLJf": {
+    "message": "Temporary names cannot start with “@” or “.”."
+  },
+  "2GURQY": {
+    "message": "Appearance"
+  },
   "2J8pRn": {
     "message": "Character name must be at most {maxLength} characters."
+  },
+  "2JzqHY": {
+    "message": "States of {name}"
   },
   "2Kided": {
     "message": "Larger brush"
@@ -252,6 +276,9 @@
   },
   "2hZu3H": {
     "message": "The lowest"
+  },
+  "2mO227": {
+    "message": "Otherwise, the Master only"
   },
   "2mSiu0": {
     "message": "Draft History ({count})"
@@ -271,6 +298,9 @@
   "3+htlk": {
     "message": "The bridge is burning and the toll went up. Drag tokens, switch to 3D, or toggle GM mode to see behind the locked door."
   },
+  "35c8zb": {
+    "message": "Xiaohe double pinyin"
+  },
   "39AHJm": {
     "message": "Sign Up"
   },
@@ -283,6 +313,9 @@
   "3LmOu6": {
     "message": "The message was sent, but the counter update could not be confirmed. Check .st before trying again."
   },
+  "3Lp/uO": {
+    "message": "Ziranma double pinyin"
+  },
   "3OI9Og": {
     "message": "Effects"
   },
@@ -292,14 +325,17 @@
   "3RfEBr": {
     "message": "No dice: automatic failure"
   },
-  "3UIQL0": {
-    "message": "Use expressions, sub-expressions, or dice (e.g. .st san-1d6, .st hp-(1d6+2))"
+  "3Rx6Qo": {
+    "message": "Advanced"
   },
   "3VG8rb": {
     "message": "An unknown error occurred"
   },
   "3VI9mt": {
     "message": "Save Changes"
+  },
+  "3XVk3X": {
+    "message": ".mute I sneak up behind him"
   },
   "3XyF4d": {
     "message": "Redo"
@@ -326,20 +362,17 @@
   "3kOdlB": {
     "message": "No topic set"
   },
-  "3mRkEj": {
-    "message": "Math (+ - * / ()) and d% for d100"
-  },
   "3py9Sd": {
     "message": "Mini Member List"
   },
   "3s6Wcb": {
     "message": "This channel is archived"
   },
-  "3uboj3": {
-    "message": "Show all states (.st hp for one)"
-  },
   "3v7ncn": {
     "message": "Nudge a copy of the selection"
+  },
+  "3wQ2es": {
+    "message": "World of Darkness, 10d10. The second adds a die for each 8 or more."
   },
   "41BsWa": {
     "message": "Add Layer"
@@ -354,6 +387,9 @@
   "47FYwb": {
     "message": "Cancel"
   },
+  "4DAKx3": {
+    "message": "Whisper to a player as well"
+  },
   "4DU2+m": {
     "message": "Choose character portrait"
   },
@@ -362,6 +398,12 @@
   },
   "4KGRux": {
     "message": "Turn on notification"
+  },
+  "4KnQZ/": {
+    "message": "Check against 60. State names work too."
+  },
+  "4TkLU6": {
+    "message": "You have no character in this channel yet. Speak as “{name}”?"
   },
   "4cZKxy": {
     "message": "Rounded"
@@ -408,8 +450,14 @@
   "5KOxCm": {
     "message": "Pan sideways"
   },
+  "5PQ/GJ": {
+    "message": "Light, important items"
+  },
   "5TTUfV": {
     "message": "Players cannot see a draft layer, so they start on the bottom layer."
+  },
+  "5Tw3Ta": {
+    "message": "Yellow"
   },
   "5VJGel": {
     "message": "Keep other layers shifted."
@@ -432,6 +480,9 @@
   },
   "5lqSZ6": {
     "message": "The message you are trying to move is no longer available."
+  },
+  "5p29Gt": {
+    "message": "Stone, concrete, paved roads"
   },
   "5sg7KC": {
     "message": "Password"
@@ -501,6 +552,9 @@
   "6TscC3": {
     "message": "Double"
   },
+  "6VgcEO": {
+    "message": "Sand"
+  },
   "6WiliO": {
     "message": "The forum is available at {forumUrl} (Chinese only for now), you can feedback issues and discuss there."
   },
@@ -509,6 +563,9 @@
   },
   "6q3tCn": {
     "message": "Connecting"
+  },
+  "6qYmai": {
+    "message": "Light purple"
   },
   "6v/5D/": {
     "message": "All",
@@ -589,11 +646,17 @@
   "84k5Hj": {
     "message": "Script error on line {line}: {message}"
   },
+  "878nka": {
+    "message": "Drop the highest 1, or the lowest 1"
+  },
+  "8AAF3z": {
+    "message": ".as Innkeeper; Welcome!"
+  },
+  "8Dn7eX": {
+    "message": "Chinese character matching"
+  },
   "8Go5P2": {
     "message": "Gadgets"
-  },
-  "8HQJF3": {
-    "message": "Paste CSS variables or any custom CSS to override the theme."
   },
   "8Hhh6V": {
     "message": "State update"
@@ -635,6 +698,9 @@
   "8typ4g": {
     "message": "Code block"
   },
+  "8vOO6J": {
+    "message": "{target} will not see this. To include them, add “;” after the name."
+  },
   "8wX1Qo": {
     "message": "Start from a template"
   },
@@ -658,9 +724,6 @@
   },
   "99Xrhi": {
     "message": "unmasked {range} ({count})"
-  },
-  "9DYjeh": {
-    "message": "Current character"
   },
   "9HsZFp": {
     "message": "Draw a temporary line or ping"
@@ -713,9 +776,6 @@
   "9XUYQt": {
     "message": "Import"
   },
-  "9bj8lT": {
-    "message": "Check against 60 (same as .rc 60 or .r coc 60; accepts state names)"
-  },
   "9dRayY": {
     "message": "Your browser is not supported"
   },
@@ -725,14 +785,17 @@
   "9hnizS": {
     "message": "Auto size"
   },
-  "9m+UE8": {
-    "message": "Visible only to the Game Master and selected players, with live broadcast paused automatically. Pick recipients via Whisper on the preview bar, or use .h (GM only), .h(@user), or .rh (secret roll)."
+  "9oy2W7": {
+    "message": "Turn off quick switch"
   },
   "9rO7vl": {
     "message": "The same, but count dice of 7 or more"
   },
   "9to/Le": {
     "message": "Change Avatar"
+  },
+  "A/a7di": {
+    "message": "Magic, anomalies"
   },
   "A3J8Sf": {
     "message": "Waiting {countdown}s"
@@ -764,6 +827,10 @@
   "AYIKp4": {
     "message": "Already have an account? Log in"
   },
+  "AYv4/Q": {
+    "message": "Quick",
+    "description": "Short label of the button that turns quick switch on or off"
+  },
   "AZkKD4": {
     "message": "Terrain"
   },
@@ -785,6 +852,9 @@
   },
   "Aj6ic0": {
     "message": "Mark"
+  },
+  "AjNRef": {
+    "message": "Others cannot see what you are typing"
   },
   "Aq8JVH": {
     "message": "Bestial failure"
@@ -951,6 +1021,9 @@
   "CxjNta": {
     "message": "Use parentheses."
   },
+  "D+ZFS/": {
+    "message": "Red"
+  },
   "D/0Qn2": {
     "message": "You will still own it, and can come back through its invite link."
   },
@@ -963,26 +1036,14 @@
   "D3idYv": {
     "message": "Settings"
   },
-  "D3x69s": {
-    "message": "Whisper to the Master only"
-  },
-  "D4dfyu": {
-    "message": "Set value and max (.st hp:12 keeps max)"
-  },
   "D6CT/g": {
     "message": "Click the dice button to insert the default roll, or open its menu for presets."
   },
   "DBJ7fx": {
     "message": "Exit Tiled View"
   },
-  "DBP+Od": {
-    "message": "Echo"
-  },
   "DCJXG6": {
     "message": "Lock wall direction"
-  },
-  "DDbFhF": {
-    "message": "Mark a message as an action with Action on the preview bar or .me."
   },
   "DDt0b6": {
     "message": "Previous Secondary Pane"
@@ -1037,11 +1098,17 @@
   "EION96": {
     "message": "Penalty 2"
   },
+  "EJpmPh": {
+    "message": "Set the value and the maximum"
+  },
   "EQjIkI": {
     "message": "Could not load access options. Retry the request or save without changing permissions."
   },
   "ER0H6Q": {
     "message": "Hunger dice"
+  },
+  "ES5lpL": {
+    "message": "Switch to the character whose name or alias matches the part you type"
   },
   "ESsJuV": {
     "message": "Ford"
@@ -1079,6 +1146,12 @@
   "EvkXlZ": {
     "message": "Hill"
   },
+  "Ezxl2o": {
+    "message": "On an iPhone or iPad, please upgrade iOS/iPadOS to version 16.4 or above."
+  },
+  "F0gquN": {
+    "message": "“{target}” is not in this channel."
+  },
   "F3Wc9W": {
     "message": "Last {day} days"
   },
@@ -1098,11 +1171,11 @@
   "FN6jdd": {
     "message": "Hi, {username}!"
   },
+  "FPaLHa": {
+    "message": "Decrease or increase the value"
+  },
   "FQG1rw": {
     "message": "Crop Portrait"
-  },
-  "FRJRYm": {
-    "message": "Shadowrun 10d6 (srp 10 explodes on 6)"
   },
   "FZ9xHE": {
     "message": "Open {channel} in Secondary Pane"
@@ -1129,9 +1202,6 @@
   "FhCmKd": {
     "message": "Paint background or text color on cells."
   },
-  "FkyUgl": {
-    "message": "nWoD 10d10 (w_8 10 explodes on 8+)"
-  },
   "FoKklC": {
     "message": "Keep from 1 up to the number of dice."
   },
@@ -1140,6 +1210,9 @@
   },
   "FqLpUP": {
     "message": "Sword World 2.5"
+  },
+  "Frvb3o": {
+    "message": "Compact layout"
   },
   "FwKDd8": {
     "message": "Roll again"
@@ -1183,9 +1256,6 @@
   "GV6GZ6": {
     "message": "This character is currently used by {usageCount, plural, one {# member} other {# members}}. Archiving it will unbind it from their channels. Are you sure?"
   },
-  "GaOcCS": {
-    "message": "To use this app, please upgrade your iOS/iPadOS version to 16 or above."
-  },
   "GbWVAh": {
     "message": "Yes, Kick"
   },
@@ -1203,6 +1273,9 @@
   },
   "GvzQaI": {
     "message": "Select a state on the left or create a new one."
+  },
+  "Gx/ugh": {
+    "message": "Text, walls"
   },
   "GyGMin": {
     "message": "Hide {layer}"
@@ -1225,9 +1298,6 @@
   "H7uPvO": {
     "message": "“{preset}” needs a value for “{parameter}”."
   },
-  "HAbqG9": {
-    "message": "Temporary names cannot start with @."
-  },
   "HAlOn1": {
     "message": "Name"
   },
@@ -1242,9 +1312,6 @@
   },
   "HOcvb9": {
     "message": "Adds one success"
-  },
-  "HOuWsl": {
-    "message": "Developer Options"
   },
   "HQk9l6": {
     "message": "Open in Secondary Pane"
@@ -1273,6 +1340,9 @@
   "Hvp+/6": {
     "message": "Replace"
   },
+  "Hvtmuv": {
+    "message": "A game master can read whispers unless excluded, kick members, move messages, and more."
+  },
   "HySjPs": {
     "message": "Adds another die"
   },
@@ -1294,8 +1364,8 @@
   "IAQ2vo": {
     "message": "Two sixes are a critical"
   },
-  "IDwn4N": {
-    "message": "Secret roll to Game Master ({whisperLink})"
+  "IDMQUl": {
+    "message": "Dark green"
   },
   "IEBWYE": {
     "message": "Exile"
@@ -1308,9 +1378,6 @@
   },
   "IN8rCW": {
     "message": "Invalid invitation link"
-  },
-  "IOmGeP": {
-    "message": "Character state (special names: $[name]; {statesLink})"
   },
   "IPvPs7": {
     "message": "Send verification email"
@@ -1352,11 +1419,11 @@
   "Iskkcs": {
     "message": "Hope"
   },
-  "IvBid4": {
-    "message": "Use the {enter} key to send messages"
-  },
   "IvjoDS": {
     "message": "Connected"
+  },
+  "J04lyv": {
+    "message": ".r 1d20+4 shoot"
   },
   "J2Mw5x": {
     "message": "Everyone can join this space."
@@ -1455,8 +1522,14 @@
   "K8uxGU": {
     "message": "The password reset email has been sent."
   },
+  "KA6XNr": {
+    "message": "Master excluded"
+  },
   "KBngJ1": {
     "message": "Circular brush"
+  },
+  "KEdKVq": {
+    "message": "Quick switch"
   },
   "KEtgqm": {
     "message": "Choose symbol"
@@ -1466,6 +1539,9 @@
   },
   "KIQp+q": {
     "message": "Names of parameters and states work too, such as {code}."
+  },
+  "KIm2E5": {
+    "message": "Pink"
   },
   "KK0Q2T": {
     "message": "BBCode only"
@@ -1545,6 +1621,9 @@
   "LTDPn/": {
     "message": "You have unsaved changes."
   },
+  "LUWkXt": {
+    "message": "Show all states, or just one"
+  },
   "LUrJwE": {
     "message": "Channels"
   },
@@ -1572,6 +1651,9 @@
   "LnM0On": {
     "message": "{a} and {b} are composing…"
   },
+  "LpiJfm": {
+    "message": "Send as an action, like Action on the preview bar"
+  },
   "Ls1is7": {
     "message": "Smaller brush"
   },
@@ -1590,8 +1672,14 @@
   "MOhMJg": {
     "message": "The map could not be loaded."
   },
+  "MRnmql": {
+    "message": "Use a state with symbols or spaces in its name"
+  },
   "MSN3jT": {
     "message": "On lookout. Debating whether the mushroom next to him is edible."
+  },
+  "MYVwOk": {
+    "message": "Use your default color"
   },
   "MeuxOu": {
     "message": "The message you are looking for is no longer available."
@@ -1610,9 +1698,6 @@
   },
   "Mmft+L": {
     "message": "Wait"
-  },
-  "MoRJdV": {
-    "message": "Which key to use to send a message?"
   },
   "MoZLbF": {
     "message": "Unsupported"
@@ -1709,6 +1794,9 @@
   "No0obH": {
     "message": "Switch to serif font for In-Game messages."
   },
+  "NxErNb": {
+    "message": "Snow, text on dark colors"
+  },
   "O0UaP9": {
     "message": "Sanity never drops below 0"
   },
@@ -1717,6 +1805,9 @@
   },
   "O5epsB": {
     "message": "take"
+  },
+  "OAG+sQ": {
+    "message": "White"
   },
   "ODc/d2": {
     "message": "New Channel"
@@ -1742,8 +1833,8 @@
   "OZUW4z": {
     "message": "Dice"
   },
-  "OjlD2x": {
-    "message": "A game master can read whispers, kick members, move messages, and more."
+  "OgyHrr": {
+    "message": "You can turn it on again by clicking your name."
   },
   "OkSBLu": {
     "message": "{name}: {text}",
@@ -1772,6 +1863,9 @@
   },
   "P++Ru7": {
     "message": "Comparison"
+  },
+  "P/+KXX": {
+    "message": ".h @username; They are lying"
   },
   "P/m0Nh": {
     "message": "Invalid layer settings were reset."
@@ -1803,9 +1897,6 @@
   },
   "PTQWtj": {
     "message": "Enable GM mode"
-  },
-  "PbDoyX": {
-    "message": "Enable overrides"
   },
   "Pe0ogR": {
     "message": "Theme"
@@ -1873,9 +1964,6 @@
   "QKNTHH": {
     "message": "Flat-top hex"
   },
-  "QOvY19": {
-    "message": "Whisper to the Master and"
-  },
   "QPhkEm": {
     "message": "Leaks a bit, seats three. Mooring rope is knotted solid."
   },
@@ -1938,12 +2026,12 @@
   "RZme30": {
     "message": "Entry key"
   },
-  "RaI5Aa": {
-    "message": "1 bonus die (cocbb for 2)"
-  },
   "RdhaUj": {
     "message": "Off",
     "description": "Layer shift setting"
+  },
+  "Rm8s9K": {
+    "message": "Only the Master and the chosen people can see it"
   },
   "RraqCg": {
     "message": "Username and password do not match"
@@ -1959,6 +2047,9 @@
   },
   "Ryulue": {
     "message": "Failed to query the space"
+  },
+  "S//YEz": {
+    "message": "Add a value for “{name}”, such as {example}."
   },
   "S/29K3": {
     "message": "Clear the selected cells"
@@ -1996,6 +2087,9 @@
   },
   "SYLStO": {
     "message": "Description must be at most {maxLength} characters."
+  },
+  "Sa1PHU": {
+    "message": "Use a character state"
   },
   "SaSNIH": {
     "message": "Messages Display Settings"
@@ -2045,6 +2139,9 @@
   },
   "T4VxQN": {
     "message": "Loading…"
+  },
+  "T7fxfA": {
+    "message": "Switch with the mask button."
   },
   "TAyWna": {
     "message": "You have been invited to the space"
@@ -2100,9 +2197,6 @@
   "Tuwpkq": {
     "message": "Add a dice roll"
   },
-  "TwyMau": {
-    "message": "Account"
-  },
   "U+dGE5": {
     "message": "Colors"
   },
@@ -2119,14 +2213,14 @@
     "message": "Layer shift",
     "description": "Setting for sliding map layers other than the active one aside"
   },
-  "U7Z0l+": {
-    "message": "See the <link>source</link> for reference — PRs welcome!"
-  },
   "U98vMd": {
     "message": "Shortcuts and gestures"
   },
   "UBZpAW": {
     "message": "Top left"
+  },
+  "UD1qT2": {
+    "message": "Light green"
   },
   "UGMxlG": {
     "message": "Only the owner can view, edit, and portray it."
@@ -2136,6 +2230,9 @@
   },
   "UKhyJG": {
     "message": "File size must be less than {sizeLimit}M."
+  },
+  "UKn1k4": {
+    "message": "Use expressions, other states, or dice"
   },
   "UKqa2Q": {
     "message": "CoC sanity check"
@@ -2154,6 +2251,10 @@
   },
   "UTQOnx": {
     "message": "New message from {name} in {channel}"
+  },
+  "UYMAsS": {
+    "message": "New",
+    "description": "Button below a list of characters"
   },
   "UZ8pxn": {
     "message": "Changes states. Use set instead of delta for a fixed value"
@@ -2199,6 +2300,15 @@
   "VA/Z1S": {
     "message": "Hide"
   },
+  "VDk6BO": {
+    "message": "Light blue"
+  },
+  "VEXATV": {
+    "message": "Whisper to a player, but not to the Game Master"
+  },
+  "VGAvRz": {
+    "message": "Forests, bushes"
+  },
   "VHE5Mk": {
     "message": "Sending an in-game message requires a character or temporary name."
   },
@@ -2213,6 +2323,9 @@
   },
   "VhFANb": {
     "message": "“{preset}” is too complex."
+  },
+  "VjoTOH": {
+    "message": "Enemies, danger"
   },
   "VkgzB/": {
     "message": "Layer settings"
@@ -2242,9 +2355,6 @@
   "W/V6+Y": {
     "message": "Collapse"
   },
-  "W14DRL": {
-    "message": "Use {key} to send messages"
-  },
   "W55alU": {
     "message": "Your edits replaced {count, plural, one {# cell} other {# cells}} that someone else changed at the same time."
   },
@@ -2260,9 +2370,6 @@
   },
   "WGSprq": {
     "message": "Remove condition"
-  },
-  "WLr79I": {
-    "message": "Typing previews broadcast live by default. Click Mute on the preview bar or start with .mute to hide your draft until sent."
   },
   "WPaVbX": {
     "message": "Not including yourself"
@@ -2304,8 +2411,8 @@
   "Wm4GVc": {
     "message": "Space Settings: {name}"
   },
-  "WpwrMM": {
-    "message": "Fate dice (also .r fate, {code})"
+  "Wneg6/": {
+    "message": "Send messages with"
   },
   "WwpJ5A": {
     "message": "Send Password Reset Email"
@@ -2334,6 +2441,9 @@
   "X5rIjZ": {
     "message": "Danger Zone"
   },
+  "XGV2IO": {
+    "message": "With 1 or 2 bonus dice"
+  },
   "XK053Y": {
     "message": "value is the result. Add summary for notes beside it, or detail for lines below"
   },
@@ -2355,6 +2465,12 @@
   "XTqS60": {
     "message": "Please send {errorCode} to the system administrator."
   },
+  "XZ+Fx6": {
+    "message": "Turn off"
+  },
+  "XjwNL0": {
+    "message": "Quick switch: start with part of a character’s name or alias, then press {key} to switch to that character."
+  },
   "Xs60po": {
     "message": "{hours} hours ago"
   },
@@ -2366,6 +2482,9 @@
   },
   "Y/0Ym3": {
     "message": "Character states (.st)"
+  },
+  "Y3tqMr": {
+    "message": "Switch with the mask button or {key}."
   },
   "Y40WEU": {
     "message": "New",
@@ -2383,9 +2502,6 @@
   "Y9PMT/": {
     "message": "No maps yet."
   },
-  "YETHtM": {
-    "message": "Interface"
-  },
   "YF9nMF": {
     "message": "Dice presets could not be loaded."
   },
@@ -2398,6 +2514,9 @@
   "YUUBpT": {
     "message": "Swap upper and lower panes"
   },
+  "YabdFX": {
+    "message": "No key"
+  },
   "YanWGN": {
     "message": "Roll inline (【...】 works too)"
   },
@@ -2406,6 +2525,9 @@
   },
   "YcEdRD": {
     "message": "+ Add \"{name}\" as alias"
+  },
+  "Yesfs1": {
+    "message": "Other systems & notations"
   },
   "Yf3xiD": {
     "message": "{days} days ago"
@@ -2425,6 +2547,12 @@
   "YkkXH5": {
     "message": "Draw temporary pointers or measure distance and area."
   },
+  "Yp7v0H": {
+    "message": "Gray"
+  },
+  "Ysl62z": {
+    "message": "Microsoft / Sogou double pinyin"
+  },
   "YukZFG": {
     "message": "You can find the source code at {githubUrl}."
   },
@@ -2440,6 +2568,9 @@
   "Z184O6": {
     "message": "Show {count} more"
   },
+  "Z27U7v": {
+    "message": "Light red"
+  },
   "Z45jwO": {
     "message": "Width and height must be between 1 and {max}."
   },
@@ -2448,6 +2579,9 @@
   },
   "ZOYrk7": {
     "message": "Bottom right"
+  },
+  "ZdrJLF": {
+    "message": "Change the states of the current character"
   },
   "ZgsEsn": {
     "message": "No permission"
@@ -2475,6 +2609,9 @@
   },
   "a+BhVZ": {
     "message": "Regenerated"
+  },
+  "a1rLtq": {
+    "message": "Shift + Tab leaves the text box."
   },
   "a5msuh": {
     "message": "Yes"
@@ -2511,6 +2648,9 @@
   },
   "aLncO3": {
     "message": "Secret Channel"
+  },
+  "aPtLVB": {
+    "message": "Keep the highest 3, or the lowest 1"
   },
   "aRXRjQ": {
     "message": "Covers layers below it. GM mode sees through it."
@@ -2607,11 +2747,17 @@
   "brU5mk": {
     "message": "Insert default dice"
   },
+  "bs+BvX": {
+    "message": "Others can see what you are typing before you send it. Click Mute on the preview bar to hide it."
+  },
   "bwPmqV": {
     "message": "A fumble loses the most that the failure could lose"
   },
   "c+gFrm": {
     "message": "Remove alias {alias}"
+  },
+  "c/BsMm": {
+    "message": "Teal"
   },
   "c65UQI": {
     "message": "Channel name must be at least 2 characters."
@@ -2649,6 +2795,9 @@
   "cpFKi9": {
     "message": "Topics can be used to record and remind you of what you are currently focused on."
   },
+  "cqTkkG": {
+    "message": "Grass"
+  },
   "crnknf": {
     "message": "Drag to move the view."
   },
@@ -2670,6 +2819,12 @@
   "d5DHzi": {
     "message": "Switch to Tiled View"
   },
+  "dCNs/d": {
+    "message": "On other devices, we recommend the latest version of {chromeLink}, {firefoxLink}, or {edgeLink}."
+  },
+  "dGbtCb": {
+    "message": "Fire, explosions"
+  },
   "dGsoHG": {
     "message": "Game masters"
   },
@@ -2682,6 +2837,9 @@
   "dOQCL8": {
     "message": "Display name"
   },
+  "dQwaij": {
+    "message": "With 1 or 2 penalty dice"
+  },
   "dTw4Q7": {
     "message": "Archive character"
   },
@@ -2690,6 +2848,9 @@
   },
   "dZYazP": {
     "message": "Newest First"
+  },
+  "de3COy": {
+    "message": "How to match Chinese characters by their readings."
   },
   "djJp6c": {
     "message": "History"
@@ -2745,6 +2906,9 @@
   "eLCAEP": {
     "message": "Attachment"
   },
+  "eM/4ho": {
+    "message": "Brown"
+  },
   "eM6dhP": {
     "message": "Restore draft"
   },
@@ -2797,9 +2961,6 @@
   "f0Sf6g": {
     "message": "Add a file"
   },
-  "f2CunY": {
-    "message": "Custom theme overrides"
-  },
   "f39KOE": {
     "message": "More templates"
   },
@@ -2833,14 +2994,17 @@
   "fTHhSB": {
     "message": "New password"
   },
+  "fU0nEb": {
+    "message": "Also used by your characters that have no color of their own."
+  },
   "fUMkqg": {
     "message": "Show draft layers, see through masks, and manage layers. Recorded in map log."
   },
   "ff2VGL": {
     "message": "Sending…"
   },
-  "ffORyI": {
-    "message": "Click your name in the preview area to switch your channel default, active portrait, or temporary name."
+  "ffJtgc": {
+    "message": ".me pushes the door open"
   },
   "fg8dzN": {
     "message": "Add condition"
@@ -2919,17 +3083,26 @@
   "gduNan": {
     "message": "In Light Mode"
   },
+  "gim2De": {
+    "message": "A character has its own name, color, and portraits, and can also have states, dice presets, and more. Several people can use the same character."
+  },
   "gk+yeE": {
     "message": "Failed to query character"
   },
   "gnlzuS": {
     "message": "Turn into a script"
   },
+  "gs4pfq": {
+    "message": "Speak as yourself"
+  },
   "h0YmiE": {
     "message": "Choose “Allow” when the browser asks about notifications."
   },
   "h1UCWi": {
     "message": "Failure with Fear"
+  },
+  "h1iKPS": {
+    "message": ".out I am getting some water"
   },
   "hCMGkK": {
     "message": "You are not logged in"
@@ -2991,11 +3164,17 @@
   "i1+AIw": {
     "message": "Draw"
   },
+  "i3jpu0": {
+    "message": "Override the colors and styles of the theme."
+  },
   "i5C2BG": {
     "message": "Temporary name"
   },
   "i5fRYC": {
     "message": "Expanded"
+  },
+  "i5ihGA": {
+    "message": "Speak as a character, with a semicolon after the name"
   },
   "i6h/mR": {
     "message": "Channel: {channel}"
@@ -3015,8 +3194,15 @@
   "iHUUFA": {
     "message": "Identifiers used to refer to this character."
   },
+  "iIfUBc": {
+    "message": "Whisper to",
+    "description": "Followed by a list of the recipients"
+  },
   "iLUQIP": {
     "message": "Invite Link"
+  },
+  "iNVX39": {
+    "message": "Japanese readings (inaccurate)"
   },
   "iSGX7+": {
     "message": "Resize Bottom Sheet"
@@ -3033,11 +3219,11 @@
   "iXpep1": {
     "message": "Recent"
   },
-  "ib/UBn": {
-    "message": "Toggle In Game / Out of Game with the mask button, Esc, or .in / .out."
-  },
   "icI5MO": {
     "message": "Actions for {name}"
+  },
+  "ifXPOF": {
+    "message": "Send as In Game, or as Out of Game"
   },
   "ihr8Vi": {
     "message": "Select and reorder main portrait"
@@ -3094,6 +3280,9 @@
   "jU1Zqb": {
     "message": "Triangle Agency"
   },
+  "jYo2Uk": {
+    "message": "Without the Master, a whisper needs a recipient."
+  },
   "jd7fUZ": {
     "message": "Resend in {countdown} seconds"
   },
@@ -3102,6 +3291,9 @@
   },
   "jomXBE": {
     "message": "Picked up"
+  },
+  "jpuWVO": {
+    "message": "Set the value and keep the maximum"
   },
   "jrUpl0": {
     "message": "Add portrait"
@@ -3118,8 +3310,17 @@
   "k1s9UW": {
     "message": "Not Found"
   },
+  "k2tJ9k": {
+    "message": "Blue"
+  },
   "k56z3h": {
     "message": "Your session has expired. You'll be logged out now."
+  },
+  "k9P5A/": {
+    "message": "Editing does not change who can see this message"
+  },
+  "k9Pe4O": {
+    "message": "Light gray"
   },
   "kAEQyV": {
     "message": "OK"
@@ -3151,6 +3352,9 @@
   "kMogDE": {
     "message": "Must be a valid email address."
   },
+  "kP8cI1": {
+    "message": "Create character"
+  },
   "kQAf2d": {
     "message": "Select"
   },
@@ -3169,6 +3373,9 @@
   "kZo8jt": {
     "message": "None",
     "description": "No bonus or penalty dice"
+  },
+  "kaYygq": {
+    "message": "Whisper to the Game Master"
   },
   "kakC49": {
     "message": "Middle-drag",
@@ -3212,6 +3419,9 @@
   },
   "lBfi+/": {
     "message": "{width}×{height} square grid"
+  },
+  "lCgAr1": {
+    "message": "Secret roll, visible only to the Game Master"
   },
   "lJEnpw": {
     "message": "Left"
@@ -3281,9 +3491,6 @@
   "mPEd0M": {
     "message": "Or long-press the icon. Set the command in the channel settings."
   },
-  "mQTh8R": {
-    "message": "Keep highest 3 (h3; lowest: kl1 / l1)"
-  },
   "mWMv02": {
     "message": "Pick the background color for cells."
   },
@@ -3323,6 +3530,9 @@
   "myq2ZL": {
     "message": "Normal"
   },
+  "n+K7/L": {
+    "message": "Secret roll"
+  },
   "n1Whvj": {
     "message": "Switch"
   },
@@ -3335,11 +3545,23 @@
   "n3JP+e": {
     "message": "{mapName} (player version)"
   },
+  "n3m1xt": {
+    "message": "Orange"
+  },
   "n4IuTH": {
     "message": "Use the current tool"
   },
+  "n9aWtw": {
+    "message": "Write CSS variables or any CSS. See the <link>source</link> for the variables."
+  },
   "n9f3pm": {
     "message": "Limit exceeded."
+  },
+  "nAXyOw": {
+    "message": "Tiles, indoor floors"
+  },
+  "nB6kcs": {
+    "message": "Sand, dirt roads, wooden floors"
   },
   "nCAM1K": {
     "message": "No description yet."
@@ -3386,6 +3608,9 @@
   "o4MdZ2": {
     "message": "Remove parameter"
   },
+  "o6YEAy": {
+    "message": "Areas of effect"
+  },
   "o76nyY": {
     "message": "Uses key if empty"
   },
@@ -3409,9 +3634,6 @@
   },
   "oVoEq0": {
     "message": "“{preset}” needs a character with the state “{state}”."
-  },
-  "oWFvcA": {
-    "message": "1 penalty die (cocpp for 2)"
   },
   "oYpY9a": {
     "message": "Type a number to set (use =-2 for negative), or -15 / +4 to adjust"
@@ -3437,6 +3659,9 @@
   "oyVaSe": {
     "message": "State list"
   },
+  "p+H9e0": {
+    "message": "Or switch quickly with a short form of the name:"
+  },
   "p03rjn": {
     "message": "This preset was deleted elsewhere."
   },
@@ -3451,9 +3676,6 @@
   },
   "p7SSd4": {
     "message": "Place in Secondary Pane"
-  },
-  "pAMWbU": {
-    "message": "Compatibility & other systems (Fate, WoD, Shadowrun, .ww)"
   },
   "pAYUk1": {
     "message": "Character info"
@@ -3483,14 +3705,14 @@
   "pOEiwx": {
     "message": "Cannot be used in this version"
   },
+  "pPbuCA": {
+    "message": "Shadowrun, 10d6. The second adds a die for each 6."
+  },
   "pRdcb3": {
     "message": "Mask {number}"
   },
   "pT8JhU": {
     "message": "Bonus and penalty dice"
-  },
-  "plSpjt": {
-    "message": "Pick a palette color"
   },
   "pm/HIR": {
     "message": "Channel name is required."
@@ -3501,6 +3723,9 @@
   "po7PV2": {
     "message": "Can not send message, please check if you are in the channel."
   },
+  "q0JqdL": {
+    "message": "Character states"
+  },
   "q4xfOP": {
     "message": "Move only cells on the current layer."
   },
@@ -3509,6 +3734,12 @@
   },
   "qB4s5L": {
     "message": "Add parameter"
+  },
+  "qCRaGx": {
+    "message": "Doors, furniture, wood"
+  },
+  "qEtcHN": {
+    "message": "Only the Master can see the result"
   },
   "qFZem4": {
     "message": "Conditions need a number or a name."
@@ -3583,9 +3814,6 @@
   "r3lFxf": {
     "message": "Portrait name"
   },
-  "r4YqDx": {
-    "message": "Such as CSS Container Queries."
-  },
   "r5RhP0": {
     "message": "The edit could not be submitted. Your edits have been saved as a draft."
   },
@@ -3604,11 +3832,11 @@
   "rMXbTN": {
     "message": "The script could not finish"
   },
-  "rTwa1P": {
-    "message": "Channel's default die (e.g. 2d)"
-  },
   "rV0XqI": {
     "message": "The change was applied, but you cannot see the states of this character."
+  },
+  "rYB+P1": {
+    "message": "Pick a palette color. Press again for the one below it."
   },
   "rYQKZm": {
     "message": "log in"
@@ -3628,6 +3856,9 @@
   "rcHY+I": {
     "message": "Maps (experimental)"
   },
+  "rfQZq2": {
+    "message": "Danger zones"
+  },
   "rihWTl": {
     "message": "Structure"
   },
@@ -3636,6 +3867,9 @@
   },
   "ro9oGh": {
     "message": "Verifying your email..."
+  },
+  "rqdwq2": {
+    "message": "Name color"
   },
   "rrdyGF": {
     "message": "STR",
@@ -3661,6 +3895,10 @@
   },
   "s6Rg3u": {
     "message": "Oops! Something went wrong, but it wasn't your fault"
+  },
+  "s7xGZs": {
+    "message": "Off",
+    "description": "Matching of characters"
   },
   "sAAAI/": {
     "message": "Copy alias {alias}"
@@ -3743,14 +3981,14 @@
   "tYlFjt": {
     "message": "G / 🌲 Forest…"
   },
-  "taJuye": {
-    "message": "We recommend using the latest version of {chromeLink}, {firefoxLink}, or {edgeLink} to use this application."
-  },
   "tb1a3K": {
     "message": "Could not save."
   },
   "tcAs6X": {
     "message": "Refresh the page to see this roll"
+  },
+  "tceWOr": {
+    "message": "Shortcut"
   },
   "teLZyZ": {
     "message": "Height"
@@ -3761,8 +3999,14 @@
   "tiWkkl": {
     "message": "Choose and place one after another."
   },
+  "tihmF3": {
+    "message": "Purple"
+  },
   "tlCGm1": {
     "message": "Is Action"
+  },
+  "ts0yYN": {
+    "message": "Same as d100"
   },
   "ts5w+M": {
     "message": "Unconfirmed"
@@ -3792,6 +4036,9 @@
   },
   "u8BH56": {
     "message": "{name} marked a message"
+  },
+  "uBA3P7": {
+    "message": "Click the name in the preview area to choose a character."
   },
   "uDEzrF": {
     "message": "Brush shape"
@@ -3832,20 +4079,32 @@
   "ulwJ59": {
     "message": "Absent"
   },
-  "ut8lCa": {
-    "message": "Characters store states, dice presets, and multiple portraits you can switch between on the fly. You can also create shared public characters for everyone to use."
-  },
   "uwI1AT": {
     "message": "Faces"
+  },
+  "ux2+IE": {
+    "message": "Charcoal"
   },
   "uzEXIg": {
     "message": "Numbers can also be expressions in parentheses, such as {code}."
   },
+  "v2l9y7": {
+    "message": "Custom CSS"
+  },
+  "v34Vkp": {
+    "message": "Shallow water, ice, glass"
+  },
   "v3aFf1": {
     "message": "Create Space"
   },
+  "v5rIbS": {
+    "message": "Only the Game Master and the players you choose can see a whisper, and it is not broadcast while you type. Click Whisper on the preview bar to choose them, or to leave out the Game Master."
+  },
   "vB7gug": {
     "message": "The following states will be permanently deleted and cannot be recovered."
+  },
+  "vDGXRX": {
+    "message": ".rh 1d100 search"
   },
   "vDNEI3": {
     "message": "Layer {number}"
@@ -3862,6 +4121,9 @@
   },
   "vMrnt6": {
     "message": "An error occurred while parsing the data."
+  },
+  "vNHC/W": {
+    "message": "Text can be added after the dice"
   },
   "vNQ4IP": {
     "message": "Separate the names with commas."
@@ -3893,6 +4155,9 @@
   "vo0B1X": {
     "message": "Paint cell backgrounds."
   },
+  "vq/JOs": {
+    "message": "Calculate with + - * / and parentheses"
+  },
   "vvF7WQ": {
     "message": "Cells to update"
   },
@@ -3920,17 +4185,21 @@
   "wLePHh": {
     "message": "States"
   },
+  "wNQVyx": {
+    "message": "{count} in total",
+    "description": "How many dice presets there are, when only some are listed"
+  },
   "wSL4YI": {
     "message": "Will not broadcast when whispering."
   },
   "wSqeYk": {
     "message": "Could not open 3D. Check your connection and WebGL 2 support."
   },
-  "wV1fJ2": {
-    "message": "Default Color"
-  },
   "wVlIpb": {
     "message": "Ruler"
+  },
+  "waxS9V": {
+    "message": "{targets} (Master excluded)"
   },
   "wb3MSp": {
     "message": "This username is already taken."
@@ -3962,8 +4231,14 @@
   "wzayM2": {
     "message": "Difficult terrain…"
   },
+  "wzufxN": {
+    "message": "Deep water, allies"
+  },
   "x0gJoM": {
     "message": "Double-click"
+  },
+  "x6UCcZ": {
+    "message": "Common commands"
   },
   "x82IOl": {
     "message": "Mute"
@@ -3992,9 +4267,6 @@
   "xWN20+": {
     "message": "You can't see"
   },
-  "xb1i6i": {
-    "message": "Drop lowest 1 (highest: dh1)"
-  },
   "xbi38c": {
     "message": "Zoom in"
   },
@@ -4019,6 +4291,13 @@
   "xrKHS6": {
     "message": "Success"
   },
+  "xwxkQC": {
+    "message": "Mark as an action"
+  },
+  "y/biAJ": {
+    "message": "{key} for the Master only",
+    "description": "Press a key to whisper to nobody else"
+  },
   "y1De/5": {
     "message": "Example parameters"
   },
@@ -4033,6 +4312,10 @@
   },
   "y6m2Mg": {
     "message": "Show panel"
+  },
+  "y89gOd": {
+    "message": "{count} in total",
+    "description": "How many states there are, when only some are listed"
   },
   "yCkBLV": {
     "message": "New preset"
@@ -4061,6 +4344,9 @@
   },
   "yT0Woj": {
     "message": "“{parameter}” must be a whole number or a state."
+  },
+  "yba5H6": {
+    "message": "Put names above messages to save width."
   },
   "ycSKl/": {
     "message": "Light",
@@ -4099,8 +4385,17 @@
   "z16Lmv": {
     "message": "Character usage could not be loaded."
   },
+  "z369g1": {
+    "message": "Grey"
+  },
+  "z4XB0e": {
+    "message": "Semicolon, then space: switch back to the previous character (;; for the one before)"
+  },
   "z9LRLa": {
     "message": "Edited at"
+  },
+  "z9yoYg": {
+    "message": "Large message text"
   },
   "zByy9l": {
     "message": "Channel Topic"

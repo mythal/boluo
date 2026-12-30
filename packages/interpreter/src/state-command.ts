@@ -4,6 +4,9 @@ import { isTooComplex, MAX_DICE_COUNTER, MAX_EXPRESSION_LAYER } from './evaluate
 import { arithmetic, keepFilter, matchRoll } from './expression';
 import type { Formula } from './formula';
 import { createParserCombinators, Parser } from './parser-combinator';
+import type { NameLog, StateNamePlace } from './name-log';
+
+type Env = NameLog | undefined;
 
 export interface SourceRange {
   start: number;
@@ -25,7 +28,7 @@ export type StateCommand =
   | { type: 'Remove'; names: [string, ...string[]] };
 
 const { choice, recursive, many, many1, maybe, regex, spaces, end } =
-  createParserCombinators<void>();
+  createParserCombinators<Env>();
 
 const prefix = spaces.with(regex(/^[.。]st/i, true));
 const quoted = (pattern: RegExp) =>
@@ -43,7 +46,7 @@ const quotedName = choice([
 const NAME_CHAR = String.raw`\p{L}\p{N}\p{M}\p{So}.。_%?？、・—`;
 
 const matchText = (pattern: RegExp) => regex(pattern, true).map(([matched]) => matched);
-const concat = (parts: Parser<string[], void>) => parts.map((texts) => texts.join(''));
+const concat = (parts: Parser<string[], Env>) => parts.map((texts) => texts.join(''));
 
 const nameChars = matchText(new RegExp(`^[${NAME_CHAR}]+`, 'u'));
 const compactNameChars = matchText(/^[\p{L}\p{M}_]+/u);
@@ -54,12 +57,12 @@ const parenthesized = matchText(
 );
 const namespaceColon = matchText(/^[:：]/);
 
-const nameSegment = (start: Parser<string, void>, chars: Parser<string, void>) =>
+const nameSegment = (start: Parser<string, Env>, chars: Parser<string, Env>) =>
   concat(start.and(concat(many(choice([chars, parenthesized])))));
-const subName = (segment: Parser<string, void>) => concat(namespaceColon.and(segment));
+const subName = (segment: Parser<string, Env>) => concat(namespaceColon.and(segment));
 
 // Quotes are needed for a name containing dice, as in 力量3d6, or starting like a command, as in .r
-const unambiguous = (name: Parser<string, void>) =>
+const unambiguous = (name: Parser<string, Env>) =>
   name.then(([matched, state]) => (/\dd[\d%]|^[.。]/i.test(matched) ? null : [matched, state]));
 // match hp, hp2, 艺术(摄影)
 const unquotedName = unambiguous(nameSegment(nameChars, nameChars));
@@ -68,6 +71,19 @@ const namespacedName = unambiguous(
   concat(unquotedName.and(concat(many1(subName(nameSegment(subNameStart, nameChars)))))),
 );
 const anyName = choice([quotedName, namespacedName, unquotedName]);
+const nameAt = (place: StateNamePlace) =>
+  new Parser<string, Env>((state, log) => {
+    const result = anyName.run(state, log);
+    if (result) {
+      log?.push({
+        place,
+        restLengthAtStart: state.rest.length,
+        restLengthAtEnd: result[1].rest.length,
+        canBePreset: false,
+      });
+    }
+    return result;
+  });
 
 const unsignedNumber = regex(/^(?:\d+(?:\.\d+)?|\.\d+)/, true).map(([value]) => Number(value));
 const sign = regex(/^[+＋－−-]/, true).map(([char]): 1 | -1 =>
@@ -78,7 +94,7 @@ const number = maybe(sign)
   .map(([sign, value]) => (sign ?? 1) * value);
 const requiredSpaces = regex(/^\s+/, true);
 
-const roll = new Parser<Formula, void>((state) => {
+const roll = new Parser<Formula, Env>((state) => {
   const syntax = matchRoll(state.rest);
   if (syntax?.face == null) return null;
   const { text, face, counter: explicitCounter } = syntax;
@@ -98,9 +114,9 @@ const dice = choice<Formula>([roll, fateRoll]);
 
 const binary = (op: Operator, l: Formula, r: Formula): Formula => ({ type: 'Binary', op, l, r });
 const makeFormula = (space: RegExp) => {
-  const atom: Parser<Formula, void> = recursive<Formula>(MAX_EXPRESSION_LAYER, () => {
+  const atom: Parser<Formula, Env> = recursive<Formula>(MAX_EXPRESSION_LAYER, () => {
     const gap = regex(space, true);
-    const group = (open: RegExp, close: RegExp): Parser<Formula, void> =>
+    const group = (open: RegExp, close: RegExp): Parser<Formula, Env> =>
       regex(open, true).skip(gap).with(formula.expr).skip(gap).skip(regex(close, true));
     return choice<Formula>([
       dice,
@@ -113,10 +129,10 @@ const makeFormula = (space: RegExp) => {
         if (node.type === 'Num') return { type: 'Num', value: 0 - node.value };
         return { type: 'SubExpr', node: binary('-', { type: 'Num', value: 0 }, node) };
       }),
-      anyName.map((name) => ({ type: 'Variable', name })),
+      nameAt('Value').map((name) => ({ type: 'Variable', name })),
     ]);
   });
-  const formula = arithmetic<Formula, void>(atom, binary, {
+  const formula = arithmetic<Formula, Env>(atom, binary, {
     additive: /^[-+＋－−]/,
     multiplicative: /^[*×÷/＊／]/,
     space,
@@ -128,8 +144,8 @@ const formula = makeFormula(/^[^\S\r\n]*/);
 // In 力量3d6*5敏捷70 a formula ends at the first character that cannot continue it.
 const tightFormula = makeFormula(/^/);
 
-const located = (expr: Parser<Formula, void>) =>
-  new Parser<LocatedFormula, void>((state, env) => {
+const located = (expr: Parser<Formula, Env>) =>
+  new Parser<LocatedFormula, Env>((state, env) => {
     const result = expr.run(state, env);
     if (result == null) return null;
     const [node, next] = result;
@@ -145,8 +161,8 @@ const boundedValue = located(number.map((value) => ({ type: 'Num', value })))
   .skip(regex(/^(?![^\S\r\n]*[-+＋－−*×÷/＊／])/))
   .map(([value, max]) => ({ ...value, max }));
 const literalChain = number.skip(slash).skip(number).skip(slash).skip(number);
-const assignedValue = (formula: Parser<Formula, void>, after: Parser<unknown, void>) =>
-  new Parser<BoundedFormula, void>((state, env) => {
+const assignedValue = (formula: Parser<Formula, Env>, after: Parser<unknown, Env>) =>
+  new Parser<BoundedFormula, Env>((state, env) => {
     if (literalChain.run(state, env)) return null;
     return boundedValue.skip(after).run(state, env) ?? located(formula).skip(after).run(state, env);
   });
@@ -161,17 +177,17 @@ const compactAssignmentName = concat(compactSegment.and(concat(many(compactSubNa
 const itemBoundary = regex(/^(?=[\s,，;；|]|$)/);
 // After a colon or a space, a bare word is more likely a name than a variable: 射击:手枪, hp mp.
 const formulaStart = choice<unknown>([dice, regex(/^[\d.+＋－−\-(（'‘’]|^\$\[/)]);
-const lookahead = (parser: Parser<unknown, void>) =>
-  new Parser<null, void>((state, env) => (parser.run(state, env) ? [null, state] : null));
+const lookahead = (parser: Parser<unknown, Env>) =>
+  new Parser<null, Env>((state, env) => (parser.run(state, env) ? [null, state] : null));
 
 const set = (value: BoundedFormula): NamelessAssignment[] => [{ type: 'Set', ...value }];
 const adjustment = located(formula.term);
 // Reads the name once and then tries each form, since a pasted sheet may hold dozens of items.
-const named = (name: Parser<string, void>, forms: Parser<NamelessAssignment[], void>) =>
+const named = (name: Parser<string, Env>, forms: Parser<NamelessAssignment[], Env>) =>
   name.and(forms).map(([name, items]) => items.map((item): StateAssignment => ({ name, ...item })));
 const assignment = choice<StateAssignment[]>([
   named(
-    anyName,
+    nameAt('Update'),
     choice<NamelessAssignment[]>([
       // match hp:12, hp:12/20, hp=-2, 闪避=敏捷/2, hp:3d6*5, '力量123':50, 射击:手枪:60/80
       spaces
@@ -230,8 +246,8 @@ const assignment = choice<StateAssignment[]>([
 
 const assignmentSeparator = regex(/^(?:[^\S\n]*[,，;；|])?(?:\s*\n[^\S\n]*[.。]st)*\s*/i, true);
 const nameListSeparator = regex(/^(?:[^\S\n]*[,，;；|]\s*|\s+)/, true);
-const nameList = anyName
-  .and(many(nameListSeparator.with(anyName)))
+const nameList = nameAt('Existing')
+  .and(many(nameListSeparator.with(nameAt('Existing'))))
   .map(([first, rest]): [string, ...string[]] => [first, ...rest]);
 
 const SUBCOMMAND_RE = /^(?:show|list|del|rm)$/i;
@@ -241,7 +257,7 @@ const bareShowName = choice([
   unquotedName.then(([name, state]) => (SUBCOMMAND_RE.test(name) ? null : [name, state])),
 ]);
 
-const commands: Parser<StateCommand, void>[] = [
+const commands: Parser<StateCommand, Env>[] = [
   // match .st, .st show, .st list, .st show all, .st list all
   regex(/^(?:(?:show|list)(?:\s+all)?)?$/i, true).map(() => ({ type: 'Show' })),
   // match .st show hp mp, .st list hp, .st del hp mp, .st rm hp mp
@@ -262,14 +278,30 @@ const commands: Parser<StateCommand, void>[] = [
   })),
   bareShowName.map((name) => ({ type: 'Show', names: [name] })), // match .st hp, .st 射击:手枪
 ];
+
+const assignmentWithoutValue = anyName
+  .skip(spaces)
+  .and(matchText(/^(?:[=＝:：]|[+＋\-－−][=＝]?)/))
+  .skip(end)
+  .map(([name, operator]) => ({ name, operator }));
+const notAssignmentWithoutValue = new Parser<null, Env>((state, env) =>
+  assignmentWithoutValue.run(state, env) ? null : [null, state],
+);
+const updateWithoutLastValue = many(
+  notAssignmentWithoutValue.with(assignment).skip(assignmentSeparator),
+).with(assignmentWithoutValue);
+
 const commandBody = choice(commands.map((command) => command.skip(end)));
+
+export type StateCommandDiagnostic =
+  { type: 'InvalidStateCommand' } | { type: 'MissingStateValue'; name: string; operator: string };
 
 export type ParsedStateCommand = {
   prefix: SourceRange;
   body: SourceRange;
 } & (
   | { command: StateCommand; diagnostic?: never }
-  | { command: null; diagnostic: { type: 'InvalidStateCommand' } }
+  | { command: null; diagnostic: StateCommandDiagnostic }
 );
 
 const hasSafeNumbers = (node: Formula): boolean =>
@@ -300,6 +332,7 @@ export const stateCommandBodyRanges = (source: string, body: SourceRange): Sourc
 export const parseStateCommandSyntax = (
   source: string,
   offset: number,
+  nameLog?: NameLog,
 ): ParsedStateCommand | undefined => {
   const prefixResult = prefix.run({ text: '', rest: source }, undefined);
   if (!prefixResult) return undefined;
@@ -313,22 +346,40 @@ export const parseStateCommandSyntax = (
       len: body.length,
     },
   };
-  const command = commandBody.run({ text: '', rest: body }, undefined)?.[0];
+  const bodyNameLog: NameLog = [];
+  const command = commandBody.run({ text: '', rest: body }, bodyNameLog)?.[0];
+  const trimmedLength = rest.length - rest.trimEnd().length;
+  for (const name of bodyNameLog) {
+    nameLog?.push({
+      ...name,
+      restLengthAtStart: name.restLengthAtStart + trimmedLength,
+      restLengthAtEnd: name.restLengthAtEnd + trimmedLength,
+    });
+  }
   // Without a space after .st, only recognize a complete update, not words like .status.
   if (rest !== '' && !/^\s/.test(rest) && command?.type !== 'Update') return undefined;
+  if (!command) {
+    const missing = updateWithoutLastValue.run({ text: '', rest: body }, undefined)?.[0];
+    return {
+      ...ranges,
+      command: null,
+      diagnostic: missing
+        ? { type: 'MissingStateValue', ...missing }
+        : { type: 'InvalidStateCommand' },
+    };
+  }
   // Check for safe integers here to prevent backtracking into a name query.
   // For example, .st hp2.5 is an invalid assignment, not a query for "hp2.5".
   if (
-    !command ||
-    (command.type === 'Update' &&
-      command.assignments.some(
-        (assignment) =>
-          isTooComplex(assignment.expr) ||
-          !hasSafeNumbers(assignment.expr) ||
-          (assignment.type === 'Set' &&
-            assignment.max !== undefined &&
-            !Number.isSafeInteger(assignment.max)),
-      ))
+    command.type === 'Update' &&
+    command.assignments.some(
+      (assignment) =>
+        isTooComplex(assignment.expr) ||
+        !hasSafeNumbers(assignment.expr) ||
+        (assignment.type === 'Set' &&
+          assignment.max !== undefined &&
+          !Number.isSafeInteger(assignment.max)),
+    )
   ) {
     return { ...ranges, command: null, diagnostic: { type: 'InvalidStateCommand' } };
   }
@@ -342,11 +393,12 @@ export const parseStateCommandSyntax = (
 const completeUnquotedName = unquotedName.skip(end);
 // `.st show all` lists every state, so a state named "all" needs quoting too.
 const RESERVED_NAME_RE = /^(?:show|list|del|rm|all)$/i;
+export const isStateCommandWord = (word: string): boolean => RESERVED_NAME_RE.test(word);
 
 export const formatStIdentifier = (identifier: string): string => {
   const trimmed = identifier.trim();
   return completeUnquotedName.run({ text: '', rest: trimmed }, undefined) &&
-    !RESERVED_NAME_RE.test(trimmed)
+    !isStateCommandWord(trimmed)
     ? trimmed
     : `$[${trimmed}]`;
 };

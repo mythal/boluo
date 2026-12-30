@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { EvaluatedExprOf, ExprOf } from '@boluo/api';
 import { EntityExprSubExpr } from '@boluo/ui/entities/EntityExprSubExpr';
+import { IsTopLevelContext } from '@boluo/ui/entities/top-level';
 
 const innerNode = {
   type: 'Binary',
@@ -45,4 +46,21 @@ export const Evaluated: Story = {
   args: {
     node: evaluated,
   },
+};
+
+export const Preset: Story = {
+  args: {
+    node: { ...evaluated, name: '伤害' },
+  },
+};
+
+export const PresetInFormula: Story = {
+  ...Preset,
+  decorators: [
+    (Story) => (
+      <IsTopLevelContext value={false}>
+        <Story />
+      </IsTopLevelContext>
+    ),
+  ],
 };

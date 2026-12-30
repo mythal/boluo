@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { parseModifiers } from '@boluo/interpreter';
-import type { ComposeAction } from './compose.actions';
+import type { ComposeAction, ComposeActionUnion } from './compose.actions';
 import {
+  canUndoExpansion,
   checkCompose,
   composeReducer,
   hasRestorableDraftBackup,
@@ -41,14 +42,23 @@ test('omits a referenced character after sending when it is the default', () => 
     payload: { collapseCharacterReference: true },
   });
 
-  assert.equal(sent.source, '.as ');
+  assert.equal(sent.source, '.in ');
 });
 
 test('omits an explicit default-character target after sending', () => {
   const state = { ...makeInitialComposeState(), source: '.as @; hello' };
   const sent = composeReducer(state, { type: 'sent', payload: {} });
 
-  assert.equal(sent.source, '.as ');
+  assert.equal(sent.source, '.in ');
+});
+
+test('a semicolon in the next message does not turn its start into a temporary name', () => {
+  const state = { ...makeInitialComposeState(), source: '.as @; hello' };
+  const sent = composeReducer(state, { type: 'sent', payload: {} });
+
+  const next = parseModifiers(`${sent.source}wait; what`);
+  assert.equal(next.asTarget, null);
+  assert.equal(next.rest, 'wait; what');
 });
 
 test('restores a failed edit without changing its message id or media', () => {
@@ -395,17 +405,259 @@ test('adding dice leaves the cursor before the closing brace', () => {
   assert.equal(addDice('攻击|', '.sc '), '攻击 {d|} ');
 });
 
-test('changing the whisper targets keeps the whisper and its roll', () => {
+test('changing the whisper recipients keeps the whisper and its roll', () => {
   const change = (
-    type: 'addWhisperTarget' | 'removeWhisperTarget',
     source: string,
-    username: string,
+    ...changes: Array<{ add?: string; remove?: string; excludesMaster?: boolean }>
   ) =>
-    composeReducer({ ...makeInitialComposeState(), source }, { type, payload: { username } })
-      .source;
+    changes.reduce(
+      (state, payload) => composeReducer(state, { type: 'changeWhisperRecipients', payload }),
+      { ...makeInitialComposeState(), source },
+    ).source;
 
-  assert.equal(change('addWhisperTarget', '.h hello', 'alice'), '.h(@alice) hello');
-  assert.equal(change('addWhisperTarget', '.rh 1d100', 'alice'), '.rh(@alice) 1d100');
-  assert.equal(change('removeWhisperTarget', '.h(@alice) hello', 'alice'), '.h hello');
-  assert.equal(change('removeWhisperTarget', '.rh(@alice @bob) d', 'bob'), '.rh(@alice) d');
+  assert.equal(change('.h hello', { add: 'alice' }), '.h @alice; hello');
+  assert.equal(change('.rh! @alice; d', { add: 'bob' }), '.rh! @bob; @alice; d');
+  assert.equal(change('.h @alice; hello', { remove: 'alice' }), '.h hello');
+  assert.equal(change('.rh! @alice; @bob; d', { remove: 'bob' }), '.rh! @alice; d');
+  assert.equal(change('.rh! @alice; d', { excludesMaster: false }), '.rh @alice; d');
+  assert.equal(change('.h hi', { excludesMaster: true, add: 'alice' }), '.h! @alice; hi');
+  assert.equal(
+    change('.h @alice; @bob; hi', { excludesMaster: true }, { remove: 'bob' }),
+    '.h! @alice; hi',
+  );
+  assert.equal(change('hello', { add: 'alice' }), 'hello');
+});
+
+test('changing commands keeps the message and the other recipients', () => {
+  const read = (source: string) => {
+    const { rest, whisper } = parseModifiers(source);
+    return {
+      message: rest.trimStart(),
+      recipients: new Set(whisper ? whisper.usernames : []),
+      excludesMaster: whisper && whisper.excludesMaster,
+    };
+  };
+  const whispers = [
+    '',
+    '.h ',
+    '.h @alice; ',
+    '.h @alice; @carol;\n',
+    '.h(@alice) ',
+    '.rh\n',
+    '.h! @alice; ',
+    '.h!\n',
+  ];
+  const others = ['', '.me ', '.mute ', '.in ', '.out ', '.as ', '.as\n', '.as @x; ', '.as Bob; '];
+  const messages = [
+    '',
+    'hi',
+    '@bob; hi',
+    '@bob;',
+    'one; two',
+    'one\ntwo; three',
+    '; hi',
+    '(@bob) hi',
+    '! hi',
+  ];
+  const actions: ComposeActionUnion[] = [
+    { type: 'toggleAction', payload: {} },
+    { type: 'toggleBroadcast', payload: {} },
+    { type: 'toggleInGame', payload: { defaultInGame: true } },
+    { type: 'setInGame', payload: { inGame: true } },
+    { type: 'setInGame', payload: { inGame: false } },
+    { type: 'setAsTargetText', payload: { text: '@dolu', setInGame: true } },
+    { type: 'setAsTargetText', payload: { text: '' } },
+    { type: 'toggleWhisper', payload: { usernames: ['dave'], excludesMaster: true } },
+    { type: 'toggleWhisper', payload: { usernames: [], excludesMaster: false } },
+    { type: 'changeWhisperRecipients', payload: { add: 'dave', excludesMaster: true } },
+    { type: 'changeWhisperRecipients', payload: { remove: 'alice' } },
+  ];
+
+  for (const first of others)
+    for (const whisper of whispers)
+      for (const second of others)
+        for (const message of messages)
+          for (const action of actions) {
+            const source = first + whisper + second + message;
+            const before = read(source);
+            const next = composeReducer({ ...makeInitialComposeState(), source }, action);
+            const after = read(next.source);
+            const label = JSON.stringify([source, action, next.source]);
+            assert.equal(after.message, before.message, label);
+            let { recipients, excludesMaster } = before;
+            if (action.type === 'toggleWhisper') {
+              recipients = new Set(whisper === '' ? action.payload.usernames : []);
+              excludesMaster = whisper === '' && action.payload.excludesMaster;
+            }
+            if (action.type === 'changeWhisperRecipients' && whisper !== '') {
+              const { add, remove } = action.payload;
+              recipients = new Set([...recipients, ...(add == null ? [] : [add])]);
+              if (remove != null) recipients.delete(remove);
+              excludesMaster = action.payload.excludesMaster ?? excludesMaster;
+            }
+            assert.deepEqual(after.recipients, recipients, label);
+            assert.equal(after.excludesMaster, excludesMaster, label);
+            if (next.source !== source) assert.equal(next.range[1], next.source.length, label);
+          }
+});
+
+test('a newline separates the message only where a command would take it', () => {
+  const toggle = (type: 'toggleAction' | 'toggleWhisper', source: string) =>
+    composeReducer(
+      { ...makeInitialComposeState(), source },
+      type === 'toggleWhisper'
+        ? { type, payload: { usernames: [], excludesMaster: false } }
+        : { type, payload: {} },
+    ).source;
+  assert.equal(toggle('toggleWhisper', '@bob; hi'), '.h \n@bob; hi');
+  assert.equal(toggle('toggleWhisper', '@bob hi'), '.h @bob hi');
+  assert.equal(toggle('toggleAction', '.h .me @bob; hi'), '.h \n@bob; hi');
+  assert.equal(toggle('toggleAction', '.as .me hello; x'), '.as \nhello; x');
+});
+
+test('a whisper can be turned on and off again with the same targets', () => {
+  const toggle = (source: string) =>
+    composeReducer(
+      { ...makeInitialComposeState(), source },
+      { type: 'toggleWhisper', payload: { usernames: ['alice', 'bob'], excludesMaster: false } },
+    ).source;
+  assert.equal(toggle('hello'), '.h @alice; @bob; hello');
+  assert.equal(toggle('.h @alice; @bob; hello'), 'hello');
+});
+
+test('a quick switch can be undone until the draft changes', () => {
+  const undo = { type: 'undoExpansion', payload: {} } as const;
+  const switched = composeReducer(
+    { ...makeInitialComposeState(), source: 'dl' },
+    {
+      type: 'quickSwitch',
+      payload: { target: '@dolu', rest: '', written: 'dl;' },
+    },
+  );
+  assert.equal(composeReducer(switched, undo).source, 'dl;');
+
+  const written = composeReducer(switched, {
+    type: 'setSource',
+    payload: { channelId: 'channel', source: `${switched.source}hello` },
+  });
+  assert.equal(composeReducer(written, undo).source, written.source);
+
+  const sent = composeReducer(switched, { type: 'sent', payload: {} });
+  assert.equal(composeReducer(sent, undo).source, sent.source);
+});
+
+test('a chosen speaker belongs to the message being written', () => {
+  const switched = composeReducer(
+    { ...makeInitialComposeState(), source: 'dl' },
+    {
+      type: 'quickSwitch',
+      payload: { target: '@dolu', rest: '', written: 'dl;' },
+    },
+  );
+  assert.equal(switched.isSpeakerChosenForDraft, true);
+
+  const collided = composeReducer(switched, {
+    type: 'collided',
+    payload: { previewId: switched.previewId, newPreviewId: 'new' },
+  });
+  assert.equal(collided.isSpeakerChosenForDraft, true);
+
+  const undone = composeReducer(switched, { type: 'undoExpansion', payload: {} });
+  assert.ok(!undone.isSpeakerChosenForDraft);
+  const sent = composeReducer(switched, { type: 'sent', payload: {} });
+  assert.ok(!sent.isSpeakerChosenForDraft);
+});
+
+test('undoing a quick switch keeps an earlier choice of the speaker', () => {
+  const chosen = composeReducer(
+    { ...makeInitialComposeState(), source: 'hi' },
+    { type: 'setAsTargetText', payload: { text: '@alice' } },
+  );
+  const switched = composeReducer(chosen, {
+    type: 'quickSwitch',
+    payload: { target: '@dolu', rest: '.as @alice; ', written: '.as @alice; ; ' },
+  });
+  const undone = composeReducer(switched, { type: 'undoExpansion', payload: {} });
+  assert.equal(undone.isSpeakerChosenForDraft, true);
+});
+
+test('what was decided for a draft is stashed and restored with it', () => {
+  let state = composeReducer(
+    { ...makeInitialComposeState(), source: 'da' },
+    { type: 'setAsTargetText', payload: { text: '@dolu' } },
+  );
+  state = composeReducer(state, { type: 'dismissNamePrompt', payload: {} });
+  const staged = composeReducer(state, {
+    type: 'stageStateCommand',
+    payload: { source: '.st hp-1', stashDraft: true, ensureEmptyRestore: true },
+  });
+  const restored = composeReducer(staged, { type: 'sent', payload: {} });
+  assert.equal(restored.source, '.as @dolu; da');
+  assert.equal(restored.isSpeakerChosenForDraft, true);
+  assert.equal(restored.namePrompt, 'Dismissed');
+
+  const cleared = composeReducer(restored, {
+    type: 'setSource',
+    payload: { channelId: 'channel', source: '' },
+  });
+  assert.ok(!cleared.isSpeakerChosenForDraft);
+  assert.equal(cleared.namePrompt, undefined);
+});
+
+const write = (state: ReturnType<typeof makeInitialComposeState>, source: string) =>
+  composeReducer(state, { type: 'setSource', payload: { channelId: 'channel', source } });
+
+test('writing `.as` chooses the speaker, until it is removed or the message is sent', () => {
+  let state = makeInitialComposeState();
+  for (const char of '.as @dolu; da') state = write(state, state.source + char);
+  assert.equal(state.isSpeakerChosenForDraft, true);
+  assert.ok(!write(state, 'da').isSpeakerChosenForDraft);
+
+  const sent = composeReducer(state, { type: 'sent', payload: {} });
+  assert.equal(sent.source, '.as @dolu; ');
+  assert.ok(!write(sent, `${sent.source}da`).isSpeakerChosenForDraft);
+});
+
+test('canceling a state command keeps the chosen speaker', () => {
+  const written = write(makeInitialComposeState(), '.as @dolu; .st hp-1');
+  const canceled = composeReducer(written, {
+    type: 'stageStateCommand',
+    payload: { source: '', stashDraft: false, ensureEmptyRestore: false },
+  });
+  assert.equal(canceled.source, '.as @dolu; ');
+  assert.equal(canceled.isSpeakerChosenForDraft, true);
+});
+
+test('a completion can be undone if the caret is at the end', () => {
+  const complete = (source: string, caret: number) =>
+    composeReducer(makeInitialComposeState(), {
+      type: 'completeText',
+      payload: { source, caret, written: '.h al;' },
+    });
+  const undo = { type: 'undoExpansion', payload: {} } as const;
+  assert.equal(composeReducer(complete('.h @alice; ', 11), undo).source, '.h al;');
+  assert.equal(composeReducer(complete('.h @alice; hi', 11), undo).source, '.h @alice; hi');
+});
+
+test('a completion that changes nothing leaves nothing to undo', () => {
+  const source = '.h @alice; ';
+  const completed = composeReducer(makeInitialComposeState(), {
+    type: 'completeText',
+    payload: { source, caret: source.length, written: source },
+  });
+  assert.equal(canUndoExpansion(completed), false);
+});
+
+test('replacing `.as` by toggling the game lets another speaker be chosen', () => {
+  const chosen = write(makeInitialComposeState(), '.as @dolu; ');
+  assert.equal(chosen.isSpeakerChosenForDraft, true);
+  const toggled = composeReducer(chosen, {
+    type: 'toggleInGame',
+    payload: { defaultInGame: true },
+  });
+  const set = composeReducer(chosen, { type: 'setInGame', payload: { inGame: false } });
+  for (const state of [toggled, set]) {
+    assert.equal(state.source, '.out ');
+    assert.ok(!state.isSpeakerChosenForDraft);
+  }
 });

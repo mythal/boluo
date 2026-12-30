@@ -69,7 +69,7 @@ export const SystemStateChangeRow: FC<SystemStateChangeRowProps> = ({
       onPointerLeave={handlePointerLeave}
       onPointerCancel={handlePointerCancel}
       className={clsx(
-        'SystemStateChangeRow group/msg border-border-subtle/70 msg-large:py-1.5 relative grid grid-cols-[1.5rem_minmax(0,1fr)] items-start gap-2 border-y py-1 pr-2 pl-2 font-sans text-sm not-italic transition-colors',
+        'SystemStateChangeRow group/msg border-border-subtle/70 msg-large:py-1.5 message-columns relative grid items-start gap-y-2 border-y py-1 font-sans text-sm not-italic transition-colors',
         lifting
           ? 'bg-surface-muted/90 cursor-grabbing shadow-md'
           : ['bg-surface-muted/50', !disableHoverEffect && 'hover:bg-surface-muted/80'],
@@ -79,16 +79,28 @@ export const SystemStateChangeRow: FC<SystemStateChangeRowProps> = ({
       )}
     >
       {overlay}
-      <div className="self-center">{handle}</div>
-      <div className={clsx('flex min-w-0 items-start gap-2 pr-12', archived && 'opacity-60')}>
-        <Variable className="text-text-muted msg-large:mt-1 msg-large:h-4 msg-large:w-4 mt-0.5 h-3.5 w-3.5 shrink-0" />
-        <div
-          className={clsx(
-            'msg-large:text-sm flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs',
-            archived && 'decoration-text-secondary line-through',
-          )}
-        >
-          {characterNode}
+      <div className="msg-large:pt-0.5">{handle}</div>
+      <div
+        className={clsx(
+          'msg-large:text-sm flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 pr-12 text-xs',
+          'irc:col-span-2 irc:grid irc:grid-cols-subgrid irc:items-start',
+          archived && 'decoration-text-secondary line-through opacity-60',
+        )}
+      >
+        <div className="irc:justify-end flex max-w-full min-w-0 items-center gap-2">
+          <Variable className="text-text-muted msg-large:h-4 msg-large:w-4 h-3.5 w-3.5 shrink-0" />
+          <span className="inline-flex min-w-0 items-center">
+            {characterNode}
+            {/* Takes the room of the colon after the names of regular messages. */}
+            <span
+              aria-hidden="true"
+              className="irc:inline msg-large:text-lg/none invisible ml-1 hidden text-base/none"
+            >
+              :
+            </span>
+          </span>
+        </div>
+        <div className="irc:flex irc:min-h-full irc:min-w-0 irc:flex-wrap irc:items-center irc:gap-x-2 irc:gap-y-0.5 contents">
           {children}
         </div>
       </div>

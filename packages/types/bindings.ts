@@ -526,6 +526,11 @@ export type EditSpace = {
   removeGameMasters?: string[];
 };
 
+export type EditSpaceIcon = {
+  spaceId: string;
+  iconId: string | null;
+};
+
 export type EditSpaceScope = {
   spaceId: string;
   scopeId: string;
@@ -769,7 +774,12 @@ export type ExprNode =
   | ({ type: 'Num'; value: number } & { name?: never; node?: never })
   | ({ type: 'Max'; node: RollNode } & { name?: never; value?: never })
   | ({ type: 'Min'; node: RollNode } & { name?: never; value?: never })
-  | ({ type: 'SubExpr'; node: ExprNode } & { name?: never; value?: never })
+  | ({
+      type: 'SubExpr';
+      node: ExprNode;
+      /**  Name of the preset this expression came from, for display only. */
+      name?: string | null;
+    } & { value?: never })
   | ({
       type: 'CocRoll';
     } & CocRoll)
@@ -966,6 +976,8 @@ export type Message = {
   characterId?: string | null;
   portraitId?: string | null;
   hasEntryEffects?: boolean;
+  /**  Masters who are not among `whisper_to_users` cannot read the whisper. */
+  whisperExcludesMaster?: boolean;
 };
 
 export type MessageEntryEffects = {
@@ -1013,6 +1025,7 @@ export type NewMessage = {
   whisperToUsers?: string[] | null;
   pos?: [number, number] | null;
   color?: string;
+  whisperExcludesMaster?: boolean;
 };
 
 export type Note = {
@@ -1424,6 +1437,7 @@ export type SpaceRecord = {
   explorable: boolean;
   allowSpectator: boolean;
   scopeId: string;
+  iconId: string | null;
 };
 
 export type SpaceScope = {
@@ -1467,6 +1481,7 @@ export type StatusKind = 'OFFLINE' | 'AWAY' | 'ONLINE';
 
 export type SubExprResult = {
   node: ExprNode;
+  name?: string | null;
   evaluatedNode: EvaluatedExprNode;
   value: number;
 };

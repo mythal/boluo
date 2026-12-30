@@ -164,6 +164,9 @@ pub struct Message {
     pub portrait_id: ::std::option::Option<::uuid::Uuid>,
     #[serde(default)]
     pub has_entry_effects: bool,
+    /// Masters who are not among `whisper_to_users` cannot read the whisper.
+    #[serde(default)]
+    pub whisper_excludes_master: bool,
 }
 
 #[allow(deprecated, non_camel_case_types, non_snake_case)]
@@ -196,6 +199,8 @@ pub struct NewMessage {
     pub pos: ::std::option::Option<(i32, i32)>,
     #[serde(default)]
     pub color: ::std::string::String,
+    #[serde(default)]
+    pub whisper_excludes_master: bool,
 }
 
 #[allow(deprecated, non_camel_case_types, non_snake_case)]
@@ -242,6 +247,7 @@ pub struct SpaceRecord {
     pub explorable: bool,
     pub allow_spectator: bool,
     pub scope_id: ::uuid::Uuid,
+    pub icon_id: ::std::option::Option<::uuid::Uuid>,
 }
 
 #[allow(deprecated, non_camel_case_types, non_snake_case)]

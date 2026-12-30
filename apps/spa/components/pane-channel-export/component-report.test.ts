@@ -241,6 +241,7 @@ test('CSV headers align with action, in-game status, and message content', async
     entities: [{ type: 'Text', start: 0, len: 5, text: 'Hello' }],
     entryEffects: [],
     whisperTo: null,
+    whisperExcludesMaster: false,
   };
   const [header, row] = (await csvBlob(intl, [message]).text()).trim().split('\n');
   assert.ok(header && row);
@@ -286,6 +287,7 @@ test('BBCode colors out-of-game messages only when requested', async () => {
     ],
     entryEffects: [],
     whisperTo: null,
+    whisperExcludesMaster: false,
   });
   const messages = [message(true, 'In'), message(false, 'Out')];
   const exportBbCode = async (colorOutGame: boolean) => {
@@ -371,23 +373,33 @@ test('export formats whisper targets using live character names with snapshot fa
     seed: [],
     whisperToUsers: ['user-1', 'user-2'],
   };
-  const exported = exportMessage(intl, 'https://media.example', members, characterById)(message);
-  const text = await txtBlob(
-    {
-      intl,
-      options: {
-        format: 'txt',
-        range: 'all',
-        includeOutGame: true,
-        includeArchived: true,
-        simple: false,
-        splitByLineBreak: false,
-        colorOutGame: false,
+  const toExported = exportMessage(intl, 'https://media.example', members, characterById);
+  const exportText = (message: Message) =>
+    txtBlob(
+      {
+        intl,
+        options: {
+          format: 'txt',
+          range: 'all',
+          includeOutGame: true,
+          includeArchived: true,
+          simple: false,
+          splitByLineBreak: false,
+          colorOutGame: false,
+        },
       },
-    },
-    [exported],
-  ).text();
+      [toExported(message)],
+    ).text();
+  const text = await exportText(message);
 
   assert.match(text, /\[Whisper to Alice New, Bob Snapshot\]/);
   assert.doesNotMatch(text, /Alice Old/);
+  assert.match(
+    await exportText({ ...message, whisperExcludesMaster: true }),
+    /\[Whisper to Alice New, Bob Snapshot \(Master excluded\)\]/,
+  );
+  assert.match(
+    await exportText({ ...message, whisperExcludesMaster: true, whisperToUsers: ['left'] }),
+    /\[Whisper to \[?Left Member\]? \(Master excluded\)\]/,
+  );
 });

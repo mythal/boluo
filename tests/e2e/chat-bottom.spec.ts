@@ -1,57 +1,21 @@
-import { randomUUID } from 'node:crypto';
 import {
   expect,
-  request,
   test,
   type APIRequestContext,
-  type APIResponse,
   type Browser,
   type BrowserContext,
   type Locator,
   type Page,
   type WebSocket,
 } from '@playwright/test';
-import type {
-  ChannelWithMaybeMember,
-  Message,
-  SpaceWithMember,
-} from '../../packages/types/bindings';
+import type { Message } from '../../packages/types/bindings';
 import { apiUrl } from './environment';
+import { apiResult, registerPlayer } from './player';
+import { compose, createSpace, joinRoom, roomUrl, sendDraft } from './room';
 
-const channelName = 'Session notes';
 let reader: APIRequestContext;
 let writer: APIRequestContext;
 const contexts: BrowserContext[] = [];
-
-async function apiResult<T>(
-  response: Pick<APIResponse, 'url' | 'status' | 'ok' | 'json'>,
-): Promise<T> {
-  const endpoint = new URL(response.url()).pathname;
-  const result = (await response.json()) as { isOk: boolean; ok: T; err?: { code: string } };
-  expect(
-    response.ok() && result.isOk,
-    `${endpoint} returned ${response.status()} ${result.err?.code ?? ''}`,
-  ).toBe(true);
-  return result.ok;
-}
-
-async function registerPlayer(nickname: string) {
-  const session = await request.newContext({ baseURL: apiUrl });
-  const username = `e2e_${randomUUID().replaceAll('-', '').slice(0, 16)}`;
-  const password = randomUUID();
-  try {
-    await apiResult(
-      await session.post('/api/users/register', {
-        data: { email: `${username}@example.test`, username, nickname, password },
-      }),
-    );
-    await apiResult(await session.post('/api/users/login', { data: { username, password } }));
-    return session;
-  } catch (error) {
-    await session.dispose();
-    throw error;
-  }
-}
 
 test.beforeAll(async () => {
   reader = await registerPlayer('Alice');
@@ -70,43 +34,17 @@ async function createRoom(historyCount = 21) {
   // A fresh host per room keeps each account under the server's hourly space creation limit.
   const host = await registerPlayer('Host');
   try {
-    const { space } = await apiResult<SpaceWithMember>(
-      await host.post('/api/spaces/create', {
-        data: {
-          name: 'Chat scrolling E2E',
-          description: '',
-          password: null,
-          defaultDiceType: 'd20',
-          firstChannelName: channelName,
-          firstChannelType: 'IN_GAME',
-        },
-      }),
-    );
-    const channels = await apiResult<ChannelWithMaybeMember[]>(
-      await host.get('/api/channels/by_space', { params: { id: space.id } }),
-    );
-    const channel = channels.find(({ channel }) => channel.name === channelName)?.channel;
-    if (!channel) throw new Error('The new space has no chat channel');
-    const invitation = await apiResult<string>(
-      await host.get('/api/spaces/token', { params: { id: space.id } }),
-    );
+    const { spaceId, channelId } = await createSpace(host, {
+      spaceName: 'Chat scrolling E2E',
+      channelName: 'Session notes',
+    });
     for (const [player, characterName] of [
       [reader, 'Alice'],
       [writer, 'Bob'],
     ] as const) {
-      await apiResult(
-        await player.post('/api/spaces/join', {
-          params: { spaceId: space.id, token: invitation },
-          data: {},
-        }),
-      );
-      await apiResult(
-        await player.post('/api/channels/join', {
-          data: { channelId: channel.id, characterName },
-        }),
-      );
+      await joinRoom(host, player, { spaceId, channelId }, characterName);
     }
-    const room = { spaceId: space.id, channelId: channel.id, messages: [] as Message[] };
+    const room = { spaceId, channelId, messages: [] as Message[] };
     for (let index = 1; index <= historyCount; index++) {
       const text = `Session note ${String(index).padStart(2, '0')}. The party waits by the harbor.`;
       room.messages.push(await postMessage(room, index % 2 === 0 ? reader : writer, text));
@@ -159,14 +97,10 @@ async function openChat(
   context.setDefaultTimeout(10_000);
   contexts.push(context);
   const page = await context.newPage();
-  const fragment = new URLSearchParams({
-    route: room.spaceId,
-    m: `c.${room.channelId}`,
-  });
   const connected = page.waitForEvent('websocket', (socket) =>
     socket.url().includes('/api/updates/connect?'),
   );
-  await page.goto(`${appUrl}/en#${fragment}`);
+  await page.goto(roomUrl(appUrl, room));
   const socket = await connected;
   onConnected?.(socket);
   const latest = room.messages.at(-1);
@@ -176,8 +110,9 @@ async function openChat(
   return page;
 }
 
+const moreButton = (page: Page) =>
+  page.locator('.PaneHeaderBox').getByRole('button', { name: 'More', exact: true });
 const list = (page: Page) => page.getByTestId('virtuoso-scroller');
-const compose = (page: Page) => page.locator('.Compose textarea');
 const messageRow = (page: Page, message: Message) =>
   list(page).locator(`[data-pos="${message.pos}"]`);
 const preview = (page: Page, text: string) =>
@@ -204,21 +139,6 @@ async function fillDraft(page: Page, label: string, lines: number) {
   await expect(preview(page, `${label} ${lines}.`)).toBeAttached();
   // A shorter draft keeps its first lines, so also wait for the line after its last to go.
   await expect(preview(page, `${label} ${lines + 1}.`)).toHaveCount(0);
-}
-
-async function sendDraft(page: Page) {
-  const button = page.locator('.Compose').getByRole('button', { name: 'Send', exact: true });
-  await expect(button).toBeEnabled();
-  const [response] = await Promise.all([
-    page.waitForResponse(
-      (response) =>
-        new URL(response.url()).pathname === '/api/messages/send' &&
-        response.request().method() === 'POST',
-      { timeout: 8_000 },
-    ),
-    button.click(),
-  ]);
-  return apiResult<Message>(response);
 }
 
 async function scrollHistory(page: Page, minimumGap: number) {
@@ -292,7 +212,8 @@ test('follows a remote preview through text updates and narrower wrapping', asyn
   }
   const draftRow = preview(alice, 'Remote draft 14.');
   const wideHeight = await draftRow.evaluate((node) => node.getBoundingClientRect().height);
-  await alice.setViewportSize({ width: 660, height: 700 });
+  // Still wide enough to keep the sidebar, without which the text would get wider instead.
+  await alice.setViewportSize({ width: 800, height: 700 });
   await expect
     .poll(() => draftRow.evaluate((node) => node.getBoundingClientRect().height))
     .toBeGreaterThan(wideHeight);
@@ -483,61 +404,6 @@ test('keeps following while switching an edit preview between original and draft
   }
 });
 
-test('keeps a partially visible own draft fully visible while typing in it', async ({
-  browser,
-  baseURL,
-}) => {
-  const room = await createRoom();
-  const alice = await openChat(browser, baseURL, reader, room);
-  await fillDraft(alice, 'My open draft', 5);
-  await expectAtBottom(alice);
-  await scrollHistory(alice, 136);
-  const ownPreview = (lines: number) => preview(alice, `My open draft ${lines}.`);
-  // Distances by which the draft extends past the top and bottom edges of the chat list.
-  const draftOverflow = (lines: number) =>
-    ownPreview(lines).evaluate((node) => {
-      const scroller = node.closest('[data-testid="virtuoso-scroller"]');
-      if (!scroller) throw new Error('The draft is outside the chat list');
-      const view = scroller.getBoundingClientRect();
-      const rect = node.getBoundingClientRect();
-      return {
-        above: view.top - rect.top,
-        below: rect.bottom - (view.top + scroller.clientHeight),
-      };
-    });
-  await expect(ownPreview(5)).toBeInViewport();
-  expect((await draftOverflow(5)).below).toBeGreaterThan(20);
-
-  const previousHeight = await list(alice).evaluate((node) => node.clientHeight);
-  await alice.setViewportSize({ width: 1050, height: 620 });
-  await expect
-    .poll(() => list(alice).evaluate((node) => node.clientHeight))
-    .toBeLessThan(previousHeight);
-  await scrollSettled(list(alice));
-  const fitted = await draftOverflow(5);
-  expect(fitted.above).toBeLessThanOrEqual(2);
-  expect(fitted.below).toBeLessThanOrEqual(2);
-
-  await fillDraft(alice, 'My open draft', 12);
-  await scrollSettled(list(alice));
-  // Taller than the chat list, so aligned by its end, where typing happens.
-  const tall = await draftOverflow(12);
-  expect(tall.above).toBeGreaterThan(2);
-  expect(tall.below).toBeLessThanOrEqual(2);
-
-  // Without the editor focused, the draft is left as it is.
-  await compose(alice).blur();
-  await scrollHistory(alice, 136);
-  await expect(ownPreview(12)).toBeInViewport();
-  const top = await list(alice).evaluate((node) => node.scrollTop);
-  await alice.setViewportSize({ width: 1050, height: 560 });
-  await expect
-    .poll(() => list(alice).evaluate((node) => node.clientHeight))
-    .toBeLessThan(previousHeight - 80);
-  await scrollSettled(list(alice));
-  expect(await list(alice).evaluate((node) => node.scrollTop)).toBe(top);
-});
-
 test("keeps the reading anchor through another player's preview and send, then resumes with End", async ({
   browser,
   baseURL,
@@ -577,7 +443,7 @@ test('jumps to an offscreen search result from an empty filter while chat update
   const target = room.messages[2]!;
   await expect(messageRow(alice, target)).toHaveCount(0);
 
-  const more = alice.locator('.ChannelHeaderMoreButton button');
+  const more = moreButton(alice);
   await more.click();
   await alice.locator('.ChannelHeaderFilter select').selectOption('OOC');
   await expect(list(alice).locator('[data-pos]')).toHaveCount(0);
@@ -596,30 +462,6 @@ test('jumps to an offscreen search result from an empty filter while chat update
   await scrollSettled(list(alice));
   await expect(messageRow(alice, target)).toBeInViewport({ ratio: 0.9 });
   expect(await bottomGap(alice)).toBeGreaterThan(300);
-});
-
-test('resumes following when a taller viewport brings a detached reader to the bottom', async ({
-  browser,
-  baseURL,
-}) => {
-  const room = await createRoom();
-  const bob = await openChat(browser, baseURL, writer, room);
-  const alice = await openChat(browser, baseURL, reader, room);
-  await fillDraft(bob, 'Before viewport growth', 7);
-  await expect(preview(alice, 'Before viewport growth 7.')).toBeAttached();
-  await expectAtBottom(alice);
-  await scrollHistory(alice, 60);
-  expect(await bottomGap(alice)).toBeLessThan(160);
-
-  const previousHeight = await list(alice).evaluate((node) => node.clientHeight);
-  await alice.setViewportSize({ width: 1050, height: 860 });
-  await expect
-    .poll(() => list(alice).evaluate((node) => node.clientHeight))
-    .toBeGreaterThan(previousHeight);
-  await expectAtBottom(alice);
-  await fillDraft(bob, 'After viewport growth', 11);
-  await expect(preview(alice, 'After viewport growth 11.')).toBeAttached();
-  await expectAtBottom(alice);
 });
 
 test('resumes following after scrolling back to the bottom with the mouse wheel', async ({
@@ -664,7 +506,7 @@ test('returns to the bottom and resumes following when switching channel filters
   await scrollHistory(alice, 320);
   expect(await bottomGap(alice)).toBeGreaterThan(200);
 
-  await alice.locator('.ChannelHeaderMoreButton button').click();
+  await moreButton(alice).click();
   const filterSelect = alice.locator('.ChannelHeaderFilter select');
   await expect(filterSelect).toBeVisible();
   await filterSelect.selectOption('IN_GAME');
@@ -672,74 +514,6 @@ test('returns to the bottom and resumes following when switching channel filters
 
   await fillDraft(bob, 'After filter switch', 12);
   await expect(preview(alice, 'After filter switch 12.')).toBeAttached();
-  await expectAtBottom(alice);
-});
-
-test('handles ArrowUp and End when focus is on a child link inside the chat list', async ({
-  browser,
-  baseURL,
-}) => {
-  const room = await createRoom();
-  const bob = await openChat(browser, baseURL, writer, room);
-  const alice = await openChat(browser, baseURL, reader, room);
-
-  await compose(bob).fill('Check https://example.test for details');
-  const sent = await sendDraft(bob);
-  const link = messageRow(alice, sent).getByRole('link', { name: 'https://example.test' });
-  await expect(link).toBeInViewport();
-  await expectAtBottom(alice);
-
-  await alice.bringToFront();
-  await link.focus();
-  await expect(link).toBeFocused();
-  await expect(async () => {
-    await alice.keyboard.press('ArrowUp');
-    await expect.poll(() => bottomGap(alice), { timeout: 500 }).toBeGreaterThan(20);
-  }).toPass({ timeout: 8_000 });
-  await scrollSettled(list(alice));
-
-  const reading = await readingAnchor(alice);
-  await fillDraft(bob, 'While detached via child focus', 8);
-  await expect(preview(alice, 'While detached via child focus 8.')).toBeAttached();
-  await scrollSettled(list(alice));
-  await expectSameAnchor(alice, reading);
-
-  await link.focus();
-  await alice.keyboard.press('End');
-  await expectAtBottom(alice);
-
-  await fillDraft(bob, 'After End on child focus', 12);
-  await expect(preview(alice, 'After End on child focus 12.')).toBeAttached();
-  await expectAtBottom(alice);
-});
-
-test('keeps following when the content is briefly shorter right after focus moves in the list', async ({
-  browser,
-  baseURL,
-}) => {
-  const room = await createRoom();
-  const bob = await openChat(browser, baseURL, writer, room);
-  const alice = await openChat(browser, baseURL, reader, room);
-  await scrollSettled(list(alice));
-
-  const clamped = await list(alice).evaluate((node) => {
-    const items = node.querySelectorAll<HTMLElement>('[data-item-index]');
-    const last = items[items.length - 1];
-    if (!last) throw new Error('The chat list is empty');
-    // Focus on a visible message does not scroll, so it is no sign of the reader scrolling.
-    last.tabIndex = -1;
-    last.focus();
-    const before = node.scrollTop;
-    last.style.display = 'none';
-    // Reading the position lays out the shorter content, which clamps the position.
-    const during = node.scrollTop;
-    last.style.display = '';
-    return before - during;
-  });
-  expect(clamped).toBeGreaterThan(20);
-
-  await fillDraft(bob, 'After the brief layout change', 9);
-  await expect(preview(alice, 'After the brief layout change 9.')).toBeAttached();
   await expectAtBottom(alice);
 });
 

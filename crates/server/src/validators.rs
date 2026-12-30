@@ -126,7 +126,7 @@ pub static HEX_COLOR: Validator<str> =
 pub static GAME_COLOR: Validator<str> = Validator(&[(
     "Invalid color",
     &is_match!(
-        r"^(?:#[0-9a-fA-F]{6}|palette:(?:basic|blue|red|green|yellow|grey)|seed:[^;]+)(?:;(?:#[0-9a-fA-F]{6}|palette:(?:basic|blue|red|green|yellow|grey)|seed:[^;]+))?$"
+        r"^(?:#[0-9a-fA-F]{6}|palette:(?:basic|grey|red|orange|yellow|green|teal|blue|purple|pink)|seed:[^;]+)(?:;(?:#[0-9a-fA-F]{6}|palette:(?:basic|grey|red|orange|yellow|green|teal|blue|purple|pink)|seed:[^;]+))?$"
     ),
 )]);
 
@@ -157,7 +157,12 @@ fn validator_test() {
     assert!(EMAIL.run("example@example.com").is_ok());
 
     assert!(GAME_COLOR.run("#AABBCC").is_ok());
-    assert!(GAME_COLOR.run("palette:blue").is_ok());
+    for key in [
+        "basic", "grey", "red", "orange", "yellow", "green", "teal", "blue", "purple", "pink",
+    ] {
+        assert!(GAME_COLOR.run(&format!("palette:{key}")).is_ok());
+        assert!(GAME_COLOR.run(&format!("#AABBCC;palette:{key}")).is_ok());
+    }
     assert!(GAME_COLOR.run("seed:0.123").is_ok());
     assert!(GAME_COLOR.run("palette:blue;#AABBCC").is_ok());
     assert!(GAME_COLOR.run("palette:unknown").is_err());

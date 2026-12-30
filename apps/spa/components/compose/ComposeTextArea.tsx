@@ -2,6 +2,7 @@ import { useAtomValue, useSetAtom, useStore, type Atom } from 'jotai';
 import { selectAtom } from 'jotai/utils';
 import {
   type ChangeEventHandler,
+  type CompositionEventHandler,
   type FC,
   type KeyboardEvent,
   type PointerEventHandler,
@@ -17,15 +18,19 @@ import { useChannelId } from '../../hooks/useChannelId';
 import { type ComposeActionUnion } from '../../state/compose.actions';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { RichTextarea, type RichTextareaHandle } from 'rich-textarea';
+import { type CaretRestorer, createCaretRestorer } from './caretRestorer';
 import { composeRender } from './render';
-import { hasCommandSyntax } from './commandSyntax';
+import { hasCommandSyntax } from '../../interpreter/commandSyntax';
 import { type ParseResult } from '@boluo/interpreter';
 import { chatAtom } from '../../state/chat.atoms';
 import * as L from 'list';
 import { useDefaultInGame } from '../../hooks/useDefaultInGame';
+import { useInGameKey } from '../../hooks/useInGameKey';
+import { useCancelEdit } from '../../hooks/useCancelEdit';
+import { isInGameKeyPress } from '../../in-game-key';
 import { composeSizeAtom } from '../../state/compose.atoms';
 import { COMPOSE_AUTO_MAX_HEIGHT, COMPOSE_LARGE_TEXT_HEIGHT } from './composeSize';
-import { type ComposeState } from '../../state/compose.reducer';
+import { canUndoExpansion, type ComposeState } from '../../state/compose.reducer';
 
 interface Props {
   myId: string;
@@ -46,41 +51,43 @@ const useEnterKeyHint = (enterSend: boolean, ref: React.RefObject<RichTextareaHa
 
 const useReflectRangeChange = (
   rangeAtom: Atom<ComposeState['range']>,
-  lock: React.RefObject<boolean>,
+  sourceAtom: Atom<string>,
+  caretRestorer: CaretRestorer,
   ref: React.RefObject<RichTextareaHandle | null>,
 ) => {
   const store = useStore();
 
   return useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
     const unsub = store.sub(rangeAtom, () => {
-      const range = store.get(rangeAtom);
+      const [start, end] = store.get(rangeAtom);
       const textArea = ref.current;
-      if (!textArea) {
+      caretRestorer.cancel();
+      if (!textArea) return;
+      // The browser moves the caret to the end when the value is replaced with another text.
+      const isTextUpToDate = textArea.value === store.get(sourceAtom);
+      if (isTextUpToDate && textArea.selectionStart === start && textArea.selectionEnd === end) {
         return;
       }
-      const [a, b] = range;
-      if (textArea.selectionStart === a && textArea.selectionEnd === b) {
-        return;
-      }
-      lock.current = true;
-      timer = setTimeout(() => {
-        textArea.setSelectionRange(a, b);
-        lock.current = false;
-      });
+      caretRestorer.schedule(textArea);
     });
     return () => {
       unsub();
-      if (timer !== undefined) clearTimeout(timer);
+      caretRestorer.cancel();
     };
-  }, [lock, rangeAtom, ref, store]);
+  }, [caretRestorer, rangeAtom, ref, sourceAtom, store]);
 };
 
 const MAX_FIND_LENGTH = 64;
 
+const TYPING_INPUT_TYPES = ['insertText', 'insertCompositionText', 'insertFromComposition'];
+
+const inputTypeOf = (event: Event): string => (event instanceof InputEvent ? event.inputType : '');
+
 export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) => {
-  const { composeAtom, parsedAtom } = useChannelAtoms();
+  const { composeAtom, parsedAtom, tryConfirmCompletionAtom } = useChannelAtoms();
+  const tryConfirmCompletion = useSetAtom(tryConfirmCompletionAtom);
   const defaultInGame = useDefaultInGame();
+  const cancelEdit = useCancelEdit();
   const intl = useIntl();
   const ref = useRef<RichTextareaHandle | null>(null);
   const channelId = useChannelId();
@@ -129,13 +136,19 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
   const focused = useAtomValue(
     useMemo(() => selectAtom(composeAtom, ({ focused }) => focused), [composeAtom]),
   );
-  const source = useAtomValue(
-    useMemo(() => selectAtom(composeAtom, (compose) => compose.source), [composeAtom]),
+  const sourceAtom = useMemo(
+    () => selectAtom(composeAtom, (compose) => compose.source),
+    [composeAtom],
   );
+  const source = useAtomValue(sourceAtom);
 
-  const lock = useRef(false); // guards against loops when we programmatically move selection
+  const caretRestorer = useMemo(
+    () => createCaretRestorer(() => store.get(rangeAtom)),
+    [rangeAtom, store],
+  );
   useEnterKeyHint(enterSend, ref);
-  useReflectRangeChange(rangeAtom, lock, ref);
+  const inGameKey = useInGameKey();
+  useReflectRangeChange(rangeAtom, sourceAtom, caretRestorer, ref);
   useEffect(() => {
     if (!focused) return;
     const textArea = ref.current;
@@ -144,21 +157,15 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
       skipFocusSelectionRef.current = false;
       return;
     }
-    const compose = store.get(composeAtom);
-    const [start, end] = compose.range;
-    lock.current = true;
+    caretRestorer.schedule(textArea);
     // The browser's own scrolling would cancel a smooth scroll of the tiled strip.
     textArea.focus({ preventScroll: !browserKeepsInputAboveKeyboard() });
-    const timer = setTimeout(() => {
-      textArea.setSelectionRange(start, end);
-      lock.current = false;
-    });
-    return () => clearTimeout(timer);
-  }, [composeAtom, focused, store]);
+    return () => caretRestorer.cancel();
+  }, [caretRestorer, focused]);
 
   const updateRange = () => {
     startTransition(() => {
-      if (lock.current) return;
+      if (caretRestorer.isPending()) return;
       const textArea = ref.current;
       if (!textArea) return;
       const { selectionStart, selectionEnd } = textArea;
@@ -168,11 +175,25 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
 
   const handleChange: ChangeEventHandler<HTMLTextAreaElement> = (e) => {
     const { value } = e.target;
-    updateRange();
+    const inputType = inputTypeOf(e.nativeEvent);
+    const compose = store.get(composeAtom);
+    if (
+      inputType === 'deleteContentBackward' &&
+      canUndoExpansion(compose) &&
+      value === compose.source.slice(0, -1)
+    ) {
+      dispatch({ type: 'undoExpansion', payload: {} });
+      return;
+    }
+    // Typing moves the caret on from any range that is still waiting to be applied.
+    caretRestorer.cancel();
+    const isTyping = TYPING_INPUT_TYPES.includes(inputType) && !isCompositionRef.current;
+    if (isTyping && tryConfirmCompletion(value, e.target.selectionStart)) return;
     dispatch({
       type: 'setSource',
       payload: { channelId, source: value },
     });
+    updateRange();
   };
 
   const handlePaste: React.ClipboardEventHandler<HTMLTextAreaElement> = (e) => {
@@ -188,8 +209,15 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
     dispatch({ type: 'compositionStart', payload: {} });
   };
 
-  const handleCompositionEnd = () => {
+  const handleCompositionEnd: CompositionEventHandler<HTMLTextAreaElement> = ({ data }) => {
     isCompositionRef.current = false;
+    // Browsers disagree on whether the last input comes before or after this event.
+    const { source } = store.get(composeAtom);
+    const isCanceled = data === '';
+    const caret = ref.current?.selectionStart;
+    if (caret != null && !isCanceled) {
+      tryConfirmCompletion(source, caret);
+    }
     dispatch({ type: 'compositionEnd', payload: {} });
   };
 
@@ -198,12 +226,18 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
       return;
     }
     const compose = store.get(composeAtom);
-    if (e.code === 'Escape') {
+    if (isInGameKeyPress(inGameKey, e)) {
       e.preventDefault();
       dispatch({
         type: 'toggleInGame',
         payload: { defaultInGame },
       });
+      return;
+    }
+    if (e.key === 'Escape' && compose.edit != null) {
+      // Keeps `useEscapeLayer` from closing the sheet or drawer around the message box.
+      e.preventDefault();
+      cancelEdit();
       return;
     }
     if (e.code === 'ArrowUp' && compose.edit == null) {

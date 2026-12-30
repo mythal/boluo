@@ -244,7 +244,7 @@ test('snapshot uses entry order and aliases, preserving payloads without live co
   );
   assert.deepEqual(
     counterSnapshot(entries, ['missing']),
-    new Err({ type: 'UnknownCounter', counterName: 'missing' }),
+    new Err({ type: 'UnknownShownCounter', counterName: 'missing' }),
   );
   const [snapshot] = counterSnapshot(entries, ['血量']).unwrap();
   assert.deepEqual(snapshot, {

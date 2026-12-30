@@ -2,10 +2,12 @@ import clsx from 'clsx';
 import { type FC } from 'react';
 import { Badge } from '../Badge';
 import { DEFAULT_PING_EMOJI, PingIcon } from './PingIcon';
+import { PingSenderName } from './PingSenderName';
 
 export interface MessagePingSender {
   readonly id: string;
   readonly name: string;
+  readonly isMaster: boolean;
   readonly emoji?: string;
 }
 
@@ -61,12 +63,19 @@ export const MessagePingBadge: FC<MessagePingBadgeProps> = ({
         className,
       )}
     >
-      <span className="truncate">
-        {senders.length === 1
-          ? primary.name
-          : senders.length === 2 && second != null
-            ? `${primary.name}, ${second.name}`
-            : `${primary.name} +${restCount}`}
+      <span className="flex min-w-0 items-center">
+        <span className="truncate">
+          <PingSenderName name={primary.name} isMaster={primary.isMaster} />
+        </span>
+        {second != null && restCount === 1 && (
+          <>
+            <span className="shrink-0 whitespace-pre">, </span>
+            <span className="truncate">
+              <PingSenderName name={second.name} isMaster={second.isMaster} />
+            </span>
+          </>
+        )}
+        {restCount > 1 && <span className="shrink-0 whitespace-pre"> +{restCount}</span>}
       </span>
     </Badge>
   );

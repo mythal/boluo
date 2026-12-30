@@ -2,7 +2,7 @@
 import { patch } from '@boluo/api-browser';
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { ChangeLocaleContext } from '@boluo/hooks/useLocale';
-import { defaultLocale, type IntlMessages, LOCALES, onIntlError } from '@boluo/locale';
+import { defaultLocale, type IntlMessages, onIntlError } from '@boluo/locale';
 import type { Settings } from '@boluo/settings';
 import { useRouter } from 'next/navigation';
 import { type FC, useCallback, useEffect } from 'react';

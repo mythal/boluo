@@ -4,12 +4,21 @@ set -eu
 : "${BOLUO_E2E_APP_URL:?Set by playwright.config.ts}"
 : "${BOLUO_E2E_API_PORT:?Set by playwright.config.ts}"
 
-for tool in cargo node initdb pg_ctl; do
-    command -v "$tool" >/dev/null || { echo "E2E requires $tool" >&2; exit 1; }
-done
+require() {
+    for tool in "$@"; do
+        command -v "$tool" >/dev/null || { echo "E2E requires $tool" >&2; exit 1; }
+    done
+}
 
-SQLX_OFFLINE=true cargo build -p server
-target_dir=$(cargo metadata --no-deps --format-version 1 | node -p 'JSON.parse(require("node:fs").readFileSync(0)).target_directory')
+require initdb pg_ctl
+server=${BOLUO_E2E_SERVER:-}
+if [ -z "$server" ]; then
+    require cargo node
+    SQLX_OFFLINE=true cargo build -p server
+    target_dir=$(cargo metadata --no-deps --format-version 1 | node -p 'JSON.parse(require("node:fs").readFileSync(0)).target_directory')
+    server=$target_dir/debug/server
+fi
+server=$(realpath "$server")
 work_dir=$(mktemp -d /tmp/boluo-e2e.XXXXXX)
 server_pid=
 
@@ -37,7 +46,7 @@ env -i PATH="$PATH" \
     DATABASE_URL="postgresql:///postgres?host=$work_dir&user=postgres" \
     SECRET=ephemeral-boluo-e2e-secret \
     APP_URL="$BOLUO_E2E_APP_URL" SITE_URL="$BOLUO_E2E_APP_URL" \
-    "$target_dir/debug/server" serve --host 127.0.0.1 --port "$BOLUO_E2E_API_PORT" --ci \
-    --insecure-cookies --disable-disk-cache --space-payload-disk-cache-mb 0 &
+    "$server" serve --host 127.0.0.1 --port "$BOLUO_E2E_API_PORT" --ci \
+    --trusted-proxy 127.0.0.1 --insecure-cookies --disable-disk-cache --space-payload-disk-cache-mb 0 &
 server_pid=$!
 wait "$server_pid"

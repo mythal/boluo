@@ -1,11 +1,9 @@
-import Cubes from '@boluo/icons/Cubes';
 import { type FC } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import type { MaybeEvalutedExprOf } from '@boluo/api';
 import type { ScriptNode } from '@boluo/interpreter/script';
 import { scriptArgsText, scriptProblemText } from '@boluo/interpreter/script';
-import { Delay } from '../Delay';
-import { FallbackIcon } from '../FallbackIcon';
+import { RollLabel } from './RollLabel';
 import { Result } from './Result';
 import { RollBox } from './RollBox';
 import { type ScriptState, useScriptOutcomes } from './script-outcome';
@@ -72,10 +70,7 @@ export const EntityExprScriptRoll: FC<Props> = ({ node }) => {
   return (
     <>
       <RollBox>
-        <Delay fallback={<FallbackIcon />}>
-          <Cubes className="inline" />
-        </Delay>{' '}
-        <span>{node.name}</span>{' '}
+        <RollLabel presetName={node.name} />
         {args !== '' && <span className="text-text-muted text-xs">({args})</span>}{' '}
         {'seed' in node && state ? <Outcome node={node} state={state} /> : <span>= ??</span>}
       </RollBox>

@@ -8,14 +8,13 @@ import {
 import { type ChatItem, type PreviewItem } from '../../state/channel.types';
 import { ChatContentHeader } from './ChatContentHeader';
 import { useSettings } from '../../hooks/useSettings';
-import { useMutateSettings } from '@boluo/hooks/useMutateSettings';
+import { useUpdateSettings } from '@boluo/hooks/useUpdateSettings';
 import { IsOptimisticContext } from '../../hooks/useIsOptimistic';
 import { ChatItemMessage } from './ChatItemMessage';
 import { SelfPreview } from './SelfPreview';
 import { OthersPreview } from './OthersPreview';
 import { virtualChatItemKey } from '../../hooks/useChatList';
 import { isContinuousMessage } from './isContinuousMessage';
-import { neverMind } from '@boluo/utils/function';
 import { MessageBox } from '@boluo/ui/chat/MessageBox';
 import { MessageContentBox } from '@boluo/ui/chat/MessageContentBox';
 
@@ -41,18 +40,9 @@ export interface VirtualListContext {
 export const ChatContentVirtualList: FC<Props> = (props) => {
   const settings = useSettings();
   const alignToBottom = settings.alignToBottom ?? true;
-  const { trigger: updateSettings } = useMutateSettings();
+  const { updateSettings } = useUpdateSettings();
   const toggleAlignToBottom = useCallback(() => {
-    const nextAlignToBottom = !alignToBottom;
-    void updateSettings(
-      { alignToBottom: nextAlignToBottom },
-      {
-        optimisticData: (current) => ({
-          ...(current ?? {}),
-          alignToBottom: nextAlignToBottom,
-        }),
-      },
-    ).catch(neverMind);
+    updateSettings({ alignToBottom: !alignToBottom });
   }, [alignToBottom, updateSettings]);
   const {
     onRangeStartChange,

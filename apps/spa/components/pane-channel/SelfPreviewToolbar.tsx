@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { SelfPreviewFeedback } from './SelfPreviewFeedback';
 import React, { type FC, type ReactNode, useMemo } from 'react';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
@@ -15,6 +16,7 @@ import { useComposeIssues } from '../../hooks/useComposeIssues';
 import { hasBlockingComposeIssue } from '../../state/compose-issues';
 import { useSend } from './useSend';
 import { type User } from '@boluo/api';
+import { useCancelEdit } from '../../hooks/useCancelEdit';
 import { useComposeAtom } from '../../hooks/useComposeAtom';
 import { selectAtom } from 'jotai/utils';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
@@ -114,7 +116,7 @@ const ActionButton: FC<{ intl: IntlShape }> = ({ intl }) => {
 
 const SendButton: FC<{ intl: IntlShape }> = () => {
   const composeAtom = useComposeAtom();
-  const dispatch = useSetAtom(composeAtom);
+  const cancelEdit = useCancelEdit();
   const editAtom = useMemo(() => selectAtom(composeAtom, ({ edit }) => edit), [composeAtom]);
   const editMode = useAtomValue(editAtom) != null;
   const issues = useComposeIssues();
@@ -134,7 +136,7 @@ const SendButton: FC<{ intl: IntlShape }> = () => {
         )}
       </ToolbarButton>
       {editMode && (
-        <ToolbarButton onClick={() => dispatch({ type: 'reset', payload: {} })}>
+        <ToolbarButton onClick={cancelEdit}>
           <Icon icon={X} />
         </ToolbarButton>
       )}
@@ -143,21 +145,18 @@ const SendButton: FC<{ intl: IntlShape }> = () => {
 };
 
 const WhisperButton: FC<{ currentUser: User; intl: IntlShape }> = ({ currentUser, intl }) => {
-  const { isWhisperAtom, composeAtom, lastWhisperTargetsAtom } = useChannelAtoms();
+  const { isWhisperAtom, composeAtom, lastWhisperRecipientsAtom } = useChannelAtoms();
   const dispatch = useSetAtom(composeAtom);
   const isWhisper = useAtomValue(isWhisperAtom);
   const store = useStore();
   const onClick = () => {
-    const lastWhisperTargets = store.get(lastWhisperTargetsAtom);
-    const usernames =
-      lastWhisperTargets == null || lastWhisperTargets.length === 0
-        ? [currentUser.username]
-        : lastWhisperTargets;
+    const { usernames, excludesMaster } = store.get(lastWhisperRecipientsAtom);
 
     dispatch({
       type: 'toggleWhisper',
       payload: {
-        usernames,
+        usernames: usernames.length === 0 ? [currentUser.username] : usernames,
+        excludesMaster,
       },
     });
   };
@@ -173,6 +172,16 @@ const WhisperButton: FC<{ currentUser: User; intl: IntlShape }> = ({ currentUser
   );
 };
 
+const toolbarClassName =
+  'pr-message-compact irc:pr-message font-ui relative flex w-full flex-wrap justify-start gap-1 text-sm';
+
+/** Keeps the height of a one-row toolbar while there is none. */
+export const SelfPreviewToolbarSpacer: FC = () => (
+  <div aria-hidden="true" className={clsx('invisible', toolbarClassName)}>
+    <ButtonInline tabIndex={-1}>{'\u200b'}</ButtonInline>
+  </div>
+);
+
 export const SelfPreviewToolbar: FC<Props> = ({ currentUser }) => {
   const intl = useIntl();
   const whisperButton = useMemo(
@@ -183,7 +192,7 @@ export const SelfPreviewToolbar: FC<Props> = ({ currentUser }) => {
   const actionButton = useMemo(() => <ActionButton intl={intl} />, [intl]);
   const sendButton = useMemo(() => <SendButton intl={intl} />, [intl]);
   return (
-    <div className="SelfPreviewToolbar pr-message-compact irc:pr-message font-ui relative flex w-full flex-wrap justify-start gap-1 text-sm">
+    <div className={clsx('SelfPreviewToolbar', toolbarClassName)}>
       {actionButton}
       {whisperButton}
       {muteButton}

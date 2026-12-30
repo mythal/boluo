@@ -522,7 +522,8 @@ CREATE TABLE public.messages (
     rev integer DEFAULT 0 NOT NULL,
     character_id uuid,
     portrait_id uuid,
-    has_entry_effects boolean DEFAULT false NOT NULL
+    has_entry_effects boolean DEFAULT false NOT NULL,
+    whisper_excludes_master boolean DEFAULT false NOT NULL
 );
 
 
@@ -677,7 +678,8 @@ CREATE TABLE public.spaces (
     explorable boolean DEFAULT false NOT NULL,
     invite_token uuid DEFAULT gen_random_uuid() NOT NULL,
     allow_spectator boolean DEFAULT true NOT NULL,
-    scope_id uuid NOT NULL
+    scope_id uuid NOT NULL,
+    icon_id uuid
 );
 
 
@@ -1314,6 +1316,13 @@ CREATE INDEX scope_owner_index ON public.scopes USING btree (owner_id, id) WHERE
 
 
 --
+-- Name: space_icon_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX space_icon_index ON public.spaces USING btree (icon_id) WHERE (icon_id IS NOT NULL);
+
+
+--
 -- Name: space_members_space_id_index; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1701,6 +1710,14 @@ ALTER TABLE ONLY public.user_sessions
 
 ALTER TABLE ONLY public.space_activity
     ADD CONSTRAINT space_activity_space FOREIGN KEY (space_id) REFERENCES public.spaces(id) ON DELETE CASCADE;
+
+
+--
+-- Name: spaces space_icon; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.spaces
+    ADD CONSTRAINT space_icon FOREIGN KEY (icon_id) REFERENCES public.media(id) ON DELETE SET NULL;
 
 
 --

@@ -12,7 +12,7 @@ import { hasBlockingComposeIssue } from '../state/compose-issues';
 import { noScripts } from '../test-helpers/scripts';
 import { intl } from '../test-helpers/intl';
 import { presetIssueMessage } from './feedback';
-import { availablePresets, buildPresets, needsArguments } from './lookup';
+import { buildPresets, needsArguments, readCallablePresets } from './lookup';
 import type { SpacePresetsState } from './types';
 
 const metadata = (key: string, aliases: string[] = []): EntryMetadata => ({
@@ -180,7 +180,7 @@ test('known Space presets are only loaded again while they may be out of date', 
   ]) {
     const changed = preset('共鸣判定', [], '1d6');
     const node = await roll('.r 共鸣判定', { entries: [], lastPresets, spacePresets: [changed] });
-    assert.equal(node?.type, 'Roll');
+    assert.equal(node?.type === 'SubExpr' && node.node.type, 'Roll');
   }
 });
 
@@ -336,10 +336,38 @@ test('messages name what is missing', () => {
 test('presets of the space that the character replaces are not listed', () => {
   const character = [preset('attack', [], '1d20')];
   const space = [preset('attack', [], '1d6'), preset('dodge', ['bonus'], '1d20+bonus')];
-  const listed = availablePresets(character, space);
+  const listed = readCallablePresets(character, space).suggestions;
   assert.deepEqual(
-    listed.map(({ name }) => name),
+    listed.map(({ key }) => key),
     ['attack', 'dodge'],
   );
-  assert.deepEqual(listed[0], availablePresets(character, [])[0]);
+  assert.deepEqual(listed[0], readCallablePresets(character, []).suggestions[0]);
+});
+
+test('suggestions leave out names that call something else', () => {
+  const character = [preset('attack', [], '1d20', ['hit']), state('luck', 3)];
+  const space = [
+    preset('hit', [], '1d6'),
+    preset('luck', [], '1d6'),
+    preset('ritual', ['bonus'], '1d20+bonus', ['hit', 'rite']),
+  ];
+  assert.deepEqual(
+    readCallablePresets(character, space).suggestions.map(({ command, aliases }) => [
+      command,
+      aliases,
+    ]),
+    [
+      ['.attack', ['hit']],
+      ['.r ritual', ['rite']],
+    ],
+  );
+});
+
+test('an entry that is not a preset does not stand in for one with the same name', () => {
+  const note: ScopeEntry = { ...metadata('sword'), displayName: 'My note', components: {} };
+  const space = [preset('sword', [], '1d8', ['strike'])];
+  assert.deepEqual(
+    readCallablePresets([note], space).suggestions.map(({ name, aliases }) => [name, aliases]),
+    [['sword', ['strike']]],
+  );
 });

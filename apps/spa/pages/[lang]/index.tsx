@@ -1,4 +1,4 @@
-import { type IntlMessages, LOCALES, toLocale } from '@boluo/locale';
+import { type IntlMessages, LOCALES, pickMessages, toLocale } from '@boluo/locale';
 import { loadMessages } from '@boluo/locale/dynamic';
 import { ClientProviders } from '../../components/ClientProviders';
 import { type GetStaticPaths } from 'next';
@@ -8,10 +8,9 @@ import { useIntl } from 'react-intl';
 import { useEffect } from 'react';
 import Chat from '../../components/Chat';
 import { ChatErrorBoundary } from '../../components/ChatErrorBoundary';
-import { UnsupportedBrowser } from '@boluo/ui/UnsupportedBrowser';
+import { UnsupportedBrowserNotice } from '../../components/UnsupportedBrowserNotice';
 import { useDetectBrowserSupport } from '@boluo/hooks/useDetectBrowserSupport';
-import { getOS } from '@boluo/utils/browser';
-import { useQueryAppSettings } from '@boluo/hooks/useQueryAppSettings';
+import spaMessages from '../../generated/messages.json';
 
 export const getStaticPaths = (() => {
   return {
@@ -28,8 +27,8 @@ export const getStaticProps = async (context: {
   params: { lang: string };
 }): Promise<{ props: Props }> => {
   const lang = toLocale(context.params.lang);
-  const messages = await loadMessages(lang);
-  return { props: { lang, messages: messages } };
+  const messages = pickMessages(await loadMessages(lang), spaMessages);
+  return { props: { lang, messages } };
 };
 
 const PageHead = () => {
@@ -59,17 +58,15 @@ const PageHead = () => {
 
 export default function Page({ lang, messages }: Props) {
   const isSupportedBrowser = useDetectBrowserSupport();
-  const { data: appSettings } = useQueryAppSettings();
   return (
     <ClientProviders lang={lang} messages={messages}>
       <PageHead />
-      <ChatErrorBoundary>
-        {isSupportedBrowser ? (
+      <UnsupportedBrowserNotice />
+      {isSupportedBrowser && (
+        <ChatErrorBoundary>
           <Chat />
-        ) : (
-          <UnsupportedBrowser isIos={getOS() === 'iOS'} siteUrl={appSettings?.siteUrl} />
-        )}
-      </ChatErrorBoundary>
+        </ChatErrorBoundary>
+      )}
     </ClientProviders>
   );
 }

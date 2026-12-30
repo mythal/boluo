@@ -17,7 +17,7 @@ import { MessageNamePlate } from '@boluo/ui/chat/MessageNamePlate';
 import { SystemStateChangeRow } from '@boluo/ui/chat/SystemStateChangeRow';
 import { ChatItemMessageWhisperIndicator } from './ChatItemMessageWhisperIndicator';
 import { SystemChangeMessageBody } from './ChatItemSystemChangeRow';
-import { extractPureComponentChangeEntity } from './pureComponentChange';
+import { stateChangeOfRow } from './pureComponentChange';
 import { Name } from './Name';
 import { LONG_PRESS_DURATION_MS } from '../../hooks/useLongPressProgress';
 import { useReadObserve } from '../../hooks/useReadObserve';
@@ -44,11 +44,13 @@ import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { CHANNEL_PING_TOTAL_MS } from '../../channel-ping/constants';
 import {
   useMessagePing,
+  usePingsMastersFirst,
   useResolvePingNickname,
   useResolvePingSenderColor,
 } from '../../channel-ping/hooks';
 import type { MessagePing } from '../../channel-ping/store';
 import { selectAtom } from 'jotai/utils';
+import clsx from 'clsx';
 
 const useMessageLongPress = (
   toolbarDisplayAtom: ReturnType<typeof makeMessageToolbarDisplayAtom>,
@@ -154,7 +156,7 @@ interface Props {
 
 const ChatItemMessageComponent: FC<Props> = ({
   message,
-  className = '',
+  className,
   continuous = false,
   overlay = false,
   isLast,
@@ -169,6 +171,10 @@ const ChatItemMessageComponent: FC<Props> = ({
   const { displayed: displayedPing, exiting: isPingExiting } = useExitingPing(
     useMessagePing(message.channelId, message.id, member?.user.id ?? null, overlay),
   );
+
+  // The badge of a ping sticks out by this much, and nothing below the last row makes room for it.
+  const hasBadgeAtEdge = isLast && displayedPing != null;
+  const rowClassName = clsx(className, hasBadgeAtEdge && 'border-b-10 border-b-transparent');
 
   const sendBySelf = member?.user.id === message.senderId;
   const iAmMaster = member?.channel.isMaster || false;
@@ -193,10 +199,7 @@ const ChatItemMessageComponent: FC<Props> = ({
     [message.entities, message.text],
   );
   const unsent = failTo?.type === 'SEND' ? failTo : null;
-  const pureChange = useMemo(
-    () => (unsent == null ? extractPureComponentChangeEntity(parsed, message) : null),
-    [message, parsed, unsent],
-  );
+  const pureChange = useMemo(() => stateChangeOfRow(message, parsed), [message, parsed]);
   const isPureChange = pureChange != null;
 
   const nameNode = useMemo(
@@ -244,11 +247,15 @@ const ChatItemMessageComponent: FC<Props> = ({
 
   const namePlate = useMemo(() => {
     return (
-      <MessageNamePlate shouldConcealNameOnLeft={shouldConcealNameOnLeft} timestamp={timestamp}>
+      <MessageNamePlate
+        shouldConcealNameOnLeft={shouldConcealNameOnLeft}
+        isMaster={isMaster ?? false}
+        timestamp={timestamp}
+      >
         {nameNode}
       </MessageNamePlate>
     );
-  }, [shouldConcealNameOnLeft, nameNode, timestamp]);
+  }, [shouldConcealNameOnLeft, isMaster, nameNode, timestamp]);
   const draggable = sendBySelf || iAmMaster;
   const content = useMemo(() => {
     return <ChatItemMessageContent message={message} parsed={parsed} nameNode={nameNode} />;
@@ -337,7 +344,7 @@ const ChatItemMessageComponent: FC<Props> = ({
             handlePointerUp={handlePointerUp}
             handlePointerLeave={handlePointerLeave}
             handlePointerCancel={handlePointerCancel}
-            className={className}
+            className={rowClassName}
             handle={handle}
             characterNode={nameNode}
             timestamp={timestamp}
@@ -372,6 +379,7 @@ const ChatItemMessageComponent: FC<Props> = ({
           highlighted={isHighlighted}
           lifting={overlay}
           isInGameChannel={isInGameChannel}
+          isMaster={isMaster ?? false}
           isDragging={isDragging}
           disableHoverEffect={isAnyMessageDragging}
           style={style}
@@ -380,7 +388,7 @@ const ChatItemMessageComponent: FC<Props> = ({
           handlePointerUp={handlePointerUp}
           handlePointerLeave={handlePointerLeave}
           handlePointerCancel={handlePointerCancel}
-          className={className}
+          className={rowClassName}
           timestamp={timestamp}
           toolbar={toolbar}
         >
@@ -437,30 +445,38 @@ const ChatItemMessagePing: FC<{ messagePing: MessagePing; exiting: boolean }> = 
   messagePing,
   exiting,
 }) => {
-  const spaceId = useChannel()?.spaceId;
-  if (spaceId == null) return null;
+  const channel = useChannel();
+  if (channel == null) return null;
   return (
-    <ChatItemMessagePingResolved spaceId={spaceId} messagePing={messagePing} exiting={exiting} />
+    <ChatItemMessagePingResolved
+      channelId={channel.id}
+      spaceId={channel.spaceId}
+      messagePing={messagePing}
+      exiting={exiting}
+    />
   );
 };
 
 const ChatItemMessagePingResolved: FC<{
+  channelId: string;
   spaceId: string;
   messagePing: MessagePing;
   exiting: boolean;
-}> = ({ spaceId, messagePing, exiting }) => {
+}> = ({ channelId, spaceId, messagePing, exiting }) => {
   const resolveNickname = useResolvePingNickname(spaceId);
   const resolveSenderColor = useResolvePingSenderColor(spaceId);
+  const pingSenders = usePingsMastersFirst(channelId, spaceId, messagePing.senders);
   const senders = useMemo(
     () =>
-      messagePing.senders.map((sender) => ({
+      pingSenders.map((sender) => ({
         id: sender.senderId,
         name: sender.senderName ?? resolveNickname(sender.senderId, sender.isSelf),
         emoji: sender.emoji,
+        isMaster: sender.isMaster,
       })),
-    [messagePing.senders, resolveNickname],
+    [pingSenders, resolveNickname],
   );
-  const primarySender = messagePing.senders[0];
+  const primarySender = pingSenders[0];
   const accentColor = primarySender != null ? resolveSenderColor(primarySender) : undefined;
 
   return (

@@ -2,12 +2,13 @@ import { parseHexColor } from '@boluo/color';
 import Plus from '@boluo/icons/Plus';
 import Icon from '@boluo/ui/Icon';
 import clsx from 'clsx';
-import { type FC, useEffect, useEffectEvent, useRef } from 'react';
+import { type FC, memo, useCallback, useEffect, useEffectEvent, useRef } from 'react';
 import { useIntl } from 'react-intl';
 import { type Color } from '../model';
-import { PALETTE, PALETTE_DIGITS } from '../presets';
+import { COLOR_PAIRS, PALETTE, findPresetColor } from '../presets';
 import { readableOn } from './halo';
-import { uiMessages } from './messages';
+import { colorNameMessages, colorUseMessages, uiMessages } from './messages';
+import { Tooltip } from './Tooltip';
 
 export type SwatchSize = 'regular' | 'touch';
 
@@ -34,31 +35,61 @@ export const ColorPalette: FC<Props> = ({
   onChosen,
   swatchSize = 'regular',
 }) => {
-  const known = PALETTE.includes(current) || recent.includes(current);
-  const choose = (color: Color, other: boolean) => {
-    onColor(color, other);
-    onChosen?.();
-  };
+  const known = findPresetColor(current) != null || recent.includes(current);
+  const choose = useCallback(
+    (color: Color, other: boolean) => {
+      onColor(color, other);
+      onChosen?.();
+    },
+    [onChosen, onColor],
+  );
   const commit = (color: Color) => {
     onCustomColor(color);
     onChosen?.();
   };
   return (
-    <div className={clsx('grid grid-cols-8', SWATCH_GRID_CLASSES[swatchSize])}>
-      {PALETTE.map((color, index) => (
-        <Swatch
-          key={color}
-          color={color}
-          label={PALETTE_DIGITS[index]}
-          current={current === color}
-          onColor={choose}
-        />
-      ))}
-      <CustomColor current={current} custom={!known} onColor={onColor} onCommit={commit} />
-      {recent.map((color) => (
-        <Swatch key={color} color={color} current={current === color} onColor={choose} />
-      ))}
+    <div className="flex flex-col gap-1.5">
+      <div
+        className={clsx('grid', SWATCH_GRID_CLASSES[swatchSize])}
+        style={{ gridTemplateColumns: `repeat(${COLOR_PAIRS.length}, minmax(0, 1fr))` }}
+      >
+        {PALETTE.map(({ color, keys }) => (
+          <Swatch
+            key={color}
+            color={color}
+            keys={keys}
+            current={current === color}
+            onColor={choose}
+          />
+        ))}
+        <CustomColor current={current} custom={!known} onColor={onColor} onCommit={commit} />
+        {recent.map((color) => (
+          <Swatch key={color} color={color} current={current === color} onColor={choose} />
+        ))}
+      </div>
+      {swatchSize === 'touch' && <ColorCaption color={current} />}
     </div>
+  );
+};
+
+const useColorText = (color: Color): { name: string; use?: string } => {
+  const intl = useIntl();
+  const preset = findPresetColor(color);
+  if (preset == null) return { name: color };
+  return {
+    name: intl.formatMessage(colorNameMessages[preset.name]),
+    use: intl.formatMessage(colorUseMessages[preset.name]),
+  };
+};
+
+/** Stands in for the tooltips, which do not open on touch. */
+const ColorCaption: FC<{ color: Color }> = ({ color }) => {
+  const { name, use } = useColorText(color);
+  return (
+    <p className="truncate text-xs">
+      <span className="font-medium">{name}</span>
+      {use != null && <span className="text-text-secondary ml-2">{use}</span>}
+    </p>
   );
 };
 
@@ -68,31 +99,38 @@ const swatchClassName = (current: boolean) =>
     current && 'ring-border-focus ring-2 ring-offset-1',
   );
 
-const Swatch: FC<{
+interface SwatchProps {
   color: Color;
-  label?: string;
+  keys?: string;
   current: boolean;
   onColor: (color: Color, other: boolean) => void;
-}> = ({ color, label, current, onColor }) => (
-  <button
-    type="button"
-    aria-label={color}
-    aria-pressed={current}
-    title={label == null ? color : `${color} (${label})`}
-    onClick={(event) => onColor(color, event.shiftKey)}
-    className={swatchClassName(current)}
-    style={{ backgroundColor: color }}
-  >
-    {label != null && (
-      <span
-        className="absolute right-0.5 bottom-0 text-[9px] leading-none"
-        style={{ color: readableOn(color) }}
+}
+
+const Swatch = memo<SwatchProps>(function Swatch({ color, keys, current, onColor }) {
+  const { name, use } = useColorText(color);
+  return (
+    <Tooltip label={name} description={use} shortcut={keys} placement="top" className="w-full">
+      <button
+        type="button"
+        aria-label={name}
+        aria-description={use}
+        aria-pressed={current}
+        onClick={(event) => onColor(color, event.shiftKey)}
+        className={clsx(swatchClassName(current), 'flex-1')}
+        style={{ backgroundColor: color }}
       >
-        {label}
-      </span>
-    )}
-  </button>
-);
+        {keys != null && (
+          <span
+            className="absolute right-0.5 bottom-0 text-[9px] leading-none"
+            style={{ color: readableOn(color) }}
+          >
+            {keys}
+          </span>
+        )}
+      </button>
+    </Tooltip>
+  );
+});
 
 const RAINBOW =
   'conic-gradient(#ef4444, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7, #ec4899, #ef4444)';
@@ -116,22 +154,26 @@ const CustomColor: FC<{
     return () => input.removeEventListener('change', listener);
   }, []);
   return (
-    <label
-      title={label}
-      className={clsx(swatchClassName(custom), 'flex cursor-pointer items-center justify-center')}
-      style={{ background: custom ? current : RAINBOW }}
-    >
-      <span className="text-xs" style={{ color: custom ? readableOn(current) : '#ffffff' }}>
-        <Icon icon={Plus} noStrut />
-      </span>
-      <input
-        ref={inputRef}
-        type="color"
-        aria-label={label}
-        value={parseHexColor(current)?.toLowerCase() ?? '#000000'}
-        onChange={(event) => onColor(event.target.value, false)}
-        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-      />
-    </label>
+    <Tooltip label={label} placement="top" className="w-full">
+      <label
+        className={clsx(
+          swatchClassName(custom),
+          'flex flex-1 cursor-pointer items-center justify-center',
+        )}
+        style={{ background: custom ? current : RAINBOW }}
+      >
+        <span className="text-xs" style={{ color: custom ? readableOn(current) : '#ffffff' }}>
+          <Icon icon={Plus} noStrut />
+        </span>
+        <input
+          ref={inputRef}
+          type="color"
+          aria-label={label}
+          value={parseHexColor(current)?.toLowerCase() ?? '#000000'}
+          onChange={(event) => onColor(event.target.value, false)}
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+        />
+      </label>
+    </Tooltip>
   );
 };

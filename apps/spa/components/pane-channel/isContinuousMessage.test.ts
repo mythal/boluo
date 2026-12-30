@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import type { EntityOf } from '@boluo/api';
 import type { MessageItem } from '../../state/channel.types';
 import { isContinuousMessage } from './isContinuousMessage';
 
@@ -10,6 +11,8 @@ const message = (overrides: Partial<MessageItem> = {}): MessageItem =>
     name: 'Character A',
     characterId: 'character-a',
     portraitId: 'portrait-a',
+    text: 'Hello',
+    entities: [{ type: 'Text', start: 0, len: 5 }],
     ...overrides,
   }) as MessageItem;
 
@@ -33,4 +36,29 @@ test('null and omitted character attribution are treated equally', () => {
     ),
     true,
   );
+});
+
+const report: EntityOf<'ComponentReport'> = {
+  type: 'ComponentReport',
+  start: 0,
+  len: 8,
+  report: { type: 'Change', items: [] },
+};
+const stateChange = message({ text: '.st hp-1', entities: [report] });
+
+test('a message after a state change row shows its name again', () => {
+  assert.equal(isContinuousMessage(stateChange, message()), false);
+});
+
+test('a state change with other text is a regular message and keeps continuity', () => {
+  const withText = message({
+    text: '.st hp-1 Ouch',
+    entities: [report, { type: 'Text', start: 8, len: 5 }],
+  });
+  assert.equal(isContinuousMessage(withText, message()), true);
+});
+
+test('a state change that failed to send is a regular message and keeps continuity', () => {
+  const unsent = message({ ...stateChange, failTo: { type: 'SEND' } as MessageItem['failTo'] });
+  assert.equal(isContinuousMessage(unsent, message()), true);
 });

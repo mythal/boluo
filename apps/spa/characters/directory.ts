@@ -1,12 +1,12 @@
 import type { Character } from '@boluo/api';
+import { normalizeName } from '../names/normalize';
 
 export interface CharacterDirectory {
   byIdentifier: ReadonlyMap<string, Character>;
   bySuggestionText: ReadonlyMap<string, readonly Character[]>;
 }
 
-export const normalizeCharacterIdentifier = (value: string): string =>
-  value.trim().normalize('NFC').toLowerCase();
+export const normalizeCharacterIdentifier = normalizeName;
 
 export const getShortestCharacterIdentifier = (
   character: Pick<Character, 'key' | 'aliases'>,
@@ -22,6 +22,12 @@ export const getShortestCharacterIdentifier = (
   }
   return shortest;
 };
+
+export const getAsTargetText = (
+  character: Pick<Character, 'id' | 'key' | 'aliases'>,
+  channelCharacterId: string | null,
+): string =>
+  character.id === channelCharacterId ? '@' : `@${getShortestCharacterIdentifier(character)}`;
 
 export const createCharacterDirectory = (characters: readonly Character[]): CharacterDirectory => {
   const byIdentifier = new Map<string, Character>();

@@ -41,7 +41,7 @@ interface FieldProps {
 
 const isShown = (node: ReactNode): boolean => node != null && node !== false;
 
-const useDescription = ({ hint, error }: Pick<FieldProps, 'hint' | 'error'>) => {
+export const useDescription = ({ hint, error }: Pick<FieldProps, 'hint' | 'error'>) => {
   const id = useId();
   const hintId = `${id}hint`;
   const errorId = `${id}error`;

@@ -312,10 +312,11 @@ mod tests {
             "6-messages"
         )
     ))]
-    async fn db_test_keeps_media_of_messages_and_assets(pool: PgPool) {
+    async fn db_test_keeps_media_of_messages_assets_and_spaces(pool: PgPool) {
         let user = create_user(&pool).await;
         let message_media = create_media(&pool, user.id, 8).await;
         let asset_media = create_media(&pool, user.id, 8).await;
+        let space_icon = create_media(&pool, user.id, 8).await;
         sqlx::query(
             "UPDATE messages SET media_id = $1 WHERE id = (SELECT id FROM messages LIMIT 1)",
         )
@@ -331,11 +332,17 @@ mod tests {
         .execute(&pool)
         .await
         .expect("failed to create asset");
+        sqlx::query("UPDATE spaces SET icon_id = $1 WHERE id = (SELECT id FROM spaces LIMIT 1)")
+            .bind(space_icon)
+            .execute(&pool)
+            .await
+            .expect("failed to set space icon");
 
         let collected = collect(&pool, false).await.expect("collection failed");
         assert_eq!(collected.trashed, 0);
         assert!(exists(&pool, "media", message_media).await);
         assert!(exists(&pool, "media", asset_media).await);
+        assert!(exists(&pool, "media", space_icon).await);
     }
 
     /// Serves object deletes, failing for keys that contain `failing` with a

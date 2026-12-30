@@ -114,6 +114,10 @@
                 [
                   "has_entry_effects",
                   "Bool"
+                ],
+                [
+                  "whisper_excludes_master",
+                  "Bool"
                 ]
               ]
             }

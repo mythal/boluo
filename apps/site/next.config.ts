@@ -13,18 +13,9 @@ dotenv.config({
 });
 
 const env = {
-  BACKEND_URL: process.env.BACKEND_URL,
   APP_VERSION: process.env.APP_VERSION ?? process.env.GITHUB_SHA,
   ANALYZE: process.env.ANALYZE,
-};
-
-const rewrites = () => {
-  return [
-    {
-      source: '/api/:path*',
-      destination: `${env.BACKEND_URL}/api/:path*`,
-    },
-  ];
+  DEV_ALLOWED_ORIGINS: process.env.DEV_ALLOWED_ORIGINS,
 };
 
 const root = path.join(__dirname, '../..');
@@ -34,11 +25,17 @@ const config: NextConfig = {
   poweredByHeader: false,
   output: 'standalone',
   productionBrowserSourceMaps: true,
-  rewrites: process.env.NODE_ENV === 'development' ? rewrites : undefined,
   agentRules: false,
+  // https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+  allowedDevOrigins: env.DEV_ALLOWED_ORIGINS?.split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
   turbopack: {
     // Workaround for https://github.com/vercel/next.js/issues/81628
     root,
+    // `react-intl` without parser
+    // https://formatjs.io/docs/guides/advanced-usage#react-intl-without-parser-40-smaller
+    // https://github.com/vercel/next.js/issues/30434
     resolveAlias: {
       '@formatjs/icu-messageformat-parser': '@formatjs/icu-messageformat-parser/no-parser',
     },
@@ -59,17 +56,6 @@ const config: NextConfig = {
   outputFileTracingRoot: root,
   env: {
     APP_VERSION: env.APP_VERSION,
-  },
-  webpack: (config) => {
-    // `react-intl` without parser
-    // https://formatjs.io/docs/guides/advanced-usage#react-intl-without-parser-40-smaller
-    // https://github.com/vercel/next.js/issues/30434
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-    config.resolve.alias['@formatjs/icu-messageformat-parser'] =
-      '@formatjs/icu-messageformat-parser/no-parser';
-
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return config;
   },
 };
 

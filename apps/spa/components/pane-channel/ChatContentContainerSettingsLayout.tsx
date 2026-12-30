@@ -1,27 +1,21 @@
 import { type ChannelLayout } from '@boluo/settings';
-import { type MutateSettingsTrigger } from '@boluo/hooks/useMutateSettings';
+import { useUpdateSettings } from '@boluo/hooks/useUpdateSettings';
 import { type FC } from 'react';
 import { Button } from '@boluo/ui/Button';
 import Icon from '@boluo/ui/Icon';
 import Shrink from '@boluo/icons/Shrink';
 import { FormattedMessage } from 'react-intl';
 import { LampSwitch } from '@boluo/ui/LampSwitch';
-import { neverMind } from '@boluo/utils/function';
 
 interface Props {
   layout?: ChannelLayout;
-  updateSettings: MutateSettingsTrigger;
 }
 
-export const ChatContentContainerSettingsLayout: FC<Props> = ({ layout, updateSettings }) => {
+export const ChatContentContainerSettingsLayout: FC<Props> = ({ layout }) => {
+  const { updateSettings } = useUpdateSettings();
   const toggleLayout = () => {
     const nextLayout: ChannelLayout = layout === 'compact-layout' ? 'irc-layout' : 'compact-layout';
-    void updateSettings(
-      { layout: nextLayout },
-      {
-        optimisticData: (current) => ({ ...current, layout: nextLayout }),
-      },
-    ).catch(neverMind);
+    updateSettings({ layout: nextLayout });
   };
   return (
     <Button

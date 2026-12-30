@@ -8,6 +8,7 @@ import { Delay } from '../Delay';
 import { FallbackIcon } from '../FallbackIcon';
 import { RollBox } from './RollBox';
 import { Result } from './Result';
+import { UnboxedVariable } from './EntityExprVariable';
 import { useIsTopLevel } from './top-level';
 
 interface Props {
@@ -20,9 +21,11 @@ const UndecidedCocRoll: FC<{ node: ExprOf<'CocRoll'> }> = ({ node }) => {
     target = (
       <span className="text-text-muted ml-0.5">
         ≤
-        {node.target.type === 'Variable'
-          ? `${node.target.name}[${node.target.value}]`
-          : node.target.value}
+        {node.target.type === 'Variable' ? (
+          <UnboxedVariable name={node.target.name} value={node.target.value} />
+        ) : (
+          node.target.value
+        )}
       </span>
     );
   }
@@ -57,9 +60,11 @@ const CocResult: FC<{ node: EvaluatedExprOf<'CocRoll'> }> = ({ node }) => {
     target = (
       <span className="text-text-muted mx-0.5">
         {node.value <= node.targetValue ? '≤' : '>'}
-        {node.target?.type === 'Variable'
-          ? `${node.target.name}[${node.targetValue}]`
-          : node.targetValue}
+        {node.target?.type === 'Variable' ? (
+          <UnboxedVariable name={node.target.name} value={node.targetValue} />
+        ) : (
+          node.targetValue
+        )}
       </span>
     );
     successLevel = (

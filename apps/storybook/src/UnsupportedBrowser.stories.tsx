@@ -11,11 +11,4 @@ export default meta;
 
 type Story = StoryObj<typeof UnsupportedBrowser>;
 
-export const Desktop: Story = {
-  args: { isIos: false },
-};
-
-export const Ios: Story = {
-  name: 'iOS',
-  args: { isIos: true },
-};
+export const Default: Story = {};

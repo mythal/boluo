@@ -8,6 +8,7 @@ import {
 } from './compose-issues';
 import { makeInitialComposeState, type ComposeError } from './compose.reducer';
 import type { CommandIssue } from '../counters/types';
+import type { WhisperMembers } from './whisper-help';
 
 test('creating a counter named like an existing one does not block sending', () => {
   assert.equal(
@@ -22,8 +23,9 @@ test('shared compose issues track draft, counter and sending state independently
   const checkComposeAtom = atom<ComposeError | null>(null);
   const commandIssueAtom = atom<CommandIssue | null>({ type: 'MissingCharacter' });
   const sendingAtom = atom(false);
+  const whisperMembersAtom = atom<Pick<WhisperMembers, 'members'>>({ members: null });
   const issuesAtom = createComposeIssuesAtom(
-    { composeAtom, checkComposeAtom, commandIssueAtom, sendingAtom },
+    { composeAtom, checkComposeAtom, commandIssueAtom, sendingAtom, whisperMembersAtom },
     {
       nickname: 'Player',
       defaultInGame: true,
@@ -44,11 +46,29 @@ test('shared compose issues track draft, counter and sending state independently
     { type: 'MissingCharacter' },
     { type: 'SENDING' },
   ]);
+  store.set(sendingAtom, false);
+  const whisper = { ...store.get(composeAtom), source: '.out .h @stranger; hello' };
+  store.set(composeAtom, whisper);
+  store.set(checkComposeAtom, null);
+  store.set(commandIssueAtom, null);
+  assert.deepEqual(store.get(issuesAtom), []);
+  store.set(whisperMembersAtom, { members: [] });
+  assert.deepEqual(store.get(issuesAtom), [{ type: 'UnknownWhisperTarget', target: '@stranger' }]);
+  assert.equal(hasBlockingComposeIssue(store.get(issuesAtom)), true);
+  store.set(composeAtom, { ...whisper, edit: { messageId: 'm', time: '' } as never });
+  assert.deepEqual(store.get(issuesAtom), []);
   store.set(composeAtom, { ...store.get(composeAtom), source: '.out hello' });
   store.set(checkComposeAtom, null);
   store.set(commandIssueAtom, null);
   store.set(sendingAtom, false);
   assert.deepEqual(store.get(issuesAtom), []);
+});
+
+test('a member mentioned in a whisper to the master does not block sending', () => {
+  assert.equal(
+    isBlockingComposeIssue({ type: 'MentionedOutsideWhisper', target: '@alice' }),
+    false,
+  );
 });
 
 test('pending and retryable load issues do not block send, while validation and sending issues do', () => {

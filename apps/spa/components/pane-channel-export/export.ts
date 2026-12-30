@@ -74,6 +74,7 @@ export interface ExportMessage {
   entities: ExportEntity[];
   entryEffects: EntryEffectHistory[];
   whisperTo: null | ExportMember[];
+  whisperExcludesMaster: boolean;
 }
 
 export const formatDateString = (dateString: string): string => {
@@ -199,6 +200,7 @@ export const exportMessage = (
       entities: exportEntities,
       entryEffects: effects,
       whisperTo,
+      whisperExcludesMaster: message.whisperExcludesMaster ?? false,
     };
   };
 };
@@ -207,21 +209,17 @@ export function jsonBlob(messages: ExportMessage[]): Blob {
   return new Blob([JSON.stringify(messages)], { type: 'text/json' });
 }
 
-function whisperToText(intl: IntlShape, whisperTo: ExportMember[], inGame: boolean): string {
-  if (whisperTo.length > 0) {
-    const nameList = whisperTo
-      .map((member) => {
-        if (inGame) {
-          return member.characterName || member.nickname;
-        } else {
-          return member.nickname;
-        }
-      })
-      .join(', ');
-    return `${nameList}`;
-  } else {
-    return intl.formatMessage({ defaultMessage: 'Master' });
+function whisperToText(
+  intl: IntlShape,
+  { whisperTo, whisperExcludesMaster, inGame }: ExportMessage,
+): string {
+  if (whisperTo == null) return 'N/A';
+  const names = whisperTo.map((member) => (inGame && member.characterName) || member.nickname);
+  if (whisperExcludesMaster) {
+    const targets = names.join(', ') || intl.formatMessage({ defaultMessage: 'Left Member' });
+    return intl.formatMessage({ defaultMessage: '{targets} (Master excluded)' }, { targets });
   }
+  return names.join(', ') || intl.formatMessage({ defaultMessage: 'Master' });
 }
 
 function entityBbCode(entity: ExportEntity, color: string | null): string {
@@ -291,18 +289,8 @@ export function csvBlob(intl: IntlShape, messages: ExportMessage[]): Blob {
   ].join(', ');
   let csv = headerRow + '\n';
   for (const message of messages) {
-    const {
-      created,
-      name,
-      sender,
-      isMaster,
-      isAction,
-      inGame,
-      entities,
-      whisperTo,
-      mediaUrl,
-      folded,
-    } = message;
+    const { created, name, sender, isMaster, isAction, inGame, entities, mediaUrl, folded } =
+      message;
     const row: string[] = [
       formatDateString(created),
       name,
@@ -311,7 +299,7 @@ export function csvBlob(intl: IntlShape, messages: ExportMessage[]): Blob {
       booleanToText(intl, isAction),
       booleanToText(intl, inGame),
       entities.map(entityMarkdown).join(''),
-      whisperTo == null ? 'N/A' : whisperToText(intl, whisperTo, inGame),
+      whisperToText(intl, message),
       mediaUrl || '',
       booleanToText(intl, folded),
     ].map((cell) => {
@@ -348,7 +336,7 @@ function messageMetaDataText(intl: IntlShape, message: ExportMessage): string {
       '[' +
       intl.formatMessage(
         { defaultMessage: 'Whisper to {targets}' },
-        { targets: whisperToText(intl, message.whisperTo, message.inGame) },
+        { targets: whisperToText(intl, message) },
       ) +
       ']';
     if (message.entities.length === 0) {

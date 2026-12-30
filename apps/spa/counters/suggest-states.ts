@@ -12,6 +12,7 @@ import type { ScopeEntry } from '../entries/scope-entries';
 export const unknownStateName = (issue: ComposeIssue): string | null => {
   switch (issue.type) {
     case 'UnknownCounter':
+    case 'UnknownShownCounter':
     case 'NewCounterNamedLikeDisplayName':
       return issue.counterName;
     case 'MissingPresetState':

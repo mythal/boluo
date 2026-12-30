@@ -275,7 +275,8 @@ pub async fn check(pool: &sqlx::Pool<sqlx::Postgres>) {
         media.id,
         1,
         1,
-        "white"
+        "white",
+        false
     )
     .fetch_one(&mut *trans)
     .await

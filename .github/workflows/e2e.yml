@@ -1,0 +1,100 @@
+name: E2E
+on:
+  schedule:
+    - cron: '23 19 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DO_NOT_TRACK: 1
+  TURBO_TELEMETRY_DISABLED: 1
+  NEXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  changes:
+    name: Look for untested commits
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      untested: ${{ steps.runs.outputs.untested }}
+    steps:
+      - name: Look for finished runs of this commit
+        id: runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          finished="$(gh run list --workflow "$GITHUB_WORKFLOW" --commit "$GITHUB_SHA" --json conclusion \
+            --jq 'map(select(.conclusion == "success" or .conclusion == "failure")) | length')"
+          echo "Finished runs of $GITHUB_SHA: $finished"
+          echo "untested=$([ "$finished" -eq 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  e2e:
+    name: Chromium, Firefox and WebKit
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.untested == 'true'
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Nix Setup
+        uses: ./.github/actions/nix-setup
+        with:
+          cache: false
+
+      - name: Node.js Setup
+        uses: ./.github/actions/node-setup
+
+      - name: Resolve server build cache derivation
+        id: server-drv
+        run: |
+          set -euo pipefail
+          hash="$(nix eval --no-update-lock-file --raw .#packages.x86_64-linux.server-build-cache.drvPath | sha256sum | cut -d' ' -f1)"
+          echo "hash=${hash}" >> "$GITHUB_OUTPUT"
+
+      # Saved by the Release workflow. Another copy would push the caches that pull requests use
+      # out of the repository's cache quota.
+      - name: Restore sccache
+        uses: actions/cache/restore@v6
+        with:
+          path: /tmp/sccache
+          key: ${{ runner.os }}-sccache-v2-${{ steps.server-drv.outputs.hash }}
+          restore-keys: |
+            ${{ runner.os }}-sccache-v2-
+
+      - name: Prepare restored sccache
+        run: |
+          mkdir -p /tmp/sccache
+          sudo chown -R "$(id -u):$(id -g)" /tmp/sccache
+          chmod -R a+rwX /tmp/sccache
+
+      - name: Build server
+        run: |
+          mkdir -p .tmp
+          nix build --quiet --no-update-lock-file --print-build-logs --out-link .tmp/server .#server
+
+      - name: Install browsers
+        run: npx playwright install --with-deps
+
+      - name: Run E2E tests
+        env:
+          BOLUO_E2E_SERVER: .tmp/server/bin/server
+        run: nix shell --quiet --inputs-from . nixpkgs#postgresql --command npm run test:e2e
+
+      - name: Upload report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/playwright-report
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14

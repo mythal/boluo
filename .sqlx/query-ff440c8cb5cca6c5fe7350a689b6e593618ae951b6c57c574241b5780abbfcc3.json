@@ -136,6 +136,10 @@
                 [
                   "scope_id",
                   "Uuid"
+                ],
+                [
+                  "icon_id",
+                  "Uuid"
                 ]
               ]
             }

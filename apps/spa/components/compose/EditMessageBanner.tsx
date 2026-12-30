@@ -1,10 +1,10 @@
 import { type ReactNode, useMemo } from 'react';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { selectAtom } from 'jotai/utils';
-import { atom, useAtomValue, useSetAtom } from 'jotai';
+import { atom, useAtomValue } from 'jotai';
 import { chatAtom } from '../../state/chat.atoms';
 import { useChannelId } from '../../hooks/useChannelId';
-import { useShelveOrphanedEdit } from '../../hooks/useShelveOrphanedEdit';
+import { useCancelEdit } from '../../hooks/useCancelEdit';
 import { type Message, type User } from '@boluo/api';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Content } from '../pane-channel/Content';
@@ -23,8 +23,7 @@ interface Props {
 export const EditMessageBanner = ({ currentUser }: Props) => {
   const channelId = useChannelId();
   const { composeAtom } = useChannelAtoms();
-  const dispatch = useSetAtom(composeAtom);
-  const shelveOrphanedEdit = useShelveOrphanedEdit();
+  const cancelEdit = useCancelEdit();
   const editingInfoAtom = useMemo(
     () => selectAtom(composeAtom, (compose) => (compose.edit ? compose.previewId : null)),
     [composeAtom],
@@ -43,9 +42,6 @@ export const EditMessageBanner = ({ currentUser }: Props) => {
   const message = useAtomValue(targetMessageAtom);
   const intl = useIntl();
   const cancelEditTitle = intl.formatMessage({ defaultMessage: 'Cancel edit' });
-  const handleCanelEdit = () => {
-    dispatch({ type: 'reset', payload: {} });
-  };
 
   const nameNode = useMemo(() => {
     if (!message) return null;
@@ -73,7 +69,7 @@ export const EditMessageBanner = ({ currentUser }: Props) => {
           <Icon className="mr-1" icon={AlertTriangle} />
           <FormattedMessage defaultMessage="The message you are editing can't be found. It may have been deleted." />
         </div>
-        <ButtonInline className="shrink-0" onClick={shelveOrphanedEdit}>
+        <ButtonInline className="shrink-0" onClick={cancelEdit}>
           <FormattedMessage defaultMessage="Save as Draft" />
         </ButtonInline>
       </div>
@@ -100,7 +96,7 @@ export const EditMessageBanner = ({ currentUser }: Props) => {
           </div>
         </div>
         <div className="text-sm">
-          <ButtonInline aria-label={cancelEditTitle} onClick={handleCanelEdit}>
+          <ButtonInline aria-label={cancelEditTitle} onClick={cancelEdit}>
             <Icon icon={X} />
           </ButtonInline>
         </div>

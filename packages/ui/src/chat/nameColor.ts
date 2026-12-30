@@ -2,6 +2,7 @@ import { mixHexColors, resolveNameColor } from '@boluo/color';
 import { type ResolvedTheme } from '@boluo/types';
 
 interface ResolvedThemeSurfaces {
+  inGameMessage: string;
   inGameNameBox: string;
   outOfGameNameBox: string;
   pane: string;
@@ -15,6 +16,7 @@ const resolveThemeSurfaces = (
   message: { inGame: string; outOfGame: string },
   pane: string,
 ): ResolvedThemeSurfaces => ({
+  inGameMessage: message.inGame,
   inGameNameBox: mix(nameOverlay.color, message.inGame, nameOverlay.opacity),
   outOfGameNameBox: mix(nameOverlay.color, message.outOfGame, nameOverlay.opacity),
   pane,
@@ -27,12 +29,12 @@ const graphitePane = mix('#27272A', '#3F3F46', 0.75);
 const resolvedThemeSurfaces: Record<ResolvedTheme, ResolvedThemeSurfaces> = {
   light: resolveThemeSurfaces(
     { color: '#E5E5E5', opacity: 0.35 },
-    { inGame: '#FBFDF6', outOfGame: '#FFFFFF' },
+    { inGame: '#F3F6E6', outOfGame: '#FFFFFF' },
     '#FFFFFF',
   ),
   dusha: resolveThemeSurfaces(
     { color: '#DCE8D4', opacity: 0.5 },
-    { inGame: '#F4F8F0', outOfGame: '#FCFDF9' },
+    { inGame: '#E8F0E0', outOfGame: '#FCFDF9' },
     '#FCFDF9',
   ),
   dark: resolveThemeSurfaces(
@@ -45,6 +47,11 @@ const resolvedThemeSurfaces: Record<ResolvedTheme, ResolvedThemeSurfaces> = {
     { inGame: '#3F3F46', outOfGame: graphitePane },
     graphitePane,
   ),
+};
+
+export const getInGameColors = (theme: ResolvedTheme): { message: string; nameBox: string } => {
+  const { inGameMessage, inGameNameBox } = resolvedThemeSurfaces[theme];
+  return { message: inGameMessage, nameBox: inGameNameBox };
 };
 
 export type NameColorSurface =

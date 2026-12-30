@@ -29,6 +29,9 @@
   "+kuxmm": {
     "message": "成功 +1"
   },
+  "+nQK6U": {
+    "message": "普通（全拼）"
+  },
   "+tsDQE": {
     "message": "搜尋關鍵字"
   },
@@ -58,9 +61,6 @@
   },
   "/aDI29": {
     "message": "滴管"
-  },
-  "/iUStU": {
-    "message": "例如： 素還真"
   },
   "/dnkxm": {
     "message": "{width}×{height} 平頂六角格"
@@ -119,11 +119,17 @@
   "0QeqCg": {
     "message": "發生意外錯誤。請稍後再試。"
   },
+  "0Xjp7s": {
+    "message": "扮演"
+  },
   "0afcdM": {
     "message": "點數夠大就再加一顆骰子"
   },
   "0ah2ud": {
     "message": "位面"
+  },
+  "0dLua5": {
+    "message": "沒有狀態「{name}」，可以用 {command} 建立。"
   },
   "0eanrB": {
     "message": "包括已歸檔的訊息"
@@ -134,11 +140,8 @@
   "0pHoT3": {
     "message": "正在載入肖像"
   },
-  "0pT/2d": {
-    "message": "無角色名"
-  },
-  "198Skw": {
-    "message": "客製化"
+  "16Qk5J": {
+    "message": "省略面數時使用頻道預設骰"
   },
   "1Btw52": {
     "message": "參數可以使用狀態，用括號包住後還能繼續加減"
@@ -164,11 +167,23 @@
   "1lwscG": {
     "message": "為遊戲外訊息上色"
   },
+  "1zcV/4": {
+    "message": "發送前隱藏這條草稿"
+  },
   "2/2yg+": {
     "message": "新增"
   },
+  "23CLJf": {
+    "message": "臨時名字不能以「@」或「.」開頭。"
+  },
+  "2GURQY": {
+    "message": "外觀"
+  },
   "2J8pRn": {
     "message": "角色名稱最多 {maxLength} 個字元。"
+  },
+  "2JzqHY": {
+    "message": "{name}的狀態"
   },
   "2Kided": {
     "message": "放大畫筆"
@@ -176,14 +191,14 @@
   "2VUPdI": {
     "message": "腳本因執行太久而停止"
   },
-  "2S+c8D": {
-    "message": "用於指令的主要識別碼。"
-  },
   "2esRTb": {
     "message": "複製"
   },
   "2hZu3H": {
     "message": "最低的"
+  },
+  "2mO227": {
+    "message": "不選則僅主持人可見"
   },
   "2mSiu0": {
     "message": "草稿記錄 ({count})"
@@ -193,9 +208,6 @@
   },
   "2r69wT": {
     "message": "不同的骰子相加"
-  },
-  "2s3EZW": {
-    "message": "需要名稱"
   },
   "2tXtyi": {
     "message": "請驗證您的電子郵件以繼續。"
@@ -212,17 +224,26 @@
   "3LmOu6": {
     "message": "訊息已傳送，但無法確認狀態是否已變更。請先用 .st 查看再重試。"
   },
+  "3Lp/uO": {
+    "message": "自然碼雙拼"
+  },
   "3OI9Og": {
     "message": "效果"
   },
   "3RfEBr": {
     "message": "沒有骰子時自動失敗"
   },
+  "3Rx6Qo": {
+    "message": "進階"
+  },
   "3VG8rb": {
     "message": "發生未知錯誤"
   },
   "3VI9mt": {
     "message": "保存變更"
+  },
+  "3XVk3X": {
+    "message": ".mute 我繞到他後面"
   },
   "3XyF4d": {
     "message": "重做"
@@ -254,6 +275,9 @@
   "3v7ncn": {
     "message": "複製並微調選取範圍"
   },
+  "3wQ2es": {
+    "message": "黑暗世界，10d10。後一種寫法每個 8 以上加骰一顆。"
+  },
   "43MoVI": {
     "message": "背景"
   },
@@ -263,6 +287,9 @@
   "47FYwb": {
     "message": "取消"
   },
+  "4DAKx3": {
+    "message": "同時悄悄告訴某位玩家"
+  },
   "4DU2+m": {
     "message": "選擇角色肖像"
   },
@@ -271,6 +298,9 @@
   },
   "4KGRux": {
     "message": "啟用通知"
+  },
+  "4KnQZ/": {
+    "message": "以 60 為目標檢定，也可以填狀態名"
   },
   "4cZKxy": {
     "message": "圓角"
@@ -311,6 +341,9 @@
   "5TTUfV": {
     "message": "玩家看不到草稿圖層，所以會從最底層開始。"
   },
+  "5Tw3Ta": {
+    "message": "黃色"
+  },
   "5VJGel": {
     "message": "其他圖層始終保持錯開。"
   },
@@ -340,12 +373,6 @@
   },
   "5x94v5": {
     "message": "改成 {code}"
-  },
-  "5zHF5n": {
-    "message": "開啟新窗格"
-  },
-  "60KMrS": {
-    "message": "設作預設"
   },
   "62nsdy": {
     "message": "重試"
@@ -459,8 +486,8 @@
   "82Y7Sa": {
     "message": "傳送中…"
   },
-  "8HQJF3": {
-    "message": "貼上 CSS 變數或任何自訂 CSS 來覆寫主題。"
+  "878nka": {
+    "message": "去掉最高 1 個，或最低 1 個"
   },
   "8Hhh6V": {
     "message": "狀態變更"
@@ -505,9 +532,6 @@
   "98c0D6": {
     "message": "包括遊戲外訊息"
   },
-  "9DYjeh": {
-    "message": "目前角色"
-  },
   "9HsZFp": {
     "message": "繪製臨時線條或標記位置"
   },
@@ -528,9 +552,6 @@
   },
   "9XUYQt": {
     "message": "匯入"
-  },
-  "9bj8lT": {
-    "message": "檢定目標 60（同 .rc 60、.r coc 60，支援狀態名）"
   },
   "9dRayY": {
     "message": "您的瀏覽器不受支援"
@@ -571,9 +592,6 @@
   "AXmzdg": {
     "message": "刪除所選 ({count})"
   },
-  "AVI/0j": {
-    "message": "拆分"
-  },
   "AYIKp4": {
     "message": "已有帳號？登入"
   },
@@ -610,6 +628,66 @@
   },
   "BAE6ka": {
     "message": "肖像"
+  },
+  "EJpmPh": {
+    "message": "設定數值和上限"
+  },
+  "FPaLHa": {
+    "message": "減少或增加數值"
+  },
+  "LUWkXt": {
+    "message": "展示全部狀態，或只展示一個"
+  },
+  "LpiJfm": {
+    "message": "作為動作發送，同預覽列的「動作」"
+  },
+  "MRnmql": {
+    "message": "引用名字裡有符號或空格的狀態"
+  },
+  "S//YEz": {
+    "message": "填上「{name}」的數值，例如 {example}。"
+  },
+  "Sa1PHU": {
+    "message": "引用角色狀態"
+  },
+  "UKn1k4": {
+    "message": "可以使用算式、其他狀態或骰子"
+  },
+  "XGV2IO": {
+    "message": "帶 1 或 2 個獎勵骰"
+  },
+  "Y3tqMr": {
+    "message": "用面具按鈕或 {key} 切換。"
+  },
+  "Yesfs1": {
+    "message": "其他規則與相容寫法"
+  },
+  "aPtLVB": {
+    "message": "保留最高 3 個，或最低 1 個"
+  },
+  "bs+BvX": {
+    "message": "別人能即時看到你正在輸入的內容。點預覽列的「不廣播」可以隱藏。"
+  },
+  "dQwaij": {
+    "message": "帶 1 或 2 個懲罰骰"
+  },
+  "gim2De": {
+    "message": "角色有自己的名字、顏色、肖像，也可以設定狀態、骰子預設等。多人也可以使用同一個角色。"
+  },
+  "ifXPOF": {
+    "message": "作為遊戲內或遊戲外訊息發送"
+  },
+  "jpuWVO": {
+    "message": "設定數值，上限不變"
+  },
+  "kaYygq": {
+    "message": "悄悄告訴主持人"
+  },
+  "lCgAr1": {
+    "message": "暗骰，僅主持人可見"
+  },
+  "pPbuCA": {
+    "message": "暗影狂奔，10d6。後一種寫法每個 6 加骰一顆。"
   },
   "r3lFxf": {
     "message": "肖像名稱"
@@ -692,20 +770,14 @@
   "CxjNta": {
     "message": "請用圓括號。"
   },
+  "D+ZFS/": {
+    "message": "紅色"
+  },
   "D/ncl6": {
     "message": "加值要填數字或名字。"
   },
-  "D2E+9y": {
-    "message": "正在載入角色……"
-  },
   "D3idYv": {
     "message": "設定"
-  },
-  "D3x69s": {
-    "message": "悄悄話給主持人"
-  },
-  "DBP+Od": {
-    "message": "回聲"
   },
   "DCJXG6": {
     "message": "鎖定畫牆方向"
@@ -743,6 +815,9 @@
   "ER0H6Q": {
     "message": "慾望骰"
   },
+  "ES5lpL": {
+    "message": "輸入角色名或別名的部分讀音或拼寫，切換到符合的角色"
+  },
   "EWw/tK": {
     "message": "套用"
   },
@@ -760,6 +835,9 @@
   },
   "EvkXlZ": {
     "message": "山丘"
+  },
+  "F0gquN": {
+    "message": "「{target}」不在這個頻道裡。"
   },
   "F3Wc9W": {
     "message": "過去 {day} 天"
@@ -792,6 +870,9 @@
   "FqLpUP": {
     "message": "劍世界 2.5"
   },
+  "Frvb3o": {
+    "message": "緊湊版面"
+  },
   "G/yZLu": {
     "message": "移除"
   },
@@ -806,9 +887,6 @@
   },
   "GV6GZ6": {
     "message": "此角色目前正由 {usageCount, plural, one {# 位成員} other {# 位成員}} 使用。歸檔會將其從對應頻道中解除綁定。確定要歸檔嗎？"
-  },
-  "GaOcCS": {
-    "message": "若要使用此應用程式，請將您的 iOS/iPadOS 版本更新到 16 或更高版本。"
   },
   "GbWVAh": {
     "message": "是的，踢走"
@@ -858,9 +936,6 @@
   "HOcvb9": {
     "message": "加一個成功"
   },
-  "HOuWsl": {
-    "message": "開發人員選項"
-  },
   "HSaR2M": {
     "message": "設為秘密頻道"
   },
@@ -869,9 +944,6 @@
   },
   "HVtewj": {
     "message": "將{layer}設為預設圖層"
-  },
-  "HTmh5Q": {
-    "message": "目標"
   },
   "HlQPHQ": {
     "message": "加入位面"
@@ -887,6 +959,9 @@
   },
   "Hvp+/6": {
     "message": "取代"
+  },
+  "Hvtmuv": {
+    "message": "主持人可以查看悄悄話（除非被排除）、踢走成員、移動訊息等。"
   },
   "HySjPs": {
     "message": "加骰一顆"
@@ -927,11 +1002,11 @@
   "Ibwf8a": {
     "message": "輸入框已崩潰。"
   },
-  "IvBid4": {
-    "message": "使用 {enter} 鍵傳送訊息"
-  },
   "IvjoDS": {
     "message": "已連接"
+  },
+  "J04lyv": {
+    "message": ".r 1d20+4 拉弓"
   },
   "J2Mw5x": {
     "message": "每個人都可以加入此位面。"
@@ -1017,6 +1092,9 @@
   "KIQp+q": {
     "message": "可以寫參數和狀態的名字，比如 {code}。"
   },
+  "KIm2E5": {
+    "message": "粉色"
+  },
   "KK0Q2T": {
     "message": "僅 BBCode"
   },
@@ -1092,17 +1170,11 @@
   "LaoRGw": {
     "message": "反轉"
   },
-  "Ln00Sy": {
-    "message": "無法傳送訊息。"
-  },
   "LnM0On": {
     "message": "{a}和{b}正在輸入…"
   },
   "Ls1is7": {
     "message": "縮小畫筆"
-  },
-  "LtEjKk": {
-    "message": "移至下一個焦點"
   },
   "LtJqeU": {
     "message": "請輸入有效的顏色值。"
@@ -1112,9 +1184,6 @@
   },
   "M8rn+g": {
     "message": "記錄到"
-  },
-  "M8AFCu": {
-    "message": "長按以垂直分割"
   },
   "MCobqc": {
     "message": "地圖上的原筆記已變動，無法儲存。"
@@ -1130,9 +1199,6 @@
   },
   "Mjuljj": {
     "message": "第一輪全是 1 時判定失敗且結果為 0"
-  },
-  "MoRJdV": {
-    "message": "要使用哪個按鍵傳送訊息？"
   },
   "MoZLbF": {
     "message": "暫不支援"
@@ -1197,9 +1263,6 @@
   },
   "NXv+Ue": {
     "message": "關閉通知"
-  },
-  "NYTPf9": {
-    "message": "傳送遊戲內訊息需要設定角色名稱。"
   },
   "NZyhSX": {
     "message": "新聞"
@@ -1270,9 +1333,6 @@
   "PO83gc": {
     "message": "上次出現"
   },
-  "PbDoyX": {
-    "message": "啟用覆寫"
-  },
   "Pe0ogR": {
     "message": "主題"
   },
@@ -1330,9 +1390,6 @@
   "QKNTHH": {
     "message": "平頂六邊形"
   },
-  "QOvY19": {
-    "message": "悄悄話給主持人以及"
-  },
   "QQL5LE": {
     "message": "對所有具備存取權限的人可見。範圍內的所有成員都可以編輯及以角色身分發言。"
   },
@@ -1360,9 +1417,6 @@
   "R59CS8": {
     "message": "移除大頭貼"
   },
-  "R5iTJ0": {
-    "message": "如果您看到這個文本，為了顯示內容請嘗試向下滑動 ↓ 。"
-  },
   "RZme30": {
     "message": "條目鍵"
   },
@@ -1372,11 +1426,11 @@
   "RdhaUj": {
     "message": "關閉"
   },
+  "Rm8s9K": {
+    "message": "只有主持人以及指定的人能看到"
+  },
   "RraqCg": {
     "message": "帳號與密碼不符"
-  },
-  "Rtr4mH": {
-    "message": "拖曳以移動欄位"
   },
   "RvUa7+": {
     "message": "無名稱"
@@ -1462,6 +1516,9 @@
   "T4VxQN": {
     "message": "載入中…"
   },
+  "T7fxfA": {
+    "message": "用面具按鈕切換。"
+  },
   "TAyWna": {
     "message": "邀請你到此位面"
   },
@@ -1504,9 +1561,6 @@
   "Tuwpkq": {
     "message": "新增擲骰"
   },
-  "TwyMau": {
-    "message": "帳號"
-  },
   "U+dGE5": {
     "message": "顏色"
   },
@@ -1518,9 +1572,6 @@
   },
   "U3EfQ8": {
     "message": "圖層錯開"
-  },
-  "U7Z0l+": {
-    "message": "請參閱<link>原始碼</link>，歡迎提交 PR！"
   },
   "U98vMd": {
     "message": "快捷鍵與手勢"
@@ -1589,6 +1640,9 @@
   "VA/Z1S": {
     "message": "隱藏"
   },
+  "VEXATV": {
+    "message": "悄悄告訴某位玩家，但不讓主持人看到"
+  },
   "VHE5Mk": {
     "message": "傳送遊戲內訊息需要選擇角色或輸入臨時名字。"
   },
@@ -1603,9 +1657,6 @@
   },
   "VhFANb": {
     "message": "「{preset}」太複雜了。"
-  },
-  "VeLEVu": {
-    "message": "角色名稱："
   },
   "Vl357u": {
     "message": "時間範圍"
@@ -1625,9 +1676,6 @@
   },
   "W/V6+Y": {
     "message": "收合"
-  },
-  "W14DRL": {
-    "message": "使用 {key} 傳送訊息"
   },
   "W55alU": {
     "message": "你的修改覆蓋了其他人同時修改的 {count} 個格子。"
@@ -1665,6 +1713,9 @@
   },
   "Wm4GVc": {
     "message": "位面設定：{name}"
+  },
+  "Wneg6/": {
+    "message": "傳送訊息"
   },
   "WwpJ5A": {
     "message": "寄送密碼重設電子郵件"
@@ -1722,9 +1773,6 @@
   },
   "Y9PMT/": {
     "message": "還沒有地圖。"
-  },
-  "YETHtM": {
-    "message": "介面"
   },
   "YNPiTV": {
     "message": "確定要離開「{channelName}」嗎？"
@@ -1786,14 +1834,14 @@
   "ZugATZ": {
     "message": "失敗時擲出 100 或兩位相同的數字算大失敗"
   },
-  "ZsZAvL": {
-    "message": "拖曳以移動子窗格"
-  },
   "ZvI2/H": {
     "message": "放開以載入"
   },
   "a+BhVZ": {
     "message": "已重新生成"
+  },
+  "a1rLtq": {
+    "message": "按 Shift + Tab 離開輸入框。"
   },
   "a5msuh": {
     "message": "是"
@@ -1852,8 +1900,20 @@
   "b8jGMU": {
     "message": "標記"
   },
+  "ts0yYN": {
+    "message": "等同於 d100"
+  },
+  "uBA3P7": {
+    "message": "點擊預覽區的名字可以選擇角色。"
+  },
+  "vq/JOs": {
+    "message": "可以用 + - * / 和括號計算"
+  },
   "yT0Woj": {
     "message": "「{parameter}」要填整數或狀態。"
+  },
+  "yba5H6": {
+    "message": "名字顯示在訊息上方，節省寬度。"
   },
   "bBG510": {
     "message": "最高的一顆是 6 時完全成功，是 4 或 5 時部分成功"
@@ -1906,8 +1966,8 @@
   "c+gFrm": {
     "message": "移除別名 {alias}"
   },
-  "c1nBz9": {
-    "message": "以 … 角色"
+  "c/BsMm": {
+    "message": "青色"
   },
   "c65UQI": {
     "message": "頻道名稱至少需要 2 個字元。"
@@ -1966,23 +2026,20 @@
   "dMpqnK": {
     "message": "搜尋此頻道"
   },
-  "dMEGZV": {
-    "message": "拆分窗格"
-  },
   "dOQCL8": {
     "message": "顯示名稱"
   },
   "dTw4Q7": {
     "message": "歸檔角色"
   },
-  "dVoumD": {
-    "message": "我在頻道中的角色名稱（可選）"
-  },
   "dZ9/k1": {
     "message": "雷射筆模式"
   },
   "dZYazP": {
     "message": "由新至舊"
+  },
+  "de3COy": {
+    "message": "如何用讀音匹配漢字。"
   },
   "djJp6c": {
     "message": "歷史"
@@ -1995,6 +2052,9 @@
   },
   "dnBvWH": {
     "message": "選取相連的相同格子"
+  },
+  "KA6XNr": {
+    "message": "已排除主持人"
   },
   "domxPs": {
     "message": "悄悄話"
@@ -2071,9 +2131,6 @@
   "f0Sf6g": {
     "message": "新增檔案"
   },
-  "f2CunY": {
-    "message": "自訂主題覆寫"
-  },
   "f39KOE": {
     "message": "更多範本"
   },
@@ -2098,8 +2155,14 @@
   "fTHhSB": {
     "message": "新密碼"
   },
+  "fU0nEb": {
+    "message": "沒有單獨設定顏色的角色也會使用它。"
+  },
   "ff2VGL": {
     "message": "傳送中…"
+  },
+  "ffJtgc": {
+    "message": ".me 推開了門"
   },
   "fnihsY": {
     "message": "離開"
@@ -2168,11 +2231,17 @@
   "gnlzuS": {
     "message": "轉成腳本"
   },
+  "gs4pfq": {
+    "message": "以本人身分說話"
+  },
   "h0YmiE": {
     "message": "瀏覽器詢問通知權限時，請選擇「允許」。"
   },
   "h1UCWi": {
     "message": "失敗（恐懼）"
+  },
+  "h1iKPS": {
+    "message": ".out 我去倒杯水"
   },
   "hCMGkK": {
     "message": "您尚未登入"
@@ -2231,11 +2300,17 @@
   "i1+AIw": {
     "message": "畫牆"
   },
+  "i3jpu0": {
+    "message": "覆寫主題的顏色和樣式。"
+  },
   "i5C2BG": {
     "message": "臨時名字"
   },
   "i5fRYC": {
     "message": "展開"
+  },
+  "i5ihGA": {
+    "message": "以角色身分說話，用分號分隔"
   },
   "i6h/mR": {
     "message": "頻道：{channel}"
@@ -2255,8 +2330,15 @@
   "iHUUFA": {
     "message": "用於指稱此角色的識別碼。"
   },
+  "iIfUBc": {
+    "message": "悄悄話給",
+    "description": "Followed by a list of the recipients"
+  },
   "iLUQIP": {
     "message": "邀請連結"
+  },
+  "iNVX39": {
+    "message": "日語讀音（不準確）"
   },
   "iU6/rV": {
     "message": "移動窗格"
@@ -2303,6 +2385,9 @@
   "jU1Zqb": {
     "message": "三角機構"
   },
+  "jYo2Uk": {
+    "message": "排除主持人時，至少要選一個人。"
+  },
   "jd7fUZ": {
     "message": "在 {countdown} 秒後可以重發"
   },
@@ -2324,8 +2409,14 @@
   "k1s9UW": {
     "message": "未找到"
   },
+  "k2tJ9k": {
+    "message": "藍色"
+  },
   "k56z3h": {
     "message": "登入已過期，即將登出。"
+  },
+  "k9P5A/": {
+    "message": "編輯不會改變誰能看到這則訊息"
   },
   "kCZBrb": {
     "message": "緊湊"
@@ -2339,9 +2430,6 @@
   "kGQJcD": {
     "message": "重排"
   },
-  "kHHCWR": {
-    "message": "調整大小"
-  },
   "kIUNDX": {
     "message": "預設使用的骰子"
   },
@@ -2350,9 +2438,6 @@
   },
   "kJoEDV": {
     "message": "新增狀態"
-  },
-  "kLjOdv": {
-    "message": "請使用 2–32 個字元。"
   },
   "kMogDE": {
     "message": "請輸入有效的電子郵件地址。"
@@ -2381,14 +2466,8 @@
   "kdvHW7": {
     "message": "檔案中的地圖資料已損壞。"
   },
-  "kh4wt0": {
-    "message": "切換側邊欄"
-  },
   "knwSYE": {
     "message": "請使用 1–64 個字母、數字、表情符號或支援的標點符號，且不含空格。"
-  },
-  "ku+mDU": {
-    "message": "狀態"
   },
   "l+qC1C": {
     "message": "包含名稱"
@@ -2483,6 +2562,9 @@
   "my8z+8": {
     "message": "忍神 / Insane"
   },
+  "n+K7/L": {
+    "message": "暗骰"
+  },
   "n1Whvj": {
     "message": "切換"
   },
@@ -2494,6 +2576,9 @@
   },
   "n4IuTH": {
     "message": "使用目前工具"
+  },
+  "n9aWtw": {
+    "message": "可以填寫 CSS 變數或任意 CSS，變數名稱請參考<link>原始碼</link>。"
   },
   "n9f3pm": {
     "message": "超出限額。"
@@ -2521,9 +2606,6 @@
   },
   "nmpevl": {
     "message": "放棄修改"
-  },
-  "o0OcU0": {
-    "message": "使用此名稱"
   },
   "nuJGxg": {
     "message": "永久刪除此頻道及其所有訊息。"
@@ -2564,11 +2646,11 @@
   "oyVaSe": {
     "message": "狀態列表"
   },
+  "p+H9e0": {
+    "message": "也可以用名字的簡寫快速切換："
+  },
   "p556q3": {
     "message": "已拷貝"
-  },
-  "p5LNtB": {
-    "message": "未設定"
   },
   "pBBbOP": {
     "message": "有可用的相符角色："
@@ -2586,8 +2668,8 @@
     "description": "Name of a dice preset for Sword World. Letters, digits and underscores only.",
     "message": "劍世界"
   },
-  "plSpjt": {
-    "message": "選取調色盤顏色"
+  "rYB+P1": {
+    "message": "選取色板顏色，再按一次換成它下面的顏色"
   },
   "pm/HIR": {
     "message": "必須填寫頻道名稱。"
@@ -2597,6 +2679,9 @@
   },
   "po7PV2": {
     "message": "無法傳送訊息，請確認您是否仍在這個頻道中。"
+  },
+  "q0JqdL": {
+    "message": "角色狀態"
   },
   "q5+137": {
     "message": "自由線"
@@ -2668,9 +2753,6 @@
   "r3Enao": {
     "message": "目前沒有狀態"
   },
-  "r4YqDx": {
-    "message": "例如 CSS 容器查詢。"
-  },
   "r5RhP0": {
     "message": "無法提交修改，已把你編輯的內容存為草稿。"
   },
@@ -2704,11 +2786,11 @@
   "rcHY+I": {
     "message": "地圖（實驗）"
   },
-  "rl4pg7": {
-    "message": "重排頻道"
-  },
   "ro9oGh": {
     "message": "正在驗證您的電子郵件…"
+  },
+  "rqdwq2": {
+    "message": "名字顏色"
   },
   "rrdyGF": {
     "description": "Example name of a character state",
@@ -2732,6 +2814,9 @@
   "s6Rg3u": {
     "message": "哎呀！出了錯，但不是你這邊的問題"
   },
+  "s7xGZs": {
+    "message": "關閉"
+  },
   "sAAAI/": {
     "message": "複製別名 {alias}"
   },
@@ -2740,9 +2825,6 @@
   },
   "sJuYcw": {
     "message": "請重新整理頁面後再編輯。"
-  },
-  "sNa4oH": {
-    "message": "關閉窗格"
   },
   "sWVioT": {
     "message": "物件"
@@ -2798,17 +2880,14 @@
   "tYlFjt": {
     "message": "G / 🌲 森林…"
   },
-  "taJuye": {
-    "message": "為了使用本應用，推薦使用最新版本的 {chromeLink}、{firefoxLink} 或 {edgeLink}。"
-  },
   "tb1a3K": {
     "message": "儲存失敗"
   },
   "tcAs6X": {
     "message": "重新整理頁面後才能查看這次擲骰"
   },
-  "tcCPK0": {
-    "message": "以角色身分"
+  "tceWOr": {
+    "message": "快捷鍵"
   },
   "teLZyZ": {
     "message": "高"
@@ -2861,14 +2940,23 @@
   "v3aFf1": {
     "message": "建立位面"
   },
+  "v5rIbS": {
+    "message": "只有主持人和你選的玩家能看到，輸入時也不會廣播。點預覽列的「悄悄話」選人，也可以去掉主持人。"
+  },
   "vB7gug": {
     "message": "以下狀態將被永久刪除且無法恢復。"
+  },
+  "vDGXRX": {
+    "message": ".rh 1d100 偵查"
   },
   "vH8sCb": {
     "message": "圓形"
   },
   "vMrnt6": {
     "message": "解析資料時發生了錯誤。"
+  },
+  "vNHC/W": {
+    "message": "也可以補充文字"
   },
   "vNQ4IP": {
     "message": "狀態名用逗號隔開。"
@@ -2909,11 +2997,12 @@
   "wLePHh": {
     "message": "狀態"
   },
+  "wNQVyx": {
+    "message": "共 {count} 個",
+    "description": "How many dice presets there are, when only some are listed"
+  },
   "wSL4YI": {
     "message": "悄悄話時始終不會廣播。"
-  },
-  "wV1fJ2": {
-    "message": "預設顏色"
   },
   "wVlIpb": {
     "message": "尺規"
@@ -2941,6 +3030,9 @@
   },
   "x0gJoM": {
     "message": "雙擊"
+  },
+  "x6UCcZ": {
+    "message": "常用指令"
   },
   "x82IOl": {
     "message": "不廣播"
@@ -2981,6 +3073,13 @@
   "xrKHS6": {
     "message": "成功"
   },
+  "xwxkQC": {
+    "message": "標記成動作"
+  },
+  "y/biAJ": {
+    "message": "按 {key} 僅主持人可見",
+    "description": "Press a key to whisper to nobody else"
+  },
   "y1De/5": {
     "message": "參數範例"
   },
@@ -2992,6 +3091,10 @@
   },
   "y6m2Mg": {
     "message": "顯示面板"
+  },
+  "y89gOd": {
+    "message": "共 {count} 個",
+    "description": "How many states there are, when only some are listed"
   },
   "yEUkjg": {
     "message": "右鍵拖曳"
@@ -3032,8 +3135,14 @@
   "z16Lmv": {
     "message": "無法載入角色使用情況。"
   },
+  "z369g1": {
+    "message": "灰色"
+  },
   "z9LRLa": {
     "message": "修改於"
+  },
+  "z9yoYg": {
+    "message": "大號訊息文字"
   },
   "zINlao": {
     "message": "所有者"
@@ -3146,6 +3255,9 @@
   },
   "YUUBpT": {
     "message": "交換上下窗格"
+  },
+  "YabdFX": {
+    "message": "不使用按鍵"
   },
   "YbstOx": {
     "message": "用 a0 關閉加骰並用 m6 換成六面骰"
@@ -3307,6 +3419,9 @@
   "ZOYrk7": {
     "message": "右下"
   },
+  "ZdrJLF": {
+    "message": "修改目前角色的狀態"
+  },
   "gAnLDP": {
     "message": "右側"
   },
@@ -3379,6 +3494,9 @@
   },
   "YkkXH5": {
     "message": "繪製臨時指示線，或測量距離與範圍。"
+  },
+  "Ysl62z": {
+    "message": "微軟 / 搜狗雙拼"
   },
   "crnknf": {
     "message": "拖曳以平移檢視。"
@@ -3672,6 +3790,9 @@
   "3+htlk": {
     "message": "橋燒起來了，過橋費還漲了。試著拖拖棋子、切到 3D，或開 GM 模式看看上鎖的門後面。"
   },
+  "35c8zb": {
+    "message": "小鶴雙拼"
+  },
   "8/Apbf": {
     "message": "變更不會儲存"
   },
@@ -3698,6 +3819,9 @@
   },
   "MSN3jT": {
     "message": "放哨中，正糾結旁邊的蘑菇能不能吃。"
+  },
+  "MYVwOk": {
+    "message": "使用你的預設顏色"
   },
   "MeuxOu": {
     "message": "要查看的訊息已不存在。"
@@ -3741,6 +3865,9 @@
   "n3JP+e": {
     "message": "{mapName}（玩家版）"
   },
+  "n3m1xt": {
+    "message": "橙色"
+  },
   "xK0jEE": {
     "message": "現在沒有開啟 GM 模式，匯出不包含隱藏內容。"
   },
@@ -3752,6 +3879,9 @@
   },
   "tiWkkl": {
     "message": "連續選擇並放置。"
+  },
+  "tihmF3": {
+    "message": "紫色"
   },
   "tlCGm1": {
     "message": "是動作"
@@ -3779,6 +3909,9 @@
   },
   "Aj6ic0": {
     "message": "僅標記"
+  },
+  "AjNRef": {
+    "message": "別人看不到你正在輸入的內容"
   },
   "Aq8JVH": {
     "message": "獸性失敗"
@@ -3832,6 +3965,12 @@
   "84k5Hj": {
     "message": "腳本第 {line} 行出錯：{message}"
   },
+  "8AAF3z": {
+    "message": ".as 店主; 歡迎光臨！"
+  },
+  "8Dn7eX": {
+    "message": "漢字比對"
+  },
   "8Go5P2": {
     "message": "奇械"
   },
@@ -3873,9 +4012,6 @@
   "H7uPvO": {
     "message": "「{preset}」缺少「{parameter}」的值。"
   },
-  "HAbqG9": {
-    "message": "臨時名字不能以 @ 開頭。"
-  },
   "Ip2vhT": {
     "message": "所有預設"
   },
@@ -3901,11 +4037,14 @@
   "OZUW4z": {
     "message": "骰子"
   },
-  "OjlD2x": {
-    "message": "主持人可以查看悄悄話、踢走成員、移動訊息等。"
+  "OgyHrr": {
+    "message": "點擊自己的名字可以重新開啟。"
   },
   "P++Ru7": {
     "message": "比較方式"
+  },
+  "P/+KXX": {
+    "message": ".h @使用者名稱; 他在說謊"
   },
   "PCJkO/": {
     "message": "WoD（舊）"
@@ -3984,6 +4123,9 @@
   "qB4s5L": {
     "message": "新增參數"
   },
+  "qEtcHN": {
+    "message": "結果只有主持人能看到"
+  },
   "qFZem4": {
     "message": "條件要填數字或名字。"
   },
@@ -4006,8 +4148,14 @@
   "uwI1AT": {
     "message": "面數"
   },
+  "waxS9V": {
+    "message": "{targets}（已排除主持人）"
+  },
   "uzEXIg": {
     "message": "數字可以換成 {code} 這樣帶括號的表達式。"
+  },
+  "v2l9y7": {
+    "message": "自訂 CSS"
   },
   "yCkBLV": {
     "message": "新增預設"
@@ -4024,20 +4172,17 @@
   "08d23j": {
     "message": "文字格式"
   },
-  "0TMiEq": {
-    "message": "數值增減（也支援 +2）"
-  },
   "1UCM81": {
     "message": "說明主題"
   },
+  "1W4okO": {
+    "message": "綠色"
+  },
+  "1WYEh/": {
+    "message": "黑或白"
+  },
   "3OkRut": {
     "message": "臨時發言身分（.as）"
-  },
-  "3mRkEj": {
-    "message": "四則運算與括號，d% 即 d100"
-  },
-  "3uboj3": {
-    "message": "展示全部狀態（單個用 .st hp）"
   },
   "7SnYCV": {
     "message": "免建卡，以臨時名字戲內發言"
@@ -4045,8 +4190,8 @@
   "8typ4g": {
     "message": "程式碼區塊"
   },
-  "9m+UE8": {
-    "message": "僅主持人與指定玩家可見，且自動關閉即時廣播。點預覽列「悄悄話」選人，或用 .h（僅主持人）、.h(@使用者)、.rh（暗骰）。"
+  "8vOO6J": {
+    "message": "{target} 看不到。要傳給對方，在名字後加「;」。"
   },
   "C0C1zp": {
     "message": "單則訊息臨時切換身分："
@@ -4054,23 +4199,11 @@
   "CuC/VZ": {
     "message": "刪除狀態"
   },
-  "D4dfyu": {
-    "message": "設值與上限（.st hp:12 保留上限）"
-  },
   "D6CT/g": {
     "message": "點擊輸入框的骰子按鈕插入預設指令，或展開選擇預設。"
   },
-  "DDbFhF": {
-    "message": "點預覽列「動作」或以 .me 開頭發送角色動作。"
-  },
   "Dkkmwm": {
     "message": "粗體"
-  },
-  "FRJRYm": {
-    "message": "暗影狂奔 10d6（srp 10 出 6 加骰）"
-  },
-  "FkyUgl": {
-    "message": "nWoD 10d10（w_8 10 為 8 加骰）"
   },
   "GE0v5f": {
     "message": "可在角色卡編輯，或用 .st 指令修改："
@@ -4078,17 +4211,11 @@
   "GM/hd6": {
     "message": "邀請"
   },
-  "IDwn4N": {
-    "message": "暗骰，僅主持人可見（{whisperLink}）"
-  },
   "IJjTab": {
     "message": "以已有角色發言（輸入時自動提示）"
   },
   "IJjWgs": {
     "message": "克蘇魯的呼喚"
-  },
-  "IOmGeP": {
-    "message": "引用角色狀態（特殊名用 $[名]；{statesLink}）"
   },
   "OlF3Sv": {
     "message": "開啟角色列表"
@@ -4096,20 +4223,11 @@
   "RPO780": {
     "message": "遊戲內／遊戲外與動作"
   },
-  "RaI5Aa": {
-    "message": "1 個獎勵骰（cocbb 為 2 個）"
-  },
-  "WLr79I": {
-    "message": "預設即時廣播輸入預覽。點擊預覽列「不廣播」或以 .mute 開頭，發送前隱藏草稿。"
-  },
   "WPaVbX": {
     "message": "沒有自己"
   },
   "WTrOy3": {
     "message": "聊天"
-  },
-  "WpwrMM": {
-    "message": "Fate 骰（同 .r fate、{code}）"
   },
   "Y/0Ym3": {
     "message": "角色狀態（.st）"
@@ -4129,26 +4247,14 @@
   "g2V+es": {
     "message": "斜體"
   },
-  "ib/UBn": {
-    "message": "用面具按鈕、Esc 或 .in / .out 切換遊戲內／外。"
-  },
   "icI5MO": {
     "message": "對 {name} 的操作"
-  },
-  "mQTh8R": {
-    "message": "取最高 3 個（h3；取最低用 kl1 / l1）"
   },
   "nOk9mh": {
     "message": "列表"
   },
-  "oWFvcA": {
-    "message": "1 個懲罰骰（cocpp 為 2 個）"
-  },
   "pBaFbo": {
     "message": "行首擲骰，後面文字作為理由"
-  },
-  "rTwa1P": {
-    "message": "使用頻道預設骰（如 2d）"
   },
   "rjq4RM": {
     "message": "即時廣播與不廣播"
@@ -4156,29 +4262,14 @@
   "su42C3": {
     "message": "連結（網址自動識別）"
   },
-  "xb1i6i": {
-    "message": "棄最低 1 個（棄最高用 dh1）"
-  },
   "tQJZIf": {
     "message": "給常用的擲骰起名並儲存到角色或位面裡，也可以擺弄預設表單來熟悉骰子語法。"
-  },
-  "pAMWbU": {
-    "message": "相容寫法與其他規則（Fate、WoD、Shadowrun、.ww）"
   },
   "iiapgw": {
     "message": "點擊程式碼即可複製。以 . 開頭的指令也可使用全形句號「。」。"
   },
-  "ut8lCa": {
-    "message": "角色包含狀態、專屬骰子預設，以及可依情況切換的多張肖像；也可以建立公共角色供大家共用。"
-  },
-  "ffORyI": {
-    "message": "點擊預覽區名字可切換頻道預設角色、目前肖像或臨時名字。"
-  },
   "yztwyB": {
     "message": "批次賦值（支援空格、逗號或換行分隔）"
-  },
-  "3UIQL0": {
-    "message": "支援算式、子式與骰子（如 .st san-1d6、.st hp-(1d6+2)）"
   },
   "Y40WEU": {
     "message": "新",
@@ -4225,5 +4316,119 @@
   },
   "FZ9xHE": {
     "message": "在副欄開啟 {channel}"
+  },
+  "9oy2W7": {
+    "message": "關閉快速切換"
+  },
+  "KEdKVq": {
+    "message": "快速切換"
+  },
+  "z4XB0e": {
+    "message": "分號加空格：切回上一個角色（;; 為上上個）"
+  },
+  "XZ+Fx6": {
+    "message": "關閉"
+  },
+  "XjwNL0": {
+    "message": "快速切換：在開頭輸入角色名或別名的部分讀音，再按 {key} 切換。"
+  },
+  "UYMAsS": {
+    "message": "新增"
+  },
+  "AYv4/Q": {
+    "message": "快速"
+  },
+  "kP8cI1": {
+    "message": "建立角色"
+  },
+  "4TkLU6": {
+    "message": "在本頻道還未設定角色，以「{name}」身分發言嗎？"
+  },
+  "ux2+IE": {
+    "message": "墨灰色"
+  },
+  "Yp7v0H": {
+    "message": "灰色"
+  },
+  "k9Pe4O": {
+    "message": "淺灰色"
+  },
+  "eM/4ho": {
+    "message": "棕色"
+  },
+  "6VgcEO": {
+    "message": "沙色"
+  },
+  "IDMQUl": {
+    "message": "深綠色"
+  },
+  "UD1qT2": {
+    "message": "淺綠色"
+  },
+  "VDk6BO": {
+    "message": "淺藍色"
+  },
+  "Z27U7v": {
+    "message": "淺紅色"
+  },
+  "6qYmai": {
+    "message": "淺紫色"
+  },
+  "OAG+sQ": {
+    "message": "白色"
+  },
+  "Gx/ugh": {
+    "message": "文字、牆體"
+  },
+  "5p29Gt": {
+    "message": "石頭、水泥、馬路"
+  },
+  "nAXyOw": {
+    "message": "磁磚、室內地面"
+  },
+  "qCRaGx": {
+    "message": "門、家具、木頭"
+  },
+  "nB6kcs": {
+    "message": "沙地、土路、木地板"
+  },
+  "VGAvRz": {
+    "message": "森林、灌木"
+  },
+  "cqTkkG": {
+    "message": "草地"
+  },
+  "wzufxN": {
+    "message": "深水、友方"
+  },
+  "v34Vkp": {
+    "message": "淺水、冰面、玻璃"
+  },
+  "VjoTOH": {
+    "message": "敵人、危險"
+  },
+  "rfQZq2": {
+    "message": "危險區域"
+  },
+  "dGbtCb": {
+    "message": "火焰、爆炸"
+  },
+  "5PQ/GJ": {
+    "message": "燈光、重要物品"
+  },
+  "A/a7di": {
+    "message": "魔法、異常現象"
+  },
+  "o6YEAy": {
+    "message": "效果範圍"
+  },
+  "NxErNb": {
+    "message": "雪地、深色底上的文字"
+  },
+  "Ezxl2o": {
+    "message": "如果您使用 iPhone 或 iPad，請將 iOS/iPadOS 更新到 16.4 或更高版本。"
+  },
+  "dCNs/d": {
+    "message": "其他裝置推薦使用最新版本的 {chromeLink}、{firefoxLink} 或 {edgeLink}。"
   }
 }

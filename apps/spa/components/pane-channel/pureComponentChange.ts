@@ -1,12 +1,17 @@
 import type { ComponentReportEntity } from '@boluo/api';
-import type { ParseResult } from '@boluo/interpreter';
+import { messageToParsed, type ParseResult } from '@boluo/interpreter';
 import type { MessageItem } from '../../state/channel.types';
 
-export const extractPureComponentChangeEntity = (
-  parsed: ParseResult,
-  message: Pick<MessageItem, 'mediaId' | 'optimisticMedia' | 'whisperToUsers' | 'isAction'>,
+/** The change of a message shown as a state change row, or null if it is shown as a regular message. */
+export const stateChangeOfRow = (
+  message: Pick<
+    MessageItem,
+    'text' | 'entities' | 'mediaId' | 'optimisticMedia' | 'whisperToUsers' | 'isAction' | 'failTo'
+  >,
+  parsed: ParseResult = messageToParsed(message.text, message.entities),
 ): ComponentReportEntity | null => {
   if (
+    message.failTo?.type === 'SEND' ||
     message.mediaId != null ||
     message.optimisticMedia != null ||
     message.whisperToUsers != null ||

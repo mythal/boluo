@@ -11,7 +11,6 @@ import {
   useInteractions,
 } from '@floating-ui/react';
 import Dice from '@boluo/icons/Dice';
-import type { UsablePreset } from '@boluo/interpreter';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 import { CircleIndicator } from '@boluo/ui/CircleIndicator';
 import { FloatingBox } from '@boluo/ui/FloatingBox';
@@ -20,13 +19,11 @@ import { useStore } from 'jotai';
 import { type FC, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useIsMobileViewport } from '../../breakpoint';
-import { loadedEntries } from '../../entries/scope-entries';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { useDefaultRollCommand } from '../../hooks/useDefaultRollCommand';
 import { LONG_PRESS_DURATION_MS, useLongPressProgress } from '../../hooks/useLongPressProgress';
 import { useOpenPane } from '../../hooks/useOpenPane';
-import { presetCommandName } from '../../presets/command';
-import { buildPresets, needsArguments } from '../../presets/lookup';
+import { needsArguments, type PresetSuggestion } from '../../presets/lookup';
 import { DiceMenuItem } from './DiceMenuItem';
 import { DicePresetItems } from './DicePresetItems';
 import { InComposeButton } from './InComposeButton';
@@ -42,7 +39,7 @@ export const AddDiceButton: FC<{ spaceId: string }> = ({ spaceId }) => {
   const isMobile = useIsMobileViewport();
   const openPane = useOpenPane();
   const defaultRollCommand = useDefaultRollCommand();
-  const { composeAtom, speakerCountersAtom, spacePresetsAtom } = useChannelAtoms();
+  const { composeAtom, callablePresetsAtom } = useChannelAtoms();
   const [openedBy, setOpenedBy] = useState<'hover' | 'tap' | null>(null);
   /** After a click, until the mouse leaves, so that the menu does not cover the preview. */
   const [isHoverPaused, setHoverPaused] = useState(false);
@@ -84,25 +81,22 @@ export const AddDiceButton: FC<{ spaceId: string }> = ({ spaceId }) => {
   const { getReferenceProps, getFloatingProps } = useInteractions([hover, dismiss]);
 
   const addDefaultDice = () => {
-    const presets = buildPresets(
-      loadedEntries(store.get(speakerCountersAtom)),
-      loadedEntries(store.get(spacePresetsAtom)),
-    );
-    const space = needsArguments(presets, defaultRollCommand) ? ' ' : '';
+    const { byName } = store.get(callablePresetsAtom);
+    const space = needsArguments(byName, defaultRollCommand) ? ' ' : '';
     store.set(composeAtom, {
       type: 'addDice',
       payload: { command: `${defaultRollCommand}${space}` },
     });
     setOpenedBy(null);
   };
-  const addPreset = ({ name, data: { params } }: UsablePreset) => {
+  const addPreset = ({ key, command, data: { params } }: PresetSuggestion) => {
     const space = params.length > 0 ? ' ' : '';
     store.set(composeAtom, {
       type: 'addDice',
       payload: {
-        command: `${name}${space}`,
+        command: `${key}${space}`,
         // Reads better without brackets if there is nothing around it.
-        wholeMessage: `${presetCommandName(name, params)}${space}`,
+        wholeMessage: `${command}${space}`,
       },
     });
     setOpenedBy(null);

@@ -53,6 +53,9 @@
 
   --spacing-message: 5rem;
   --spacing-message-compact: 0.5rem;
+  --spacing-message-gap: 0.5rem;
+  --spacing-message-handle: 1.5rem;
+  --spacing-message-name: 12rem;
   --spacing-pane: var(--spacing-pane-padding);
 
   /* Box shadow */
@@ -67,6 +70,7 @@
   --z-index-sub-overlay: 30;
   --z-index-floating: 40;
   --z-index-sub-overlay-raised: 45;
+  --z-index-message-preview: 46;
   --z-index-sheet: 50;
   --z-index-drawer: 55;
   --z-index-modal: 60;
@@ -96,6 +100,51 @@
 :lang(ja) {
   --font-old:
     'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, 'Shippori Mincho', serif;
+}
+
+/* The handle, the name in the IRC layout, and the content, shared by everything in the message list. */
+@utility message-columns {
+  grid-template-columns: var(--spacing-message-handle) minmax(0, 1fr);
+  column-gap: var(--spacing-message-gap);
+  padding-inline: var(--spacing-message-gap);
+  @variant irc {
+    grid-template-columns:
+      var(--spacing-message-handle) var(--spacing-message-name)
+      minmax(0, 1fr);
+  }
+}
+
+/* Aligns an absolutely positioned child of `message-columns` with the content column. */
+@utility left-message-content {
+  left: calc(var(--spacing-message-handle) + 2 * var(--spacing-message-gap));
+  @variant irc {
+    left: calc(
+      var(--spacing-message-handle) + var(--spacing-message-name) + 3 * var(--spacing-message-gap)
+    );
+  }
+}
+
+@utility bg-draft-dots {
+  --draft-dots-fade-start: 1.25rem;
+  --draft-dots-text-start: 5rem;
+  --draft-dots-opacity-under-text: 0.28;
+  background-image: radial-gradient(var(--color-message-preview-dot) 1.1px, transparent 1.3px);
+  background-size: 8px 8px;
+  /* `round` fits whole rows of dots into the height, where `repeat` would cut the last one. */
+  background-repeat: repeat round;
+  mask-image: linear-gradient(
+    to right,
+    black var(--draft-dots-fade-start),
+    rgb(0 0 0 / var(--draft-dots-opacity-under-text)) var(--draft-dots-text-start)
+  );
+  @variant irc {
+    --draft-dots-fade-start: 2.5rem;
+    --draft-dots-text-start: 13rem;
+  }
+}
+
+@utility card-columns {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
 }
 
 @utility pane-padding-compact {
@@ -561,8 +610,52 @@
     animation-delay: 280ms !important;
   }
 
+  @keyframes hop-twice-then-rest {
+    0%,
+    8.33% {
+      transform: none;
+      animation-timing-function: ease-out;
+    }
+    4.17%,
+    12.5% {
+      transform: translateY(-3px);
+      animation-timing-function: ease-in;
+    }
+    16.67%,
+    100% {
+      transform: none;
+    }
+  }
+
+  .animate-confirming-key {
+    animation: hop-twice-then-rest 3s infinite;
+  }
+
+  @keyframes show-every-other-turn {
+    0% {
+      opacity: 1;
+    }
+    50%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  /* Each turn lasts as long as the animation of a confirming key. */
+  .animate-first-key-turn,
+  .animate-second-key-turn {
+    animation: show-every-other-turn 6s step-end infinite;
+  }
+
+  .animate-second-key-turn {
+    animation-delay: -3s;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .animate-pane-pop-in,
+    .animate-confirming-key,
+    .animate-first-key-turn,
+    .animate-second-key-turn,
     .animate-tiled-card-in,
     .animate-tiled-card-out,
     .animate-tiled-highlight,

@@ -45,6 +45,8 @@ export const MIN_BOTTOM_RATIO = 0.25;
 export const MAX_BOTTOM_RATIO = 0.75;
 export const MIN_FLOATING_WIDTH = 280;
 export const MIN_FLOATING_HEIGHT = 240;
+/** Low enough to leave the buttons in a pane header and in the channel topic uncovered. */
+const FLOATING_INITIAL_TOP = 96;
 
 const MIN_MAIN_PANE_REMAINDER = 320;
 const OVERLAY_SUB_PANE_INSET = 48;
@@ -1099,7 +1101,7 @@ const upsertFloatingPane = (
   const offset = (floats.length % 5) * 28;
   const { x, y } = clampFloatingPosition(
     options.canvasSize.width - width - 28 - offset,
-    56 + offset,
+    FLOATING_INITIAL_TOP + offset,
     width,
     height,
     options.canvasSize.width,

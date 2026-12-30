@@ -1,4 +1,5 @@
 import type { ChatItem } from '../../state/channel.types';
+import { stateChangeOfRow } from './pureComponentChange';
 
 export const isContinuousMessage = (
   a: ChatItem | null | undefined,
@@ -16,6 +17,7 @@ export const isContinuousMessage = (
     a.folded ||
     b.folded ||
     a.whisperToUsers ||
-    b.whisperToUsers // other
+    b.whisperToUsers ||
+    stateChangeOfRow(a) != null
   );
 };

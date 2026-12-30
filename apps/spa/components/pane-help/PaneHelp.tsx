@@ -85,19 +85,13 @@ export const PaneHelp: FC = () => {
         }
       >
         <TabPanel value="DICE">
-          <div className="p-pane">
-            <HelpDiceTab spaceId={spaceId} />
-          </div>
+          <HelpDiceTab spaceId={spaceId} />
         </TabPanel>
         <TabPanel value="CHAT">
-          <div className="p-pane">
-            <HelpChatTab />
-          </div>
+          <HelpChatTab />
         </TabPanel>
         <TabPanel value="CHARACTERS">
-          <div className="p-pane">
-            <HelpCharactersTab spaceId={spaceId} />
-          </div>
+          <HelpCharactersTab spaceId={spaceId} />
         </TabPanel>
 
         {dev && (

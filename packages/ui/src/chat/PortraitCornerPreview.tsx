@@ -9,19 +9,14 @@ import {
   type Middleware,
   type Placement,
 } from '@floating-ui/react';
-import {
-  cropToImgStyle,
-  getCachedPortraitFocalCrop,
-  resolvePortraitFocalCrop,
-  type NormalizedSquareCrop,
-} from '@boluo/utils/portrait-focal-crop';
+import { getCachedPortraitFocalCrop } from '@boluo/utils/portrait-focal-crop';
 import clsx from 'clsx';
-import { type SyntheticEvent, type FC, useCallback, useEffect, useMemo, useState } from 'react';
+import { type FC, useCallback, useEffect, useMemo, useState } from 'react';
 import { useFloatingSetters } from '../hooks/useFloatingSetters';
+import { type PortraitBlurLevel, PortraitCropImage } from './PortraitCropImage';
 
 type PortraitBadgeStage = 'mini' | 'mid' | 'full';
 type PortraitPreviewMode = 'desktop' | 'touch';
-type PortraitBlurLevel = 'none' | 'light' | 'strong';
 
 const PORTRAIT_MINI_PX = 15;
 const PORTRAIT_EXPANDED_PX = 44;
@@ -85,60 +80,6 @@ const getFloatingMiddleware = (mode: PortraitPreviewMode): Middleware[] => [
 
 const prefersReducedMotion = (): boolean =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-interface PortraitCropImageProps {
-  src: string;
-  alt: string;
-  blurLevel: PortraitBlurLevel;
-  shapeClass: string;
-  onReady: () => void;
-  onError: () => void;
-}
-
-const PortraitCropImage: FC<PortraitCropImageProps> = ({
-  src,
-  alt,
-  blurLevel,
-  shapeClass,
-  onReady,
-  onError,
-}) => {
-  const [resolved, setResolved] = useState<{ src: string; crop: NormalizedSquareCrop } | null>(
-    null,
-  );
-
-  const handleLoad = (event: SyntheticEvent<HTMLImageElement>) => {
-    const crop = resolvePortraitFocalCrop(src, event.currentTarget);
-    if (crop != null) setResolved({ src, crop });
-    onReady();
-  };
-
-  const crop = resolved?.src === src ? resolved.crop : getCachedPortraitFocalCrop(src);
-
-  return (
-    <span
-      className={clsx(
-        'bg-surface-default border-border-default relative inline-block h-full w-full shrink-0 overflow-hidden border align-middle shadow-md',
-        shapeClass,
-      )}
-    >
-      <img
-        crossOrigin="anonymous"
-        src={src}
-        alt={alt}
-        onLoad={handleLoad}
-        onError={onError}
-        className={clsx(
-          'pointer-events-none select-none',
-          crop != null ? 'absolute max-w-none' : 'h-full w-full object-cover object-[50%_20%]',
-          blurLevel === 'strong' && 'scale-115 blur-[1.5px]',
-          blurLevel === 'light' && 'scale-105 blur-[0.75px]',
-        )}
-        style={crop != null ? cropToImgStyle(crop) : undefined}
-      />
-    </span>
-  );
-};
 
 interface PortraitCornerPreviewProps {
   anchorElement: Element | null;
@@ -223,7 +164,7 @@ export const PortraitCornerPreview: FC<PortraitCornerPreviewProps> = ({
           width: PORTRAIT_EXPANDED_PX,
           height: PORTRAIT_EXPANDED_PX,
         }}
-        className={clsx('z-overlay pointer-events-none flex', cornerClasses.align)}
+        className={clsx('z-message-preview pointer-events-none flex', cornerClasses.align)}
       >
         <button
           type="button"
@@ -254,7 +195,7 @@ export const PortraitCornerPreview: FC<PortraitCornerPreviewProps> = ({
             src={src}
             alt={alt}
             blurLevel={blurLevel}
-            shapeClass={shapeClass}
+            className={clsx('h-full w-full shadow-md', shapeClass)}
             onReady={handleReady}
             onError={handleError}
           />

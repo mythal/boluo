@@ -12,6 +12,7 @@ import { EntityExprRoll } from './EntityExprRoll';
 import { EntityExprScriptRoll } from './EntityExprScriptRoll';
 import { EntityExprNodeUnknown } from './EntityExprUnknown';
 import { EntityExprSubExpr } from './EntityExprSubExpr';
+import { EntityExprVariable } from './EntityExprVariable';
 
 interface Props {
   node: ExprNode | EvaluatedExprNode;
@@ -22,11 +23,7 @@ export const EntityExprNode = memo<Props>(({ node }: Props) => {
     case 'Num':
       return node.value;
     case 'Variable':
-      return (
-        <span className="font-mono">
-          {node.name}[{node.value}]
-        </span>
-      );
+      return <EntityExprVariable node={node} />;
     case 'Binary':
       return <EntityExprBinary node={node} />;
     case 'Roll':

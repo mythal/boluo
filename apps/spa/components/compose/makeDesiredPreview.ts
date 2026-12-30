@@ -43,7 +43,7 @@ export const makeDesiredPreview = ({
   if (parsed.source !== compose.source) return null;
 
   const { previewId, edit } = compose;
-  const { isAction, broadcast, whisperToUsernames } = parsed;
+  const { isAction, broadcast, whisper } = parsed;
   const { speaker } = resolveSpeaker({
     nickname,
     defaultInGame,
@@ -55,7 +55,7 @@ export const makeDesiredPreview = ({
     channelCharacter: defaultCharacter,
     resolveCharacter,
   });
-  const shouldHideContent = !broadcast || whisperToUsernames != null;
+  const shouldHideContent = !broadcast || whisper != null;
   const clearedPreview = isClearedPreviewContent(parsed);
   const text: string | null = clearedPreview ? '' : shouldHideContent ? null : parsed.text;
   const entities = clearedPreview || shouldHideContent ? [] : parsed.entities;

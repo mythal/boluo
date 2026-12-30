@@ -124,6 +124,25 @@
   }
 }
 
+@utility bg-draft-dots {
+  --draft-dots-fade-start: 1.25rem;
+  --draft-dots-text-start: 5rem;
+  --draft-dots-opacity-under-text: 0.28;
+  background-image: radial-gradient(var(--color-message-preview-dot) 1.1px, transparent 1.3px);
+  background-size: 8px 8px;
+  /* `round` fits whole rows of dots into the height, where `repeat` would cut the last one. */
+  background-repeat: repeat round;
+  mask-image: linear-gradient(
+    to right,
+    black var(--draft-dots-fade-start),
+    rgb(0 0 0 / var(--draft-dots-opacity-under-text)) var(--draft-dots-text-start)
+  );
+  @variant irc {
+    --draft-dots-fade-start: 2.5rem;
+    --draft-dots-text-start: 13rem;
+  }
+}
+
 @utility card-columns {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
 }

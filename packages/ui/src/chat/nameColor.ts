@@ -29,12 +29,12 @@ const graphitePane = mix('#27272A', '#3F3F46', 0.75);
 const resolvedThemeSurfaces: Record<ResolvedTheme, ResolvedThemeSurfaces> = {
   light: resolveThemeSurfaces(
     { color: '#E5E5E5', opacity: 0.35 },
-    { inGame: '#FBFDF6', outOfGame: '#FFFFFF' },
+    { inGame: '#F3F6E6', outOfGame: '#FFFFFF' },
     '#FFFFFF',
   ),
   dusha: resolveThemeSurfaces(
     { color: '#DCE8D4', opacity: 0.5 },
-    { inGame: '#F4F8F0', outOfGame: '#FCFDF9' },
+    { inGame: '#E8F0E0', outOfGame: '#FCFDF9' },
     '#FCFDF9',
   ),
   dark: resolveThemeSurfaces(

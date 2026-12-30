@@ -17,7 +17,7 @@ export const isContinuousMessage = (
     a.folded ||
     b.folded ||
     a.whisperToUsers ||
-    b.whisperToUsers || // other
+    b.whisperToUsers ||
     stateChangeOfRow(a) != null
   );
 };

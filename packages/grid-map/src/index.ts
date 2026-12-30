@@ -39,3 +39,5 @@ export {
   encodeLaser,
 } from './editor/laser';
 export { riverCrossing } from './riverCrossing';
+export { PALETTE } from './presets';
+export { mapDisplayColor } from './vision';

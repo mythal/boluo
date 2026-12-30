@@ -1,3 +1,4 @@
+import { useMapDisplay } from './display';
 import { parseHexColor } from '@boluo/color';
 import Plus from '@boluo/icons/Plus';
 import Icon from '@boluo/ui/Icon';
@@ -107,6 +108,7 @@ interface SwatchProps {
 }
 
 const Swatch = memo<SwatchProps>(function Swatch({ color, keys, current, onColor }) {
+  const shown = useMapDisplay().color(color);
   const { name, use } = useColorText(color);
   return (
     <Tooltip label={name} description={use} shortcut={keys} placement="top" className="w-full">
@@ -117,12 +119,12 @@ const Swatch = memo<SwatchProps>(function Swatch({ color, keys, current, onColor
         aria-pressed={current}
         onClick={(event) => onColor(color, event.shiftKey)}
         className={clsx(swatchClassName(current), 'flex-1')}
-        style={{ backgroundColor: color }}
+        style={{ backgroundColor: shown }}
       >
         {keys != null && (
           <span
             className="absolute right-0.5 bottom-0 text-[9px] leading-none"
-            style={{ color: readableOn(color) }}
+            style={{ color: readableOn(shown) }}
           >
             {keys}
           </span>
@@ -142,6 +144,7 @@ const CustomColor: FC<{
   onCommit: (color: Color) => void;
 }> = ({ current, custom, onColor, onCommit }) => {
   const intl = useIntl();
+  const shown = useMapDisplay().color(current);
   const label = intl.formatMessage(uiMessages.customColor);
   const inputRef = useRef<HTMLInputElement>(null);
   // React's onChange fires on every input while picking; the native change event fires once.
@@ -160,9 +163,9 @@ const CustomColor: FC<{
           swatchClassName(custom),
           'flex flex-1 cursor-pointer items-center justify-center',
         )}
-        style={{ background: custom ? current : RAINBOW }}
+        style={{ background: custom ? shown : RAINBOW }}
       >
-        <span className="text-xs" style={{ color: custom ? readableOn(current) : '#ffffff' }}>
+        <span className="text-xs" style={{ color: custom ? readableOn(shown) : '#ffffff' }}>
           <Icon icon={Plus} noStrut />
         </span>
         <input

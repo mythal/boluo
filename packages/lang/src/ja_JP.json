@@ -38,6 +38,9 @@
   "/+v5jy": {
     "message": "{seconds} 秒前"
   },
+  "//Ise8": {
+    "message": "このブラウザーでの色の表示のみが変わります。"
+  },
   "/DDi9b": {
     "message": "出目を合計します。"
   },
@@ -238,6 +241,9 @@
   },
   "4l6vz1": {
     "message": "コピー"
+  },
+  "4q0qI/": {
+    "message": "キャラクター名とプレイヤー名"
   },
   "4udfbj": {
     "message": "チャネルをエクスポート"
@@ -523,6 +529,9 @@
   "BzWmz8": {
     "message": "次元名"
   },
+  "C2lUBe": {
+    "message": "強さ"
+  },
   "C5t9XW": {
     "message": "状態を変えるダイスは単独で振ってください。"
   },
@@ -531,6 +540,9 @@
   },
   "C81/uG": {
     "message": "ログアウト"
+  },
+  "DUPl9C": {
+    "message": "元の色を表示"
   },
   "EJpmPh": {
     "message": "値と上限を設定"
@@ -1014,6 +1026,9 @@
   "OvcIVw": {
     "message": "この状態は別の場所で更新されました。保存すると競合する可能性があります。リセットで最新の値を読み込めます。"
   },
+  "OvzONl": {
+    "message": "オフ"
+  },
   "Ow9mpz": {
     "message": "<link>ダイスプリセット</link>も使えます。"
   },
@@ -1136,6 +1151,12 @@
   },
   "Sa1PHU": {
     "message": "キャラクターの状態を使う"
+  },
+  "SbkPHP": {
+    "message": "色覚サポート"
+  },
+  "U4j+ta": {
+    "message": "1型色覚（Protan）"
   },
   "UKn1k4": {
     "message": "数式、ほかの状態、ダイスも使えます"
@@ -1473,6 +1494,9 @@
   "aw8eqe": {
     "message": "「{key}」を使って改行します。"
   },
+  "awwJkp": {
+    "message": "グリッドマップ"
+  },
   "b2XKbY": {
     "message": "例：コボルトのグループが私たちを攻撃しようとしました"
   },
@@ -1550,6 +1574,9 @@
   },
   "dQwaij": {
     "message": "ペナルティダイス 1 個、または 2 個"
+  },
+  "ecDje/": {
+    "message": "3型色覚（Tritan）"
   },
   "g90NVh": {
     "message": "一番下に戻る"
@@ -1710,6 +1737,9 @@
   "gG6Trq": {
     "message": "ドロップしてファイルを添付"
   },
+  "gGcM7s": {
+    "message": "調整後の色を表示"
+  },
   "gduNan": {
     "message": "ライトモード中"
   },
@@ -1826,6 +1856,9 @@
   },
   "j8d+YP": {
     "message": "スコア：{score}"
+  },
+  "jKtUzI": {
+    "message": "2型色覚（Deutan）"
   },
   "jU1Zqb": {
     "message": "Triangle Agency"
@@ -1970,6 +2003,9 @@
   },
   "mqpKKj": {
     "message": "レーザー"
+  },
+  "mrOnjM": {
+    "message": "モード"
   },
   "mrrjzw": {
     "message": "JavaScript で関数 roll を定義します。戻り値で必須なのは value だけです。"

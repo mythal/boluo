@@ -1,3 +1,6 @@
+import type { ColorVision } from '@boluo/color';
+import { createMapDisplay } from '../vision';
+import { MapDisplayContext } from './display';
 import { Button } from '@boluo/ui/Button';
 import { useIsTouch } from '@boluo/ui/hooks/useIsTouch';
 import clsx from 'clsx';
@@ -114,6 +117,7 @@ export interface GridMapEditorHandle {
 }
 
 export type GridMapEditorProps = LayerShiftProps & {
+  colorVision?: ColorVision;
   ref?: Ref<GridMapEditorHandle>;
   /** Changing its contents replaces the working map. Undo then skips cells changed since. */
   map: GridMap;
@@ -205,6 +209,7 @@ const useEditorState = (
 
 export const GridMapEditor: FC<GridMapEditorProps> = ({
   ref,
+  colorVision,
   map: mapProp,
   initialLayer,
   onMapChange,
@@ -263,6 +268,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     }
   }, [readOnly, state.gmMode, dispatch]);
 
+  const display = useMemo(() => createMapDisplay(colorVision), [colorVision]);
   const emoji = useMemo(() => new TwemojiCache(twemojiBaseUrl), [twemojiBaseUrl]);
   const [hover, setHover] = useState<Point | null>(null);
   const intl = useIntl();
@@ -282,8 +288,20 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   // Someone drawing with the laser shows where they are by that.
   const peerCursors = useMemo(() => {
     const drawing = new Set(peerLasers.filter(({ stroke }) => !stroke.done).map(({ id }) => id));
-    return peers.filter((peer) => isInside(state.map, peer.x, peer.y) && !drawing.has(peer.id));
-  }, [state.map, peers, peerLasers]);
+    const visible = peers.filter(
+      (peer) => isInside(state.map, peer.x, peer.y) && !drawing.has(peer.id),
+    );
+    return display.isEnabled
+      ? visible.map((peer) => ({ ...peer, color: display.color(peer.color) }))
+      : visible;
+  }, [state.map, peers, peerLasers, display]);
+  const shownLasers = useMemo(
+    () =>
+      display.isEnabled
+        ? peerLasers.map((laser) => ({ ...laser, color: display.color(laser.color) }))
+        : peerLasers,
+    [display, peerLasers],
+  );
   const [modifiers, setModifiers] = useState<Modifiers>(noModifiers);
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [localLayerShift, setLocalLayerShift] = useState(DEFAULT_LAYER_SHIFT);
@@ -878,7 +896,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     </div>
   );
 
-  return (
+  const editor = (
     <TooltipGroup>
       <div
         ref={rootRef}
@@ -916,10 +934,10 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
             hover={hover}
             onHover={changeHover}
             peers={peerCursors}
-            laserColor={laserColor}
+            laserColor={laserColor && display.color(laserColor)}
             onLaserChange={onLaserChange}
             laserTracker={laserTracker}
-            peerLasers={peerLasers}
+            peerLasers={shownLasers}
             rulerInsets={rulerInsets}
             viewportArea={area}
             onMoveCancelled={() => setMoveCancelledAt(Date.now())}
@@ -1109,4 +1127,5 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
       </div>
     </TooltipGroup>
   );
+  return <MapDisplayContext value={display}>{editor}</MapDisplayContext>;
 };

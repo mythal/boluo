@@ -1,3 +1,4 @@
+import { useMapDisplay } from './display';
 import clsx from 'clsx';
 import { type FC, useId } from 'react';
 import { type GridKind } from '../geometry';
@@ -10,6 +11,7 @@ import { type Pixel, layoutFor } from './layout';
 import { twemojiUrl } from './twemoji';
 
 interface CellSwatchProps {
+  readonly hasMappedColors?: boolean;
   readonly grid: GridKind;
   readonly cell: Cell;
   readonly twemojiBaseUrl?: string;
@@ -62,11 +64,14 @@ const swatchCornersFor = (grid: GridKind): readonly Pixel[] => {
 
 export const CellSwatch: FC<CellSwatchProps> = ({
   grid,
-  cell,
+  cell: source,
+  hasMappedColors,
   twemojiBaseUrl,
   size,
   className,
 }) => {
+  const display = useMapDisplay();
+  const cell = hasMappedColors ? source : display.cell(source);
   const clipId = useId();
   const { inline, facing } = splitCellText(cell.text, grid);
   const bg = cell.bg ?? MAP_BACKGROUND;

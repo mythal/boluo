@@ -1,3 +1,4 @@
+import { useNameColorMapper } from '../../state/colorVision';
 import { type SpaceMemberWithUser } from '@boluo/api';
 import { classifyLightOrDark } from '@boluo/theme';
 import clsx from 'clsx';
@@ -27,8 +28,9 @@ export const SpaceMemberListItem: FC<Props> = ({
 }) => {
   const { data: appSettings } = useQueryAppSettings();
   const theme = useResolvedTheme();
+  const mapNameColor = useNameColorMapper();
   const nameColor = getNameColorPresentation(
-    resolveUserDisplayColor(user, classifyLightOrDark(theme)),
+    mapNameColor(resolveUserDisplayColor(user, classifyLightOrDark(theme))),
     theme,
     { type: 'pane' },
   );

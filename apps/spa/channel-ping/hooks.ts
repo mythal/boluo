@@ -1,3 +1,4 @@
+import { useNameColorMapper } from '../state/colorVision';
 import { useQueryChannelMembers } from '@boluo/hooks/useQueryChannelMembers';
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { useQuerySpaceMembers } from '@boluo/hooks/useQuerySpaceMembers';
@@ -185,21 +186,24 @@ export const useResolvePingSenderColor = (
   senderColorSeed?: string;
 }) => string | undefined) => {
   const resolveUser = useResolvePingUser(spaceId);
+  const mapNameColor = useNameColorMapper();
   const lightOrDark = classifyLightOrDark(useResolvedTheme());
 
   return useCallback(
     ({ senderId, isSelf, senderColor, senderColorSeed }) => {
       const user = resolveUser(senderId, isSelf);
       if (!senderColor && user == null) return undefined;
-      return resolveMessageColor(
-        senderId,
-        user?.defaultColor ?? '',
-        senderColor,
-        senderColorSeed,
-        lightOrDark,
+      return mapNameColor(
+        resolveMessageColor(
+          senderId,
+          user?.defaultColor ?? '',
+          senderColor,
+          senderColorSeed,
+          lightOrDark,
+        ),
       );
     },
-    [lightOrDark, resolveUser],
+    [mapNameColor, lightOrDark, resolveUser],
   );
 };
 

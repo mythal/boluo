@@ -1,3 +1,4 @@
+import { ColorVisionFields } from './ColorVisionFields';
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import Settings from '@boluo/icons/Settings';
 import { ChoiceField } from '@boluo/ui/Field';
@@ -69,6 +70,7 @@ export const PaneSettings: FC = () => {
           <MessageDisplayFields />
           {currentUser && <EditDefaultColor currentUser={currentUser} />}
         </SettingsSection>
+        <ColorVisionFields />
         <SettingsSection title={<FormattedMessage defaultMessage="Advanced" />}>
           {currentUser && <HanMatchingField />}
           <CustomCssField />

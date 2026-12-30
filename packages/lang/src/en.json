@@ -47,6 +47,9 @@
   "/+v5jy": {
     "message": "{seconds} seconds ago"
   },
+  "//Ise8": {
+    "message": "Only changes how colors appear in this browser."
+  },
   "/DDi9b": {
     "message": "Add up the dice."
   },
@@ -416,6 +419,9 @@
   },
   "4pv4Vw": {
     "message": "Point here"
+  },
+  "4q0qI/": {
+    "message": "Character and player names"
   },
   "4udfbj": {
     "message": "Export Channel"
@@ -938,6 +944,9 @@
   "C0C1zp": {
     "message": "Switch speaker for a single message:"
   },
+  "C2lUBe": {
+    "message": "Strength"
+  },
   "C5t9XW": {
     "message": "Dice that change states must be rolled alone."
   },
@@ -1056,6 +1065,9 @@
   },
   "DN9xZD": {
     "message": "Dice presets shared by everyone in this space. You can also give a character its own presets, which come first."
+  },
+  "DUPl9C": {
+    "message": "Show original colors"
   },
   "Ddapy8": {
     "message": "Custom",
@@ -1849,6 +1861,9 @@
   "OvcIVw": {
     "message": "This state was updated elsewhere. Saving may conflict; click Reset to load the latest values."
   },
+  "OvzONl": {
+    "message": "Off"
+  },
   "Ow9mpz": {
     "message": "It can also be a <link>dice preset</link>."
   },
@@ -2094,6 +2109,9 @@
   "SaSNIH": {
     "message": "Messages Display Settings"
   },
+  "SbkPHP": {
+    "message": "Color vision assistance"
+  },
   "Sd8yI8": {
     "message": "Hidden from players until switched to Normal."
   },
@@ -2212,6 +2230,9 @@
   "U3EfQ8": {
     "message": "Layer shift",
     "description": "Setting for sliding map layers other than the active one aside"
+  },
+  "U4j+ta": {
+    "message": "Protan (red)"
   },
   "U98vMd": {
     "message": "Shortcuts and gestures"
@@ -2688,6 +2709,9 @@
   "aw8eqe": {
     "message": "Use {key} to make a line break."
   },
+  "awwJkp": {
+    "message": "Grid maps"
+  },
   "b0uyRh": {
     "message": "Update Layer"
   },
@@ -2927,6 +2951,9 @@
   "ea+WlP": {
     "message": "You must be invited to join a private channel."
   },
+  "ecDje/": {
+    "message": "Tritan (blue)"
+  },
   "ecjViF": {
     "message": "Delete failed"
   },
@@ -3059,6 +3086,9 @@
   },
   "gG6Trq": {
     "message": "Drop to attach a file"
+  },
+  "gGcM7s": {
+    "message": "Show adjusted colors"
   },
   "gGdYkf": {
     "message": "While editing",
@@ -3276,6 +3306,9 @@
   "jJpcM3": {
     "message": "dice",
     "description": "Parameter of a dice preset. Letters, digits and underscores only."
+  },
+  "jKtUzI": {
+    "message": "Deutan (green)"
   },
   "jU1Zqb": {
     "message": "Triangle Agency"
@@ -3517,6 +3550,9 @@
   },
   "mqpKKj": {
     "message": "Laser"
+  },
+  "mrOnjM": {
+    "message": "Mode"
   },
   "mrrjzw": {
     "message": "Define the function roll in JavaScript. Only value is required."

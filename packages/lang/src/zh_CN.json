@@ -38,6 +38,9 @@
   "/+v5jy": {
     "message": "{seconds} 秒前"
   },
+  "//Ise8": {
+    "message": "仅改变当前浏览器中的颜色显示。"
+  },
   "/DDi9b": {
     "message": "把点数加起来。"
   },
@@ -307,6 +310,9 @@
   },
   "4l6vz1": {
     "message": "复制"
+  },
+  "4q0qI/": {
+    "message": "角色和玩家名字"
   },
   "4udfbj": {
     "message": "导出频道"
@@ -617,6 +623,12 @@
   "BAE6ka": {
     "message": "肖像"
   },
+  "C2lUBe": {
+    "message": "强度"
+  },
+  "DUPl9C": {
+    "message": "显示原色"
+  },
   "EJpmPh": {
     "message": "设置数值和上限"
   },
@@ -632,11 +644,20 @@
   "MRnmql": {
     "message": "引用名字里有符号或空格的状态"
   },
+  "OvzONl": {
+    "message": "关闭"
+  },
   "S//YEz": {
     "message": "填上“{name}”的数值，例如 {example}。"
   },
   "Sa1PHU": {
     "message": "引用角色状态"
+  },
+  "SbkPHP": {
+    "message": "色觉辅助"
+  },
+  "U4j+ta": {
+    "message": "红色觉缺陷（Protan）"
   },
   "UKn1k4": {
     "message": "可以使用算式、其他状态或骰子"
@@ -653,17 +674,29 @@
   "aPtLVB": {
     "message": "保留最高 3 个，或最低 1 个"
   },
+  "awwJkp": {
+    "message": "网格地图"
+  },
   "bs+BvX": {
     "message": "别人能实时看到你正在输入的内容。点预览栏的「不广播」可以隐藏。"
   },
   "dQwaij": {
     "message": "带 1 或 2 个惩罚骰"
   },
+  "ecDje/": {
+    "message": "蓝色觉缺陷（Tritan）"
+  },
+  "gGcM7s": {
+    "message": "显示调整后的颜色"
+  },
   "gim2De": {
     "message": "角色有自己的名字、颜色、肖像，也可以设置状态、骰子预设等。多人也可以使用同一个角色。"
   },
   "ifXPOF": {
     "message": "作为游戏内或游戏外消息发送"
+  },
+  "jKtUzI": {
+    "message": "绿色觉缺陷（Deutan）"
   },
   "jpuWVO": {
     "message": "设置数值，上限不变"
@@ -673,6 +706,9 @@
   },
   "lCgAr1": {
     "message": "暗骰，仅主持人可见"
+  },
+  "mrOnjM": {
+    "message": "模式"
   },
   "pPbuCA": {
     "message": "暗影狂奔，10d6。后一种写法每个 6 加骰一颗。"

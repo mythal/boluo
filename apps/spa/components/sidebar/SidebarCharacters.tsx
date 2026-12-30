@@ -1,7 +1,6 @@
 import type { Character, User } from '@boluo/api';
 import { useMySpaceMember } from '@boluo/hooks/useQueryMySpaceMember';
 import Plus from '@boluo/icons/Plus';
-import { classifyLightOrDark } from '@boluo/theme';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 import Icon from '@boluo/ui/Icon';
 import { toggle } from '@boluo/utils/function';
@@ -9,12 +8,11 @@ import { useAtom, useAtomValue } from 'jotai';
 import { atomWithStorage } from 'jotai/utils';
 import { type FC, type ReactNode, useMemo, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { resolveCharacterDisplayColor } from '../../characters/color';
+import { useCharacterDisplayColor } from '../../hooks/useCharacterDisplayColor';
 import { useCheckCurrentSpace } from '../../hooks/useCheckCurrentSpace';
 import { useIsMobileViewport } from '../../breakpoint';
 import { useOpenPane } from '../../hooks/useOpenPane';
 import { usePortrayableCharacters } from '../../hooks/usePortrayableCharacters';
-import { useResolvedTheme } from '../../hooks/useResolvedTheme';
 import { isSamePane } from '../../state/panes';
 import { openPanesAtom } from '../../state/view.atoms';
 import { selectSidebarCharacters } from '../pane-characters/characterList';
@@ -41,7 +39,7 @@ export const SidebarCharacters: FC<Props> = ({ spaceId, currentUser }) => {
   const openPane = useOpenPane();
   const isMobile = useIsMobileViewport();
   const canToggle = !isMobile;
-  const lightOrDark = classifyLightOrDark(useResolvedTheme());
+  const getCharacterColor = useCharacterDisplayColor();
 
   const selection = useMemo(
     () => (characters == null ? null : selectSidebarCharacters(characters, currentUser?.id)),
@@ -153,9 +151,8 @@ export const SidebarCharacters: FC<Props> = ({ spaceId, currentUser }) => {
           )}
 
           {selection.visibleActive.map((character) => {
-            const dotColor = resolveCharacterDisplayColor(
+            const dotColor = getCharacterColor(
               character,
-              lightOrDark,
               character.ownerId === currentUser.id ? currentUser : undefined,
             );
             return (

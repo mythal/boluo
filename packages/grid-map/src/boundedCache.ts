@@ -1,4 +1,4 @@
-export class BoundedCache<V extends object | number | boolean> {
+export class BoundedCache<V extends object | string | number | boolean> {
   private readonly entries = new Map<string, V>();
 
   constructor(private readonly limit: number) {}

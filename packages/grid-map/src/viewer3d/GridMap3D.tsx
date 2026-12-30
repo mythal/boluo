@@ -1,3 +1,4 @@
+import { useMapDisplay } from '../editor/display';
 import ArrowLeft from '@boluo/icons/ArrowLeft';
 import Maximize2 from '@boluo/icons/Maximize2';
 import RotateCcw from '@boluo/icons/RotateCcw';
@@ -125,11 +126,19 @@ export function GridMap3D({
   const peerLayer = useRef<ReturnType<typeof createPeerLayer> | null>(null);
   const selection = useRef<SVGPathElement>(null);
   const renderer = useRef<ReturnType<typeof createRenderer> | null>(null);
-  useImperativeHandle(ref, () => ({ capture: () => renderer.current?.capture() ?? null }), []);
   const start = useRef<Point | null>(null);
   const [held, setHeld] = useState<HeldGesture | null>(null);
   const version = useSyncExternalStore(emoji.subscribe, emoji.getVersion);
-  const data = useMemo(() => project(map, layers, gm), [map, layers, gm]);
+  const display = useMapDisplay();
+  const data = useMemo(() => project(map, display.layers(layers), gm), [map, display, layers, gm]);
+  useImperativeHandle(
+    ref,
+    () => ({
+      capture: () =>
+        renderer.current?.capture(display.isEnabled ? project(map, layers, gm) : undefined) ?? null,
+    }),
+    [display, map, layers, gm],
+  );
   const focus = effectiveFocus(savedFocus, layers);
   const [selected, select] = useState<Hit | null>(null);
   const [hover, setHover] = useState<Hit | null>(null);
@@ -390,6 +399,7 @@ export function GridMap3D({
                   }}
                 >
                   <CellSwatch
+                    hasMappedColors
                     grid={map.grid}
                     cell={{
                       text: tile.text,

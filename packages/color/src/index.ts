@@ -5,12 +5,14 @@ export {
   DEFAULT_NAME_APCA_CONTRAST,
   apcaContrast,
   contrastRatio,
+  hexToOklab,
   hexToOklch,
   mixHexColors,
   oklchToHex,
   parseHexColor,
   relativeLuminance,
   resolveNameColor,
+  type OklabColor,
   type OklchColor,
   type ResolveNameColorOptions,
   type ResolvedNameColor,
@@ -198,3 +200,10 @@ export const computeColors = (userId: string, colors: ByTheme<GameColor>): ByThe
     dark: computeColor(userId, colors.dark, 'dark'),
   };
 };
+export {
+  assistColor,
+  daltonize,
+  simulateVision,
+  type ColorVision,
+  type Deficiency,
+} from './vision';

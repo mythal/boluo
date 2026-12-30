@@ -1,3 +1,4 @@
+import { useNameColorMapper } from '../state/colorVision';
 import type { ResolvedTheme } from '@boluo/types';
 import {
   getInGameColors,
@@ -12,11 +13,26 @@ interface Props {
   color: string;
   theme: ResolvedTheme;
   hasBox?: boolean;
+  showOriginalColors?: boolean;
 }
 
 /** Has the colors of a name in an in-game message, also for a theme that is not in use. */
-export const NamePreview: FC<Props> = ({ name, color, theme, hasBox = false }) => {
-  const presentation = getNameColorPresentation(color, theme, { type: 'name-box', inGame: true });
+export const NamePreview: FC<Props> = ({
+  name,
+  color,
+  theme,
+  hasBox = false,
+  showOriginalColors = false,
+}) => {
+  const mapNameColor = useNameColorMapper();
+  const presentation = getNameColorPresentation(
+    showOriginalColors ? color : mapNameColor(color),
+    theme,
+    {
+      type: 'name-box',
+      inGame: true,
+    },
+  );
   const hasPlate = presentation.useContrastPlate;
   return (
     <span

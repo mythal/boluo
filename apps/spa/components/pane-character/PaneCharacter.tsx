@@ -10,7 +10,6 @@ import ChevronLeft from '@boluo/icons/ChevronLeft';
 import Crop from '@boluo/icons/Crop';
 import Edit from '@boluo/icons/Edit';
 import HatGlasses from '@boluo/icons/HatGlasses';
-import { classifyLightOrDark } from '@boluo/theme';
 import { Badge } from '@boluo/ui/Badge';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 import { Failed } from '@boluo/ui/Failed';
@@ -28,7 +27,7 @@ import { usePresetEntries } from '../../entries/useScopeEntries';
 import { blockingError } from '../../scopes/queryError';
 import { useIsMobileViewport } from '../../breakpoint';
 import { useCanEditCharacter } from '../../characters/permissions';
-import { resolveCharacterDisplayColor } from '../../characters/color';
+import { useCharacterDisplayColor } from '../../hooks/useCharacterDisplayColor';
 import { useResolvedTheme } from '../../hooks/useResolvedTheme';
 import {
   desktopVisibleChannelIdsAtom,
@@ -261,7 +260,7 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
   const canEditCharacter = useCanEditCharacter(character);
   const { editCharacter, setArchived } = useCharacterMutations(character);
   const resolvedTheme = useResolvedTheme();
-  const lightOrDark = classifyLightOrDark(resolvedTheme);
+  const getCharacterColor = useCharacterDisplayColor();
 
   const [paneState, setPaneState] = useState<CharacterPaneState>({ type: 'VIEW' });
   const [portraitCrop, setPortraitCrop] = useState<PendingPortraitCrop | null>(null);
@@ -315,7 +314,7 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
     );
   }
 
-  const characterDisplayColor = resolveCharacterDisplayColor(character, lightOrDark, currentUser);
+  const characterDisplayColor = getCharacterColor(character, currentUser);
   const characterNamePresentation =
     characterDisplayColor == null
       ? null

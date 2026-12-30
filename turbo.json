@@ -44,7 +44,7 @@
         "$TURBO_ROOT$/.env",
         "$TURBO_ROOT$/.env.local"
       ],
-      "env": ["ANALYZE", "APP_VERSION", "BACKEND_URL", "GITHUB_SHA"],
+      "env": ["ANALYZE", "APP_VERSION", "GITHUB_SHA"],
       "outputs": ["out/**", ".next/**", "!.next/cache/**"]
     },
     "site#build": {

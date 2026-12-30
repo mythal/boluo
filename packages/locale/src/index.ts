@@ -9,26 +9,29 @@ export const isLocale = (value: string): value is Locale =>
   (LOCALES as readonly string[]).includes(value);
 
 export const narrowLocale = (locale: string): Locale | null => {
-  locale = locale.toLowerCase();
-  if (locale === 'zh-tw' || locale === 'zh-hant') {
-    return 'zh-TW';
-  } else if (locale === 'zh' || locale.startsWith('zh-')) {
-    return 'zh-CN';
-  } else if (locale === 'ja') {
-    return 'ja';
-  } else if (locale === 'en' || locale.startsWith('en-')) {
-    return 'en';
-  } else {
+  let withLikelyScript: Intl.Locale;
+  try {
+    withLikelyScript = new Intl.Locale(locale).maximize();
+  } catch {
     return null;
+  }
+  switch (withLikelyScript.language) {
+    case 'zh':
+      return withLikelyScript.script === 'Hant' ? 'zh-TW' : 'zh-CN';
+    case 'ja':
+      return 'ja';
+    case 'en':
+      return 'en';
+    default:
+      return null;
   }
 };
 
 export const toLocale = (data: unknown): Locale => {
   if (typeof data !== 'string') {
-    return 'en';
+    return defaultLocale;
   }
-  const locale = data.trim().toLocaleLowerCase();
-  return narrowLocale(locale) ?? 'en';
+  return narrowLocale(data.trim()) ?? defaultLocale;
 };
 
 export const onIntlError: OnErrorFn = (e) => {

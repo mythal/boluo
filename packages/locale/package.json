@@ -10,7 +10,9 @@
     "@boluo/types": "0.0.0",
     "@boluo/typescript-config": "0.0.0",
     "@formatjs/intl": "^6.1.4",
+    "@types/node": "^26.1.1",
     "eslint": "^10.6.0",
+    "tsx": "^4.23.0",
     "typescript": "^6"
   },
   "exports": {
@@ -23,7 +25,8 @@
   "license": "AGPL-3.0",
   "scripts": {
     "check": "tsc --noEmit",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "node --import tsx --test \"src/**/*.test.ts\""
   },
   "sideEffects": false,
   "type": "module"

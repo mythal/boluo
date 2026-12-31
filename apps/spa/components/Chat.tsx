@@ -1,6 +1,7 @@
 'use client';
 import { ESCAPE_LAYER_PRIORITY, useEscapeLayer } from '@boluo/hooks/useEscapeLayer';
 import { useIsClient } from '@boluo/hooks/useIsClient';
+import { useAuthChangeInOtherTabs } from '@boluo/hooks/useAuthChangeInOtherTabs';
 import { useQuerySettings } from '@boluo/hooks/useQuerySettings';
 import type { Settings } from '@boluo/settings';
 import {
@@ -131,6 +132,7 @@ const Chat: FC = () => {
   const resolvedTheme = useThemeSetup(settings);
   useUpdateViewHeight();
   useCustomThemeOverrides(settings);
+  useAuthChangeInOtherTabs();
 
   useEffect(() => {
     document.documentElement.style.overflow = 'hidden';

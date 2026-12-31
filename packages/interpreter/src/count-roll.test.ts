@@ -121,3 +121,12 @@ test('the text of a roll keeps the starting dice apart from each round of added 
   const result = roll(countRoll(2, [rule('>=', 8)], { again: 10 }), riggedRng(10, 3, 9));
   assert.equal(countRollRoundsText(result), '[10✓, 3] + [9✓]');
 });
+
+test('invalid die faces roll no dice', () => {
+  for (const face of [0, -10, 200_000]) {
+    const result = roll(countRoll(3, [rule('>=', 1)], { face }), riggedRng(10));
+    assert.deepEqual(result.rounds, []);
+    assert.equal(result.addedDiceLimited, false);
+    assert.equal(result.value, 0);
+  }
+});

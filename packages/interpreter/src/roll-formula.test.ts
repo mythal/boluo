@@ -3,8 +3,9 @@ import test from 'node:test';
 import Prando from 'prando';
 import type { CountRuleOp, Operator } from '@boluo/api';
 import type { CountRuleFormula, PureRollFormula, RollFormula } from '@boluo/components/roll';
-import { isTooComplex } from './evaluate';
+import { evaluate, isTooComplex, makeRng } from './evaluate';
 import { isPlainName } from './message-parser';
+import { bindRollFormula } from './preset';
 import {
   formatRollFormula,
   formulaVariables,
@@ -143,6 +144,111 @@ test('defaults become explicit, and text is written in one form', () => {
     const formula = parseRollFormula(source);
     assert.ok(formula, source);
     assert.equal(formatRollFormula(formula), expected);
+  }
+});
+
+test('unparenthesized operands that need grouping are parenthesized when formatted', () => {
+  const num = (value: number) => ({ type: 'Num', value }) as const;
+  const bin = (op: Operator, l: RollFormula, r: RollFormula): RollFormula => ({
+    type: 'Binary',
+    op,
+    l,
+    r,
+  });
+  const coc = (target: number | PureRollFormula): RollFormula => ({
+    type: 'CocRoll',
+    subType: 'NORMAL',
+    target: typeof target === 'number' ? num(target) : target,
+  });
+  const d6: RollFormula = { type: 'Roll', counter: 1, face: 6 };
+  const cocSum = coc({ type: 'Binary', op: '+', l: num(50), r: num(10) });
+
+  const cases: Array<[RollFormula, string]> = [
+    [bin('+', coc(60), num(20)), '(coc 60)+20'],
+    [bin('+', bin('×', num(2), coc(50)), num(20)), '(2*coc 50)+20'],
+    [bin('+', coc(60), d6), 'coc 60+1d6'],
+    [bin('+', coc(60), bin('+', num(20), d6)), 'coc 60+(20+1d6)'],
+    [bin('×', cocSum, d6), '(coc 50+10)*1d6'],
+    [bin('×', bin('×', num(2), cocSum), d6), '(2*coc 50+10)*1d6'],
+    [bin('+', { type: 'Repeat', count: 2, node: d6 }, num(3)), '(2#1d6)+3'],
+    [bin('×', bin('+', num(1), num(2)), num(3)), '(1+2)*3'],
+    [bin('×', num(3), bin('+', num(1), num(2))), '3*(1+2)'],
+    [bin('-', num(5), bin('-', num(3), num(1))), '5-(3-1)'],
+    [bin('-', num(5), bin('+', num(3), num(1))), '5-(3+1)'],
+    [bin('×', num(5), bin('÷', num(3), num(2))), '5*(3/2)'],
+    [bin('×', num(2), bin('×', bin('÷', num(5), num(7)), num(4))), '2*(5/7*4)'],
+    [bin('÷', num(12), bin('×', num(2), num(3))), '12/(2*3)'],
+    [bin('÷', num(12), bin('÷', num(6), num(2))), '12/(6/2)'],
+  ];
+
+  const evalFormula = (formula: RollFormula) =>
+    evaluate(
+      bindRollFormula(formula, () => num(0)),
+      makeRng([1, 2, 3, 4]),
+    ).value;
+
+  for (const [formula, expected] of cases) {
+    const text = formatRollFormula(formula);
+    assert.equal(text, expected);
+    const reparsed = parseRollFormula(text);
+    assert.ok(reparsed, text);
+    assert.equal(formatRollFormula(reparsed), expected, text);
+    assert.equal(evalFormula(reparsed), evalFormula(formula), text);
+  }
+});
+
+test('arbitrary SubExpr-free formulas keep their value after formatting and reparsing', () => {
+  const BINARY_OPS: readonly Operator[] = ['+', '-', '×', '÷'];
+  const generateUnparenthesized = (seed: number): RollFormula => {
+    const rng = new Prando(seed);
+    const int = (min: number, max: number) => rng.nextInt(min, max);
+    const pick = <T>(items: readonly T[]): T => items[int(0, items.length - 1)]!;
+
+    const pure = (depth: number): PureRollFormula => {
+      if (depth === 0 || int(0, 2) === 0) {
+        return int(0, 1) === 0
+          ? { type: 'Num', value: int(1, 50) }
+          : { type: 'Variable', name: 'x' };
+      }
+      return { type: 'Binary', op: pick(BINARY_OPS), l: pure(depth - 1), r: pure(depth - 1) };
+    };
+    const expr = (depth: number): RollFormula => {
+      if (depth > 0 && int(0, 2) !== 0) {
+        return { type: 'Binary', op: pick(BINARY_OPS), l: expr(depth - 1), r: expr(depth - 1) };
+      }
+      switch (int(0, 4)) {
+        case 0:
+          return pure(Math.min(depth, 1));
+        case 1:
+          return { type: 'Roll', counter: int(1, 4), face: int(2, 20) };
+        case 2:
+          return {
+            type: 'CocRoll',
+            subType: pick(['NORMAL', 'BONUS', 'PENALTY'] as const),
+            ...(int(0, 2) === 0 ? {} : { target: pure(Math.min(depth, 1)) }),
+          };
+        case 3:
+          return { type: 'FateRoll' };
+        default:
+          return { type: 'Repeat', count: int(1, 3), node: expr(Math.max(depth - 1, 0)) };
+      }
+    };
+    return expr(3);
+  };
+
+  const evalWith = (formula: RollFormula, seed: number) =>
+    evaluate(
+      bindRollFormula(formula, () => ({ type: 'Num', value: 17 })),
+      makeRng([seed, seed * 3 + 1]),
+    ).value;
+
+  for (let seed = 1; seed <= 5000; seed += 1) {
+    const formula = generateUnparenthesized(seed);
+    if (isTooComplex(formula)) continue;
+    const text = formatRollFormula(formula);
+    const reparsed = parseRollFormula(text);
+    assert.ok(reparsed, `seed ${seed}: ${text}`);
+    assert.equal(evalWith(reparsed, seed), evalWith(formula, seed), `seed ${seed}: ${text}`);
   }
 });
 

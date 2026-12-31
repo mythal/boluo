@@ -98,6 +98,26 @@ export const countRollSyntax = ({ counter, again, face, rules }: CountRollFormul
   rules: rules.map(formatRule),
 });
 
+const lastUnparenthesized = (node: RollFormula): RollFormula =>
+  node.type === 'Binary' ? lastUnparenthesized(node.r) : node;
+
+const precedence = (op: Operator): number => (op === '+' || op === '-' ? 1 : 2);
+
+const leftTailNeedsParens = (op: Operator, l: RollFormula, r: RollFormula): boolean => {
+  const tail = lastUnparenthesized(l);
+  if (tail.type === 'Repeat') return true;
+  if (tail.type !== 'CocRoll' || tail.target == null) return false;
+  return (
+    isPure(r) || (tail.target.type === 'Binary' && precedence(tail.target.op) < precedence(op))
+  );
+};
+
+const needsLeftParens = (op: Operator, l: RollFormula, r: RollFormula): boolean =>
+  leftTailNeedsParens(op, l, r) || (l.type === 'Binary' && precedence(l.op) < precedence(op));
+
+const needsRightParens = (op: Operator, r: RollFormula): boolean =>
+  r.type === 'Binary' && precedence(r.op) <= precedence(op);
+
 export const formatRollFormula = (node: RollFormula): string => {
   switch (node.type) {
     case 'Num':
@@ -106,8 +126,13 @@ export const formatRollFormula = (node: RollFormula): string => {
       return formatVariableReference(node.name);
     case 'SubExpr':
       return `(${formatRollFormula(node.node)})`;
-    case 'Binary':
-      return `${formatRollFormula(node.l)}${OPERATOR_TEXT[node.op]}${formatRollFormula(node.r)}`;
+    case 'Binary': {
+      const left = formatRollFormula(node.l);
+      const right = formatRollFormula(node.r);
+      const groupedLeft = needsLeftParens(node.op, node.l, node.r) ? `(${left})` : left;
+      const groupedRight = needsRightParens(node.op, node.r) ? `(${right})` : right;
+      return `${groupedLeft}${OPERATOR_TEXT[node.op]}${groupedRight}`;
+    }
     case 'Repeat':
       return `${node.count}#${formatRollFormula(node.node)}`;
     case 'Roll': {

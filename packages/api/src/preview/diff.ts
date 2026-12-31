@@ -1,3 +1,4 @@
+import { isHighSurrogate, isLowSurrogate } from '@boluo/utils/string';
 import type { Preview, PreviewDiffOp, PreviewDiffPost, PreviewPost } from '@boluo/types/bindings';
 
 export const SEND_KEYFRAME_INTERVAL_MS = 30_000;
@@ -74,9 +75,6 @@ export type PreviewDiffPlan =
   | {
       type: 'FALLBACK_TO_KEYFRAME';
     };
-
-const isHighSurrogate = (code: number): boolean => code >= 0xd800 && code <= 0xdbff;
-const isLowSurrogate = (code: number): boolean => code >= 0xdc00 && code <= 0xdfff;
 
 export const equalPreviewEdit = (a: PreviewPost['edit'], b: PreviewPost['edit']): boolean => {
   if (a == null && b == null) return true;

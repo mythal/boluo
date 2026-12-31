@@ -2,6 +2,8 @@ import HelpCircle from '@boluo/icons/HelpCircle';
 import Icon from '@boluo/ui/Icon';
 import { Kbd } from '@boluo/ui/Kbd';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
+import { isApple } from '@boluo/utils/browser';
+import { KEY } from '@boluo/utils/keys';
 import { type FC, Fragment } from 'react';
 import { type MessageDescriptor, useIntl } from 'react-intl';
 import { COLOR_PAIRS } from '../presets';
@@ -13,8 +15,15 @@ import {
   uiMessages,
   wallMessages,
 } from './messages';
-import { KEY, REDO_COMBOS } from './keys';
 import { Tooltip } from './Tooltip';
+
+/** Ctrl+Y is not a redo shortcut on Apple platforms. */
+const REDO_COMBOS: readonly (readonly string[])[] = isApple()
+  ? [[KEY.mod, KEY.shift, 'Z']]
+  : [
+      [KEY.mod, KEY.shift, 'Z'],
+      [KEY.mod, 'Y'],
+    ];
 
 interface AnyKeyOf {
   readonly keys: readonly string[];

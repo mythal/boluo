@@ -1,3 +1,4 @@
+import { KEY, keyCombo } from '@boluo/utils/keys';
 import { Button } from '@boluo/ui/Button';
 import { TextArea } from '@boluo/ui/TextInput';
 import clsx from 'clsx';
@@ -16,7 +17,6 @@ import { type GridKind } from '../geometry';
 import { type CellKey, type Point, cellKey } from '../model';
 import { MAX_TEXT_GRAPHEMES, MAX_TEXT_INPUT_LENGTH, cellTextLength } from '../text';
 import { GraphemeCounter } from './GraphemeCounter';
-import { KEY, keyCombo } from './keys';
 import { formatMultilineTextPlaceholder, noteMessages, uiMessages } from './messages';
 import { syncTextareaHeight } from './textarea';
 import { Tooltip } from './Tooltip';

@@ -1,4 +1,5 @@
 import { useMapDisplay } from './display';
+import { KEY, keyCombo } from '@boluo/utils/keys';
 import BrickWall from '@boluo/icons/BrickWall';
 import Circle from '@boluo/icons/Circle';
 import Cone from '@boluo/icons/Cone';
@@ -124,7 +125,6 @@ import {
 } from './state';
 import { ColorPalette, type SwatchSize } from './ColorPalette';
 import { FacingPicker } from './FacingPicker';
-import { KEY, keyCombo } from './keys';
 import { SymbolGrid, SymbolToggle, type SymbolPositions } from './SymbolPicker';
 import { LAYER_KIND_ICONS, layerIconComponent } from './layerIcons';
 import { LayerList, LayerPicker } from './LayerPicker';

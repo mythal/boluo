@@ -1,4 +1,3 @@
-import { COUNTER_COMPONENT_TYPE } from '@boluo/components/counter';
 import { readRollPayload, ROLL_COMPONENT_TYPE, type RollData } from '@boluo/components/roll';
 import {
   buildVariables,
@@ -10,34 +9,48 @@ import {
   presetCallNames,
   type PresetIssue,
   type Presets,
+  readVariable,
   type Variables,
 } from '@boluo/interpreter';
 import { buildVariableEnv } from '../counters/operations';
 import { entryLabel, sortEntries } from '../entries/metadata';
 import type { ScopeEntry } from '../entries/scope-entries';
-import { presetCommandName } from './command';
+import { canStartPresetCommand, presetCommandName } from './command';
 import type { PresetCallIssue } from './types';
 
-const isStateOrPreset = ({ components }: ScopeEntry): boolean =>
-  components[COUNTER_COMPONENT_TYPE] != null || components[ROLL_COMPONENT_TYPE] != null;
+const hasPreset = ({ components }: ScopeEntry): boolean => components[ROLL_COMPONENT_TYPE] != null;
+
+const toPresetEntry = (entry: ScopeEntry, yieldsToState: boolean) => {
+  const roll = entry.components[ROLL_COMPONENT_TYPE];
+  if (roll == null) return [];
+  const preset: Preset = {
+    name: entry.key,
+    data: readRollPayload(roll),
+    ...(yieldsToState ? { yieldsToState: true } : {}),
+  };
+  return [{ key: entry.key, aliases: entry.aliases, preset }];
+};
 
 export const buildPresets = (
   characterEntries: readonly ScopeEntry[],
   spacePresets: readonly ScopeEntry[],
 ): Presets =>
   buildVariables(
-    [...characterEntries.filter(isStateOrPreset), ...spacePresets],
-    ({ key, components }): Preset | undefined => {
-      const roll = components[ROLL_COMPONENT_TYPE];
-      return roll && { name: key, data: readRollPayload(roll) };
-    },
+    [
+      ...characterEntries.flatMap((entry) => toPresetEntry(entry, false)),
+      ...spacePresets.flatMap((entry) => toPresetEntry(entry, true)),
+    ],
+    ({ preset }) => preset,
   );
+
+export type PresetInlineCall = 'any' | 'braces-only' | 'none';
 
 export interface PresetSuggestion {
   key: string;
   name: string;
   aliases: string[];
   command: string;
+  inlineCall: PresetInlineCall;
   data: RollData;
 }
 
@@ -54,27 +67,46 @@ export const readCallablePresets = (
   spacePresets: readonly ScopeEntry[],
 ): Omit<CallablePresets, 'isIncomplete'> => {
   const byName = buildPresets(characterEntries, spacePresets);
+  const variables = buildVariableEnv(characterEntries);
   const listed = new Set<Preset>();
   const suggestions = [...sortEntries(characterEntries), ...sortEntries(spacePresets)].flatMap(
     (entry): PresetSuggestion[] => {
-      if (entry.components[ROLL_COMPONENT_TYPE] == null) return [];
+      if (!hasPreset(entry)) return [];
       const preset = lookupVariable(byName, entry.key);
       if (preset == null || listed.has(preset)) return [];
       listed.add(preset);
       if (!isUsablePreset(preset)) return [];
+      const command = presetCommandName(entry.key, preset.data.params);
+      const isShadowedByState =
+        preset.yieldsToState === true && readVariable(variables, entry.key) !== undefined;
+      if (isShadowedByState && command.startsWith('.r ')) return [];
+      const inlineCall: PresetInlineCall = !isShadowedByState
+        ? 'any'
+        : preset.data.params.length > 0
+          ? 'braces-only'
+          : 'none';
       return [
         {
           key: entry.key,
           name: entryLabel(entry),
           aliases: entry.aliases.filter((alias) => lookupVariable(byName, alias) === preset),
-          command: presetCommandName(entry.key, preset.data.params),
+          command,
+          inlineCall,
           data: preset.data,
         },
       ];
     },
   );
-  return { byName, variables: buildVariableEnv(characterEntries), suggestions };
+  return { byName, variables, suggestions };
 };
+
+export const insertablePresets = (
+  suggestions: readonly PresetSuggestion[],
+  source: string,
+): readonly PresetSuggestion[] =>
+  canStartPresetCommand(source)
+    ? suggestions
+    : suggestions.filter(({ inlineCall }) => inlineCall !== 'none');
 
 export const needsArguments = (presets: Presets, command: string): boolean => {
   const data = lookupVariable(presets, command)?.data;
@@ -88,7 +120,7 @@ export const needsSpacePresets = (
 ): boolean =>
   presetCallNames(source, characterEnv).some((name) => {
     const entry = findByVariableName(characterEntries, name);
-    return entry === undefined || !isStateOrPreset(entry);
+    return entry === undefined || !hasPreset(entry);
   });
 
 export const toPresetCallIssue = (issue: PresetIssue, hasCharacter: boolean): PresetCallIssue =>

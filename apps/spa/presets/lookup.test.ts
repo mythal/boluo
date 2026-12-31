@@ -12,7 +12,7 @@ import { hasBlockingComposeIssue } from '../state/compose-issues';
 import { noScripts } from '../test-helpers/scripts';
 import { intl } from '../test-helpers/intl';
 import { presetIssueMessage } from './feedback';
-import { buildPresets, needsArguments, readCallablePresets } from './lookup';
+import { buildPresets, insertablePresets, needsArguments, readCallablePresets } from './lookup';
 import type { SpacePresetsState } from './types';
 
 const metadata = (key: string, aliases: string[] = []): EntryMetadata => ({
@@ -358,6 +358,7 @@ test('suggestions leave out names that call something else', () => {
     ]),
     [
       ['.attack', ['hit']],
+      ['.luck', []],
       ['.r ritual', ['rite']],
     ],
   );
@@ -370,4 +371,84 @@ test('an entry that is not a preset does not stand in for one with the same name
     readCallablePresets([note], space).suggestions.map(({ name, aliases }) => [name, aliases]),
     [['sword', ['strike']]],
   );
+});
+
+test('a space preset is still called and listed when a character state cannot appear there', async () => {
+  const spot = preset('侦查', [], 'coc 侦查');
+  const entries = [state('共鸣判定', 12), state('侦查', 60)];
+  const spacePresets = [resonance, spot];
+
+  for (const source of ['.共鸣判定 3 7', '{共鸣判定 3 7}', '{共鸣判定 -1 7}']) {
+    const node = await roll(source, { entries, spacePresets });
+    assert.ok(node?.type === 'CountRoll', source);
+    assert.equal(node.name, '共鸣判定', source);
+  }
+  const wrapped = await roll('.r (共鸣判定 3 7) - 1', { entries, spacePresets });
+  assert.ok(wrapped?.type === 'Binary' && wrapped.l.type === 'SubExpr');
+  assert.equal(wrapped.l.node.type, 'CountRoll');
+
+  const check = await roll('.侦查', { entries, spacePresets });
+  assert.ok(check?.type === 'SubExpr' && check.node.type === 'CocRoll');
+  assert.deepEqual(check.node.target, { type: 'Variable', name: '侦查', value: 60 });
+
+  for (const [source, name, value] of [
+    ['{侦查}', '侦查', 60],
+    ['.r 侦查', '侦查', 60],
+    ['.r 共鸣判定', '共鸣判定', 12],
+    ['.r 共鸣判定 3 7', '共鸣判定', 12],
+  ] as const) {
+    assert.deepEqual(await roll(source, { entries, spacePresets }), {
+      type: 'Variable',
+      name,
+      value,
+    });
+  }
+
+  for (const source of ['{侦查 很高}', '你的{侦查：60}不错', '{侦查＋1}', '{共鸣判定 很高}']) {
+    const prepared = await prepare(source, { entries, spacePresets });
+    assert.equal(prepared.type, 'Ready', source);
+    assert.ok(
+      prepared.parsed.entities.every((entity) => entity.type === 'Text'),
+      source,
+    );
+  }
+
+  const stunt = preset('stunt', ['bonus'], '1d20+bonus');
+  const attack = preset('攻击', [], '1d20');
+  const suggestions = readCallablePresets(
+    [...entries, state('stunt', 1)],
+    [...spacePresets, stunt, attack],
+  ).suggestions;
+  assert.deepEqual(
+    suggestions.map(({ key, command, inlineCall }) => [key, command, inlineCall]),
+    [
+      ['共鸣判定', '.共鸣判定', 'braces-only'],
+      ['侦查', '.侦查', 'none'],
+      ['攻击', '.攻击', 'any'],
+    ],
+  );
+  for (const source of [
+    '',
+    '   ',
+    '.in ',
+    '.in',
+    '.me ',
+    '.h ',
+    '.h @alice; ',
+    '.mute ',
+    '.as Bob; ',
+  ]) {
+    assert.deepEqual(
+      insertablePresets(suggestions, source).map(({ key }) => key),
+      ['共鸣判定', '侦查', '攻击'],
+      source,
+    );
+  }
+  for (const source of ['.as ', '.as Bob', '.r ', '.in hello', '查看四周 ']) {
+    assert.deepEqual(
+      insertablePresets(suggestions, source).map(({ key }) => key),
+      ['共鸣判定', '攻击'],
+      source,
+    );
+  }
 });

@@ -2,7 +2,7 @@ import { useAtomValue } from 'jotai';
 import { type FC } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
-import type { PresetSuggestion } from '../../presets/lookup';
+import { insertablePresets, type PresetSuggestion } from '../../presets/lookup';
 import { DiceMenuItem } from './DiceMenuItem';
 
 interface Props {
@@ -10,10 +10,12 @@ interface Props {
 }
 
 export const DicePresetItems: FC<Props> = ({ onPick }) => {
-  const { callablePresetsAtom, speakerCountersAtom, spacePresetsAtom } = useChannelAtoms();
+  const { composeAtom, callablePresetsAtom, speakerCountersAtom, spacePresetsAtom } =
+    useChannelAtoms();
   const counters = useAtomValue(speakerCountersAtom);
   const spacePresets = useAtomValue(spacePresetsAtom);
   const { suggestions: presets } = useAtomValue(callablePresetsAtom);
+  const { source } = useAtomValue(composeAtom);
   if (presets.length === 0) {
     const sources = [counters.type, spacePresets.type];
     return (
@@ -28,7 +30,7 @@ export const DicePresetItems: FC<Props> = ({ onPick }) => {
       </div>
     );
   }
-  return presets.map((preset) => (
+  return insertablePresets(presets, source).map((preset) => (
     <DiceMenuItem key={preset.key} onClick={() => onPick(preset)}>
       <span>{preset.key}</span>
       {preset.data.params.map(({ name }) => (

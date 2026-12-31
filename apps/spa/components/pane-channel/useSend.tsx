@@ -269,10 +269,8 @@ export const useSend = () => {
     const parsedForSend = prepared.parsed;
     const counterBatch = prepared.batch;
     const { text, entities, whisper } = parsedForSend;
-    const usedPresetKeys = calledPresetKeys(
-      composeState.source,
-      store.get(callablePresetsAtom).byName,
-    );
+    const { byName, variables } = store.get(callablePresetsAtom);
+    const usedPresetKeys = calledPresetKeys(composeState.source, byName, variables);
     const usedStates =
       countersState.type === 'Ready' ? usedStateKeys(parsedForSend, countersState.entries) : [];
     const collapseCharacterReference =

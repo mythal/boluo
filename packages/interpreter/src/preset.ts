@@ -19,6 +19,8 @@ export interface Preset {
   name: string;
   /** Null if this version cannot read the preset. */
   data: RollData | null;
+  /** Whether a state with the same name takes precedence where a state can be read. */
+  yieldsToState?: boolean;
 }
 
 export type UsablePreset = Preset & { data: RollData };

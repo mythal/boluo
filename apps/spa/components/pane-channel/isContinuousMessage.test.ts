@@ -28,6 +28,14 @@ test('a portrait change breaks message continuity', () => {
   assert.equal(isContinuousMessage(message(), message({ portraitId: 'portrait-b' })), false);
 });
 
+test('an in-game mode change breaks message continuity', () => {
+  assert.equal(isContinuousMessage(message({ inGame: true }), message({ inGame: false })), false);
+  assert.equal(
+    isContinuousMessage(message({ inGame: false }), message({ inGame: undefined })),
+    true,
+  );
+});
+
 test('null and omitted character attribution are treated equally', () => {
   assert.equal(
     isContinuousMessage(

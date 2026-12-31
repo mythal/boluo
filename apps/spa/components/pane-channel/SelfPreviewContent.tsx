@@ -12,6 +12,7 @@ import { SelfPreviewPlaceholder } from './SelfPreviewPlaceholder';
 
 interface Props {
   nameNode: ReactNode;
+  inGameIndicator?: ReactNode;
   myMember: ChannelMember;
   mediaNode: ReactNode;
   hidePlaceholder: boolean;
@@ -19,6 +20,7 @@ interface Props {
 
 export const SelfPreviewContent: FC<Props> = ({
   nameNode,
+  inGameIndicator,
   myMember,
   mediaNode,
   hidePlaceholder,
@@ -71,6 +73,7 @@ export const SelfPreviewContent: FC<Props> = ({
             isPreview
             partialCalls={deferredParsed.partialCalls}
             nameNode={nameNode}
+            inGameIndicator={inGameIndicator}
           />
         ) : (
           <SelfPreviewPlaceholder

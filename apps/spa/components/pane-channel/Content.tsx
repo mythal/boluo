@@ -32,6 +32,7 @@ interface Props {
   message?: { id: string; rev?: number; hasEntryEffects: boolean };
   seed?: number[];
   nameNode: ReactNode;
+  inGameIndicator?: ReactNode;
   onDoubleClick?: MouseEventHandler<HTMLSpanElement>;
   onContextMenu?: MouseEventHandler<HTMLSpanElement>;
 }
@@ -43,6 +44,7 @@ export const Content = memo<Props>(
     isAction,
     isArchived,
     nameNode,
+    inGameIndicator,
     message,
     isPreview = false,
     partialCalls,
@@ -145,6 +147,9 @@ export const Content = memo<Props>(
         onContextMenu={onContextMenu}
         onDoubleClick={onDoubleClick}
       >
+        {isAction && inGameIndicator != null && (
+          <span className="mr-1 inline-flex align-[-0.15em] not-italic">{inGameIndicator}</span>
+        )}
         {isAction && <span className="text-text-muted mr-1">*</span>}
         {isAction && nameNode}
         <ScriptOutcomesContext value={scriptOutcomes}>{entityNodeList}</ScriptOutcomesContext>

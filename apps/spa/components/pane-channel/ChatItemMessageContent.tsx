@@ -12,7 +12,8 @@ export const ChatItemMessageContent: FC<{
   message: MessageItem;
   parsed: ParseResult;
   nameNode: ReactNode;
-}> = ({ message, parsed, nameNode }) => {
+  inGameIndicator?: ReactNode;
+}> = ({ message, parsed, nameNode, inGameIndicator }) => {
   const member = useMember();
   const media = useMemo(() => {
     if (message.mediaId != null) {
@@ -41,6 +42,7 @@ export const ChatItemMessageContent: FC<{
           }}
           isAction={message.isAction ?? false}
           nameNode={nameNode}
+          inGameIndicator={inGameIndicator}
           isArchived={message.folded ?? false}
           seed={message.seed}
           onContextMenu={stopPropagation}
@@ -56,6 +58,7 @@ export const ChatItemMessageContent: FC<{
     message.rev,
     message.hasEntryEffects,
     nameNode,
+    inGameIndicator,
     entities,
     parsed.text,
   ]);

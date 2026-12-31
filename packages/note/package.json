@@ -1,0 +1,49 @@
+{
+  "name": "@boluo/note",
+  "version": "0.0.0",
+  "dependencies": {
+    "@boluo/api": "0.0.0",
+    "@boluo/document-sync": "0.0.0",
+    "@boluo/icons": "0.0.0",
+    "@boluo/interpreter": "0.0.0",
+    "@boluo/ui": "0.0.0",
+    "@boluo/utils": "0.0.0",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
+    "clsx": "^2.1.1",
+    "react-intl": "^12.1.5",
+    "yjs": "^13.6.33"
+  },
+  "devDependencies": {
+    "@boluo/eslint-config": "0.0.0",
+    "@boluo/typescript-config": "0.0.0",
+    "@types/node": "^26.1.1",
+    "eslint": "^10.6.0",
+    "tsx": "^4.23.0",
+    "typescript": "^6",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./content": "./src/content/index.ts",
+    "./editor": "./src/editor/index.ts"
+  },
+  "homepage": "https://github.com/mythal/boluo",
+  "license": "AGPL-3.0",
+  "peerDependencies": {
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7"
+  },
+  "private": true,
+  "scripts": {
+    "check": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "node --import tsx --test \"src/**/*.test.ts\""
+  },
+  "sideEffects": false,
+  "type": "module"
+}

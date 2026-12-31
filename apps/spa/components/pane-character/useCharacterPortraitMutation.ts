@@ -1,12 +1,12 @@
 import { entryQueryKeys } from '@boluo/hooks/entryQueryKeys';
-import { isApiError, type Asset, type EntryComponentMatch } from '@boluo/api';
+import type { Asset, EntryComponentMatch } from '@boluo/api';
 import { patch, post, put } from '@boluo/api-browser';
-import { explainError } from '@boluo/locale/errors';
 import { unwrap } from '@boluo/utils/result';
 import { useCallback, useMemo, useState } from 'react';
-import { type IntlShape, useIntl } from 'react-intl';
+import { useIntl } from 'react-intl';
 import { useSWRConfig } from 'swr';
-import { formatMediaError, uploadWithoutCompression, type UploadError } from '../../media';
+import { uploadWithoutCompression } from '../../media';
+import { explainUploadError } from '../../upload-error';
 import {
   isValidEntryDisplayName,
   isValidEntryKey,
@@ -35,36 +35,6 @@ interface Options {
   characterName: string;
   portraitEntries: EntryComponentMatch[];
 }
-
-const uploadErrorMessage = (intl: IntlShape, error: UploadError): string => {
-  if ('code' in error) return explainError(intl, error);
-  switch (error.type) {
-    case 'MEDIA_VALIDATION_ERROR':
-      return formatMediaError(intl, error.err);
-    case 'TIMEOUT':
-      return intl.formatMessage({ defaultMessage: 'The image upload timed out.' });
-    case 'PRESIGN_FAIL':
-      return explainError(intl, error.err);
-    case 'S3_ERROR':
-      return intl.formatMessage({ defaultMessage: 'The image could not be uploaded.' });
-  }
-};
-
-const operationErrorMessage = (intl: IntlShape, cause: unknown): string => {
-  if (isApiError(cause)) return explainError(intl, cause);
-  if (typeof cause === 'object' && cause != null && 'type' in cause) {
-    const type = cause.type;
-    if (
-      type === 'MEDIA_VALIDATION_ERROR' ||
-      type === 'TIMEOUT' ||
-      type === 'PRESIGN_FAIL' ||
-      type === 'S3_ERROR'
-    ) {
-      return uploadErrorMessage(intl, cause as UploadError);
-    }
-  }
-  return explainError(intl, cause);
-};
 
 export const useCharacterPortraitMutation = ({
   spaceId,
@@ -156,7 +126,7 @@ export const useCharacterPortraitMutation = ({
           revalidatePortraitEntries(),
         ]).catch(() => undefined);
       } catch (cause) {
-        setError(operationErrorMessage(intl, cause));
+        setError(explainUploadError(intl, cause));
         if (asset != null && !assetAttached) {
           await post('/assets/delete', null, { assetId: asset.id }).catch(() => undefined);
         }
@@ -197,7 +167,7 @@ export const useCharacterPortraitMutation = ({
         }).then(unwrap);
         await revalidatePortraitEntries().catch(() => undefined);
       } catch (cause) {
-        setError(operationErrorMessage(intl, cause));
+        setError(explainUploadError(intl, cause));
       } finally {
         setOperation(null);
       }
@@ -234,7 +204,7 @@ export const useCharacterPortraitMutation = ({
         }).then(unwrap);
         await revalidatePortraitEntries().catch(() => undefined);
       } catch (cause) {
-        setError(operationErrorMessage(intl, cause));
+        setError(explainUploadError(intl, cause));
       } finally {
         setOperation(null);
       }
@@ -260,7 +230,7 @@ export const useCharacterPortraitMutation = ({
           beforeEntryId,
         }).then(unwrap);
       } catch (cause) {
-        setError(operationErrorMessage(intl, cause));
+        setError(explainUploadError(intl, cause));
         await mutate(portraitQueryKey, currentEntries, false);
       } finally {
         await revalidatePortraitEntries().catch(() => undefined);

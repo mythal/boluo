@@ -176,7 +176,7 @@ const getToken = async (
       await sleep(sleepMs);
     }
     if (isDisposed()) return null;
-    const tokenResult = await get('/updates/token', makeToken, apiEndpoint);
+    const tokenResult = await get('/updates/token', makeToken, { apiUrl: apiEndpoint });
     if (isDisposed()) return null;
     if (tokenResult.isOk) {
       return { token: tokenResult.some.token, issuedAt: tokenResult.some.issuedAt };
@@ -287,7 +287,7 @@ const connect = async (
     let code = tokenResult;
     if (code === UNAUTHENTICATED && userId !== null) {
       const session = await Promise.race([
-        get('/users/query_self', null, `${getDefaultBaseUrl()}/api`),
+        get('/users/query_self', null, { apiUrl: `${getDefaultBaseUrl()}/api` }),
         timeout(3000),
       ]);
       if (isDisposed()) return null;

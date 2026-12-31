@@ -120,7 +120,9 @@ const entityToExportEntity =
       entity.type === 'Strong' ||
       entity.type === 'Code' ||
       entity.type === 'CodeBlock' ||
-      entity.type === 'StrongEmphasis'
+      entity.type === 'StrongEmphasis' ||
+      entity.type === 'Strike' ||
+      entity.type === 'Spoiler'
     ) {
       return {
         ...entity,
@@ -237,6 +239,12 @@ function entityBbCode(entity: ExportEntity, color: string | null): string {
       return `[url=${entity.href}]${entity.text}[/url]`;
     case 'Strong':
       return `[b]${entity.text}[/b]`;
+    case 'StrongEmphasis':
+      return `[b][i]${entity.text}[/i][/b]`;
+    case 'Strike':
+      return `[s]${entity.text}[/s]`;
+    case 'Spoiler':
+      return `[spoiler]${entity.text}[/spoiler]`;
     case 'ComponentReport':
     case 'Text':
       return entity.text;
@@ -258,6 +266,12 @@ function entityMarkdown(entity: ExportEntity): string {
       return `[${entity.text}](${entity.href})`;
     case 'Strong':
       return `**${entity.text}**`;
+    case 'StrongEmphasis':
+      return `***${entity.text}***`;
+    case 'Strike':
+      return `~~${entity.text}~~`;
+    case 'Spoiler':
+      return `||${entity.text}||`;
     case 'ComponentReport':
     case 'Text':
       return entity.text;

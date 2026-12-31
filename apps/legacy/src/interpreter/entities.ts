@@ -25,6 +25,8 @@ export type CodeBlock = EntityOf<'CodeBlock'>;
 export type Strong = EntityOf<'Strong'>;
 export type Emphasis = EntityOf<'Emphasis'>;
 export type StrongEmphasis = EntityOf<'StrongEmphasis'>;
+export type Strike = EntityOf<'Strike'>;
+export type Spoiler = EntityOf<'Spoiler'>;
 export type { Operator };
 
 export type Roll = Extract<ExprNode, { type: 'Roll' }>;
@@ -56,7 +58,11 @@ export interface ExportLink extends Span {
 
 export type ExportEntity =
   | (EntityOf<'ComponentReport'> & { text: string })
-  | ((Text | ExportLink | Strong | Emphasis | StrongEmphasis | Code | CodeBlock) & { text: string })
+  | ((
+      Text | ExportLink | Strong | Emphasis | StrongEmphasis | Strike | Spoiler | Code | CodeBlock
+    ) & {
+      text: string;
+    })
   | ExportExpr;
 
 export const componentReportToText = (entity: EntityOf<'ComponentReport'>): string =>

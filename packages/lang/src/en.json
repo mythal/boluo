@@ -718,6 +718,9 @@
   "84k5Hj": {
     "message": "Script error on line {line}: {message}"
   },
+  "84wWYs": {
+    "message": "[Spoiler]"
+  },
   "878nka": {
     "message": "Drop the highest 1, or the lowest 1"
   },
@@ -2206,6 +2209,9 @@
   "RQ4EKT": {
     "message": "Layout"
   },
+  "RXcwi8": {
+    "message": "Try **bold**, *italic*, ***both***, ~~strikethrough~~, ||spoiler||, and `inline code`, or add [named links](https://example.com) and plain URLs: https://example.com"
+  },
   "RZfV9S": {
     "message": "The message you are editing can't be found. It may have been deleted."
   },
@@ -3170,9 +3176,6 @@
   "eEJKmg": {
     "message": "Open Bottom Sheet"
   },
-  "eG8h2Q": {
-    "message": "Try **bold**, *italic*, ***both***, and `inline code`, or add [named links](https://example.com) and plain URLs: https://example.com"
-  },
   "eHA8Ex": {
     "message": "Whisper to …"
   },
@@ -3744,6 +3747,9 @@
   "lCgAr1": {
     "message": "Secret roll, visible only to the Game Master"
   },
+  "lH8y+X": {
+    "message": "Strikethrough"
+  },
   "lJEnpw": {
     "message": "Left"
   },
@@ -3826,6 +3832,9 @@
   },
   "maXODv": {
     "message": "Advance the badge by one (1 → 2, A → B)."
+  },
+  "maklOM": {
+    "message": "Spoiler, click to reveal"
   },
   "meo2kq": {
     "message": "Partial success"
@@ -4432,6 +4441,9 @@
   },
   "ulwJ59": {
     "message": "Absent"
+  },
+  "uvGktl": {
+    "message": "Spoiler"
   },
   "uwI1AT": {
     "message": "Faces"

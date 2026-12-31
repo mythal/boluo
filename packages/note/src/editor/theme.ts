@@ -20,6 +20,33 @@ export const noteTheme = EditorView.theme({
   '.note-heading-3': { fontSize: '1.1em' },
   '.note-strong': { fontWeight: 'bold' },
   '.note-emphasis': { fontStyle: 'italic' },
+  '.note-strike': { textDecoration: 'line-through' },
+  '.note-spoiler-editing': {
+    background: 'var(--color-surface-muted)',
+    border: '1px dashed var(--color-border-strong)',
+    borderRadius: '0.125rem',
+    padding: '0 0.125rem',
+  },
+  '.note-spoiler-hidden': {
+    background: 'color-mix(in srgb, var(--color-text-primary) 85%, transparent)',
+    color: 'transparent',
+    borderRadius: '0.125rem',
+    padding: '0 0.125rem',
+    cursor: 'pointer',
+    userSelect: 'none',
+    '&:hover': {
+      background: 'color-mix(in srgb, var(--color-text-primary) 75%, transparent)',
+    },
+    '&:focus-visible': {
+      outline: '2px solid var(--color-border-focus)',
+      outlineOffset: '1px',
+    },
+  },
+  '.note-spoiler-revealed': {
+    background: 'var(--color-surface-muted)',
+    borderRadius: '0.125rem',
+    padding: '0 0.125rem',
+  },
   '.note-code': {
     fontFamily: 'var(--font-mono, monospace)',
     fontSize: '0.9em',

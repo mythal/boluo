@@ -713,6 +713,9 @@
   "84k5Hj": {
     "message": "腳本第 {line} 行出錯：{message}"
   },
+  "84wWYs": {
+    "message": "[劇透]"
+  },
   "878nka": {
     "message": "去掉最高 1 個，或最低 1 個"
   },
@@ -2196,6 +2199,9 @@
   "RQ4EKT": {
     "message": "佈局"
   },
+  "RXcwi8": {
+    "message": "試試 **粗體**、*斜體*、***粗斜體***、~~刪除線~~、||劇透|| 和 `行內程式碼`，也支援 [文字連結](https://example.com) 或直接貼上網址：https://example.com"
+  },
   "RZfV9S": {
     "message": "找不到正在編輯的訊息，它可能已被刪除。"
   },
@@ -3154,9 +3160,6 @@
   "eEJKmg": {
     "message": "開啟底部抽屜"
   },
-  "eG8h2Q": {
-    "message": "試試 **粗體**、*斜體*、***粗斜體*** 和 `行內程式碼`，也支援 [文字連結](https://example.com) 或直接貼上網址：https://example.com"
-  },
   "eHA8Ex": {
     "message": "悄悄話給 …"
   },
@@ -3726,6 +3729,9 @@
   "lCgAr1": {
     "message": "暗骰，僅主持人可見"
   },
+  "lH8y+X": {
+    "message": "刪除線"
+  },
   "lJEnpw": {
     "message": "左側"
   },
@@ -3806,6 +3812,9 @@
   },
   "maXODv": {
     "message": "腳標加一（1 → 2，A → B）。"
+  },
+  "maklOM": {
+    "message": "劇透內容，點擊查看"
   },
   "meo2kq": {
     "message": "部分成功"
@@ -4410,6 +4419,9 @@
   },
   "ulwJ59": {
     "message": "無"
+  },
+  "uvGktl": {
+    "message": "劇透"
   },
   "uwI1AT": {
     "message": "面數"

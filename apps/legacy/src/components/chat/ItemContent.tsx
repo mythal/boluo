@@ -7,6 +7,34 @@ import { Code } from '../atoms/Code';
 import ExternalLink from '../atoms/ExternalLink';
 import { ExprEntity } from './ExprEntity';
 
+function Spoiler({ children }: { children: React.ReactNode }) {
+  const [revealed, setRevealed] = React.useState(false);
+
+  if (revealed) {
+    return (
+      <span className="bg-legacy-black/60 rounded-[3px] px-1 whitespace-pre-wrap">{children}</span>
+    );
+  }
+
+  return (
+    <span
+      role="button"
+      tabIndex={0}
+      aria-label="剧透内容，点击显示"
+      onClick={() => setRevealed(true)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          setRevealed(true);
+        }
+      }}
+      className="bg-legacy-black cursor-pointer rounded-[3px] px-1 whitespace-pre-wrap text-transparent select-none"
+    >
+      {children}
+    </span>
+  );
+}
+
 interface Props {
   text: string;
   entities: Array<Entity> | Array<LegacyEntity>;
@@ -66,6 +94,18 @@ function ItemContent({ text, entities, seed }: Props) {
         <strong className="whitespace-pre-wrap italic" key={key}>
           {text.slice(entity.child.start, entity.child.start + entity.child.len)}
         </strong>,
+      );
+    } else if (entity.type === 'Strike') {
+      content.push(
+        <del className="whitespace-pre-wrap line-through" key={key}>
+          {text.slice(entity.child.start, entity.child.start + entity.child.len)}
+        </del>,
+      );
+    } else if (entity.type === 'Spoiler') {
+      content.push(
+        <Spoiler key={key}>
+          {text.slice(entity.child.start, entity.child.start + entity.child.len)}
+        </Spoiler>,
       );
     } else if (entity.type === 'Code') {
       content.push(

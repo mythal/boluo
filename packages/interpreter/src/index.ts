@@ -10,6 +10,7 @@ export * from './parse-result';
 export * from './parser';
 export {
   BARE_NAME,
+  closeUnclosedSpoilers,
   formatVariableReference,
   isPlainName,
   isPure,

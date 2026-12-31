@@ -8,10 +8,12 @@ import { noteBlocks } from './noteBlocks';
 
 /** `«` and `»` around the selection, or `|` for the caret. */
 const parseSelection = (written: string) => {
-  const caret = written.indexOf('|');
-  if (caret !== -1) return { doc: written.replace('|', ''), anchor: caret, head: caret };
   const anchor = written.indexOf('«');
-  return { doc: written.replace(/[«»]/g, ''), anchor, head: written.indexOf('»') - 1 };
+  if (anchor !== -1) {
+    return { doc: written.replace(/[«»]/g, ''), anchor, head: written.indexOf('»') - 1 };
+  }
+  const caret = written.indexOf('|');
+  return { doc: written.replace('|', ''), anchor: caret, head: caret };
 };
 
 const showSelection = ({ doc, selection: { main } }: EditorState): string => {
@@ -154,6 +156,16 @@ test('formats the selected text and back', () => {
     ['看 «a»', '看 `«a»`'],
     ['这是«重点»。', '这是`«重点»`。'],
     ['这是`«重点»`。', '这是«重点»。'],
+  ]);
+  assertFormats('Strikethrough', [
+    ['这是«错字»。', '这是~~«错字»~~。'],
+    ['这是~~«错字»~~。', '这是«错字»。'],
+    ['看« 错字 »吧', '看« ~~错字~~ »吧'],
+    ['看« **甲** »吧', '看« ~~甲~~ »吧'],
+  ]);
+  assertFormats('Spoiler', [
+    ['看到«真凶»。', '看到||«真凶»||。'],
+    ['看到||«真凶»||。', '看到«真凶»。'],
   ]);
 });
 

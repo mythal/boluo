@@ -56,6 +56,10 @@ test('reads each kind of markup', () => {
     ['Code', '**代码**'],
   ]);
   assert.deepEqual(contents('这是`重点`。'), [['Code', '重点']]);
+  assert.deepEqual(contents('这是~~错字~~和||真相||。'), [
+    ['Strike', '错字'],
+    ['Spoiler', '真相'],
+  ]);
   assert.deepEqual(contents('```一行代码``` 后面'), [['Code', '一行代码']]);
   const [fenced] = parseInline('看 ```一行代码``` 后面');
   assert.ok(fenced != null);

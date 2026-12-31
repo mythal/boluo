@@ -47,10 +47,9 @@ export const noteDisplay = (slots: EmbedSlots): Extension => [
 ];
 
 const noteKeymap = keymap.of([
-  ...Object.entries(FORMAT_KEYS).map(([format, key]) => ({
-    key,
-    run: formatCommands[format as NoteFormat],
-  })),
+  ...Object.entries(FORMAT_KEYS).flatMap(([format, key]) =>
+    key === undefined ? [] : [{ key, run: formatCommands[format as NoteFormat] }],
+  ),
   { key: 'Enter', run: continueLine },
   { key: 'Shift-Enter', run: insertNewlineAndIndent },
   { key: 'Tab', run: indentListItems, shift: outdentListItems },

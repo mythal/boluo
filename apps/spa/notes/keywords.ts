@@ -141,6 +141,7 @@ export const plainTextSpans = (entities: readonly Entity[]): Span[] =>
       case 'Strong':
       case 'Emphasis':
       case 'StrongEmphasis':
+      case 'Strike':
         return [entity.child];
       default:
         return [];

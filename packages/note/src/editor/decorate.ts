@@ -12,6 +12,8 @@ export interface DecorateOptions {
   readonly showsAllMarks: boolean;
   /** Whether links open with a plain click. */
   readonly readOnly: boolean;
+  /** Spoilers (`from:to`) already revealed while reading. */
+  readonly revealedSpoilers?: ReadonlySet<string>;
 }
 
 const HIDDEN = Decoration.replace({});
@@ -28,12 +30,15 @@ const CODE_CONTENT_LINE = Decoration.line({ class: 'note-code-block' });
 const CODE_FIRST_LINE = Decoration.line({ class: 'note-code-block note-code-block-first' });
 const CODE_LAST_LINE = Decoration.line({ class: 'note-code-block note-code-block-last' });
 
-const INLINE_CONTENT: Record<Exclude<Inline['type'], 'Link'>, Decoration> = {
+const INLINE_CONTENT: Record<Exclude<Inline['type'], 'Link' | 'Spoiler'>, Decoration> = {
   Strong: Decoration.mark({ class: 'note-strong' }),
   Emphasis: Decoration.mark({ class: 'note-emphasis' }),
   StrongEmphasis: Decoration.mark({ class: 'note-strong note-emphasis' }),
+  Strike: Decoration.mark({ class: 'note-strike' }),
   Code: Decoration.mark({ class: 'note-code' }),
 };
+const SPOILER_EDITING = Decoration.mark({ class: 'note-spoiler-editing' });
+const SPOILER_REVEALED = Decoration.mark({ class: 'note-spoiler-revealed' });
 const LINK_CLASS = 'note-link';
 
 const LIST_STEP_EM = 1.5;
@@ -81,11 +86,33 @@ const decorateLink = ({ to, content, href }: Inline & { type: 'Link' }, readOnly
   return [link.range(content.from, content.to), opener.range(to)];
 };
 
-const decorateInline = (inline: Inline, showsMarks: boolean, readOnly: boolean) => [
+const decorateSpoiler = (
+  { from, to, content }: Span & { readonly content: Span },
+  readOnly: boolean,
+  revealedSpoilers: ReadonlySet<string> | undefined,
+) => {
+  if (!readOnly) return [SPOILER_EDITING.range(content.from, content.to)];
+  const key = `${from}:${to}`;
+  if (revealedSpoilers?.has(key)) return [SPOILER_REVEALED.range(content.from, content.to)];
+  const hidden = Decoration.mark({
+    class: 'note-spoiler-hidden',
+    attributes: { 'data-spoiler': key, role: 'button', tabindex: '0' },
+  });
+  return [hidden.range(content.from, content.to)];
+};
+
+const decorateInline = (
+  inline: Inline,
+  showsMarks: boolean,
+  readOnly: boolean,
+  revealedSpoilers: ReadonlySet<string> | undefined,
+) => [
   ...decorateMarks(inline, showsMarks),
   ...(inline.type === 'Link'
     ? decorateLink(inline, readOnly)
-    : [INLINE_CONTENT[inline.type].range(inline.content.from, inline.content.to)]),
+    : inline.type === 'Spoiler'
+      ? decorateSpoiler(inline, readOnly, revealedSpoilers)
+      : [INLINE_CONTENT[inline.type].range(inline.content.from, inline.content.to)]),
 ];
 
 const decorateCodeLines = (doc: Text, block: Span & { content: Span }, visible: Span) => {
@@ -104,7 +131,7 @@ const decorateCodeLines = (doc: Text, block: Span & { content: Span }, visible: 
 
 const decorateBlock = (doc: Text, block: Block, visible: Span, options: DecorateOptions) => {
   if (block.to < visible.from || block.from > visible.to) return [];
-  const { touched, showsAllMarks, readOnly } = options;
+  const { touched, showsAllMarks, readOnly, revealedSpoilers } = options;
   const isTouched = touched.some(({ from, to }) => from <= block.to && to >= block.from);
   const showsMarks = isTouched || showsAllMarks;
 
@@ -121,7 +148,9 @@ const decorateBlock = (doc: Text, block: Block, visible: Span, options: Decorate
     return [...decorateCodeLines(doc, block, visible), ...decorateMarks(lines, showsMarks)];
   }
 
-  const inline = inlineOf(doc, block).flatMap((it) => decorateInline(it, showsMarks, readOnly));
+  const inline = inlineOf(doc, block).flatMap((it) =>
+    decorateInline(it, showsMarks, readOnly, revealedSpoilers),
+  );
   switch (block.type) {
     case 'Heading':
       return [

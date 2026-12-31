@@ -14,6 +14,8 @@ import { blockAt, inlineOf } from './noteBlocks';
 export type NoteFormat =
   | 'Bold'
   | 'Italic'
+  | 'Strikethrough'
+  | 'Spoiler'
   | 'Code'
   | 'Link'
   | 'Heading1'
@@ -23,7 +25,7 @@ export type NoteFormat =
   | 'OrderedList'
   | 'Quote';
 
-type InlineFormat = Extract<NoteFormat, 'Bold' | 'Italic' | 'Code'>;
+type InlineFormat = Extract<NoteFormat, 'Bold' | 'Italic' | 'Strikethrough' | 'Spoiler' | 'Code'>;
 type LineFormat = Exclude<NoteFormat, InlineFormat | 'Link'>;
 type TextStyle = Exclude<Inline['type'], 'Link'>;
 
@@ -31,6 +33,8 @@ const MARKS: Record<TextStyle, string> = {
   Strong: '**',
   Emphasis: '*',
   StrongEmphasis: '***',
+  Strike: '~~',
+  Spoiler: '||',
   Code: '`',
 };
 
@@ -41,6 +45,8 @@ const TOGGLED: Record<InlineFormat, Record<TextStyle | 'None', TextStyle | 'None
     Strong: 'None',
     Emphasis: 'StrongEmphasis',
     StrongEmphasis: 'Emphasis',
+    Strike: 'Strong',
+    Spoiler: 'Strong',
     Code: 'Strong',
   },
   Italic: {
@@ -48,13 +54,35 @@ const TOGGLED: Record<InlineFormat, Record<TextStyle | 'None', TextStyle | 'None
     Strong: 'StrongEmphasis',
     Emphasis: 'None',
     StrongEmphasis: 'Strong',
+    Strike: 'Emphasis',
+    Spoiler: 'Emphasis',
     Code: 'Emphasis',
+  },
+  Strikethrough: {
+    None: 'Strike',
+    Strong: 'Strike',
+    Emphasis: 'Strike',
+    StrongEmphasis: 'Strike',
+    Strike: 'None',
+    Spoiler: 'Strike',
+    Code: 'Strike',
+  },
+  Spoiler: {
+    None: 'Spoiler',
+    Strong: 'Spoiler',
+    Emphasis: 'Spoiler',
+    StrongEmphasis: 'Spoiler',
+    Strike: 'Spoiler',
+    Spoiler: 'None',
+    Code: 'Spoiler',
   },
   Code: {
     None: 'Code',
     Strong: 'Code',
     Emphasis: 'Code',
     StrongEmphasis: 'Code',
+    Strike: 'Code',
+    Spoiler: 'Code',
     Code: 'None',
   },
 };
@@ -62,6 +90,8 @@ const TOGGLED: Record<InlineFormat, Record<TextStyle | 'None', TextStyle | 'None
 const STYLES_WITH: Record<InlineFormat, readonly TextStyle[]> = {
   Bold: ['Strong', 'StrongEmphasis'],
   Italic: ['Emphasis', 'StrongEmphasis'],
+  Strikethrough: ['Strike'],
+  Spoiler: ['Spoiler'],
   Code: ['Code'],
 };
 
@@ -111,10 +141,11 @@ const markOf = (style: TextStyle | 'None'): string => (style === 'None' ? '' : M
 
 /** Changes text that is not inside of one style as a whole, but may contain or touch some. */
 const toggleAcross = (
-  { doc }: EditorState,
+  state: EditorState,
   format: InlineFormat,
   { block, from, to }: { block: TextBlock | undefined } & Span,
 ) => {
+  const { doc } = state;
   const styled = block
     ? inlineOf(doc, block)
         .filter(isStyledText)
@@ -135,10 +166,21 @@ const toggleAcross = (
   }
   // Marks inside of others would end them.
   const mark = markOf(TOGGLED[format].None);
+  const wrapFrom = Math.min(from, styled[0]?.from ?? from);
+  const wrapTo = Math.max(to, styled.at(-1)?.to ?? to);
+  if (format === 'Strikethrough' && wrapFrom < wrapTo) {
+    const trimmed = trimSpan(state, wrapFrom, wrapTo, true, true);
+    if (trimmed === null) return [];
+    return [
+      { from: trimmed.from, insert: mark },
+      ...styled.flatMap((inline) => replaceMarks(inline, '', '')),
+      { from: trimmed.to, insert: mark },
+    ];
+  }
   return [
-    { from: Math.min(from, styled[0]?.from ?? from), insert: mark },
+    { from: wrapFrom, insert: mark },
     ...styled.flatMap((inline) => replaceMarks(inline, '', '')),
-    { from: Math.max(to, styled.at(-1)?.to ?? to), insert: mark },
+    { from: wrapTo, insert: mark },
   ];
 };
 
@@ -310,6 +352,8 @@ const toggleLines =
 export const formatCommands: Record<NoteFormat, StateCommand> = {
   Bold: toggleInline('Bold'),
   Italic: toggleInline('Italic'),
+  Strikethrough: toggleInline('Strikethrough'),
+  Spoiler: toggleInline('Spoiler'),
   Code: toggleInline('Code'),
   Link: toggleLink,
   Heading1: toggleLines('Heading1'),

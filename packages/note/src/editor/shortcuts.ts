@@ -1,9 +1,10 @@
 import type { NoteFormat } from './formatting';
 
 /** As CodeMirror names keys. */
-export const FORMAT_KEYS: Record<NoteFormat, string> = {
+export const FORMAT_KEYS: Partial<Record<NoteFormat, string>> = {
   Bold: 'Mod-b',
   Italic: 'Mod-i',
+  Strikethrough: 'Mod-Shift-x',
   Code: 'Mod-e',
   Link: 'Mod-k',
   Heading1: 'Mod-Alt-1',

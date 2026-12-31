@@ -1,6 +1,7 @@
 import { type Character, type PreviewPost } from '@boluo/api';
 import { equalPreviewEdit, isClearedPreviewContent } from '@boluo/api/preview/diff';
 import { type DesiredPreview } from '@boluo/api/preview/publisher';
+import { closeUnclosedSpoilers } from '@boluo/interpreter';
 import { type ComposeParseResult } from '../../hooks/useChannelAtoms';
 import { type ComposeState } from '../../state/compose.reducer';
 import { resolveSpeaker, type CharacterResolution } from '../../characters/resolveSpeaker';
@@ -58,7 +59,8 @@ export const makeDesiredPreview = ({
   const shouldHideContent = !broadcast || whisper != null;
   const clearedPreview = isClearedPreviewContent(parsed);
   const text: string | null = clearedPreview ? '' : shouldHideContent ? null : parsed.text;
-  const entities = clearedPreview || shouldHideContent ? [] : parsed.entities;
+  const entities =
+    clearedPreview || shouldHideContent ? [] : closeUnclosedSpoilers(parsed.text, parsed.entities);
   const preview: PreviewPost = {
     id: previewId,
     channelId,

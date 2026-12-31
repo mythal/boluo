@@ -1,40 +1,41 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT head_seq, snapshot_seq\nFROM document_heads\nWHERE document_id = $1;\n",
+  "query": "UPDATE document_heads\nSET replay_from_seq = $2\nWHERE document_id = $1\n  AND ($2::bigint IS NULL OR $2 >= first_replay_seq)\nRETURNING first_replay_seq, replay_from_seq;\n",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "head_seq",
+        "name": "first_replay_seq",
         "type_info": "Int8",
         "origin": {
           "Table": {
             "table": "document_heads",
-            "name": "head_seq"
+            "name": "first_replay_seq"
           }
         }
       },
       {
         "ordinal": 1,
-        "name": "snapshot_seq",
+        "name": "replay_from_seq",
         "type_info": "Int8",
         "origin": {
           "Table": {
             "table": "document_heads",
-            "name": "snapshot_seq"
+            "name": "replay_from_seq"
           }
         }
       }
     ],
     "parameters": {
       "Left": [
-        "Uuid"
+        "Uuid",
+        "Int8"
       ]
     },
     "nullable": [
       false,
-      false
+      true
     ]
   },
-  "hash": "5427e1f1fd564be644318a0e1d1a5ad0dcc0093d5ee02d2c13a0321b70adb3c7"
+  "hash": "a7967e48d7fd1c0a102f63ebec19b722085131db79819c759c4ca6de66397aeb"
 }

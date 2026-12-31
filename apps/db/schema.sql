@@ -101,7 +101,8 @@ CREATE TYPE public.asset_policy AS ENUM (
 --
 
 CREATE TYPE public.document_kind AS ENUM (
-    'Note'
+    'Note',
+    'GridMap'
 );
 
 
@@ -358,8 +359,14 @@ CREATE TABLE public.document_heads (
     snapshot_seq bigint DEFAULT 0 NOT NULL,
     snapshot_bytes integer DEFAULT 0 NOT NULL,
     pending_bytes integer DEFAULT 0 NOT NULL,
+    summary jsonb,
+    layout_seq bigint DEFAULT 0 NOT NULL,
+    first_replay_seq bigint DEFAULT 1 NOT NULL,
+    replay_from_seq bigint,
     modified timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT document_head_replay_seq_valid CHECK (((first_replay_seq >= 1) AND ((replay_from_seq IS NULL) OR (replay_from_seq >= first_replay_seq)))),
     CONSTRAINT document_head_seq_valid CHECK (((snapshot_seq >= 0) AND (head_seq >= snapshot_seq))),
+    CONSTRAINT document_heads_layout_seq_check CHECK ((layout_seq >= 0)),
     CONSTRAINT document_heads_pending_bytes_check CHECK ((pending_bytes >= 0)),
     CONSTRAINT document_heads_snapshot_bytes_check CHECK ((snapshot_bytes >= 0))
 );

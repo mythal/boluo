@@ -15,7 +15,9 @@ import type {
   DocumentListItem,
   DocumentMetadata,
   DocumentPreview,
+  DocumentReplayUpdates,
   DocumentSnapshot,
+  DocumentTimeline,
   DocumentVersion,
   Entry,
   EntryComponentMatch,
@@ -38,6 +40,7 @@ import type {
   QueryAsset,
   QueryCharacter,
   QueryDocument,
+  QueryDocumentReplayUpdates,
   QueryDocumentUpdates,
   QueryDocumentVersion,
   QueryEntry,
@@ -104,6 +107,12 @@ export interface Get {
   '/documents/preview': { query: QueryDocument; result: DocumentPreview };
   '/documents/versions': { query: QueryDocument; result: DocumentVersion[] };
   '/documents/version': { query: QueryDocumentVersion; result: DocumentSnapshot };
+  '/documents/timeline': { query: QueryDocument; result: DocumentTimeline };
+  '/documents/replay_snapshot': { query: QueryDocumentVersion; result: DocumentSnapshot };
+  '/documents/replay_updates': {
+    query: QueryDocumentReplayUpdates;
+    result: DocumentReplayUpdates;
+  };
   // entries
   '/entries/by_scope': { query: ListEntries; result: EntryMetadata[] };
   '/entries/by_component': {

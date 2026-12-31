@@ -2,16 +2,19 @@ use super::api::{
     ArchiveDocument, CreateDocument, DocumentEdit, EditDocument, ListDocuments, QueryDocument,
     RestoreDocument,
 };
+use super::computation;
 use super::content_handlers;
-use super::models::{DocumentListItem, DocumentMetadata};
+use super::grid_map;
+use super::models::{DocumentKind, DocumentListItem, DocumentMetadata};
+use super::snapshots;
 use crate::committed_changes::CommittedChanges;
 use crate::csrf::{authenticate, authenticate_optional};
 use crate::error::{AppError, Find, ModelError};
-use crate::interface::{Response, missing, parse_body, parse_query, response};
+use crate::interface::{Response, missing, parse_body, parse_body_limited, parse_query, response};
 use crate::space_runtime::SpaceMutationGuard;
 use crate::spaces::{
-    ensure_editable_with_access, resolve_resource_access_context, resolve_space_access,
-    validate_access_channel,
+    ResourceAccess, ensure_editable_with_access, resolve_resource_access_context,
+    resolve_space_access, validate_access_channel,
 };
 use hyper::Request;
 use hyper::body::Body;
@@ -87,7 +90,22 @@ async fn commit_document(
     Ok(document)
 }
 
-async fn create(
+async fn ensure_can_create_document(
+    ctx: &crate::context::AppContext,
+    space_id: Uuid,
+    user_id: Uuid,
+    access: ResourceAccess,
+) -> Result<(), AppError> {
+    let space_access = resolve_space_access(ctx, space_id, Some(user_id)).await?;
+    if !space_access.is_member {
+        return Err(AppError::NoPermission(
+            "Only space members can create documents".to_string(),
+        ));
+    }
+    ensure_editable_with_access(ctx, space_id, Some(user_id), user_id, access, "documents").await
+}
+
+pub(super) async fn create(
     ctx: &crate::context::AppContext,
     req: Request<impl Body>,
 ) -> Result<DocumentMetadata, AppError> {
@@ -99,23 +117,28 @@ async fn create(
         tags,
         keywords,
         access,
-    } = parse_body(req).await?;
-    let mutation = ctx.space_store.acquire_mutation(space_id).await?;
-    let space_access = resolve_space_access(ctx, space_id, Some(session.user_id)).await?;
-    if !space_access.is_member {
-        return Err(AppError::NoPermission(
-            "Only space members can create documents".to_string(),
+        initial_state,
+    } = parse_body_limited(req, content_handlers::APPEND_BODY_LIMIT).await?;
+    if kind == DocumentKind::Note && initial_state.is_some() {
+        return Err(AppError::BadRequest(
+            "Initial state is not supported for notes".to_string(),
         ));
     }
-    ensure_editable_with_access(
-        ctx,
-        space_id,
-        Some(session.user_id),
-        session.user_id,
-        access,
-        "documents",
-    )
-    .await?;
+    // Validating a large map is costly, so refuse first.
+    ensure_can_create_document(ctx, space_id, session.user_id, access).await?;
+    let initial_compacted = match (kind, initial_state) {
+        (DocumentKind::Note, _) => None,
+        (DocumentKind::GridMap, Some(raw)) => Some(
+            computation::run_blocking(DocumentKind::GridMap, move || {
+                grid_map::validate_initial_state(&raw)
+            })
+            .await??,
+        ),
+        (DocumentKind::GridMap, None) => Some(grid_map::default_initial_compacted()),
+    };
+    let mutation = ctx.space_store.acquire_mutation(space_id).await?;
+    // Membership or access may have changed meanwhile.
+    ensure_can_create_document(ctx, space_id, session.user_id, access).await?;
     let mut transaction = ctx.db.begin().await?;
     let document = DocumentMetadata::create(
         &mut transaction,
@@ -128,6 +151,17 @@ async fn create(
         access,
     )
     .await?;
+    if let Some(compacted) = initial_compacted {
+        snapshots::insert_snapshot(&mut transaction, document.id, &compacted).await?;
+        sqlx::query_file!(
+            "sql/documents/set_initial_snapshot.sql",
+            document.id,
+            compacted.state.len() as i32,
+            compacted.summary.as_ref(),
+        )
+        .execute(&mut *transaction)
+        .await?;
+    }
     commit_document(ctx, mutation, transaction, document).await
 }
 
@@ -311,6 +345,19 @@ pub async fn router(
         ("/version", Method::GET) => response(content_handlers::version(ctx, req).await).await,
         ("/name_version", Method::POST) => {
             response(content_handlers::name_version(ctx, req).await).await
+        }
+        ("/restore_version", Method::POST) => {
+            response(content_handlers::restore_version(ctx, req).await).await
+        }
+        ("/timeline", Method::GET) => response(content_handlers::timeline(ctx, req).await).await,
+        ("/replay_snapshot", Method::GET) => {
+            response(content_handlers::replay_snapshot(ctx, req).await).await
+        }
+        ("/replay_updates", Method::GET) => {
+            response(content_handlers::replay_updates(ctx, req).await).await
+        }
+        ("/set_replay_start", Method::POST) => {
+            response(content_handlers::set_replay_start(ctx, req).await).await
         }
         _ => missing(),
     }

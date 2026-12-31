@@ -8,5 +8,7 @@ SET snapshot_seq = $2,
         WHERE document_id = $1
           AND seq > $2
     ),
-    text = $4
+    text = $4,
+    summary = COALESCE($5, summary),
+    layout_seq = CASE WHEN $6 THEN $2 ELSE layout_seq END
 WHERE document_id = $1;

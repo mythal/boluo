@@ -8,7 +8,9 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use super::access::lock_access;
+use super::api::AppendPrecondition;
 use super::computation;
+use super::grid_map;
 use super::kind::{Compacted, ValidateError};
 use super::models::DocumentKind;
 use super::snapshots;
@@ -34,6 +36,20 @@ pub(super) mod base64_bytes {
     pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<u8>, D::Error> {
         let encoded = String::deserialize(deserializer)?;
         STANDARD.decode(encoded).map_err(D::Error::custom)
+    }
+}
+
+pub(super) mod optional_base64_bytes {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    use serde::{Deserialize as _, Deserializer, de::Error as _};
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Option<Vec<u8>>, D::Error> {
+        let encoded = Option::<String>::deserialize(deserializer)?;
+        encoded
+            .map(|value| STANDARD.decode(value).map_err(D::Error::custom))
+            .transpose()
     }
 }
 
@@ -70,6 +86,9 @@ pub struct OpenedDocument {
     pub updates: Vec<DocumentUpdate>,
     #[specta(type = f64)]
     pub head_seq: i64,
+    #[specta(type = f64)]
+    /// The last update which moved coordinates or replaced the content.
+    pub layout_seq: i64,
 }
 
 /// How to read on from a known sequence number.
@@ -88,11 +107,16 @@ pub enum Continuation {
 }
 
 #[derive(Debug, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct AppendedUpdate {
-    #[specta(type = f64)]
-    pub seq: i64,
-    pub continuation: Continuation,
+#[serde(tag = "type", rename_all_fields = "camelCase")]
+pub enum AppendOutcome {
+    Accepted {
+        #[specta(type = f64)]
+        seq: i64,
+        continuation: Continuation,
+    },
+    Stale {
+        continuation: Continuation,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
@@ -105,6 +129,14 @@ pub struct DocumentVersion {
     pub created: OffsetDateTime,
     pub name: Option<String>,
     pub named_by: Option<Uuid>,
+}
+
+#[derive(Debug, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoredDocumentVersion {
+    /// The update which replaced the content.
+    #[specta(type = f64)]
+    pub seq: i64,
 }
 
 #[derive(Debug, Serialize, specta::Type)]
@@ -125,6 +157,11 @@ pub struct Appended {
     pub head_seq: i64,
     /// `false` when the same submission was already stored.
     pub is_new: bool,
+}
+
+pub enum AppendStatus {
+    Accepted(Appended),
+    Stale { head_seq: i64 },
 }
 
 /// `None` when updates are missing or too large to buffer together.
@@ -211,6 +248,7 @@ pub async fn open(pool: &PgPool, document_id: Uuid) -> Result<Option<OpenedDocum
         snapshot,
         updates,
         head_seq: head.head_seq,
+        layout_seq: head.layout_seq,
     }))
 }
 
@@ -241,7 +279,7 @@ fn check_update(kind: DocumentKind, format: i32, size: usize) -> Result<(), AppE
             "Unsupported format {format} for {kind:?}"
         )));
     }
-    if size > MAX_UPDATE_BYTES {
+    if size > kind.max_update_bytes() {
         return Err(AppError::PayloadTooLarge);
     }
     Ok(())
@@ -259,7 +297,7 @@ async fn prepare_snapshot(
     document_id: Uuid,
     update: Arc<NewUpdate>,
 ) -> Result<Candidate, AppError> {
-    computation::compute(pool, document_id, move |document| Candidate {
+    computation::compute(pool, kind, document_id, move |document| Candidate {
         base_seq: document.head_seq,
         result: kind.preview_append(&document, &update.payload),
     })
@@ -294,8 +332,169 @@ pub async fn append(
     pool: &PgPool,
     kind: DocumentKind,
     document_id: Uuid,
+    precondition: AppendPrecondition,
+    update: NewUpdate,
+) -> Result<AppendStatus, AppError> {
+    match (kind, precondition) {
+        (DocumentKind::Note, AppendPrecondition::Merge) => append_note(pool, document_id, update)
+            .await
+            .map(AppendStatus::Accepted),
+        (DocumentKind::GridMap, AppendPrecondition::AtSeq { base_seq }) => {
+            append_grid_map(pool, document_id, base_seq, update).await
+        }
+        (DocumentKind::Note, AppendPrecondition::AtSeq { .. }) => Err(AppError::BadRequest(
+            "AtSeq precondition is not supported for notes".to_string(),
+        )),
+        (DocumentKind::GridMap, AppendPrecondition::Merge) => Err(AppError::BadRequest(
+            "GridMap updates require an AtSeq precondition".to_string(),
+        )),
+    }
+}
+
+pub(super) struct LockedHead {
+    pub head_seq: i64,
+    pub snapshot_seq: i64,
+    pub snapshot_bytes: i32,
+    pub pending_bytes: i32,
+    pub first_replay_seq: i64,
+}
+
+pub(super) async fn lock_head(
+    transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    document_id: Uuid,
+) -> Result<LockedHead, ModelError> {
+    sqlx::query_file_as!(LockedHead, "sql/documents/lock_head.sql", document_id)
+        .fetch_optional(&mut **transaction)
+        .await?
+        .ok_or(ModelError::NotFound("Document"))
+}
+
+pub(super) async fn find_submission<'c, T: sqlx::PgExecutor<'c>>(
+    db: T,
+    document_id: Uuid,
+    submission_id: Uuid,
+) -> Result<Option<i64>, sqlx::Error> {
+    sqlx::query_file_scalar!(
+        "sql/documents/find_submission.sql",
+        document_id,
+        submission_id,
+    )
+    .fetch_optional(db)
+    .await
+}
+
+/// Requires the lock on `head`. The snapshot has to cover the update.
+pub(super) async fn store_update(
+    transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    document_id: Uuid,
+    head: &LockedHead,
+    update: &NewUpdate,
+    snapshot: Option<&Compacted>,
+) -> Result<Appended, sqlx::Error> {
+    let seq = head.head_seq + 1;
+    sqlx::query_file!(
+        "sql/documents/insert_update.sql",
+        document_id,
+        seq,
+        update.submission_id,
+        update.author_id,
+        update.format,
+        update.payload,
+    )
+    .execute(&mut **transaction)
+    .await?;
+    if let Some(snapshot) = snapshot {
+        snapshots::insert_snapshot(transaction, document_id, snapshot).await?;
+        snapshots::advance_snapshot(transaction, document_id, seq, snapshot).await?;
+        // Every append to a nearly full document stores a snapshot, and keeping
+        // all of them until the cleanup adds up.
+        sqlx::query_file!(
+            "sql/documents/remove_superseded_snapshot.sql",
+            document_id,
+            head.snapshot_seq,
+            grid_map::CHECKPOINT_INTERVAL,
+        )
+        .execute(&mut **transaction)
+        .await?;
+    }
+    Ok(Appended {
+        seq,
+        head_seq: seq,
+        is_new: true,
+    })
+}
+
+async fn append_grid_map(
+    pool: &PgPool,
+    document_id: Uuid,
+    base_seq: i64,
+    update: NewUpdate,
+) -> Result<AppendStatus, AppError> {
+    let size = update.payload.len();
+    let update = Arc::new(update);
+    let checked = check_update(DocumentKind::GridMap, update.format, size);
+
+    // Decoding a large map takes long, so find out first whether it is of any use.
+    let pre_stored = find_submission(pool, document_id, update.submission_id).await?;
+    let pre_head = sqlx::query_file!("sql/documents/get_head.sql", document_id)
+        .fetch_optional(pool)
+        .await?;
+
+    let prepared = if pre_stored.is_none()
+        && let Some(head) = pre_head
+        && head.head_seq == base_seq
+        && checked.is_ok()
+    {
+        Some(prepare_snapshot(pool, DocumentKind::GridMap, document_id, update.clone()).await?)
+    } else {
+        None
+    };
+
+    let mut transaction = pool.begin().await?;
+    lock_writer(&mut transaction, document_id, update.author_id).await?;
+    let head = lock_head(&mut transaction, document_id).await?;
+    let stored_seq = find_submission(&mut *transaction, document_id, update.submission_id).await?;
+    if let Some(seq) = stored_seq {
+        transaction.commit().await?;
+        return Ok(AppendStatus::Accepted(Appended {
+            seq,
+            head_seq: head.head_seq,
+            is_new: false,
+        }));
+    }
+    if head.head_seq != base_seq {
+        transaction.rollback().await?;
+        return Ok(AppendStatus::Stale {
+            head_seq: head.head_seq,
+        });
+    }
+    checked?;
+
+    // Without a result for this head, let the client retry rather than decode under the lock.
+    let Some(Candidate { result, .. }) =
+        prepared.filter(|candidate| candidate.base_seq == base_seq)
+    else {
+        transaction.rollback().await?;
+        return Ok(AppendStatus::Stale {
+            head_seq: head.head_seq,
+        });
+    };
+    let compacted = result?;
+    let needs_snapshot = compacted.seq % grid_map::CHECKPOINT_INTERVAL == 0
+        || head.pending_bytes as usize + size > grid_map::INLINE_SNAPSHOT_PENDING_BYTES
+        || compacted.changes_layout;
+    let snapshot = needs_snapshot.then_some(&compacted);
+    let appended = store_update(&mut transaction, document_id, &head, &update, snapshot).await?;
+    transaction.commit().await?;
+    Ok(AppendStatus::Accepted(appended))
+}
+
+async fn append_note(
+    pool: &PgPool,
+    document_id: Uuid,
     update: NewUpdate,
 ) -> Result<Appended, AppError> {
+    let kind = DocumentKind::Note;
     // Decode without holding a connection. A retry of a stored submission still
     // gets its original receipt, even if validation rules have since changed.
     let size = update.payload.len();
@@ -316,17 +515,9 @@ pub async fn append(
     loop {
         let mut transaction = pool.begin().await?;
         lock_writer(&mut transaction, document_id, update.author_id).await?;
-        let head = sqlx::query_file!("sql/documents/lock_head.sql", document_id)
-            .fetch_optional(&mut *transaction)
-            .await?
-            .ok_or(AppError::NotFound("Document"))?;
-        let stored_seq = sqlx::query_file_scalar!(
-            "sql/documents/find_submission.sql",
-            document_id,
-            update.submission_id,
-        )
-        .fetch_optional(&mut *transaction)
-        .await?;
+        let head = lock_head(&mut transaction, document_id).await?;
+        let stored_seq =
+            find_submission(&mut *transaction, document_id, update.submission_id).await?;
         if let Some(seq) = stored_seq {
             transaction.commit().await?;
             return Ok(Appended {
@@ -370,41 +561,21 @@ pub async fn append(
         } else {
             (None, validated_asset_ids.clone())
         };
-        let seq = head.head_seq + 1;
-        sqlx::query_file!(
-            "sql/documents/insert_update.sql",
+        let appended = store_update(
+            &mut transaction,
             document_id,
-            seq,
-            update.submission_id,
-            update.author_id,
-            update.format,
-            update.payload,
+            &head,
+            &update,
+            snapshot.as_ref(),
         )
-        .execute(&mut *transaction)
         .await?;
-        if let Some(snapshot) = snapshot {
-            snapshots::insert_snapshot(&mut transaction, document_id, &snapshot).await?;
-            snapshots::advance_snapshot(&mut transaction, document_id, seq, &snapshot).await?;
-            // Every append to a nearly full document takes this path, and
-            // keeping a full snapshot for each until the cleanup adds up.
-            sqlx::query_file!(
-                "sql/documents/remove_superseded_snapshot.sql",
-                document_id,
-                head.snapshot_seq,
-            )
-            .execute(&mut *transaction)
-            .await?;
-        } else if !asset_ids.is_empty() {
+        if snapshot.is_none() && !asset_ids.is_empty() {
             sqlx::query_file!("sql/documents/add_used_assets.sql", document_id, &asset_ids,)
                 .execute(&mut *transaction)
                 .await?;
         }
         transaction.commit().await?;
-        return Ok(Appended {
-            seq,
-            head_seq: seq,
-            is_new: true,
-        });
+        return Ok(appended);
     }
 }
 

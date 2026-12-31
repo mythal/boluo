@@ -16,6 +16,7 @@ export type Compact = (state: Uint8Array | null, payloads: readonly Uint8Array[]
 
 export class FakeServer {
   headSeq = 0;
+  layoutSeq = 0;
   snapshot: DocumentSnapshot | null = null;
   /** What is left after pruning. */
   updates: readonly DocumentUpdate[] = [];
@@ -33,7 +34,8 @@ export class FakeServer {
   open(): Outcome<OpenedDocument> {
     if (this.readRefusal != null) return { kind: 'refused', reason: this.readRefusal };
     const { snapshot, headSeq } = this;
-    return { kind: 'ok', value: { snapshot, updates: this.after(snapshot?.seq ?? 0), headSeq } };
+    const updates = this.after(snapshot?.seq ?? 0);
+    return { kind: 'ok', value: { snapshot, updates, headSeq, layoutSeq: this.layoutSeq } };
   }
 
   append(request: AppendRequest): Outcome<AppendResult> {
@@ -42,6 +44,12 @@ export class FakeServer {
     if (seq == null) {
       if (request.payload.length > this.maxPayloadBytes) {
         return { kind: 'ok', value: { type: 'Rejected', reason: 'too-large' } };
+      }
+      if (request.precondition.type === 'AtSeq' && request.precondition.baseSeq !== this.headSeq) {
+        return {
+          kind: 'ok',
+          value: { type: 'Stale', continuation: this.continueFrom(request.knownSeq) },
+        };
       }
       seq = this.store(request);
     }

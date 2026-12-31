@@ -198,10 +198,11 @@ pub async fn store_update(
     document: &DocumentMetadata,
     payload: Vec<u8>,
 ) -> i64 {
-    let appended = content::append(
+    let status = content::append(
         pool,
         document.kind,
         document.id,
+        super::api::AppendPrecondition::Merge,
         NewUpdate {
             submission_id: Uuid::new_v4(),
             author_id: document.creator_id.expect("the document has a creator"),
@@ -211,7 +212,10 @@ pub async fn store_update(
     )
     .await
     .expect("failed to append");
-    appended.seq
+    match status {
+        content::AppendStatus::Accepted(appended) => appended.seq,
+        content::AppendStatus::Stale { .. } => panic!("unexpected stale status"),
+    }
 }
 
 pub async fn compact_now(pool: &sqlx::PgPool, document: &DocumentMetadata) -> Compacted {

@@ -12,9 +12,9 @@ import { type SimulatedContent, below, simulate } from './testing/simulate';
 
 const SEEDS = 15;
 
-const ordered: SimulatedContent<OrderedContent> = {
+const makeOrdered = (mode: 'merge' | 'at-seq'): SimulatedContent<OrderedContent> => ({
   compact: compactOrdered,
-  create: (onEdit) => new OrderedContent(onEdit),
+  create: (onEdit) => new OrderedContent(onEdit, mode),
   edit: (content, token, random) => {
     if (random() < 0.3) content.edit({ type: 'rename', title: token });
     else content.edit({ type: 'insert', at: below(random, 20), item: token });
@@ -25,7 +25,7 @@ const ordered: SimulatedContent<OrderedContent> = {
     history
       .flatMap(decodeOperations)
       .map((operation) => (operation.type === 'insert' ? operation.item : operation.title)),
-};
+});
 
 describe('random simulation', () => {
   beforeEach(installFakeClock);
@@ -43,5 +43,6 @@ describe('random simulation', () => {
       assert.ok(resets > 0, 'no client had to open the document again');
     });
 
-  run('ordered', ordered);
+  run('ordered (merge)', makeOrdered('merge'));
+  run('ordered (at-seq)', makeOrdered('at-seq'));
 });

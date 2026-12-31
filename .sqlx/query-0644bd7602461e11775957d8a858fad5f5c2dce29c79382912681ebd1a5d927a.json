@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- What cleanup_snapshots.sql would do within the hour, for a snapshot which\n-- was just followed by another one.\nDELETE FROM document_snapshots old_snapshot\nUSING document_heads head, documents doc\nWHERE old_snapshot.document_id = $1\n  AND old_snapshot.seq = $2\n  AND head.document_id = old_snapshot.document_id\n  AND doc.id = old_snapshot.document_id\n  AND old_snapshot.name IS NULL\n  AND date_trunc('hour', old_snapshot.created, 'UTC') = date_trunc('hour', now(), 'UTC')\n  AND NOT (\n      doc.kind = 'GridMap'\n      AND (\n          old_snapshot.seq = head.first_replay_seq\n          OR (head.replay_from_seq IS NOT NULL AND old_snapshot.seq = head.replay_from_seq)\n          OR (\n              old_snapshot.seq >= head.first_replay_seq\n              AND old_snapshot.seq % $3::bigint = 0\n          )\n      )\n  );\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0644bd7602461e11775957d8a858fad5f5c2dce29c79382912681ebd1a5d927a"
+}

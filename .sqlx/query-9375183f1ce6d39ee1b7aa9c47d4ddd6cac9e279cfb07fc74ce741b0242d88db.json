@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT head_seq, snapshot_seq, snapshot_bytes, pending_bytes\nFROM document_heads\nWHERE document_id = $1\nFOR UPDATE;\n",
+  "query": "SELECT head_seq, snapshot_seq, snapshot_bytes, pending_bytes, first_replay_seq\nFROM document_heads\nWHERE document_id = $1\nFOR UPDATE;\n",
   "describe": {
     "columns": [
       {
@@ -46,6 +46,17 @@
             "name": "pending_bytes"
           }
         }
+      },
+      {
+        "ordinal": 4,
+        "name": "first_replay_seq",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "document_heads",
+            "name": "first_replay_seq"
+          }
+        }
       }
     ],
     "parameters": {
@@ -57,8 +68,9 @@
       false,
       false,
       false,
+      false,
       false
     ]
   },
-  "hash": "313ccfbf6c1bc572a871e6860aea852cf87334af54db20e84dc8282b4f81ba74"
+  "hash": "9375183f1ce6d39ee1b7aa9c47d4ddd6cac9e279cfb07fc74ce741b0242d88db"
 }

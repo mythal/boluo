@@ -8,10 +8,12 @@ use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
 use sqlx::PgPool;
+use time::OffsetDateTime;
 use uuid::Uuid;
 
 use super::computation::{self, compute};
 use super::content::{self, DocumentPreview, DocumentVersion, MAX_DOCUMENT_BYTES};
+use super::grid_map;
 use super::kind::{CompactError, Compacted};
 use super::models::DocumentKind;
 use crate::error::{AppError, ModelError};
@@ -96,7 +98,7 @@ async fn compact_latest(
     kind: DocumentKind,
     document_id: Uuid,
 ) -> Result<Option<Compacted>, SnapshotError> {
-    compute(pool, document_id, move |document| {
+    compute(pool, kind, document_id, move |document| {
         if document.updates.is_empty() {
             return Ok(None);
         }
@@ -125,7 +127,7 @@ pub async fn get_fresh_preview(
     let Some(mut preview) = content::get_stored_preview(pool, document_id).await? else {
         return Ok(None);
     };
-    if preview.is_stale && !computation::is_busy() {
+    if preview.is_stale && !computation::is_busy(kind) {
         match take_snapshot(pool, kind, document_id).await {
             Ok(()) => {
                 let Some(fresh) = content::get_stored_preview(pool, document_id).await? else {
@@ -162,12 +164,23 @@ pub(super) async fn insert_snapshot(
     document_id: Uuid,
     compacted: &Compacted,
 ) -> Result<(), sqlx::Error> {
+    insert_snapshot_from(transaction, document_id, compacted, None).await
+}
+
+/// `created` is when the document became like this, or `None` for now.
+pub(super) async fn insert_snapshot_from(
+    transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    document_id: Uuid,
+    compacted: &Compacted,
+    created: Option<OffsetDateTime>,
+) -> Result<(), sqlx::Error> {
     sqlx::query_file!(
         "sql/documents/insert_snapshot.sql",
         document_id,
         compacted.seq,
         compacted.format,
         compacted.state,
+        created,
     )
     .execute(&mut **transaction)
     .await?;
@@ -187,6 +200,8 @@ pub(super) async fn advance_snapshot(
         compacted.seq,
         compacted.state.len() as i32,
         compacted.text,
+        compacted.summary.as_ref(),
+        compacted.changes_layout,
     )
     .execute(&mut **transaction)
     .await?;
@@ -218,15 +233,34 @@ async fn commit_snapshot(
     compacted: Compacted,
 ) -> Result<(), ModelError> {
     let mut transaction = pool.begin().await?;
-    let head = sqlx::query_file!("sql/documents/lock_head.sql", document_id)
-        .fetch_optional(&mut *transaction)
-        .await?
-        .ok_or(ModelError::NotFound("Document"))?;
+    let head = content::lock_head(&mut transaction, document_id).await?;
     if head.snapshot_seq < compacted.seq {
         insert_snapshot(&mut transaction, document_id, &compacted).await?;
         advance_snapshot(&mut transaction, document_id, head.head_seq, &compacted).await?;
         transaction.commit().await?;
     }
+    Ok(())
+}
+
+/// Requires the lock on the head.
+pub(super) async fn keep_as_version(
+    transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    document_id: Uuid,
+    compacted: &Compacted,
+    name: &str,
+    user_id: Uuid,
+) -> Result<(), sqlx::Error> {
+    sqlx::query_file!(
+        "sql/documents/keep_as_version.sql",
+        document_id,
+        compacted.seq,
+        compacted.format,
+        compacted.state,
+        name,
+        user_id,
+    )
+    .execute(&mut **transaction)
+    .await?;
     Ok(())
 }
 
@@ -241,10 +275,7 @@ async fn commit_named_version(
 ) -> Result<Option<DocumentVersion>, AppError> {
     let mut transaction = pool.begin().await?;
     content::lock_writer(&mut transaction, document_id, user_id).await?;
-    let head = sqlx::query_file!("sql/documents/lock_head.sql", document_id)
-        .fetch_optional(&mut *transaction)
-        .await?
-        .ok_or(AppError::NotFound("Document"))?;
+    let head = content::lock_head(&mut transaction, document_id).await?;
     let (version, asset_ids) = match compacted {
         Some(compacted) => {
             let version = sqlx::query_file_as!(
@@ -340,7 +371,7 @@ async fn scan(
     failed: &mut Failed,
     yield_to_foreground: bool,
 ) -> Result<(), sqlx::Error> {
-    if yield_to_foreground && computation::is_busy() {
+    if yield_to_foreground && computation::all_busy() {
         return Ok(());
     }
     let (failed_ids, failed_seqs): (Vec<Uuid>, Vec<i64>) = failed.iter().unzip();
@@ -360,8 +391,11 @@ async fn scan(
             if index > 0 {
                 tokio::time::sleep(BATCH_YIELD_DELAY).await;
             }
-            if computation::is_busy() {
+            if computation::all_busy() {
                 break;
+            }
+            if computation::is_busy(document.kind) {
+                continue;
             }
         }
         let started = Instant::now();
@@ -403,7 +437,8 @@ async fn cleanup(pool: &PgPool) -> Result<(), sqlx::Error> {
     let snapshots = sqlx::query_file!(
         "sql/documents/cleanup_snapshots.sql",
         HOURLY_VERSION_HOURS,
-        DAILY_VERSION_DAYS
+        DAILY_VERSION_DAYS,
+        grid_map::CHECKPOINT_INTERVAL,
     )
     .execute(pool)
     .await?
@@ -913,7 +948,7 @@ mod tests {
         assert_eq!(stored_text, "第一段线索。");
 
         store_update(&pool, &note, editor.push("\n第二段新增内容。")).await;
-        let busy = computation::acquire_permit_for_test().await;
+        let busy = computation::acquire_permit_for_test(note.kind).await;
         let fallback = get_fresh_preview(&pool, note.kind, note.id)
             .await
             .expect("fallback preview failed")
@@ -926,5 +961,59 @@ mod tests {
             .expect("updated preview failed")
             .expect("note missing");
         assert_eq!(updated.text, "第一段线索。\n第二段新增内容。");
+    }
+
+    #[sqlx::test(migrator = "crate::db::MIGRATOR")]
+    async fn db_test_scan_does_not_spam_snapshots_for_large_active_grid_maps(pool: PgPool) {
+        let (space_id, creator) = create_space(&pool).await;
+        let mut tx = pool.begin().await.expect("begin");
+        let doc = DocumentMetadata::create(
+            &mut tx,
+            space_id,
+            DocumentKind::GridMap,
+            "Large Map".to_string(),
+            Vec::new(),
+            Vec::new(),
+            creator,
+            crate::spaces::ResourceAccess {
+                access_policy: AccessPolicy::Public,
+                access_channel_id: None,
+            },
+        )
+        .await
+        .expect("create");
+        let initial = super::super::grid_map::default_initial_compacted();
+        insert_snapshot(&mut tx, doc.id, &initial)
+            .await
+            .expect("insert");
+        sqlx::query_file!(
+            "sql/documents/set_initial_snapshot.sql",
+            doc.id,
+            (MAX_DOCUMENT_BYTES + 100_000) as i32,
+            initial.summary.as_ref(),
+        )
+        .execute(&mut *tx)
+        .await
+        .expect("set initial");
+        tx.commit().await.expect("commit");
+
+        let step = br##"[{"type":"cells","kind":"paint","dict":[{"bg":"#ffffff"}],"layers":[{"id":"terrain","patchRuns":[0,1,1]}]}]"##;
+        content::append(
+            &pool,
+            DocumentKind::GridMap,
+            doc.id,
+            super::super::api::AppendPrecondition::AtSeq { base_seq: 1 },
+            content::NewUpdate {
+                submission_id: Uuid::new_v4(),
+                author_id: creator,
+                format: 1,
+                payload: step.to_vec(),
+            },
+        )
+        .await
+        .expect("append");
+
+        scan_once(&pool, &mut Failed::new()).await;
+        assert_eq!(head(&pool, doc.id).await.1, 1);
     }
 }

@@ -16,7 +16,13 @@ const UPDATE = {
   created: '2026-01-01T00:00:00Z',
   payload: encodeBase64(BYTES),
 };
-const REQUEST = { submissionId: 'submission', knownSeq: 1, format: 1, payload: BYTES };
+const REQUEST = {
+  submissionId: 'submission',
+  precondition: { type: 'Merge' as const },
+  knownSeq: 1,
+  format: 1,
+  payload: BYTES,
+};
 
 const respond = (respondTo: (path: string, body?: unknown) => Promise<unknown>) => {
   const api = {
@@ -35,15 +41,16 @@ describe('documentTransport', () => {
     const transport = respond((path, body) => {
       if (path === '/documents/open') {
         const snapshot = { seq: 1, format: 1, state: encodeBase64(BYTES) };
-        return Promise.resolve(new Ok({ snapshot, updates: [UPDATE], headSeq: 2 }));
+        return Promise.resolve(new Ok({ snapshot, updates: [UPDATE], headSeq: 2, layoutSeq: 1 }));
       }
       bodies.push(body);
       const continuation = { type: 'Updates', updates: [UPDATE], headSeq: 2 };
-      return Promise.resolve(new Ok({ seq: 2, continuation }));
+      return Promise.resolve(new Ok({ type: 'Accepted', seq: 2, continuation }));
     });
     const opened = await transport.open();
     assert.ok(opened.kind === 'ok');
     assert.deepEqual(opened.value.snapshot?.state, BYTES);
+    assert.equal(opened.value.layoutSeq, 1);
     assert.deepEqual(opened.value.updates[0]?.payload, BYTES);
 
     const appended = await transport.append(REQUEST);
@@ -51,6 +58,21 @@ describe('documentTransport', () => {
     assert.ok(appended.kind === 'ok' && appended.value.type === 'Accepted');
     assert.ok(appended.value.continuation.type === 'Updates');
     assert.deepEqual(appended.value.continuation.updates[0]?.payload, BYTES);
+  });
+
+  test('maps Stale append responses with decoded continuation updates', async () => {
+    const transport = respond(() =>
+      Promise.resolve(
+        new Ok({ type: 'Stale', continuation: { type: 'Updates', updates: [UPDATE], headSeq: 2 } }),
+      ),
+    );
+    const result = await transport.append({
+      ...REQUEST,
+      precondition: { type: 'AtSeq', baseSeq: 1 },
+    });
+    assert.ok(result.kind === 'ok' && result.value.type === 'Stale');
+    assert.ok(result.value.continuation.type === 'Updates');
+    assert.deepEqual(result.value.continuation.updates[0]?.payload, BYTES);
   });
 
   test('refuses a payload above the hard limit before base64 encoding or upload', async () => {

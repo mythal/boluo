@@ -1,4 +1,4 @@
-import { type DocumentContent } from '../content';
+import { type DocumentContent, type SubmissionMode } from '../content';
 import { DocumentSession } from '../session';
 import { type FakeServer } from './fakeServer';
 import { FakeTransport } from './fakeTransport';
@@ -10,6 +10,7 @@ export const ROUND_TRIP = 30;
 interface StartOptions {
   readonly transport?: FakeTransport;
   readonly random?: () => number;
+  readonly mode?: SubmissionMode;
 }
 
 let submissions = 0;
@@ -31,4 +32,4 @@ export const startSession = <Content extends DocumentContent>(
 };
 
 export const startOrdered = (server: FakeServer, options?: StartOptions) =>
-  startSession(server, (onEdit) => new OrderedContent(onEdit), options);
+  startSession(server, (onEdit) => new OrderedContent(onEdit, options?.mode), options);

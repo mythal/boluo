@@ -1,7 +1,7 @@
 -- The notes tables and entries.reference_note_id are dropped in a later release:
 -- a server from before this migration still queries them while a deploy rolls over.
 
-CREATE TYPE document_kind AS ENUM ('Note');
+CREATE TYPE document_kind AS ENUM ('Note', 'GridMap');
 
 CREATE TABLE documents (
     id uuid NOT NULL DEFAULT uuidv7() PRIMARY KEY,
@@ -40,10 +40,19 @@ CREATE TABLE document_heads (
     snapshot_bytes integer NOT NULL DEFAULT 0 CHECK (snapshot_bytes >= 0),
     -- Total payload size of the updates after snapshot_seq.
     pending_bytes integer NOT NULL DEFAULT 0 CHECK (pending_bytes >= 0),
+    summary jsonb,
+    -- The last update which moved coordinates or replaced the content.
+    layout_seq bigint NOT NULL DEFAULT 0 CHECK (layout_seq >= 0),
+    first_replay_seq bigint NOT NULL DEFAULT 1,
+    replay_from_seq bigint,
     modified timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT document_head_seq_valid CHECK (
         snapshot_seq >= 0
         AND head_seq >= snapshot_seq
+    ),
+    CONSTRAINT document_head_replay_seq_valid CHECK (
+        first_replay_seq >= 1
+        AND (replay_from_seq IS NULL OR replay_from_seq >= first_replay_seq)
     )
 );
 

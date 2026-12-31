@@ -17,6 +17,7 @@ import { type PreviewEdit } from '@boluo/api';
 import type { CharacterPortraitSelection } from './characterPortraitSelection';
 import { readMessage, separateMessage } from './separate-message';
 import { resolveSpeakerMode } from '../characters/resolveSpeaker';
+import { canStartPresetCommand } from '../presets/command';
 
 export type ComposeError = { type: 'TEXT_EMPTY' } | { type: 'NO_NAME' } | { type: MediaError };
 
@@ -252,17 +253,18 @@ const endsWithRollCommand = (text: string): boolean => {
 
 const handleAddDice = (
   state: ComposeState,
-  { payload: { command, wholeMessage } }: ComposeAction<'addDice'>,
+  { payload: { command, commandAtStart, alwaysInBraces } }: ComposeAction<'addDice'>,
 ): ComposeState => {
   const { source } = state;
-  if (wholeMessage !== undefined && source.trim() === '') {
-    const end = wholeMessage.length;
-    return { ...state, source: wholeMessage, range: [end, end], focused: true };
+  if (commandAtStart !== undefined && canStartPresetCommand(source)) {
+    const prefix = source.trim() === '' ? '' : /\S$/.test(source) ? `${source} ` : source;
+    const next = `${prefix}${commandAtStart}`;
+    return { ...state, source: next, range: [next.length, next.length], focused: true };
   }
   const position = outsideBraces(source, state.range[1]);
   const left = source.trim() === '' ? '' : source.slice(0, position);
   const right = source.trim() === '' ? '' : source.slice(position);
-  const [open, close] = endsWithRollCommand(left) ? ['', ''] : ['{', '}'];
+  const [open, close] = !alwaysInBraces && endsWithRollCommand(left) ? ['', ''] : ['{', '}'];
   const head = `${left}${/\S$/.test(left) ? ' ' : ''}${open}${command}`;
   const isSeparated = /^\s/.test(right) || (close === '' && right === '');
   const tail = `${close}${isSeparated ? '' : ' '}${right}`;

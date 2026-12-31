@@ -367,13 +367,13 @@ test('cancelling a staged state command drops the speaker prefix it added itself
 });
 
 test('adding dice leaves the cursor before the closing brace', () => {
-  const addDice = (marked: string, wholeMessage?: string) => {
+  const addDice = (marked: string, commandAtStart?: string, alwaysInBraces?: boolean) => {
     const [start, end = start] = [marked.indexOf('|'), marked.lastIndexOf('|')];
     const source = marked.replaceAll('|', '');
     const range: [number, number] = [start, end === start ? end : end - 1];
     const next = composeReducer(
       { ...makeInitialComposeState(), source, range },
-      { type: 'addDice', payload: { command: 'd', wholeMessage } },
+      { type: 'addDice', payload: { command: 'd', commandAtStart, alwaysInBraces } },
     );
     assert.equal(next.focused, true);
     assert.equal(next.range[0], next.range[1]);
@@ -402,7 +402,18 @@ test('adding dice leaves the cursor before the closing brace', () => {
     assert.equal(addDice(before), after, before);
   }
   assert.equal(addDice('|', '.sc '), '.sc |');
+  assert.equal(addDice('   |', '.sc '), '.sc |');
+  assert.equal(addDice('.in |', '.侦查'), '.in .侦查|');
+  assert.equal(addDice('.in|', '.侦查'), '.in .侦查|');
+  assert.equal(addDice('.me |', '.侦查'), '.me .侦查|');
+  assert.equal(addDice('.h @alice; |', '.侦查'), '.h @alice; .侦查|');
+  assert.equal(addDice('.as Bob; |', '.共鸣判定 '), '.as Bob; .共鸣判定 |');
+  assert.equal(addDice('.as Bob;|', '.共鸣判定 '), '.as Bob; .共鸣判定 |');
+  assert.equal(addDice('.as |', '.侦查'), '.as {d|} ');
+  assert.equal(addDice('.as Bob|', '.侦查'), '.as Bob {d|} ');
+  assert.equal(addDice('.in |hello', '.共鸣判定 '), '.in {d|} hello');
   assert.equal(addDice('攻击|', '.sc '), '攻击 {d|} ');
+  assert.equal(addDice('.r |', '.sc ', true), '.r {d|} ');
 });
 
 test('changing the whisper recipients keeps the whisper and its roll', () => {

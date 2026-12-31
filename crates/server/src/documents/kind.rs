@@ -4,7 +4,8 @@ use std::sync::Arc;
 
 use uuid::Uuid;
 
-use super::content::{NewUpdate, OpenedDocument};
+use super::content::{self, NewUpdate, OpenedDocument};
+use super::grid_map;
 use super::models::DocumentKind;
 use super::note;
 use crate::error::AppError;
@@ -16,6 +17,9 @@ pub struct Compacted {
     pub format: i32,
     pub state: Vec<u8>,
     pub text: String,
+    pub summary: Option<serde_json::Value>,
+    /// Whether the update at `seq` itself moved coordinates or replaced the content.
+    pub changes_layout: bool,
     pub asset_ids: Vec<Uuid>,
 }
 
@@ -50,6 +54,14 @@ impl DocumentKind {
     pub(super) fn supports_format(self, format: i32) -> bool {
         match self {
             Self::Note => format == note::NOTE_FORMAT,
+            Self::GridMap => format == grid_map::GRID_MAP_FORMAT,
+        }
+    }
+
+    pub(super) fn max_update_bytes(self) -> usize {
+        match self {
+            Self::Note => content::MAX_UPDATE_BYTES,
+            Self::GridMap => grid_map::MAX_UPDATE_BYTES,
         }
     }
 
@@ -60,12 +72,14 @@ impl DocumentKind {
     ) -> Result<Vec<Uuid>, ValidateError> {
         match self {
             Self::Note => note::validate_update_async(update).await,
+            Self::GridMap => Ok(Vec::new()),
         }
     }
 
     pub(super) fn compact(self, document: &OpenedDocument) -> Result<Compacted, CompactError> {
         match self {
             Self::Note => note::compact(document),
+            Self::GridMap => grid_map::compact(document),
         }
     }
 
@@ -77,18 +91,21 @@ impl DocumentKind {
     ) -> Result<Compacted, AppError> {
         match self {
             Self::Note => note::preview_append(document, payload),
+            Self::GridMap => grid_map::preview_append(document, payload),
         }
     }
 
     pub(super) fn referenced_assets(self, text: &str) -> Vec<Uuid> {
         match self {
             Self::Note => note::referenced_assets(text),
+            Self::GridMap => Vec::new(),
         }
     }
 
     pub(super) fn cover_asset(self, preview_text: &str) -> Option<Uuid> {
         match self {
             Self::Note => note::cover_asset(preview_text),
+            Self::GridMap => None,
         }
     }
 }

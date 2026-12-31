@@ -1,4 +1,4 @@
-import { type DocumentContent, type Submission } from '../content';
+import { type DocumentContent, type Submission, type SubmissionMode } from '../content';
 import { type DocumentSnapshot, type DocumentUpdate } from '../protocol';
 import { type Compact } from './fakeServer';
 
@@ -52,9 +52,13 @@ export class OrderedContent implements DocumentContent {
   private submitted: readonly Operation[] = [];
   private pending: readonly Operation[] = [];
   /** How to take back everything unconfirmed, oldest first. */
+  readonly loads: { readonly layoutChanged: boolean }[] = [];
   private applied: AppliedOperation[] = [];
 
-  constructor(private readonly onEdit: () => void) {}
+  constructor(
+    private readonly onEdit: () => void,
+    readonly mode: SubmissionMode = 'merge',
+  ) {}
 
   edit(operation: Operation): void {
     this.apply(operation);
@@ -66,7 +70,8 @@ export class OrderedContent implements DocumentContent {
     return format === 1;
   }
 
-  load(snapshot: DocumentSnapshot | null): void {
+  load(snapshot: DocumentSnapshot | null, layoutChanged: boolean): void {
+    this.loads.push({ layoutChanged });
     this.changeConfirmed(() => {
       this.state = snapshot == null ? EMPTY : decodeState(snapshot.state);
     });

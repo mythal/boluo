@@ -5,7 +5,7 @@ import { type DocumentSnapshot, type DocumentUpdate } from './protocol';
 import { elapse, settle, installFakeClock } from './testing/fakeClock';
 import { FakeServer } from './testing/fakeServer';
 import { FakeTransport, type Fault } from './testing/fakeTransport';
-import { type Operation, compactOrdered } from './testing/orderedContent';
+import { type OrderedContent, type Operation, compactOrdered } from './testing/orderedContent';
 import { ROUND_TRIP, startOrdered, startSession } from './testing/startSession';
 
 const insert = (item: string, at = 0): Operation => ({ type: 'insert', at, item });
@@ -583,6 +583,88 @@ describe('submissions that are not accepted', () => {
   });
 });
 
+describe('at-seq precondition', () => {
+  test('rebases and immediately retries with a new submissionId and baseSeq after Stale', async () => {
+    const { session, content, transport } = startOrdered(server, { mode: 'at-seq' });
+    await elapse(ROUND_TRIP);
+    storeFromOther(insert('first'));
+    session.poke();
+    await elapse(ROUND_TRIP);
+
+    content.edit(insert('mine', 1));
+    await elapse(500);
+    storeFromOther(insert('theirs', 1));
+    const statuses: string[] = [];
+    session.subscribe(() => statuses.push(session.getSnapshot().kind));
+    await elapse(ROUND_TRIP * 2);
+
+    assert.equal(transport.appends.length, 2);
+    assert.deepEqual(transport.appends[0]?.precondition, { type: 'AtSeq', baseSeq: 1 });
+    assert.deepEqual(transport.appends[1]?.precondition, { type: 'AtSeq', baseSeq: 2 });
+    assert.notEqual(transport.appends[0]?.submissionId, transport.appends[1]?.submissionId);
+    assert.ok(!statuses.includes('retrying'));
+    assert.ok(!statuses.includes('stopped'));
+    assert.deepEqual(content.state.items, ['first', 'mine', 'theirs']);
+    assert.deepEqual(session.getSnapshot(), { kind: 'saved' });
+  });
+
+  test('reopens after Stale with Reset and retries at the snapshot seq', async () => {
+    const { session, content, transport } = startOrdered(server, { mode: 'at-seq' });
+    await elapse(ROUND_TRIP);
+    content.edit(insert('mine'));
+    await elapse(500);
+    storeFromOther(insert('theirs'));
+    server.takeSnapshot();
+    server.prune();
+    await elapse(ROUND_TRIP * 3);
+
+    assert.equal(transport.sent.filter((request) => request.kind === 'open').length, 2);
+    assert.deepEqual(transport.appends[0]?.precondition, { type: 'AtSeq', baseSeq: 0 });
+    assert.deepEqual(transport.appends[1]?.precondition, { type: 'AtSeq', baseSeq: 1 });
+    assert.deepEqual(content.state.items, ['mine', 'theirs']);
+    assert.deepEqual(session.getSnapshot(), { kind: 'saved' });
+  });
+
+  test('a lost response on a stored AtSeq submission returns Accepted on retry instead of Stale', async () => {
+    const { session, content, transport } = startOrdered(server, { mode: 'at-seq' });
+    await elapse(ROUND_TRIP);
+    transport.nextFault = faults('response-lost');
+    content.edit(insert('mine'));
+    await elapse(500 + ROUND_TRIP);
+    storeFromOther(insert('theirs'));
+    session.poke();
+    await elapse(ROUND_TRIP);
+
+    assert.equal(transport.appends.length, 2);
+    assert.equal(transport.appends[1]?.submissionId, transport.appends[0]?.submissionId);
+    assert.deepEqual(transport.appends[0]?.precondition, { type: 'AtSeq', baseSeq: 0 });
+    assert.deepEqual(transport.appends[1]?.precondition, { type: 'AtSeq', baseSeq: 0 });
+    assert.equal(server.history.length, 2);
+    assert.deepEqual(content.state.items, ['theirs', 'mine']);
+    assert.deepEqual(session.getSnapshot(), { kind: 'saved' });
+  });
+
+  test('keeps baseSeq frozen across request-lost retries', async () => {
+    const { session, content, transport } = startOrdered(server, { mode: 'at-seq' });
+    await elapse(ROUND_TRIP);
+    transport.nextFault = () => 'request-lost';
+    content.edit(insert('mine'));
+    await elapse(500 + ROUND_TRIP);
+    storeFromOther(insert('theirs'));
+    await elapse(4000);
+    assert.ok(transport.appends.length >= 2);
+    for (const append of transport.appends) {
+      assert.equal(append.submissionId, transport.appends[0]?.submissionId);
+      assert.deepEqual(append.precondition, { type: 'AtSeq', baseSeq: 0 });
+    }
+    transport.nextFault = () => 'none';
+    session.poke();
+    await elapse(ROUND_TRIP * 2);
+    assert.deepEqual(session.getSnapshot(), { kind: 'saved' });
+    assert.deepEqual(content.state.items, ['mine', 'theirs']);
+  });
+});
+
 describe('content that cannot be applied', () => {
   test('stops at an unknown format, after the updates before it', async () => {
     const { session, content, transport } = startOrdered(server);
@@ -760,4 +842,91 @@ test('aborts the in-flight request when disposed', async () => {
   assert.equal(activeSignal?.aborted, true);
   resolveAppend();
   await settle();
+});
+
+describe('catchUp', () => {
+  test('resolves once the update has arrived, without waiting for an announcement', async () => {
+    const { session, content } = startOrdered(server);
+    await elapse(ROUND_TRIP);
+    storeFromOther(insert('theirs'));
+    const caughtUp = session.catchUp(server.headSeq);
+    await elapse(ROUND_TRIP);
+    assert.equal(await caughtUp, true);
+    assert.deepEqual(content.state.items, ['theirs']);
+  });
+
+  test('resolves after opening again when the updates are gone', async () => {
+    const { session, content } = startOrdered(server);
+    await elapse(ROUND_TRIP);
+    storeFromOther(insert('theirs'));
+    server.takeSnapshot();
+    server.prune();
+    const caughtUp = session.catchUp(server.headSeq);
+    await elapse(ROUND_TRIP * 2);
+    assert.equal(await caughtUp, true);
+    assert.deepEqual(content.state.items, ['theirs']);
+  });
+
+  test('resolves to false when the session stops first', async () => {
+    const { session } = startOrdered(server);
+    await elapse(ROUND_TRIP);
+    storeFromOther(insert('theirs'));
+    server.readRefusal = 'no-permission';
+    const caughtUp = session.catchUp(server.headSeq);
+    await elapse(ROUND_TRIP);
+    assert.equal(await caughtUp, false);
+  });
+});
+
+describe('layoutChanged', () => {
+  const start = () => startOrdered(server, { mode: 'at-seq' });
+  const changesSeen = (content: OrderedContent) => content.loads.map((load) => load.layoutChanged);
+  const loseUpdates = () => {
+    server.takeSnapshot();
+    server.prune();
+  };
+
+  test('is false for the first load, and for changes which are already in place', async () => {
+    storeFromOther(insert('one'));
+    server.layoutSeq = 1;
+    loseUpdates();
+    const { session, content } = start();
+    await elapse(ROUND_TRIP);
+    storeFromOther(insert('two'));
+    loseUpdates();
+    session.poll();
+    await elapse(ROUND_TRIP * 2);
+    assert.deepEqual(changesSeen(content), [false, false]);
+  });
+
+  test('is true when the layout changed after the last known update', async () => {
+    const { session, content } = start();
+    await elapse(ROUND_TRIP);
+    storeFromOther(insert('one'));
+    server.layoutSeq = 1;
+    storeFromOther(insert('two'));
+    loseUpdates();
+    session.poll();
+    await elapse(ROUND_TRIP * 2);
+    assert.deepEqual(changesSeen(content), [false, true]);
+  });
+
+  test('is false when only the own submission changed it', async () => {
+    const { session, content } = start();
+    await elapse(ROUND_TRIP);
+    const append = server.append.bind(server);
+    server.append = (request) => {
+      const outcome = append(request);
+      server.layoutSeq = server.headSeq;
+      loseUpdates();
+      return outcome.kind === 'ok' && outcome.value.type === 'Accepted'
+        ? { ...outcome, value: { ...outcome.value, continuation: { type: 'Reset' } } }
+        : outcome;
+    };
+    content.edit(insert('mine'));
+    const saved = session.flush();
+    await elapse(ROUND_TRIP * 2);
+    assert.equal(await saved, true);
+    assert.deepEqual(changesSeen(content), [false, false]);
+  });
 });

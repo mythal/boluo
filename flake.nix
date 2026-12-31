@@ -66,6 +66,7 @@
                 ./.sqlx
                 ./.config/nextest.toml
                 ./scripts/setup-test-db.sh
+                ./packages/grid-map/test-vectors/v2-steps.json
               ];
           };
 

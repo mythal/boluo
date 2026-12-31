@@ -94,49 +94,67 @@ const readContinuation = (continuation: Continuation) =>
     ? continuation
     : { ...continuation, updates: continuation.updates.map(readUpdate) };
 
-export const documentTransport = (ref: DocumentRef, api: DocumentApi): DocumentTransport => ({
-  open: (signal) =>
-    settle(
-      api.get('/documents/open', { ...ref }, { stalledAfterMs: STALLED_AFTER_MS, signal }),
-      READ_FAILURES,
-      ({ snapshot, updates, headSeq }) => ({
-        snapshot: snapshot && readSnapshot(snapshot),
-        updates: updates.map(readUpdate),
-        headSeq,
-      }),
-    ),
-  updates: (afterSeq, signal) =>
-    settle(
-      api.get(
-        '/documents/updates',
-        { ...ref, afterSeq },
-        { stalledAfterMs: STALLED_AFTER_MS, signal },
+export interface DocumentTransportOptions {
+  readonly maxUpdateBytes?: number;
+}
+
+export const documentTransport = (
+  ref: DocumentRef,
+  api: DocumentApi,
+  options: DocumentTransportOptions = {},
+): DocumentTransport => {
+  const maxUpdateBytes = options.maxUpdateBytes ?? MAX_UPDATE_BYTES;
+  return {
+    open: (signal) =>
+      settle(
+        api.get('/documents/open', { ...ref }, { stalledAfterMs: STALLED_AFTER_MS, signal }),
+        READ_FAILURES,
+        ({ snapshot, updates, headSeq, layoutSeq }) => ({
+          snapshot: snapshot && readSnapshot(snapshot),
+          updates: updates.map(readUpdate),
+          headSeq,
+          layoutSeq,
+        }),
       ),
-      READ_FAILURES,
-      readContinuation,
-    ),
-  append: ({ payload, ...submission }, signal) => {
-    if (payload.length > MAX_UPDATE_BYTES) return Promise.resolve(rejected('too-large'));
-    const encoded = encodeBase64(payload);
-    return settle(
-      api.post(
-        '/documents/append',
-        null,
-        { ...ref, ...submission, payload: encoded },
-        {
-          stalledAfterMs: STALLED_AFTER_MS + encoded.length / SLOWEST_UPLOAD_BYTES_PER_MS,
-          signal,
-        },
+    updates: (afterSeq, signal) =>
+      settle(
+        api.get(
+          '/documents/updates',
+          { ...ref, afterSeq },
+          { stalledAfterMs: STALLED_AFTER_MS, signal },
+        ),
+        READ_FAILURES,
+        readContinuation,
       ),
-      APPEND_FAILURES,
-      ({ seq, continuation }): AppendResult => ({
-        type: 'Accepted',
-        seq,
-        continuation: readContinuation(continuation),
-      }),
-    );
-  },
-});
+    append: ({ payload, ...submission }, signal) => {
+      if (payload.length > maxUpdateBytes) return Promise.resolve(rejected('too-large'));
+      const encoded = encodeBase64(payload);
+      return settle(
+        api.post(
+          '/documents/append',
+          null,
+          { ...ref, ...submission, payload: encoded },
+          {
+            stalledAfterMs: STALLED_AFTER_MS + encoded.length / SLOWEST_UPLOAD_BYTES_PER_MS,
+            signal,
+          },
+        ),
+        APPEND_FAILURES,
+        (outcome): AppendResult =>
+          outcome.type === 'Accepted'
+            ? {
+                type: 'Accepted',
+                seq: outcome.seq,
+                continuation: readContinuation(outcome.continuation),
+              }
+            : {
+                type: 'Stale',
+                continuation: readContinuation(outcome.continuation),
+              },
+      );
+    },
+  };
+};
 
 /** Sends nothing for the user while someone else is logged in. */
 export const ownTransport = (

@@ -69,12 +69,14 @@ fn into_labels(labels: Vec<String>) -> Vec<CompactString> {
 #[sqlx(type_name = "document_kind", rename_all = "PascalCase")]
 pub enum DocumentKind {
     Note,
+    GridMap,
 }
 
 impl DocumentKind {
     fn as_str(self) -> &'static str {
         match self {
             Self::Note => "Note",
+            Self::GridMap => "GridMap",
         }
     }
 }

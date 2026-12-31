@@ -393,6 +393,8 @@ fn compact_within(budget: Budget, document: &OpenedDocument) -> Result<Compacted
         format: NOTE_FORMAT,
         state,
         text,
+        summary: None,
+        changes_layout: false,
         asset_ids,
     })
 }
@@ -458,6 +460,8 @@ fn preview_append_within(
             format: NOTE_FORMAT,
             state,
             text,
+            summary: None,
+            changes_layout: false,
             asset_ids,
         })
     } else {
@@ -564,6 +568,7 @@ mod tests {
                 state: snapshot.state,
             }),
             head_seq: snapshot_seq + payloads.len() as i64,
+            layout_seq: 0,
             updates: payloads
                 .iter()
                 .zip(snapshot_seq + 1..)
@@ -803,6 +808,8 @@ mod tests {
                 format: NOTE_FORMAT,
                 state: full_ascii,
                 text: String::new(),
+                summary: None,
+                changes_layout: false,
                 asset_ids: Vec::new(),
             }),
             &[],
@@ -869,6 +876,8 @@ mod tests {
                 format: snapshot.format,
                 state: snapshot.state.clone(),
                 text: snapshot.text.clone(),
+                summary: None,
+                changes_layout: false,
                 asset_ids: Vec::new(),
             }),
             &[vec![0, 0]],
@@ -892,6 +901,8 @@ mod tests {
                     format: NOTE_FORMAT,
                     state: bad,
                     text: String::new(),
+                    summary: None,
+                    changes_layout: false,
                     asset_ids: Vec::new(),
                 }),
                 &[],

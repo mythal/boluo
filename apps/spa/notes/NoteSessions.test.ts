@@ -30,7 +30,7 @@ const setUp = () => {
       server.opened += 1;
       return Promise.resolve({
         kind: 'ok',
-        value: { snapshot: null, updates: [], headSeq: 0 },
+        value: { snapshot: null, updates: [], headSeq: 0, layoutSeq: 0 },
       });
     },
     updates: (afterSeq) => {

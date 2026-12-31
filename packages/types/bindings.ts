@@ -18,19 +18,21 @@ export type AppSettings = {
   siteUrl?: string | null;
 };
 
+export type AppendOutcome =
+  | { type: 'Accepted'; seq: number; continuation: Continuation }
+  | { type: 'Stale'; continuation: Continuation };
+
+export type AppendPrecondition = { type: 'Merge' } | { type: 'AtSeq'; baseSeq: number };
+
 export type AppendToDocument = {
   spaceId: string;
   documentId: string;
   /**  Stays the same when the submission is sent again, so it is stored only once. */
   submissionId: string;
+  precondition: AppendPrecondition;
   knownSeq: number;
   format: number;
   payload: string;
-};
-
-export type AppendedUpdate = {
-  seq: number;
-  continuation: Continuation;
 };
 
 export type ApplyEntryBatch = {
@@ -366,6 +368,7 @@ export type CreateDocument = {
   tags?: string[];
   keywords?: string[];
   access: ResourceAccess;
+  initialState?: string | null;
 };
 
 export type CreateEntry = {
@@ -452,7 +455,7 @@ export type DocumentEdit =
   | { type: 'ChangeKeywords'; add: string[]; remove: string[] }
   | { type: 'SetAccess'; access: ResourceAccess; base: ResourceAccess };
 
-export type DocumentKind = 'NOTE';
+export type DocumentKind = 'NOTE' | 'GRID_MAP';
 
 export type DocumentListItem = {
   contentModified: string;
@@ -479,11 +482,29 @@ export type DocumentPreview = {
   text: string;
 };
 
+export type DocumentReplayStart = {
+  firstReplaySeq: number;
+  replayFromSeq: number | null;
+};
+
+export type DocumentReplayUpdates = {
+  updates: DocumentUpdate[];
+  hasMore: boolean;
+};
+
 export type DocumentSnapshot = {
   /**  The last update which the state includes. */
   seq: number;
   format: number;
   state: string;
+};
+
+export type DocumentTimeline = {
+  firstReplaySeq: number;
+  replayFromSeq: number | null;
+  headSeq: number;
+  checkpoints: DocumentVersion[];
+  authors: { [key in string]: string };
 };
 
 export type DocumentUpdate = {
@@ -1115,6 +1136,8 @@ export type OpenedDocument = {
   /**  All updates after the snapshot, without gaps. */
   updates: DocumentUpdate[];
   headSeq: number;
+  /**  The last update which moved coordinates or replaced the content. */
+  layoutSeq: number;
 };
 
 export type Operator = '+' | '-' | '×' | '÷';
@@ -1295,6 +1318,13 @@ export type QueryDocument = {
   documentId: string;
 };
 
+export type QueryDocumentReplayUpdates = {
+  spaceId: string;
+  documentId: string;
+  afterSeq: number;
+  limit: number | null;
+};
+
 export type QueryDocumentUpdates = {
   spaceId: string;
   documentId: string;
@@ -1384,6 +1414,22 @@ export type RestoreCharacter = {
 export type RestoreDocument = {
   spaceId: string;
   documentId: string;
+};
+
+export type RestoreDocumentVersion = {
+  spaceId: string;
+  documentId: string;
+  /**  Any version which can still be replayed, not only a stored one. */
+  seq: number;
+  /**  Stays the same when the request is sent again, so it is carried out only once. */
+  submissionId: string;
+  /**  What the content before the restore is kept as, unless it already has a name. */
+  backupName: string;
+};
+
+export type RestoredDocumentVersion = {
+  /**  The update which replaced the content. */
+  seq: number;
 };
 
 export type Roll = {
@@ -1476,6 +1522,12 @@ export type SearchNameFilter = 'NAME_ONLY' | 'ALL' | 'TEXT_ONLY';
 
 export type SearchParams = {
   search: string;
+};
+
+export type SetDocumentReplayStart = {
+  spaceId: string;
+  documentId: string;
+  seq: number | null;
 };
 
 export type Settings = {

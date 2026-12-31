@@ -1,5 +1,7 @@
 /** Maximum decoded payload of one atomic append, matching the server. */
 export const MAX_UPDATE_BYTES = 1024 * 1024;
+/** Leaves room for the step around a whole map of the maximum size. */
+export const GRID_MAP_MAX_UPDATE_BYTES = MAX_UPDATE_BYTES + 64 * 1024;
 
 export interface DocumentUpdate {
   readonly seq: number;
@@ -20,6 +22,8 @@ export interface OpenedDocument {
   /** Everything after the snapshot, up to `headSeq`. */
   readonly updates: readonly DocumentUpdate[];
   readonly headSeq: number;
+  /** The last update which moved coordinates or replaced the content, or 0. */
+  readonly layoutSeq: number;
 }
 
 export type Continuation =
@@ -31,8 +35,12 @@ export type Continuation =
   /** Some of the updates asked for no longer exist, so the document has to be opened again. */
   | { readonly type: 'Reset' };
 
+export type AppendPrecondition =
+  { readonly type: 'Merge' } | { readonly type: 'AtSeq'; readonly baseSeq: number };
+
 export interface AppendRequest {
   readonly submissionId: string;
+  readonly precondition: AppendPrecondition;
   readonly knownSeq: number;
   readonly format: number;
   readonly payload: Uint8Array;
@@ -47,6 +55,11 @@ export type AppendResult =
       /** The original position when the server already had this submission. */
       readonly seq: number;
       /** Everything after `knownSeq`, including this submission. */
+      readonly continuation: Continuation;
+    }
+  | {
+      readonly type: 'Stale';
+      /** Everything after `knownSeq`, so the client can rebase and submit again. */
       readonly continuation: Continuation;
     }
   /** No attempt to send this submission was stored. */

@@ -1,5 +1,6 @@
 import { type DocumentContent, type Submission } from './content';
 import {
+  type AppendPrecondition,
   type Continuation,
   type DocumentTransport,
   type DocumentUpdate,
@@ -54,7 +55,7 @@ type Position =
   | { readonly kind: 'unopened' }
   | { readonly kind: 'at'; readonly seq: number }
   /** The content is shown, but only opening the document again can continue it. */
-  | { readonly kind: 'lost' };
+  | { readonly kind: 'lost'; readonly lastSeq: number };
 
 type Activity =
   | { readonly kind: 'idle' }
@@ -76,14 +77,16 @@ type Halt =
 
 interface UnconfirmedSubmission extends Submission {
   readonly id: string;
+  readonly precondition: AppendPrecondition;
   readonly lastEdit: number;
   /** The seq assigned by the server once `append` returned `Accepted`, even if continuation reset. */
   readonly acceptedSeq?: number;
 }
 
-interface Flush {
-  readonly lastEdit: number;
-  readonly resolve: (saved: boolean) => void;
+interface Waiter {
+  readonly isDone: () => boolean;
+  /** Receives `false` when the session stopped first. */
+  readonly resolve: (done: boolean) => void;
 }
 
 const RECOVERY = {
@@ -134,7 +137,7 @@ export class DocumentSession<Content extends DocumentContent = DocumentContent> 
   private heardSeq = 0;
   private failures = 0;
 
-  private flushes: readonly Flush[] = [];
+  private waiters: readonly Waiter[] = [];
   private readonly listeners = new Set<() => void>();
   private status: SessionStatus = { kind: 'loading' };
 
@@ -190,10 +193,14 @@ export class DocumentSession<Content extends DocumentContent = DocumentContent> 
    */
   flush(): Promise<boolean> {
     this.stopCommitTimers();
-    return new Promise((resolve) => {
-      this.flushes = [...this.flushes, { lastEdit: this.lastEdit, resolve }];
-      this.advance();
-    });
+    const { lastEdit } = this;
+    return this.waitUntil(() => lastEdit <= this.lastConfirmedEdit);
+  }
+
+  /** Resolves to whether the content includes the update; `false` as for `flush`. */
+  catchUp(seq: number): Promise<boolean> {
+    this.hear(seq);
+    return this.waitUntil(() => this.position.kind === 'at' && this.position.seq >= seq);
   }
 
   /** Abandons unsaved edits. */
@@ -203,6 +210,13 @@ export class DocumentSession<Content extends DocumentContent = DocumentContent> 
     if (this.activity.kind === 'requesting') this.activity.abort.abort();
     this.activity = { kind: 'disposed' };
     this.publish();
+  }
+
+  private waitUntil(isDone: () => boolean): Promise<boolean> {
+    return new Promise((resolve) => {
+      this.waiters = [...this.waiters, { isDone, resolve }];
+      this.advance();
+    });
   }
 
   private recordEdit(): void {
@@ -248,72 +262,82 @@ export class DocumentSession<Content extends DocumentContent = DocumentContent> 
           return outcome.kind === 'ok' && !isComplete(outcome.value) ? UNKNOWN : outcome;
         },
         (opened) => this.receiveDocument(opened),
-        'reading-refused',
+        this.haltUnlessResumed('reading-refused'),
       );
       return;
     }
     const knownSeq = position.seq;
-    if (this.halt == null) this.submission ??= this.takeSubmission();
+    if (this.halt == null) this.submission ??= this.takeSubmission(knownSeq);
     if (this.halt == null && this.submission != null) {
-      const { id: submissionId, format, payload } = this.submission;
+      const { id: submissionId, precondition, format, payload } = this.submission;
       void this.request(
-        (signal) => transport.append({ submissionId, knownSeq, format, payload }, signal),
+        (signal) =>
+          transport.append({ submissionId, precondition, knownSeq, format, payload }, signal),
         (result) => {
           if (result.type === 'Accepted') {
             this.receiveAccepted(knownSeq, result.seq, result.continuation);
+          } else if (result.type === 'Stale') {
+            this.hear(heardSeq);
+            this.receiveStale(knownSeq, result.continuation);
           } else {
             this.hear(heardSeq);
             this.withdrawSubmission(result.reason);
           }
         },
-        'submitting-refused',
+        this.haltUnlessResumed('submitting-refused'),
       );
-    } else if (heardSeq > knownSeq) {
+      return;
+    }
+    if (heardSeq > knownSeq) {
       void this.request(
         (signal) => transport.updates(knownSeq, signal),
         (continuation) => this.receiveContinuation(knownSeq, continuation),
-        'reading-refused',
+        this.haltUnlessResumed('reading-refused'),
       );
     }
   }
 
-  private takeSubmission(): UnconfirmedSubmission | null {
+  private takeSubmission(knownSeq: number): UnconfirmedSubmission | null {
     if (!this.hasUnsavedEdits || this.commitTimers != null) return null;
     const submission = this.content.takeSubmission();
     if (submission == null) {
       this.lastConfirmedEdit = this.lastEdit;
       return null;
     }
-    return { ...submission, id: this.options.createSubmissionId(), lastEdit: this.lastEdit };
+    const precondition: AppendPrecondition =
+      this.content.mode === 'at-seq' ? { type: 'AtSeq', baseSeq: knownSeq } : { type: 'Merge' };
+    return {
+      ...submission,
+      id: this.options.createSubmissionId(),
+      precondition,
+      lastEdit: this.lastEdit,
+    };
   }
 
   private async request<T>(
     send: (signal: AbortSignal) => Promise<Outcome<T>>,
     receive: (value: T) => void,
-    refusal: 'reading-refused' | 'submitting-refused',
+    onRefused: (reason: Refusal, resumed: boolean) => void,
   ): Promise<void> {
     const heardBefore = this.heardSeq;
     const abort = new AbortController();
     this.heardSeq = 0;
     this.activity = { kind: 'requesting', resumed: false, abort };
     const outcome = await send(abort.signal).catch(() => UNKNOWN);
-    this.finishRequest(outcome, heardBefore, receive, refusal);
+    this.finishRequest(outcome, heardBefore, receive, onRefused);
   }
 
   private finishRequest<T>(
     outcome: Outcome<T>,
     heardBefore: number,
     receive: (value: T) => void,
-    refusal: 'reading-refused' | 'submitting-refused',
+    onRefused: (reason: Refusal, resumed: boolean) => void,
   ): void {
     if (this.activity.kind !== 'requesting') return;
     const { resumed } = this.activity;
     if (outcome.kind === 'ok') this.guardContent(() => receive(outcome.value));
     else this.hear(heardBefore);
-    // A refusal from before `resume` says nothing about now, so ask again.
-    if (outcome.kind === 'refused' && !resumed) {
-      this.halt = { kind: refusal, reason: outcome.reason };
-    }
+    if (outcome.kind === 'refused') onRefused(outcome.reason, resumed);
     if (outcome.kind === 'unknown') {
       this.backOff();
     } else {
@@ -321,6 +345,13 @@ export class DocumentSession<Content extends DocumentContent = DocumentContent> 
       this.activity = IDLE;
     }
     this.advance();
+  }
+
+  private haltUnlessResumed(kind: 'reading-refused' | 'submitting-refused') {
+    return (reason: Refusal, resumed: boolean): void => {
+      // A refusal from before `resume` says nothing about now, so ask again.
+      if (!resumed) this.halt = { kind, reason };
+    };
   }
 
   private backOff(): void {
@@ -334,8 +365,9 @@ export class DocumentSession<Content extends DocumentContent = DocumentContent> 
     this.activity = { kind: 'backing-off', timer };
   }
 
-  private receiveDocument({ snapshot, updates }: OpenedDocument): void {
+  private receiveDocument({ snapshot, updates, layoutSeq }: OpenedDocument): void {
     const wasUnopened = this.position.kind === 'unopened';
+    const layoutChanged = layoutSeq > this.lastUnderstoodSeq();
     if (snapshot != null && !this.content.canRead(snapshot.format)) {
       this.halt = { kind: 'failed', reason: 'unsupported-format' };
       return;
@@ -346,14 +378,21 @@ export class DocumentSession<Content extends DocumentContent = DocumentContent> 
     }
     const snapshotSeq = snapshot?.seq ?? 0;
     if (this.submission?.acceptedSeq != null && snapshotSeq >= this.submission.acceptedSeq) {
-      this.content.receive([], true);
+      this.content.receive([], true, this.submission.id);
       this.confirmSubmission();
     }
-    this.content.load(snapshot);
+    this.content.load(snapshot, layoutChanged);
     // A first load with updates counts as opened only once `receiveUpdates` applied them. If that
     // throws, there is no half-loaded content to show.
     if (!wasUnopened || updates.length === 0) this.position = { kind: 'at', seq: snapshotSeq };
     this.receiveUpdates(updates);
+  }
+
+  /** Pending edits were made with everything up to here in place. */
+  private lastUnderstoodSeq(): number {
+    if (this.position.kind === 'unopened') return Infinity;
+    const lastSeq = this.position.kind === 'at' ? this.position.seq : this.position.lastSeq;
+    return Math.max(lastSeq, this.submission?.acceptedSeq ?? 0);
   }
 
   private receiveAccepted(knownSeq: number, seq: number, continuation: Continuation): void {
@@ -362,9 +401,15 @@ export class DocumentSession<Content extends DocumentContent = DocumentContent> 
     }
     // Seen as an update it would be over already, so it came with a snapshot.
     if (seq <= knownSeq) {
-      this.content.receive([], true);
+      this.content.receive([], true, this.submission?.id);
       this.confirmSubmission();
     }
+    this.receiveContinuation(knownSeq, continuation);
+  }
+
+  private receiveStale(knownSeq: number, continuation: Continuation): void {
+    this.submission = null;
+    this.content.withdrawSubmission();
     this.receiveContinuation(knownSeq, continuation);
   }
 
@@ -375,7 +420,7 @@ export class DocumentSession<Content extends DocumentContent = DocumentContent> 
     ) {
       this.receiveUpdates(continuation.updates);
     } else {
-      this.position = { kind: 'lost' };
+      this.position = { kind: 'lost', lastSeq: knownSeq };
     }
   }
 
@@ -384,10 +429,14 @@ export class DocumentSession<Content extends DocumentContent = DocumentContent> 
     const readable = unreadable === -1 ? updates : updates.slice(0, unreadable);
     const last = readable.at(-1);
     if (last != null) {
-      const includesSubmission = readable.some(
-        (update) => update.submissionId === this.submission?.id,
+      const submissionId = this.submission?.id;
+      const includesSubmission =
+        submissionId != null && readable.some((update) => update.submissionId === submissionId);
+      this.content.receive(
+        readable,
+        includesSubmission,
+        includesSubmission ? submissionId : undefined,
       );
-      this.content.receive(readable, includesSubmission);
       this.position = { kind: 'at', seq: last.seq };
       if (includesSubmission) this.confirmSubmission();
     }
@@ -418,22 +467,22 @@ export class DocumentSession<Content extends DocumentContent = DocumentContent> 
   }
 
   private publish(): void {
-    this.settleFlushes();
+    this.settleWaiters();
     const status = this.computeStatus();
     if (isSameStatus(status, this.status)) return;
     this.status = status;
     for (const listener of this.listeners) listener();
   }
 
-  private settleFlushes(): void {
+  private settleWaiters(): void {
     const isOver = this.halt != null || this.activity.kind === 'disposed';
-    const waiting: Flush[] = [];
-    for (const flush of this.flushes) {
-      const saved = flush.lastEdit <= this.lastConfirmedEdit;
-      if (saved || isOver) flush.resolve(saved);
-      else waiting.push(flush);
+    const waiting: Waiter[] = [];
+    for (const waiter of this.waiters) {
+      const done = waiter.isDone();
+      if (done || isOver) waiter.resolve(done);
+      else waiting.push(waiter);
     }
-    this.flushes = waiting;
+    this.waiters = waiting;
   }
 
   private computeStatus(): SessionStatus {

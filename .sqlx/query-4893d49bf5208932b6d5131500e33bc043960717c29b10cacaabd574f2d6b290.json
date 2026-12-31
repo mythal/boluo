@@ -33,7 +33,8 @@
             "name": "document_kind",
             "kind": {
               "Enum": [
-                "Note"
+                "Note",
+                "GridMap"
               ]
             }
           }

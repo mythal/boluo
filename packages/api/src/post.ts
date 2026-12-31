@@ -2,7 +2,7 @@ import type { MoveMessageBetween, PreSign, PreSignResult } from '@boluo/api';
 import { type Empty } from '@boluo/types';
 import type {
   AddChannelMember,
-  AppendedUpdate,
+  AppendOutcome,
   AppendToDocument,
   ArchiveCharacter,
   ArchiveDocument,
@@ -22,6 +22,7 @@ import type {
   DeleteAsset,
   DeleteEntry,
   DocumentMetadata,
+  DocumentReplayStart,
   DocumentVersion,
   EditChannel,
   EditChannelMember,
@@ -48,8 +49,11 @@ import type {
   ResendEmailVerificationResult,
   RestoreCharacter,
   RestoreDocument,
+  RestoredDocumentVersion,
+  RestoreDocumentVersion,
   ResetPassword,
   ResetPasswordConfirm,
+  SetDocumentReplayStart,
   Space,
   SpaceMemberWithUser,
   SpaceScope,
@@ -111,15 +115,25 @@ export interface Post {
   '/channels/edit_master': { payload: GrantOrRemoveChannelMaster; query: null; result: true };
   '/channels/edit_topic': { payload: EditChannelTopic; query: null; result: Channel };
   // documents
-  '/documents/append': { payload: AppendToDocument; query: null; result: AppendedUpdate };
+  '/documents/append': { payload: AppendToDocument; query: null; result: AppendOutcome };
   '/documents/name_version': {
     payload: NameDocumentVersion;
     query: null;
     result: DocumentVersion;
   };
+  '/documents/restore_version': {
+    payload: RestoreDocumentVersion;
+    query: null;
+    result: RestoredDocumentVersion;
+  };
   '/documents/create': { payload: CreateDocument; query: null; result: DocumentMetadata };
   '/documents/archive': { payload: ArchiveDocument; query: null; result: DocumentMetadata };
   '/documents/restore': { payload: RestoreDocument; query: null; result: DocumentMetadata };
+  '/documents/set_replay_start': {
+    payload: SetDocumentReplayStart;
+    query: null;
+    result: DocumentReplayStart;
+  };
   // entries
   '/entries/batch': { payload: ApplyEntryBatch; query: null; result: EntryEffect };
   '/entries/create': { payload: CreateEntry; query: null; result: Entry };

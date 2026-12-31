@@ -1,5 +1,6 @@
 import { makeId } from '@boluo/utils/id';
-import { type CellRange, type Point, cellKey } from './model';
+import { type CellRange, type GridMap, type Point, cellKey } from './model';
+import { sliceSafeUtf16 } from './text';
 
 export const MAX_LOG_ENTRIES = 50;
 export const LOG_MERGE_WINDOW_MS = 30_000;
@@ -25,8 +26,8 @@ export interface MapLogEntry {
 }
 
 const sanitizeActor = (actor: LogActor): LogActor => ({
-  id: actor.id.trim().slice(0, MAX_LOG_ACTOR_ID_LENGTH) || 'unknown',
-  name: actor.name.trim().slice(0, MAX_LOG_ACTOR_NAME_LENGTH) || 'Unknown',
+  id: sliceSafeUtf16(actor.id.trim(), MAX_LOG_ACTOR_ID_LENGTH).trim() || 'unknown',
+  name: sliceSafeUtf16(actor.name.trim(), MAX_LOG_ACTOR_NAME_LENGTH).trim() || 'Unknown',
 });
 
 const boundsOf = (points: readonly Point[]): CellRange => {
@@ -192,3 +193,19 @@ export const logEntryEquals = (a: MapLogEntry, b: MapLogEntry): boolean =>
 
 export const logEquals = (a: readonly MapLogEntry[], b: readonly MapLogEntry[]): boolean =>
   a === b || (a.length === b.length && a.every((entry, index) => logEntryEquals(entry, b[index]!)));
+
+/** The entries which `saved` lacks or has in an older form. */
+export const unsavedLogEntries = (
+  saved: readonly MapLogEntry[],
+  entries: readonly MapLogEntry[],
+): readonly MapLogEntry[] => {
+  if (entries.length === 0) return [];
+  const byId = new Map(saved.map((entry) => [entry.id, entry]));
+  return entries.filter((entry) => {
+    const existing = byId.get(entry.id);
+    return existing == null || !logEntryEquals(existing, entry);
+  });
+};
+
+export const withLog = (map: GridMap, log: readonly MapLogEntry[]): GridMap =>
+  logEquals(map.log, log) ? map : { ...map, log };

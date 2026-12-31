@@ -1,13 +1,7 @@
 import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
 import { applyChanges, applyCommand, invertCommand } from './command';
-import {
-  GridMapDecodeError,
-  decodeGridMap,
-  decodeGridMapLeniently,
-  decodeGridMapSize,
-  encodeGridMap,
-} from './codec';
+import { GridMapDecodeError, decodeGridMap, decodeGridMapLeniently, encodeGridMap } from './codec';
 import {
   type Cell,
   type GridMap,
@@ -399,14 +393,6 @@ test('previously valid v1 maps with more than 20 sparse layers stay readable and
   const decoded = decodeGridMap(sparse);
   assert.equal(decoded.layers.length, 24);
   assert.equal(decodeGridMap(encodeGridMap(decoded)).layers.length, 24);
-});
-
-test('reads the size alone', () => {
-  const encoded = { ...validPayload, width: 7, height: 5 };
-  assert.deepEqual(decodeGridMapSize(encoded), { width: 7, height: 5 });
-  assert.deepEqual(decodeGridMapSize({ ...encoded, schemaVersion: 2 }), { width: 7, height: 5 });
-  assert.equal(decodeGridMapSize({ ...encoded, width: 0 }), null);
-  assert.equal(decodeGridMapSize({ ...encoded, schemaVersion: 3 }), null);
 });
 
 test('truncates layer name and description without splitting UTF-16 surrogate pairs', () => {

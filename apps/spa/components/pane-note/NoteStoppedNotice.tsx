@@ -1,13 +1,10 @@
 import type { StopReason } from '@boluo/document-sync';
-import Trash from '@boluo/icons/Trash';
-import { RefreshButton } from '@boluo/ui/RefreshButton';
 import type { FC } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { noteSessions } from '../../notes/note-sessions';
 import type { NoteSession } from '../../notes/NoteSessions';
-import type { StoppedStatus } from '../../notes/status';
-import { Notice } from '../entries/Notice';
-import { ConfirmButton } from './ConfirmButton';
+import type { StoppedStatus } from '../../documents/status';
+import { CannotSaveNotice } from '../CannotSaveNotice';
 import { CopyTextButton } from './CopyTextButton';
 
 export const StopExplanation: FC<{ reason: StopReason }> = ({ reason }) => {
@@ -46,39 +43,19 @@ export const NoteStoppedNotice: FC<Props> = ({
   session,
   status: { reason, recovery, hasUnsavedEdits },
 }) => (
-  <div role="alert">
-    <Notice>
-      <p>
+  <CannotSaveNotice
+    explanation={
+      <>
         <StopExplanation reason={reason} />{' '}
         {hasUnsavedEdits && (
           <FormattedMessage defaultMessage="Unsaved changes are only kept here—copy them if needed." />
         )}
-      </p>
-      <div className="mt-2 flex flex-wrap gap-1.5">
-        {recovery === 'reload' && (
-          <RefreshButton small>
-            <FormattedMessage defaultMessage="Refresh" />
-          </RefreshButton>
-        )}
-        {hasUnsavedEdits && (
-          <>
-            <CopyTextButton readText={() => session.content.ytext.toJSON()} />
-            <ConfirmButton
-              label={
-                <>
-                  <Trash />
-                  <FormattedMessage defaultMessage="Discard changes" />
-                </>
-              }
-              confirmLabel={<FormattedMessage defaultMessage="Discard" />}
-              question={
-                <FormattedMessage defaultMessage="Discard unsaved changes? This cannot be undone." />
-              }
-              onConfirm={() => noteSessions.discard(noteKey)}
-            />
-          </>
-        )}
-      </div>
-    </Notice>
-  </div>
+      </>
+    }
+    needsRefresh={recovery === 'reload'}
+    onDiscardUnsaved={hasUnsavedEdits ? () => noteSessions.discard(noteKey) : null}
+    keepCopyButton={
+      hasUnsavedEdits && <CopyTextButton readText={() => session.content.ytext.toJSON()} />
+    }
+  />
 );

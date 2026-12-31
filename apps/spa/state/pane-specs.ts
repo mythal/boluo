@@ -50,8 +50,7 @@ export interface GridMapSandboxPane {
 export interface GridMapPane {
   type: 'GRID_MAP';
   spaceId: string;
-  scopeId: string;
-  entryId: string;
+  documentId: string;
 }
 
 export interface SettingsPane {
@@ -298,9 +297,9 @@ const PANE_DESCRIPTORS: { [K in PaneType]: PaneDescriptor<K> } = {
   GRID_MAP: {
     role: 'canvas',
     size: CANVAS_SIZE_SPEC,
-    urlCode: 'gm',
-    getIdentityKey: (p) => `GRID_MAP:${p.spaceId}:${p.entryId}`,
-    urlFields: ['scopeId', 'entryId', 'spaceId'],
+    urlCode: 'map',
+    getIdentityKey: (p) => `GRID_MAP:${p.spaceId}:${p.documentId}`,
+    urlFields: ['documentId', 'spaceId'],
   },
   SPACE_MEMBERS: {
     role: 'panel',
@@ -429,12 +428,25 @@ export const encodePaneToken = (pane: PaneData, routeSpaceId?: string): string =
   return [PANE_DESCRIPTORS[pane.type].urlCode, ...values].join('.');
 };
 
+const LEGACY_GRID_MAP_URL_CODE = 'gm';
+
+const decodeLegacyGridMapPane = (
+  args: readonly string[],
+  routeSpaceId: string | undefined,
+): PaneData | null => {
+  if (args.length !== 2 && args.length !== 3) return null;
+  const [_scopeId, migratedEntryId, spaceId = routeSpaceId] = args;
+  const pane = { type: 'GRID_MAP', documentId: migratedEntryId, spaceId };
+  return isValidPaneData(pane) ? pane : null;
+};
+
 export const decodePaneToken = (
   token: string | null | undefined,
   routeSpaceId?: string,
 ): PaneData | null => {
   if (!token) return null;
   const [code, ...args] = token.split('.');
+  if (code === LEGACY_GRID_MAP_URL_CODE) return decodeLegacyGridMapPane(args, routeSpaceId);
   const type = code ? PANE_TYPE_BY_URL_CODE.get(code) : undefined;
   if (!type) return null;
   const fields = getUrlFields(type);

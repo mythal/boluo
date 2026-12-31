@@ -362,9 +362,8 @@ CREATE TABLE public.document_heads (
     summary jsonb,
     layout_seq bigint DEFAULT 0 NOT NULL,
     first_replay_seq bigint DEFAULT 1 NOT NULL,
-    replay_from_seq bigint,
     modified timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT document_head_replay_seq_valid CHECK (((first_replay_seq >= 1) AND ((replay_from_seq IS NULL) OR (replay_from_seq >= first_replay_seq)))),
+    CONSTRAINT document_head_replay_seq_valid CHECK ((first_replay_seq >= 1)),
     CONSTRAINT document_head_seq_valid CHECK (((snapshot_seq >= 0) AND (head_seq >= snapshot_seq))),
     CONSTRAINT document_heads_layout_seq_check CHECK ((layout_seq >= 0)),
     CONSTRAINT document_heads_pending_bytes_check CHECK ((pending_bytes >= 0)),
@@ -1018,6 +1017,22 @@ ALTER TABLE ONLY public.entries
 
 ALTER TABLE ONLY public.entry_component_history
     ADD CONSTRAINT entry_component_history_pkey PRIMARY KEY (entry_effect_id, entry_id, component_type);
+
+
+--
+-- Name: entry_components_json entry_component_json_not_grid_map; Type: CHECK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE public.entry_components_json
+    ADD CONSTRAINT entry_component_json_not_grid_map CHECK ((component_type <> 'experimental/grid-map'::text)) NOT VALID;
+
+
+--
+-- Name: entry_components entry_component_not_grid_map; Type: CHECK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE public.entry_components
+    ADD CONSTRAINT entry_component_not_grid_map CHECK ((component_type <> 'experimental/grid-map'::text)) NOT VALID;
 
 
 --

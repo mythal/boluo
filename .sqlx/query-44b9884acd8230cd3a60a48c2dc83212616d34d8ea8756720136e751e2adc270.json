@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT\n    document_id,\n    modified,\n    left(text, 2000) AS \"preview_text!\"\nFROM document_heads\nWHERE document_id = ANY($1);\n",
+  "query": "SELECT\n    document_id,\n    modified,\n    left(text, 2000) AS \"preview_text!\",\n    summary\nFROM document_heads\nWHERE document_id = ANY($1);\n",
   "describe": {
     "columns": [
       {
@@ -30,6 +30,17 @@
         "name": "preview_text!",
         "type_info": "Text",
         "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "summary",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "document_heads",
+            "name": "summary"
+          }
+        }
       }
     ],
     "parameters": {
@@ -40,8 +51,9 @@
     "nullable": [
       false,
       false,
-      null
+      null,
+      true
     ]
   },
-  "hash": "33b14f94e10e700a3e2455fc25e5ba666967c28b85ec1a21081678f54b21385b"
+  "hash": "44b9884acd8230cd3a60a48c2dc83212616d34d8ea8756720136e751e2adc270"
 }

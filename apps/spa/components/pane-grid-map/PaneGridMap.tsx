@@ -1,6 +1,18 @@
-import { useMapVision } from '../../state/colorVision';
-import type { Entry } from '@boluo/api';
-import { type AutosaveStatus, type Saved, type LaserStroke, encodeLaser } from '@boluo/grid-map';
+import type { DocumentMetadata } from '@boluo/api';
+import type { SessionStatus, StopReason } from '@boluo/document-sync';
+import {
+  type Command,
+  type CommandAllowed,
+  type HistoryStep,
+  type LaserStroke,
+  type MapLogEntry,
+  type ResizeAnchor,
+  encodeLaser,
+  gridMapFileName,
+  withoutHiddenContent,
+  writeGridMapFile,
+} from '@boluo/grid-map';
+import type { GridMapConflictNotice } from '@boluo/grid-map/content';
 import {
   DEFAULT_LAYER_SHIFT,
   GridMapEditor,
@@ -9,34 +21,44 @@ import {
   type LogActor,
 } from '@boluo/grid-map/editor';
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
-import { useQueryEntry } from '@boluo/hooks/useQueryEntry';
+import { useQueryDocuments } from '@boluo/hooks/useQueryDocuments';
+import FileDown from '@boluo/icons/FileDown';
 import Mountain from '@boluo/icons/Mountain';
+import { Button } from '@boluo/ui/Button';
 import { Failed } from '@boluo/ui/Failed';
+import Icon from '@boluo/ui/Icon';
 import { Loading } from '@boluo/ui/Loading';
 import { useAtom } from 'jotai';
 import { atomWithStorage, createJSONStorage } from 'jotai/utils';
-import { type FC, useCallback, useMemo, useRef, useState } from 'react';
-import { FormattedMessage } from 'react-intl';
-import { useSpaceScopeAccess } from '../../scopes/access';
-import { GRID_MAP_COMPONENT_TYPE, readGridMap } from '../../grid-maps/payload';
+import { type FC, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FormattedMessage, useIntl } from 'react-intl';
+import { useEditPermission } from '../../access/useResourceAccess';
+import { useAwarenessPublisher } from '../../awareness/hooks';
+import type { DocumentRef } from '../../documents/transport';
+import { useArchiveDocument } from '../../documents/useArchiveDocument';
+import { useDocumentKey } from '../../documents/useDocumentKey';
+import { downloadBlob, TWEMOJI_BASE_URL } from '../../grid-maps/download';
+import { gridMapSessions } from '../../grid-maps/grid-map-sessions';
+import type { GridMapSession } from '../../grid-maps/GridMapSessions';
 import { gridMapLaser, useCurrentUserMapColor, useGridMapPeerLasers } from '../../grid-maps/laser';
 import { gridMapPointer, useGridMapPeers } from '../../grid-maps/pointer';
+import {
+  useExistingGridMapSession,
+  useGridMapView,
+  useGridMapSession,
+} from '../../grid-maps/useGridMapSession';
+import { useSetBanner } from '../../hooks/useBanner';
+import { acceptsEdits, hasContent, type ContentStatus } from '../../documents/status';
 import { blockingError } from '../../scopes/queryError';
-import { useGridMapAutosave } from '../../grid-maps/useGridMapAutosave';
-import { useAwarenessPublisher } from '../../awareness/hooks';
+import { useMapVision } from '../../state/colorVision';
+import { CannotSaveNotice } from '../CannotSaveNotice';
+import { DocumentSaveStatus } from '../DocumentSaveStatus';
+import { EVENT_DRIVEN_QUERY_CONFIG } from '../pane/queryConfig';
 import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
 import { PaneHeaderMoreButton } from '../PaneHeaderMoreButton';
-import { TWEMOJI_BASE_URL } from '../../grid-maps/download';
-import { DeleteMapButton, GridMapHeaderMore } from './GridMapHeaderMore';
-import { ExperimentalNotice } from '../pane-grid-maps/ExperimentalNotice';
-
-const noticeDismissedAtom = atomWithStorage(
-  'boluo:grid-map-experimental-notice-dismissed',
-  false,
-  createJSONStorage<boolean>(() => sessionStorage),
-  { getOnInit: true },
-);
+import { RetryButton } from '../RetryButton';
+import { ArchiveMapButton, GridMapHeaderMore } from './GridMapHeaderMore';
 
 const layerShiftAtom = atomWithStorage<LayerShiftMode>(
   'boluo:grid-map-layer-shift',
@@ -45,58 +67,96 @@ const layerShiftAtom = atomWithStorage<LayerShiftMode>(
   { getOnInit: true },
 );
 
-interface Props {
-  spaceId: string;
-  scopeId: string;
-  entryId: string;
-}
-
-const SaveStatusText: FC<{ status: AutosaveStatus }> = ({ status }) => {
-  switch (status) {
-    case 'saved':
-      return <FormattedMessage defaultMessage="Saved" />;
-    case 'saving':
-      return <FormattedMessage defaultMessage="Saving…" />;
-    case 'retrying':
-      return (
-        <span className="text-state-danger-text">
-          <FormattedMessage defaultMessage="Could not save. Retrying…" />
-        </span>
-      );
-    case 'stopped':
-      return (
-        <span className="text-state-danger-text">
-          <FormattedMessage defaultMessage="Could not save." />
-        </span>
-      );
+const MapStopExplanation: FC<{ reason: StopReason }> = ({ reason }) => {
+  switch (reason) {
+    case 'no-permission':
+      return <FormattedMessage defaultMessage="You no longer have access to this map." />;
+    case 'not-found':
+      return <FormattedMessage defaultMessage="This map no longer exists." />;
+    case 'archived':
+      return <FormattedMessage defaultMessage="This map was archived." />;
     case 'too-large':
+      return <FormattedMessage defaultMessage="The map is too large to save." />;
+    case 'invalid':
+      return <FormattedMessage defaultMessage="Recent changes could not be saved." />;
+    case 'unsupported-format':
       return (
-        <span className="text-state-danger-text">
-          <FormattedMessage defaultMessage="The map is too large to save." />
-        </span>
+        <FormattedMessage defaultMessage="This map was edited in a newer version of Boluo. Refresh the page to continue." />
+      );
+    case 'broken-content':
+      return (
+        <FormattedMessage defaultMessage="Could not read this map. Refresh the page to try again." />
       );
   }
 };
 
+const ConflictBanner: FC<{ notice: GridMapConflictNotice; onDismiss: () => void }> = ({
+  notice,
+  onDismiss,
+}) => (
+  <button
+    type="button"
+    onClick={onDismiss}
+    className="bg-state-warning-bg text-state-warning-text border-state-warning-border flex cursor-pointer flex-col rounded-sm border px-3 py-2 text-left text-xs"
+  >
+    {notice.discardedByRemoteReset && (
+      <span>
+        <FormattedMessage defaultMessage="Someone else replaced or resized the map, so your unsaved edits were discarded." />
+      </span>
+    )}
+    {notice.droppedPendingResize && (
+      <span>
+        <FormattedMessage defaultMessage="Someone else resized the map first, so your resize was discarded." />
+      </span>
+    )}
+    {notice.croppedPendingCells > 0 && (
+      <span>
+        <FormattedMessage
+          defaultMessage="{count, plural, one {# unsaved cell was} other {# unsaved cells were}} outside the resized map and dropped."
+          values={{ count: notice.croppedPendingCells }}
+        />
+      </span>
+    )}
+    {notice.overwrittenCells > 0 && (
+      <span>
+        <FormattedMessage
+          defaultMessage="Your edits replaced {count, plural, one {# cell} other {# cells}} that someone else changed at the same time."
+          values={{ count: notice.overwrittenCells }}
+        />
+      </span>
+    )}
+  </button>
+);
+
 interface GridMapViewProps {
-  spaceId: string;
-  entry: Entry;
-  saved: Saved;
-  canEdit: boolean;
+  document: DocumentMetadata;
+  mapKey: string;
+  session: GridMapSession;
+  status: ContentStatus;
   refreshFailed: boolean;
 }
 
-const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, refreshFailed }) => {
-  const {
-    map,
-    onCommand,
-    onLog,
-    onReplace,
-    status,
-    overwritten,
-    dismissOverwritten,
-    readLocalMap,
-  } = useGridMapAutosave({ spaceId, scopeId: entry.scopeId, entryId: entry.id }, saved);
+const GridMapView: FC<GridMapViewProps> = ({
+  document,
+  mapKey,
+  session,
+  status,
+  refreshFailed,
+}) => {
+  const { spaceId, id: documentId } = document;
+  const canManage =
+    useEditPermission({
+      spaceId,
+      ownerId: document.creatorId,
+      accessPolicy: document.accessPolicy,
+      accessChannelId: document.accessChannelId,
+    }) === true;
+  const isArchived = document.archivedAt != null;
+  const canEdit = canManage && !isArchived;
+  const setArchived = useArchiveDocument(document, session);
+  const { map, history, isLocked, conflict } = useGridMapView(session);
+  const canWrite = canEdit && acceptsEdits(status) && !isLocked;
+
   const { data: currentUser } = useQueryCurrentUser();
   const actor = useMemo<LogActor | undefined>(
     () =>
@@ -106,21 +166,73 @@ const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, ref
     [currentUser],
   );
   const [gmMode, setGmMode] = useState(false);
-  const [noticeDismissed, setNoticeDismissed] = useAtom(noticeDismissedAtom);
   const [layerShift, setLayerShift] = useAtom(layerShiftAtom);
   const [moreOpen, setMoreOpen] = useState(false);
-  const publishPointer = useAwarenessPublisher(entry.id, gridMapPointer);
-  const peers = useGridMapPeers(spaceId, entry.id);
-  const publishLaser = useAwarenessPublisher(entry.id, gridMapLaser);
+  const [isArchiving, setIsArchiving] = useState(false);
+  const setBanner = useSetBanner();
+
+  // The server may have refused something that is allowed now.
+  useEffect(() => session.resume(), [session, canEdit]);
+
+  const onCommand = useCallback(
+    (command: Command) => {
+      const { content } = session;
+      content.executeCommand(command);
+      return { map: content.map, history: content.history };
+    },
+    [session],
+  );
+  const onHistoryStep = useCallback(
+    (step: HistoryStep, isAllowed: CommandAllowed) => {
+      const { content } = session;
+      const command = content[step](isAllowed);
+      return { map: content.map, history: content.history, command };
+    },
+    [session],
+  );
+  const onResize = useCallback(
+    (width: number, height: number, anchor: ResizeAnchor) =>
+      session.content.resize(width, height, anchor),
+    [session],
+  );
+  const onLog = useCallback(
+    (entry: MapLogEntry, immediate?: boolean) => {
+      session.content.appendLog(entry);
+      if (immediate) void session.flush();
+    },
+    [session],
+  );
+  const readLocalMap = useCallback(() => session.content.map, [session]);
+  const dismissConflict = useCallback(() => gridMapSessions.dismissConflict(session), [session]);
+
+  const publishPointer = useAwarenessPublisher(documentId, gridMapPointer);
+  const peers = useGridMapPeers(spaceId, documentId);
+  const publishLaser = useAwarenessPublisher(documentId, gridMapLaser);
   const handleLaserChange = useCallback(
     (stroke: LaserStroke | null, immediate = false) =>
       publishLaser(stroke == null ? null : encodeLaser(stroke), immediate || stroke?.done === true),
     [publishLaser],
   );
-  const peerLasers = useGridMapPeerLasers(spaceId, entry.id);
+  const peerLasers = useGridMapPeerLasers(spaceId, documentId);
   const laserColor = useCurrentUserMapColor();
   const colorVision = useMapVision();
   const editorRef = useRef<GridMapEditorHandle>(null);
+
+  const handleSetArchived = async (archived: boolean) => {
+    setIsArchiving(true);
+    const outcome = await setArchived(archived);
+    setIsArchiving(false);
+    if (outcome.kind !== 'failed') return;
+    setBanner({
+      level: 'ERROR',
+      content: archived ? (
+        <FormattedMessage defaultMessage="The map could not be archived." />
+      ) : (
+        <FormattedMessage defaultMessage="The map could not be unarchived." />
+      ),
+    });
+  };
+
   return (
     <PaneBox
       scroll="children"
@@ -129,23 +241,42 @@ const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, ref
           icon={<Mountain />}
           operators={<PaneHeaderMoreButton on={moreOpen} toggle={() => setMoreOpen(!moreOpen)} />}
           subheader={
-            moreOpen && (
-              <GridMapHeaderMore
-                name={entry.displayName}
-                gmMode={gmMode}
-                map={map}
-                readLocalMap={readLocalMap}
-                editorRef={editorRef}
-              >
-                {canEdit && <DeleteMapButton entry={entry} spaceId={spaceId} />}
-              </GridMapHeaderMore>
-            )
+            <>
+              {moreOpen && (
+                <GridMapHeaderMore
+                  name={document.title}
+                  gmMode={gmMode}
+                  map={map}
+                  readLocalMap={readLocalMap}
+                  editorRef={editorRef}
+                >
+                  {canManage && (
+                    <ArchiveMapButton
+                      isArchived={isArchived}
+                      isSaving={isArchiving}
+                      onToggle={() => void handleSetArchived(!isArchived)}
+                    />
+                  )}
+                </GridMapHeaderMore>
+              )}
+              {status.kind === 'stopped' && (
+                <div className="px-pane pb-2">
+                  <CannotSaveNotice
+                    explanation={<MapStopExplanation reason={status.reason} />}
+                    needsRefresh={status.recovery === 'reload'}
+                    onDiscardUnsaved={
+                      status.hasUnsavedEdits ? () => gridMapSessions.discard(mapKey) : null
+                    }
+                  />
+                </div>
+              )}
+            </>
           }
         >
-          <span className="truncate">{entry.displayName}</span>
-          {canEdit && (
+          <span className="truncate">{document.title}</span>
+          {(canEdit || status.kind !== 'saved') && (
             <span className="text-text-muted ml-2 text-xs font-normal">
-              <SaveStatusText status={status} />
+              <DocumentSaveStatus status={status} />
             </span>
           )}
           {refreshFailed && (
@@ -160,11 +291,13 @@ const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, ref
         colorVision={colorVision}
         ref={editorRef}
         map={map}
-        readOnly={!canEdit || actor == null}
+        history={history}
+        readOnly={!canWrite || actor == null}
         actor={actor}
         onCommand={onCommand}
+        onHistoryStep={onHistoryStep}
         onLog={onLog}
-        onReplace={onReplace}
+        onResize={onResize}
         onGmModeChange={setGmMode}
         onHoverChange={publishPointer}
         peers={peers}
@@ -176,23 +309,25 @@ const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, ref
         onLayerShiftChange={setLayerShift}
         overlayClassName="pt-pane-header-fade"
         banner={
-          !noticeDismissed || overwritten > 0 ? (
+          isArchived || conflict != null ? (
             <div className="flex flex-col gap-1.5">
-              {!noticeDismissed && (
-                <ExperimentalNotice onDismiss={() => setNoticeDismissed(true)} />
+              {isArchived && (
+                <div className="bg-surface-default border-border-default flex items-center gap-2 rounded-sm border px-3 py-2 text-xs">
+                  <span className="flex-1">
+                    <FormattedMessage defaultMessage="This map is archived and cannot be edited." />
+                  </span>
+                  {canManage && (
+                    <Button
+                      small
+                      disabled={isArchiving}
+                      onClick={() => void handleSetArchived(false)}
+                    >
+                      <FormattedMessage defaultMessage="Unarchive" />
+                    </Button>
+                  )}
+                </div>
               )}
-              {overwritten > 0 && (
-                <button
-                  type="button"
-                  onClick={dismissOverwritten}
-                  className="bg-state-warning-bg text-state-warning-text border-state-warning-border cursor-pointer rounded-sm border px-3 py-2 text-left text-xs"
-                >
-                  <FormattedMessage
-                    defaultMessage="Your edits replaced {count, plural, one {# cell} other {# cells}} that someone else changed at the same time."
-                    values={{ count: overwritten }}
-                  />
-                </button>
-              )}
+              {conflict != null && <ConflictBanner notice={conflict} onDismiss={dismissConflict} />}
             </div>
           ) : null
         }
@@ -201,66 +336,152 @@ const GridMapView: FC<GridMapViewProps> = ({ spaceId, entry, saved, canEdit, ref
   );
 };
 
-export const PaneGridMap: FC<Props> = ({ spaceId, scopeId, entryId }) => {
-  const entryQuery = useQueryEntry(spaceId, scopeId, entryId);
-  const entry = entryQuery.data;
-  const accessState = useSpaceScopeAccess(spaceId);
-  const component = entry?.components[GRID_MAP_COMPONENT_TYPE];
-  const read = useMemo(() => (component == null ? null : readGridMap(component)), [component]);
-  const loadError =
-    blockingError(entryQuery) ?? (accessState.status === 'error' ? accessState.error : null);
+const MapFallback: FC<{ title?: ReactNode; children: ReactNode }> = ({ title, children }) => (
+  <PaneBox
+    header={
+      <PaneHeaderBox icon={<Mountain />}>
+        {title ?? <FormattedMessage defaultMessage="Map" />}
+      </PaneHeaderBox>
+    }
+  >
+    {children}
+  </PaneBox>
+);
 
+const GridMapSessionGate: FC<{
+  document: DocumentMetadata;
+  mapKey: string;
+  refreshFailed: boolean;
+}> = ({ document, mapKey, refreshFailed }) => {
+  const held = useGridMapSession(mapKey);
+  const status: SessionStatus | undefined = held?.status;
+
+  if (held == null || status == null || status.kind === 'loading' || status.kind === 'disposed') {
+    return (
+      <MapFallback title={<span className="truncate">{document.title}</span>}>
+        <Loading />
+      </MapFallback>
+    );
+  }
+  if (status.kind === 'load-failed') {
+    return (
+      <MapFallback title={<span className="truncate">{document.title}</span>}>
+        <div className="p-pane">
+          <Failed
+            title={<FormattedMessage defaultMessage="The map could not be loaded." />}
+            message={<RetryButton isRetrying={false} onRetry={() => held.session.poke()} />}
+          />
+        </div>
+      </MapFallback>
+    );
+  }
+  if (status.kind === 'cannot-open') {
+    return (
+      <MapFallback title={<span className="truncate">{document.title}</span>}>
+        <div className="p-pane">
+          <Failed
+            title={<FormattedMessage defaultMessage="The map could not be loaded." />}
+            message={<MapStopExplanation reason={status.reason} />}
+          />
+        </div>
+      </MapFallback>
+    );
+  }
+  if (!hasContent(status)) return null;
+  return (
+    <GridMapView
+      document={document}
+      mapKey={mapKey}
+      session={held.session}
+      status={status}
+      refreshFailed={refreshFailed}
+    />
+  );
+};
+
+const UnsavedGridMap: FC<{ mapKey: string; children: ReactNode }> = ({ mapKey, children }) => {
+  const intl = useIntl();
+  const held = useExistingGridMapSession(mapKey);
+  if (held == null) return children;
+  const { session, status } = held;
+  if (!hasContent(status) || !session.hasUnsavedEdits) return children;
+  const exportUnsaved = () => {
+    const name = intl.formatMessage({ defaultMessage: 'Map' });
+    const file = writeGridMapFile({ name, map: withoutHiddenContent(session.content.map) });
+    downloadBlob(file, gridMapFileName(name, new Date()));
+  };
+  return (
+    <CannotSaveNotice
+      explanation={
+        <>
+          {status.kind === 'stopped' ? (
+            <MapStopExplanation reason={status.reason} />
+          ) : (
+            <DocumentSaveStatus status={status} />
+          )}{' '}
+          <FormattedMessage defaultMessage="Unsaved changes are only kept here—export the map if needed." />
+        </>
+      }
+      needsRefresh={status.kind === 'stopped' && status.recovery === 'reload'}
+      onDiscardUnsaved={() => gridMapSessions.discard(mapKey)}
+      keepCopyButton={
+        <Button small onClick={exportUnsaved}>
+          <Icon icon={FileDown} />
+          <FormattedMessage defaultMessage="Export" />
+        </Button>
+      }
+    />
+  );
+};
+
+export const PaneGridMap: FC<DocumentRef> = ({ spaceId, documentId }) => {
+  const query = useQueryDocuments(spaceId, EVENT_DRIVEN_QUERY_CONFIG);
+  const mapKey = useDocumentKey({ spaceId, documentId });
+  const loadError = blockingError(query);
+  const document = query.data?.find(({ id, kind }) => id === documentId && kind === 'GRID_MAP');
+
+  if (mapKey === null || (query.data == null && loadError == null)) {
+    return (
+      <MapFallback>
+        <Loading />
+      </MapFallback>
+    );
+  }
   if (loadError != null) {
     return (
-      <PaneBox
-        header={
-          <PaneHeaderBox icon={<Mountain />}>
-            <FormattedMessage defaultMessage="Map" />
-          </PaneHeaderBox>
-        }
-      >
+      <MapFallback>
         <div className="p-pane">
-          <Failed
-            code={loadError.code}
-            title={<FormattedMessage defaultMessage="The map could not be loaded." />}
-          />
+          <UnsavedGridMap key={mapKey} mapKey={mapKey}>
+            <Failed
+              code={loadError.code}
+              title={<FormattedMessage defaultMessage="The map could not be loaded." />}
+            />
+          </UnsavedGridMap>
         </div>
-      </PaneBox>
+      </MapFallback>
     );
   }
-  if (entry == null || accessState.status !== 'ready') {
+  if (document == null) {
     return (
-      <PaneBox
-        header={
-          <PaneHeaderBox icon={<Mountain />}>
-            <FormattedMessage defaultMessage="Map" />
-          </PaneHeaderBox>
-        }
-      >
-        <Loading />
-      </PaneBox>
-    );
-  }
-  if (read == null || !read.isOk) {
-    return (
-      <PaneBox header={<PaneHeaderBox icon={<Mountain />}>{entry.displayName}</PaneHeaderBox>}>
+      <MapFallback>
         <div className="p-pane">
-          <Failed
-            title={<FormattedMessage defaultMessage="The map data is damaged." />}
-            message={read?.err}
-          />
+          <UnsavedGridMap key={mapKey} mapKey={mapKey}>
+            <Failed
+              title={
+                <FormattedMessage defaultMessage="This map does not exist, or you cannot view it." />
+              }
+            />
+          </UnsavedGridMap>
         </div>
-      </PaneBox>
+      </MapFallback>
     );
   }
   return (
-    <GridMapView
-      key={entry.id}
-      spaceId={spaceId}
-      entry={entry}
-      saved={read.some}
-      canEdit={accessState.access.canEditScope(scopeId)}
-      refreshFailed={entryQuery.error != null}
+    <GridMapSessionGate
+      key={mapKey}
+      document={document}
+      mapKey={mapKey}
+      refreshFailed={query.error != null}
     />
   );
 };

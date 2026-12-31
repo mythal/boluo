@@ -1309,6 +1309,13 @@ export const MapCanvas: FC<Props> = ({
     hoverAt(null);
   });
 
+  // What was drawn so far refers to coordinates which now belong to other cells.
+  const cancelMisplacedGesture = useEffectEvent(() => {
+    const kind = gestureRef.current?.kind;
+    if (kind != null && kind !== 'pan' && kind !== 'pinch') updateGesture(null);
+  });
+  useEffect(() => cancelMisplacedGesture(), [map.grid, map.width, map.height]);
+
   const cancelStaleGesture = useEffectEvent(() => {
     const current = gestureRef.current;
     if (

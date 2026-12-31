@@ -6,15 +6,16 @@ import { defer, settle } from '../test-helpers/promises';
 import { holdSession } from '../documents/held-session';
 import {
   endDocumentSessions,
-  installDocumentSessionHost,
+  registerDocumentSessionHost,
   setSessionUser,
 } from '../documents/session-host';
-import { noteKeyOf, NoteSessions } from './NoteSessions';
+import { documentKeyOf } from '../documents/UserDocumentSessions';
+import { NoteSessions } from './NoteSessions';
 
 const SPACE = 'space';
 const DOCUMENT = 'document';
 const keyOf = (user: string | null, documentId = DOCUMENT) =>
-  noteKeyOf({ user, spaceId: SPACE, documentId });
+  documentKeyOf({ user, spaceId: SPACE, documentId });
 const ALICE = keyOf('alice');
 const END: NotePosition = 'End';
 
@@ -54,7 +55,7 @@ const setUp = () => {
     makeTransport: () => transport,
     uploadImage: () => uploads.promise,
     onContentError: (error) => assert.fail(String(error)),
-    warnBeforeUnload: (isNeeded) => warnings.push(isNeeded),
+    setUnloadWarning: (isNeeded) => warnings.push(isNeeded),
   });
   sessions.setUser('alice');
   const open = async (key: string) => {
@@ -232,7 +233,7 @@ describe('logging out', () => {
   test('leaves no text of the user, even where a note is still shown', async () => {
     const { server, sessions, open } = setUp();
     setSessionUser('alice');
-    installDocumentSessionHost(sessions);
+    registerDocumentSessionHost('note', sessions);
     const { ytext, release } = await open(ALICE);
     const held = holdSession(() => sessions.acquire(ALICE));
     held.subscribe(() => {});
@@ -255,7 +256,7 @@ describe('logging out', () => {
   test('a host that is installed later knows who is logged in', async () => {
     const { sessions, server, open } = setUp();
     setSessionUser('bob');
-    installDocumentSessionHost(sessions);
+    registerDocumentSessionHost('note', sessions);
     await open(keyOf('bob'));
     assert.equal(server.opened, 1);
   });

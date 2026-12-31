@@ -2,7 +2,6 @@ import { useQueryChannel } from '@boluo/hooks/useQueryChannel';
 import { useQueryChannelList } from '@boluo/hooks/useQueryChannelList';
 import { useQueryCharacter } from '@boluo/hooks/useQueryCharacter';
 import { useQueryDocuments } from '@boluo/hooks/useQueryDocuments';
-import { useQueryEntry } from '@boluo/hooks/useQueryEntry';
 import { useQuerySpace } from '@boluo/hooks/useQuerySpace';
 import { useQueryUser } from '@boluo/hooks/useQueryUser';
 import Dice from '@boluo/icons/Dice';
@@ -187,14 +186,10 @@ const GridMapTitleMeta: FC<{ pane: GridMapPane; children: TitleMetaRenderFn }> =
   children,
 }) => {
   const intl = useIntl();
-  const { data: entry } = useQueryEntry(
-    pane.spaceId,
-    pane.scopeId,
-    pane.entryId,
-    PASSIVE_QUERY_CONFIG,
-  );
+  const { data: documents } = useQueryDocuments(pane.spaceId, PASSIVE_QUERY_CONFIG);
+  const map = documents?.find(({ id }) => id === pane.documentId);
   return children({
-    title: entry?.displayName ?? intl.formatMessage({ defaultMessage: 'Map' }),
+    title: map?.title || intl.formatMessage({ defaultMessage: 'Map' }),
     icon: <Mountain />,
   });
 };
@@ -342,12 +337,7 @@ const PANE_UI_REGISTRY: { [K in PaneType]: PaneUiEntry<K> } = {
   },
   GRID_MAP: {
     render: (pane) => (
-      <PaneGridMap
-        key={pane.entryId}
-        spaceId={pane.spaceId}
-        scopeId={pane.scopeId}
-        entryId={pane.entryId}
-      />
+      <PaneGridMap key={pane.documentId} spaceId={pane.spaceId} documentId={pane.documentId} />
     ),
     TitleMeta: GridMapTitleMeta,
   },

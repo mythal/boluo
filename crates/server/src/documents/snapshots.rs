@@ -8,7 +8,6 @@ use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
 use sqlx::PgPool;
-use time::OffsetDateTime;
 use uuid::Uuid;
 
 use super::computation::{self, compute};
@@ -140,7 +139,17 @@ pub async fn get_fresh_preview(
             }
         }
     }
-    Ok(Some(DocumentPreview { text: preview.text }))
+    match kind {
+        DocumentKind::Note => Ok(Some(DocumentPreview::Note { text: preview.text })),
+        DocumentKind::GridMap => {
+            let snapshot = if preview.snapshot_seq == 0 {
+                None
+            } else {
+                content::get_snapshot(pool, document_id, preview.snapshot_seq).await?
+            };
+            Ok(Some(DocumentPreview::GridMap { snapshot }))
+        }
+    }
 }
 
 /// Makes the latest snapshot cover all updates which exist now.
@@ -164,23 +173,29 @@ pub(super) async fn insert_snapshot(
     document_id: Uuid,
     compacted: &Compacted,
 ) -> Result<(), sqlx::Error> {
-    insert_snapshot_from(transaction, document_id, compacted, None).await
-}
-
-/// `created` is when the document became like this, or `None` for now.
-pub(super) async fn insert_snapshot_from(
-    transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
-    document_id: Uuid,
-    compacted: &Compacted,
-    created: Option<OffsetDateTime>,
-) -> Result<(), sqlx::Error> {
     sqlx::query_file!(
         "sql/documents/insert_snapshot.sql",
         document_id,
         compacted.seq,
         compacted.format,
         compacted.state,
-        created,
+    )
+    .execute(&mut **transaction)
+    .await?;
+    Ok(())
+}
+
+pub(super) async fn insert_initial_snapshot(
+    transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    document_id: Uuid,
+    compacted: &Compacted,
+) -> Result<(), sqlx::Error> {
+    insert_snapshot(transaction, document_id, compacted).await?;
+    sqlx::query_file!(
+        "sql/documents/set_initial_snapshot.sql",
+        document_id,
+        compacted.state.len() as i32,
+        compacted.summary.as_ref(),
     )
     .execute(&mut **transaction)
     .await?;
@@ -429,12 +444,70 @@ async fn scan(
     Ok(())
 }
 
+async fn prune_grid_map_history(
+    pool: &PgPool,
+    max_updates: i64,
+) -> Result<(u64, u64), sqlx::Error> {
+    let due_ids =
+        sqlx::query_file_scalar!("sql/documents/list_grid_map_prune_due.sql", max_updates,)
+            .fetch_all(pool)
+            .await?;
+    let mut removed_updates = 0u64;
+    let mut removed_snapshots = 0u64;
+    for document_id in due_ids {
+        let mut tx = pool.begin().await?;
+        let Some(head) = sqlx::query_file!("sql/documents/lock_head.sql", document_id)
+            .fetch_optional(&mut *tx)
+            .await?
+        else {
+            continue;
+        };
+        let earliest_seq = head.first_replay_seq.max(head.head_seq - max_updates);
+        let cutoff_seq = sqlx::query_file_scalar!(
+            "sql/documents/find_grid_map_prune_cutoff.sql",
+            document_id,
+            earliest_seq,
+            head.snapshot_seq,
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        if cutoff_seq <= head.first_replay_seq {
+            continue;
+        }
+        sqlx::query_file!(
+            "sql/documents/advance_first_replay_seq.sql",
+            document_id,
+            cutoff_seq,
+        )
+        .execute(&mut *tx)
+        .await?;
+        removed_updates += sqlx::query_file!(
+            "sql/documents/delete_pruned_grid_map_updates.sql",
+            document_id,
+            cutoff_seq,
+        )
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+        removed_snapshots += sqlx::query_file!(
+            "sql/documents/delete_pruned_grid_map_snapshots.sql",
+            document_id,
+            cutoff_seq,
+        )
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+        tx.commit().await?;
+    }
+    Ok((removed_updates, removed_snapshots))
+}
+
 async fn cleanup(pool: &PgPool) -> Result<(), sqlx::Error> {
-    let updates = sqlx::query_file!("sql/documents/cleanup_updates.sql", UPDATE_DAYS)
+    let mut updates = sqlx::query_file!("sql/documents/cleanup_updates.sql", UPDATE_DAYS)
         .execute(pool)
         .await?
         .rows_affected();
-    let snapshots = sqlx::query_file!(
+    let mut snapshots = sqlx::query_file!(
         "sql/documents/cleanup_snapshots.sql",
         HOURLY_VERSION_HOURS,
         DAILY_VERSION_DAYS,
@@ -443,6 +516,10 @@ async fn cleanup(pool: &PgPool) -> Result<(), sqlx::Error> {
     .execute(pool)
     .await?
     .rows_affected();
+    let (pruned_updates, pruned_snapshots) =
+        prune_grid_map_history(pool, grid_map::MAX_REPLAY_UPDATES).await?;
+    updates += pruned_updates;
+    snapshots += pruned_snapshots;
     metrics::counter!("boluo_server_document_updates_removed_total").increment(updates);
     metrics::counter!("boluo_server_document_snapshots_removed_total").increment(snapshots);
     tracing::info!(
@@ -505,7 +582,8 @@ mod tests {
     use super::super::content;
     use super::super::models::DocumentMetadata;
     use super::super::test_support::{
-        NoteEditor, compact_now, create_asset, create_document, create_space, store_update,
+        NoteEditor, compact_now, create_asset, create_document, create_grid_map, create_space,
+        store_update,
     };
     use super::*;
     use crate::assets::models::Asset;
@@ -940,7 +1018,7 @@ mod tests {
             .await
             .expect("fresh preview failed")
             .expect("note missing");
-        assert_eq!(preview.text, "第一段线索。");
+        assert!(matches!(preview, DocumentPreview::Note { ref text } if text == "第一段线索。"));
 
         let (head_seq, snapshot_seq, stored_text) = head(&pool, note.id).await;
         assert_eq!(head_seq, 1);
@@ -953,67 +1031,154 @@ mod tests {
             .await
             .expect("fallback preview failed")
             .expect("note missing");
-        assert_eq!(fallback.text, "第一段线索。");
+        assert!(matches!(fallback, DocumentPreview::Note { ref text } if text == "第一段线索。"));
         drop(busy);
 
         let updated = get_fresh_preview(&pool, note.kind, note.id)
             .await
             .expect("updated preview failed")
             .expect("note missing");
-        assert_eq!(updated.text, "第一段线索。\n第二段新增内容。");
+        assert!(
+            matches!(updated, DocumentPreview::Note { ref text } if text == "第一段线索。\n第二段新增内容。")
+        );
     }
 
     #[sqlx::test(migrator = "crate::db::MIGRATOR")]
     async fn db_test_scan_does_not_spam_snapshots_for_large_active_grid_maps(pool: PgPool) {
         let (space_id, creator) = create_space(&pool).await;
-        let mut tx = pool.begin().await.expect("begin");
-        let doc = DocumentMetadata::create(
-            &mut tx,
+        let doc = create_grid_map(
+            &pool,
             space_id,
-            DocumentKind::GridMap,
-            "Large Map".to_string(),
-            Vec::new(),
-            Vec::new(),
             creator,
             crate::spaces::ResourceAccess {
                 access_policy: AccessPolicy::Public,
                 access_channel_id: None,
             },
         )
-        .await
-        .expect("create");
-        let initial = super::super::grid_map::default_initial_compacted();
-        insert_snapshot(&mut tx, doc.id, &initial)
+        .await;
+        sqlx::query("UPDATE document_heads SET snapshot_bytes = $2 WHERE document_id = $1")
+            .bind(doc.id)
+            .bind((MAX_DOCUMENT_BYTES + 100_000) as i32)
+            .execute(&pool)
             .await
-            .expect("insert");
-        sqlx::query_file!(
-            "sql/documents/set_initial_snapshot.sql",
-            doc.id,
-            (MAX_DOCUMENT_BYTES + 100_000) as i32,
-            initial.summary.as_ref(),
-        )
-        .execute(&mut *tx)
-        .await
-        .expect("set initial");
-        tx.commit().await.expect("commit");
+            .expect("pretend that the map is large");
 
-        let step = br##"[{"type":"cells","kind":"paint","dict":[{"bg":"#ffffff"}],"layers":[{"id":"terrain","patchRuns":[0,1,1]}]}]"##;
+        paint_cell(&pool, &doc, creator, 1).await;
+
+        scan_once(&pool, &mut Failed::new()).await;
+        assert_eq!(head(&pool, doc.id).await.1, 1);
+    }
+
+    async fn paint_cell(pool: &PgPool, map: &DocumentMetadata, author_id: Uuid, base_seq: i64) {
+        let steps = format!(
+            r##"[{{"type":"cells","kind":"paint","dict":[{{"bg":"#112233"}}],"layers":[{{"id":"terrain","patchRuns":[{base_seq},1,1]}}]}}]"##
+        );
         content::append(
-            &pool,
-            DocumentKind::GridMap,
-            doc.id,
-            super::super::api::AppendPrecondition::AtSeq { base_seq: 1 },
+            pool,
+            map.kind,
+            map.id,
+            super::super::api::AppendPrecondition::AtSeq { base_seq },
             content::NewUpdate {
                 submission_id: Uuid::new_v4(),
-                author_id: creator,
+                author_id,
                 format: 1,
-                payload: step.to_vec(),
+                payload: steps.into_bytes(),
             },
         )
         .await
         .expect("append");
+    }
 
-        scan_once(&pool, &mut Failed::new()).await;
-        assert_eq!(head(&pool, doc.id).await.1, 1);
+    #[sqlx::test(migrator = "crate::db::MIGRATOR")]
+    async fn db_test_pruning_advances_the_replay_start_and_keeps_named_versions(pool: PgPool) {
+        const NAMED_SEQ: i64 = 2;
+        const CUTOFF_SEQ: i64 = 4;
+        const HEAD_SEQ: i64 = 7;
+        let (space_id, creator) = create_space(&pool).await;
+        let doc = create_grid_map(
+            &pool,
+            space_id,
+            creator,
+            crate::spaces::ResourceAccess {
+                access_policy: AccessPolicy::Public,
+                access_channel_id: None,
+            },
+        )
+        .await;
+        for seq in 2..=HEAD_SEQ {
+            paint_cell(&pool, &doc, creator, seq - 1).await;
+            match seq {
+                NAMED_SEQ => {
+                    name_current_version(&pool, doc.kind, doc.id, "Keep Named", creator)
+                        .await
+                        .expect("name version");
+                }
+                CUTOFF_SEQ | HEAD_SEQ => {
+                    take_snapshot(&pool, doc.kind, doc.id)
+                        .await
+                        .expect("take snapshot");
+                }
+                _ => {}
+            }
+        }
+        let max_updates = HEAD_SEQ - CUTOFF_SEQ;
+        let (removed_updates, removed_snapshots) = prune_grid_map_history(&pool, max_updates)
+            .await
+            .expect("prune");
+        assert_eq!(removed_updates, 3);
+        assert_eq!(removed_snapshots, 1);
+
+        let first_replay_seq: i64 = sqlx::query_scalar(
+            "SELECT first_replay_seq FROM document_heads WHERE document_id = $1",
+        )
+        .bind(doc.id)
+        .fetch_one(&pool)
+        .await
+        .expect("head first_replay_seq");
+        assert_eq!(first_replay_seq, CUTOFF_SEQ);
+
+        let snapshot_seqs: Vec<i64> = sqlx::query_scalar(
+            "SELECT seq FROM document_snapshots WHERE document_id = $1 ORDER BY seq",
+        )
+        .bind(doc.id)
+        .fetch_all(&pool)
+        .await
+        .expect("snapshot seqs");
+        assert_eq!(snapshot_seqs, [NAMED_SEQ, CUTOFF_SEQ, HEAD_SEQ]);
+
+        let update_seqs: Vec<i64> = sqlx::query_scalar(
+            "SELECT seq FROM document_updates WHERE document_id = $1 ORDER BY seq",
+        )
+        .bind(doc.id)
+        .fetch_all(&pool)
+        .await
+        .expect("update seqs");
+        assert_eq!(update_seqs, [5, 6, 7]);
+    }
+
+    #[sqlx::test(migrator = "crate::db::MIGRATOR")]
+    async fn db_test_preview_of_a_grid_map_includes_its_latest_edit(pool: PgPool) {
+        let (space_id, creator) = create_space(&pool).await;
+        let doc = create_grid_map(
+            &pool,
+            space_id,
+            creator,
+            crate::spaces::ResourceAccess {
+                access_policy: AccessPolicy::Public,
+                access_channel_id: None,
+            },
+        )
+        .await;
+        paint_cell(&pool, &doc, creator, 1).await;
+        let preview = get_fresh_preview(&pool, doc.kind, doc.id)
+            .await
+            .expect("preview")
+            .expect("exists");
+        assert!(matches!(
+            preview,
+            DocumentPreview::GridMap {
+                snapshot: Some(ref snapshot)
+            } if snapshot.seq == 2
+        ));
     }
 }

@@ -123,6 +123,9 @@ const NoteCardCover: FC<{ mediaId: string }> = ({ mediaId }) => {
   return <CoverImage key={`${thumbnailUrl}\0${originalUrl ?? ''}`} candidates={candidates} />;
 };
 
+const noteCoverMediaId = (note: DocumentListItem): string | null =>
+  note.summary.kind === 'NOTE' ? note.summary.coverMediaId : null;
+
 const useNoteCoverMediaId = (note: DocumentListItem): string | null => {
   const liveText = useLiveNotePreview(note.spaceId, note.id);
   const liveAssetId = useMemo(
@@ -130,13 +133,14 @@ const useNoteCoverMediaId = (note: DocumentListItem): string | null => {
     [liveText],
   );
   const { data: liveAsset } = useQueryAsset(note.spaceId, liveAssetId, PERMANENT_QUERY_CONFIG);
+  const storedCover = noteCoverMediaId(note);
 
   if (liveText != null) {
     if (liveAssetId === undefined) return null;
-    if (liveAsset == null) return note.coverMediaId;
+    if (liveAsset == null) return storedCover;
     return liveAsset.mimeType.startsWith('image/') ? liveAsset.mediaId : null;
   }
-  return note.coverMediaId;
+  return storedCover;
 };
 
 interface NoteItemProps {
@@ -237,7 +241,8 @@ const NO_NOTES: readonly DocumentListItem[] = [];
 
 export const PaneNotes: FC<{ spaceId: string }> = ({ spaceId }) => {
   const intl = useIntl();
-  const { data: notes = NO_NOTES, error, isLoading } = useQueryDocuments(spaceId);
+  const { data: documents = NO_NOTES, error, isLoading } = useQueryDocuments(spaceId);
+  const notes = useMemo(() => documents.filter(({ kind }) => kind === 'NOTE'), [documents]);
   const { data: currentUser } = useQueryCurrentUser();
   const { data: mySpaceMember } = useMySpaceMember(spaceId);
   const { data: spaceMembers } = useQuerySpaceMembers(spaceId);

@@ -110,9 +110,6 @@
   "/dnkxm": {
     "message": "{width}×{height} flat-top hex grid"
   },
-  "/eROgG": {
-    "message": "Maps are experimental. Map data will be cleared in a later version, so do not use them to keep anything important."
-  },
   "/h/1M3": {
     "message": "Filter by tag"
   },
@@ -221,6 +218,9 @@
   },
   "0wwbzu": {
     "message": "Pick the color for text, symbols, and walls."
+  },
+  "114qvA": {
+    "message": "Could not read this map. Refresh the page to try again."
   },
   "16Qk5J": {
     "message": "Leave out the sides to use the channel's default die"
@@ -1285,6 +1285,9 @@
   "FMBych": {
     "message": "You cannot change the states of this character."
   },
+  "FMK/96": {
+    "message": "Could not save recent changes. Try archiving again once saved."
+  },
   "FN6jdd": {
     "message": "Hi, {username}!"
   },
@@ -1444,6 +1447,9 @@
   },
   "HSaR2M": {
     "message": "Is secret channel?"
+  },
+  "HV320u": {
+    "message": "Unsaved changes are only kept here—export the map if needed."
   },
   "HV3kfD": {
     "message": "Select states on the left to remove them in one batch. Hold Shift to select a range."
@@ -1704,6 +1710,9 @@
   },
   "KeO51o": {
     "message": "Channel"
+  },
+  "KewK0t": {
+    "message": "Someone else resized the map first, so your resize was discarded."
   },
   "KhLK4z": {
     "message": "You do not have permission to view this space."
@@ -1996,11 +2005,11 @@
   "Ow9mpz": {
     "message": "It can also be a <link>dice preset</link>."
   },
+  "OwR6Nv": {
+    "message": "The map could not be archived."
+  },
   "Oz5LRn": {
     "message": "Permission"
-  },
-  "Oz6WUI": {
-    "message": "The map could not be deleted."
   },
   "OzDi+j": {
     "message": "Split Vertically"
@@ -2029,6 +2038,9 @@
   },
   "PDUk3J": {
     "message": "New layer"
+  },
+  "PEDUd7": {
+    "message": "This map is archived and cannot be edited."
   },
   "PFVYT1": {
     "message": "Each parameter needs its own name."
@@ -2305,6 +2317,9 @@
   "T2ZVQY": {
     "message": "Lines"
   },
+  "T4DzJE": {
+    "message": "You no longer have access to this map."
+  },
   "T4VxQN": {
     "message": "Loading…"
   },
@@ -2364,6 +2379,9 @@
   },
   "TkEsoc": {
     "message": "Version history"
+  },
+  "TryJ8Q": {
+    "message": "This map does not exist, or you cannot view it."
   },
   "TsWB1O": {
     "message": "Replace file"
@@ -2599,6 +2617,9 @@
   },
   "Wj4YzT": {
     "message": "Back to Homepage"
+  },
+  "Wkvs26": {
+    "message": "This map was archived."
   },
   "Wl6rn7": {
     "message": "Use at most {max} characters."
@@ -3368,9 +3389,6 @@
   "hHl2J0": {
     "message": "Graphite"
   },
-  "hRnADa": {
-    "message": "The map data is damaged."
-  },
   "hSOOaa": {
     "message": "You have been invited to \"{spaceName}\""
   },
@@ -3547,6 +3565,9 @@
   "jm/spn": {
     "message": "Reset"
   },
+  "joksJg": {
+    "message": "This map no longer exists."
+  },
   "jomXBE": {
     "message": "Picked up"
   },
@@ -3669,6 +3690,9 @@
   "l/m0AW": {
     "message": "Loading result…"
   },
+  "l2Rt4p": {
+    "message": "The map could not be unarchived."
+  },
   "l4GnrV": {
     "message": "Open in floating window"
   },
@@ -3770,11 +3794,11 @@
   "meo2kq": {
     "message": "Partial success"
   },
-  "mjd7mQ": {
-    "message": "Delete the map \"{mapName}\"?"
-  },
   "mkYf4o": {
     "message": "No state changes."
+  },
+  "mnG0Rj": {
+    "message": "Unreadable"
   },
   "mppqCZ": {
     "message": "Count the successes."
@@ -3978,6 +4002,9 @@
   "pPbuCA": {
     "message": "Shadowrun, 10d6. The second adds a die for each 6."
   },
+  "pRCU9o": {
+    "message": "{count, plural, one {# unsaved cell was} other {# unsaved cells were}} outside the resized map and dropped."
+  },
   "pRdcb3": {
     "message": "Mask {number}"
   },
@@ -4129,9 +4156,6 @@
   "rbrahO": {
     "message": "Close"
   },
-  "rcHY+I": {
-    "message": "Maps (experimental)"
-  },
   "rfQZq2": {
     "message": "Danger zones"
   },
@@ -4187,6 +4211,9 @@
   },
   "sJuYcw": {
     "message": "Refresh the page to edit this preset."
+  },
+  "sQmeg0": {
+    "message": "Someone else replaced or resized the map, so your unsaved edits were discarded."
   },
   "sSv6IR": {
     "message": "Roll the preset “skill” with the values 3 and 7"
@@ -4265,6 +4292,9 @@
   },
   "tb1a3K": {
     "message": "Could not save."
+  },
+  "tbYoXa": {
+    "message": "This map was edited in a newer version of Boluo. Refresh the page to continue."
   },
   "tcAs6X": {
     "message": "Refresh the page to see this roll"

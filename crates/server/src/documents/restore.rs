@@ -48,7 +48,7 @@ pub async fn restore_version(
         submission_id,
         author_id,
         format: grid_map::GRID_MAP_FORMAT,
-        payload: grid_map::replace_payload(&past.compacted.state),
+        payload: grid_map::replace_payload(&past.state),
     });
 
     for _ in 0..MAX_ATTEMPTS {

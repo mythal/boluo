@@ -22,7 +22,6 @@ import type {
   DeleteAsset,
   DeleteEntry,
   DocumentMetadata,
-  DocumentReplayStart,
   DocumentVersion,
   EditChannel,
   EditChannelMember,
@@ -53,7 +52,6 @@ import type {
   RestoreDocumentVersion,
   ResetPassword,
   ResetPasswordConfirm,
-  SetDocumentReplayStart,
   Space,
   SpaceMemberWithUser,
   SpaceScope,
@@ -129,11 +127,6 @@ export interface Post {
   '/documents/create': { payload: CreateDocument; query: null; result: DocumentMetadata };
   '/documents/archive': { payload: ArchiveDocument; query: null; result: DocumentMetadata };
   '/documents/restore': { payload: RestoreDocument; query: null; result: DocumentMetadata };
-  '/documents/set_replay_start': {
-    payload: SetDocumentReplayStart;
-    query: null;
-    result: DocumentReplayStart;
-  };
   // entries
   '/entries/batch': { payload: ApplyEntryBatch; query: null; result: EntryEffect };
   '/entries/create': { payload: CreateEntry; query: null; result: Entry };

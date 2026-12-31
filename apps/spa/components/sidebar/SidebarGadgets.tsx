@@ -53,7 +53,7 @@ export const SidebarGadgets: FC<{ spaceId: string }> = ({ spaceId }) => {
             <FormattedMessage defaultMessage="Dice presets" />
           </SidebarPaneItem>
           <SidebarPaneItem pane={{ type: 'GRID_MAPS', spaceId }} icon={<Mountain />}>
-            <FormattedMessage defaultMessage="Maps (experimental)" />
+            <FormattedMessage defaultMessage="Maps" />
           </SidebarPaneItem>
         </>
       )}

@@ -15,12 +15,14 @@ import { type FC, type ReactNode, useEffect, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useEditPermission } from '../../access/useResourceAccess';
 import type { DocumentRef } from '../../documents/transport';
+import { useArchiveDocument } from '../../documents/useArchiveDocument';
+import { useDocumentKey } from '../../documents/useDocumentKey';
 import { useDocumentMutations } from '../../documents/useDocumentMutations';
 import { useSetBanner } from '../../hooks/useBanner';
 import { formatMediaError, validateMedia } from '../../media';
 import { noteSessions } from '../../notes/note-sessions';
-import { acceptsEdits, hasText } from '../../notes/status';
-import { useNoteKey, useNoteSession } from '../../notes/useNoteSession';
+import { acceptsEdits, hasContent } from '../../documents/status';
+import { useNoteSession } from '../../notes/useNoteSession';
 import { blockingError } from '../../scopes/queryError';
 import { isNoteEditingAtomFamily } from '../../state/note-editing.atoms';
 import { usePaneSlotContext } from '../../state/view.context';
@@ -40,7 +42,7 @@ import { NoteContent } from './NoteContent';
 import { NoteHistory } from './NoteHistory';
 import { NoteMetadataEditor } from './NoteMetadataEditor';
 import { NoteMetadataView } from './NoteMetadataView';
-import { NoteSaveStatus } from './NoteSaveStatus';
+import { DocumentSaveStatus } from '../DocumentSaveStatus';
 import { NoteStoppedNotice } from './NoteStoppedNotice';
 import { NoteToolbar } from './NoteToolbar';
 import { UnsavedNote } from './UnsavedNote';
@@ -64,7 +66,7 @@ const NoteView: FC<{ note: DocumentMetadata; noteKey: string }> = ({ note, noteK
     }) === true;
   const isArchived = note.archivedAt != null;
   const canEdit = canManage && !isArchived;
-  const { edit, setArchived } = useDocumentMutations(note);
+  const { edit } = useDocumentMutations(note);
   const [moreOpen, setMoreOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [editing, setEditing] = useNoteEditing();
@@ -74,8 +76,9 @@ const NoteView: FC<{ note: DocumentMetadata; noteKey: string }> = ({ note, noteK
   const editorRef = useRef<NoteEditorHandle>(null);
   const held = useNoteSession(noteKey);
   const session = held?.session;
+  const setArchived = useArchiveDocument(note, session);
   /** Null while there is no text to show. */
-  const status = hasText(held?.status) ? held.status : null;
+  const status = hasContent(held?.status) ? held.status : null;
   const canWrite = canEdit && status !== null && acceptsEdits(status);
   const isEditing = editing && canEdit;
   const isWriting = isEditing && canWrite;
@@ -93,10 +96,10 @@ const NoteView: FC<{ note: DocumentMetadata; noteKey: string }> = ({ note, noteK
     }
   };
 
-  const handleSetArchived: typeof setArchived = async (archived) => {
-    const result = await setArchived(archived);
-    if (result.isOk && archived) setEditing(false);
-    return result;
+  const handleSetArchived = async (archived: boolean) => {
+    const outcome = await setArchived(archived);
+    if (outcome.kind === 'done' && archived) setEditing(false);
+    return outcome;
   };
 
   // The server may have refused something that is allowed now.
@@ -122,7 +125,7 @@ const NoteView: FC<{ note: DocumentMetadata; noteKey: string }> = ({ note, noteK
             <>
               {status !== null && (isEditing || status.kind !== 'saved') && (
                 <span className="text-text-muted text-xs whitespace-nowrap">
-                  <NoteSaveStatus status={status} />
+                  <DocumentSaveStatus status={status} />
                 </span>
               )}
               {canEdit && (
@@ -249,9 +252,9 @@ const MissingNote: FC<{ noteKey: string; children: ReactNode }> = ({ noteKey, ch
 
 export const PaneNote: FC<DocumentRef> = ({ spaceId, documentId }) => {
   const query = useQueryDocuments(spaceId, EVENT_DRIVEN_QUERY_CONFIG);
-  const noteKey = useNoteKey({ spaceId, documentId });
+  const noteKey = useDocumentKey({ spaceId, documentId });
   const error = blockingError(query);
-  const note = query.data?.find(({ id }) => id === documentId);
+  const note = query.data?.find(({ id, kind }) => id === documentId && kind === 'NOTE');
 
   if (noteKey === null || (query.data == null && error == null)) {
     return (

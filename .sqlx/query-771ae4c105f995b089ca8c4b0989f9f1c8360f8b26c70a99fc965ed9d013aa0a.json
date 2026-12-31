@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COALESCE(\n    (\n        SELECT min(seq)\n        FROM document_snapshots\n        WHERE document_id = $1\n          AND seq >= $2\n          AND seq <= $3\n    ),\n    $3\n) AS \"cutoff_seq!\";\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "cutoff_seq!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "771ae4c105f995b089ca8c4b0989f9f1c8360f8b26c70a99fc965ed9d013aa0a"
+}

@@ -44,16 +44,12 @@ CREATE TABLE document_heads (
     -- The last update which moved coordinates or replaced the content.
     layout_seq bigint NOT NULL DEFAULT 0 CHECK (layout_seq >= 0),
     first_replay_seq bigint NOT NULL DEFAULT 1,
-    replay_from_seq bigint,
     modified timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT document_head_seq_valid CHECK (
         snapshot_seq >= 0
         AND head_seq >= snapshot_seq
     ),
-    CONSTRAINT document_head_replay_seq_valid CHECK (
-        first_replay_seq >= 1
-        AND (replay_from_seq IS NULL OR replay_from_seq >= first_replay_seq)
-    )
+    CONSTRAINT document_head_replay_seq_valid CHECK (first_replay_seq >= 1)
 );
 
 CREATE INDEX document_head_snapshot_pending_index

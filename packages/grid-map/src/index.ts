@@ -1,13 +1,13 @@
-export { GridMapAutosave, type AutosaveStatus, type SaveMap, type SaveOutcome } from './autosave';
 export {
   GRID_MAP_SCHEMA_VERSION,
   GridMapDecodeError,
   type GridMapRepair,
   decodeGridMap,
-  decodeGridMapSize,
   encodeGridMap,
 } from './codec';
 export { ChangeSet, applyCommand, type Command } from './command';
+export type { CommandAllowed, Edited, History, HistoryEdit, HistoryStep } from './history';
+export { type ResizeAnchor, resizeGridMap } from './operations';
 export { GRID_KINDS, line, type GridKind } from './geometry';
 export {
   MAX_MAP_SIZE,
@@ -19,7 +19,6 @@ export {
   type Point,
 } from './model';
 export { type MapLogEntry, mergeLogs } from './log';
-export type { SaveRequest, Saved } from './sync';
 export {
   GridMapFileError,
   type GridMapFile,

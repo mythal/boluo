@@ -345,7 +345,7 @@ export const NotePreviewCard: FC<Props> = ({ spaceId, note, onOpen, onOpenFloati
     note.id,
     liveText === null,
   );
-  const text = liveText ?? preview?.text ?? null;
+  const text = liveText ?? (preview?.kind === 'NOTE' ? preview.text : null);
   const isLoading = liveText === null && isFetching;
   const parsed = useMemo(() => (text == null ? null : extractNotePreview(text)), [text]);
   const firstImage = parsed?.firstImage ?? null;

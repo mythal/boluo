@@ -48,3 +48,31 @@ export const holdSession = <Content extends DocumentContent>(
     getSnapshot: () => held,
   };
 };
+
+/** Unlike `holdSession`, neither keeps the session alive nor reopens it after disposal. */
+export const observeSession = <Content extends DocumentContent>(
+  find: () => DocumentSession<Content> | null,
+) => {
+  let held: HeldSession<Content> | null = null;
+  const sync = (session = find()): HeldSession<Content> | null => {
+    const status = session?.getSnapshot();
+    if (session == null || status == null || status.kind === 'disposed') {
+      held = null;
+    } else if (held?.session !== session || held.status !== status) {
+      held = { session, status };
+    }
+    return held;
+  };
+  return {
+    subscribe: (notify: () => void) => {
+      const session = find();
+      sync(session);
+      if (session === null) return () => {};
+      return session.subscribe(() => {
+        sync(session);
+        notify();
+      });
+    },
+    getSnapshot: () => held ?? sync(),
+  };
+};

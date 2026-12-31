@@ -1,9 +1,8 @@
 import type { FC } from 'react';
 import { FormattedMessage } from 'react-intl';
-import type { ShownStatus } from '../../notes/status';
+import type { ContentStatus } from '../documents/status';
 
-/** Why it stopped and what to do is in `NoteStoppedNotice`. */
-export const NoteSaveStatus: FC<{ status: ShownStatus }> = ({ status }) => {
+export const DocumentSaveStatus: FC<{ status: ContentStatus }> = ({ status }) => {
   switch (status.kind) {
     case 'saved':
       return <FormattedMessage defaultMessage="Saved" />;

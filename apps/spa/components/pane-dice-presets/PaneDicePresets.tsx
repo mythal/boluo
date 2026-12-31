@@ -52,7 +52,7 @@ const PaneDicePresets: FC<{ spaceId: string }> = ({ spaceId }) => {
   const canEditSpace =
     access !== null &&
     (access.sharedScopeId === null
-      ? access.createTargets.includes('shared')
+      ? access.canCreateSharedScope
       : access.canEditScope(access.sharedScopeId));
   const canEdit = character === null ? canEditSpace : canEditCharacter;
   const error =

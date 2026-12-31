@@ -1,15 +1,13 @@
-import type { DocumentListItem, ResourceAccess, User } from '@boluo/api';
-import { post } from '@boluo/api-browser';
-import { documentsKey } from '@boluo/hooks/useQueryDocuments';
+import type { ResourceAccess, User } from '@boluo/api';
 import { explainError } from '@boluo/locale/errors';
 import { Button } from '@boluo/ui/Button';
 import { Field, FieldError } from '@boluo/ui/Field';
 import { TextInput } from '@boluo/ui/TextInput';
 import { type FC, type SubmitEvent, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { useSWRConfig } from 'swr';
 import { useAccessOptions } from '../../access/useResourceAccess';
 import { characterCount, DOCUMENT_TITLE_MAX_LENGTH } from '../../documents/metadata';
+import { useCreateDocument } from '../../documents/useDocumentMutations';
 import { NoteAccessFields } from '../notes/NoteAccessFields';
 import { TitleTooLong } from '../notes/TitleTooLong';
 
@@ -22,7 +20,7 @@ interface Props {
 
 export const CreateNoteForm: FC<Props> = ({ spaceId, currentUser, onCreated, onCancel }) => {
   const intl = useIntl();
-  const { mutate } = useSWRConfig();
+  const createDocument = useCreateDocument(spaceId);
   const [title, setTitle] = useState('');
   const [access, setAccess] = useState<ResourceAccess>({
     accessPolicy: 'PUBLIC',
@@ -41,29 +39,16 @@ export const CreateNoteForm: FC<Props> = ({ spaceId, currentUser, onCreated, onC
     if (cannotSubmit) return;
     setIsCreating(true);
     setErrorMessage(null);
-    const result = await post('/documents/create', null, {
-      spaceId,
-      kind: 'NOTE',
-      title: trimmedTitle,
-      access,
-    });
+    const result = await createDocument(
+      { kind: 'NOTE', title: trimmedTitle, access },
+      { kind: 'NOTE', coverMediaId: null },
+    );
     if (result.isErr) {
       setErrorMessage(explainError(intl, result.err));
       setIsCreating(false);
       return;
     }
-    const created: DocumentListItem = {
-      ...result.some,
-      contentModified: result.some.created,
-      coverMediaId: null,
-    };
-    await mutate<DocumentListItem[]>(
-      documentsKey(spaceId, currentUser.id),
-      (documents = []) => [created, ...documents.filter(({ id }) => id !== created.id)],
-      { revalidate: false },
-    );
-    void mutate(documentsKey(spaceId, currentUser.id));
-    onCreated(created.id);
+    onCreated(result.some.id);
   };
 
   return (

@@ -4,6 +4,7 @@ import { type Facing } from '../facing';
 import {
   type CommandAllowed,
   type History,
+  type HistoryEdit,
   emptyHistory,
   execute,
   peekRedo,
@@ -205,7 +206,7 @@ export type EditAction =
 
 export type EditorAction =
   | { readonly type: 'edit'; readonly edit: EditAction }
-  | { readonly type: 'replaceMap'; readonly map: GridMap }
+  | { readonly type: 'replaceMap'; readonly map: GridMap; readonly history?: History }
   | { readonly type: 'setGmMode'; readonly gmMode: boolean }
   | { readonly type: 'setSelection'; readonly selection: Selection }
   | { readonly type: 'setTool'; readonly tool: Tool }
@@ -258,7 +259,7 @@ export const canApplyCommandInView = (map: GridMap, command: Command, gmMode: bo
   return true;
 };
 
-const allowedInView =
+export const allowedInView =
   (gmMode: boolean): CommandAllowed =>
   (map, command) =>
     canApplyCommandInView(map, command, gmMode);
@@ -327,6 +328,27 @@ export interface EditResult {
 
 const NO_UNMASKED: readonly Point[] = [];
 
+export const applyHistoryEdit = (state: EditorState, edited: HistoryEdit | null): EditResult => {
+  if (edited == null) return { state, command: null, unmasked: NO_UNMASKED };
+  const { command, map, history } = edited;
+  if (command == null) {
+    const next = history === state.history ? state : { ...state, history };
+    return { state: next, command: null, unmasked: NO_UNMASKED };
+  }
+  return {
+    state: {
+      ...state,
+      map,
+      history,
+      layer: ensureValidLayer(map, state.layer, state.gmMode),
+      hoveredLayer: null,
+      mapRevision: state.mapRevision + 1,
+    },
+    command,
+    unmasked: state.gmMode ? NO_UNMASKED : unmaskedPoints(state.map, map, command),
+  };
+};
+
 export const applyEdit = (state: EditorState, edit: EditAction): EditResult => {
   const unchanged = { state, command: null, unmasked: NO_UNMASKED };
   switch (edit.type) {
@@ -388,31 +410,11 @@ export const applyEdit = (state: EditorState, edit: EditAction): EditResult => {
       return { state: next, command, unmasked };
     }
     case 'undo':
-    case 'redo': {
-      const edited = (edit.type === 'undo' ? undo : redo)(
-        state.map,
-        state.history,
-        allowedInView(state.gmMode),
+    case 'redo':
+      return applyHistoryEdit(
+        state,
+        (edit.type === 'undo' ? undo : redo)(state.map, state.history, allowedInView(state.gmMode)),
       );
-      if (edited == null) return unchanged;
-      const { command, map, history } = edited;
-      if (command == null)
-        return { state: { ...state, history }, command: null, unmasked: NO_UNMASKED };
-      const layer = ensureValidLayer(map, state.layer, state.gmMode);
-      const unmasked = state.gmMode ? NO_UNMASKED : unmaskedPoints(state.map, map, command);
-      return {
-        state: {
-          ...state,
-          map,
-          history,
-          layer,
-          hoveredLayer: null,
-          mapRevision: state.mapRevision + 1,
-        },
-        command,
-        unmasked,
-      };
-    }
   }
 };
 
@@ -428,20 +430,22 @@ export const editorReducer = (
 ): EditorState => {
   switch (action.type) {
     case 'replaceMap': {
-      if (gridMapEquals(state.map, action.map)) return state;
       const resized =
         action.map.grid !== state.map.grid ||
         action.map.width !== state.map.width ||
         action.map.height !== state.map.height;
-      const layer = ensureValidLayer(action.map, state.layer, state.gmMode);
-      const hoveredLayer = ensureValidHover(action.map, state.hoveredLayer, state.gmMode);
+      const history = action.history ?? (resized ? emptyHistory : state.history);
+      if (gridMapEquals(state.map, action.map)) {
+        return history === state.history ? state : { ...state, history };
+      }
       return {
         ...state,
         map: action.map,
+        history,
         mapRevision: state.mapRevision + 1,
-        layer,
-        hoveredLayer,
-        ...(resized ? { history: emptyHistory, selection: emptySelection } : {}),
+        layer: ensureValidLayer(action.map, state.layer, state.gmMode),
+        hoveredLayer: ensureValidHover(action.map, state.hoveredLayer, state.gmMode),
+        ...(resized && { selection: emptySelection }),
       };
     }
     case 'setGmMode': {

@@ -1,5 +1,5 @@
 import { makeId } from '@boluo/utils/id';
-import { type CellRange, type GridMap, type Point, cellKey } from './model';
+import { type CellRange, type Point, cellKey } from './model';
 import { sliceSafeUtf16 } from './text';
 
 export const MAX_LOG_ENTRIES = 50;
@@ -206,6 +206,3 @@ export const unsavedLogEntries = (
     return existing == null || !logEntryEquals(existing, entry);
   });
 };
-
-export const withLog = (map: GridMap, log: readonly MapLogEntry[]): GridMap =>
-  logEquals(map.log, log) ? map : { ...map, log };

@@ -14,6 +14,10 @@ import type { Rng } from './rng';
 
 export const MAX_STARTING_DICE = 64;
 export const MAX_TOTAL_DICE = 256;
+export const MAX_DICE_FACE = 121072;
+
+export const isValidDiceFace = (face: number): boolean =>
+  Number.isSafeInteger(face) && face >= 1 && face <= MAX_DICE_FACE;
 
 const satisfies = (die: number, op: CountRuleOp, value: number): boolean => {
   switch (op) {
@@ -56,7 +60,7 @@ export const evaluateCountRoll = (
   const rounds: CountDie[][] = [];
   let total = 0;
   let addedDiceLimited = false;
-  let pending = Math.min(counterValue, MAX_STARTING_DICE);
+  let pending = isValidDiceFace(node.face) ? Math.min(counterValue, MAX_STARTING_DICE) : 0;
   while (pending > 0) {
     const round: CountDie[] = [];
     for (let i = 0; i < pending; i += 1) round.push(rollDie());

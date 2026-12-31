@@ -95,7 +95,7 @@ const PaneDicePresets: FC<{ spaceId: string }> = ({ spaceId }) => {
             )
           }
         >
-          <FormattedMessage defaultMessage="Dice presets" />
+          <FormattedMessage defaultMessage="Dice tray" />
         </PaneHeaderBox>
       }
     >

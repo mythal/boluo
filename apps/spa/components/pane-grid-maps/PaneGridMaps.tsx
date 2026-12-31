@@ -128,7 +128,7 @@ export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
     <PaneBox
       header={
         <PaneHeaderBox icon={<Mountain />}>
-          <FormattedMessage defaultMessage="Maps" />
+          <FormattedMessage defaultMessage="Atlas" />
         </PaneHeaderBox>
       }
     >

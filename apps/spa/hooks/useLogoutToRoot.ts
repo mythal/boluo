@@ -23,7 +23,7 @@ export const useLogoutToRoot = (): (() => void) => {
     void (async () => {
       const isSaved = (await documentSessionHost()?.saveAll()) ?? true;
       const question = intl.formatMessage({
-        defaultMessage: 'You have unsaved note changes. Log out and discard them?',
+        defaultMessage: 'You have unsaved changes. Log out and discard them?',
       });
       if (!isSaved && !confirm(question)) return;
       logout();

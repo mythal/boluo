@@ -394,7 +394,7 @@ export const useConnectionEffect = (mailboxId: string) => {
     const question = documentSessionHost()?.hasUnsaved
       ? intl.formatMessage({
           defaultMessage:
-            'Your session has expired, and you have unsaved note changes. Log out anyway? Cancel to copy them first.',
+            'Your session has expired, and you have unsaved changes. Log out anyway? Cancel to keep a copy first.',
         })
       : intl.formatMessage({
           defaultMessage: "Your session has expired. You'll be logged out now.",

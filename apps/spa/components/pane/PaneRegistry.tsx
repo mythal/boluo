@@ -317,14 +317,14 @@ const PANE_UI_REGISTRY: { [K in PaneType]: PaneUiEntry<K> } = {
   GRID_MAPS: {
     render: (pane) => <PaneGridMaps key={pane.spaceId} spaceId={pane.spaceId} />,
     TitleMeta: makeStaticTitleMeta(
-      (intl) => intl.formatMessage({ defaultMessage: 'Maps' }),
+      (intl) => intl.formatMessage({ defaultMessage: 'Atlas' }),
       <Mountain />,
     ),
   },
   DICE_PRESETS: {
     render: (pane) => <PaneDicePresets key={pane.spaceId} spaceId={pane.spaceId} />,
     TitleMeta: makeStaticTitleMeta(
-      (intl) => intl.formatMessage({ defaultMessage: 'Dice presets' }),
+      (intl) => intl.formatMessage({ defaultMessage: 'Dice tray' }),
       <Dice />,
     ),
   },

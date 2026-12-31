@@ -83,7 +83,7 @@ export const useCharacterPortraitMutation = ({
         key: makePortraitEntryKey(),
         aliases: [],
         displayName: makePortraitDisplayName(intl, characterName),
-        referenceNoteId: null,
+        referenceDocumentId: null,
         components: {
           [PORTRAIT_COMPONENT_TYPE]: { payloadType: 'ASSET', assetId: asset.id },
         },
@@ -199,7 +199,7 @@ export const useCharacterPortraitMutation = ({
           key: nextKey,
           aliases: entry.aliases,
           displayName: nextDisplayName,
-          referenceNoteId: entry.referenceNoteId,
+          referenceDocumentId: entry.referenceDocumentId,
           tags: entry.tags,
         }).then(unwrap);
         await revalidatePortraitEntries().catch(() => undefined);

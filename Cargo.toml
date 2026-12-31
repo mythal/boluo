@@ -9,6 +9,12 @@ panic = "abort"
 [profile.dev.package.sqlx-macros]
 opt-level = 3
 
+[profile.dev.package.rquickjs-sys]
+opt-level = 3
+
+[profile.dev.package.rquickjs-core]
+opt-level = 3
+
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }

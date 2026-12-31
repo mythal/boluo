@@ -200,6 +200,7 @@ const handleUpdate = (
           {
             type: 'MEMBERS_UPDATED',
             id: createEffectId(),
+            spaceId: update.mailbox,
             channelId: update.body.channelId,
             members: update.body.members,
             dedupeKey: `members:${update.body.channelId}`,
@@ -236,15 +237,34 @@ const handleUpdate = (
             dedupeKey: `entry:${update.mailbox}:${update.body.scopeId}:${update.body.entryId}`,
           },
         ];
+      // The server replays no changes of documents from before the connection.
+      case 'INITIALIZED':
+      case 'DOCUMENT_CHANGED':
+        return [
+          {
+            type: 'DOCUMENT_CHANGED',
+            id: createEffectId(),
+            spaceId: update.mailbox,
+            dedupeKey: `documents:${update.mailbox}`,
+          },
+        ];
+      case 'DOCUMENT_UPDATED':
+        return [
+          {
+            type: 'DOCUMENT_PREVIEW_INVALIDATED',
+            id: createEffectId(),
+            spaceId: update.mailbox,
+            documentId: update.body.documentId,
+            dedupeKey: `document-preview:${update.mailbox}:${update.body.documentId}`,
+          },
+        ];
       case 'ERROR':
       case 'NEW_MESSAGE':
       case 'MESSAGE_DELETED':
       case 'MESSAGE_EDITED':
       case 'MESSAGE_PREVIEW':
-      case 'INITIALIZED':
       case 'DIFF':
       case 'APP_INFO':
-      case 'NOTE_CHANGED':
       case 'APP_UPDATED':
         return [];
     }

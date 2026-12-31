@@ -2957,6 +2957,9 @@
   "ecjViF": {
     "message": "Delete failed"
   },
+  "egYkZ3": {
+    "message": "Notes in this channel will not become public. Private notes stay visible only to their creators."
+  },
   "eiFdmY": {
     "message": "Sandbox"
   },
@@ -3121,6 +3124,9 @@
   },
   "gnlzuS": {
     "message": "Turn into a script"
+  },
+  "gp9ujP": {
+    "message": "Public and collaborative notes will move to the space (all members can edit collaborative ones). Private notes stay private."
   },
   "gs4pfq": {
     "message": "Speak as yourself"

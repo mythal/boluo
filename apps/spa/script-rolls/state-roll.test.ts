@@ -17,7 +17,7 @@ const entry = (key: string, components: ScopeEntry['components']): ScopeEntry =>
   key,
   aliases: [],
   displayName: '',
-  referenceNoteId: null,
+  referenceDocumentId: null,
   tags: [],
   posP: 1,
   posQ: 1,

@@ -390,9 +390,16 @@ pub enum UpdateBody {
         #[serde(rename = "characterId")]
         character_id: ::uuid::Uuid,
     },
-    NoteChanged {
-        #[serde(rename = "noteId")]
-        note_id: ::uuid::Uuid,
+    /// The metadata of a document changed.
+    DocumentChanged {
+        #[serde(rename = "documentId")]
+        document_id: ::uuid::Uuid,
+    },
+    /// The content of a document changed. `seq` is its latest update.
+    DocumentUpdated {
+        #[serde(rename = "documentId")]
+        document_id: ::uuid::Uuid,
+        seq: f64,
     },
     Error {
         code: ConnectionError,

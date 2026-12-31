@@ -7,6 +7,13 @@ use super::SpaceMember;
 use super::models::SpaceRecord;
 
 #[derive(Debug, Clone, Copy)]
+pub struct ChannelAccessInput {
+    pub is_public: bool,
+    pub is_member: bool,
+    pub is_master: bool,
+}
+
+#[derive(Debug, Clone, Copy)]
 pub struct SpaceAccess {
     pub can_access: bool,
     pub is_member: bool,
@@ -16,8 +23,46 @@ pub struct SpaceAccess {
 }
 
 impl SpaceAccess {
+    pub fn from_space_membership(
+        is_public: bool,
+        allow_spectator: bool,
+        is_owner: bool,
+        is_member: bool,
+        is_admin: bool,
+        is_game_master: bool,
+    ) -> Self {
+        Self {
+            can_access: is_public || allow_spectator || is_member,
+            is_member,
+            is_admin,
+            is_game_master,
+            is_owner,
+        }
+    }
+
     pub fn can_manage(self) -> bool {
         self.is_owner || self.is_admin
+    }
+
+    pub fn resource_context(self, channel: Option<ChannelAccessInput>) -> ResourceAccessContext {
+        let can_manage = self.can_manage();
+        let Some(channel) = channel else {
+            return ResourceAccessContext {
+                can_view: self.can_access,
+                is_member: self.is_member,
+                is_game_master: self.is_game_master,
+                can_manage,
+            };
+        };
+        let is_member = self.is_member && channel.is_member;
+        let can_view = can_manage || is_member || (channel.is_public && self.can_access);
+        let is_game_master = is_member && channel.is_master;
+        ResourceAccessContext {
+            can_view,
+            is_member,
+            is_game_master,
+            can_manage,
+        }
     }
 }
 
@@ -85,6 +130,14 @@ impl AccessPolicy {
     }
 }
 
+/// The policy is evaluated in the context of the Channel, so they are only ever set together.
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ResourceAccess {
+    pub access_policy: AccessPolicy,
+    pub access_channel_id: Option<Uuid>,
+}
+
 pub async fn resolve_space_access(
     ctx: &crate::context::AppContext,
     space_id: Uuid,
@@ -97,14 +150,14 @@ pub async fn resolve_space_access(
     {
         let space = snapshot.space_record();
         let member = user_id.and_then(|user_id| snapshot.space_members().get(&user_id));
-        let is_member = member.is_some();
-        return Ok(SpaceAccess {
-            can_access: space.is_public || space.allow_spectator || is_member,
-            is_member,
-            is_admin: member.is_some_and(|member| member.is_admin),
-            is_game_master: member.is_some_and(|member| member.is_game_master),
-            is_owner: user_id == Some(space.owner_id),
-        });
+        return Ok(SpaceAccess::from_space_membership(
+            space.is_public,
+            space.allow_spectator,
+            user_id == Some(space.owner_id),
+            member.is_some(),
+            member.is_some_and(|member| member.is_admin),
+            member.is_some_and(|member| member.is_game_master),
+        ));
     }
 
     let space = SpaceRecord::get_by_id(&ctx.db, &space_id)
@@ -114,14 +167,14 @@ pub async fn resolve_space_access(
         Some(user_id) => SpaceMember::get(&ctx.db, &user_id, &space_id).await?,
         None => None,
     };
-    let is_member = member.is_some();
-    Ok(SpaceAccess {
-        can_access: space.is_public || space.allow_spectator || is_member,
-        is_member,
-        is_admin: member.as_ref().is_some_and(|member| member.is_admin),
-        is_game_master: member.is_some_and(|member| member.is_game_master),
-        is_owner: user_id == Some(space.owner_id),
-    })
+    Ok(SpaceAccess::from_space_membership(
+        space.is_public,
+        space.allow_spectator,
+        user_id == Some(space.owner_id),
+        member.is_some(),
+        member.as_ref().is_some_and(|member| member.is_admin),
+        member.is_some_and(|member| member.is_game_master),
+    ))
 }
 
 pub async fn resolve_resource_access_context(
@@ -132,12 +185,7 @@ pub async fn resolve_resource_access_context(
 ) -> Result<ResourceAccessContext, AppError> {
     let space_access = resolve_space_access(ctx, space_id, user_id).await?;
     let Some(channel_id) = access_channel_id else {
-        return Ok(ResourceAccessContext {
-            can_view: space_access.can_access,
-            is_member: space_access.is_member,
-            is_game_master: space_access.is_game_master,
-            can_manage: space_access.can_manage(),
-        });
+        return Ok(space_access.resource_context(None));
     };
 
     let resolved = ctx
@@ -160,18 +208,35 @@ pub async fn resolve_resource_access_context(
         }
         None => None,
     };
-    let is_member = space_access.is_member && channel_member.is_some();
-    let can_view = space_access.can_manage()
-        || is_member
-        || (resolved.channel.is_public && space_access.can_access);
-    let is_game_master = is_member && channel_member.is_some_and(|member| member.is_master);
+    Ok(space_access.resource_context(Some(ChannelAccessInput {
+        is_public: resolved.channel.is_public,
+        is_member: channel_member.is_some(),
+        is_master: channel_member.is_some_and(|member| member.is_master),
+    })))
+}
 
-    Ok(ResourceAccessContext {
-        can_view,
-        is_member,
-        is_game_master,
-        can_manage: space_access.can_manage(),
-    })
+/// Users must not lock themselves out of a resource with the access they set.
+/// `resources` names the kind of resource in the error message.
+pub async fn ensure_editable_with_access(
+    ctx: &crate::context::AppContext,
+    space_id: Uuid,
+    resource_owner_id: Option<Uuid>,
+    user_id: Uuid,
+    access: ResourceAccess,
+    resources: &str,
+) -> Result<(), AppError> {
+    let context =
+        resolve_resource_access_context(ctx, space_id, access.access_channel_id, Some(user_id))
+            .await?;
+    if !access
+        .access_policy
+        .can_edit(resource_owner_id, user_id, context)
+    {
+        return Err(AppError::NoPermission(format!(
+            "You cannot edit {resources} with this access policy and context"
+        )));
+    }
+    Ok(())
 }
 
 pub async fn validate_access_channel(

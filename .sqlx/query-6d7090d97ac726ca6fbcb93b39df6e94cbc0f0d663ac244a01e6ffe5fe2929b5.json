@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH created_document AS (\n    INSERT INTO documents (\n        id,\n        space_id,\n        kind,\n        title,\n        tags,\n        keywords,\n        creator_id,\n        access_policy,\n        access_channel_id\n    )\n    VALUES (\n        $1,\n        $2,\n        ($3::text)::document_kind,\n        $4,\n        $5,\n        $6,\n        $7,\n        ($8::text)::access_policy,\n        $9\n    )\n    RETURNING id\n)\nINSERT INTO document_heads (document_id)\nSELECT id\nFROM created_document;\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "TextArray",
+        "TextArray",
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6d7090d97ac726ca6fbcb93b39df6e94cbc0f0d663ac244a01e6ffe5fe2929b5"
+}

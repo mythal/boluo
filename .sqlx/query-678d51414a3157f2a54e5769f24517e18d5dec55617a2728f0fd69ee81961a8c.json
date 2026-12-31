@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- Keeps the latest snapshot, the named ones, the last one of each hour for $1\n-- hours and the last one of each day for $2 days.\nWITH ranked AS (\n    SELECT\n        document_id,\n        seq,\n        created,\n        max(seq) OVER (\n            PARTITION BY document_id, date_trunc('hour', created, 'UTC')\n        ) AS last_of_hour,\n        max(seq) OVER (\n            PARTITION BY document_id, date_trunc('day', created, 'UTC')\n        ) AS last_of_day\n    FROM document_snapshots\n)\nDELETE FROM document_snapshots old_snapshot\nUSING ranked, document_heads head\nWHERE ranked.document_id = old_snapshot.document_id\n  AND ranked.seq = old_snapshot.seq\n  AND head.document_id = old_snapshot.document_id\n  AND old_snapshot.seq < head.snapshot_seq\n  AND old_snapshot.name IS NULL\n  AND NOT (\n      ranked.seq = ranked.last_of_hour\n      AND ranked.created >= now() - make_interval(hours => $1)\n  )\n  AND NOT (\n      ranked.seq = ranked.last_of_day\n      AND ranked.created >= now() - make_interval(days => $2)\n  );\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "678d51414a3157f2a54e5769f24517e18d5dec55617a2728f0fd69ee81961a8c"
+}

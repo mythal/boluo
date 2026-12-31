@@ -2,7 +2,7 @@ INSERT INTO entries (
     id,
     scope_id,
     display_name,
-    reference_note_id,
+    reference_document_id,
     tags,
     pos_p,
     pos_q

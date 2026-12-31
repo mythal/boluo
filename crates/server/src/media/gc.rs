@@ -307,7 +307,7 @@ mod tests {
             "1-spaces-and-channels",
             "2-members",
             "3-characters",
-            "4-notes",
+            "4-documents",
             "5-entries",
             "6-messages"
         )

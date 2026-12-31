@@ -1,6 +1,6 @@
 UPDATE entries
 SET display_name = $4,
-    reference_note_id = $5,
+    reference_document_id = $5,
     tags = $6,
     metadata_version = uuidv7(),
     modified = now()

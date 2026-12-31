@@ -2,18 +2,21 @@ use crate::channels::ChannelType;
 
 pub static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
-macro_rules! check_composite_row {
-    ($db:expr, $table:literal, { $($field:ident: $field_type:ty),+ $(,)? }) => {{
+macro_rules! check_row {
+    ($db:expr, $table:literal, {
+        $first:ident: $first_type:ty $(, $field:ident: $field_type:ty)* $(,)?
+    }) => {{
         #[allow(dead_code)]
-        #[derive(sqlx::Type)]
-        #[sqlx(type_name = $table)]
+        #[derive(sqlx::FromRow)]
         struct Record {
-            $($field: $field_type),+
+            $first: $first_type,
+            $($field: $field_type),*
         }
 
-        sqlx::query_scalar::<_, Record>(concat!(
+        sqlx::query_as::<_, Record>(concat!(
             "SELECT ",
-            $table,
+            stringify!($first),
+            $(", ", stringify!($field),)*
             " FROM ",
             $table,
             " LIMIT 1"
@@ -131,18 +134,17 @@ pub async fn check(pool: &sqlx::Pool<sqlx::Postgres>) {
     use crate::assets::Asset;
     use crate::channels::{Channel, ChannelMember};
     use crate::characters::Character;
+    use crate::documents::models::{DocumentKind, DocumentListItem, DocumentMetadata};
     use crate::entries::models::{
         Entry, EntryComponentHistory, EntryComponentHistoryAction, EntryComponentPayloadType,
         EntryEffect, EntryHistory, EntryHistoryAction, components_as_set_history_changes,
     };
     use crate::media::models::Media;
     use crate::messages::Message;
-    use crate::notes::{Note, NoteContentRevision};
     use crate::scopes::models::ScopeKind;
-    use crate::spaces::{AccessPolicy, Space, SpaceMember};
+    use crate::spaces::{AccessPolicy, ResourceAccess, Space, SpaceMember};
     use crate::users::{User, UserExt};
     use serde_json::json;
-    use shared_types::messages::Entities;
     use std::collections::BTreeMap;
 
     let real_user_id = {
@@ -344,31 +346,29 @@ pub async fn check(pool: &sqlx::Pool<sqlx::Postgres>) {
     .await
     .expect("Cannot create Space Scope");
 
-    let note_keywords = vec!["magic".to_string()];
-    let note = Note::create(
+    let document = DocumentMetadata::create(
         &mut trans,
         space.id,
+        DocumentKind::Note,
         "Magic".to_string(),
-        note_keywords,
         vec!["rules".to_string()],
+        vec!["magic".to_string()],
         user.id,
-        "Magic is everywhere.".to_string(),
-        Entities::default(),
-        AccessPolicy::Public,
-        None,
+        ResourceAccess {
+            access_policy: AccessPolicy::Public,
+            access_channel_id: None,
+        },
     )
     .await
-    .expect("Cannot create note");
+    .expect("Cannot create document");
 
-    let notes = crate::notes::NoteMetadata::list_by_space(&mut *trans, space.id, false)
+    let documents = DocumentMetadata::list_by_space(&mut *trans, space.id)
         .await
-        .expect("Cannot list notes");
-    assert_eq!(notes.len(), 1);
-
-    let note_content_revisions = NoteContentRevision::list_by_note(&mut *trans, &note.id)
+        .expect("Cannot list documents");
+    let documents = DocumentListItem::load(&mut *trans, documents)
         .await
-        .expect("Cannot list note content revisions");
-    assert_eq!(note_content_revisions.len(), 1);
+        .expect("Cannot load document list items");
+    assert_eq!(documents.len(), 1);
 
     let entry = Entry::create(
         &mut trans,
@@ -376,7 +376,7 @@ pub async fn check(pool: &sqlx::Pool<sqlx::Postgres>) {
         "magic".to_string(),
         vec!["spell".to_string()],
         "Magic".to_string(),
-        Some(note.id),
+        Some(document.id),
         BTreeMap::from([(
             "core/counter".to_string(),
             crate::entries::models::EntryComponentPayloadInput::json(json!({"value": 1})),
@@ -476,7 +476,7 @@ pub async fn check(pool: &sqlx::Pool<sqlx::Postgres>) {
         Alias,
     }
 
-    check_composite_row!(&mut *trans, "characters", {
+    check_row!(&mut *trans, "characters", {
         id: uuid::Uuid,
         name: String,
         description: String,
@@ -489,15 +489,15 @@ pub async fn check(pool: &sqlx::Pool<sqlx::Postgres>) {
         modified: time::OffsetDateTime,
         version: uuid::Uuid,
     })
-    .expect("Cannot decode characters composite row");
-    check_composite_row!(&mut *trans, "character_identifiers", {
+    .expect("Cannot decode characters row");
+    check_row!(&mut *trans, "character_identifiers", {
         space_id: uuid::Uuid,
         character_id: uuid::Uuid,
         value: String,
         kind: IdentifierKind,
     })
-    .expect("Cannot decode character_identifiers composite row");
-    check_composite_row!(&mut *trans, "assets", {
+    .expect("Cannot decode character_identifiers row");
+    check_row!(&mut *trans, "assets", {
         id: uuid::Uuid,
         space_id: uuid::Uuid,
         media_id: uuid::Uuid,
@@ -506,35 +506,34 @@ pub async fn check(pool: &sqlx::Pool<sqlx::Postgres>) {
         policy: crate::assets::AssetPolicy,
         created: time::OffsetDateTime,
     })
-    .expect("Cannot decode assets composite row");
-    check_composite_row!(&mut *trans, "notes", {
+    .expect("Cannot decode assets row");
+    check_row!(&mut *trans, "documents", {
         id: uuid::Uuid,
         space_id: uuid::Uuid,
+        kind: DocumentKind,
         title: String,
-        keywords: Vec<String>,
         tags: Vec<String>,
+        keywords: Vec<String>,
         creator_id: Option<uuid::Uuid>,
-        text: String,
-        entities: serde_json::Value,
         access_policy: AccessPolicy,
         access_channel_id: Option<uuid::Uuid>,
-        revision: i64,
+        version: uuid::Uuid,
         archived_at: Option<time::OffsetDateTime>,
         created: time::OffsetDateTime,
         modified: time::OffsetDateTime,
     })
-    .expect("Cannot decode notes composite row");
-    check_composite_row!(&mut *trans, "note_content_revisions", {
-        note_id: uuid::Uuid,
-        revision: i64,
-        operator_id: Option<uuid::Uuid>,
-        title: String,
+    .expect("Cannot decode documents row");
+    check_row!(&mut *trans, "document_heads", {
+        document_id: uuid::Uuid,
+        head_seq: i64,
         text: String,
-        entities: serde_json::Value,
-        created: time::OffsetDateTime,
+        snapshot_seq: i64,
+        snapshot_bytes: i32,
+        pending_bytes: i32,
+        modified: time::OffsetDateTime,
     })
-    .expect("Cannot decode note_content_revisions composite row");
-    check_composite_row!(&mut *trans, "scopes", {
+    .expect("Cannot decode document_heads row");
+    check_row!(&mut *trans, "scopes", {
         id: uuid::Uuid,
         space_id: uuid::Uuid,
         kind: ScopeKind,
@@ -545,25 +544,26 @@ pub async fn check(pool: &sqlx::Pool<sqlx::Postgres>) {
         created: time::OffsetDateTime,
         modified: time::OffsetDateTime,
     })
-    .expect("Cannot decode scopes composite row");
-    check_composite_row!(&mut *trans, "character_scopes", {
+    .expect("Cannot decode scopes row");
+    check_row!(&mut *trans, "character_scopes", {
         space_id: uuid::Uuid,
         character_id: uuid::Uuid,
         scope_id: uuid::Uuid,
         purpose: String,
     })
-    .expect("Cannot decode character_scopes composite row");
-    check_composite_row!(&mut *trans, "space_scopes", {
+    .expect("Cannot decode character_scopes row");
+    check_row!(&mut *trans, "space_scopes", {
         space_id: uuid::Uuid,
         scope_id: uuid::Uuid,
         purpose: String,
     })
-    .expect("Cannot decode space_scopes composite row");
-    check_composite_row!(&mut *trans, "entries", {
+    .expect("Cannot decode space_scopes row");
+    // reference_note_id is left out because the next release drops it.
+    check_row!(&mut *trans, "entries", {
         id: uuid::Uuid,
         scope_id: uuid::Uuid,
         display_name: String,
-        reference_note_id: Option<uuid::Uuid>,
+        reference_document_id: Option<uuid::Uuid>,
         tags: Vec<String>,
         metadata_version: uuid::Uuid,
         created: time::OffsetDateTime,
@@ -573,8 +573,8 @@ pub async fn check(pool: &sqlx::Pool<sqlx::Postgres>) {
         pos: f64,
         components_version: uuid::Uuid,
     })
-    .expect("Cannot decode entries composite row");
-    check_composite_row!(&mut *trans, "entry_effects", {
+    .expect("Cannot decode entries row");
+    check_row!(&mut *trans, "entry_effects", {
         id: uuid::Uuid,
         space_id: uuid::Uuid,
         scope_id: uuid::Uuid,
@@ -582,39 +582,39 @@ pub async fn check(pool: &sqlx::Pool<sqlx::Postgres>) {
         created: time::OffsetDateTime,
         message_id: Option<uuid::Uuid>,
     })
-    .expect("Cannot decode entry_effects composite row");
-    check_composite_row!(&mut *trans, "entry_identifiers", {
+    .expect("Cannot decode entry_effects row");
+    check_row!(&mut *trans, "entry_identifiers", {
         scope_id: uuid::Uuid,
         entry_id: uuid::Uuid,
         value: String,
         kind: IdentifierKind,
     })
-    .expect("Cannot decode entry_identifiers composite row");
-    check_composite_row!(&mut *trans, "entry_history", {
+    .expect("Cannot decode entry_identifiers row");
+    check_row!(&mut *trans, "entry_history", {
         entry_effect_id: uuid::Uuid,
         entry_id: uuid::Uuid,
         key: String,
         previous_key: Option<String>,
         action: EntryHistoryAction,
     })
-    .expect("Cannot decode entry_history composite row");
-    check_composite_row!(&mut *trans, "entry_components", {
+    .expect("Cannot decode entry_history row");
+    check_row!(&mut *trans, "entry_components", {
         entry_id: uuid::Uuid,
         component_type: String,
         payload_type: EntryComponentPayloadType,
         version: uuid::Uuid,
         modified: time::OffsetDateTime,
     })
-    .expect("Cannot decode entry_components composite row");
-    check_composite_row!(&mut *trans, "entry_components_json", {
+    .expect("Cannot decode entry_components row");
+    check_row!(&mut *trans, "entry_components_json", {
         entry_id: uuid::Uuid,
         component_type: String,
         payload_type: EntryComponentPayloadType,
         data: serde_json::Value,
         schema_version: i32,
     })
-    .expect("Cannot decode entry_components_json composite row");
-    check_composite_row!(&mut *trans, "entry_components_asset", {
+    .expect("Cannot decode entry_components_json row");
+    check_row!(&mut *trans, "entry_components_asset", {
         entry_id: uuid::Uuid,
         component_type: String,
         payload_type: EntryComponentPayloadType,
@@ -622,8 +622,8 @@ pub async fn check(pool: &sqlx::Pool<sqlx::Postgres>) {
         space_id: uuid::Uuid,
         asset_id: uuid::Uuid,
     })
-    .expect("Cannot decode entry_components_asset composite row");
-    check_composite_row!(&mut *trans, "entry_component_history", {
+    .expect("Cannot decode entry_components_asset row");
+    check_row!(&mut *trans, "entry_component_history", {
         entry_effect_id: uuid::Uuid,
         entry_id: uuid::Uuid,
         key: String,
@@ -631,7 +631,7 @@ pub async fn check(pool: &sqlx::Pool<sqlx::Postgres>) {
         action: EntryComponentHistoryAction,
         payload: Option<serde_json::Value>,
     })
-    .expect("Cannot decode entry_component_history composite row");
+    .expect("Cannot decode entry_component_history row");
 
     if let Some(real_user_id) = real_user_id {
         let _session = crate::session::start(pool, real_user_id)
@@ -664,7 +664,7 @@ mod tests {
                 "1-spaces-and-channels",
                 "2-members",
                 "3-characters",
-                "4-notes",
+                "4-documents",
                 "5-entries",
                 "6-messages"
             )
@@ -673,9 +673,9 @@ mod tests {
     async fn db_test_all_fixtures(pool: sqlx::PgPool) {
         use crate::channels::Channel;
         use crate::characters::Character;
+        use crate::documents::models::{DocumentListItem, DocumentMetadata};
         use crate::entries::models::{Entry, EntryComponentHistory, EntryEffect};
         use crate::messages::Message;
-        use crate::notes::{Note, NoteContentRevision, NoteMetadata};
         use crate::spaces::Space;
         use crate::users::User;
         use std::collections::HashSet;
@@ -735,7 +735,7 @@ mod tests {
         let mut seen_pinned = 0usize;
         let mut seen_folded = 0usize;
         let mut seen_edited = 0usize;
-        let mut seen_notes = 0usize;
+        let mut seen_documents = 0usize;
 
         for space in &spaces {
             let space_counters = Entry::list_by_component(&pool, space.scope_id, "core/counter")
@@ -758,21 +758,15 @@ mod tests {
                 assert!(!counters.is_empty());
             }
 
-            let notes = NoteMetadata::list_by_space(&pool, space.id, true)
+            let documents = DocumentMetadata::list_by_space(&pool, space.id)
                 .await
-                .expect("failed to load fixture notes");
-            seen_notes += notes.len();
-            for meta in &notes {
-                let note = Note::get_by_id(&pool, space.id, meta.id)
-                    .await
-                    .expect("failed to load fixture note body")
-                    .expect("fixture note should exist");
-                assert!(!note.text.is_empty());
-                let revisions = NoteContentRevision::list_by_note(&pool, &meta.id)
-                    .await
-                    .expect("failed to load note revisions");
-                assert_eq!(revisions.len() as i64, meta.revision);
-            }
+                .expect("failed to load fixture documents");
+            let document_count = documents.len();
+            let items = DocumentListItem::load(&pool, documents)
+                .await
+                .expect("failed to list fixture documents");
+            assert_eq!(items.len(), document_count);
+            seen_documents += document_count;
 
             let channels = Channel::get_by_space(&pool, &space.id)
                 .await
@@ -882,7 +876,7 @@ mod tests {
             ])
         );
         assert!(archived_characters >= 1);
-        assert!(seen_notes >= 10);
+        assert!(seen_documents >= 10);
         assert!(total_messages >= 250);
         assert_eq!(paginated_channels, 3);
         assert!(max_channel_messages > 128);

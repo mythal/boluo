@@ -208,4 +208,62 @@ in
         version
         ;
     };
+
+  mkRuntimeNpmDepsFor =
+    target:
+    {
+      pname,
+      version ? package.version,
+    }:
+    let
+      targetWorkspace = workspaces.${target} or (throw "Unknown npm workspace: ${target}");
+      runtimeDeps = targetWorkspace.package.dependencies or { };
+      synthPackage = {
+        name = target;
+        inherit version;
+        private = true;
+        dependencies = runtimeDeps;
+      };
+      runtimeDependencyNames =
+        pkg: builtins.attrNames ((pkg.dependencies or { }) // (pkg.optionalDependencies or { }));
+      resolveDep =
+        parentPath: name:
+        let
+          path = dependencyPathFor parentPath name;
+        in
+        if path == null then
+          throw "Dependency ${name} required by ${target} (from ${parentPath}) is missing from package-lock.json"
+        else
+          {
+            key = path;
+            value = packageLock.packages.${path};
+          };
+      packageClosure = builtins.genericClosure {
+        startSet = map (resolveDep targetWorkspace.path) (builtins.attrNames runtimeDeps);
+        operator = item: map (resolveDep item.key) (runtimeDependencyNames item.value);
+      };
+      synthPackageLock = {
+        name = target;
+        inherit version;
+        lockfileVersion = packageLock.lockfileVersion;
+        requires = true;
+        packages = {
+          "" = {
+            name = target;
+            inherit version;
+            dependencies = runtimeDeps;
+          };
+        }
+        // builtins.listToAttrs (map (item: lib.nameValuePair item.key item.value) packageClosure);
+      };
+    in
+    pkgs.importNpmLock {
+      npmRoot = pkgs.writeTextDir "package.json" (builtins.toJSON synthPackage);
+      package = synthPackage;
+      packageLock = synthPackageLock;
+      inherit
+        pname
+        version
+        ;
+    };
 }

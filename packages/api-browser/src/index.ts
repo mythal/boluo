@@ -139,6 +139,15 @@ export async function put<P extends StringKeyOf<Put>>(
   return appFetch(url, params);
 }
 
+export const AUTH_BROADCAST_CHANNEL = 'boluo:auth';
+
+export function notifyAuthChanged(): void {
+  if (typeof BroadcastChannel === 'undefined') return;
+  const channel = new BroadcastChannel(AUTH_BROADCAST_CHANNEL);
+  channel.postMessage('changed');
+  channel.close();
+}
+
 export async function login(
   username: string,
   password: string,
@@ -146,8 +155,9 @@ export async function login(
   // Cookies are SameSite=Lax, so browsers do not store or send them in a cross-site frame.
   const withToken = isCrossOrigin() || isEmbedded();
   const result = await post('/users/login', null, { password, username, withToken });
-  if (result.isOk && result.some.token) {
-    setToken(result.some.token);
+  if (result.isOk) {
+    if (result.some.token) setToken(result.some.token);
+    notifyAuthChanged();
   }
   return result;
 }

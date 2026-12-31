@@ -2,6 +2,7 @@
 
 import { type ApiError } from '@boluo/api';
 import { login } from '@boluo/api-browser';
+import { currentUserKey, isCurrentUserKey } from '@boluo/hooks/useQueryCurrentUser';
 import { explainError } from '@boluo/locale/errors';
 import { useSetAtom } from 'jotai';
 import { type FC, type ReactNode, useEffect, useState } from 'react';
@@ -131,15 +132,9 @@ export const LoginForm: FC<Props> = ({ onSuccess, onError, className = '' }) => 
       return;
     }
     const { me } = result.some;
-    await mutate(['/users/query', null], me.user);
-    await mutate(
-      (key) => {
-        if (!Array.isArray(key)) return false;
-        return key[0] === '/channels/by_space';
-      },
-      undefined,
-      { revalidate: true },
-    );
+    await mutate(currentUserKey, me.user, { revalidate: false });
+    // The rest depends on who is logged in. There is no need to wait until all of it is loaded.
+    void mutate((key) => !isCurrentUserKey(key), undefined, { revalidate: true });
 
     if (onSuccess) {
       onSuccess();

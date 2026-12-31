@@ -50,10 +50,10 @@ export const SidebarGadgets: FC<{ spaceId: string }> = ({ spaceId }) => {
             <FormattedMessage defaultMessage="Notebook" />
           </SidebarPaneItem>
           <SidebarPaneItem pane={{ type: 'DICE_PRESETS', spaceId }} icon={<Dice />}>
-            <FormattedMessage defaultMessage="Dice presets" />
+            <FormattedMessage defaultMessage="Dice tray" />
           </SidebarPaneItem>
           <SidebarPaneItem pane={{ type: 'GRID_MAPS', spaceId }} icon={<Mountain />}>
-            <FormattedMessage defaultMessage="Maps" />
+            <FormattedMessage defaultMessage="Atlas" />
           </SidebarPaneItem>
         </>
       )}

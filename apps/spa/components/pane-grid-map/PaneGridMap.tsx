@@ -262,7 +262,14 @@ const GridMapView: FC<GridMapViewProps> = ({
               {status.kind === 'stopped' && (
                 <div className="px-pane pb-2">
                   <CannotSaveNotice
-                    explanation={<MapStopExplanation reason={status.reason} />}
+                    explanation={
+                      <>
+                        <MapStopExplanation reason={status.reason} />{' '}
+                        {status.hasUnsavedEdits && (
+                          <FormattedMessage defaultMessage="Unsaved changes are only kept here—export the map if needed." />
+                        )}
+                      </>
+                    }
                     needsRefresh={status.recovery === 'reload'}
                     onDiscardUnsaved={
                       status.hasUnsavedEdits ? () => gridMapSessions.discard(mapKey) : null

@@ -73,11 +73,11 @@ const PaneDeleteChannelBody: FC<{ channel: Channel }> = ({ channel }) => {
         </span>
         {channel.isPublic ? (
           <p className="mt-2">
-            <FormattedMessage defaultMessage="Public and collaborative notes will move to the space (all members can edit collaborative ones). Private notes stay private." />
+            <FormattedMessage defaultMessage="Public and collaborative notes and maps will move to the space (all members can edit collaborative ones). Private ones stay private." />
           </p>
         ) : (
           <p className="mt-2">
-            <FormattedMessage defaultMessage="Notes in this channel will not become public. Private notes stay visible only to their creators." />
+            <FormattedMessage defaultMessage="Notes and maps in this channel will not become public. Personal ones stay visible only to their creators." />
           </p>
         )}
       </div>

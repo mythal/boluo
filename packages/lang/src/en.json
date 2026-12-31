@@ -2,9 +2,6 @@
   "+0zv6g": {
     "message": "Image"
   },
-  "+23M68": {
-    "message": "Your session has expired, and you have unsaved note changes. Log out anyway? Cancel to copy them first."
-  },
   "+CI3C/": {
     "message": "When you type 1{value}, you can simplify it to 1d."
   },
@@ -1206,9 +1203,6 @@
   "EEMu89": {
     "message": "Please type \"{spaceName}\" to confirm:"
   },
-  "EFWGgA": {
-    "message": "Maps"
-  },
   "EION96": {
     "message": "Penalty 2"
   },
@@ -1441,6 +1435,9 @@
   },
   "HOcvb9": {
     "message": "Adds one success"
+  },
+  "HPjy0u": {
+    "message": "Your session has expired, and you have unsaved changes. Log out anyway? Cancel to keep a copy first."
   },
   "HQk9l6": {
     "message": "Open in Secondary Pane"
@@ -1747,6 +1744,9 @@
   "L52u5M": {
     "message": "Write these after the dice. Conditions add up."
   },
+  "LIqH7p": {
+    "message": "Open dice tray"
+  },
   "LNrIhY": {
     "message": "Failed to load character information."
   },
@@ -1807,11 +1807,17 @@
   "Lzb4s2": {
     "message": "Move failed"
   },
+  "Lze4FF": {
+    "message": "You have unsaved changes. Log out and discard them?"
+  },
   "M8rn+g": {
     "message": "Log to"
   },
   "MCobqc": {
     "message": "This note changed on the map and can no longer be saved."
+  },
+  "MJysQE": {
+    "message": "Atlas"
   },
   "MKgWCg": {
     "message": "Use the toolbar, or type the marks yourself."
@@ -2581,6 +2587,9 @@
   "WGSprq": {
     "message": "Remove condition"
   },
+  "WJ++7R": {
+    "message": "Dice tray"
+  },
   "WPaVbX": {
     "message": "Not including yourself"
   },
@@ -2635,6 +2644,9 @@
   },
   "WwpJ5A": {
     "message": "Send Password Reset Email"
+  },
+  "WwvUf+": {
+    "message": "Notes and maps in this channel will not become public. Personal ones stay visible only to their creators."
   },
   "WxAhTQ": {
     "message": "Someone else changed what you were moving, so the move was cancelled."
@@ -3176,9 +3188,6 @@
   "ecjViF": {
     "message": "Delete failed"
   },
-  "egYkZ3": {
-    "message": "Notes in this channel will not become public. Private notes stay visible only to their creators."
-  },
   "eiFdmY": {
     "message": "Sandbox"
   },
@@ -3349,9 +3358,6 @@
   },
   "gnlzuS": {
     "message": "Turn into a script"
-  },
-  "gp9ujP": {
-    "message": "Public and collaborative notes will move to the space (all members can edit collaborative ones). Private notes stay private."
   },
   "gs4pfq": {
     "message": "Speak as yourself"
@@ -3665,9 +3671,6 @@
   },
   "kdRsn5": {
     "message": "The message you were editing was deleted. Your edits have been saved as a draft."
-  },
-  "kdYFGS": {
-    "message": "Manage dice presets"
   },
   "kdvHW7": {
     "message": "The map data in this file is damaged."
@@ -4397,9 +4400,6 @@
   "ulwJ59": {
     "message": "Absent"
   },
-  "uppH2S": {
-    "message": "You have unsaved note changes. Log out and discard them?"
-  },
   "uwI1AT": {
     "message": "Faces"
   },
@@ -4684,6 +4684,9 @@
   "ycSKl/": {
     "message": "Light",
     "description": "Layer icon for lighting or sun"
+  },
+  "ygyq8x": {
+    "message": "Public and collaborative notes and maps will move to the space (all members can edit collaborative ones). Private ones stay private."
   },
   "ylkVp1": {
     "message": "Bonus 2"

@@ -1,5 +1,6 @@
 import Bold from '@boluo/icons/Bold';
 import CodeXml from '@boluo/icons/CodeXml';
+import EyeOff from '@boluo/icons/EyeOff';
 import Heading1 from '@boluo/icons/Heading1';
 import Heading2 from '@boluo/icons/Heading2';
 import Heading3 from '@boluo/icons/Heading3';
@@ -9,6 +10,7 @@ import Link from '@boluo/icons/Link';
 import List from '@boluo/icons/List';
 import ListOrdered from '@boluo/icons/ListOrdered';
 import Redo2 from '@boluo/icons/Redo2';
+import Strikethrough from '@boluo/icons/Strikethrough';
 import TextQuote from '@boluo/icons/TextQuote';
 import Undo2 from '@boluo/icons/Undo2';
 import {
@@ -100,6 +102,12 @@ export const NoteToolbar: FC<Props> = ({ editorRef, onInsertFiles }) => {
       <div className="-ml-2 flex min-w-0 grow items-center gap-0.5 overflow-x-auto mask-r-from-[calc(100%-1.5rem)] p-0.5 pr-6">
         {formatButton('Bold', intl.formatMessage({ defaultMessage: 'Bold' }), <Bold />)}
         {formatButton('Italic', intl.formatMessage({ defaultMessage: 'Italic' }), <Italic />)}
+        {formatButton(
+          'Strikethrough',
+          intl.formatMessage({ defaultMessage: 'Strikethrough' }),
+          <Strikethrough />,
+        )}
+        {formatButton('Spoiler', intl.formatMessage({ defaultMessage: 'Spoiler' }), <EyeOff />)}
         <Separator />
         {formatButton('Heading1', heading(1), <Heading1 />)}
         {formatButton('Heading2', heading(2), <Heading2 />)}

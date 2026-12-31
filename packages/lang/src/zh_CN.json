@@ -713,6 +713,9 @@
   "84k5Hj": {
     "message": "脚本第 {line} 行出错：{message}"
   },
+  "84wWYs": {
+    "message": "[剧透]"
+  },
   "878nka": {
     "message": "去掉最高 1 个，或最低 1 个"
   },
@@ -2196,6 +2199,9 @@
   "RQ4EKT": {
     "message": "布局"
   },
+  "RXcwi8": {
+    "message": "试试 **粗体**、*斜体*、***粗斜体***、~~删除线~~、||剧透|| 和 `行内代码`，也支持 [文字链接](https://example.com) 或直接粘贴网址：https://example.com"
+  },
   "RZfV9S": {
     "message": "找不到正在编辑的消息，它可能已被删除。"
   },
@@ -3154,9 +3160,6 @@
   "eEJKmg": {
     "message": "打开底部抽屉"
   },
-  "eG8h2Q": {
-    "message": "试试 **粗体**、*斜体*、***粗斜体*** 和 `行内代码`，也支持 [文字链接](https://example.com) 或直接粘贴网址：https://example.com"
-  },
   "eHA8Ex": {
     "message": "悄悄话给 …"
   },
@@ -3726,6 +3729,9 @@
   "lCgAr1": {
     "message": "暗骰，仅主持人可见"
   },
+  "lH8y+X": {
+    "message": "删除线"
+  },
   "lJEnpw": {
     "message": "左侧"
   },
@@ -3806,6 +3812,9 @@
   },
   "maXODv": {
     "message": "脚标加一（1 → 2，A → B）。"
+  },
+  "maklOM": {
+    "message": "剧透内容，点击查看"
   },
   "meo2kq": {
     "message": "部分成功"
@@ -4410,6 +4419,9 @@
   },
   "ulwJ59": {
     "message": "无"
+  },
+  "uvGktl": {
+    "message": "剧透"
   },
   "uwI1AT": {
     "message": "面数"

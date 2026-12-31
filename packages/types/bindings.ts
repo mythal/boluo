@@ -675,6 +675,12 @@ export type Entity =
       type: 'StrongEmphasis';
     } & SpanWithChild)
   | ({
+      type: 'Strike';
+    } & SpanWithChild)
+  | ({
+      type: 'Spoiler';
+    } & SpanWithChild)
+  | ({
       type: 'Expr';
     } & ExprEntity)
   | ({

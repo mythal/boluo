@@ -45,6 +45,42 @@ const IMAGE_CROP_MASK = {
   maskImage: 'linear-gradient(to top, transparent, black 1.75rem)',
 } as const;
 
+const PreviewSpoiler: FC<{ text: string; interactive: boolean }> = ({ text, interactive }) => {
+  const intl = useIntl();
+  const [revealed, setRevealed] = useState(false);
+
+  if (revealed) {
+    return <span className="bg-surface-muted rounded-xs px-0.5">{text}</span>;
+  }
+
+  if (!interactive) {
+    return (
+      <span className="bg-text-primary/85 rounded-xs px-0.5 text-transparent select-none">
+        <span aria-hidden="true">{text}</span>
+      </span>
+    );
+  }
+
+  const reveal = () => setRevealed(true);
+  return (
+    <span
+      role="button"
+      tabIndex={0}
+      aria-label={intl.formatMessage({ defaultMessage: 'Spoiler, click to reveal' })}
+      onClick={reveal}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          reveal();
+        }
+      }}
+      className="bg-text-primary/85 hover:bg-text-primary/75 focus-visible:ring-border-focus cursor-pointer rounded-xs px-0.5 text-transparent transition-colors select-none focus-visible:ring-2 focus-visible:outline-none"
+    >
+      <span aria-hidden="true">{text}</span>
+    </span>
+  );
+};
+
 const InlineContent: FC<{ content: readonly PreviewInline[]; interactive?: boolean }> = ({
   content,
   interactive = true,
@@ -71,6 +107,16 @@ const InlineContent: FC<{ content: readonly PreviewInline[]; interactive?: boole
             <strong key={segment.offset} className="font-bold italic">
               {segment.text}
             </strong>
+          );
+        case 'Strike':
+          return (
+            <del key={segment.offset} className="line-through">
+              {segment.text}
+            </del>
+          );
+        case 'Spoiler':
+          return (
+            <PreviewSpoiler key={segment.offset} text={segment.text} interactive={interactive} />
           );
         case 'Code':
           return (

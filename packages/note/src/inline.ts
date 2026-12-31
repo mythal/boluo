@@ -4,7 +4,7 @@ import type { Span } from './span';
 
 /** What is outside of `content` are the marks. */
 export type Inline = Span & { readonly content: Span } & (
-    | { readonly type: 'Strong' | 'Emphasis' | 'StrongEmphasis' | 'Code' }
+    | { readonly type: 'Strong' | 'Emphasis' | 'StrongEmphasis' | 'Strike' | 'Spoiler' | 'Code' }
     | { readonly type: 'Link'; readonly href: string }
   );
 
@@ -25,6 +25,8 @@ const toInline = (source: string, entity: Entity, offset: number): Inline | null
     case 'Strong':
     case 'Emphasis':
     case 'StrongEmphasis':
+    case 'Strike':
+    case 'Spoiler':
     case 'Code':
       return { type: entity.type, ...toSpan(entity), content: toSpan(entity.child) };
     case 'CodeBlock':

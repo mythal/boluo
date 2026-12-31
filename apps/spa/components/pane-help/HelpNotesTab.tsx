@@ -17,6 +17,8 @@ const FORMAT_COMMANDS: HelpCommand[] = [
   { codes: ['> text'], description: <FormattedMessage defaultMessage="Quote" /> },
   { codes: ['**bold**'], description: <FormattedMessage defaultMessage="Bold" /> },
   { codes: ['*italic*'], description: <FormattedMessage defaultMessage="Italic" /> },
+  { codes: ['~~strike~~'], description: <FormattedMessage defaultMessage="Strikethrough" /> },
+  { codes: ['||spoiler||'], description: <FormattedMessage defaultMessage="Spoiler" /> },
 ];
 
 export const HelpNotesTab: FC<{ spaceId: string | null }> = ({ spaceId }) => (

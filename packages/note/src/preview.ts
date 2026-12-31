@@ -16,7 +16,10 @@ const TEASER_CODE_LINES = 2;
 
 export type PreviewInline = { readonly offset: number } & (
   | { readonly type: 'Text'; readonly text: string }
-  | { readonly type: 'Strong' | 'Emphasis' | 'StrongEmphasis' | 'Code'; readonly text: string }
+  | {
+      readonly type: 'Strong' | 'Emphasis' | 'StrongEmphasis' | 'Strike' | 'Spoiler' | 'Code';
+      readonly text: string;
+    }
   | { readonly type: 'Link'; readonly text: string; readonly href: string }
 );
 
@@ -90,7 +93,7 @@ interface CutPoint {
 }
 
 const isBreakableSegment = (segment: PreviewInline): boolean =>
-  segment.type !== 'Link' && segment.type !== 'Code';
+  segment.type !== 'Link' && segment.type !== 'Code' && segment.type !== 'Spoiler';
 
 const sliceSegmentsAt = (
   segments: readonly PreviewInline[],

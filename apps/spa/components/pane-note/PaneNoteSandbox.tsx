@@ -29,7 +29,7 @@ const sampleNoteText = (intl: IntlShape): string =>
     `# ${intl.formatMessage({ defaultMessage: 'Scratchpad' })}`,
     intl.formatMessage({
       defaultMessage:
-        'Try **bold**, *italic*, ***both***, and `inline code`, or add [named links](https://example.com) and plain URLs: https://example.com',
+        'Try **bold**, *italic*, ***both***, ~~strikethrough~~, ||spoiler||, and `inline code`, or add [named links](https://example.com) and plain URLs: https://example.com',
     }),
     '',
     `## ${intl.formatMessage({ defaultMessage: 'Lists' })}`,

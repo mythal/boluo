@@ -713,6 +713,9 @@
   "84k5Hj": {
     "message": "スクリプトの {line} 行目でエラー：{message}"
   },
+  "84wWYs": {
+    "message": "[ネタバレ]"
+  },
   "878nka": {
     "message": "最高 1 個、または最低 1 個を除外"
   },
@@ -2196,6 +2199,9 @@
   "RQ4EKT": {
     "message": "レイアウト"
   },
+  "RXcwi8": {
+    "message": "**太字**・*斜体*・***太字斜体***・~~取り消し線~~・||ネタバレ||・`インラインコード` を試せます。[リンク](https://example.com) や URL https://example.com もそのまま使えます。"
+  },
   "RZfV9S": {
     "message": "編集中のメッセージが見つかりません。削除された可能性があります。"
   },
@@ -3154,9 +3160,6 @@
   "eEJKmg": {
     "message": "ボトムシートを開く"
   },
-  "eG8h2Q": {
-    "message": "**太字**・*斜体*・***太字斜体***・`インラインコード` を試せます。[リンク](https://example.com) や URL https://example.com もそのまま使えます。"
-  },
   "eHA8Ex": {
     "message": "…にささやく"
   },
@@ -3726,6 +3729,9 @@
   "lCgAr1": {
     "message": "シークレットロール。GM だけに見えます"
   },
+  "lH8y+X": {
+    "message": "取り消し線"
+  },
   "lJEnpw": {
     "message": "左"
   },
@@ -3806,6 +3812,9 @@
   },
   "maXODv": {
     "message": "バッジを一つ進めます（1 → 2、A → B）。"
+  },
+  "maklOM": {
+    "message": "ネタバレ（クリックで表示）"
   },
   "meo2kq": {
     "message": "部分的成功"
@@ -4410,6 +4419,9 @@
   },
   "ulwJ59": {
     "message": "なし"
+  },
+  "uvGktl": {
+    "message": "ネタバレ"
   },
   "uwI1AT": {
     "message": "面数"

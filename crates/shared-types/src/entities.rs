@@ -91,6 +91,8 @@ pub enum Entity {
     Strong(SpanWithChild),
     Emphasis(SpanWithChild),
     StrongEmphasis(SpanWithChild),
+    Strike(SpanWithChild),
+    Spoiler(SpanWithChild),
     Expr(ExprEntity),
     ComponentReport(ComponentReportEntity),
 }

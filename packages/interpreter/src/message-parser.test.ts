@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Entity } from '@boluo/api';
 import { evaluate, makeRng } from './evaluate';
-import { parseMessageContent, parseModifiers } from './message-parser';
+import { closeUnclosedSpoilers, parseMessageContent, parseModifiers } from './message-parser';
 
 const parse = (source: string) => {
   const result = parseMessageContent({ text: '', rest: source }, 'message');
@@ -205,6 +205,79 @@ test('parse fenced code block with optional info string and without eating trail
   assert.deepStrictEqual(parse('``````'), []);
   assert.deepStrictEqual(parse('```\n```'), []);
   assert.deepStrictEqual(parse('```js\n```'), []);
+});
+
+test('parse strikethrough and spoiler markup', () => {
+  const strikeSource = '这是~~错字~~、~~“台词！”~~和~~a~b~~。';
+  assert.deepStrictEqual(parse(strikeSource), [
+    { type: 'Strike', start: 2, len: 6, child: { type: 'Text', start: 4, len: 2 } },
+    { type: 'Strike', start: 9, len: 9, child: { type: 'Text', start: 11, len: 5 } },
+    { type: 'Strike', start: 19, len: 7, child: { type: 'Text', start: 21, len: 3 } },
+  ]);
+
+  assert.deepStrictEqual(parse('好耶~~ 真的~~错了~~吗'), [
+    { type: 'Strike', start: 7, len: 6, child: { type: 'Text', start: 9, len: 2 } },
+  ]);
+  assert.deepStrictEqual(parse('好耶~~，~~错了~~'), [
+    { type: 'Strike', start: 5, len: 6, child: { type: 'Text', start: 7, len: 2 } },
+  ]);
+
+  const spoilerSource = '看到||真凶||和||a|b||。';
+  assert.deepStrictEqual(parse(spoilerSource), [
+    { type: 'Spoiler', start: 2, len: 6, child: { type: 'Text', start: 4, len: 2 } },
+    { type: 'Spoiler', start: 9, len: 7, child: { type: 'Text', start: 11, len: 3 } },
+  ]);
+
+  for (const plain of [
+    '嗯~~~~',
+    '~~~~',
+    '~~~波浪~~~',
+    '好耶~~ 太棒了~~',
+    '好耶~~，太棒了~~',
+    '哇~~！真的~~',
+    '10 ~~ 20',
+    '~~ 空格 ~~',
+    '||||',
+    '|||剧透|||',
+    '||   ||',
+    '~~跨\n行~~',
+    '||跨\n行||',
+    '~~未闭合',
+    '||未闭合',
+  ]) {
+    assert.deepStrictEqual(parse(plain), [], plain);
+  }
+});
+
+test('closeUnclosedSpoilers masks unfinished spoilers in live previews', () => {
+  const check = (source: string) => {
+    const raw = parseMessageContent({ text: '', rest: source }, 'message')![0];
+    return closeUnclosedSpoilers(source, raw).map((entity) =>
+      entity.type === 'Spoiler'
+        ? ['Spoiler', source.slice(entity.child.start, entity.child.start + entity.child.len)]
+        : [entity.type, source.slice(entity.start, entity.start + entity.len)],
+    );
+  };
+
+  assert.deepStrictEqual(check('我看到 ||真凶其实是管家'), [
+    ['Text', '我看到 '],
+    ['Spoiler', '真凶其实是管家'],
+  ]);
+  assert.deepStrictEqual(check('我看到 ||**真凶**是管家'), [
+    ['Text', '我看到 '],
+    ['Spoiler', '**真凶**是管家'],
+  ]);
+  assert.deepStrictEqual(check('||秘密\n普通第二行'), [
+    ['Spoiler', '秘密'],
+    ['Text', '\n普通第二行'],
+  ]);
+  assert.deepStrictEqual(check('我看到 ||'), [['Text', '我看到 ||']]);
+  assert.deepStrictEqual(check('我看到 ||   '), [['Text', '我看到 ||   ']]);
+  assert.deepStrictEqual(check('我看到 |||秘密'), [['Text', '我看到 |||秘密']]);
+  assert.deepStrictEqual(check('`||代码` 普通'), [
+    ['Code', '`||代码`'],
+    ['Text', ' 普通'],
+  ]);
 });
 
 test('modifiers accept case variants and preserve word boundaries', () => {

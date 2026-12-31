@@ -15,6 +15,8 @@ import { EntityCode } from '@boluo/ui/entities/EntityCode';
 import { EntityCodeBlock } from '@boluo/ui/entities/EntityCodeBlock';
 import { EntityEmphasis } from '@boluo/ui/entities/EntityEmphasis';
 import { EntityLink } from '@boluo/ui/entities/EntityLink';
+import { EntitySpoiler } from '@boluo/ui/entities/EntitySpoiler';
+import { EntityStrike } from '@boluo/ui/entities/EntityStrike';
 import { EntityStrong } from '@boluo/ui/entities/EntityStrong';
 import { PartialPresetCall } from '@boluo/ui/entities/PartialPresetCall';
 import type { TextHighlight } from '@boluo/ui/entities/HighlightedText';
@@ -132,6 +134,12 @@ export const Content = memo<Props>(
                   isAction={isAction}
                 />
               );
+            case 'Strike':
+              return (
+                <EntityStrike key={key} source={source} entity={entity} highlights={highlights} />
+              );
+            case 'Spoiler':
+              return <EntitySpoiler key={key} source={source} entity={entity} />;
             case 'Code':
               return <EntityCode key={key} source={source} entity={entity} />;
             case 'CodeBlock':

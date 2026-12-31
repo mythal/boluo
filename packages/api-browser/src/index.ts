@@ -1,4 +1,12 @@
-import { appFetch, type Get, makeUri, type Patch, type Post, type Put } from '@boluo/api';
+import {
+  appFetch,
+  type Get,
+  makeUri,
+  type Patch,
+  type Post,
+  type Put,
+  type RequestLimits,
+} from '@boluo/api';
 import { atom } from 'jotai';
 import { store } from '@boluo/store';
 import type { Result } from '@boluo/utils/result';
@@ -83,13 +91,13 @@ export function setToken(token: unknown): void {
 export function get<P extends StringKeyOf<Get>>(
   path: P,
   query: Get[P]['query'],
-  apiUrl?: string,
+  { apiUrl, ...limits }: RequestLimits & { readonly apiUrl?: string } = {},
 ): Promise<Result<Get[P]['result'], ApiError>> {
   const baseUrl = apiUrl || store.get(apiUrlAtom);
   const url = makeUri(baseUrl, path, query);
 
   const params: RequestInit = addToken({ credentials: 'include' });
-  return appFetch(url, params);
+  return appFetch(url, params, limits);
 }
 
 const headers = new Headers({
@@ -100,6 +108,7 @@ export async function post<P extends StringKeyOf<Post>>(
   path: P,
   query: Post[P]['query'],
   payload: Post[P]['payload'],
+  limits?: RequestLimits,
 ): Promise<Result<Post[P]['result'], ApiError>> {
   const baseUrl = store.get(apiUrlAtom);
   const url = makeUri(baseUrl, path, query);
@@ -110,7 +119,7 @@ export async function post<P extends StringKeyOf<Post>>(
     method: 'POST',
     body: JSON.stringify(payload),
   });
-  return appFetch(url, params);
+  return appFetch(url, params, limits);
 }
 
 export async function put<P extends StringKeyOf<Put>>(

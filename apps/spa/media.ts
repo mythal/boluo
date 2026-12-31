@@ -15,7 +15,7 @@ export const supportedMediaType = ['image/png', 'image/jpeg', 'image/gif', 'imag
 
 interface S3Error {
   type: 'S3_ERROR';
-  err: Response;
+  status: number;
 }
 
 export const makeMediaPublicUrl = (raw: unknown) => {
@@ -34,31 +34,60 @@ export const makeMediaPublicUrl = (raw: unknown) => {
   return url;
 };
 
-async function uploadImageToS3(
+const aborted = (signal: AbortSignal | undefined): Err<FetchFailError> =>
+  new Err({ code: 'FETCH_FAIL', cause: signal?.reason as unknown });
+
+interface UploadOptions {
+  readonly signal?: AbortSignal;
+  /** Told how much is sent, from 0 to 1. */
+  readonly onProgress?: (progress: number) => void;
+}
+
+/** Slow connections take long, but they still move. */
+export const STALLED_AFTER_MS = 30_000;
+
+/** `fetch` does not tell how much it has sent. */
+const putFile = (
   file: File,
   presignedUrl: string,
-): Promise<Result<void, S3Error | FetchFailError>> {
-  // Use the fetch API to upload the image
-  let response: Response;
-  try {
-    response = await fetch(presignedUrl, {
-      method: 'PUT',
-      body: file,
-      headers: {
-        'Content-Type': file.type,
-      },
-    });
-  } catch (e) {
-    const fetchFailError: FetchFailError = { code: 'FETCH_FAIL', cause: e };
-    return new Err(fetchFailError);
-  }
-
-  if (!response.ok) {
-    recordWarn('Failed to upload the image to S3', { response });
-    return new Err({ type: 'S3_ERROR', err: response });
-  }
-  return new Ok(undefined);
-}
+  { signal, onProgress }: UploadOptions,
+): Promise<Result<void, S3Error | FetchFailError | TimeoutError>> =>
+  new Promise((resolve) => {
+    if (signal?.aborted) return resolve(aborted(signal));
+    const request = new XMLHttpRequest();
+    let stalled: ReturnType<typeof setTimeout>;
+    const abort = () => request.abort();
+    const settle = (result: Result<void, S3Error | FetchFailError | TimeoutError>) => {
+      clearTimeout(stalled);
+      signal?.removeEventListener('abort', abort);
+      resolve(result);
+    };
+    const expectProgress = () => {
+      clearTimeout(stalled);
+      stalled = setTimeout(() => {
+        settle(new Err({ type: 'TIMEOUT' }));
+        request.abort();
+      }, STALLED_AFTER_MS);
+    };
+    request.upload.onprogress = ({ loaded, total }) => {
+      expectProgress();
+      onProgress?.(total > 0 ? loaded / total : 0);
+    };
+    request.onload = () => {
+      const { status } = request;
+      if (status >= 200 && status < 300) return settle(new Ok(undefined));
+      recordWarn('Failed to upload the image to S3', { status });
+      settle(new Err({ type: 'S3_ERROR', status }));
+    };
+    request.onerror = () =>
+      settle(new Err({ code: 'FETCH_FAIL', cause: new Error('Upload failed') }));
+    request.onabort = () => settle(aborted(signal));
+    signal?.addEventListener('abort', abort);
+    request.open('PUT', presignedUrl);
+    request.setRequestHeader('Content-Type', file.type);
+    expectProgress();
+    request.send(file);
+  });
 
 export type MediaError = 'MEDIA_TOO_LARGE' | 'MEDIA_TYPE_NOT_SUPPORTED';
 
@@ -111,14 +140,13 @@ interface TimeoutError {
 }
 
 const PRESIGN_TIMEOUT = 2000;
-const UPLOAD_TIMEOUT = 10000;
 
 export type UploadError =
   PreSignFail | MediaValidationError | FetchFailError | S3Error | TimeoutError;
 
 const TIMEOUT = 'TIMEOUT';
 
-export const presign = async (
+const presign = async (
   file: File,
 ): Promise<Result<{ url: string; mediaId: string }, UploadError>> => {
   const validateResult = validateMedia(file);
@@ -146,16 +174,14 @@ export const presign = async (
 
 export const uploadWithoutCompression = async (
   file: File,
+  options: UploadOptions = {},
 ): Promise<Result<{ mediaId: string }, UploadError>> => {
   const presignResult = await presign(file);
   if (!presignResult.isOk) {
     return new Err(presignResult.err);
   }
   const { url, mediaId } = presignResult.some;
-  const uploadResult = await Promise.race([uploadImageToS3(file, url), timeout(UPLOAD_TIMEOUT)]);
-  if (uploadResult === TIMEOUT) {
-    return new Err({ type: TIMEOUT });
-  }
+  const uploadResult = await putFile(file, url, options);
   if (uploadResult.isErr) return uploadResult;
   return new Ok({ mediaId });
 };
@@ -163,6 +189,7 @@ export const uploadWithoutCompression = async (
 export const upload = async (
   original: File,
   purpose: MediaPurpose,
+  options: UploadOptions = {},
 ): Promise<Result<{ mediaId: string }, UploadError>> => {
   const validateResult = validateMedia(original);
   if (!validateResult.isOk) {
@@ -171,5 +198,6 @@ export const upload = async (
   const file = await compressImageForUpload(original, purpose, (message, error) =>
     recordWarn(message, { error }),
   );
-  return uploadWithoutCompression(file);
+  if (options.signal?.aborted) return aborted(options.signal);
+  return uploadWithoutCompression(file, options);
 };

@@ -9,7 +9,6 @@ import Upload from '@boluo/icons/Upload';
 import { Button } from '@boluo/ui/Button';
 import { type FC, useRef, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
-import { normalizeEntryDisplayName } from '../../entries/metadata';
 import { captureException } from '../../error';
 
 const ProblemMessage: FC<{ problem: GridMapFileProblem | 'unexpected' }> = ({ problem }) => {
@@ -43,7 +42,7 @@ export const ImportGridMapButton: FC<Props> = ({ onRead }) => {
     setProblem(null);
     try {
       const loaded = await readGridMapFile(file);
-      const name = normalizeEntryDisplayName(loaded.name) || mapNameFromFileName(file.name);
+      const name = loaded.name.trim() || mapNameFromFileName(file.name);
       onRead({ ...loaded, name });
     } catch (error) {
       if (error instanceof GridMapFileError) {

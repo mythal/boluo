@@ -1,19 +1,17 @@
-//! The timeline of a grid map, and from where players may replay it.
+//! The timeline of a grid map, available to editors.
 
 use std::collections::HashMap;
 
 use futures::TryStreamExt;
 use serde::Serialize;
 use sqlx::PgPool;
-use time::OffsetDateTime;
 use uuid::Uuid;
 
 use super::computation;
-use super::content::{self, DocumentSnapshot, DocumentUpdate, DocumentVersion, get_snapshot};
+use super::content::{DocumentSnapshot, DocumentUpdate, DocumentVersion, get_snapshot};
 use super::grid_map::{self, GridMap, GridMapError};
 use super::kind::Compacted;
 use super::models::DocumentKind;
-use super::snapshots;
 use crate::error::AppError;
 
 const MAX_REPLAY_UPDATES_PAGE: usize = 250;
@@ -25,8 +23,6 @@ const MAX_CHUNK_UPDATES: usize = 32;
 pub struct DocumentTimeline {
     #[specta(type = f64)]
     pub first_replay_seq: i64,
-    #[specta(type = Option<f64>)]
-    pub replay_from_seq: Option<i64>,
     #[specta(type = f64)]
     pub head_seq: i64,
     pub checkpoints: Vec<DocumentVersion>,
@@ -40,35 +36,9 @@ pub struct DocumentReplayUpdates {
     pub has_more: bool,
 }
 
-#[derive(Debug, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct DocumentReplayStart {
-    #[specta(type = f64)]
-    pub first_replay_seq: i64,
-    #[specta(type = Option<f64>)]
-    pub replay_from_seq: Option<i64>,
-}
-
-/// Keeps players from spoilers by accident, not from secrets: whoever can view the map can also
-/// read its updates.
-fn effective_replay_floor(
-    is_editor: bool,
-    first_replay_seq: i64,
-    replay_from_seq: Option<i64>,
-) -> Result<i64, AppError> {
-    if is_editor {
-        Ok(first_replay_seq)
-    } else {
-        replay_from_seq
-            .map(|seq| seq.max(first_replay_seq))
-            .ok_or_else(|| AppError::NoPermission("Replay is not open to players".to_string()))
-    }
-}
-
 pub async fn get_timeline(
     pool: &PgPool,
     document_id: Uuid,
-    is_editor: bool,
 ) -> Result<Option<DocumentTimeline>, AppError> {
     let Some(head) = sqlx::query_file!("sql/documents/get_replay_head.sql", document_id)
         .fetch_optional(pool)
@@ -76,37 +46,26 @@ pub async fn get_timeline(
     else {
         return Ok(None);
     };
-    let floor = match effective_replay_floor(is_editor, head.first_replay_seq, head.replay_from_seq)
-    {
-        Ok(floor) => floor,
-        Err(_) => {
-            return Ok(Some(DocumentTimeline {
-                first_replay_seq: head.first_replay_seq,
-                replay_from_seq: head.replay_from_seq,
-                head_seq: head.head_seq,
-                checkpoints: Vec::new(),
-                authors: HashMap::new(),
-            }));
-        }
-    };
     let checkpoints = sqlx::query_file_as!(
         DocumentVersion,
         "sql/documents/list_replay_checkpoints.sql",
         document_id,
-        floor,
+        head.first_replay_seq,
     )
     .fetch_all(pool)
     .await?;
-    let authors: HashMap<Uuid, String> =
-        sqlx::query_file!("sql/documents/list_replay_authors.sql", document_id, floor)
-            .fetch_all(pool)
-            .await?
-            .into_iter()
-            .map(|row| (row.id, row.nickname))
-            .collect();
+    let authors: HashMap<Uuid, String> = sqlx::query_file!(
+        "sql/documents/list_replay_authors.sql",
+        document_id,
+        head.first_replay_seq,
+    )
+    .fetch_all(pool)
+    .await?
+    .into_iter()
+    .map(|row| (row.id, row.nickname))
+    .collect();
     Ok(Some(DocumentTimeline {
         first_replay_seq: head.first_replay_seq,
-        replay_from_seq: head.replay_from_seq,
         head_seq: head.head_seq,
         checkpoints,
         authors,
@@ -117,14 +76,12 @@ pub async fn get_replay_snapshot(
     pool: &PgPool,
     document_id: Uuid,
     seq: i64,
-    is_editor: bool,
 ) -> Result<DocumentSnapshot, AppError> {
     let head = sqlx::query_file!("sql/documents/get_replay_head.sql", document_id)
         .fetch_optional(pool)
         .await?
         .ok_or(AppError::NotFound("Document"))?;
-    let floor = effective_replay_floor(is_editor, head.first_replay_seq, head.replay_from_seq)?;
-    if seq < floor {
+    if seq < head.first_replay_seq {
         return Err(AppError::NoPermission(
             "Replay snapshot is before the allowed start".to_string(),
         ));
@@ -139,14 +96,12 @@ pub async fn get_replay_updates(
     document_id: Uuid,
     after_seq: i64,
     limit: Option<u16>,
-    is_editor: bool,
 ) -> Result<DocumentReplayUpdates, AppError> {
     let head = sqlx::query_file!("sql/documents/get_replay_head.sql", document_id)
         .fetch_optional(pool)
         .await?
         .ok_or(AppError::NotFound("Document"))?;
-    let floor = effective_replay_floor(is_editor, head.first_replay_seq, head.replay_from_seq)?;
-    let start_after = after_seq.max(floor);
+    let start_after = after_seq.max(head.first_replay_seq);
     let page_limit = usize::from(limit.unwrap_or(MAX_REPLAY_UPDATES_PAGE as u16))
         .clamp(1, MAX_REPLAY_UPDATES_PAGE);
     let fetch_limit = (page_limit + 1) as i64;
@@ -176,85 +131,6 @@ pub async fn get_replay_updates(
     Ok(DocumentReplayUpdates { updates, has_more })
 }
 
-/// Requires the lock on the head.
-async fn store_replay_start(
-    transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
-    document_id: Uuid,
-    target: Option<i64>,
-) -> Result<DocumentReplayStart, AppError> {
-    sqlx::query_file_as!(
-        DocumentReplayStart,
-        "sql/documents/set_replay_start.sql",
-        document_id,
-        target,
-    )
-    .fetch_optional(&mut **transaction)
-    .await?
-    .ok_or_else(|| {
-        AppError::Conflict("Replay start sequence is before first replay seq".to_string())
-    })
-}
-
-async fn lock_for_replay_start(
-    transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
-    document_id: Uuid,
-    author_id: Uuid,
-    target: Option<i64>,
-) -> Result<(), AppError> {
-    content::lock_writer(transaction, document_id, author_id).await?;
-    let head = content::lock_head(transaction, document_id).await?;
-    if target.is_some_and(|seq| !(head.first_replay_seq..=head.head_seq).contains(&seq)) {
-        return Err(AppError::BadRequest(
-            "Replay start sequence is out of range".to_string(),
-        ));
-    }
-    Ok(())
-}
-
-/// Players can only start from a stored snapshot, so this stores one at `target` if needed.
-/// `None` closes the replay to players.
-pub async fn set_replay_start(
-    pool: &PgPool,
-    document_id: Uuid,
-    author_id: Uuid,
-    target: Option<i64>,
-) -> Result<DocumentReplayStart, AppError> {
-    let mut transaction = pool.begin().await?;
-    lock_for_replay_start(&mut transaction, document_id, author_id, target).await?;
-    let missing = match target {
-        None => None,
-        // Under the lock, no append can remove the snapshot before it becomes the start.
-        Some(seq) => {
-            let exists =
-                sqlx::query_file_scalar!("sql/documents/snapshot_exists.sql", document_id, seq)
-                    .fetch_one(&mut *transaction)
-                    .await?;
-            (!exists).then_some(seq)
-        }
-    };
-    let Some(seq) = missing else {
-        let start = store_replay_start(&mut transaction, document_id, target).await?;
-        transaction.commit().await?;
-        return Ok(start);
-    };
-    transaction.rollback().await?;
-
-    let past = materialize(pool, document_id, seq).await?;
-    let mut transaction = pool.begin().await?;
-    lock_for_replay_start(&mut transaction, document_id, author_id, target).await?;
-    snapshots::insert_snapshot_from(&mut transaction, document_id, &past.compacted, past.created)
-        .await?;
-    let start = store_replay_start(&mut transaction, document_id, target).await?;
-    transaction.commit().await?;
-    Ok(start)
-}
-
-pub(super) struct PastVersion {
-    pub compacted: Compacted,
-    /// `None` when `compacted` is the snapshot it started from, without updates.
-    created: Option<OffsetDateTime>,
-}
-
 async fn apply_updates(mut map: GridMap, payloads: Vec<Vec<u8>>) -> Result<GridMap, AppError> {
     computation::run_blocking(DocumentKind::GridMap, move || {
         for payload in &payloads {
@@ -276,7 +152,7 @@ pub(super) async fn materialize(
     pool: &PgPool,
     document_id: Uuid,
     target: i64,
-) -> Result<PastVersion, AppError> {
+) -> Result<Compacted, AppError> {
     let incomplete =
         || AppError::Conflict("Updates before this version are incomplete".to_string());
     let check_format = |format: i32, seq: i64| {
@@ -316,7 +192,6 @@ pub(super) async fn materialize(
         ))
     })?;
 
-    let mut created = None;
     let mut chunk: Vec<Vec<u8>> = Vec::new();
     let mut chunk_bytes = 0;
     let mut rows = sqlx::query_file!(
@@ -332,7 +207,6 @@ pub(super) async fn materialize(
         }
         check_format(row.format, row.seq)?;
         last_seq = row.seq;
-        created = Some(row.created);
         chunk_bytes += row.payload.len();
         chunk.push(row.payload);
         if chunk_bytes >= MAX_CHUNK_BYTES || chunk.len() >= MAX_CHUNK_UPDATES {
@@ -346,7 +220,7 @@ pub(super) async fn materialize(
         return Err(incomplete());
     }
     let map = apply_updates(map, chunk).await?;
-    let compacted = computation::run_blocking(DocumentKind::GridMap, move || {
+    computation::run_blocking(DocumentKind::GridMap, move || {
         grid_map::compact_map(&map, target, false)
     })
     .await?
@@ -354,6 +228,5 @@ pub(super) async fn materialize(
         AppError::Unexpected(anyhow::anyhow!(
             "Failed to materialize grid map snapshot at seq {target}: {error}"
         ))
-    })?;
-    Ok(PastVersion { compacted, created })
+    })
 }

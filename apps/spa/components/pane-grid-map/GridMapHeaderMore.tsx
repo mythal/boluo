@@ -1,5 +1,3 @@
-import type { Entry } from '@boluo/api';
-import { post } from '@boluo/api-browser';
 import {
   type GridMap,
   gridMapFileName,
@@ -8,22 +6,19 @@ import {
   writeGridMapFile,
 } from '@boluo/grid-map';
 import { type GridMapEditorHandle } from '@boluo/grid-map/editor';
-import { matchesEntryComponentQueries } from '@boluo/hooks/entryQueryKeys';
+import Archive from '@boluo/icons/Archive';
+import ArchiveRestore from '@boluo/icons/ArchiveRestore';
 import FileDown from '@boluo/icons/FileDown';
 import ImageIcon from '@boluo/icons/Image';
-import Trash from '@boluo/icons/Trash';
 import { Button } from '@boluo/ui/Button';
 import Icon from '@boluo/ui/Icon';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
 import { Tooltip } from '@boluo/ui/Tooltip';
 import { type FC, type ReactNode, type RefObject, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { useSWRConfig } from 'swr';
 import { captureException } from '../../error';
 import { downloadBlob } from '../../grid-maps/download';
 import { useSetBanner } from '../../hooks/useBanner';
-import { usePaneClose } from '../../hooks/usePaneClose';
-import { ConfirmPopover } from '../ConfirmPopover';
 import { GridMapSize } from './GridMapSize';
 
 const ExportButton: FC<{
@@ -58,59 +53,20 @@ const ExportButton: FC<{
   );
 };
 
-export const DeleteMapButton: FC<{ entry: Entry; spaceId: string }> = ({ entry, spaceId }) => {
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const { mutate } = useSWRConfig();
-  const closePane = usePaneClose();
-  const setBanner = useSetBanner();
+export const ArchiveMapButton: FC<{
+  isArchived: boolean;
+  isSaving: boolean;
+  onToggle: () => void;
+}> = ({ isArchived, isSaving, onToggle }) => {
   const intl = useIntl();
-  const remove = async () => {
-    setDeleting(true);
-    const result = await post('/entries/delete', null, {
-      spaceId,
-      scopeId: entry.scopeId,
-      entryId: entry.id,
-      expectedMetadataVersion: entry.metadataVersion,
-      messageId: null,
-    });
-    setDeleting(false);
-    if (!result.isOk) {
-      setConfirmOpen(false);
-      setBanner({
-        level: 'ERROR',
-        content: <FormattedMessage defaultMessage="The map could not be deleted." />,
-      });
-      return;
-    }
-    void mutate(matchesEntryComponentQueries(spaceId, entry.scopeId));
-    closePane();
-  };
+  const label = isArchived
+    ? intl.formatMessage({ defaultMessage: 'Unarchive' })
+    : intl.formatMessage({ defaultMessage: 'Archive' });
   return (
-    <ConfirmPopover
-      open={confirmOpen}
-      onOpenChange={setConfirmOpen}
-      trigger={(props) => (
-        <PaneHeaderButton
-          isLoading={deleting}
-          aria-label={intl.formatMessage({ defaultMessage: 'Delete' })}
-          {...props}
-        >
-          <Icon icon={Trash} />
-          <span className="hidden @xl:inline">
-            <FormattedMessage defaultMessage="Delete" />
-          </span>
-        </PaneHeaderButton>
-      )}
-      confirmLabel={<FormattedMessage defaultMessage="Delete" />}
-      onConfirm={() => void remove()}
-      isConfirming={deleting}
-    >
-      <FormattedMessage
-        defaultMessage='Delete the map "{mapName}"?'
-        values={{ mapName: entry.displayName }}
-      />
-    </ConfirmPopover>
+    <PaneHeaderButton isLoading={isSaving} aria-label={label} onClick={onToggle}>
+      <Icon icon={isArchived ? ArchiveRestore : Archive} />
+      <span className="hidden @xl:inline">{label}</span>
+    </PaneHeaderButton>
   );
 };
 

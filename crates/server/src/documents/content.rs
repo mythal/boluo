@@ -140,9 +140,15 @@ pub struct RestoredDocumentVersion {
 }
 
 #[derive(Debug, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct DocumentPreview {
-    pub text: String,
+#[serde(tag = "kind", rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum DocumentPreview {
+    Note {
+        text: String,
+    },
+    #[serde(rename_all = "camelCase")]
+    GridMap {
+        snapshot: Option<DocumentSnapshot>,
+    },
 }
 
 pub struct NewUpdate {
@@ -610,6 +616,7 @@ pub async fn list_versions<'c, T: sqlx::PgExecutor<'c>>(
 
 pub(super) struct StoredPreview {
     pub text: String,
+    pub snapshot_seq: i64,
     pub is_stale: bool,
 }
 

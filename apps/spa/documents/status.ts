@@ -1,13 +1,12 @@
 import type { SessionStatus } from '@boluo/document-sync';
 
-/** While there is a text to show. */
-export type ShownStatus = Extract<
+export type ContentStatus = Extract<
   SessionStatus,
   { kind: 'saved' } | { kind: 'saving' } | { kind: 'retrying' } | { kind: 'stopped' }
 >;
 export type StoppedStatus = Extract<SessionStatus, { kind: 'stopped' }>;
 
-export const hasText = (status: SessionStatus | undefined): status is ShownStatus => {
+export const hasContent = (status: SessionStatus | undefined): status is ContentStatus => {
   switch (status?.kind) {
     case 'saved':
     case 'saving':
@@ -20,5 +19,5 @@ export const hasText = (status: SessionStatus | undefined): status is ShownStatu
 };
 
 /** Whether what is typed now can still be saved. */
-export const acceptsEdits = (status: ShownStatus): boolean =>
+export const acceptsEdits = (status: ContentStatus): boolean =>
   status.kind !== 'stopped' || status.recovery === 'edit';

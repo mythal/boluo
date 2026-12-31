@@ -152,15 +152,7 @@ pub(super) async fn create(
     )
     .await?;
     if let Some(compacted) = initial_compacted {
-        snapshots::insert_snapshot(&mut transaction, document.id, &compacted).await?;
-        sqlx::query_file!(
-            "sql/documents/set_initial_snapshot.sql",
-            document.id,
-            compacted.state.len() as i32,
-            compacted.summary.as_ref(),
-        )
-        .execute(&mut *transaction)
-        .await?;
+        snapshots::insert_initial_snapshot(&mut transaction, document.id, &compacted).await?;
     }
     commit_document(ctx, mutation, transaction, document).await
 }
@@ -355,9 +347,6 @@ pub async fn router(
         }
         ("/replay_updates", Method::GET) => {
             response(content_handlers::replay_updates(ctx, req).await).await
-        }
-        ("/set_replay_start", Method::POST) => {
-            response(content_handlers::set_replay_start(ctx, req).await).await
         }
         _ => missing(),
     }
@@ -814,5 +803,165 @@ mod tests {
             visible_ids(&ctx, creator, space_id, false).await,
             [older.id, newer.id]
         );
+    }
+
+    #[sqlx::test(migrator = "crate::db::MIGRATOR")]
+    async fn db_test_database_refuses_legacy_grid_map_entries(pool: sqlx::PgPool) {
+        let (space_id, _) = create_space(&pool).await;
+        let scope_id: Uuid = sqlx::query_scalar("SELECT scope_id FROM spaces WHERE id = $1")
+            .bind(space_id)
+            .fetch_one(&pool)
+            .await
+            .expect("scope_id");
+        let entry_id = Uuid::now_v7();
+        sqlx::query(
+            "INSERT INTO entries (id, scope_id, display_name, pos_p, pos_q) VALUES ($1, $2, 'Legacy', 1, 1)",
+        )
+        .bind(entry_id)
+        .bind(scope_id)
+        .execute(&pool)
+        .await
+        .expect("insert entry");
+        let refusal = sqlx::query(
+            "INSERT INTO entry_components (entry_id, component_type, payload_type) VALUES ($1, 'experimental/grid-map', 'Json')",
+        )
+        .bind(entry_id)
+        .execute(&pool)
+        .await
+        .expect_err("legacy maps are frozen");
+        assert!(
+            refusal
+                .as_database_error()
+                .is_some_and(|error| error.is_check_violation()),
+            "unexpected error: {refusal}"
+        );
+    }
+
+    async fn allow_legacy_grid_map_entries(pool: &sqlx::PgPool) {
+        sqlx::raw_sql(
+            "ALTER TABLE entry_components DROP CONSTRAINT entry_component_not_grid_map;
+             ALTER TABLE entry_components_json DROP CONSTRAINT entry_component_json_not_grid_map;",
+        )
+        .execute(pool)
+        .await
+        .expect("drop constraints");
+    }
+
+    #[sqlx::test(migrator = "crate::db::MIGRATOR")]
+    async fn db_test_legacy_grid_map_migration_handles_corrupt_dimensions(pool: sqlx::PgPool) {
+        use super::super::grid_map::{GridKind, GridMapSummary};
+        use super::super::models::{DocumentListItem, DocumentSummary};
+
+        let (space_id, _) = create_space(&pool).await;
+        let (scope_id, space_owner): (Uuid, Uuid) =
+            sqlx::query_as("SELECT scope_id, owner_id FROM spaces WHERE id = $1")
+                .bind(space_id)
+                .fetch_one(&pool)
+                .await
+                .expect("space scope and owner");
+
+        allow_legacy_grid_map_entries(&pool).await;
+
+        let valid_v1_id = Uuid::now_v7();
+        let corrupt_id = Uuid::now_v7();
+        for (idx, (id, name, schema_version, data)) in [
+            (
+                valid_v1_id,
+                "Old Dungeon",
+                1i32,
+                json!({
+                    "schemaVersion": 1,
+                    "grid": "hex",
+                    "width": 12,
+                    "height": 8,
+                    "layers": [{
+                        "id": "terrain",
+                        "name": { "kind": "preset", "preset": "terrain" },
+                        "kind": "normal",
+                        "icon": "mountain",
+                        "cells": [],
+                    }],
+                }),
+            ),
+            (
+                corrupt_id,
+                "Broken Map",
+                2i32,
+                json!({
+                    "schemaVersion": 2,
+                    "grid": "square",
+                    "width": 99999999999i64,
+                    "height": 99999999999i64,
+                }),
+            ),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            sqlx::query(
+                "INSERT INTO entries (id, scope_id, display_name, pos_p, pos_q)
+                 VALUES ($1, $2, $3, $4, 1)",
+            )
+            .bind(id)
+            .bind(scope_id)
+            .bind(name)
+            .bind((idx + 1) as i32)
+            .execute(&pool)
+            .await
+            .expect("insert entry");
+            sqlx::query(
+                "INSERT INTO entry_components (entry_id, component_type, payload_type)
+                 VALUES ($1, 'experimental/grid-map', 'Json')",
+            )
+            .bind(id)
+            .execute(&pool)
+            .await
+            .expect("insert component");
+            sqlx::query(
+                "INSERT INTO entry_components_json (entry_id, component_type, schema_version, data)
+                 VALUES ($1, 'experimental/grid-map', $2, $3)",
+            )
+            .bind(id)
+            .bind(schema_version)
+            .bind(data)
+            .execute(&pool)
+            .await
+            .expect("insert component json");
+        }
+
+        sqlx::raw_sql(include_str!(
+            "../../migrations/20261231000002_migrate_grid_maps.sql"
+        ))
+        .execute(&pool)
+        .await
+        .expect("migration must not fail on corrupt dimensions");
+
+        let docs = DocumentMetadata::list_by_space(&pool, space_id)
+            .await
+            .expect("list docs");
+        let items = DocumentListItem::load(&pool, docs)
+            .await
+            .expect("load list items");
+        let valid_item = items
+            .iter()
+            .find(|item| item.document.id == valid_v1_id)
+            .expect("valid migrated map");
+        assert_eq!(valid_item.document.creator_id, Some(space_owner));
+        assert_eq!(
+            valid_item.summary,
+            DocumentSummary::GridMap {
+                map: Some(GridMapSummary {
+                    grid: GridKind::Hex,
+                    width: 12,
+                    height: 8,
+                }),
+            }
+        );
+
+        let corrupt_item = items
+            .iter()
+            .find(|item| item.document.id == corrupt_id)
+            .expect("corrupt migrated map");
+        assert_eq!(corrupt_item.summary, DocumentSummary::GridMap { map: None });
     }
 }

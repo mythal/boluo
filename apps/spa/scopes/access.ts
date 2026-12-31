@@ -6,12 +6,9 @@ import { canEditResource } from '../access/permissions';
 import { blockingError } from './queryError';
 import { findSharedScope, useSpaceScopes } from './space-scopes';
 
-export type CreateTarget = 'main' | 'shared';
-
 export interface SpaceScopeAccess {
-  readonly mainScopeId: string;
   readonly sharedScopeId: string | null;
-  readonly createTargets: readonly CreateTarget[];
+  readonly canCreateSharedScope: boolean;
   readonly canEditScope: (scopeId: string) => boolean;
 }
 
@@ -44,14 +41,11 @@ export const useSpaceScopeAccess = (spaceId: string): SpaceScopeAccessState => {
     });
   const { main } = spaceScopes;
   const allScopes = [main, ...spaceScopes.purposes.map(({ scope }) => scope)];
-  const createTargets: CreateTarget[] =
-    mySpaceMember == null ? [] : canEdit(main.accessPolicy) ? ['main', 'shared'] : ['shared'];
   return {
     status: 'ready',
     access: {
-      mainScopeId: main.id,
       sharedScopeId: findSharedScope(spaceScopes)?.scope.id ?? null,
-      createTargets,
+      canCreateSharedScope: mySpaceMember != null,
       canEditScope: (scopeId) => {
         const scope = allScopes.find(({ id }) => id === scopeId);
         return scope != null && canEdit(scope.accessPolicy);

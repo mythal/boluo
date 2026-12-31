@@ -22,6 +22,7 @@ import {
 import { useIntl } from 'react-intl';
 import type * as ViewerModule from '../viewer3d/GridMap3D';
 import { type Command } from '../command';
+import type { CommandAllowed, Edited, History, HistoryEdit, HistoryStep } from '../history';
 import { nudgeTarget } from '../geometry';
 import { type MapNote, collectMapNotes } from '../notes';
 import {
@@ -92,7 +93,9 @@ import {
   TOOLS,
   TOOL_SHORTCUTS,
   type View,
+  allowedInView,
   applyEdit,
+  applyHistoryEdit,
   createEditorState,
   editorReducer,
   fitView,
@@ -121,14 +124,19 @@ export type GridMapEditorProps = LayerShiftProps & {
   ref?: Ref<GridMapEditorHandle>;
   /** Changing its contents replaces the working map. Undo then skips cells changed since. */
   map: GridMap;
+  /** External undo history, kept in sync when the caller owns undo/redo. */
+  history?: History;
   initialLayer?: LayerId;
   /** Reports the working map, including local edits, log entries and resizes. */
   onMapChange?: (map: GridMap) => void;
   readOnly?: boolean;
   actor?: LogActor;
-  onCommand?: (command: Command) => void;
+  /** A caller which keeps the map itself returns the outcome, which then becomes the working map. */
+  onCommand?: (command: Command) => Edited | void;
+  /** Replaces the editor's own undo and redo. */
+  onHistoryStep?: (step: HistoryStep, isAllowed: CommandAllowed) => HistoryEdit;
   onLog?: (entry: MapLogEntry, immediate?: boolean) => void;
-  onReplace?: (map: GridMap) => void;
+  onResize?: (width: number, height: number, anchor: ResizeAnchor) => void;
   onGmModeChange?: (gmMode: boolean) => void;
   /** Must end with `/`. */
   twemojiBaseUrl?: string;
@@ -162,7 +170,8 @@ const useEditorState = (
   init: () => EditorState,
   readOnly: boolean,
   actor: LogActor,
-  onCommand: ((command: Command) => void) | undefined,
+  onCommand: GridMapEditorProps['onCommand'],
+  onHistoryStep: GridMapEditorProps['onHistoryStep'],
   onLog: ((entry: MapLogEntry, immediate?: boolean) => void) | undefined,
 ) => {
   const [state, setState] = useState(init);
@@ -170,13 +179,15 @@ const useEditorState = (
   const readOnlyRef = useRef(readOnly);
   const actorRef = useRef(actor);
   const onCommandRef = useRef(onCommand);
+  const onHistoryStepRef = useRef(onHistoryStep);
   const onLogRef = useRef(onLog);
   useLayoutEffect(() => {
     readOnlyRef.current = readOnly;
     actorRef.current = actor;
     onCommandRef.current = onCommand;
+    onHistoryStepRef.current = onHistoryStep;
     onLogRef.current = onLog;
-  }, [readOnly, actor, onCommand, onLog]);
+  }, [readOnly, actor, onCommand, onHistoryStep, onLog]);
   // Runs the reducer outside React so each change is reported exactly once.
   const dispatch = useCallback((action: EditorAction) => {
     const prev = stateRef.current;
@@ -188,11 +199,21 @@ const useEditorState = (
     };
     if (action.type === 'edit') {
       if (readOnlyRef.current) return;
-      const result = applyEdit(prev, action.edit);
-      next = result.state;
-      if (result.command != null) onCommandRef.current?.(result.command);
-      if (result.unmasked.length > 0) {
-        recordLog(appendUnmaskLog(next.map.log, actorRef.current, result.unmasked), false);
+      const { edit } = action;
+      const stepOutside = onHistoryStepRef.current;
+      let unmasked: readonly Point[];
+      if (stepOutside != null && (edit.type === 'undo' || edit.type === 'redo')) {
+        const edited = stepOutside(edit.type, allowedInView(prev.gmMode));
+        ({ state: next, unmasked } = applyHistoryEdit(prev, edited));
+      } else {
+        const result = applyEdit(prev, edit);
+        ({ state: next, unmasked } = result);
+        if (result.command != null) {
+          next = { ...next, ...onCommandRef.current?.(result.command) };
+        }
+      }
+      if (unmasked.length > 0) {
+        recordLog(appendUnmaskLog(next.map.log, actorRef.current, unmasked), false);
       }
     } else {
       next = editorReducer(prev, action);
@@ -211,13 +232,15 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   ref,
   colorVision,
   map: mapProp,
+  history: historyProp,
   initialLayer,
   onMapChange,
   readOnly = false,
   actor = DEFAULT_ACTOR,
   onCommand,
+  onHistoryStep,
   onLog,
-  onReplace,
+  onResize,
   onGmModeChange,
   twemojiBaseUrl,
   banner,
@@ -233,10 +256,14 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
 }) => {
   const isTouch = useIsTouch();
   const [state, dispatch] = useEditorState(
-    () => createEditorState(mapProp, initialLayer),
+    () => ({
+      ...createEditorState(mapProp, initialLayer),
+      ...(historyProp != null ? { history: historyProp } : {}),
+    }),
     readOnly,
     actor,
     onCommand,
+    onHistoryStep,
     onLog,
   );
   const [selectedNoteCell, setSelectedNoteCell] = useState<Point | null>(null);
@@ -249,12 +276,16 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   const [gmModalOpen, setGmModalOpen] = useState(false);
   const gmConfirmedRef = useRef(false);
   const lastMapProp = useRef(mapProp);
-  const replaceMap = useEffectEvent((map: GridMap) => dispatch({ type: 'replaceMap', map }));
+  const lastHistoryProp = useRef(historyProp);
+  const replaceMap = useEffectEvent((map: GridMap, history?: History) =>
+    dispatch({ type: 'replaceMap', map, history }),
+  );
   useLayoutEffect(() => {
-    if (mapProp === lastMapProp.current) return;
+    if (mapProp === lastMapProp.current && historyProp === lastHistoryProp.current) return;
     lastMapProp.current = mapProp;
-    replaceMap(mapProp);
-  }, [mapProp]);
+    lastHistoryProp.current = historyProp;
+    replaceMap(mapProp, historyProp);
+  }, [mapProp, historyProp]);
   useLayoutEffect(() => {
     onMapChange?.(state.map);
   }, [state.map, onMapChange]);
@@ -582,9 +613,9 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
         });
       }
       dispatch({ type: 'replaceMap', map: next });
-      onReplace?.(next);
+      onResize?.(width, height, anchor);
     },
-    [dispatch, map, onReplace, updateView],
+    [dispatch, map, onResize, updateView],
   );
 
   const highlightCells = locateHighlight ?? undefined;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
-import { addChanges, composeDiffs, emptyDiff } from './diff';
+import { addChanges, emptyDiff } from './diff';
 import { type Cell } from './model';
 
 const text = (value: string): Cell => ({ text: value, badge: '', fg: null, bg: null });
@@ -23,10 +23,8 @@ describe('CellDiff', () => {
     const painted = addChanges(emptyDiff, [
       { layer: 'terrain', x: 0, y: 0, before: null, after: a },
     ]);
-    const undone = addChanges(emptyDiff, [
-      { layer: 'terrain', x: 0, y: 0, before: a, after: null },
-    ]);
-    assert.equal(composeDiffs(painted, undone).size, 0);
+    const undone = addChanges(painted, [{ layer: 'terrain', x: 0, y: 0, before: a, after: null }]);
+    assert.equal(undone.size, 0);
     assert.equal(painted.size, 1, 'diffs are not changed in place');
   });
 });

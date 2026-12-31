@@ -507,9 +507,6 @@ const decodeLog = (value: unknown, repair: Repair): readonly MapLogEntry[] => {
   return entries.slice(-MAX_LOG_ENTRIES);
 };
 
-const decodeSize = (value: unknown): number =>
-  isValidMapDimension(value) ? value : fail('Invalid map size');
-
 /** Beyond this a file is not a map that was cropped but a mistake. */
 const MAX_CROPPED_SIZE = 1000;
 
@@ -538,16 +535,6 @@ const decodeGrid = (value: unknown, repair: Repair): GridKind => {
 
 const isSupportedSchemaVersion = (value: unknown): boolean =>
   typeof value === 'number' && SUPPORTED_SCHEMA_VERSIONS.includes(value);
-
-export const decodeGridMapSize = (value: unknown): { width: number; height: number } | null => {
-  if (!isRecord(value) || !isSupportedSchemaVersion(value.schemaVersion)) return null;
-  try {
-    return { width: decodeSize(value.width), height: decodeSize(value.height) };
-  } catch (error) {
-    if (error instanceof GridMapDecodeError) return null;
-    throw error;
-  }
-};
 
 const decodeLayer = (
   raw: Record<string, unknown>,

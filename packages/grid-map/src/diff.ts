@@ -27,17 +27,8 @@ export const addChanges = (diff: CellDiff, changes: Iterable<CellChange>): CellD
   return result;
 };
 
-export const composeDiffs = (first: CellDiff, then: CellDiff): CellDiff =>
-  then.size === 0 ? first : addChanges(first, then.values());
-
 export const removeLayerChangesInPlace = (diff: Map<string, CellChange>, layer: LayerId): void => {
   for (const [key, change] of diff) {
     if (change.layer === layer) diff.delete(key);
   }
-};
-
-export const removeLayerChanges = (diff: CellDiff, layer: LayerId): CellDiff => {
-  const result = new Map(diff);
-  removeLayerChangesInPlace(result, layer);
-  return result.size === diff.size ? diff : result;
 };

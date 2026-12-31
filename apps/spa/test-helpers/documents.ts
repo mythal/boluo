@@ -15,6 +15,6 @@ export const makeDocument = (overrides: Partial<DocumentListItem> = {}): Documen
   created: '2026-01-01T00:00:00Z',
   modified: '2026-01-01T00:00:00Z',
   contentModified: '2026-01-01T00:00:00Z',
-  coverMediaId: null,
+  summary: { kind: 'NOTE', coverMediaId: null },
   ...overrides,
 });

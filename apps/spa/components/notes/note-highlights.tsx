@@ -28,7 +28,10 @@ const NO_HIGHLIGHTS: readonly TextHighlight[] = [];
 /** Stays the same array until a change matters to the index, or every message would search again. */
 const useKeywordSources = (spaceId: string): readonly KeywordSource[] => {
   const { data: documents = NO_DOCUMENTS } = useQueryDocuments(spaceId, EVENT_DRIVEN_QUERY_CONFIG);
-  const sources = useMemo(() => keywordSources(documents), [documents]);
+  const sources = useMemo(
+    () => keywordSources(documents.filter(({ kind }) => kind === 'NOTE')),
+    [documents],
+  );
   const [known, setKnown] = useState(sources);
   if (known === sources || isSameSources(known, sources)) return known;
   setKnown(sources);

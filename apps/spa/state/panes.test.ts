@@ -1197,8 +1197,7 @@ test('canvas-role panes float in wide main-sub, fall back to sub when narrow or 
   const gridMapPane: PaneData = {
     type: 'GRID_MAP',
     spaceId: 'sp-1',
-    scopeId: 'sc-1',
-    entryId: 'map-1',
+    documentId: 'map-1',
   };
   const narrowDesktopCanvas = { isMobile: false, width: 800, height: 800 };
 
@@ -1710,7 +1709,7 @@ test('compact URL codec round-trips every pane type, omits route spaceId, avoids
     { type: 'GRID_MAPS', spaceId: SPACE_A },
     { type: 'DICE_PRESETS', spaceId: SPACE_A },
     { type: 'GRID_MAP_SANDBOX', spaceId: SPACE_A },
-    { type: 'GRID_MAP', spaceId: SPACE_A, scopeId: 'scope-1', entryId: 'entry-1' },
+    { type: 'GRID_MAP', spaceId: SPACE_A, documentId: 'map-1' },
     { type: 'SPACE_MEMBERS', spaceId: SPACE_A },
     { type: 'SPACE_SETTINGS', spaceId: SPACE_A },
     { type: 'CREATE_CHANNEL', spaceId: SPACE_A },
@@ -1741,6 +1740,18 @@ test('compact URL codec round-trips every pane type, omits route spaceId, avoids
     }
   }
   assert.equal(seenCodes.size, allPanes.length);
+
+  assert.deepEqual(decodePaneToken('gm.scope-1.entry-1', SPACE_A), {
+    type: 'GRID_MAP',
+    spaceId: SPACE_A,
+    documentId: 'entry-1',
+  });
+  assert.deepEqual(decodePaneToken(`gm.scope-1.entry-1.${SPACE_A}`, SPACE_B), {
+    type: 'GRID_MAP',
+    spaceId: SPACE_A,
+    documentId: 'entry-1',
+  });
+  assert.equal(decodePaneToken('gm.scope-1.entry-1'), null);
 
   assert.equal(paneHref({ type: 'SIGN_UP' }), '#s=signup');
   assert.equal(

@@ -7,8 +7,10 @@ use parking_lot::Mutex;
 use uuid::Uuid;
 
 use super::content::{self, NewUpdate};
+use super::grid_map;
 use super::kind::Compacted;
 use super::models::{DocumentKind, DocumentMetadata};
+use super::snapshots;
 use crate::context::AppContext;
 use crate::spaces::{AccessPolicy, ResourceAccess, Space, SpaceMember};
 
@@ -78,6 +80,33 @@ pub async fn create_document(
         .commit()
         .await
         .expect("failed to commit Document");
+    document
+}
+
+pub async fn create_grid_map(
+    pool: &sqlx::PgPool,
+    space_id: Uuid,
+    creator_id: Uuid,
+    access: ResourceAccess,
+) -> DocumentMetadata {
+    let mut transaction = pool.begin().await.expect("failed to begin transaction");
+    let document = DocumentMetadata::create(
+        &mut transaction,
+        space_id,
+        DocumentKind::GridMap,
+        "Map".to_string(),
+        Vec::new(),
+        Vec::new(),
+        creator_id,
+        access,
+    )
+    .await
+    .expect("failed to create map");
+    let initial = grid_map::default_initial_compacted();
+    snapshots::insert_initial_snapshot(&mut transaction, document.id, &initial)
+        .await
+        .expect("failed to store the initial snapshot");
+    transaction.commit().await.expect("failed to commit map");
     document
 }
 

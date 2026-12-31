@@ -16,6 +16,7 @@ pub const MAX_STATE_BYTES: usize = 1024 * 1024;
 pub const MAX_UPDATE_BYTES: usize = 1024 * 1024 + 64 * 1024;
 pub const INLINE_SNAPSHOT_PENDING_BYTES: usize = 64 * 1024;
 pub const CHECKPOINT_INTERVAL: i64 = 125;
+pub const MAX_REPLAY_UPDATES: i64 = 10_000;
 
 const GRID_MAP_SCHEMA_VERSION: i64 = 2;
 const MAX_MAP_SIZE: usize = 100;
@@ -37,7 +38,7 @@ const MAX_SAFE_INTEGER: i64 = (1i64 << 53) - 1;
 const DEFAULT_WIDTH: usize = 24;
 const DEFAULT_HEIGHT: usize = 16;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub enum GridKind {
     #[serde(rename = "square")]
     Square,
@@ -45,6 +46,23 @@ pub enum GridKind {
     Hex,
     #[serde(rename = "flat-hex")]
     FlatHex,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct GridMapSummary {
+    pub grid: GridKind,
+    pub width: u32,
+    pub height: u32,
+}
+
+impl From<&GridMap> for GridMapSummary {
+    fn from(map: &GridMap) -> Self {
+        Self {
+            grid: map.grid,
+            width: map.width as u32,
+            height: map.height as u32,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -626,7 +644,7 @@ pub fn decode_grid_map_value(value: &Value) -> Result<GridMap, GridMapError> {
     let Some(schema_version) = obj.get("schemaVersion").and_then(Value::as_i64) else {
         return fail("Unsupported schema version");
     };
-    if schema_version != GRID_MAP_SCHEMA_VERSION {
+    if !matches!(schema_version, 1 | GRID_MAP_SCHEMA_VERSION) {
         return fail(format!("Unsupported schema version: {schema_version}"));
     }
     let grid: GridKind = match obj.get("grid") {
@@ -785,14 +803,6 @@ pub fn encode_grid_map_bytes(map: &GridMap) -> Result<Vec<u8>, GridMapError> {
     let encoded = encode_grid_map(map);
     serde_json::to_vec(&encoded)
         .map_err(|error| GridMapError(format!("Failed to encode grid map: {error}")))
-}
-
-pub fn summary_json(map: &GridMap) -> Value {
-    json!({
-        "grid": map.grid,
-        "width": map.width,
-        "height": map.height,
-    })
 }
 
 fn prefer_log_entry(a: &EncodedLogEntry, b: &EncodedLogEntry) -> EncodedLogEntry {
@@ -1142,7 +1152,7 @@ pub fn compact_map(
         format: GRID_MAP_FORMAT,
         state: encode_grid_map_bytes(map)?,
         text: String::new(),
-        summary: Some(summary_json(map)),
+        summary: Some(json!(GridMapSummary::from(map))),
         changes_layout,
         asset_ids: Vec::new(),
     })

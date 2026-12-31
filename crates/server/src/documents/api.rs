@@ -159,12 +159,3 @@ pub struct QueryDocumentReplayUpdates {
     pub after_seq: i64,
     pub limit: Option<u16>,
 }
-
-#[derive(Deserialize, Debug, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct SetDocumentReplayStart {
-    pub space_id: Uuid,
-    pub document_id: Uuid,
-    #[specta(type = Option<f64>)]
-    pub seq: Option<i64>,
-}

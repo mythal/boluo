@@ -14,6 +14,7 @@ use crate::error::{ModelError, ValidationFailed};
 
 pub(crate) const CORE_PORTRAIT_COMPONENT_TYPE: &str = "core/portrait";
 pub(crate) const CORE_SCRIPT_COMPONENT_TYPE: &str = "core/script";
+pub(crate) const LEGACY_GRID_MAP_COMPONENT_TYPE: &str = "experimental/grid-map";
 // This is intentionally a soft limit. A rare concurrent overage is acceptable.
 const MAX_PORTRAIT_COMPONENTS_PER_SCOPE: i64 = 6;
 const PORTRAIT_COMPONENT_LIMIT_ERROR: &str =
@@ -441,6 +442,11 @@ fn validate_component_payload(
     component_type: &str,
     payload: &EntryComponentPayloadInput,
 ) -> Result<(), ValidationFailed> {
+    if component_type == LEGACY_GRID_MAP_COMPONENT_TYPE {
+        return Err(ValidationFailed(
+            "Grid maps have moved to documents; refresh to continue.",
+        ));
+    }
     if !matches!(payload, EntryComponentPayloadInput::Asset { .. }) {
         match component_type {
             CORE_PORTRAIT_COMPONENT_TYPE => {

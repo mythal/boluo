@@ -2490,5 +2490,83 @@
       ],
       "defaultLayer": "terrain"
     }
+  },
+  {
+    "name": "strict v1 map with cells list and empty dict entry upgrades cleanly to v2",
+    "initialMap": {
+      "schemaVersion": 1,
+      "grid": "hex",
+      "width": 3,
+      "height": 2,
+      "dict": [
+        {
+          "bg": "#448866"
+        },
+        {}
+      ],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": [1, 1, 1, 2],
+          "cells": [
+            {
+              "x": 2,
+              "y": 1,
+              "text": "Camp"
+            }
+          ]
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "cells",
+        "kind": "paint",
+        "dict": [
+          {
+            "text": "Hero",
+            "fg": "#112233"
+          }
+        ],
+        "layers": [
+          {
+            "id": "terrain",
+            "patchRuns": [1, 1, 1]
+          }
+        ]
+      }
+    ],
+    "expectedMap": {
+      "schemaVersion": 2,
+      "grid": "hex",
+      "width": 3,
+      "height": 2,
+      "dict": [
+        {
+          "bg": "#448866"
+        },
+        {
+          "text": "Hero",
+          "fg": "#112233"
+        },
+        {
+          "text": "Camp"
+        }
+      ],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": [1, 1, 1, 2, 3, 0, 1, 3]
+        }
+      ]
+    }
   }
 ]

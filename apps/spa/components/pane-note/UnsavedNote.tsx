@@ -1,10 +1,10 @@
 import type { FC, ReactNode } from 'react';
 import { useIntl } from 'react-intl';
-import { hasText } from '../../notes/status';
+import { hasContent } from '../../documents/status';
 import { useExistingNoteSession } from '../../notes/useNoteSession';
 import { Notice } from '../entries/Notice';
 import { CopyTextButton } from './CopyTextButton';
-import { NoteSaveStatus } from './NoteSaveStatus';
+import { DocumentSaveStatus } from '../DocumentSaveStatus';
 import { NoteStoppedNotice } from './NoteStoppedNotice';
 
 interface Props {
@@ -19,7 +19,7 @@ export const UnsavedNote: FC<Props> = ({ noteKey, children }) => {
   const held = useExistingNoteSession(noteKey);
   if (held == null) return children;
   const { session, status } = held;
-  if (!hasText(status) || !session.hasUnsavedEdits) return children;
+  if (!hasContent(status) || !session.hasUnsavedEdits) return children;
   const text = session.content.ytext.toJSON();
   return (
     <div className="space-y-3">
@@ -29,7 +29,7 @@ export const UnsavedNote: FC<Props> = ({ noteKey, children }) => {
         <div role="alert">
           <Notice>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <NoteSaveStatus status={status} />
+              <DocumentSaveStatus status={status} />
               <CopyTextButton readText={() => text} />
             </div>
           </Notice>

@@ -9,6 +9,7 @@ use uuid::Uuid;
 
 use super::access::{LockedAccess, lock_access};
 use super::api::DocumentEdit;
+use super::grid_map::GridMapSummary;
 use crate::error::{ModelError, ValidationFailed};
 use crate::spaces::{AccessPolicy, ResourceAccess, ResourceAccessContext, validate_access_channel};
 use crate::validators::{DOCUMENT_TITLE, normalize_tag, normalize_tags};
@@ -108,6 +109,15 @@ pub struct DocumentMetadata {
     pub modified: OffsetDateTime,
 }
 
+#[derive(Debug, Serialize, Clone, PartialEq, Eq, specta::Type)]
+#[serde(tag = "kind", rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum DocumentSummary {
+    #[serde(rename_all = "camelCase")]
+    Note { cover_media_id: Option<Uuid> },
+    #[serde(rename_all = "camelCase")]
+    GridMap { map: Option<GridMapSummary> },
+}
+
 #[derive(Debug, Serialize, Clone, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct DocumentListItem {
@@ -116,7 +126,7 @@ pub struct DocumentListItem {
     #[specta(type = OffsetDateTime)]
     #[serde(with = "time::serde::rfc3339")]
     pub content_modified: OffsetDateTime,
-    pub cover_media_id: Option<Uuid>,
+    pub summary: DocumentSummary,
 }
 
 impl DocumentMetadata {
@@ -367,12 +377,17 @@ impl DocumentListItem {
                 .fetch_all(&mut *conn)
                 .await?
                 .into_iter()
-                .map(|head| (head.document_id, (head.modified, head.preview_text)))
+                .map(|head| {
+                    (
+                        head.document_id,
+                        (head.modified, head.preview_text, head.summary),
+                    )
+                })
                 .collect();
         let mut cover_assets: HashMap<Uuid, Uuid> = HashMap::new();
         let mut asset_ids: Vec<Uuid> = Vec::new();
         for document in &documents {
-            let Some((_, preview_text)) = heads.get(&document.id) else {
+            let Some((_, preview_text, _)) = heads.get(&document.id) else {
                 continue;
             };
             let asset_id = document.kind.cover_asset(preview_text);
@@ -397,15 +412,27 @@ impl DocumentListItem {
         let mut items: Vec<_> = documents
             .into_iter()
             .filter_map(|document| {
-                let (content_modified, _) = heads.remove(&document.id)?;
-                let cover_media_id = cover_assets
-                    .get(&document.id)
-                    .and_then(|asset_id| media_by_asset.get(&(document.space_id, *asset_id)))
-                    .copied();
+                let (content_modified, _, raw_summary) = heads.remove(&document.id)?;
+                let summary = match document.kind {
+                    DocumentKind::Note => {
+                        let cover_media_id = cover_assets
+                            .get(&document.id)
+                            .and_then(|asset_id| {
+                                media_by_asset.get(&(document.space_id, *asset_id))
+                            })
+                            .copied();
+                        DocumentSummary::Note { cover_media_id }
+                    }
+                    DocumentKind::GridMap => {
+                        let map = raw_summary
+                            .and_then(|value| serde_json::from_value::<GridMapSummary>(value).ok());
+                        DocumentSummary::GridMap { map }
+                    }
+                };
                 Some(DocumentListItem {
                     document,
                     content_modified,
-                    cover_media_id,
+                    summary,
                 })
             })
             .collect();
@@ -782,7 +809,13 @@ mod tests {
         .expect("load list items failed");
         let covers: HashMap<Uuid, Option<Uuid>> = items
             .into_iter()
-            .map(|item| (item.document.id, item.cover_media_id))
+            .map(|item| {
+                let cover = match item.summary {
+                    DocumentSummary::Note { cover_media_id } => cover_media_id,
+                    DocumentSummary::GridMap { .. } => None,
+                };
+                (item.document.id, cover)
+            })
             .collect();
         assert_eq!(covers.get(&with_cover.id), Some(&Some(expected_media)));
         assert_eq!(covers.get(&with_foreign.id), Some(&None));

@@ -12,7 +12,6 @@ WHERE old_snapshot.document_id = $1
       doc.kind = 'GridMap'
       AND (
           old_snapshot.seq = head.first_replay_seq
-          OR (head.replay_from_seq IS NOT NULL AND old_snapshot.seq = head.replay_from_seq)
           OR (
               old_snapshot.seq >= head.first_replay_seq
               AND old_snapshot.seq % $3::bigint = 0

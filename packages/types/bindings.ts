@@ -459,7 +459,7 @@ export type DocumentKind = 'NOTE' | 'GRID_MAP';
 
 export type DocumentListItem = {
   contentModified: string;
-  coverMediaId: string | null;
+  summary: DocumentSummary;
 } & DocumentMetadata;
 
 export type DocumentMetadata = {
@@ -478,14 +478,8 @@ export type DocumentMetadata = {
   modified: string;
 };
 
-export type DocumentPreview = {
-  text: string;
-};
-
-export type DocumentReplayStart = {
-  firstReplaySeq: number;
-  replayFromSeq: number | null;
-};
+export type DocumentPreview =
+  { kind: 'NOTE'; text: string } | { kind: 'GRID_MAP'; snapshot: DocumentSnapshot | null };
 
 export type DocumentReplayUpdates = {
   updates: DocumentUpdate[];
@@ -499,9 +493,11 @@ export type DocumentSnapshot = {
   state: string;
 };
 
+export type DocumentSummary =
+  { kind: 'NOTE'; coverMediaId: string | null } | { kind: 'GRID_MAP'; map: GridMapSummary | null };
+
 export type DocumentTimeline = {
   firstReplaySeq: number;
-  replayFromSeq: number | null;
   headSeq: number;
   checkpoints: DocumentVersion[];
   authors: { [key in string]: string };
@@ -921,6 +917,14 @@ export type GrantOrRemoveChannelMaster = {
 };
 
 export type GrantOrRevoke = 'GRANT' | 'REVOKE';
+
+export type GridKind = 'square' | 'hex' | 'flat-hex';
+
+export type GridMapSummary = {
+  grid: GridKind;
+  width: number;
+  height: number;
+};
 
 export type Href = string | Span;
 
@@ -1522,12 +1526,6 @@ export type SearchNameFilter = 'NAME_ONLY' | 'ALL' | 'TEXT_ONLY';
 
 export type SearchParams = {
   search: string;
-};
-
-export type SetDocumentReplayStart = {
-  spaceId: string;
-  documentId: string;
-  seq: number | null;
 };
 
 export type Settings = {

@@ -4,7 +4,7 @@ use uuid::Uuid;
 
 use super::api::{
     AppendToDocument, NameDocumentVersion, QueryDocument, QueryDocumentReplayUpdates,
-    QueryDocumentUpdates, QueryDocumentVersion, RestoreDocumentVersion, SetDocumentReplayStart,
+    QueryDocumentUpdates, QueryDocumentVersion, RestoreDocumentVersion,
 };
 use super::content::{
     self, AppendOutcome, AppendStatus, Continuation, DocumentPreview, DocumentSnapshot,
@@ -13,7 +13,7 @@ use super::content::{
 use super::grid_map;
 use super::handlers::{resolve_editable_document, resolve_viewable_document};
 use super::models::{DocumentKind, DocumentMetadata};
-use super::replay::{self, DocumentReplayStart, DocumentReplayUpdates, DocumentTimeline};
+use super::replay::{self, DocumentReplayUpdates, DocumentTimeline};
 use super::restore::{self, RestoreVersion};
 use super::snapshots;
 use crate::context::AppContext;
@@ -23,7 +23,6 @@ use crate::events::Update;
 use crate::interface::{
     DEFAULT_JSON_BODY_LIMIT_BYTES, parse_body, parse_body_limited, parse_query,
 };
-use crate::spaces::resolve_resource_access_context;
 use crate::validators::DOCUMENT_VERSION_NAME;
 
 const DOCUMENT: &str = "Document";
@@ -244,42 +243,28 @@ async fn resolve_grid_map_for_replay(
     ctx: &AppContext,
     space_id: Uuid,
     document_id: Uuid,
-    user_id: Option<Uuid>,
-) -> Result<(DocumentMetadata, bool), AppError> {
-    let document = resolve_viewable_document(ctx, space_id, document_id, user_id).await?;
+    user_id: Uuid,
+) -> Result<DocumentMetadata, AppError> {
+    let document = resolve_editable_document(ctx, space_id, document_id, user_id).await?;
     if document.kind != DocumentKind::GridMap {
         return Err(AppError::BadRequest(
             "Timeline replay is only supported for GridMap documents".to_string(),
         ));
     }
-    let is_editor = match user_id {
-        Some(uid) => {
-            let context = resolve_resource_access_context(
-                ctx,
-                document.space_id,
-                document.access_channel_id,
-                Some(uid),
-            )
-            .await?;
-            document.can_edit(uid, context)
-        }
-        None => false,
-    };
-    Ok((document, is_editor))
+    Ok(document)
 }
 
 pub async fn timeline(
     ctx: &AppContext,
     req: Request<impl Body>,
 ) -> Result<DocumentTimeline, AppError> {
-    let session = authenticate_optional(ctx, &req).await?;
+    let session = authenticate(ctx, &req).await?;
     let QueryDocument {
         space_id,
         document_id,
     } = parse_query(req.uri())?;
-    let user_id = session.map(|session| session.user_id);
-    let (_, is_editor) = resolve_grid_map_for_replay(ctx, space_id, document_id, user_id).await?;
-    replay::get_timeline(&ctx.db, document_id, is_editor)
+    resolve_grid_map_for_replay(ctx, space_id, document_id, session.user_id).await?;
+    replay::get_timeline(&ctx.db, document_id)
         .await?
         .ok_or(AppError::NotFound(DOCUMENT))
 }
@@ -288,50 +273,29 @@ pub async fn replay_snapshot(
     ctx: &AppContext,
     req: Request<impl Body>,
 ) -> Result<DocumentSnapshot, AppError> {
-    let session = authenticate_optional(ctx, &req).await?;
+    let session = authenticate(ctx, &req).await?;
     let QueryDocumentVersion {
         space_id,
         document_id,
         seq,
     } = parse_query(req.uri())?;
-    let user_id = session.map(|session| session.user_id);
-    let (_, is_editor) = resolve_grid_map_for_replay(ctx, space_id, document_id, user_id).await?;
-    replay::get_replay_snapshot(&ctx.db, document_id, seq, is_editor).await
+    resolve_grid_map_for_replay(ctx, space_id, document_id, session.user_id).await?;
+    replay::get_replay_snapshot(&ctx.db, document_id, seq).await
 }
 
 pub async fn replay_updates(
     ctx: &AppContext,
     req: Request<impl Body>,
 ) -> Result<DocumentReplayUpdates, AppError> {
-    let session = authenticate_optional(ctx, &req).await?;
+    let session = authenticate(ctx, &req).await?;
     let QueryDocumentReplayUpdates {
         space_id,
         document_id,
         after_seq,
         limit,
     } = parse_query(req.uri())?;
-    let user_id = session.map(|session| session.user_id);
-    let (_, is_editor) = resolve_grid_map_for_replay(ctx, space_id, document_id, user_id).await?;
-    replay::get_replay_updates(&ctx.db, document_id, after_seq, limit, is_editor).await
-}
-
-pub async fn set_replay_start(
-    ctx: &AppContext,
-    req: Request<impl Body>,
-) -> Result<DocumentReplayStart, AppError> {
-    let session = authenticate(ctx, &req).await?;
-    let SetDocumentReplayStart {
-        space_id,
-        document_id,
-        seq,
-    } = parse_body(req).await?;
-    let document = resolve_writable_document(ctx, space_id, document_id, session.user_id).await?;
-    if document.kind != DocumentKind::GridMap {
-        return Err(AppError::BadRequest(
-            "Replay start is only supported for GridMap documents".to_string(),
-        ));
-    }
-    replay::set_replay_start(&ctx.db, document_id, session.user_id, seq).await
+    resolve_grid_map_for_replay(ctx, space_id, document_id, session.user_id).await?;
+    replay::get_replay_updates(&ctx.db, document_id, after_seq, limit).await
 }
 
 #[cfg(test)]
@@ -581,7 +545,9 @@ mod tests {
             .await
             .expect("preview failed")
             .expect("document is missing");
-        assert_eq!(preview.text, "字".repeat(COUNT as usize));
+        assert!(
+            matches!(preview, DocumentPreview::Note { ref text } if *text == "字".repeat(COUNT as usize))
+        );
     }
 
     #[sqlx::test(migrator = "crate::db::MIGRATOR")]
@@ -1558,7 +1524,7 @@ mod tests {
     }
 
     #[sqlx::test(migrator = "crate::db::MIGRATOR")]
-    async fn db_test_grid_map_timeline_replay_and_spoiler_protection(pool: sqlx::PgPool) {
+    async fn db_test_grid_map_timeline_replay_is_limited_to_editors(pool: sqlx::PgPool) {
         let (space_id, creator) = create_space(&pool).await;
         let player = create_user(&pool, "player").await;
         SpaceMember::add_user(&pool, &player, &space_id)
@@ -1574,14 +1540,15 @@ mod tests {
                 .expect("append step");
         }
 
-        let player_tl = timeline(
-            &ctx,
-            request(&ctx, player, uri(&doc, ""), json!(null)).await,
-        )
-        .await
-        .expect("player timeline");
-        assert_eq!(player_tl.replay_from_seq, None);
-        assert!(player_tl.checkpoints.is_empty());
+        // Read-only players cannot access replay endpoints.
+        assert!(matches!(
+            timeline(
+                &ctx,
+                request(&ctx, player, uri(&doc, ""), json!(null)).await,
+            )
+            .await,
+            Err(AppError::NoPermission(_))
+        ));
         assert!(matches!(
             replay_snapshot(
                 &ctx,
@@ -1599,6 +1566,7 @@ mod tests {
             Err(AppError::NoPermission(_))
         ));
 
+        // Editors can read the full retained timeline, snapshots, and updates.
         let gm_tl = timeline(
             &ctx,
             request(&ctx, creator, uri(&doc, ""), json!(null)).await,
@@ -1606,62 +1574,24 @@ mod tests {
         .await
         .expect("gm timeline");
         assert_eq!((gm_tl.first_replay_seq, gm_tl.head_seq), (1, 6));
+        assert!(!gm_tl.checkpoints.is_empty());
 
-        sqlx::query(
-            "UPDATE document_updates SET created = now() - interval '2 days' WHERE document_id = $1 AND seq = 3",
-        )
-        .bind(doc.id)
-        .execute(&pool)
-        .await
-        .expect("backdate update 3");
-        let update3_created: time::OffsetDateTime = sqlx::query_scalar(
-            "SELECT created FROM document_updates WHERE document_id = $1 AND seq = 3",
-        )
-        .bind(doc.id)
-        .fetch_one(&pool)
-        .await
-        .expect("fetch update 3 created");
-
-        let set_body = json!({ "spaceId": space_id, "documentId": doc.id, "seq": 3 });
-        let start = set_replay_start(
+        let snap1 = replay_snapshot(
             &ctx,
-            request(&ctx, creator, "/set_replay_start".to_string(), set_body).await,
+            request(&ctx, creator, uri(&doc, "&seq=1"), json!(null)).await,
         )
         .await
-        .expect("set_replay_start");
-        assert_eq!(start.replay_from_seq, Some(3));
-        let snap3_created: time::OffsetDateTime = sqlx::query_scalar(
-            "SELECT created FROM document_snapshots WHERE document_id = $1 AND seq = 3",
-        )
-        .bind(doc.id)
-        .fetch_one(&pool)
-        .await
-        .expect("fetch snapshot 3 created");
-        assert_eq!(snap3_created, update3_created);
+        .expect("editor snapshot 1");
+        assert_eq!(snap1.seq, 1);
 
-        let snap3 = replay_snapshot(
-            &ctx,
-            request(&ctx, player, uri(&doc, "&seq=3"), json!(null)).await,
-        )
-        .await
-        .expect("player snapshot 3");
-        assert_eq!(snap3.seq, 3);
-        assert!(matches!(
-            replay_snapshot(
-                &ctx,
-                request(&ctx, player, uri(&doc, "&seq=1"), json!(null)).await,
-            )
-            .await,
-            Err(AppError::NoPermission(_))
-        ));
         let page = replay_updates(
             &ctx,
-            request(&ctx, player, uri(&doc, "&afterSeq=0"), json!(null)).await,
+            request(&ctx, creator, uri(&doc, "&afterSeq=0"), json!(null)).await,
         )
         .await
-        .expect("player replay_updates");
+        .expect("editor replay_updates");
         let page_seqs: Vec<i64> = page.updates.iter().map(|u| u.seq).collect();
-        assert_eq!(page_seqs, vec![4, 5, 6]);
+        assert_eq!(page_seqs, vec![2, 3, 4, 5, 6]);
         assert!(!page.has_more);
     }
 

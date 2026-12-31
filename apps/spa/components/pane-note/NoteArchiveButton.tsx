@@ -5,12 +5,12 @@ import { Button } from '@boluo/ui/Button';
 import { FieldError } from '@boluo/ui/Field';
 import { type FC, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
-import type { DocumentMutations } from '../../documents/useDocumentMutations';
+import type { ArchiveOutcome } from '../../documents/useArchiveDocument';
 import { NoteSaveError } from './NoteSaveError';
 
 interface Props {
   isArchived: boolean;
-  setArchived: DocumentMutations['setArchived'];
+  setArchived: (archived: boolean) => Promise<ArchiveOutcome>;
 }
 
 export const NoteArchiveButton: FC<Props> = ({ isArchived, setArchived }) => {
@@ -19,9 +19,9 @@ export const NoteArchiveButton: FC<Props> = ({ isArchived, setArchived }) => {
   const handleClick = async () => {
     setIsSaving(true);
     setError(null);
-    const result = await setArchived(!isArchived);
+    const outcome = await setArchived(!isArchived);
     setIsSaving(false);
-    if (result.isErr) setError(result.err);
+    if (outcome.kind === 'failed') setError(outcome.error);
   };
   return (
     <div className="space-y-1">

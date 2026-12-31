@@ -25,3 +25,9 @@ export const useQueryCurrentUser = (
     config,
   );
 };
+
+/** `null` for a guest, `undefined` while it is not known who is logged in. */
+export const useCurrentUserId = (): string | null | undefined => {
+  const { data: user } = useQueryCurrentUser();
+  return user === undefined ? undefined : (user?.id ?? null);
+};

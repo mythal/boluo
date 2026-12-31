@@ -247,3 +247,28 @@ export const cropToImgStyle = (crop: NormalizedSquareCrop): CSSProperties => {
     top: `${-(crop.y / crop.heightFraction) * 100}%`,
   };
 };
+
+/** The `object-position` which brings the crop closest to the center under `object-fit: cover`. */
+export const cropToCoverObjectPosition = (
+  crop: NormalizedSquareCrop,
+  imageWidth: number,
+  imageHeight: number,
+  containerWidth: number,
+  containerHeight: number,
+): string => {
+  const cx = crop.x + crop.widthFraction / 2;
+  const cy = crop.y + crop.heightFraction / 2;
+  if (imageWidth <= 0 || imageHeight <= 0 || containerWidth <= 0 || containerHeight <= 0) {
+    return `${clamp(cx, 0, 1) * 100}% ${clamp(cy, 0, 1) * 100}%`;
+  }
+  const scale = Math.max(containerWidth / imageWidth, containerHeight / imageHeight);
+  const scaledWidth = imageWidth * scale;
+  const scaledHeight = imageHeight * scale;
+  const overflowX = scaledWidth - containerWidth;
+  const overflowY = scaledHeight - containerHeight;
+  const posX =
+    overflowX > 1e-6 ? clamp((cx * scaledWidth - containerWidth / 2) / overflowX, 0, 1) : 0.5;
+  const posY =
+    overflowY > 1e-6 ? clamp((cy * scaledHeight - containerHeight / 2) / overflowY, 0, 1) : 0.5;
+  return `${posX * 100}% ${posY * 100}%`;
+};

@@ -22,6 +22,11 @@ import {
   messageReceived,
   networkChanged,
 } from './connection-liveness';
+import {
+  documentSessionHost,
+  endDocumentSessions,
+  isDocumentEvent,
+} from '../documents/session-host';
 import { clearAwarenessAtom, receiveAwarenessAtom } from '../awareness/store';
 
 type Store = ReturnType<typeof useStore>;
@@ -97,6 +102,7 @@ const parseAndDispatchUpdate = (
     store.set(receiveAwarenessAtom, update.body);
     return;
   }
+  if (isDocumentEvent(update.body)) documentSessionHost()?.receive(mailboxId, update.body);
   publishOwnPreviewAcknowledgement(update, userId, connection);
   dispatch({ type: 'update', payload: update });
 };
@@ -375,7 +381,7 @@ export const useConnectionEffect = (mailboxId: string) => {
   const connectionState = useAtomValue(connectionStateAtom);
   const userId = user?.id ?? null;
   const store = useStore();
-  const logout = useLogout();
+  const logout = useLogout(endDocumentSessions);
   const handledUnauthenticatedRef = useRef<number | null>(null);
   const dispatch = useSetAtom(chatAtom);
 
@@ -385,15 +391,15 @@ export const useConnectionEffect = (mailboxId: string) => {
     if (handledUnauthenticatedRef.current === connectionState.timestamp) return;
     handledUnauthenticatedRef.current = connectionState.timestamp;
     if (user == null) return;
-    if (
-      confirm(
-        intl.formatMessage({
+    const question = documentSessionHost()?.hasUnsaved
+      ? intl.formatMessage({
+          defaultMessage:
+            'Your session has expired, and you have unsaved note changes. Log out anyway? Cancel to copy them first.',
+        })
+      : intl.formatMessage({
           defaultMessage: "Your session has expired. You'll be logged out now.",
-        }),
-      )
-    ) {
-      logout();
-    }
+        });
+    if (confirm(question)) logout();
   }, [connectionState, intl, logout, user]);
 
   // Attempts stop after a while without a network, so start over when it may be back.

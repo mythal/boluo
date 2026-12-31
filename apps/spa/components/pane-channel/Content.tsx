@@ -17,6 +17,7 @@ import { EntityEmphasis } from '@boluo/ui/entities/EntityEmphasis';
 import { EntityLink } from '@boluo/ui/entities/EntityLink';
 import { EntityStrong } from '@boluo/ui/entities/EntityStrong';
 import { PartialPresetCall } from '@boluo/ui/entities/PartialPresetCall';
+import type { TextHighlight } from '@boluo/ui/entities/HighlightedText';
 import type { PartialCall } from '@boluo/interpreter';
 import { EntityText } from '@boluo/ui/entities/EntityText';
 import { EntityStrongEmphasis } from '@boluo/ui/entities/EntityStrongEmphasis';
@@ -29,6 +30,7 @@ interface Props {
   isArchived: boolean;
   isPreview?: boolean;
   partialCalls?: readonly PartialCall[];
+  highlights?: readonly TextHighlight[];
   message?: { id: string; rev?: number; hasEntryEffects: boolean };
   seed?: number[];
   nameNode: ReactNode;
@@ -48,6 +50,7 @@ export const Content = memo<Props>(
     message,
     isPreview = false,
     partialCalls,
+    highlights,
     seed,
     onContextMenu,
     onDoubleClick,
@@ -99,7 +102,9 @@ export const Content = memo<Props>(
             case 'Text': {
               const call = partialCalls?.find(({ start }) => start === entity.start);
               if (call) return <PartialPresetCall key={key} call={call} />;
-              return <EntityText key={key} source={source} entity={entity} />;
+              return (
+                <EntityText key={key} source={source} entity={entity} highlights={highlights} />
+              );
             }
             case 'Link':
               return <EntityLink key={key} source={source} entity={entity} />;
@@ -109,14 +114,23 @@ export const Content = memo<Props>(
                   key={key}
                   source={source}
                   entity={entity}
+                  highlights={highlights}
                   isAction={isAction}
                 />
               );
             case 'Strong':
-              return <EntityStrong key={key} source={source} entity={entity} />;
+              return (
+                <EntityStrong key={key} source={source} entity={entity} highlights={highlights} />
+              );
             case 'Emphasis':
               return (
-                <EntityEmphasis key={key} source={source} entity={entity} isAction={isAction} />
+                <EntityEmphasis
+                  key={key}
+                  source={source}
+                  entity={entity}
+                  highlights={highlights}
+                  isAction={isAction}
+                />
               );
             case 'Code':
               return <EntityCode key={key} source={source} entity={entity} />;
@@ -136,7 +150,7 @@ export const Content = memo<Props>(
         nodeList.push(<span key="space">{ZERO_WIDTH_SPACE}</span>);
       }
       return nodeList;
-    }, [evaluatedEntities, source, isAction, message, isPreview, partialCalls]);
+    }, [evaluatedEntities, source, isAction, message, isPreview, partialCalls, highlights]);
     return (
       <span
         className={clsx(

@@ -2,6 +2,7 @@ import { MessageComponentChanges } from './MessageComponentChanges';
 import { type FC, type ReactNode, useMemo } from 'react';
 import { type ParseResult } from '@boluo/interpreter';
 import { Content } from './Content';
+import { useNoteHighlights } from '../notes/note-highlights';
 import { useMember } from '../../hooks/useMember';
 import { type MessageItem } from '../../state/channel.types';
 import { ContentGuard } from '@boluo/ui/chat/ContentGuard';
@@ -27,6 +28,9 @@ export const ChatItemMessageContent: FC<{
   const isJustWritten =
     message.isSentInThisSession || (message.optimistic && message.senderId === member?.user.id);
   const entities = parsed.entities;
+  const noteHighlights = useNoteHighlights(parsed);
+  const isUnsent = message.failTo?.type === 'SEND';
+  const highlights = isUnsent ? undefined : noteHighlights;
 
   const body = useMemo(() => {
     if (parsed.text === '') return null;
@@ -45,6 +49,7 @@ export const ChatItemMessageContent: FC<{
           inGameIndicator={inGameIndicator}
           isArchived={message.folded ?? false}
           seed={message.seed}
+          highlights={highlights}
           onContextMenu={stopPropagation}
           onDoubleClick={stopPropagation}
         />
@@ -60,6 +65,7 @@ export const ChatItemMessageContent: FC<{
     nameNode,
     inGameIndicator,
     entities,
+    highlights,
     parsed.text,
   ]);
 

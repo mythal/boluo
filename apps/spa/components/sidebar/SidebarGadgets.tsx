@@ -1,5 +1,6 @@
 import Dice from '@boluo/icons/Dice';
 import Mountain from '@boluo/icons/Mountain';
+import NotebookText from '@boluo/icons/NotebookText';
 import { toggle } from '@boluo/utils/function';
 import { useAtom } from 'jotai';
 import { atomWithStorage } from 'jotai/utils';
@@ -45,6 +46,9 @@ export const SidebarGadgets: FC<{ spaceId: string }> = ({ spaceId }) => {
       />
       {!folded && (
         <>
+          <SidebarPaneItem pane={{ type: 'NOTES', spaceId }} icon={<NotebookText />}>
+            <FormattedMessage defaultMessage="Notebook" />
+          </SidebarPaneItem>
           <SidebarPaneItem pane={{ type: 'DICE_PRESETS', spaceId }} icon={<Dice />}>
             <FormattedMessage defaultMessage="Dice presets" />
           </SidebarPaneItem>

@@ -16,6 +16,7 @@ import { isApple } from '@boluo/utils/browser';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { type FC, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { BreakpointProvider, useIsMobileViewport } from '../breakpoint';
+import { useDocumentSessionUser } from '../documents/useSessionUser';
 import { useBackendUrlSetupEffect } from '../hooks/useBackendUrlSetupEffect';
 import { BannerContext } from '../hooks/useBannerNode';
 import { useCustomThemeOverrides } from '../hooks/useCustomThemeOverrides';
@@ -132,6 +133,7 @@ const Chat: FC = () => {
   const resolvedTheme = useThemeSetup(settings);
   useUpdateViewHeight();
   useCustomThemeOverrides(settings);
+  useDocumentSessionUser();
   useAuthChangeInOtherTabs();
 
   useEffect(() => {

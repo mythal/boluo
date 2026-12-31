@@ -84,9 +84,9 @@ const useMessageLongPress = (
     (e: PointerEvent<HTMLDivElement>) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (document.getSelection()?.toString()) return;
-      if (e.target instanceof Element) {
-        if (e.target.closest(MESSAGE_CONTROLS_SELECTOR)) return;
-      }
+      // React events also come from popups, which are not inside the message on the screen.
+      if (!(e.target instanceof Element) || !e.currentTarget.contains(e.target)) return;
+      if (e.target.closest(MESSAGE_CONTROLS_SELECTOR)) return;
       const currentDisplay = store.get(toolbarDisplayAtom);
       if (currentDisplay.type === 'HIDDEN') {
         store.set(toolbarDisplayAtom, { type: 'SHOW' });

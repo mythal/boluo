@@ -13,6 +13,7 @@ import {
 import { useQueryChannel } from '@boluo/hooks/useQueryChannel';
 import { Compose } from '../compose/Compose';
 import { useSendPreview } from '../compose/useSendPreview';
+import { NoteKeywordsProvider } from '../notes/note-highlights';
 import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
 import { PaneLoading } from '../PaneLoading';
@@ -165,7 +166,9 @@ const ChatPaneChannelView: FC<{
               <ChatDisplaySettings />
             </div>
             <div className="col-[body] row-[header-start/body-end] grid min-h-0 grid-rows-[minmax(0,1fr)]">
-              <ChatContent currentUserId={member?.user.id} />
+              <NoteKeywordsProvider spaceId={channel.spaceId}>
+                <ChatContent currentUserId={member?.user.id} />
+              </NoteKeywordsProvider>
             </div>
             {sidePanel != null && (
               <div className="relative min-h-0 [grid-area:side]">{sidePanel}</div>

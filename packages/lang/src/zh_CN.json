@@ -242,6 +242,9 @@
   "3Rx6Qo": {
     "message": "高级"
   },
+  "3SQkmx": {
+    "message": "{name} 上传失败"
+  },
   "3VG8rb": {
     "message": "发生未知错误"
   },
@@ -1348,6 +1351,9 @@
   "Ps4xKb": {
     "message": "可用的角色"
   },
+  "PwQUNa": {
+    "message": "正在上传 {name}"
+  },
   "PwaN2o": {
     "message": "欢迎"
   },
@@ -1857,6 +1863,9 @@
   },
   "aw8eqe": {
     "message": "使用 {key} 换行。"
+  },
+  "b0W2NK": {
+    "message": "编辑图片"
   },
   "b2XKbY": {
     "message": "例如：一群狗头人试图攻击我们"

@@ -334,6 +334,9 @@
   "3Rx6Qo": {
     "message": "Advanced"
   },
+  "3SQkmx": {
+    "message": "Failed to upload {name}"
+  },
   "3VG8rb": {
     "message": "An unknown error occurred"
   },
@@ -1946,6 +1949,9 @@
   "Ps4xKb": {
     "message": "Available characters"
   },
+  "PwQUNa": {
+    "message": "Uploading {name}"
+  },
   "PwaN2o": {
     "message": "Welcome"
   },
@@ -2711,6 +2717,9 @@
   },
   "awwJkp": {
     "message": "Grid maps"
+  },
+  "b0W2NK": {
+    "message": "Edit image"
   },
   "b0uyRh": {
     "message": "Update Layer"

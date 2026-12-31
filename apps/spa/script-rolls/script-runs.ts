@@ -22,14 +22,18 @@ export const scriptRunner = createScriptRunner({
 });
 
 interface Run {
+  spaceId: string;
   node: ScriptNode;
   stateAtom: PrimitiveAtom<ScriptState>;
   /** Null until something needs the result. */
-  latest: { spaceId: string; outcome: Promise<ScriptOutcome> } | null;
+  outcome: Promise<ScriptOutcome> | null;
 }
 
 export const runKey = ({ apiVersion, scriptAssetId, args, states, seed }: ScriptNode): string =>
   JSON.stringify([apiVersion, scriptAssetId, args, states, seed]);
+
+const scopedRunKey = (spaceId: string, node: ScriptNode): string =>
+  JSON.stringify([spaceId, runKey(node)]);
 
 export const MAX_KEPT_RUNS = 1000;
 
@@ -46,16 +50,16 @@ const dropOldRuns = () => {
   }
 };
 
-const getRun = (node: ScriptNode): Run => {
-  const key = runKey(node);
-  const run = runs.get(key) ?? { node, stateAtom: atom(PENDING), latest: null };
+const getRun = (spaceId: string, node: ScriptNode): Run => {
+  const key = scopedRunKey(spaceId, node);
+  const run = runs.get(key) ?? { spaceId, node, stateAtom: atom(PENDING), outcome: null };
   runs.delete(key);
   runs.set(key, run);
   return run;
 };
 
-const start = (spaceId: string, run: Run): Promise<ScriptOutcome> => {
-  const { node, stateAtom } = run;
+const start = (run: Run): Promise<ScriptOutcome> => {
+  const { spaceId, node, stateAtom } = run;
   store.set(stateAtom, PENDING);
   const script: ScriptRef = { spaceId, scriptAssetId: node.scriptAssetId };
   const outcome = scriptRunner.run(script, node).then((outcome) => {
@@ -63,24 +67,25 @@ const start = (spaceId: string, run: Run): Promise<ScriptOutcome> => {
     dropOldRuns();
     return outcome;
   });
-  run.latest = { spaceId, outcome };
+  run.outcome = outcome;
   return outcome;
 };
 
 /** Can be read before the run starts. */
-export const scriptStateAtom = (node: ScriptNode): Atom<ScriptState> => getRun(node).stateAtom;
+export const scriptStateAtom = (spaceId: string, node: ScriptNode): Atom<ScriptState> =>
+  getRun(spaceId, node).stateAtom;
 
 /** Unlike `scriptOutcome`, does not try again what has failed. */
 export const startScript = (spaceId: string, node: ScriptNode): void => {
-  const run = getRun(node);
-  if (run.latest === null) void start(spaceId, run);
+  const run = getRun(spaceId, node);
+  if (run.outcome === null) void start(run);
 };
 
 /** Runs the script of a roll, or waits for the run that has started already. */
 export const scriptOutcome = (spaceId: string, node: ScriptNode): Promise<ScriptOutcome> => {
-  const run = getRun(node);
+  const run = getRun(spaceId, node);
   const isUnavailable = store.get(run.stateAtom).type === 'Unavailable';
-  return run.latest === null || isUnavailable ? start(spaceId, run) : run.latest.outcome;
+  return run.outcome === null || isUnavailable ? start(run) : run.outcome;
 };
 
 export const retryScript = async (spaceId: string, node: ScriptNode): Promise<void> => {
@@ -88,8 +93,8 @@ export const retryScript = async (spaceId: string, node: ScriptNode): Promise<vo
   // What was missing has loaded, so the others can finish as well.
   for (const run of runs.values()) {
     const state = store.get(run.stateAtom);
-    if (run.latest && state.type === 'Unavailable' && state.reason !== 'Unfinished') {
-      void start(run.latest.spaceId, run);
+    if (run.outcome !== null && state.type === 'Unavailable' && state.reason !== 'Unfinished') {
+      void start(run);
     }
   }
 };

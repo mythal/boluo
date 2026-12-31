@@ -91,10 +91,9 @@ export const createScriptRunner = ({
   const getEngine = rememberSuccess(() => withDownloadTimeout(loadEngine()));
   const sources = new Map<string, () => Promise<string>>();
   const getSource = (script: ScriptRef): Promise<string> => {
-    const { scriptAssetId } = script;
-    const load =
-      sources.get(scriptAssetId) ?? rememberSuccess(() => withDownloadTimeout(loadSource(script)));
-    sources.set(scriptAssetId, load);
+    const key = JSON.stringify([script.spaceId, script.scriptAssetId]);
+    const load = sources.get(key) ?? rememberSuccess(() => withDownloadTimeout(loadSource(script)));
+    sources.set(key, load);
     return load();
   };
 

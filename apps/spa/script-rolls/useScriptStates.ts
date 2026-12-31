@@ -12,10 +12,10 @@ export const useScriptStates = (
   nodes: readonly ScriptNode[],
 ): ScriptOutcomes => {
   const statesAtom = useMemo(() => {
-    if (nodes.length === 0) return NO_STATES;
-    const atoms = nodes.map((node) => [runKey(node), scriptStateAtom(node)] as const);
+    if (spaceId === undefined || nodes.length === 0) return NO_STATES;
+    const atoms = nodes.map((node) => [runKey(node), scriptStateAtom(spaceId, node)] as const);
     return atom((get) => new Map(atoms.map(([key, stateAtom]) => [key, get(stateAtom)])));
-  }, [nodes]);
+  }, [spaceId, nodes]);
   const states = useAtomValue(statesAtom);
   useEffect(() => {
     if (spaceId === undefined) return;

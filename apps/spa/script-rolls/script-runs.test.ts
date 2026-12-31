@@ -31,12 +31,12 @@ test('old results are dropped, but not those in use or waiting for a retry', asy
   );
   const request = (seed: number) => scriptOutcome('space', roll(seed));
 
-  const failed = scriptStateAtom(roll(-1));
+  const failed = scriptStateAtom('space', roll(-1));
   await request(-1);
   isOffline = false;
   await request(0);
   await request(1);
-  const shown = scriptStateAtom(roll(1));
+  const shown = scriptStateAtom('space', roll(1));
   for (let seed = 2; seed < MAX_KEPT_RUNS; seed++) {
     await request(seed);
     await request(0);
@@ -53,4 +53,16 @@ test('old results are dropped, but not those in use or waiting for a retry', asy
   await retryScript('space', roll(0));
   await request(-1);
   assert.equal(store.get(failed).type, 'Done');
+});
+
+test('cached script runs are scoped by space', async (t) => {
+  const run = t.mock.method(scriptRunner, 'run', ({ spaceId }: { spaceId: string }) =>
+    Promise.resolve(spaceId === 'space-a' ? done : unavailable),
+  );
+  const node = roll(9999);
+  assert.equal((await scriptOutcome('space-a', node)).type, 'Done');
+  assert.equal((await scriptOutcome('space-b', node)).type, 'Unavailable');
+  assert.equal(store.get(scriptStateAtom('space-a', node)).type, 'Done');
+  assert.equal(store.get(scriptStateAtom('space-b', node)).type, 'Unavailable');
+  assert.equal(run.mock.callCount(), 2);
 });

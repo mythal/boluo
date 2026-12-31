@@ -5,9 +5,9 @@ use crate::cache::{CACHE, CacheType};
 use crate::channels::models::Member;
 use crate::channels::{Channel, ChannelMember};
 use crate::characters::Character;
+use crate::documents::DocumentMetadata;
 use crate::entries::models::EntryMetadata;
 use crate::events::Update;
-use crate::notes::NoteMetadata;
 use crate::scopes::models::Scope;
 use crate::space_runtime::{
     CommittedSpaceMutation, SpaceDelta, SpaceMutationProof, SpaceRuntimeError,
@@ -26,7 +26,7 @@ pub(crate) struct CommittedChanges {
     channel_member_refreshes: HashSet<(Uuid, Uuid)>,
     entry_invalidations: HashSet<(Uuid, Uuid, Uuid)>,
     character_invalidations: HashSet<(Uuid, Uuid)>,
-    note_invalidations: HashSet<(Uuid, Uuid)>,
+    document_invalidations: HashSet<(Uuid, Uuid)>,
 }
 
 #[derive(Default)]
@@ -126,12 +126,21 @@ impl CommittedChanges {
         }
     }
 
-    pub(crate) fn note_updated(&mut self, note: &NoteMetadata) {
+    pub(crate) fn document_updated(&mut self, document: &DocumentMetadata) {
         self.space_deltas
-            .entry(note.space_id)
+            .entry(document.space_id)
             .or_default()
-            .push(SpaceDelta::NoteUpserted(note.clone()));
-        self.note_invalidations.insert((note.space_id, note.id));
+            .push(SpaceDelta::DocumentUpserted(document.clone()));
+        self.document_invalidations
+            .insert((document.space_id, document.id));
+    }
+
+    pub(crate) fn document_sealed(&mut self, space_id: Uuid, document_id: Uuid) {
+        self.space_deltas
+            .entry(space_id)
+            .or_default()
+            .push(SpaceDelta::DocumentSealed(document_id));
+        self.document_invalidations.insert((space_id, document_id));
     }
 
     pub(crate) fn scope_updated(&mut self, scope: &Scope) {
@@ -286,7 +295,7 @@ impl CommittedChanges {
         let channel_member_refreshes = std::mem::take(&mut self.channel_member_refreshes);
         let entry_invalidations = std::mem::take(&mut self.entry_invalidations);
         let character_invalidations = std::mem::take(&mut self.character_invalidations);
-        let note_invalidations = std::mem::take(&mut self.note_invalidations);
+        let document_invalidations = std::mem::take(&mut self.document_invalidations);
         let removed_spaces: HashSet<_> = self.removed_spaces.keys().copied().collect();
         let mut applied = self.apply().await;
         for space_id in &removed_spaces {
@@ -390,8 +399,8 @@ impl CommittedChanges {
         for (space_id, character_id) in character_invalidations {
             Update::character_changed(space_id, character_id);
         }
-        for (space_id, note_id) in note_invalidations {
-            Update::note_changed(space_id, note_id);
+        for (space_id, document_id) in document_invalidations {
+            Update::document_changed(space_id, document_id);
         }
         metrics::counter!(
             "boluo_server_post_commit_effect_total",

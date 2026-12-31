@@ -120,3 +120,28 @@ test('resetting the chat state keeps unsent messages', () => {
   const item = reset.channels[channelId]?.optimisticMessageMap['preview-1']?.item.item;
   assert.strictEqual(item?.failTo?.type, 'SEND');
 });
+
+test('every connection refreshes the documents of the space', () => {
+  const connect = (state: ReturnType<typeof makeChatState>, timestamp: number) =>
+    chatReducer(state, {
+      type: 'update',
+      payload: {
+        mailbox: 'space-1',
+        id: { timestamp, node: 0, seq: 0 },
+        live: 'T',
+        body: { type: 'INITIALIZED' },
+      },
+    });
+  const refreshes = ({ effects }: ReturnType<typeof makeChatState>) =>
+    effects.filter((effect) => effect.type === 'DOCUMENT_CHANGED' && effect.spaceId === 'space-1');
+
+  const first = connect(makeChatState('space-1', 1), 1);
+  assert.strictEqual(refreshes(first).length, 1);
+
+  const handled = chatReducer(first, {
+    type: 'effectsHandled',
+    payload: { effectIds: first.effects.map(({ id }) => id) },
+  });
+  assert.strictEqual(refreshes(handled).length, 0);
+  assert.strictEqual(refreshes(connect(handled, 2)).length, 1);
+});

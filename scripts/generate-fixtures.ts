@@ -20,10 +20,12 @@ import {
   readLiteralAssignmentValue,
   type StateCommand,
 } from '@boluo/interpreter';
+import * as Y from 'yjs';
 import type {
   ChannelFixture,
   CharacterFixture,
   CounterDef,
+  DocumentFixture,
   SpaceFixture,
   UserFixture,
 } from './fixtures/types.ts';
@@ -75,9 +77,8 @@ function sqlJsonb(value: unknown): string {
   return `${sqlString(JSON.stringify(value))}::jsonb`;
 }
 
-function sqlBytea(bytes: readonly [number, number, number, number]): string {
-  const hex = bytes.map((b) => b.toString(16).padStart(2, '0')).join('');
-  return `'\\x${hex}'::bytea`;
+function sqlBytea(bytes: Uint8Array | readonly number[]): string {
+  return `'\\x${Buffer.from(bytes).toString('hex')}'::bytea`;
 }
 
 function sqlDaysAgo(days: number): string {
@@ -119,7 +120,7 @@ interface LiveCounterEntry {
   aliases: string[];
   displayName: string;
   tags: string[];
-  referenceNoteId: string | null;
+  referenceDocumentId: string | null;
   posP: number;
   posQ: number;
   createdSql: string;
@@ -169,10 +170,6 @@ function findSeed(
   throw new Error(`Could not find matching RNG seed for message "${messageKey}"`);
 }
 
-function parseNoteEntities(text: string): Entity[] {
-  return parse(text).entities;
-}
-
 // ============================================================================
 // Index lookups
 // ============================================================================
@@ -210,7 +207,7 @@ interface ResolvedSpace {
       extraScopeIds: Map<string, string>;
     }
   >;
-  notesByKey: Map<string, { id: string }>;
+  documentsByKey: Map<string, { id: string }>;
 }
 
 const resolvedSpaces: ResolvedSpace[] = SPACES.map((space) => {
@@ -251,9 +248,9 @@ const resolvedSpaces: ResolvedSpace[] = SPACES.map((space) => {
     });
   }
 
-  const notesByKey = new Map<string, { id: string }>();
-  for (const note of space.notes) {
-    notesByKey.set(note.key, { id: uuidFor(`note:${space.key}:${note.key}`) });
+  const documentsByKey = new Map<string, { id: string }>();
+  for (const document of space.documents) {
+    documentsByKey.set(document.key, { id: uuidFor(`document:${space.key}:${document.key}`) });
   }
 
   return {
@@ -263,7 +260,7 @@ const resolvedSpaces: ResolvedSpace[] = SPACES.map((space) => {
     inviteToken,
     channelsByKey,
     charactersByKey,
-    notesByKey,
+    documentsByKey,
   };
 });
 
@@ -310,8 +307,8 @@ function registerCounters(
       ...(def.min !== undefined ? { min: def.min } : {}),
       ...(def.max !== undefined ? { max: def.max } : {}),
     };
-    const referenceNoteId = def.referenceNoteKey
-      ? (space.notesByKey.get(def.referenceNoteKey)?.id ?? null)
+    const referenceDocumentId = def.referenceDocumentKey
+      ? (space.documentsByKey.get(def.referenceDocumentKey)?.id ?? null)
       : null;
     const entry: LiveCounterEntry = {
       id: entryId,
@@ -321,7 +318,7 @@ function registerCounters(
       aliases: def.aliases ? [...def.aliases] : [],
       displayName: def.displayName,
       tags: def.tags ? [...def.tags] : [],
-      referenceNoteId,
+      referenceDocumentId,
       posP: (scopeList.length + 1) * 1024,
       posQ: 1,
       createdSql,
@@ -954,45 +951,80 @@ function emitCharactersSql(): string {
   return parts.join('\n');
 }
 
-function emitNotesSql(): string {
-  const noteRows: string[] = [];
-  const revRows: string[] = [];
+/** Client ids are 32-bit, and random unless given. */
+function yjsClientId(userKey: string): number {
+  return createHash('sha256')
+    .update(`boluo-dev-fixture:yjs-client:${userKey}`)
+    .digest()
+    .readUInt32BE();
+}
+
+/** One Yjs update for each revision. */
+function documentUpdates(document: DocumentFixture): Uint8Array[] {
+  const doc = new Y.Doc();
+  const content = doc.getText('content');
+  const updates: Uint8Array[] = [];
+  doc.on('update', (update: Uint8Array) => updates.push(update));
+  for (const revision of document.revisions) {
+    doc.clientID = yjsClientId(revision.operatorKey);
+    doc.transact(() => {
+      content.delete(0, content.length);
+      content.insert(0, revision.text);
+    });
+  }
+  return updates;
+}
+
+function emitDocumentsSql(): string {
+  const documentRows: string[] = [];
+  const headRows: string[] = [];
+  const updateRows: string[] = [];
 
   for (const s of resolvedSpaces) {
-    for (const note of s.fixture.notes) {
-      const noteId = s.notesByKey.get(note.key)!.id;
-      const creator = requireUser(note.creatorKey);
-      const accessChannelId = note.accessChannelKey
-        ? (s.channelsByKey.get(note.accessChannelKey)?.id ?? null)
+    for (const document of s.fixture.documents) {
+      const documentId = s.documentsByKey.get(document.key)!.id;
+      const creator = requireUser(document.creatorKey);
+      const accessChannelId = document.accessChannelKey
+        ? (s.channelsByKey.get(document.accessChannelKey)?.id ?? null)
         : null;
-      const firstRev = note.revisions[0];
-      const latestRev = note.revisions[note.revisions.length - 1]!;
-      const latestEntities = parseNoteEntities(latestRev.text);
-      const archivedSql = note.archivedDaysAgo != null ? sqlDaysAgo(note.archivedDaysAgo) : 'NULL';
+      const createdSql = sqlMinutesAgo(document.revisions[0].createdMinutesAgo);
+      const latestRev = document.revisions[document.revisions.length - 1]!;
+      const modifiedSql = sqlMinutesAgo(latestRev.createdMinutesAgo);
+      const archivedSql =
+        document.archivedDaysAgo != null ? sqlDaysAgo(document.archivedDaysAgo) : 'NULL';
+      const version = uuidFor(`document-ver:${documentId}`);
 
-      noteRows.push(
-        `  (${sqlUuid(noteId)}, ${sqlUuid(s.id)}, ${sqlString(latestRev.title)}, ${sqlTextArray(note.keywords.map((k) => k.trim().toLowerCase().normalize('NFC')))}, ${sqlTextArray(note.tags)}, ${sqlUuid(creator.id)}, ${sqlString(latestRev.text)}, ${sqlJsonb(latestEntities)}, ${sqlString(note.accessPolicy)}, ${sqlUuid(accessChannelId)}, ${note.revisions.length}, ${archivedSql}, ${sqlMinutesAgo(firstRev.createdMinutesAgo)}, ${sqlMinutesAgo(latestRev.createdMinutesAgo)})`,
+      documentRows.push(
+        `  (${sqlUuid(documentId)}, ${sqlUuid(s.id)}, 'Note', ${sqlString(latestRev.title)}, ${sqlTextArray(document.tags)}, ${sqlTextArray(document.keywords.map((k) => k.trim().toLowerCase().normalize('NFC')))}, ${sqlUuid(creator.id)}, ${sqlString(document.accessPolicy)}, ${sqlUuid(accessChannelId)}, ${sqlUuid(version)}, ${archivedSql}, ${createdSql}, ${modifiedSql})`,
       );
-
-      note.revisions.forEach((rev, index) => {
-        const op = requireUser(rev.operatorKey);
-        const revEntities = parseNoteEntities(rev.text);
-        revRows.push(
-          `  (${sqlUuid(noteId)}, ${index + 1}, ${sqlUuid(op.id)}, ${sqlString(rev.title)}, ${sqlString(rev.text)}, ${sqlJsonb(revEntities)}, ${sqlMinutesAgo(rev.createdMinutesAgo)})`,
+      const updates = documentUpdates(document);
+      const pendingBytes = updates.reduce((total, update) => total + update.length, 0);
+      headRows.push(
+        `  (${sqlUuid(documentId)}, ${updates.length}, ${pendingBytes}, ${modifiedSql})`,
+      );
+      updates.forEach((update, i) => {
+        const revision = document.revisions[i]!;
+        const seq = i + 1;
+        const submissionId = uuidFor(`document-update:${documentId}:${seq}`);
+        updateRows.push(
+          `  (${sqlUuid(documentId)}, ${seq}, ${sqlUuid(submissionId)}, ${sqlUuid(requireUser(revision.operatorKey).id)}, 1, ${sqlBytea(update)}, ${sqlMinutesAgo(revision.createdMinutesAgo)})`,
         );
       });
     }
   }
 
   return [
-    headerComment('Space Notes and Note Content Revisions'),
+    headerComment('Documents'),
     'BEGIN;',
     '',
-    'INSERT INTO public.notes (id, space_id, title, keywords, tags, creator_id, text, entities, access_policy, access_channel_id, revision, archived_at, created, modified) VALUES',
-    `${noteRows.join(',\n')};`,
+    'INSERT INTO public.documents (id, space_id, kind, title, tags, keywords, creator_id, access_policy, access_channel_id, version, archived_at, created, modified) VALUES',
+    `${documentRows.join(',\n')};`,
     '',
-    'INSERT INTO public.note_content_revisions (note_id, revision, operator_id, title, text, entities, created) VALUES',
-    `${revRows.join(',\n')};`,
+    'INSERT INTO public.document_heads (document_id, head_seq, pending_bytes, modified) VALUES',
+    `${headRows.join(',\n')};`,
+    '',
+    'INSERT INTO public.document_updates (document_id, seq, submission_id, author_id, format, payload, created) VALUES',
+    `${updateRows.join(',\n')};`,
     '',
     'COMMIT;',
     '',
@@ -1003,7 +1035,7 @@ function emitEntriesSql(): string {
   const entryRows = allEntries
     .map(
       (e) =>
-        `  (${sqlUuid(e.id)}, ${sqlUuid(e.scopeId)}, ${sqlString(e.displayName)}, ${sqlUuid(e.referenceNoteId)}, ${sqlTextArray(e.tags)}, ${sqlUuid(e.metadataVersion)}, ${e.createdSql}, ${e.modifiedSql}, ${e.posP}, ${e.posQ}, ${sqlUuid(e.componentsVersion)})`,
+        `  (${sqlUuid(e.id)}, ${sqlUuid(e.scopeId)}, ${sqlString(e.displayName)}, ${sqlUuid(e.referenceDocumentId)}, ${sqlTextArray(e.tags)}, ${sqlUuid(e.metadataVersion)}, ${e.createdSql}, ${e.modifiedSql}, ${e.posP}, ${e.posQ}, ${sqlUuid(e.componentsVersion)})`,
     )
     .join(',\n');
 
@@ -1063,7 +1095,7 @@ function emitEntriesSql(): string {
     ]),
     'BEGIN;',
     '',
-    'INSERT INTO public.entries (id, scope_id, display_name, reference_note_id, tags, metadata_version, created, modified, pos_p, pos_q, components_version) VALUES',
+    'INSERT INTO public.entries (id, scope_id, display_name, reference_document_id, tags, metadata_version, created, modified, pos_p, pos_q, components_version) VALUES',
     `${entryRows};`,
     '',
     'INSERT INTO public.entry_identifiers (scope_id, entry_id, value, kind) VALUES',
@@ -1159,7 +1191,7 @@ const files: Array<[string, string]> = [
   ['1-spaces-and-channels.sql', emitSpacesAndChannelsSql()],
   ['2-members.sql', emitMembersSql()],
   ['3-characters.sql', emitCharactersSql()],
-  ['4-notes.sql', emitNotesSql()],
+  ['4-documents.sql', emitDocumentsSql()],
   ['5-entries.sql', emitEntriesSql()],
   ['6-messages.sql', emitMessagesSql()],
 ];

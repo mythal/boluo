@@ -197,9 +197,17 @@ pub enum UpdateBody {
         #[serde(rename = "characterId")]
         character_id: Uuid,
     },
-    NoteChanged {
-        #[serde(rename = "noteId")]
-        note_id: Uuid,
+    /// The metadata of a document changed.
+    DocumentChanged {
+        #[serde(rename = "documentId")]
+        document_id: Uuid,
+    },
+    /// The content of a document changed. `seq` is its latest update.
+    DocumentUpdated {
+        #[serde(rename = "documentId")]
+        document_id: Uuid,
+        #[specta(type = f64)]
+        seq: i64,
     },
     Error {
         code: ConnectionError,
@@ -267,7 +275,8 @@ impl UpdateBody {
             | SpaceInvalidated { .. }
             | EntryChanged { .. }
             | CharacterChanged { .. }
-            | NoteChanged { .. }
+            | DocumentChanged { .. }
+            | DocumentUpdated { .. }
             | Awareness { .. }
             | AwarenessGone { .. }
             | Error { .. }
@@ -295,7 +304,8 @@ impl UpdateBody {
             | SpaceInvalidated { .. }
             | EntryChanged { .. }
             | CharacterChanged { .. }
-            | NoteChanged { .. }
+            | DocumentChanged { .. }
+            | DocumentUpdated { .. }
             | Awareness { .. }
             | AwarenessGone { .. }
             | Error { .. }
@@ -530,8 +540,12 @@ impl Update {
         Update::transient(space_id, UpdateBody::CharacterChanged { character_id })
     }
 
-    pub fn note_changed(space_id: Uuid, note_id: Uuid) {
-        Update::transient(space_id, UpdateBody::NoteChanged { note_id })
+    pub fn document_changed(space_id: Uuid, document_id: Uuid) {
+        Update::transient(space_id, UpdateBody::DocumentChanged { document_id })
+    }
+
+    pub fn document_updated(space_id: Uuid, document_id: Uuid, seq: i64) {
+        Update::transient(space_id, UpdateBody::DocumentUpdated { document_id, seq })
     }
 
     pub async fn get_from_state(
@@ -792,7 +806,8 @@ impl Update {
             UpdateBody::SpaceInvalidated { .. } => "SpaceInvalidated",
             UpdateBody::EntryChanged { .. } => "EntryChanged",
             UpdateBody::CharacterChanged { .. } => "CharacterChanged",
-            UpdateBody::NoteChanged { .. } => "NoteChanged",
+            UpdateBody::DocumentChanged { .. } => "DocumentChanged",
+            UpdateBody::DocumentUpdated { .. } => "DocumentUpdated",
             UpdateBody::Awareness { .. } => "Awareness",
             UpdateBody::AwarenessGone { .. } => "AwarenessGone",
             UpdateBody::Error { .. } => "Error",
@@ -813,7 +828,7 @@ mod tests {
     async fn changed_updates_broadcast_resource_ids() {
         let space_id = Uuid::new_v4();
         let character_id = Uuid::new_v4();
-        let note_id = Uuid::new_v4();
+        let document_id = Uuid::new_v4();
         let mut receiver = crate::events::get_mailbox_broadcast_rx(space_id);
 
         Update::character_changed(space_id, character_id);
@@ -831,18 +846,18 @@ mod tests {
             })
         );
 
-        Update::note_changed(space_id, note_id);
+        Update::document_changed(space_id, document_id);
         let encoded = tokio::time::timeout(Duration::from_secs(1), receiver.recv())
             .await
-            .expect("Note update timed out")
-            .expect("Note update sender was dropped");
+            .expect("Document update timed out")
+            .expect("Document update sender was dropped");
         let update: serde_json::Value =
-            serde_json::from_str(encoded.as_str()).expect("Note update is invalid JSON");
+            serde_json::from_str(encoded.as_str()).expect("Document update is invalid JSON");
         assert_eq!(
             update["body"],
             serde_json::json!({
-                "type": "NOTE_CHANGED",
-                "noteId": note_id,
+                "type": "DOCUMENT_CHANGED",
+                "documentId": document_id,
             })
         );
     }

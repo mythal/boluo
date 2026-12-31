@@ -97,6 +97,15 @@ CREATE TYPE public.asset_policy AS ENUM (
 
 
 --
+-- Name: document_kind; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.document_kind AS ENUM (
+    'Note'
+);
+
+
+--
 -- Name: entry_component_history_action; Type: TYPE; Schema: public; Owner: -
 --
 
@@ -328,6 +337,106 @@ CREATE TABLE public.deleted_messages (
 
 
 --
+-- Name: document_assets; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.document_assets (
+    space_id uuid NOT NULL,
+    document_id uuid NOT NULL,
+    asset_id uuid NOT NULL
+);
+
+
+--
+-- Name: document_heads; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.document_heads (
+    document_id uuid NOT NULL,
+    head_seq bigint DEFAULT 0 NOT NULL,
+    text text DEFAULT ''::text NOT NULL,
+    snapshot_seq bigint DEFAULT 0 NOT NULL,
+    snapshot_bytes integer DEFAULT 0 NOT NULL,
+    pending_bytes integer DEFAULT 0 NOT NULL,
+    modified timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT document_head_seq_valid CHECK (((snapshot_seq >= 0) AND (head_seq >= snapshot_seq))),
+    CONSTRAINT document_heads_pending_bytes_check CHECK ((pending_bytes >= 0)),
+    CONSTRAINT document_heads_snapshot_bytes_check CHECK ((snapshot_bytes >= 0))
+);
+
+
+--
+-- Name: document_snapshot_assets; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.document_snapshot_assets (
+    space_id uuid NOT NULL,
+    document_id uuid NOT NULL,
+    seq bigint NOT NULL,
+    asset_id uuid NOT NULL
+);
+
+
+--
+-- Name: document_snapshots; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.document_snapshots (
+    document_id uuid NOT NULL,
+    seq bigint NOT NULL,
+    format integer NOT NULL,
+    state bytea NOT NULL,
+    name text,
+    named_by uuid,
+    created timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT document_snapshot_name_valid CHECK (((length(name) >= 1) AND (length(name) <= 100))),
+    CONSTRAINT document_snapshot_named_by_valid CHECK (((named_by IS NULL) OR (name IS NOT NULL))),
+    CONSTRAINT document_snapshots_format_check CHECK ((format > 0)),
+    CONSTRAINT document_snapshots_seq_check CHECK ((seq >= 0))
+);
+
+
+--
+-- Name: document_updates; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.document_updates (
+    document_id uuid NOT NULL,
+    seq bigint NOT NULL,
+    submission_id uuid NOT NULL,
+    author_id uuid,
+    format integer NOT NULL,
+    payload bytea NOT NULL,
+    created timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT document_updates_format_check CHECK ((format > 0)),
+    CONSTRAINT document_updates_seq_check CHECK ((seq > 0))
+);
+
+
+--
+-- Name: documents; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.documents (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    space_id uuid NOT NULL,
+    kind public.document_kind NOT NULL,
+    title text DEFAULT ''::text NOT NULL,
+    tags text[] DEFAULT '{}'::text[] NOT NULL,
+    keywords text[] DEFAULT '{}'::text[] NOT NULL,
+    creator_id uuid,
+    access_policy public.access_policy DEFAULT 'Secret'::public.access_policy NOT NULL,
+    access_channel_id uuid,
+    version uuid DEFAULT uuidv7() NOT NULL,
+    archived_at timestamp with time zone,
+    sealed_at timestamp with time zone,
+    created timestamp with time zone DEFAULT now() NOT NULL,
+    modified timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT document_title_valid CHECK ((length(title) <= 200))
+);
+
+
+--
 -- Name: entries; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -344,6 +453,7 @@ CREATE TABLE public.entries (
     pos_q integer NOT NULL,
     pos double precision GENERATED ALWAYS AS (((pos_p)::double precision / (pos_q)::double precision)) STORED,
     components_version uuid DEFAULT uuidv7() NOT NULL,
+    reference_document_id uuid,
     CONSTRAINT entry_position_valid CHECK (((pos_p >= 0) AND (pos_q > 0)))
 );
 
@@ -824,6 +934,70 @@ ALTER TABLE ONLY public.deleted_messages
 
 
 --
+-- Name: document_assets document_assets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_assets
+    ADD CONSTRAINT document_assets_pkey PRIMARY KEY (document_id, asset_id);
+
+
+--
+-- Name: document_heads document_heads_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_heads
+    ADD CONSTRAINT document_heads_pkey PRIMARY KEY (document_id);
+
+
+--
+-- Name: document_snapshot_assets document_snapshot_assets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_snapshot_assets
+    ADD CONSTRAINT document_snapshot_assets_pkey PRIMARY KEY (document_id, seq, asset_id);
+
+
+--
+-- Name: document_snapshots document_snapshots_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_snapshots
+    ADD CONSTRAINT document_snapshots_pkey PRIMARY KEY (document_id, seq);
+
+
+--
+-- Name: documents document_space_id_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.documents
+    ADD CONSTRAINT document_space_id_unique UNIQUE (space_id, id);
+
+
+--
+-- Name: document_updates document_update_submission_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_updates
+    ADD CONSTRAINT document_update_submission_unique UNIQUE (document_id, submission_id);
+
+
+--
+-- Name: document_updates document_updates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_updates
+    ADD CONSTRAINT document_updates_pkey PRIMARY KEY (document_id, seq);
+
+
+--
+-- Name: documents documents_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.documents
+    ADD CONSTRAINT documents_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: entries entries_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1183,6 +1357,41 @@ CREATE INDEX deleted_messages_channel_index ON public.deleted_messages USING btr
 
 
 --
+-- Name: document_access_channel_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX document_access_channel_index ON public.documents USING btree (access_channel_id) WHERE (access_channel_id IS NOT NULL);
+
+
+--
+-- Name: document_asset_asset_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX document_asset_asset_index ON public.document_assets USING btree (space_id, asset_id);
+
+
+--
+-- Name: document_head_snapshot_pending_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX document_head_snapshot_pending_index ON public.document_heads USING btree (modified) WHERE (head_seq > snapshot_seq);
+
+
+--
+-- Name: document_snapshot_asset_asset_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX document_snapshot_asset_asset_index ON public.document_snapshot_assets USING btree (space_id, asset_id);
+
+
+--
+-- Name: document_update_created_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX document_update_created_index ON public.document_updates USING btree (created);
+
+
+--
 -- Name: entry_component_history_entry_effect_index; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1243,6 +1452,13 @@ CREATE INDEX entry_identifier_entry_index ON public.entry_identifiers USING btre
 --
 
 CREATE UNIQUE INDEX entry_identifier_one_primary ON public.entry_identifiers USING btree (entry_id) WHERE (kind = 'Primary'::public.identifier_kind);
+
+
+--
+-- Name: entry_reference_document_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX entry_reference_document_index ON public.entries USING btree (reference_document_id) WHERE (reference_document_id IS NOT NULL);
 
 
 --
@@ -1433,6 +1649,126 @@ ALTER TABLE ONLY public.characters
 
 
 --
+-- Name: documents document_access_channel; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.documents
+    ADD CONSTRAINT document_access_channel FOREIGN KEY (access_channel_id) REFERENCES public.channels(id);
+
+
+--
+-- Name: document_assets document_asset_asset; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_assets
+    ADD CONSTRAINT document_asset_asset FOREIGN KEY (space_id, asset_id) REFERENCES public.assets(space_id, id);
+
+
+--
+-- Name: document_assets document_asset_document; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_assets
+    ADD CONSTRAINT document_asset_document FOREIGN KEY (space_id, document_id) REFERENCES public.documents(space_id, id) ON DELETE CASCADE;
+
+
+--
+-- Name: document_assets document_asset_space; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_assets
+    ADD CONSTRAINT document_asset_space FOREIGN KEY (space_id) REFERENCES public.spaces(id) ON DELETE CASCADE;
+
+
+--
+-- Name: documents document_creator; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.documents
+    ADD CONSTRAINT document_creator FOREIGN KEY (creator_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: document_heads document_head_document; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_heads
+    ADD CONSTRAINT document_head_document FOREIGN KEY (document_id) REFERENCES public.documents(id) ON DELETE CASCADE;
+
+
+--
+-- Name: document_snapshot_assets document_snapshot_asset_asset; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_snapshot_assets
+    ADD CONSTRAINT document_snapshot_asset_asset FOREIGN KEY (space_id, asset_id) REFERENCES public.assets(space_id, id);
+
+
+--
+-- Name: document_snapshot_assets document_snapshot_asset_document; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_snapshot_assets
+    ADD CONSTRAINT document_snapshot_asset_document FOREIGN KEY (space_id, document_id) REFERENCES public.documents(space_id, id) ON DELETE CASCADE;
+
+
+--
+-- Name: document_snapshot_assets document_snapshot_asset_snapshot; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_snapshot_assets
+    ADD CONSTRAINT document_snapshot_asset_snapshot FOREIGN KEY (document_id, seq) REFERENCES public.document_snapshots(document_id, seq) ON DELETE CASCADE;
+
+
+--
+-- Name: document_snapshot_assets document_snapshot_asset_space; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_snapshot_assets
+    ADD CONSTRAINT document_snapshot_asset_space FOREIGN KEY (space_id) REFERENCES public.spaces(id) ON DELETE CASCADE;
+
+
+--
+-- Name: document_snapshots document_snapshot_document; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_snapshots
+    ADD CONSTRAINT document_snapshot_document FOREIGN KEY (document_id) REFERENCES public.documents(id) ON DELETE CASCADE;
+
+
+--
+-- Name: document_snapshots document_snapshot_named_by; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_snapshots
+    ADD CONSTRAINT document_snapshot_named_by FOREIGN KEY (named_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: documents document_space; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.documents
+    ADD CONSTRAINT document_space FOREIGN KEY (space_id) REFERENCES public.spaces(id) ON DELETE CASCADE;
+
+
+--
+-- Name: document_updates document_update_author; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_updates
+    ADD CONSTRAINT document_update_author FOREIGN KEY (author_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: document_updates document_update_document; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_updates
+    ADD CONSTRAINT document_update_document FOREIGN KEY (document_id) REFERENCES public.documents(id) ON DELETE CASCADE;
+
+
+--
 -- Name: entry_components entry_component_entry; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1518,6 +1854,14 @@ ALTER TABLE ONLY public.entry_history
 
 ALTER TABLE ONLY public.entry_identifiers
     ADD CONSTRAINT entry_identifier_entry FOREIGN KEY (scope_id, entry_id) REFERENCES public.entries(scope_id, id) ON DELETE CASCADE;
+
+
+--
+-- Name: entries entry_reference_document; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.entries
+    ADD CONSTRAINT entry_reference_document FOREIGN KEY (reference_document_id) REFERENCES public.documents(id) ON DELETE SET NULL;
 
 
 --

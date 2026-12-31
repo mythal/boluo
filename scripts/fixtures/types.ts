@@ -64,7 +64,7 @@ export interface CounterDef {
   min?: number;
   max?: number;
   tags?: string[];
-  referenceNoteKey?: string;
+  referenceDocumentKey?: string;
 }
 
 export interface ExtraCharacterScopeFixture {
@@ -92,14 +92,14 @@ export interface CharacterFixture {
   extraScopes?: ExtraCharacterScopeFixture[];
 }
 
-export interface NoteRevisionFixture {
+export interface DocumentRevisionFixture {
   operatorKey: string;
   title: string;
   text: string;
   createdMinutesAgo: number;
 }
 
-export interface NoteFixture {
+export interface DocumentFixture {
   key: string;
   creatorKey: string;
   keywords: string[];
@@ -107,7 +107,7 @@ export interface NoteFixture {
   accessPolicy: AccessPolicy;
   accessChannelKey?: string;
   archivedDaysAgo?: number;
-  revisions: [NoteRevisionFixture, ...NoteRevisionFixture[]];
+  revisions: [DocumentRevisionFixture, ...DocumentRevisionFixture[]];
 }
 
 export interface MessageFixture {
@@ -175,6 +175,6 @@ export interface SpaceFixture {
   spaceCounters: CounterDef[];
   channels: ChannelFixture[];
   characters: CharacterFixture[];
-  notes: NoteFixture[];
+  documents: DocumentFixture[];
   events?: EventFixture[];
 }

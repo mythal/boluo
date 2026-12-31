@@ -20,7 +20,7 @@ const hp = {
   key: 'hp',
   aliases: ['血量'],
   displayName: 'Hit Points',
-  referenceNoteId: null,
+  referenceDocumentId: null,
   tags: [],
   posP: 1,
   posQ: 1,

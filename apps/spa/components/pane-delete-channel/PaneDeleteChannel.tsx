@@ -71,6 +71,15 @@ const PaneDeleteChannelBody: FC<{ channel: Channel }> = ({ channel }) => {
         <span className="font-semibold">
           <FormattedMessage defaultMessage="This cannot be undone." />
         </span>
+        {channel.isPublic ? (
+          <p className="mt-2">
+            <FormattedMessage defaultMessage="Public and collaborative notes will move to the space (all members can edit collaborative ones). Private notes stay private." />
+          </p>
+        ) : (
+          <p className="mt-2">
+            <FormattedMessage defaultMessage="Notes in this channel will not become public. Private notes stay visible only to their creators." />
+          </p>
+        )}
       </div>
       <PaneFooterBox>
         <Button type="button" onClick={closePane} disabled={isMutating}>

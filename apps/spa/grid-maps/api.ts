@@ -11,7 +11,7 @@ export const createGridMapEntry = (spaceId: string, scopeId: string, name: strin
     scopeId,
     key: `map-${uuidv7()}`,
     displayName: name,
-    referenceNoteId: null,
+    referenceDocumentId: null,
     components: { [GRID_MAP_COMPONENT_TYPE]: gridMapPayload(map) },
     messageId: null,
   });

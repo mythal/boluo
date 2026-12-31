@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE documents\nSET title = $2,\n    tags = $3,\n    keywords = $4,\n    access_policy = ($5::text)::access_policy,\n    access_channel_id = $6,\n    archived_at = $7,\n    version = uuidv7(),\n    modified = now()\nWHERE id = $1;\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "TextArray",
+        "TextArray",
+        "Text",
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bfc7a3c45f2747abd8ac56b9c2d81c7e808f1c9bd1e784764cfcf2d8f20cabe5"
+}

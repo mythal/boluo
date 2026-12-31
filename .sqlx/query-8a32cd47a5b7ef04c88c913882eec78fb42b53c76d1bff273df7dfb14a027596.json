@@ -1,0 +1,69 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- Stores or names the snapshot at $2. Whoever gave the name may change it,\n-- but not anyone else.\nINSERT INTO document_snapshots (document_id, seq, format, state, name, named_by)\nVALUES ($1, $2, $3, $4, $5, $6)\nON CONFLICT (document_id, seq) DO UPDATE\nSET name = EXCLUDED.name,\n    named_by = EXCLUDED.named_by\nWHERE document_snapshots.name IS NULL\n   OR document_snapshots.named_by = EXCLUDED.named_by\nRETURNING seq, created, name, named_by;\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "seq",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "document_snapshots",
+            "name": "seq"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "created",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "document_snapshots",
+            "name": "created"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "document_snapshots",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "named_by",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "document_snapshots",
+            "name": "named_by"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Int4",
+        "Bytea",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "8a32cd47a5b7ef04c88c913882eec78fb42b53c76d1bff273df7dfb14a027596"
+}

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- The policy, the channel and the content stay as they were, so that the note is\n-- not lost for good. Unlike an archived one, users cannot restore it.\nUPDATE documents\nSET sealed_at = now(), modified = now(), version = uuidv7()\nWHERE id = ANY ($1);\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1f902821c1b4199f4b5c3998871a71d0fdfa7389cf1defba52de6a9e37141b4e"
+}

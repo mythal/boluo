@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- Skips the ids which are not Assets of the Space. The lock makes sure that\n-- none of the others is deleted before the reference is stored.\nWITH used AS (\n    SELECT asset.space_id, document.id AS document_id, asset.id AS asset_id\n    FROM documents document\n    JOIN assets asset ON asset.space_id = document.space_id\n    WHERE document.id = $1\n      AND asset.id = ANY ($3)\n    FOR KEY SHARE OF asset\n)\nINSERT INTO document_snapshot_assets (space_id, document_id, seq, asset_id)\nSELECT space_id, document_id, $2, asset_id\nFROM used\nON CONFLICT (document_id, seq, asset_id) DO NOTHING;\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e10d9af89e482fcff1232f462cc38d47969a6ce3aa6e5fa19f0a1b0851385ffb"
+}

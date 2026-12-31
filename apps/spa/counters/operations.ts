@@ -121,7 +121,7 @@ const planCounterMutation = (
         key: change.component.key,
         aliases: [],
         displayName: '',
-        referenceNoteId: null,
+        referenceDocumentId: null,
         components: { [COUNTER_COMPONENT_TYPE]: after! },
       },
     });

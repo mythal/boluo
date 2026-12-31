@@ -21,7 +21,7 @@ const portrait = (id: string, pos: number, assetId: string): EntryComponentMatch
   key: id,
   aliases: [],
   displayName: id,
-  referenceNoteId: null,
+  referenceDocumentId: null,
   tags: [],
   posP: pos,
   posQ: 1,

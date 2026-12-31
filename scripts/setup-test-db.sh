@@ -11,7 +11,7 @@ cleanup() { pg_ctl stop --pgdata="$PGDATA" --mode=immediate --wait > /dev/null 2
 trap cleanup EXIT
 
 initdb --no-locale --encoding=UTF8 --username=postgres --pgdata="$PGDATA" > /dev/null
-postgres -D "$PGDATA" -k "$PGDATA" -h '' > "$PGDATA/server.log" 2>&1 &
+postgres -D "$PGDATA" -k "$PGDATA" -h '' -c fsync=off -c synchronous_commit=off -c full_page_writes=off > "$PGDATA/server.log" 2>&1 &
 
 for _ in $(seq 1 30); do
     pg_isready --host="$PGDATA" --quiet 2>/dev/null && break

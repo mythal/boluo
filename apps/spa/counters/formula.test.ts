@@ -18,7 +18,7 @@ const counter = (key: string, value: number, max?: number, version = 'v1'): Scop
   key,
   aliases: [`${key}别名`],
   displayName: '',
-  referenceNoteId: null,
+  referenceDocumentId: null,
   tags: [],
   posP: 1,
   posQ: 1,

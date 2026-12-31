@@ -12,8 +12,8 @@ use uuid::Uuid;
 use crate::channels::models::Member;
 use crate::channels::{Channel, ChannelMember};
 use crate::characters::Character;
+use crate::documents::DocumentMetadata;
 use crate::entries::models::{Entry, EntryMetadata};
-use crate::notes::{Note, NoteMetadata};
 use crate::scopes::models::Scope;
 use crate::space_payload_cache::SpacePayloadCache;
 use crate::spaces::models::SpaceRecord;
@@ -35,8 +35,8 @@ struct MembersSnapshot {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-struct NotesSnapshot {
-    notes: SnapshotMap<Uuid, NoteMetadata>,
+struct DocumentsSnapshot {
+    documents: SnapshotMap<Uuid, DocumentMetadata>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -64,7 +64,7 @@ pub(crate) struct SpaceSnapshot {
     latest_activity_us: Arc<AtomicI64>,
     core: Arc<CoreSnapshot>,
     members: Arc<MembersSnapshot>,
-    notes: Arc<NotesSnapshot>,
+    documents: Arc<DocumentsSnapshot>,
     scopes: Arc<ScopesSnapshot>,
     entries: Arc<EntriesSnapshot>,
 }
@@ -108,7 +108,7 @@ struct SectionFingerprint {
 struct DatabaseFingerprint {
     core: SectionFingerprint,
     members: SectionFingerprint,
-    notes: SectionFingerprint,
+    documents: SectionFingerprint,
     scopes: SectionFingerprint,
     entries: SectionFingerprint,
 }
@@ -133,21 +133,21 @@ enum ReconciliationResult {
 struct SnapshotSections {
     core: bool,
     members: bool,
-    notes: bool,
+    documents: bool,
     scopes: bool,
     entries: bool,
 }
 
 impl SnapshotSections {
     fn any(self) -> bool {
-        self.core || self.members || self.notes || self.scopes || self.entries
+        self.core || self.members || self.documents || self.scopes || self.entries
     }
 
     fn record_refreshes(self) {
         for (section, changed) in [
             ("core", self.core),
             ("members", self.members),
-            ("notes", self.notes),
+            ("documents", self.documents),
             ("scopes", self.scopes),
             ("entries", self.entries),
         ] {
@@ -168,7 +168,7 @@ struct SnapshotPayloadMismatch {
     settings: bool,
     channels: bool,
     characters: bool,
-    notes: bool,
+    documents: bool,
     scopes: bool,
     entries: bool,
     space_members: bool,
@@ -181,7 +181,7 @@ impl SnapshotPayloadMismatch {
             || self.settings
             || self.channels
             || self.characters
-            || self.notes
+            || self.documents
             || self.scopes
             || self.entries
             || self.space_members
@@ -200,7 +200,7 @@ impl SnapshotPayloadMismatch {
             settings_mismatch = self.settings,
             channels_mismatch = self.channels,
             characters_mismatch = self.characters,
-            notes_mismatch = self.notes,
+            documents_mismatch = self.documents,
             scopes_mismatch = self.scopes,
             entries_mismatch = self.entries,
             space_members_mismatch = self.space_members,
@@ -222,7 +222,7 @@ impl DatabaseFingerprint {
             match row.section.as_str() {
                 "core" => fingerprint.core = section,
                 "members" => fingerprint.members = section,
-                "notes" => fingerprint.notes = section,
+                "documents" => fingerprint.documents = section,
                 "scopes" => fingerprint.scopes = section,
                 "entries" => fingerprint.entries = section,
                 section => debug_assert!(false, "unknown snapshot fingerprint section: {section}"),
@@ -235,7 +235,7 @@ impl DatabaseFingerprint {
         SnapshotSections {
             core: self.core != current.core,
             members: self.members != current.members,
-            notes: self.notes != current.notes,
+            documents: self.documents != current.documents,
             scopes: self.scopes != current.scopes,
             entries: self.entries != current.entries,
         }
@@ -251,7 +251,8 @@ pub(crate) enum SpaceDelta {
     ChannelDeleted(Uuid),
     CharacterUpserted(Character),
     CharacterDeleted(Uuid),
-    NoteUpserted(NoteMetadata),
+    DocumentUpserted(DocumentMetadata),
+    DocumentSealed(Uuid),
     ScopeUpserted(Scope),
     ScopeDeleted(Uuid),
     EntryUpserted(EntryMetadata),
@@ -341,8 +342,8 @@ impl SpaceSnapshot {
         &self.scopes.characters
     }
 
-    pub(crate) fn notes(&self) -> &SnapshotMap<Uuid, NoteMetadata> {
-        &self.notes.notes
+    pub(crate) fn documents(&self) -> &SnapshotMap<Uuid, DocumentMetadata> {
+        &self.documents.documents
     }
 
     pub(crate) fn scopes(&self) -> &SnapshotMap<Uuid, Scope> {
@@ -416,7 +417,7 @@ impl SpaceSnapshot {
             settings: self.settings() != reloaded.settings(),
             channels: self.channels() != reloaded.channels(),
             characters: self.characters() != reloaded.characters(),
-            notes: self.notes() != reloaded.notes(),
+            documents: self.documents() != reloaded.documents(),
             scopes: self.scopes() != reloaded.scopes(),
             entries: self.entries() != reloaded.entries(),
             space_members: self.space_members() != reloaded.space_members(),
@@ -459,8 +460,15 @@ impl SpaceSnapshot {
                         .characters
                         .remove(&character_id);
                 }
-                SpaceDelta::NoteUpserted(note) => {
-                    Arc::make_mut(&mut next.notes).notes.insert(note.id, note);
+                SpaceDelta::DocumentUpserted(document) => {
+                    Arc::make_mut(&mut next.documents)
+                        .documents
+                        .insert(document.id, document);
+                }
+                SpaceDelta::DocumentSealed(document_id) => {
+                    Arc::make_mut(&mut next.documents)
+                        .documents
+                        .remove(&document_id);
                 }
                 SpaceDelta::ScopeUpserted(scope) => {
                     Arc::make_mut(&mut next.scopes)
@@ -638,11 +646,11 @@ impl SpaceRuntime {
             .into_iter()
             .map(|character: Character| (character.id, character))
             .collect();
-        let notes: SnapshotMap<_, _> =
-            NoteMetadata::list_by_space(&mut *transaction, space_id, true)
+        let documents: SnapshotMap<_, _> =
+            DocumentMetadata::list_by_space(&mut *transaction, space_id)
                 .await?
                 .into_iter()
-                .map(|note| (note.id, note))
+                .map(|document| (document.id, document))
                 .collect();
         let scopes: SnapshotMap<_, _> = Scope::list_by_space(&mut transaction, space_id)
             .await?
@@ -683,7 +691,7 @@ impl SpaceRuntime {
                 space_members,
                 channel_members,
             }),
-            notes: Arc::new(NotesSnapshot { notes }),
+            documents: Arc::new(DocumentsSnapshot { documents }),
             scopes: Arc::new(ScopesSnapshot { characters, scopes }),
             entries: Arc::new(EntriesSnapshot { entries }),
         })
@@ -824,13 +832,13 @@ impl SpaceRuntime {
                 .collect();
             next.scopes = Arc::new(ScopesSnapshot { characters, scopes });
         }
-        if changed.notes {
-            let notes = NoteMetadata::list_by_space(&mut *transaction, space_id, true)
+        if changed.documents {
+            let documents = DocumentMetadata::list_by_space(&mut *transaction, space_id)
                 .await?
                 .into_iter()
-                .map(|note| (note.id, note))
+                .map(|document| (document.id, document))
                 .collect();
-            next.notes = Arc::new(NotesSnapshot { notes });
+            next.documents = Arc::new(DocumentsSnapshot { documents });
         }
         if changed.entries {
             let entries = Self::index_entries(
@@ -1968,7 +1976,7 @@ impl SpaceStore {
         let mut mutation_queue_depth = 0_u64;
         let mut snapshot_channels = 0_u64;
         let mut snapshot_characters = 0_u64;
-        let mut snapshot_notes = 0_u64;
+        let mut snapshot_documents = 0_u64;
         let mut snapshot_scopes = 0_u64;
         let mut snapshot_entries = 0_u64;
         let mut snapshot_space_members = 0_u64;
@@ -1985,7 +1993,7 @@ impl SpaceStore {
             let snapshot = runtime.snapshot();
             snapshot_channels += snapshot.channels().len() as u64;
             snapshot_characters += snapshot.characters().len() as u64;
-            snapshot_notes += snapshot.notes().len() as u64;
+            snapshot_documents += snapshot.documents().len() as u64;
             snapshot_scopes += snapshot.scopes().len() as u64;
             snapshot_entries += snapshot
                 .entries()
@@ -2012,8 +2020,8 @@ impl SpaceStore {
             .set(snapshot_channels as f64);
         metrics::gauge!("boluo_server_space_runtime_snapshot_items", "kind" => "characters")
             .set(snapshot_characters as f64);
-        metrics::gauge!("boluo_server_space_runtime_snapshot_items", "kind" => "notes")
-            .set(snapshot_notes as f64);
+        metrics::gauge!("boluo_server_space_runtime_snapshot_items", "kind" => "documents")
+            .set(snapshot_documents as f64);
         metrics::gauge!("boluo_server_space_runtime_snapshot_items", "kind" => "scopes")
             .set(snapshot_scopes as f64);
         metrics::gauge!("boluo_server_space_runtime_snapshot_items", "kind" => "entries")
@@ -2169,93 +2177,49 @@ impl SpaceStore {
             .map_err(Into::into)
     }
 
-    pub(crate) async fn resolve_note_metadata(
+    pub(crate) async fn resolve_document(
         &self,
         space_id: Uuid,
-        note_id: Uuid,
-    ) -> Result<Option<NoteMetadata>, SpaceRuntimeError> {
+        document_id: Uuid,
+    ) -> Result<Option<DocumentMetadata>, SpaceRuntimeError> {
         let runtime = self.get_or_load(space_id).await?;
         if let Some(snapshot) = runtime.authoritative_snapshot_after_wait().await {
             metrics::counter!("boluo_server_space_runtime_read_total", "result" => "hit")
                 .increment(1);
-            return Ok(snapshot.notes().get(&note_id).cloned());
+            return Ok(snapshot.documents().get(&document_id).cloned());
         }
 
         metrics::counter!("boluo_server_space_runtime_read_total", "result" => "fallback")
             .increment(1);
-        NoteMetadata::get_by_id(&self.inner.db, space_id, note_id)
+        DocumentMetadata::get_by_id(&self.inner.db, space_id, document_id)
             .await
             .map_err(Into::into)
     }
 
-    pub(crate) async fn resolve_note(
-        &self,
-        space_id: Uuid,
-        note_id: Uuid,
-    ) -> Result<Option<Note>, SpaceRuntimeError> {
-        let runtime = self.get_or_load(space_id).await?;
-        let Some(snapshot) = runtime.authoritative_snapshot_after_wait().await else {
-            return Note::get_by_id(&self.inner.db, space_id, note_id)
-                .await
-                .map_err(Into::into);
-        };
-        let Some(expected_note) = snapshot.notes().get(&note_id) else {
-            return Ok(None);
-        };
-        let expected_revision = expected_note.revision;
-        let Some(payload) = self
-            .inner
-            .space_payload_cache
-            .note_payload(&self.inner.db, space_id, note_id, expected_revision)
-            .await?
-        else {
-            return Ok(None);
-        };
-        let Some(current) = runtime.authoritative_snapshot_after_wait().await else {
-            return Note::get_by_id(&self.inner.db, space_id, note_id)
-                .await
-                .map_err(Into::into);
-        };
-        let Some(current_note) = current.notes().get(&note_id) else {
-            return Ok(None);
-        };
-        if current_note.revision != expected_revision {
-            return Note::get_by_id(&self.inner.db, space_id, note_id)
-                .await
-                .map_err(Into::into);
-        }
-        Ok(Some(payload.into_note(current_note.clone())))
-    }
-
-    pub(crate) async fn list_note_metadata(
+    pub(crate) async fn list_documents(
         &self,
         space_id: Uuid,
         include_archived: bool,
-    ) -> Result<Vec<NoteMetadata>, SpaceRuntimeError> {
+    ) -> Result<Vec<DocumentMetadata>, SpaceRuntimeError> {
         let runtime = self.get_or_load(space_id).await?;
+        let is_listed =
+            |document: &DocumentMetadata| include_archived || document.archived_at.is_none();
         if let Some(snapshot) = runtime.authoritative_snapshot_after_wait().await {
             metrics::counter!("boluo_server_space_runtime_read_total", "result" => "hit")
                 .increment(1);
-            let mut notes: Vec<_> = snapshot
-                .notes()
+            return Ok(snapshot
+                .documents()
                 .values()
-                .filter(|note| include_archived || note.archived_at.is_none())
+                .filter(|document| is_listed(document))
                 .cloned()
-                .collect();
-            notes.sort_unstable_by(|left, right| {
-                right
-                    .modified
-                    .cmp(&left.modified)
-                    .then_with(|| right.id.cmp(&left.id))
-            });
-            return Ok(notes);
+                .collect());
         }
 
         metrics::counter!("boluo_server_space_runtime_read_total", "result" => "fallback")
             .increment(1);
-        NoteMetadata::list_by_space(&self.inner.db, space_id, include_archived)
-            .await
-            .map_err(Into::into)
+        let mut documents = DocumentMetadata::list_by_space(&self.inner.db, space_id).await?;
+        documents.retain(is_listed);
+        Ok(documents)
     }
 
     pub(crate) async fn resolve_scope(
@@ -2584,12 +2548,11 @@ mod tests {
     use crate::channels::ChannelType;
     use crate::committed_changes::CommittedChanges;
     use crate::context::AppContext;
+    use crate::documents::test_support::create_document;
     use crate::entries::models::{Entry, EntryComponentMutation, EntryMetadata};
-    use crate::notes::Note;
     use crate::spaces::AccessPolicy;
     use crate::users::User;
     use serde_json::json;
-    use shared_types::messages::Entities;
     use std::collections::BTreeMap;
 
     fn entry_metadata(scope_id: Uuid, id: Uuid, display_name: &str) -> EntryMetadata {
@@ -2599,7 +2562,7 @@ mod tests {
             key: display_name.into(),
             aliases: Vec::new(),
             display_name: display_name.into(),
-            reference_note_id: None,
+            reference_document_id: None,
             tags: Vec::new(),
             pos_p: 0,
             pos_q: 1,
@@ -3002,7 +2965,7 @@ mod tests {
             "stamina".to_string(),
             Vec::new(),
             "Stamina".to_string(),
-            current.reference_note_id,
+            current.reference_document_id,
             Vec::new(),
         )
         .await
@@ -3076,24 +3039,9 @@ mod tests {
     }
 
     #[sqlx::test(migrator = "crate::db::MIGRATOR")]
-    async fn db_test_note_metadata_is_resident_and_updates_with_runtime(pool: sqlx::PgPool) {
+    async fn db_test_document_is_resident_and_updates_with_runtime(pool: sqlx::PgPool) {
         let (owner, space, _) = create_space(&pool).await;
-        let mut transaction = pool.begin().await.expect("failed to begin transaction");
-        let note = Note::create(
-            &mut transaction,
-            space.id,
-            "Rules".to_string(),
-            vec!["rules".to_string()],
-            vec!["Reference".to_string()],
-            owner.id,
-            "Initial content".to_string(),
-            Entities::default(),
-            AccessPolicy::Public,
-            None,
-        )
-        .await
-        .expect("failed to create Note");
-        transaction.commit().await.expect("failed to commit Note");
+        let document = create_document(&pool, space.id, owner.id, AccessPolicy::Public, None).await;
 
         let ctx = AppContext::new(pool.clone(), None);
         let runtime = ctx
@@ -3105,65 +3053,87 @@ mod tests {
             runtime
                 .authoritative_snapshot()
                 .expect("runtime snapshot is dirty")
-                .notes()
-                .get(&note.id),
-            Some(&note.metadata)
+                .documents()
+                .get(&document.id),
+            Some(&document)
         );
-        let initial = ctx
-            .space_store
-            .resolve_note(space.id, note.id)
-            .await
-            .expect("failed to resolve initial Note")
-            .expect("initial Note is missing");
-        assert_eq!(initial.text, "Initial content");
 
         let mutation = ctx
             .space_store
             .acquire_mutation(space.id)
             .await
-            .expect("failed to acquire Note mutation");
+            .expect("failed to acquire Document mutation");
         let mut transaction = pool.begin().await.expect("failed to begin transaction");
-        let updated = Note::update(
-            &mut transaction,
-            space.id,
-            note.id,
-            note.revision,
-            "Updated Rules".to_string(),
-            vec!["rules".to_string()],
-            vec!["Reference".to_string()],
-            "Updated content".to_string(),
-            Entities::default(),
-            AccessPolicy::Public,
-            None,
-            owner.id,
-        )
+        let updated = DocumentMetadata {
+            title: "Updated Rules".into(),
+            ..document.clone()
+        }
+        .save(&mut transaction)
         .await
-        .expect("failed to update Note")
-        .expect("Note revision is stale");
+        .expect("failed to update Document");
         let mutation = mutation
             .commit(transaction)
             .await
-            .expect("failed to commit Note mutation");
+            .expect("failed to commit Document mutation");
         let mut changes = CommittedChanges::default();
-        changes.note_updated(&updated.metadata);
+        changes.document_updated(&updated);
         changes.apply_with_mutation(&ctx, &mutation).await;
 
         let resolved = ctx
             .space_store
-            .resolve_note_metadata(space.id, note.id)
+            .resolve_document(space.id, document.id)
             .await
-            .expect("failed to resolve Note metadata")
-            .expect("Note metadata is missing");
+            .expect("failed to resolve Document")
+            .expect("Document is missing");
+        assert_eq!(resolved, updated);
         assert_eq!(resolved.title, "Updated Rules");
-        assert_eq!(resolved.revision, 2);
-        let full = ctx
-            .space_store
-            .resolve_note(space.id, note.id)
+    }
+
+    #[sqlx::test(migrator = "crate::db::MIGRATOR")]
+    async fn db_test_snapshot_fingerprint_tracks_document_metadata_but_not_content(
+        pool: sqlx::PgPool,
+    ) {
+        let (owner, space, _) = create_space(&pool).await;
+        let document = create_document(&pool, space.id, owner.id, AccessPolicy::Public, None).await;
+        let initial = SpaceRuntime::load_database_fingerprint(&pool, space.id)
             .await
-            .expect("failed to resolve full Note")
-            .expect("full Note is missing");
-        assert_eq!(full.text, "Updated content");
-        assert!(full.entities.0.is_empty());
+            .expect("failed to load initial fingerprint");
+
+        let updated_heads = sqlx::query(
+            "UPDATE document_heads SET head_seq = head_seq + 1, modified = now() WHERE document_id = $1",
+        )
+        .bind(document.id)
+        .execute(&pool)
+        .await
+        .expect("failed to update Document head");
+        assert_eq!(updated_heads.rows_affected(), 1);
+        let after_content = SpaceRuntime::load_database_fingerprint(&pool, space.id)
+            .await
+            .expect("failed to fingerprint content change");
+        assert_eq!(after_content, initial);
+
+        let mut transaction = pool.begin().await.expect("failed to begin transaction");
+        DocumentMetadata {
+            title: "Updated Rules".into(),
+            ..document.clone()
+        }
+        .save(&mut transaction)
+        .await
+        .expect("failed to update Document");
+        transaction
+            .commit()
+            .await
+            .expect("failed to commit Document");
+        let after_metadata = SpaceRuntime::load_database_fingerprint(&pool, space.id)
+            .await
+            .expect("failed to fingerprint metadata change");
+        assert_eq!(
+            after_metadata.changed_sections(&initial),
+            SnapshotSections {
+                documents: true,
+                ..SnapshotSections::default()
+            }
+        );
     }
 
     #[sqlx::test(migrator = "crate::db::MIGRATOR")]
@@ -3239,7 +3209,10 @@ mod tests {
         assert_eq!(snapshot.settings(), &serde_json::json!({"theme": "dark"}));
         assert!(!Arc::ptr_eq(&snapshot.core, &updated_snapshot.core));
         assert!(Arc::ptr_eq(&snapshot.members, &updated_snapshot.members));
-        assert!(Arc::ptr_eq(&snapshot.notes, &updated_snapshot.notes));
+        assert!(Arc::ptr_eq(
+            &snapshot.documents,
+            &updated_snapshot.documents
+        ));
         assert!(Arc::ptr_eq(&snapshot.scopes, &updated_snapshot.scopes));
         assert!(Arc::ptr_eq(&snapshot.entries, &updated_snapshot.entries));
         let current = runtime.snapshot();
@@ -3362,29 +3335,14 @@ mod tests {
             .await
             .expect("failed to load initial fingerprint");
 
-        let mut transaction = pool.begin().await.expect("failed to begin transaction");
-        Note::create(
-            &mut transaction,
-            space.id,
-            "Rules".to_string(),
-            vec![],
-            vec![],
-            owner.id,
-            "Content".to_string(),
-            Entities::default(),
-            AccessPolicy::Public,
-            None,
-        )
-        .await
-        .expect("failed to create Note");
-        transaction.commit().await.expect("failed to commit Note");
-        let after_note = SpaceRuntime::load_database_fingerprint(&pool, space.id)
+        create_document(&pool, space.id, owner.id, AccessPolicy::Public, None).await;
+        let after_document = SpaceRuntime::load_database_fingerprint(&pool, space.id)
             .await
-            .expect("failed to fingerprint Note creation");
+            .expect("failed to fingerprint Document creation");
         assert_eq!(
-            after_note.changed_sections(&initial),
+            after_document.changed_sections(&initial),
             SnapshotSections {
-                notes: true,
+                documents: true,
                 ..SnapshotSections::default()
             }
         );
@@ -3413,7 +3371,7 @@ mod tests {
             .await
             .expect("failed to fingerprint Character creation");
         assert_eq!(
-            after_character.changed_sections(&after_note),
+            after_character.changed_sections(&after_document),
             SnapshotSections {
                 scopes: true,
                 ..SnapshotSections::default()

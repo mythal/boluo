@@ -97,6 +97,7 @@ metrics-exporter-prometheus = "0.18.1"
 metrics = "0.24"
 sonic-rs = "0.5.8"
 sourcemap = "9.3.2"
+rquickjs = { version = "0.15", default-features = false, features = ["array-buffer", "parallel"] }
 
 [dependencies.reqwest]
 version = "0.13.2"

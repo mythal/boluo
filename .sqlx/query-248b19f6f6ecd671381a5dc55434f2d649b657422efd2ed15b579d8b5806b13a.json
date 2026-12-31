@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM document_assets\nWHERE document_id = $1\n  AND asset_id <> ALL ($2);\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "248b19f6f6ecd671381a5dc55434f2d649b657422efd2ed15b579d8b5806b13a"
+}

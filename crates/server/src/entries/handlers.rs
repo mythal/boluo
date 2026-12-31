@@ -11,6 +11,7 @@ use super::models::{
 };
 use crate::committed_changes::CommittedChanges;
 use crate::csrf::{authenticate, authenticate_optional};
+use crate::documents::handlers::resolve_viewable_document;
 use crate::error::{AppError, Find};
 use crate::events::Update;
 use crate::interface::{Response, missing, parse_body, parse_query, response};
@@ -62,22 +63,13 @@ async fn resolve_scope(
 async fn ensure_reference_access(
     ctx: &crate::context::AppContext,
     scope: &Scope,
-    note_id: Option<Uuid>,
+    document_id: Option<Uuid>,
     user_id: Uuid,
 ) -> Result<(), AppError> {
-    let Some(note_id) = note_id else {
+    let Some(document_id) = document_id else {
         return Ok(());
     };
-    let note = ctx
-        .space_store
-        .resolve_note_metadata(scope.space_id, note_id)
-        .await?
-        .or_not_found()?;
-    if !crate::notes::handlers::can_view_note(ctx, &note, Some(user_id)).await? {
-        return Err(AppError::NoPermission(
-            "You don't have permission to use this reference note".to_string(),
-        ));
-    }
+    resolve_viewable_document(ctx, scope.space_id, document_id, Some(user_id)).await?;
     Ok(())
 }
 
@@ -181,7 +173,7 @@ async fn create_entry(
             "You don't have permission to edit this scope".to_string(),
         ));
     }
-    ensure_reference_access(ctx, &scope, payload.reference_note_id, session.user_id).await?;
+    ensure_reference_access(ctx, &scope, payload.reference_document_id, session.user_id).await?;
     let mut transaction = ctx.db.begin().await?;
     let entry = Entry::create(
         &mut transaction,
@@ -189,7 +181,7 @@ async fn create_entry(
         payload.key,
         payload.aliases,
         payload.display_name,
-        payload.reference_note_id,
+        payload.reference_document_id,
         payload.components,
         payload.tags,
         payload.before_entry_id,
@@ -246,7 +238,16 @@ async fn edit_entry(
             "You don't have permission to edit this entry".to_string(),
         ));
     }
-    ensure_reference_access(ctx, &scope, payload.reference_note_id, session.user_id).await?;
+    let current = ctx
+        .space_store
+        .resolve_entry(payload.space_id, payload.scope_id, payload.entry_id)
+        .await?
+        .or_not_found()?;
+    // The user may have lost access to a document which the entry already references.
+    if payload.reference_document_id != current.reference_document_id {
+        ensure_reference_access(ctx, &scope, payload.reference_document_id, session.user_id)
+            .await?;
+    }
     let mut transaction = ctx.db.begin().await?;
     let previous = EntryMetadata::get_by_id_for_update(&mut transaction, payload.entry_id)
         .await?
@@ -265,7 +266,7 @@ async fn edit_entry(
         payload.key,
         payload.aliases,
         payload.display_name,
-        payload.reference_note_id,
+        payload.reference_document_id,
         payload.tags,
     )
     .await?
@@ -447,10 +448,11 @@ async fn apply_entry_batch(
     }
     for operation in &payload.operations {
         if let EntryBatchOperation::Create {
-            reference_note_id, ..
+            reference_document_id,
+            ..
         } = operation
         {
-            ensure_reference_access(ctx, &scope, *reference_note_id, session.user_id).await?;
+            ensure_reference_access(ctx, &scope, *reference_document_id, session.user_id).await?;
         }
     }
     let mut transaction = ctx.db.begin().await?;
@@ -736,5 +738,87 @@ pub async fn router(
             response(effects_by_messages(ctx, req).await).await
         }
         _ => missing(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+    use crate::context::AppContext;
+    use crate::documents::test_support::{create_document, create_space, request};
+    use crate::spaces::{AccessPolicy, Space};
+
+    #[sqlx::test(migrator = "crate::db::MIGRATOR")]
+    async fn db_test_entry_can_be_edited_after_its_reference_became_unavailable(
+        pool: sqlx::PgPool,
+    ) {
+        let (space_id, member) = create_space(&pool).await;
+        let space = Space::get_by_id(&pool, &space_id)
+            .await
+            .expect("failed to read the Space")
+            .expect("the Space is missing");
+        let (user_id, scope_id) = (space.owner_id, space.scope_id);
+        let sealed = create_document(&pool, space_id, user_id, AccessPolicy::Public, None).await;
+        let personal = create_document(&pool, space_id, member, AccessPolicy::Personal, None).await;
+        let mut transaction = pool.begin().await.expect("failed to begin transaction");
+        let mut entries = Vec::new();
+        for (key, document_id) in [("a", sealed.id), ("b", personal.id)] {
+            let entry = Entry::create(
+                &mut transaction,
+                scope_id,
+                key.to_string(),
+                Vec::new(),
+                key.to_string(),
+                Some(document_id),
+                Default::default(),
+                Vec::new(),
+                None,
+            )
+            .await
+            .expect("failed to create an Entry");
+            entries.push(entry);
+        }
+        transaction.commit().await.expect("failed to commit");
+        sqlx::query("UPDATE documents SET sealed_at = now() WHERE id = $1")
+            .bind(sealed.id)
+            .execute(&pool)
+            .await
+            .expect("failed to seal");
+
+        let ctx = AppContext::new(pool, None);
+        let edit = async |entry: &Entry, reference: Uuid| {
+            let body = json!({
+                "spaceId": space_id,
+                "scopeId": scope_id,
+                "entryId": entry.id,
+                "expectedMetadataVersion": entry.metadata_version,
+                "messageId": null,
+                "key": entry.key,
+                "aliases": [],
+                "displayName": "Renamed",
+                "referenceDocumentId": reference,
+                "tags": [],
+            });
+            edit_entry(
+                &ctx,
+                request(&ctx, user_id, "/entries/edit".into(), body).await,
+            )
+            .await
+        };
+        assert!(matches!(
+            edit(&entries[0], personal.id).await,
+            Err(AppError::NoPermission(_))
+        ));
+        assert!(matches!(
+            edit(&entries[1], sealed.id).await,
+            Err(AppError::NotFound(_))
+        ));
+        for entry in &entries {
+            let reference = entry.reference_document_id.expect("no reference");
+            let edited = edit(entry, reference).await.expect("failed to rename");
+            assert_eq!(edited.reference_document_id, Some(reference));
+        }
     }
 }

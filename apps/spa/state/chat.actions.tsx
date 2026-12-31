@@ -143,7 +143,8 @@ export const toChatAction = (update: Update): ChatActionUnion | null | undefined
     case 'APP_INFO':
     case 'ENTRY_CHANGED':
     case 'CHARACTER_CHANGED':
-    case 'NOTE_CHANGED':
+    case 'DOCUMENT_CHANGED':
+    case 'DOCUMENT_UPDATED':
     case 'APP_UPDATED':
       return null;
   }

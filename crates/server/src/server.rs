@@ -44,6 +44,7 @@ mod cors;
 mod csrf;
 mod db;
 mod disk_cache;
+mod documents;
 mod entries;
 mod events;
 mod frontend_sourcemap;
@@ -55,7 +56,6 @@ mod mail;
 mod maintenance;
 mod media;
 mod messages;
-mod notes;
 mod notify;
 mod platform;
 mod pos;
@@ -156,7 +156,7 @@ async fn router(
     table!("/api/channels", channels::router);
     table!("/api/characters", characters::router);
     table!("/api/spaces", spaces::router);
-    table!("/api/notes", notes::router);
+    table!("/api/documents", documents::router);
     table!("/api/entries", entries::router);
     table!("/api/events", events::router);
     table!("/api/updates", events::router);
@@ -909,6 +909,7 @@ async fn run_server(worker_threads: usize, max_blocking_threads: usize) {
     channels::start_rate_limiter_cleanup();
     media::start_rate_limiter_cleanup();
     media::gc::start(pool.clone(), ctx.storage.clone(), args.media_gc);
+    documents::snapshots::start(pool.clone());
     frontend_telemetry::start_rate_limiter_cleanup();
     frontend_telemetry::start_worker(frontend_telemetry::Config {
         source_map_base_url: args.frontend_sourcemap_base_url.clone(),

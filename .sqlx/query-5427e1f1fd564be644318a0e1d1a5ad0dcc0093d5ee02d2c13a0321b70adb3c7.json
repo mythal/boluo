@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT head_seq, snapshot_seq\nFROM document_heads\nWHERE document_id = $1;\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "head_seq",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "document_heads",
+            "name": "head_seq"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "snapshot_seq",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "document_heads",
+            "name": "snapshot_seq"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "5427e1f1fd564be644318a0e1d1a5ad0dcc0093d5ee02d2c13a0321b70adb3c7"
+}

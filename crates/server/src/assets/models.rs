@@ -166,6 +166,19 @@ impl Asset {
                 "Asset is used by an Entry Component".to_string(),
             ));
         }
+        let is_used_by_document = sqlx::query_scalar::<_, bool>(
+            "SELECT EXISTS(SELECT 1 FROM document_assets WHERE space_id = $1 AND asset_id = $2)
+                 OR EXISTS(SELECT 1 FROM document_snapshot_assets WHERE space_id = $1 AND asset_id = $2)",
+        )
+        .bind(asset.space_id)
+        .bind(asset_id)
+        .fetch_one(&mut **db)
+        .await?;
+        if is_used_by_document {
+            return Err(ModelError::Conflict(
+                "Asset is used by a Document".to_string(),
+            ));
+        }
         sqlx::query!("DELETE FROM assets WHERE id = $1", asset_id)
             .execute(&mut **db)
             .await?;

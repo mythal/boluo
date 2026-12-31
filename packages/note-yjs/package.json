@@ -1,0 +1,23 @@
+{
+  "name": "@boluo/note-yjs",
+  "version": "0.0.0",
+  "dependencies": {
+    "lib0": "^0.2.121",
+    "yjs": "^13.6.33"
+  },
+  "devDependencies": {
+    "@boluo/eslint-config": "0.0.0",
+    "@boluo/typescript-config": "0.0.0",
+    "eslint": "^10.6.0",
+    "typescript": "^6"
+  },
+  "homepage": "https://github.com/mythal/boluo",
+  "license": "AGPL-3.0",
+  "private": true,
+  "scripts": {
+    "check": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "sideEffects": false,
+  "type": "module"
+}

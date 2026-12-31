@@ -87,6 +87,13 @@ export class NoteContent implements DocumentContent {
   }
 }
 
+/** Creates a standalone `Y.Text` with initial text, for unsaved local editing. */
+export const createLocalNoteText = (initialText = ''): Y.Text => {
+  const ytext = new Y.Doc().getText(TEXT_NAME);
+  if (initialText !== '') ytext.insert(0, initialText);
+  return ytext;
+};
+
 /** Reads the text of a snapshot, such as an old version. */
 export const readNoteText = (state: Uint8Array): string => {
   const doc = new Y.Doc();

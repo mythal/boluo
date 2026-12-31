@@ -62,7 +62,7 @@ const Separator: FC = () => (
 
 interface Props {
   editorRef: RefObject<NoteEditorHandle | null>;
-  onInsertFiles: (files: readonly File[], position: NotePosition) => void;
+  onInsertFiles?: (files: readonly File[], position: NotePosition) => void;
 }
 
 export const NoteToolbar: FC<Props> = ({ editorRef, onInsertFiles }) => {
@@ -82,7 +82,9 @@ export const NoteToolbar: FC<Props> = ({ editorRef, onInsertFiles }) => {
 
   const handleFiles = ({ target }: ChangeEvent<HTMLInputElement>) => {
     const editor = editorRef.current;
-    if (editor !== null) onInsertFiles([...(target.files ?? [])], editor.insertPosition());
+    if (editor !== null && onInsertFiles !== undefined) {
+      onInsertFiles([...(target.files ?? [])], editor.insertPosition());
+    }
     target.value = '';
   };
 
@@ -103,11 +105,13 @@ export const NoteToolbar: FC<Props> = ({ editorRef, onInsertFiles }) => {
         {formatButton('Heading2', heading(2), <Heading2 />)}
         {formatButton('Heading3', heading(3), <Heading3 />)}
         <Separator />
-        <ToolButton
-          label={intl.formatMessage({ defaultMessage: 'Insert image' })}
-          icon={<ImagePlus />}
-          onClick={() => fileInputRef.current?.click()}
-        />
+        {onInsertFiles !== undefined && (
+          <ToolButton
+            label={intl.formatMessage({ defaultMessage: 'Insert image' })}
+            icon={<ImagePlus />}
+            onClick={() => fileInputRef.current?.click()}
+          />
+        )}
         {formatButton(
           'BulletList',
           intl.formatMessage({ defaultMessage: 'Bulleted list' }),
@@ -136,14 +140,16 @@ export const NoteToolbar: FC<Props> = ({ editorRef, onInsertFiles }) => {
         icon={<Redo2 />}
         onClick={() => editorRef.current?.redo()}
       />
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept={supportedMediaType.join(',')}
-        multiple
-        hidden
-        onChange={handleFiles}
-      />
+      {onInsertFiles !== undefined && (
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept={supportedMediaType.join(',')}
+          multiple
+          hidden
+          onChange={handleFiles}
+        />
+      )}
     </div>
   );
 };

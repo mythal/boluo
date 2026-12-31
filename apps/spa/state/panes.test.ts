@@ -1705,6 +1705,7 @@ test('compact URL codec round-trips every pane type, omits route spaceId, avoids
     { type: 'CHARACTER', spaceId: SPACE_A, characterId: 'char-1' },
     { type: 'CHARACTERS', spaceId: SPACE_A },
     { type: 'NOTES', spaceId: SPACE_A },
+    { type: 'NOTE_SANDBOX', spaceId: SPACE_A },
     { type: 'NOTE', spaceId: SPACE_A, documentId: 'document-1' },
     { type: 'GRID_MAPS', spaceId: SPACE_A },
     { type: 'DICE_PRESETS', spaceId: SPACE_A },

@@ -7,7 +7,7 @@ import { useQueryUser } from '@boluo/hooks/useQueryUser';
 import Dice from '@boluo/icons/Dice';
 import Drama from '@boluo/icons/Drama';
 import Edit from '@boluo/icons/Edit';
-import Flag from '@boluo/icons/Flag';
+import MoundShovel from '@boluo/icons/MoundShovel';
 import Hash from '@boluo/icons/Hash';
 import HatGlasses from '@boluo/icons/HatGlasses';
 import HelpCircle from '@boluo/icons/HelpCircle';
@@ -83,6 +83,7 @@ const PaneHelp = lazy(() => import('../pane-help/PaneHelp'));
 const PaneCharacter = lazy(() => import('../pane-character/PaneCharacter'));
 const PaneCharacters = lazy(() => import('../pane-characters/PaneCharacters'));
 const PaneNotes = lazy(() => import('../pane-notes/PaneNotes'));
+const PaneNoteSandbox = lazy(() => import('../pane-note/PaneNoteSandbox'));
 const PaneNote = lazy(loadPaneNote);
 const PaneGridMaps = lazy(() => import('../pane-grid-maps/PaneGridMaps'));
 const PaneDicePresets = lazy(() => import('../pane-dice-presets/PaneDicePresets'));
@@ -308,6 +309,13 @@ const PANE_UI_REGISTRY: { [K in PaneType]: PaneUiEntry<K> } = {
       <NotebookText />,
     ),
   },
+  NOTE_SANDBOX: {
+    render: (pane) => <PaneNoteSandbox key={pane.spaceId} pane={pane} />,
+    TitleMeta: makeStaticTitleMeta(
+      (intl) => intl.formatMessage({ defaultMessage: 'Scratchpad' }),
+      <MoundShovel />,
+    ),
+  },
   NOTE: {
     render: (pane) => (
       <PaneNote key={pane.documentId} spaceId={pane.spaceId} documentId={pane.documentId} />
@@ -332,7 +340,7 @@ const PANE_UI_REGISTRY: { [K in PaneType]: PaneUiEntry<K> } = {
     render: (pane) => <PaneGridMapSandbox key={pane.spaceId} pane={pane} />,
     TitleMeta: makeStaticTitleMeta(
       (intl) => intl.formatMessage({ defaultMessage: 'Sandbox' }),
-      <Flag />,
+      <MoundShovel />,
     ),
   },
   GRID_MAP: {

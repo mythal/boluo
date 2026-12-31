@@ -26,6 +26,11 @@ export interface NotesPane {
   spaceId: string;
 }
 
+export interface NoteSandboxPane {
+  type: 'NOTE_SANDBOX';
+  spaceId: string;
+}
+
 export interface NotePane {
   type: 'NOTE';
   spaceId: string;
@@ -128,6 +133,7 @@ export type PaneData =
   | CharacterPane
   | CharactersPane
   | NotesPane
+  | NoteSandboxPane
   | NotePane
   | GridMapsPane
   | DicePresetsPane
@@ -264,6 +270,13 @@ const PANE_DESCRIPTORS: { [K in PaneType]: PaneDescriptor<K> } = {
     size: DIRECTORY_SIZE_SPEC,
     urlCode: 'nts',
     getIdentityKey: (p) => `NOTES:${p.spaceId}`,
+    urlFields: ['spaceId'],
+  },
+  NOTE_SANDBOX: {
+    role: 'panel',
+    size: DIRECTORY_SIZE_SPEC,
+    urlCode: 'ntx',
+    getIdentityKey: (p) => `NOTE_SANDBOX:${p.spaceId}`,
     urlFields: ['spaceId'],
   },
   NOTE: {

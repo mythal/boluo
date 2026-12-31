@@ -6,6 +6,7 @@ import { useQueryDocuments } from '@boluo/hooks/useQueryDocuments';
 import { useMySpaceMember } from '@boluo/hooks/useQueryMySpaceMember';
 import { useQuerySpaceMembers } from '@boluo/hooks/useQuerySpaceMembers';
 import Archive from '@boluo/icons/Archive';
+import MoundShovel from '@boluo/icons/MoundShovel';
 import NotebookText from '@boluo/icons/NotebookText';
 import Plus from '@boluo/icons/Plus';
 import { findCoverImage } from '@boluo/note';
@@ -282,25 +283,31 @@ export const PaneNotes: FC<{ spaceId: string }> = ({ spaceId }) => {
       }
     >
       <div className="p-pane flex flex-col gap-4">
-        {currentUser != null &&
-          mySpaceMember != null &&
-          (isCreating ? (
-            <CreateNoteForm
-              spaceId={spaceId}
-              currentUser={currentUser}
-              onCreated={(documentId) => {
-                setIsCreating(false);
-                openPane({ type: 'NOTE', spaceId, documentId });
-                editOpenNote(documentId);
-              }}
-              onCancel={() => setIsCreating(false)}
-            />
-          ) : (
-            <Button small className="self-start" onClick={() => setIsCreating(true)}>
-              <Plus />
-              <FormattedMessage defaultMessage="New note" />
+        {currentUser != null && mySpaceMember != null && isCreating ? (
+          <CreateNoteForm
+            spaceId={spaceId}
+            currentUser={currentUser}
+            onCreated={(documentId) => {
+              setIsCreating(false);
+              openPane({ type: 'NOTE', spaceId, documentId });
+              editOpenNote(documentId);
+            }}
+            onCancel={() => setIsCreating(false)}
+          />
+        ) : (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {currentUser != null && mySpaceMember != null && (
+              <Button small onClick={() => setIsCreating(true)}>
+                <Plus />
+                <FormattedMessage defaultMessage="New note" />
+              </Button>
+            )}
+            <Button small onClick={() => openPane({ type: 'NOTE_SANDBOX', spaceId })}>
+              <MoundShovel />
+              <FormattedMessage defaultMessage="Scratchpad" />
             </Button>
-          ))}
+          </div>
+        )}
 
         {notes.length > 0 && (
           <div className="flex flex-col gap-2">
@@ -379,7 +386,12 @@ export const PaneNotes: FC<{ spaceId: string }> = ({ spaceId }) => {
           error == null && (
             <div className="text-text-muted py-6 text-center text-sm">
               {notes.length === 0 ? (
-                <FormattedMessage defaultMessage="No notes yet." />
+                <>
+                  <FormattedMessage defaultMessage="No notes yet." />
+                  <p className="mt-1">
+                    <FormattedMessage defaultMessage="Try the scratchpad. Your edits won’t be saved." />
+                  </p>
+                </>
               ) : (
                 <FormattedMessage defaultMessage="No matching notes." />
               )}

@@ -97,7 +97,7 @@ const emphasis: P<Entity> = regex(EM_REGEX).then(([match, { text, rest }]) => {
   return [entity, { text, rest }];
 });
 
-const CODE_REGEX = /^`(.+?)`/;
+const CODE_REGEX = /^`([^`\n]+)`/;
 const code: P<Entity> = regex(CODE_REGEX).then(([match, { text, rest }]) => {
   const [entire, content = ''] = match;
   const entity: EntityOf<'Code'> = {
@@ -114,9 +114,38 @@ const code: P<Entity> = regex(CODE_REGEX).then(([match, { text, rest }]) => {
   return [entity, { text, rest }];
 });
 
-const CODE_BLOCK_REGEX = /^```\n?([\s\S]*?)\n?```\s*/;
-const codeBlock: P<Entity> = regex(CODE_BLOCK_REGEX).then(([match, { text, rest }]) => {
+const FENCED_CODE_BLOCK_REGEX =
+  /^```([^`\n]*)\n(?:((?:(?!```)[\s\S])*?)\n)?[ \t]*```(?=[ \t]*(?:\n|$))/;
+const INLINE_CODE_BLOCK_REGEX = /^```\n?([\s\S]*?)\n?```/;
+
+const codeBlock: P<Entity> = new P(({ text, rest }) => {
+  if (!rest.startsWith('```') || rest.indexOf('```', 3) === -1) return null;
+
+  // Multi-line fenced code block at line start: skips optional info string on the opening fence.
+  if (/(?:^|\n)[ \t]*$/.test(text)) {
+    const fenced = FENCED_CODE_BLOCK_REGEX.exec(rest);
+    if (fenced != null) {
+      const [entire, info = '', content = ''] = fenced;
+      if (content.length === 0) return null;
+      const openLen = 3 + info.length + 1;
+      const entity: EntityOf<'CodeBlock'> = {
+        type: 'CodeBlock',
+        start: text.length,
+        len: entire.length,
+        child: {
+          type: 'Text',
+          start: text.length + openLen,
+          len: content.length,
+        },
+      };
+      return [entity, { text: text + entire, rest: rest.slice(entire.length) }];
+    }
+  }
+
+  const match = INLINE_CODE_BLOCK_REGEX.exec(rest);
+  if (match == null) return null;
   const [entire, content = ''] = match;
+  if (content.length === 0) return null;
   const openLen = entire.startsWith('```\n') ? 4 : 3;
   const entity: EntityOf<'CodeBlock'> = {
     type: 'CodeBlock',
@@ -128,8 +157,7 @@ const codeBlock: P<Entity> = regex(CODE_BLOCK_REGEX).then(([match, { text, rest 
       len: content.length,
     },
   };
-  text += entire;
-  return [entity, { text, rest }];
+  return [entity, { text: text + entire, rest: rest.slice(entire.length) }];
 });
 
 const STRONG_REGEX = /^\*\*(.+?)\*\*/;

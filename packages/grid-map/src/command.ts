@@ -49,20 +49,23 @@ export type LayerOp =
       readonly after: LayerId | null;
     };
 
-export type CommandKind =
-  | 'paint'
-  | 'text'
-  | 'facing'
-  | 'erase'
-  | 'fill'
-  | 'clear'
-  | 'move'
-  | 'copy'
-  | 'addLayer'
-  | 'removeLayer'
-  | 'updateLayer'
-  | 'moveLayer'
-  | 'setDefaultLayer';
+export const COMMAND_KINDS = [
+  'paint',
+  'text',
+  'facing',
+  'erase',
+  'fill',
+  'clear',
+  'move',
+  'copy',
+  'addLayer',
+  'removeLayer',
+  'updateLayer',
+  'moveLayer',
+  'setDefaultLayer',
+] as const;
+
+export type CommandKind = (typeof COMMAND_KINDS)[number];
 
 export interface Command {
   readonly kind: CommandKind;

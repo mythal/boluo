@@ -27,7 +27,20 @@ const leadingGraphemes = (text: string, count: number): string[] => {
 const takeGraphemes = (text: string, count: number): string =>
   count <= 0 ? '' : leadingGraphemes(text, count).join('');
 
-const normalizeNewlines = (text: string): string => text.replace(/\r\n?/g, '\n');
+/** The server refuses JSON with lone surrogates. */
+export const toWellFormedUtf16 = (text: string): string =>
+  // With the `u` flag, only a surrogate outside of a pair matches.
+  text.replace(/\p{Surrogate}/gu, '\uFFFD');
+
+export const sliceSafeUtf16 = (text: string, max: number): string => {
+  const wellFormed = toWellFormedUtf16(text);
+  if (wellFormed.length <= max) return wellFormed;
+  const last = wellFormed.charCodeAt(max - 1);
+  const end = last >= 0xd800 && last <= 0xdbff ? max - 1 : max;
+  return wellFormed.slice(0, end);
+};
+
+const normalizeNewlines = (text: string): string => toWellFormedUtf16(text).replace(/\r\n?/g, '\n');
 
 const trimCellText = (text: string): string => normalizeNewlines(text).trim();
 
@@ -107,7 +120,7 @@ export const splitCellText = (text: string, grid: GridKind): CellTextParts =>
   splitCellTextCaches[grid].getOrCompute(text, () => computeSplitCellText(text, grid));
 
 export const normalizeBadge = (badge: string): string =>
-  graphemes(badge.trim()).slice(0, MAX_BADGE_GRAPHEMES).join('');
+  graphemes(toWellFormedUtf16(badge).trim()).slice(0, MAX_BADGE_GRAPHEMES).join('');
 
 const EMOJI_GRAPHEME =
   /^(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\u{FE0F}|\p{Regional_Indicator}{2}|[#*0-9]\u{FE0F}?\u{20E3}|\p{Extended_Pictographic}.*\u{200D})/u;

@@ -25,6 +25,7 @@ import {
   normalizeLayerName,
   parseCellKey,
   snapshotLayerMeta,
+  shiftCells,
 } from './model';
 import { type Facing } from './facing';
 import { distance, translate, transposeDimensions, transposePoint } from './geometry';
@@ -512,17 +513,9 @@ export const resizeGridMap = (
   if (width === map.width && height === map.height) return map;
   const { dx, dy } = resizeOffset(map, width, height, anchor);
   const next: MapDimensions = { width, height };
-  const layers: Layer[] = map.layers.map((layer) => {
-    const cells: Record<CellKey, Cell> = {};
-    for (const [key, cell] of Object.entries(layer.cells)) {
-      const { x, y } = parseCellKey(key);
-      const nx = x + dx;
-      const ny = y + dy;
-      if (isInside(next, nx, ny)) {
-        cells[cellKey(nx, ny)] = cell;
-      }
-    }
-    return { ...layer, cells };
-  });
+  const layers = map.layers.map((layer) => ({
+    ...layer,
+    cells: shiftCells(layer.cells, dx, dy, next),
+  }));
   return { ...map, width, height, layers };
 };

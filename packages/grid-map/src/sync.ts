@@ -1,6 +1,6 @@
 import { type Command, type LayerOp, applyCommand, isInverseLayerOp } from './command';
 import { type CellDiff, addChanges, composeDiffs, emptyDiff, removeLayerChanges } from './diff';
-import { type MapLogEntry, logEntryEquals, logEquals, mergeLogs } from './log';
+import { type MapLogEntry, mergeLogs, unsavedLogEntries, withLog } from './log';
 import { type GridMap, gridMapEquals } from './model';
 import { rebase, rebaseLayerOps } from './rebase';
 
@@ -77,21 +77,6 @@ interface SentBatch {
 type Phase =
   | { readonly kind: 'idle' }
   | (SentBatch & { readonly kind: 'saving'; readonly deferred: Saved | null });
-
-const unsavedLogEntries = (
-  remoteLog: readonly MapLogEntry[],
-  pending: readonly MapLogEntry[],
-): readonly MapLogEntry[] => {
-  if (pending.length === 0) return [];
-  const byId = new Map(remoteLog.map((entry) => [entry.id, entry]));
-  return pending.filter((entry) => {
-    const existing = byId.get(entry.id);
-    return existing == null || !logEntryEquals(existing, entry);
-  });
-};
-
-const withLog = (map: GridMap, log: readonly MapLogEntry[]): GridMap =>
-  logEquals(map.log, log) ? map : { ...map, log };
 
 export class GridMapSync {
   private version: string;

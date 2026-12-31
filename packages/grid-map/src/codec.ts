@@ -18,6 +18,7 @@ import {
   type LayerIcon,
   type LayerKind,
   type LayerName,
+  MAX_LAYERS,
   PRESET_LAYERS,
   cellKey,
   hasNonDraftLayer,
@@ -27,7 +28,7 @@ import {
   normalizeLayerDescription,
   normalizeLayerName,
 } from './model';
-import { normalizeBadge, normalizeText } from './text';
+import { normalizeBadge, normalizeText, sliceSafeUtf16 } from './text';
 
 export const GRID_MAP_SCHEMA_VERSION = 2;
 
@@ -76,7 +77,7 @@ export type EncodedGridMap = {
   log?: EncodedLogEntry[];
 };
 
-const encodeLogEntry = (entry: MapLogEntry): EncodedLogEntry => {
+export const encodeLogEntry = (entry: MapLogEntry): EncodedLogEntry => {
   if (entry.action.kind === 'gm-mode') {
     return {
       id: entry.id,
@@ -98,10 +99,12 @@ const encodeLogEntry = (entry: MapLogEntry): EncodedLogEntry => {
   };
 };
 
-export const encodeGridMap = (map: GridMap): EncodedGridMap => {
+/** Collects distinct cells. Index 0 is an empty cell and index `i` is `dict[i - 1]`. */
+export const createCellDict = () => {
   const dict: EncodedCell[] = [];
   const indexes = new Map<string, number>();
-  const indexOf = (cell: Cell): number => {
+  const indexOf = (cell: Cell | null): number => {
+    if (cell == null) return 0;
     const encoded = encodeCell(cell);
     const key = JSON.stringify(encoded);
     let index = indexes.get(key);
@@ -112,33 +115,44 @@ export const encodeGridMap = (map: GridMap): EncodedGridMap => {
     }
     return index;
   };
-  const layers = map.layers.map((layer): EncodedLayer => {
-    const runs: number[] = [];
-    let current = 0;
-    let count = 0;
-    for (let y = 0; y < map.height; y++) {
-      for (let x = 0; x < map.width; x++) {
-        const cell = layer.cells[cellKey(x, y)];
-        const index = cell == null ? 0 : indexOf(cell);
-        if (index === current) {
-          count++;
-          continue;
-        }
-        if (count > 0) runs.push(count, current);
-        current = index;
-        count = 1;
+  return { dict, indexOf };
+};
+
+const encodeLayer = (
+  layer: Layer,
+  width: number,
+  height: number,
+  indexOf: (cell: Cell | null) => number,
+): EncodedLayer => {
+  const runs: number[] = [];
+  let current = 0;
+  let count = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const index = indexOf(layer.cells[cellKey(x, y)] ?? null);
+      if (index === current) {
+        count++;
+        continue;
       }
+      if (count > 0) runs.push(count, current);
+      current = index;
+      count = 1;
     }
-    if (current !== 0) runs.push(count, current);
-    return {
-      id: layer.id,
-      name: layer.name,
-      ...(layer.kind !== 'normal' && { kind: layer.kind }),
-      ...(layer.icon != null && { icon: layer.icon }),
-      ...(layer.description !== '' && { description: layer.description }),
-      runs,
-    };
-  });
+  }
+  if (current !== 0) runs.push(count, current);
+  return {
+    id: layer.id,
+    name: layer.name,
+    ...(layer.kind !== 'normal' && { kind: layer.kind }),
+    ...(layer.icon != null && { icon: layer.icon }),
+    ...(layer.description !== '' && { description: layer.description }),
+    runs,
+  };
+};
+
+export const encodeGridMap = (map: GridMap): EncodedGridMap => {
+  const { dict, indexOf } = createCellDict();
+  const layers = map.layers.map((layer) => encodeLayer(layer, map.width, map.height, indexOf));
   return {
     schemaVersion: GRID_MAP_SCHEMA_VERSION,
     grid: map.grid,
@@ -151,18 +165,27 @@ export const encodeGridMap = (map: GridMap): EncodedGridMap => {
   };
 };
 
-const encodeCell = (cell: Cell): EncodedCell => ({
+export const encodeCell = (cell: Cell): EncodedCell => ({
   ...(cell.text !== '' && { text: cell.text }),
   ...(cell.badge !== '' && { badge: cell.badge }),
   ...(cell.fg != null && { fg: cell.fg }),
   ...(cell.bg != null && { bg: cell.bg }),
 });
 
+export const encodeLayerWithDict = (
+  layer: Layer,
+  width: number,
+  height: number,
+): { readonly layer: EncodedLayer; readonly dict: EncodedCell[] } => {
+  const { dict, indexOf } = createCellDict();
+  return { layer: encodeLayer(layer, width, height, indexOf), dict };
+};
+
 export class GridMapDecodeError extends Error {
   override name = 'GridMapDecodeError';
 }
 
-const fail = (message: string): never => {
+export const fail = (message: string): never => {
   throw new GridMapDecodeError(message);
 };
 
@@ -186,7 +209,7 @@ type Repair = (repair: GridMapRepair, message: string) => void;
 
 const refuse: Repair = (_, message) => fail(message);
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value != null && !Array.isArray(value);
 
 const MAX_LAYER_ID_LENGTH = 64;
@@ -293,7 +316,9 @@ const takeLayerId = (
     return value;
   }
   repair('layer-settings', isLayerId(value) ? `Duplicate layer id: ${value}` : 'Invalid layer id');
-  const base = isLayerId(value) ? value.slice(0, MAX_LAYER_ID_LENGTH - 4) : fallback;
+  const base = isLayerId(value)
+    ? sliceSafeUtf16(value, MAX_LAYER_ID_LENGTH - 4) || fallback
+    : fallback;
   let id = base;
   for (let n = 2; ids.has(id); n++) id = `${base}-${n}`;
   ids.add(id);
@@ -456,7 +481,7 @@ const decodeLogEntry = (value: unknown): MapLogEntry | string => {
     id,
     at,
     actorId,
-    actorName: actorName.trim().slice(0, MAX_LOG_ACTOR_NAME_LENGTH),
+    actorName: sliceSafeUtf16(actorName.trim(), MAX_LOG_ACTOR_NAME_LENGTH).trim(),
     action,
   };
 };
@@ -524,6 +549,24 @@ export const decodeGridMapSize = (value: unknown): { width: number; height: numb
   }
 };
 
+const decodeLayer = (
+  raw: Record<string, unknown>,
+  fallback: { readonly id: string; readonly name: string },
+  ids: Set<string>,
+  dict: readonly (Cell | null)[],
+  grid: GridKind,
+  extent: Extent,
+  filled: { count: number },
+  repair: Repair,
+): Layer => ({
+  id: takeLayerId(raw.id, fallback.id, ids, repair),
+  name: decodeLayerName(raw.name, fallback.name, repair),
+  kind: decodeLayerKind(raw.kind, repair),
+  icon: decodeLayerIcon(raw.icon, repair),
+  description: decodeLayerDescription(raw.description, repair),
+  cells: decodeLayerCells(raw, dict, grid, extent, filled, repair),
+});
+
 const decodeLayers = (
   value: unknown,
   dict: readonly (Cell | null)[],
@@ -539,19 +582,16 @@ const decodeLayers = (
   const filled = { count: 0 };
   const layers: Layer[] = [];
   value.forEach((raw: unknown, i) => {
+    if (repair !== refuse && layers.length >= MAX_LAYERS) {
+      repair('layer-settings', 'Too many layers');
+      return;
+    }
     if (!isRecord(raw)) {
       repair('layer-settings', 'Layer is not an object');
       return;
     }
-    const fallback = `Layer ${i + 1}`;
-    layers.push({
-      id: takeLayerId(raw.id, `layer-${i + 1}`, ids, repair),
-      name: decodeLayerName(raw.name, fallback, repair),
-      kind: decodeLayerKind(raw.kind, repair),
-      icon: decodeLayerIcon(raw.icon, repair),
-      description: decodeLayerDescription(raw.description, repair),
-      cells: decodeLayerCells(raw, dict, grid, extent, filled, repair),
-    });
+    const fallback = { id: `layer-${i + 1}`, name: `Layer ${i + 1}` };
+    layers.push(decodeLayer(raw, fallback, ids, dict, grid, extent, filled, repair));
   });
   return layers;
 };
@@ -569,7 +609,9 @@ const withVisibleLayer = (layers: Layer[], repair: Repair): Layer[] => {
     description: '',
     cells: {},
   };
-  return [terrain, ...layers];
+  const kept =
+    repair !== refuse && layers.length >= MAX_LAYERS ? layers.slice(0, MAX_LAYERS - 1) : layers;
+  return [terrain, ...kept];
 };
 
 const decode = (value: unknown, repair: Repair): GridMap => {
@@ -610,4 +652,59 @@ export const decodeGridMapLeniently = (
     found.add(repair);
   });
   return { map, repairs: GRID_MAP_REPAIRS.filter((repair) => found.has(repair)) };
+};
+
+export const decodeStrictCell = (value: unknown, grid: GridKind): Cell => {
+  const cell = decodeCell(value, grid, refuse);
+  if (cell == null) return fail('Dictionary entry is empty');
+  return cell;
+};
+
+export const decodeStrictLayerId = (value: unknown): string => {
+  if (!isLayerId(value)) return fail('Invalid layer id');
+  return value;
+};
+
+export const decodeStrictLayerName = (value: unknown): LayerName =>
+  decodeLayerName(value, '', refuse);
+
+export const decodeStrictLayerKind = (value: unknown): LayerKind => decodeLayerKind(value, refuse);
+
+export const decodeStrictLayerIcon = (value: unknown): LayerIcon | null =>
+  decodeLayerIcon(value, refuse);
+
+export const decodeStrictLayerDescription = (value: unknown): string =>
+  decodeLayerDescription(value, refuse);
+
+export const decodeStrictLogEntry = (value: unknown): MapLogEntry => {
+  const entry = decodeLogEntry(value);
+  if (typeof entry === 'string') return fail(entry);
+  return entry;
+};
+
+export const decodeStrictLayer = (
+  value: unknown,
+  dictValue: unknown,
+  grid: GridKind,
+  width: number,
+  height: number,
+  existingIds: ReadonlySet<string>,
+): Layer => {
+  if (!isRecord(value)) return fail('Layer is not an object');
+  let dict: (Cell | null)[] = [];
+  if (dictValue != null) {
+    if (!Array.isArray(dictValue)) return fail('Dictionary is not an array');
+    dict = dictValue.map((entry) => decodeStrictCell(entry, grid));
+  }
+  const extent: Extent = { stride: width, total: width * height, width, height };
+  return decodeLayer(
+    value,
+    { id: 'layer', name: '' },
+    new Set(existingIds),
+    dict,
+    grid,
+    extent,
+    { count: 0 },
+    refuse,
+  );
 };

@@ -38,6 +38,23 @@ export {
   decodeLaser,
   encodeLaser,
 } from './editor/laser';
+export {
+  GRID_MAP_DOCUMENT_FORMAT,
+  GRID_MAP_OFFLINE_REPLACE_BYTES,
+  GRID_MAP_STATE_MAX_BYTES,
+  type MapStep,
+  applyMapStep,
+  applyMapSteps,
+  commandToSteps,
+  decodeGridMapBytes,
+  decodeMapSteps,
+  decodeMapStepsBytes,
+  encodeGridMapBytes,
+  encodeLogStep,
+  encodeMapSteps,
+  encodeReplaceStep,
+} from './steps';
+export { GridMapReplay, type ReplayUpdate } from './replay';
 export { riverCrossing } from './riverCrossing';
 export { PALETTE } from './presets';
 export { mapDisplayColor } from './vision';

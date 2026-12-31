@@ -10,14 +10,12 @@ import { resolveCharacterColors } from '../../characters/color';
 import { ColorEditor } from '../ColorEditor';
 import { ColorEditorToggle } from '../ColorEditorToggle';
 import { PaneFooterBox } from '../PaneFooterBox';
+import { RetryButton } from '../RetryButton';
 import { CharacterAccessFields } from './CharacterAccessFields';
 import { CharacterIdentifierFields } from './CharacterIdentifierFields';
 import type { CharacterEditDraft, CharacterEditValues } from './character-edit-types';
 import { CharacterIdentifierConflictError, CharacterStaleError } from './character-errors';
-import {
-  isCharacterAccessSelectionInvalid,
-  useCharacterAccessOptions,
-} from '../../characters/permissions';
+import { useAccessOptions } from '../../access/useResourceAccess';
 
 const MAX_CHARACTER_NAME_LENGTH = 32;
 const MAX_CHARACTER_DESCRIPTION_LENGTH = 512;
@@ -79,13 +77,12 @@ export const CharacterEditForm: FC<Props> = ({ character, fallbackUser, onCancel
     isLoading: accessOptionsLoading,
     isRetrying: accessOptionsRetrying,
     retry: retryAccessOptions,
-    canUseAccess,
-  } = useCharacterAccessOptions(character);
-  const invalidAccess = isCharacterAccessSelectionInvalid(
-    accessOptionsLoading,
-    accessOptionsError != null,
-    canUseAccess(accessPolicyField.value, accessChannelIdField.value),
-  );
+    locksOut,
+  } = useAccessOptions(character.spaceId, character.ownerId);
+  const invalidAccess = locksOut({
+    accessPolicy: accessPolicyField.value,
+    accessChannelId: accessChannelIdField.value,
+  });
   const identifierConflict = errors.root?.identifierConflict?.message;
   const staleError = errors.root?.stale?.message;
   const disabled = isSubmitting;
@@ -267,7 +264,7 @@ export const CharacterEditForm: FC<Props> = ({ character, fallbackUser, onCancel
               accessPolicy={accessPolicyField.value}
               accessChannelId={accessChannelIdField.value}
               disabled={disabled}
-              canUseAccess={canUseAccess}
+              locksOut={locksOut}
               onAccessPolicyChange={(value) => {
                 clearServerError();
                 accessPolicyField.onChange(value);
@@ -282,14 +279,10 @@ export const CharacterEditForm: FC<Props> = ({ character, fallbackUser, onCancel
                 <div>
                   <FormattedMessage defaultMessage="Could not load access options. Retry the request or save without changing permissions." />
                 </div>
-                <Button
-                  type="button"
-                  small
-                  disabled={accessOptionsRetrying}
-                  onClick={() => void retryAccessOptions()}
-                >
-                  <FormattedMessage defaultMessage="Retry" />
-                </Button>
+                <RetryButton
+                  isRetrying={accessOptionsRetrying}
+                  onRetry={() => void retryAccessOptions()}
+                />
               </div>
             )}
             {invalidAccess && (

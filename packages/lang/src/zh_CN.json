@@ -41,6 +41,9 @@
   "//Ise8": {
     "message": "仅改变当前浏览器中的颜色显示。"
   },
+  "/Aln2m": {
+    "message": "移除 {label}"
+  },
   "/DDi9b": {
     "message": "把点数加起来。"
   },
@@ -3795,9 +3798,6 @@
   "GMrnmB": {
     "message": "删除状态"
   },
-  "GdMrBu": {
-    "message": "移除别名"
-  },
   "GvzQaI": {
     "message": "请在左侧选择一个状态或新建。"
   },
@@ -3849,9 +3849,6 @@
   },
   "aWpBzj": {
     "message": "展开全文"
-  },
-  "c+gFrm": {
-    "message": "移除别名 {alias}"
   },
   "c/BsMm": {
     "message": "青色"

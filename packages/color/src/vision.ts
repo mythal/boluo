@@ -97,8 +97,8 @@ const FULL_STRENGTH_CHROMA = 0.15;
 const LIGHTNESS_FADE_RANGE = 0.24;
 
 const namePaletteAdjustments = {
-  protan: { axisDegrees: 30, rotationDegrees: -10, lightnessOffset: -0.14 },
-  deutan: { axisDegrees: 20, rotationDegrees: -35, lightnessOffset: 0.14 },
+  protan: { axisDegrees: 40, rotationDegrees: -10, lightnessOffset: -0.1 },
+  deutan: { axisDegrees: 95, rotationDegrees: -40, lightnessOffset: -0.14 },
   tritan: { axisDegrees: 95, rotationDegrees: 10, lightnessOffset: 0.02 },
 };
 

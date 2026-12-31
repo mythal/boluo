@@ -41,6 +41,9 @@
   "//Ise8": {
     "message": "僅改變目前瀏覽器中的顏色顯示。"
   },
+  "/Aln2m": {
+    "message": "移除 {label}"
+  },
   "/DDi9b": {
     "message": "把點數加起來。"
   },
@@ -929,9 +932,6 @@
   },
   "Gc0Jxc": {
     "message": "用移動工具複製"
-  },
-  "GdMrBu": {
-    "message": "移除別名"
   },
   "GeE71v": {
     "message": "{width}×{height} 尖頂六角格"
@@ -1998,9 +1998,6 @@
   },
   "bwPmqV": {
     "message": "大失敗時損失失敗損失的最大值"
-  },
-  "c+gFrm": {
-    "message": "移除別名 {alias}"
   },
   "c/BsMm": {
     "message": "青色"

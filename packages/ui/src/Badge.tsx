@@ -5,7 +5,8 @@ import { type Countdown, countdownKey, useCountdownAnimation } from './hooks/use
 export interface BadgeProps extends Omit<ComponentPropsWithoutRef<'div'>, 'onClick'> {
   icon?: ReactNode;
   variant?: 'default' | 'warning';
-  small?: boolean;
+  size?: 'sm' | 'md';
+  on?: boolean;
   onClick?: React.MouseEventHandler<HTMLDivElement>;
   /** Animated bottom countdown bar draining from 1 to 0 over `durationMs`. */
   countdown?: Countdown;
@@ -33,7 +34,8 @@ const BadgeCountdownBar: FC<{ countdown: Countdown }> = ({ countdown }) => {
 export const Badge: FC<BadgeProps> = ({
   icon,
   variant = 'default',
-  small = false,
+  size = 'sm',
+  on,
   children,
   onClick,
   onKeyDown,
@@ -44,6 +46,8 @@ export const Badge: FC<BadgeProps> = ({
 }) => {
   const clickable = onClick != null;
   const hasCountdown = countdown != null && countdown.durationMs > 0;
+  const pressed = on ?? props['aria-pressed'];
+  const isPressed = pressed === true || pressed === 'true';
 
   return (
     <div
@@ -51,6 +55,7 @@ export const Badge: FC<BadgeProps> = ({
       ref={ref}
       role={clickable ? 'button' : undefined}
       tabIndex={clickable ? 0 : undefined}
+      aria-pressed={pressed}
       onClick={onClick}
       onKeyDown={(event) => {
         onKeyDown?.(event);
@@ -60,14 +65,19 @@ export const Badge: FC<BadgeProps> = ({
         }
       }}
       className={clsx(
-        'Badge inline-flex items-center gap-1 border',
-        small ? 'rounded-xs px-1 py-0 text-[10px] leading-3.5' : 'rounded px-1 py-0.5 text-xs',
+        'Badge inline-flex items-center rounded border',
+        size === 'md' ? 'gap-1.5 px-2 py-0.5 text-sm' : 'gap-1 px-1 py-0.5 text-xs',
         variant === 'warning'
           ? 'border-state-warning-border bg-state-warning-bg text-state-warning-text'
-          : 'bg-surface-canvas border-border-default',
+          : isPressed
+            ? 'bg-action-toggle-selected-bg border-border-strong text-action-toggle-text'
+            : 'bg-surface-canvas border-border-default',
         hasCountdown && 'relative overflow-hidden',
         onClick != null
-          ? 'hover:bg-surface-interactive-hover active:bg-surface-interactive-active hover:active:border-border-strong cursor-pointer select-none not-disabled:focus:ring'
+          ? clsx(
+              'ring-border-focus active:bg-surface-interactive-active hover:active:border-border-strong cursor-pointer select-none focus:outline-none not-disabled:focus:ring',
+              !isPressed && 'hover:bg-surface-interactive-hover',
+            )
           : '',
         className,
       )}

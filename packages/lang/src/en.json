@@ -50,6 +50,9 @@
   "//Ise8": {
     "message": "Only changes how colors appear in this browser."
   },
+  "/Aln2m": {
+    "message": "Remove {label}"
+  },
   "/DDi9b": {
     "message": "Add up the dice."
   },
@@ -1273,9 +1276,6 @@
   },
   "Gc0Jxc": {
     "message": "Copy with the move tool"
-  },
-  "GdMrBu": {
-    "message": "Remove alias"
   },
   "GeE71v": {
     "message": "{width}×{height} pointy-top hex grid"
@@ -2776,9 +2776,6 @@
   },
   "bwPmqV": {
     "message": "A fumble loses the most that the failure could lose"
-  },
-  "c+gFrm": {
-    "message": "Remove alias {alias}"
   },
   "c/BsMm": {
     "message": "Teal"

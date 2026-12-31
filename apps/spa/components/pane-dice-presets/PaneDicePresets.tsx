@@ -11,7 +11,7 @@ import { Loading } from '@boluo/ui/Loading';
 import { type FC, useMemo, useRef, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { PaneLink } from '../PaneLink';
-import { useCanEditCharacter } from '../../characters/permissions';
+import { useEditPermission } from '../../access/useResourceAccess';
 import { buildVariableEnv } from '../../counters/operations';
 import { sortEntries } from '../../entries/metadata';
 import { entriesFromMatches } from '../../entries/scope-entries';
@@ -46,7 +46,7 @@ const PaneDicePresets: FC<{ spaceId: string }> = ({ spaceId }) => {
     () => buildVariableEnv(entriesFromMatches(counterEntries ?? [])),
     [counterEntries],
   );
-  const canEditCharacter = useCanEditCharacter(character ?? undefined);
+  const canEditCharacter = useEditPermission(character ?? undefined) === true;
   const [editing, setEditing] = useState<{ existingEntryId: string | null } | null>(null);
   const editorRef = useRef<PresetEditorHandle | null>(null);
   const canEditSpace =

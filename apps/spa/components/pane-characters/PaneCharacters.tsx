@@ -30,7 +30,7 @@ import { openPanesAtom, paneWorkspaceAtom } from '../../state/view.atoms';
 import { usePaneSlotContext } from '../../state/view.context';
 import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
-import { CharacterAccessSummary } from '../pane-character/CharacterAccessFields';
+import { AccessSummary } from '../access/AccessFields';
 import { groupDirectoryCharacters } from './characterList';
 import { CreateCharacterForm } from './CreateCharacterForm';
 
@@ -120,7 +120,7 @@ const CharacterDirectoryItem: FC<{
           )}
         </div>
         <div className="text-text-muted flex flex-wrap items-center gap-x-1.5 text-xs">
-          <CharacterAccessSummary
+          <AccessSummary
             spaceId={spaceId}
             accessPolicy={character.accessPolicy}
             accessChannelId={character.accessChannelId}

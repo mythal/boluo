@@ -28,7 +28,7 @@ import {
 } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { sortEntries } from '../../entries/metadata';
-import { useCanEditCharacter } from '../../characters/permissions';
+import { useEditPermission } from '../../access/useResourceAccess';
 import { type ChannelAtoms, ChannelAtomsContext } from '../../hooks/useChannelAtoms';
 import { useCanCompose } from '../../hooks/useCanCompose';
 import { useChannelId } from '../../hooks/useChannelId';
@@ -306,7 +306,7 @@ const CharacterHoverStates: FC<{
   onPinPosition: (pinned: boolean) => void;
   onViewAll: () => void;
 }> = ({ spaceId, character, onPinPosition, onViewAll }) => {
-  const canEditCharacter = useCanEditCharacter(character) && character.archivedAt == null;
+  const canEditCharacter = useEditPermission(character) === true && character.archivedAt == null;
   const channelAtoms = use(ChannelAtomsContext);
   const myMember = useMember();
   const canCompose = useCanCompose();

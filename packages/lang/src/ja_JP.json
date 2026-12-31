@@ -41,6 +41,9 @@
   "//Ise8": {
     "message": "このブラウザーでの色の表示のみが変わります。"
   },
+  "/Aln2m": {
+    "message": "{label} を削除"
+  },
   "/DDi9b": {
     "message": "出目を合計します。"
   },
@@ -703,9 +706,6 @@
   },
   "Gc0Jxc": {
     "message": "移動ツールでコピー"
-  },
-  "GdMrBu": {
-    "message": "エイリアスを削除"
   },
   "GeE71v": {
     "message": "{width}×{height} ヘックス（頂点が上）"
@@ -1547,9 +1547,6 @@
   },
   "bwPmqV": {
     "message": "ファンブルでは、失敗時の喪失の最大値を失う"
-  },
-  "c+gFrm": {
-    "message": "エイリアス{alias}を削除"
   },
   "c/BsMm": {
     "message": "青緑"

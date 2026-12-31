@@ -26,7 +26,7 @@ import { entriesFromMatches } from '../../entries/scope-entries';
 import { usePresetEntries } from '../../entries/useScopeEntries';
 import { blockingError } from '../../scopes/queryError';
 import { useIsMobileViewport } from '../../breakpoint';
-import { useCanEditCharacter } from '../../characters/permissions';
+import { useEditPermission } from '../../access/useResourceAccess';
 import { useCharacterDisplayColor } from '../../hooks/useCharacterDisplayColor';
 import { useResolvedTheme } from '../../hooks/useResolvedTheme';
 import {
@@ -38,7 +38,7 @@ import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
 import { LazyPresetEditor } from '../presets/LazyPresetEditor';
 import type { PresetEditorHandle } from '../presets/PresetEditor';
-import { CharacterAccessSummary } from './CharacterAccessFields';
+import { AccessSummary } from '../access/AccessFields';
 import { CharacterArchiveButton } from './CharacterArchiveButton';
 import { CharacterEditForm } from './CharacterEditForm';
 import { CharacterEntryList } from './CharacterEntryList';
@@ -257,7 +257,7 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
   const mobileVisibleChannelIds = useAtomValue(mobileVisibleChannelIdsAtom);
   const visibleChannelIds = isMobile ? mobileVisibleChannelIds : desktopVisibleChannelIds;
   const { data: currentUser } = useQueryCurrentUser();
-  const canEditCharacter = useCanEditCharacter(character);
+  const canEditCharacter = useEditPermission(character) === true;
   const { editCharacter, setArchived } = useCharacterMutations(character);
   const resolvedTheme = useResolvedTheme();
   const getCharacterColor = useCharacterDisplayColor();
@@ -335,7 +335,7 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
           {character.archivedAt != null && <ArchivedStatus />}
-          <CharacterAccessSummary
+          <AccessSummary
             spaceId={spaceId}
             accessPolicy={character.accessPolicy}
             accessChannelId={character.accessChannelId}

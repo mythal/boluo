@@ -122,11 +122,12 @@
   --color-name-plate-icon: #f8fafc;
   --color-name-plate-icon-muted: rgba(248, 250, 252, 0.72);
 
-  --color-message-in-game-bg: #e8f0e0;
-  --color-message-in-game-bg-hover: #dde8d3;
+  --color-message-in-game-bg: #f4f8f0;
+  --color-message-in-game-bg-hover: #ebf2e4;
   --color-message-out-of-game-bg: #fcfdf9;
   --color-message-out-of-game-bg-hover: var(--dusha-50);
   --color-message-preview-dot: color-mix(in srgb, var(--dusha-700) 28%, transparent);
+  --draft-dots-opacity-under-text: 0.18;
 
   --color-pane-bg: #fcfdf9;
   --color-pane-canvas: color-mix(in srgb, var(--color-pane-bg) 78%, var(--dusha-900));
@@ -273,6 +274,7 @@
   );
   --color-message-out-of-game-bg-hover: var(--color-zinc-800);
   --color-message-preview-dot: color-mix(in srgb, var(--color-gray-400) 55%, transparent);
+  --draft-dots-opacity-under-text: 0.12;
 
   /* Pane */
   --color-pane-bg: color-mix(in srgb, var(--color-zinc-800) 75%, var(--color-zinc-700) 25%);
@@ -462,6 +464,7 @@
   --color-message-out-of-game-bg: var(--color-night-900);
   --color-message-out-of-game-bg-hover: color-mix(in srgb, var(--color-night-900) 90%, black);
   --color-message-preview-dot: color-mix(in srgb, var(--color-slate-400) 65%, transparent);
+  --draft-dots-opacity-under-text: 0.12;
 
   /* Pane */
   --color-pane-bg: var(--color-night-900);
@@ -499,6 +502,7 @@
   --color-name-plate-border: rgba(0, 0, 0, 0.18);
   --color-name-plate-icon: #f8fafc;
   --color-name-plate-icon-muted: rgba(248, 250, 252, 0.72);
+  --draft-dots-opacity-under-text: 0.18;
 }
 
 @theme {
@@ -643,8 +647,8 @@
   --color-name-plate-icon-muted: rgba(248, 250, 252, 0.72);
 
   /* Messages */
-  --color-message-in-game-bg: #f3f6e6;
-  --color-message-in-game-bg-hover: #e9eed8;
+  --color-message-in-game-bg: #fbfdf6;
+  --color-message-in-game-bg-hover: #f2f6e9;
   --color-message-out-of-game-bg: var(--color-white);
   --color-message-out-of-game-bg-hover: var(--color-surface-canvas);
   --color-message-preview-dot: rgb(0 0 0 / 0.17);

@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { type FC, useDeferredValue, useMemo, useState } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -11,6 +12,7 @@ import { Name } from './Name';
 import { OthersPreviewNoBroadcast } from './OthersPreviewNoBroadcast';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 import { DraftLabel } from '@boluo/ui/chat/DraftLabel';
+import { InGameIndicator, NameWithInGameIndicator } from '@boluo/ui/chat/InGameIndicator';
 import { NameColon } from '@boluo/ui/chat/NameColon';
 import { PreviewBox } from '@boluo/ui/chat/PreviewBox';
 import { Tooltip } from '@boluo/ui/Tooltip';
@@ -40,6 +42,9 @@ export const OthersPreview: FC<Props> = ({ preview, isLast }) => {
   const { isMaster, isAction, name } = preview;
   const [showOriginal, setShowOriginal] = useState(false);
   const original = showOriginal ? preview.original : undefined;
+  const displayInGame = (original != null ? original.inGame : preview.inGame) ?? false;
+  const displayIsMaster =
+    (preview.original != null ? preview.original.isMaster : isMaster) ?? false;
 
   const parsed: ParseResult = useMemo(() => {
     if (original != null) {
@@ -53,9 +58,9 @@ export const OthersPreview: FC<Props> = ({ preview, isLast }) => {
   const nameNode = useMemo(() => {
     return (
       <Name
-        inGame={(original != null ? original.inGame : preview.inGame) ?? false}
+        inGame={displayInGame}
         name={original != null ? original.name : name}
-        isMaster={(original != null ? original.isMaster : isMaster) ?? false}
+        isMaster={displayIsMaster}
         userId={preview.senderId}
         messageColor={preview.original?.color}
         colorSeed={preview.original?.characterId}
@@ -67,9 +72,9 @@ export const OthersPreview: FC<Props> = ({ preview, isLast }) => {
     );
   }, [
     original,
-    isMaster,
+    displayInGame,
+    displayIsMaster,
     name,
-    preview.inGame,
     preview.original?.characterId,
     preview.original?.portraitId,
     preview.original?.color,
@@ -83,8 +88,11 @@ export const OthersPreview: FC<Props> = ({ preview, isLast }) => {
     disabled: { draggable: true, droppable: false },
   });
   const isDraft = original == null;
-  const displayIsMaster = (original != null ? original.isMaster : isMaster) ?? false;
   const displayIsAction = (original != null ? original.isAction : isAction) ?? false;
+  const inGameIndicator = useMemo(
+    () => (displayInGame !== isInGameChannel ? <InGameIndicator inGame={displayInGame} /> : null),
+    [displayInGame, isInGameChannel],
+  );
 
   const handle =
     preview.original != null ? (
@@ -102,28 +110,30 @@ export const OthersPreview: FC<Props> = ({ preview, isLast }) => {
       id={preview.id}
       inEditMode={preview.edit != null}
       isSelf={false}
-      inGame={(original != null ? original.inGame : preview.inGame) ?? false}
+      inGame={displayInGame}
       isInGameChannel={isInGameChannel}
       isMaster={displayIsMaster}
       isLast={isLast}
       pos={preview.pos}
       isDraft={isDraft}
       handle={handle}
-      className="text-text-secondary pr-message-compact irc:pr-message"
+      className="text-text-secondary"
     >
       {isDraft && <DraftLabel isEditing={preview.edit != null} />}
-      <div className="irc:text-right">
+      <div className={clsx('irc:text-right', isDraft && !displayIsAction && 'pr-message irc:pr-0')}>
         {displayIsAction ? null : (
-          <>
+          <NameWithInGameIndicator inGameIndicator={inGameIndicator}>
             {nameNode}
             <NameColon isMaster={displayIsMaster} />
-          </>
+          </NameWithInGameIndicator>
         )}
       </div>
-      {original == null && preview.text == null ? (
-        <OthersPreviewNoBroadcast timestamp={preview.timestamp} />
-      ) : (
-        <div>
+      <div
+        className={isDraft && displayIsAction ? 'pr-message' : 'pr-message-compact irc:pr-message'}
+      >
+        {original == null && preview.text == null ? (
+          <OthersPreviewNoBroadcast timestamp={preview.timestamp} />
+        ) : (
           <Content
             source={source}
             entities={entities}
@@ -131,10 +141,11 @@ export const OthersPreview: FC<Props> = ({ preview, isLast }) => {
             isArchived={false}
             isPreview={original == null}
             nameNode={nameNode}
+            inGameIndicator={inGameIndicator}
             seed={original?.seed}
           />
-        </div>
-      )}
+        )}
+      </div>
     </PreviewBox>
   );
 };

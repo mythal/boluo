@@ -8,6 +8,7 @@ import { useMediaDrop } from '../../hooks/useMediaDrop';
 import { type PreviewItem } from '../../state/channel.types';
 import { type ComposeState } from '../../state/compose.reducer';
 import { MessageMedia } from './MessageMedia';
+import { InGameIndicator } from '@boluo/ui/chat/InGameIndicator';
 import { PreviewBox } from '@boluo/ui/chat/PreviewBox';
 import { RemoveMediaButton } from './RemoveMediaButton';
 import { SelfPreviewContent } from './SelfPreviewContent';
@@ -54,7 +55,8 @@ interface Props {
 export const SelfPreview: FC<Props> = ({ preview, isLast }) => {
   const isFocused = usePaneIsFocus();
   const member = useMember()!;
-  const isMaster = member.channel.isMaster;
+  const isMaster =
+    preview.original != null ? (preview.original.isMaster ?? false) : member.channel.isMaster;
   const { composeAtom, inGameAtom, isActionAtom, parsedAtom, selfPreviewHoverAtom } =
     useChannelAtoms();
   const setSelfPreviewHover = useSetAtom(selfPreviewHoverAtom);
@@ -134,6 +136,10 @@ export const SelfPreview: FC<Props> = ({ preview, isLast }) => {
   );
   const readObserve = useReadObserve();
   const isInGameChannel = useIsInGameChannel();
+  const inGameIndicator = useMemo(
+    () => (inGame !== isInGameChannel ? <InGameIndicator inGame={inGame} /> : null),
+    [inGame, isInGameChannel],
+  );
   const boxRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (boxRef.current == null) return;
@@ -171,11 +177,16 @@ export const SelfPreview: FC<Props> = ({ preview, isLast }) => {
           boxRef.current = ref;
         }}
       >
-        <SelfPreviewNameCell isAction={isAction} nameNode={nameNode} />
+        <SelfPreviewNameCell
+          isAction={isAction}
+          nameNode={nameNode}
+          inGameIndicator={inGameIndicator}
+        />
         <div>
           <SelfPreviewContent
             myMember={member.channel}
             nameNode={nameNode}
+            inGameIndicator={inGameIndicator}
             mediaNode={mediaNode}
             hidePlaceholder={hidePlaceholder}
           />

@@ -49,7 +49,7 @@ export interface PopoverOptions {
   readonly onOpenChange: (open: boolean, reason?: OpenChangeReason) => void;
   readonly placement?: Placement;
   /** An `alert` is only read out. The trigger does not say that it opens something. */
-  readonly role?: 'dialog' | 'alertdialog' | 'menu' | 'alert';
+  readonly role?: 'dialog' | 'alertdialog' | 'menu' | 'alert' | 'tooltip';
   readonly opensOnTrigger?: boolean;
   /** Close before the handlers of the focused element see the key. */
   readonly closesOnEscapeFirst?: boolean;

@@ -2,6 +2,7 @@ import Dice from '@boluo/icons/Dice';
 import HatGlasses from '@boluo/icons/HatGlasses';
 import HelpCircle from '@boluo/icons/HelpCircle';
 import MessageSquareText from '@boluo/icons/MessageSquareText';
+import NotebookText from '@boluo/icons/NotebookText';
 import { Button } from '@boluo/ui/Button';
 import { type TabItem, TabList, TabPanel, Tabs, type TabsChangeSource } from '@boluo/ui/Tabs';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
@@ -15,6 +16,7 @@ import { PaneHeaderBox } from '../PaneHeaderBox';
 import { HelpCharactersTab } from './HelpCharactersTab';
 import { HelpChatTab } from './HelpChatTab';
 import { HelpDiceTab } from './HelpDiceTab';
+import { HelpNotesTab } from './HelpNotesTab';
 
 const HELP_TABS: readonly TabItem<HelpTabId>[] = [
   { id: 'DICE', label: <FormattedMessage defaultMessage="Dice" />, icon: <Dice /> },
@@ -24,6 +26,7 @@ const HELP_TABS: readonly TabItem<HelpTabId>[] = [
     label: <FormattedMessage defaultMessage="Characters" />,
     icon: <HatGlasses />,
   },
+  { id: 'NOTES', label: <FormattedMessage defaultMessage="Notebook" />, icon: <NotebookText /> },
 ];
 
 export const PaneHelp: FC = () => {
@@ -92,6 +95,9 @@ export const PaneHelp: FC = () => {
         </TabPanel>
         <TabPanel value="CHARACTERS">
           <HelpCharactersTab spaceId={spaceId} />
+        </TabPanel>
+        <TabPanel value="NOTES">
+          <HelpNotesTab spaceId={spaceId} />
         </TabPanel>
 
         {dev && (

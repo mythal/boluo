@@ -21,6 +21,17 @@ export interface CharactersPane {
   spaceId: string;
 }
 
+export interface NotesPane {
+  type: 'NOTES';
+  spaceId: string;
+}
+
+export interface NotePane {
+  type: 'NOTE';
+  spaceId: string;
+  documentId: string;
+}
+
 export interface GridMapsPane {
   type: 'GRID_MAPS';
   spaceId: string;
@@ -117,6 +128,8 @@ export type PaneData =
   | ChannelPane
   | CharacterPane
   | CharactersPane
+  | NotesPane
+  | NotePane
   | GridMapsPane
   | DicePresetsPane
   | GridMapSandboxPane
@@ -246,6 +259,20 @@ const PANE_DESCRIPTORS: { [K in PaneType]: PaneDescriptor<K> } = {
     urlCode: 'chs',
     getIdentityKey: (p) => `CHARACTERS:${p.spaceId}`,
     urlFields: ['spaceId'],
+  },
+  NOTES: {
+    role: 'panel',
+    size: DIRECTORY_SIZE_SPEC,
+    urlCode: 'nts',
+    getIdentityKey: (p) => `NOTES:${p.spaceId}`,
+    urlFields: ['spaceId'],
+  },
+  NOTE: {
+    role: 'panel',
+    size: DIRECTORY_SIZE_SPEC,
+    urlCode: 'nt',
+    getIdentityKey: (p) => `NOTE:${p.spaceId}:${p.documentId}`,
+    urlFields: ['documentId', 'spaceId'],
   },
   GRID_MAPS: {
     role: 'panel',

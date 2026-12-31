@@ -2,8 +2,13 @@ import { atom, useAtomValue, useSetAtom, useStore } from 'jotai';
 import { useCallback, useMemo } from 'react';
 import { useIsMobileViewport } from '../breakpoint';
 import { getPaneIdentityKey, type PaneData } from '../state/pane-specs';
-import { canDuplicatePane, resolveFallbackCanvasSize } from '../state/panes';
-import { openPanesAtom, paneCanvasSizeAtom, paneWorkspaceAtom } from '../state/view.atoms';
+import { canDuplicatePane, listActiveDockedNodes, resolveFallbackCanvasSize } from '../state/panes';
+import {
+  dockedLayoutAtom,
+  openPanesAtom,
+  paneCanvasSizeAtom,
+  paneWorkspaceAtom,
+} from '../state/view.atoms';
 import { usePaneSlotContext } from '../state/view.context';
 import type { CanvasSize, PanePlacement, PaneSlot } from '../state/view.types';
 
@@ -14,6 +19,20 @@ export const useIsPaneOpen = (pane: PaneData): boolean => {
     [paneKey],
   );
   return useAtomValue(isOpenAtom);
+};
+
+export const useIsPaneDocked = (pane: PaneData): boolean => {
+  const paneKey = getPaneIdentityKey(pane);
+  const isDockedAtom = useMemo(
+    () =>
+      atom((get) =>
+        listActiveDockedNodes(get(dockedLayoutAtom)).some(
+          (node) => getPaneIdentityKey(node.data) === paneKey,
+        ),
+      ),
+    [paneKey],
+  );
+  return useAtomValue(isDockedAtom);
 };
 
 export const useReplacePane = () => {

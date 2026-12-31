@@ -8,6 +8,9 @@
   "+E1hxb": {
     "message": "脚本加载失败"
   },
+  "+HfjQv": {
+    "message": "{keyword}（{count, plural, other {# 篇笔记}}）"
+  },
   "+OyBM6": {
     "message": "这个邮箱地址已经被使用。"
   },
@@ -73,6 +76,9 @@
   },
   "/eROgG": {
     "message": "地图是实验功能。地图数据会在后续版本中清除，请勿用于保存重要内容。"
+  },
+  "/h/1M3": {
+    "message": "按标签筛选"
   },
   "/hbQy9": {
     "message": "两颗相同时无条件大成功"
@@ -152,6 +158,9 @@
   "1Btw52": {
     "message": "参数可以使用状态，用括号包住后还能继续加减"
   },
+  "1EYCdR": {
+    "message": "标签"
+  },
   "1QosTr": {
     "message": "使用者"
   },
@@ -163,6 +172,9 @@
   },
   "1cAsZN": {
     "message": "没有状态“{state}”。"
+  },
+  "1dB3L3": {
+    "message": "这篇笔记已不存在。"
   },
   "1iEPTM": {
     "message": "通用"
@@ -272,8 +284,14 @@
   "3hzR9A": {
     "message": "协作"
   },
+  "3ijs3S": {
+    "message": "命名的版本会一直保留。"
+  },
   "3kOdlB": {
     "message": "未设定话题"
+  },
+  "3kbIhS": {
+    "message": "无标题"
   },
   "3py9Sd": {
     "message": "迷你成员列表"
@@ -325,6 +343,9 @@
   },
   "50/dtE": {
     "message": "脚本预设可以接收骰子参数并变更状态"
+  },
+  "50yrdd": {
+    "message": "将标题用作关键词"
   },
   "53Ul9A": {
     "message": "有暴击的一轮算 10 点并重掷暴击的骰子"
@@ -465,6 +486,9 @@
   "7KDJn8": {
     "message": "正在加载用户信息…"
   },
+  "7PEOXA": {
+    "message": "还没有笔记。"
+  },
   "7UOvbT": {
     "message": "离线"
   },
@@ -514,6 +538,9 @@
     "description": "Parameter of a dice preset for Sword World: the row of the power table. Letters, digits and underscores only.",
     "message": "威力"
   },
+  "8X/jBh": {
+    "message": "无法加载版本。"
+  },
   "8bcT5s": {
     "message": "没有暴击的一轮取最高的骰子并就此结束"
   },
@@ -558,6 +585,12 @@
   },
   "9XUYQt": {
     "message": "导入"
+  },
+  "9a9+ww": {
+    "message": "标题"
+  },
+  "9ayDlR": {
+    "message": "关于“{keyword}”的笔记"
   },
   "9dRayY": {
     "message": "您的浏览器不受支持"
@@ -728,6 +761,9 @@
   "BHk/Of": {
     "message": "对所有有访问权限的人可见。仅所有者、游戏主持人和位面管理员可以编辑。"
   },
+  "BOt0gx": {
+    "message": "更改访问权限"
+  },
   "BTp/5U": {
     "message": "暂无角色。"
   },
@@ -764,6 +800,9 @@
   "CNLipo": {
     "message": "验证失败。请重试或联系开发者。"
   },
+  "CPiYc2": {
+    "message": "宽 400 像素的图片"
+  },
   "CTNU17": {
     "message": "12 必定成功而 2 必定失败"
   },
@@ -775,6 +814,9 @@
   },
   "CcPwxq": {
     "message": "这可能是因为 App 更新了，或网络不稳定。"
+  },
+  "CfJyjp": {
+    "message": "新建笔记"
   },
   "Ciussb": {
     "message": "只能通过邀请访问秘密频道。"
@@ -838,6 +880,9 @@
   },
   "EION96": {
     "message": "惩罚 2"
+  },
+  "EJbFi7": {
+    "message": "搜索笔记"
   },
   "EQjIkI": {
     "message": "无法加载访问选项。请重试请求，或者在不更改权限的情况下保存。"
@@ -920,6 +965,9 @@
   },
   "GeE71v": {
     "message": "{width}×{height} 尖顶六角格"
+  },
+  "Gi8zwc": {
+    "message": "图片已删除"
   },
   "Gm39j+": {
     "message": "加骰线要在 2 到面数之间。"
@@ -1185,11 +1233,17 @@
   "LtJqeU": {
     "message": "请输入有效的颜色值。"
   },
+  "Luq15I": {
+    "message": "这篇笔记是空的。"
+  },
   "Lzb4s2": {
     "message": "移动失败"
   },
   "MCobqc": {
     "message": "地图上的原笔记已变动，无法保存。"
+  },
+  "MKgWCg": {
+    "message": "使用工具栏，或者直接输入标记。"
   },
   "MOhMJg": {
     "message": "无法加载地图。"
@@ -1282,6 +1336,9 @@
   "No0obH": {
     "message": "对游戏内消息使用衬线字体。"
   },
+  "NujgHW": {
+    "message": "消息中的关键词"
+  },
   "O0UaP9": {
     "message": "理智不会低于 0"
   },
@@ -1351,6 +1408,9 @@
   "Ps4xKb": {
     "message": "可用的角色"
   },
+  "Pv2PlK": {
+    "message": "插入图片"
+  },
   "PwQUNa": {
     "message": "正在上传 {name}"
   },
@@ -1401,6 +1461,9 @@
   },
   "QudmKz": {
     "message": "切换连接"
+  },
+  "R+7ahB": {
+    "message": "用这个版本替换当前文本？在关闭这篇笔记之前可以撤销。"
   },
   "R+QHGF": {
     "message": "涂色"
@@ -1489,6 +1552,12 @@
   "SqVNRz": {
     "message": "创建位面"
   },
+  "Sqv6iR": {
+    "message": "添加标签"
+  },
+  "SrqTtZ": {
+    "message": "显示已归档"
+  },
   "StUScz": {
     "message": "{count} 位成员"
   },
@@ -1543,6 +1612,9 @@
   "TjcsAk": {
     "message": "角色"
   },
+  "TkEsoc": {
+    "message": "版本历史"
+  },
   "TsWB1O": {
     "message": "更换文件"
   },
@@ -1557,6 +1629,9 @@
   },
   "U2Xvss": {
     "message": "可以在<link>设置</link>中更改默认消息颜色。"
+  },
+  "U2YukO": {
+    "message": "写点什么…"
   },
   "U3EfQ8": {
     "message": "图层错开"
@@ -1690,6 +1765,9 @@
   "Wj4YzT": {
     "message": "返回主页"
   },
+  "Wl6rn7": {
+    "message": "最多 {max} 个字符。"
+  },
   "Wm4GVc": {
     "message": "位面设置：{name}"
   },
@@ -1716,6 +1794,9 @@
   },
   "X5rIjZ": {
     "message": "危险操作"
+  },
+  "X9Hhsn": {
+    "message": "命名当前版本"
   },
   "XK053Y": {
     "message": "value 是结果，还可以用 summary 在旁边加说明或用 detail 在下方列出过程"
@@ -1860,6 +1941,9 @@
   },
   "aqv8ri": {
     "message": "这不是 Boluo 地图文件。"
+  },
+  "atzUcB": {
+    "message": "引用"
   },
   "aw8eqe": {
     "message": "使用 {key} 换行。"
@@ -2023,11 +2107,17 @@
   "dsrCKP": {
     "message": "每颗 7 以上的骰子算一个成功"
   },
+  "dujB05": {
+    "message": "没有符合条件的笔记。"
+  },
   "dzosaH": {
     "message": "删除频道"
   },
   "e+eb5F": {
     "message": "广播已关闭"
+  },
+  "e/wu8d": {
+    "message": "复制文本"
   },
   "e08nsD": {
     "message": "最多 {maxCount} 张肖像。"
@@ -2185,6 +2275,9 @@
   },
   "h1iKPS": {
     "message": ".out 我去倒杯水"
+  },
+  "h2vipu": {
+    "message": "代码"
   },
   "hCMGkK": {
     "message": "您尚未登录"
@@ -2345,6 +2438,9 @@
   },
   "jvo0vs": {
     "message": "保存"
+  },
+  "k1MVLc": {
+    "message": "无序列表"
   },
   "k1s9UW": {
     "message": "未找到"
@@ -2617,6 +2713,9 @@
   "qJxfnu": {
     "message": "脚本引擎加载失败"
   },
+  "qMePPG": {
+    "message": "笔记"
+  },
   "qOH6mx": {
     "message": "衬线体"
   },
@@ -2644,6 +2743,9 @@
   },
   "qcVx98": {
     "message": "{characterName} 的肖像"
+  },
+  "qfMevA": {
+    "message": "这篇笔记不存在，或者你无权查看。"
   },
   "qj1uhz": {
     "message": "断开连接"
@@ -2835,6 +2937,9 @@
   "uaWacP": {
     "message": "导入地图"
   },
+  "ud9T2K": {
+    "message": "使用我的"
+  },
   "ufBuw4": {
     "message": "暂无状态。"
   },
@@ -2955,6 +3060,9 @@
   "xMnH8F": {
     "message": "加载更多"
   },
+  "xU4hPz": {
+    "message": "无法加载图片。"
+  },
   "xWN20+": {
     "message": "你不能看"
   },
@@ -3011,8 +3119,14 @@
   "yG6fKd": {
     "message": "脚标"
   },
+  "yG9rhq": {
+    "message": "无法加载这篇笔记。"
+  },
   "yMbKju": {
     "message": "缩放"
+  },
+  "yNhCSL": {
+    "message": "笔记内容"
   },
   "yPSHpK": {
     "message": "根据情况决定的数值，比如难度。"
@@ -3034,6 +3148,9 @@
   },
   "z/mCLz": {
     "message": "涂色"
+  },
+  "z/pIGS": {
+    "message": "关键词"
   },
   "z0D6wH": {
     "message": "新建地图"
@@ -3095,11 +3212,20 @@
   "zywf7W": {
     "message": "适应屏幕"
   },
+  "zz6ObK": {
+    "message": "恢复"
+  },
   "2xVy4j": {
     "message": "收回平铺视图"
   },
+  "2z2+dS": {
+    "message": "这篇笔记已被归档。"
+  },
   "58Za+E": {
     "message": "话题：{name}"
+  },
+  "5DgABH": {
+    "message": "无法加载访问选项。"
   },
   "8kL9A3": {
     "message": "左右分栏"
@@ -3156,8 +3282,14 @@
   "V7uvRn": {
     "message": "设置：{name}"
   },
+  "V8wZpV": {
+    "message": "标题最多 {max} 个字符。"
+  },
   "YUUBpT": {
     "message": "交换上下窗格"
+  },
+  "YWP+gz": {
+    "message": "无法加载笔记。"
   },
   "YabdFX": {
     "message": "不使用按键"
@@ -3237,6 +3369,9 @@
   "/sazk5": {
     "message": "稍等一下"
   },
+  "/seaK6": {
+    "message": "{level} 级标题"
+  },
   "4pv4Vw": {
     "message": "指向这里"
   },
@@ -3270,6 +3405,9 @@
   },
   "tVy4/L": {
     "message": "掷骰"
+  },
+  "tYLXik": {
+    "message": "添加关键词"
   },
   "u8BH56": {
     "message": "{name} 标记了一条消息"
@@ -3316,6 +3454,9 @@
   "la0rJX": {
     "message": "将裁切 {count} 个有内容的格子。"
   },
+  "lbsCQS": {
+    "message": "有序列表"
+  },
   "3h2W5i": {
     "description": "Move tool layer mode",
     "message": "自动"
@@ -3361,6 +3502,9 @@
   },
   "FhCmKd": {
     "message": "绘制格子的背景色或文字颜色。"
+  },
+  "Fip4H8": {
+    "message": "图片"
   },
   "FoKklC": {
     "message": "保留的数量要在 1 到骰子数之间。"
@@ -3620,6 +3764,9 @@
   "3+htlk": {
     "message": "桥烧起来了，过桥费还涨了。试着拖拖棋子、切到 3D，或开 GM 模式看看锁着的门后面。"
   },
+  "3/XSUG": {
+    "message": "格式"
+  },
   "35c8zb": {
     "message": "小鹤双拼"
   },
@@ -3795,6 +3942,9 @@
   "9IGsJs": {
     "message": "法术位"
   },
+  "9KAl2l": {
+    "message": "导出为文本"
+  },
   "E6UIpK": {
     "message": "状态变动记录"
   },
@@ -3840,6 +3990,9 @@
   },
   "UQHVfk": {
     "message": "增加 {name}"
+  },
+  "URbozf": {
+    "message": "无法加载这个版本。"
   },
   "USepg5": {
     "message": "100 一定失败"
@@ -3985,6 +4138,9 @@
   },
   "p+H9e0": {
     "message": "也可以用名字的简写快速切换："
+  },
+  "p+z8Mq": {
+    "message": "{keyword}（笔记）"
   },
   "pAYUk1": {
     "message": "角色信息"
@@ -4144,6 +4300,9 @@
     "description": "Parameter of a dice preset. Letters, digits and underscores only.",
     "message": "数量"
   },
+  "jT6/da": {
+    "message": "标题"
+  },
   "o4MdZ2": {
     "message": "移除参数"
   },
@@ -4301,6 +4460,9 @@
   "rjq4RM": {
     "message": "实时广播与不广播"
   },
+  "rmcxYO": {
+    "message": "按标题、标签或关键词搜索…"
+  },
   "su42C3": {
     "message": "链接（网址自动识别）"
   },
@@ -4320,6 +4482,9 @@
   "UTQOnx": {
     "message": "「{name}」在「{channel}」发来新消息"
   },
+  "UXz3wv": {
+    "message": "使用对方的"
+  },
   "CRusdH": {
     "message": "取消管理员"
   },
@@ -4337,6 +4502,9 @@
   },
   "5xfEkH": {
     "message": "在 {channel} 发言"
+  },
+  "6/pZyL": {
+    "message": "所有版本"
   },
   "jomXBE": {
     "message": "已拿起"
@@ -4473,10 +4641,106 @@
   "dCNs/d": {
     "message": "其他设备推荐使用最新版本的 {chromeLink}、{firefoxLink} 或 {edgeLink}。"
   },
+  "+23M68": {
+    "message": "登录已过期，且笔记有未保存的修改。仍要退出登录吗？如需先复制内容，请点击取消。"
+  },
+  "/JF6nZ": {
+    "message": "范围内所有人可查看，所有成员可编辑。"
+  },
+  "04lZZl": {
+    "message": "你已没有这篇笔记的访问权限。"
+  },
+  "1F/LH4": {
+    "message": "仅创建者和游戏主持人可查看和编辑。"
+  },
+  "1lhY/a": {
+    "message": "单字关键词会在消息中频繁标出。"
+  },
+  "3z/QJ5": {
+    "message": "仅创建者可查看和编辑。"
+  },
+  "9IAlkC": {
+    "message": "还没有历史版本，编辑后会自动保存。"
+  },
+  "AjEXyZ": {
+    "message": "最多 {max} 个"
+  },
+  "CKG2DK": {
+    "message": "无法读取这篇笔记，请刷新页面重试。"
+  },
+  "DsLdfq": {
+    "message": "用笔记记录背景、线索和计划。支持多人同时编辑，修改会自动保存。"
+  },
+  "E9HfSi": {
+    "message": "消息中出现这些词时，悬停可预览，点击可打开这篇笔记。"
+  },
+  "FxXDXi": {
+    "message": "这篇笔记已归档，无法编辑，关键词也不会在消息中标出。"
+  },
+  "GuhxOH": {
+    "message": "在你编辑期间，其他人清空了标题。"
+  },
+  "IUppY0": {
+    "message": "最近的修改未能保存。"
+  },
+  "JIOgZ/": {
+    "message": "{time}修改过"
+  },
+  "SYhkEp": {
+    "message": "范围内所有人可查看，仅创建者、游戏主持人和位面管理员可编辑。"
+  },
+  "StS/oG": {
+    "message": "未保存的修改仅保留在当前页面，如需保留请先复制。"
+  },
+  "TXQbFT": {
+    "message": "这篇笔记刚被其他人修改或归档，请重试。"
+  },
+  "VncM6+": {
+    "message": "这篇笔记由更新版本的 Boluo 编辑过，请刷新页面后继续。"
+  },
+  "WtWGe+": {
+    "message": "在你编辑期间，其他人将标题改成了“{title}”。"
+  },
+  "YEsM3+": {
+    "message": "可直接粘贴、拖入图片，或从工具栏插入。编辑图片所在行即可修改说明或宽度："
+  },
+  "eT4a13": {
+    "message": "仅游戏主持人可查看和编辑。"
+  },
   "egYkZ3": {
     "message": "此频道中的笔记不会转为公开，个人笔记仍仅限创建者查看。"
   },
+  "f7h1op": {
+    "message": "选择此权限后你将无法编辑这篇笔记，请另选一项。"
+  },
+  "g8ti0I": {
+    "message": "这个版本已被其他人命名。"
+  },
   "gp9ujP": {
     "message": "公开和协作笔记将移至位面（位面成员均可编辑协作笔记），非公开笔记仍保持非公开。"
+  },
+  "gz1Msi": {
+    "message": "添加关键词后，能查看这篇笔记的人在消息中会看到对应标出，悬停可预览，点击可打开。"
+  },
+  "hcUDsL": {
+    "message": "这篇笔记内容过大，无法保存。请精简内容，或将一部分移到另一篇笔记。"
+  },
+  "ieNG0L": {
+    "message": "放弃未保存的修改？此操作无法撤销。"
+  },
+  "ugTvHl": {
+    "message": "在你编辑期间，其他人修改了访问权限。"
+  },
+  "uppH2S": {
+    "message": "笔记有未保存的修改，确定要退出登录并放弃吗？"
+  },
+  "yxguVq": {
+    "message": "放弃修改"
+  },
+  "2MVO9c": {
+    "message": "打开记事簿"
+  },
+  "vK2Mer": {
+    "message": "记事簿"
   }
 }

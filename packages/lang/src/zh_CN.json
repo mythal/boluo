@@ -604,6 +604,9 @@
   "6ROm6x": {
     "message": "为脚标选择符号"
   },
+  "6SGB10": {
+    "message": "用 `1.` 或 `1)` 写有序列表"
+  },
   "6SKklv": {
     "message": "移除附件"
   },
@@ -1072,6 +1075,12 @@
   },
   "CcPwxq": {
     "message": "这可能是因为 App 更新了，或网络不稳定。"
+  },
+  "Cel/So": {
+    "message": "重置试写纸并放弃修改？"
+  },
+  "CfJOG+": {
+    "message": "可以先在试写纸里试试，修改不会保存。"
   },
   "CfJyjp": {
     "message": "新建笔记"
@@ -1784,6 +1793,9 @@
   "LnM0On": {
     "message": "{a} 和 {b} 正撰写…"
   },
+  "LolrXH": {
+    "message": "按 Tab 缩进嵌套层级"
+  },
   "LpiJfm": {
     "message": "作为动作发送，同预览栏的「动作」"
   },
@@ -2130,6 +2142,9 @@
   },
   "QQL5LE": {
     "message": "对所有有访问权限的人可见。范围内的所有成员都可以编辑和扮演。"
+  },
+  "Qb4Yub": {
+    "message": "试写纸"
   },
   "QlsDcr": {
     "message": "动作"
@@ -2902,6 +2917,9 @@
   "aifEPM": {
     "message": "这是一个秘密频道。需要邀请才能进入此频道。"
   },
+  "alnBGh": {
+    "message": "用 `-`、`*` 或 `+` 写无序列表"
+  },
   "aqv8ri": {
     "message": "这不是 Boluo 地图文件。"
   },
@@ -3009,6 +3027,9 @@
   },
   "cXUE4o": {
     "message": "基本信息"
+  },
+  "cYbFxP": {
+    "message": "# 代码块里的标记不会生效"
   },
   "cajPLU": {
     "message": "准备消息时输入内容有变动，请重新发送。"
@@ -3133,6 +3154,9 @@
   "eEJKmg": {
     "message": "打开底部抽屉"
   },
+  "eG8h2Q": {
+    "message": "试试 **粗体**、*斜体*、***粗斜体*** 和 `行内代码`，也支持 [文字链接](https://example.com) 或直接粘贴网址：https://example.com"
+  },
   "eHA8Ex": {
     "message": "悄悄话给 …"
   },
@@ -3190,6 +3214,9 @@
   },
   "etAoRt": {
     "message": "访问与权限"
+  },
+  "evqpzL": {
+    "message": "按 Shift+Tab 减少缩进"
   },
   "eyCmbr": {
     "message": "命运骰"
@@ -3339,6 +3366,9 @@
   "gk+yeE": {
     "message": "无法查询角色"
   },
+  "gl1NeW": {
+    "message": "列表"
+  },
   "gnlzuS": {
     "message": "转成脚本"
   },
@@ -3465,6 +3495,9 @@
   },
   "iU6/rV": {
     "message": "移动窗格"
+  },
+  "iUo7lM": {
+    "message": "重置试写纸"
   },
   "iWAsTf": {
     "message": "频道设置：{name}"
@@ -4451,6 +4484,9 @@
   "vijGij": {
     "message": "开启了 GM 模式"
   },
+  "vmiATg": {
+    "message": "引用与代码块"
+  },
   "vnPoZm": {
     "message": "讲述你的冒险"
   },
@@ -4727,6 +4763,9 @@
   },
   "zK6PIC": {
     "message": "双指捏合"
+  },
+  "zKDzKx": {
+    "message": "在正式笔记中可直接粘贴、拖入图片，或编辑图片行："
   },
   "zNnjeF": {
     "message": "确定要删除「{spaceName}」吗？"

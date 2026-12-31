@@ -4,7 +4,7 @@ import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { useQueryDocuments } from '@boluo/hooks/useQueryDocuments';
 import { useMySpaceMember } from '@boluo/hooks/useQueryMySpaceMember';
 import Archive from '@boluo/icons/Archive';
-import Flag from '@boluo/icons/Flag';
+import MoundShovel from '@boluo/icons/MoundShovel';
 import Mountain from '@boluo/icons/Mountain';
 import Plus from '@boluo/icons/Plus';
 import { Badge } from '@boluo/ui/Badge';
@@ -160,7 +160,7 @@ export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
               </>
             )}
             <Button small onClick={openSandbox}>
-              <Flag />
+              <MoundShovel />
               <FormattedMessage defaultMessage="Sandbox" />
             </Button>
           </div>

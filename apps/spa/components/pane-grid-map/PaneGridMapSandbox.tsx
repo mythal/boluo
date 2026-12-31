@@ -1,7 +1,7 @@
 import { useMapVision } from '../../state/colorVision';
 import { type GridMap, riverCrossing } from '@boluo/grid-map';
 import { GridMapEditor, type GridMapEditorHandle } from '@boluo/grid-map/editor';
-import Flag from '@boluo/icons/Flag';
+import MoundShovel from '@boluo/icons/MoundShovel';
 import RotateCcw from '@boluo/icons/RotateCcw';
 import X from '@boluo/icons/X';
 import { Button } from '@boluo/ui/Button';
@@ -49,7 +49,7 @@ const PaneGridMapSandbox: FC<{ pane: GridMapSandboxPane }> = ({ pane }) => {
       scroll="children"
       header={
         <PaneHeaderBox
-          icon={<Flag />}
+          icon={<MoundShovel />}
           operators={
             <>
               <PaneHeaderButton

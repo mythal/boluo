@@ -609,6 +609,9 @@
   "6ROm6x": {
     "message": "Choose symbol for the badge"
   },
+  "6SGB10": {
+    "message": "Use `1.` or `1)` for numbered lists"
+  },
   "6SKklv": {
     "message": "Remove attachment"
   },
@@ -1079,6 +1082,12 @@
   },
   "CcPwxq": {
     "message": "This may be because the application was updated or your network is unstable."
+  },
+  "Cel/So": {
+    "message": "Reset the scratchpad and discard your edits?"
+  },
+  "CfJOG+": {
+    "message": "Try the scratchpad. Your edits won’t be saved."
   },
   "CfJyjp": {
     "message": "New note"
@@ -1792,6 +1801,9 @@
   "LnM0On": {
     "message": "{a} and {b} are composing…"
   },
+  "LolrXH": {
+    "message": "Press Tab to indent nested items"
+  },
   "LpiJfm": {
     "message": "Send as an action, like Action on the preview bar"
   },
@@ -2140,6 +2152,9 @@
   },
   "QQL5LE": {
     "message": "Visible to everyone with access. Every member in scope can edit and portray it."
+  },
+  "Qb4Yub": {
+    "message": "Scratchpad"
   },
   "QlsDcr": {
     "message": "Action"
@@ -2916,6 +2931,9 @@
   "aifEPM": {
     "message": "This is a secret channel. You must be invited to join this channel."
   },
+  "alnBGh": {
+    "message": "Use `-`, `*`, or `+` for bullets"
+  },
   "aqv8ri": {
     "message": "This file is not a Boluo map."
   },
@@ -3025,6 +3043,9 @@
   },
   "cXUE4o": {
     "message": "Basic information"
+  },
+  "cYbFxP": {
+    "message": "# Marks inside code blocks stay plain text"
   },
   "cajPLU": {
     "message": "Your input changed while preparing the message. Please send again."
@@ -3149,6 +3170,9 @@
   "eEJKmg": {
     "message": "Open Bottom Sheet"
   },
+  "eG8h2Q": {
+    "message": "Try **bold**, *italic*, ***both***, and `inline code`, or add [named links](https://example.com) and plain URLs: https://example.com"
+  },
   "eHA8Ex": {
     "message": "Whisper to …"
   },
@@ -3206,6 +3230,9 @@
   },
   "etAoRt": {
     "message": "Access and permissions"
+  },
+  "evqpzL": {
+    "message": "Press Shift+Tab to outdent"
   },
   "eyCmbr": {
     "message": "Fate dice"
@@ -3356,6 +3383,9 @@
   "gk+yeE": {
     "message": "Failed to query character"
   },
+  "gl1NeW": {
+    "message": "Lists"
+  },
   "gnlzuS": {
     "message": "Turn into a script"
   },
@@ -3482,6 +3512,9 @@
   },
   "iU6/rV": {
     "message": "Move Pane"
+  },
+  "iUo7lM": {
+    "message": "Reset scratchpad"
   },
   "iWAsTf": {
     "message": "Channel Settings: {name}"
@@ -4473,6 +4506,9 @@
   "vijGij": {
     "message": "enabled GM mode"
   },
+  "vmiATg": {
+    "message": "Quotes & code blocks"
+  },
   "vnPoZm": {
     "message": "Tell your adventures"
   },
@@ -4750,6 +4786,9 @@
   },
   "zK6PIC": {
     "message": "Pinch"
+  },
+  "zKDzKx": {
+    "message": "In real notes, paste or drop images, or edit the line:"
   },
   "zNnjeF": {
     "message": "Are you sure you want to delete {spaceName}?"

@@ -27,12 +27,8 @@ const toInline = (source: string, entity: Entity, offset: number): Inline | null
     case 'StrongEmphasis':
     case 'Code':
       return { type: entity.type, ...toSpan(entity), content: toSpan(entity.child) };
-    case 'CodeBlock': {
-      if (entity.child.len === 0) return null;
-      const content = toSpan(entity.child);
-      // Chat's CodeBlock eats trailing whitespace; inline marks must stop at the closing fence.
-      return { type: 'Code', from: offset + entity.start, to: content.to + 3, content };
-    }
+    case 'CodeBlock':
+      return { type: 'Code', ...toSpan(entity), content: toSpan(entity.child) };
     case 'Link': {
       const { href: written } = entity;
       const href =

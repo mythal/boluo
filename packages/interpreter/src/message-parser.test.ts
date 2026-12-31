@@ -161,7 +161,7 @@ test('parse code block', () => {
   const expected: Entity[] = [
     {
       start: 6,
-      len: 11,
+      len: 10,
       type: 'CodeBlock',
       child: {
         type: 'Text',
@@ -172,6 +172,39 @@ test('parse code block', () => {
   ];
 
   assert.deepStrictEqual(parse('hello ```Uw U``` world'), expected);
+});
+
+test('parse fenced code block with optional info string and without eating trailing whitespace', () => {
+  const source = '```json\n{"a": 1}\n```\nnext';
+  const [block] = parse(source);
+  assert.deepStrictEqual(block, {
+    start: 0,
+    len: 20,
+    type: 'CodeBlock',
+    child: {
+      type: 'Text',
+      start: 8,
+      len: 8,
+    },
+  });
+  assert.equal(source.slice(block.child.start, block.child.start + block.child.len), '{"a": 1}');
+
+  const compact = '```第一行\n第二行```';
+  const [compactBlock] = parse(compact);
+  assert.deepStrictEqual(compactBlock, {
+    start: 0,
+    len: compact.length,
+    type: 'CodeBlock',
+    child: {
+      type: 'Text',
+      start: 3,
+      len: 7,
+    },
+  });
+
+  assert.deepStrictEqual(parse('``````'), []);
+  assert.deepStrictEqual(parse('```\n```'), []);
+  assert.deepStrictEqual(parse('```js\n```'), []);
 });
 
 test('modifiers accept case variants and preserve word boundaries', () => {

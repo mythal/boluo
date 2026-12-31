@@ -1,8 +1,8 @@
 import type { Character, User } from '@boluo/api';
 import { type ByTheme, computeColors, parseGameColor } from '@boluo/color';
 
-type ColoredUser = Pick<User, 'id' | 'defaultColor'>;
-type ColoredCharacter = Pick<Character, 'id' | 'color'>;
+export type ColoredUser = Pick<User, 'id' | 'defaultColor'>;
+export type ColoredCharacter = Pick<Character, 'id' | 'color'>;
 
 export const resolveUserColors = (user: ColoredUser): ByTheme<string> =>
   computeColors(user.id, parseGameColor(user.defaultColor));

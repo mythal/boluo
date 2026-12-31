@@ -23,6 +23,8 @@ export type ExportEntity = (
   | EntityOf<'Strong'>
   | EntityOf<'Emphasis'>
   | EntityOf<'StrongEmphasis'>
+  | EntityOf<'Strike'>
+  | EntityOf<'Spoiler'>
   | EntityOf<'Code'>
   | EntityOf<'CodeBlock'>
   | ExportExpr
@@ -73,7 +75,11 @@ export const toSimpleText = (intl: IntlShape, source: string, entities: Entity[]
       case 'Strong':
       case 'Emphasis':
       case 'StrongEmphasis':
+      case 'Strike':
         text += source.slice(entity.child.start, entity.child.start + entity.child.len);
+        break;
+      case 'Spoiler':
+        text += intl.formatMessage({ defaultMessage: '[Spoiler]' });
         break;
       case 'Link':
         text += '🔗';

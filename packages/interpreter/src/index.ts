@@ -10,10 +10,12 @@ export * from './parse-result';
 export * from './parser';
 export {
   BARE_NAME,
+  closeUnclosedSpoilers,
   formatVariableReference,
   isPlainName,
   isPure,
   parseDiceArgument,
+  parseMarkup,
 } from './message-parser';
 export * from './preset';
 export * from './roll-formula';

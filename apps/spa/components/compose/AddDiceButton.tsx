@@ -157,7 +157,7 @@ export const AddDiceButton: FC<{ spaceId: string }> = ({ spaceId }) => {
           >
             <div className="flex shrink-0 items-center justify-between gap-2 px-3 pt-2 pb-1">
               <h3 className="font-bold">
-                <FormattedMessage defaultMessage="Dice presets" />
+                <FormattedMessage defaultMessage="Dice tray" />
               </h3>
               <ButtonInline
                 small

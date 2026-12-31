@@ -1,11 +1,13 @@
 import clsx from 'clsx';
 import { type FC, type ReactNode } from 'react';
 import { NameColon } from './NameColon';
+import { NameWithInGameIndicator } from './InGameIndicator';
 import { TIME_UNDER_TOOLBAR_STYLE } from './message-control';
 
 interface Props {
   children: ReactNode;
   timestamp?: ReactNode;
+  inGameIndicator?: ReactNode;
   shouldConcealNameOnLeft?: boolean;
   isMaster?: boolean;
 }
@@ -13,6 +15,7 @@ interface Props {
 export const MessageNamePlate: FC<Props> = ({
   children,
   timestamp,
+  inGameIndicator,
   shouldConcealNameOnLeft = false,
   isMaster = false,
 }) => {
@@ -25,10 +28,10 @@ export const MessageNamePlate: FC<Props> = ({
     >
       {!shouldConcealNameOnLeft && (
         <>
-          <span className="min-w-0">
+          <NameWithInGameIndicator inGameIndicator={inGameIndicator}>
             {children}
             <NameColon isMaster={isMaster} />
-          </span>
+          </NameWithInGameIndicator>
           {timestamp != null && (
             <span className={clsx('irc:hidden shrink-0 select-none', TIME_UNDER_TOOLBAR_STYLE)}>
               {timestamp}

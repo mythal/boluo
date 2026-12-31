@@ -1,0 +1,196 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n    document.id,\n    document.space_id,\n    document.kind AS \"kind!: DocumentKind\",\n    document.title AS \"title!: CompactString\",\n    document.tags AS \"tags!: Vec<CompactString>\",\n    document.keywords AS \"keywords!: Vec<CompactString>\",\n    document.creator_id,\n    document.access_policy AS \"access_policy!: AccessPolicy\",\n    document.access_channel_id,\n    document.version,\n    document.archived_at,\n    document.created,\n    document.modified\nFROM documents document\nWHERE document.sealed_at IS NULL\n  AND document.space_id = $1\n  AND document.id = $2;\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "documents",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "space_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "documents",
+            "name": "space_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "kind!: DocumentKind",
+        "type_info": {
+          "Custom": {
+            "name": "document_kind",
+            "kind": {
+              "Enum": [
+                "Note",
+                "GridMap"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "documents",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "title!: CompactString",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "documents",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "tags!: Vec<CompactString>",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "documents",
+            "name": "tags"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "keywords!: Vec<CompactString>",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "documents",
+            "name": "keywords"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "creator_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "documents",
+            "name": "creator_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "access_policy!: AccessPolicy",
+        "type_info": {
+          "Custom": {
+            "name": "access_policy",
+            "kind": {
+              "Enum": [
+                "Public",
+                "Collaborative",
+                "Personal",
+                "Secret",
+                "GameMaster"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "documents",
+            "name": "access_policy"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "access_channel_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "documents",
+            "name": "access_channel_id"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "version",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "documents",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "archived_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "documents",
+            "name": "archived_at"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "created",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "documents",
+            "name": "created"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "modified",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "documents",
+            "name": "modified"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "1334e62e6d14056c469ac3f18fc2353322063e40fde697bb74f40c9fbf663524"
+}

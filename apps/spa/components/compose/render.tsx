@@ -32,7 +32,9 @@ export const composeRender =
       if (
         entity.type === 'Strong' ||
         entity.type === 'Emphasis' ||
-        entity.type === 'StrongEmphasis'
+        entity.type === 'StrongEmphasis' ||
+        entity.type === 'Strike' ||
+        entity.type === 'Spoiler'
       ) {
         nodes.push(
           <span key={key} className="bg-surface-muted rounded-sm">

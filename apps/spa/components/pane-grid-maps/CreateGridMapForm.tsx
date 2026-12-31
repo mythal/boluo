@@ -1,10 +1,11 @@
-import type { Entry } from '@boluo/api';
 import {
   GRID_KINDS,
+  GRID_MAP_STATE_MAX_BYTES,
   type GridKind,
   type GridMapRepair,
   MAX_MAP_SIZE,
   createGridMap,
+  encodeGridMapBytes,
   isValidMapDimension,
   type ReadGridMapFile,
 } from '@boluo/grid-map';
@@ -14,10 +15,10 @@ import { Select } from '@boluo/ui/Select';
 import { TextInput } from '@boluo/ui/TextInput';
 import { type FC, type ReactNode, type SubmitEvent, useId, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
-import { isValidEntryDisplayName, normalizeEntryDisplayName } from '../../entries/metadata';
-import { createGridMapEntry } from '../../grid-maps/api';
-import { ensureSharedScope } from '../../scopes/space-scopes';
-import type { CreateTarget, SpaceScopeAccess } from '../../scopes/access';
+import { encodeBase64 } from '../../documents/base64';
+import { characterCount, DOCUMENT_TITLE_MAX_LENGTH } from '../../documents/metadata';
+import { useCreateDocument } from '../../documents/useDocumentMutations';
+import { TitleTooLong } from '../notes/TitleTooLong';
 import { GridMapSize } from '../pane-grid-map/GridMapSize';
 
 const SizeField: FC<{
@@ -47,9 +48,8 @@ const SizeField: FC<{
 
 interface Props {
   spaceId: string;
-  access: SpaceScopeAccess;
   imported?: ReadGridMapFile;
-  onCreated: (entry: Entry) => void;
+  onCreated: (documentId: string) => void;
   onCancel: () => void;
 }
 
@@ -89,25 +89,19 @@ const parseSize = (value: string): number | null => {
   return isValidMapDimension(size) ? size : null;
 };
 
-export const CreateGridMapForm: FC<Props> = ({
-  spaceId,
-  access,
-  imported,
-  onCreated,
-  onCancel,
-}) => {
+export const CreateGridMapForm: FC<Props> = ({ spaceId, imported, onCreated, onCancel }) => {
   const sizeErrorId = useId();
+  const createDocument = useCreateDocument(spaceId);
   const [name, setName] = useState(imported?.name ?? '');
   const [width, setWidth] = useState('30');
   const [height, setHeight] = useState('20');
   const [grid, setGrid] = useState<GridKind>('square');
-  const { createTargets } = access;
-  const [target, setTarget] = useState<CreateTarget>('shared');
+  const [collaborative, setCollaborative] = useState(true);
   const [phase, setPhase] = useState<'idle' | 'creating' | 'failed' | 'too-large'>('idle');
   const isCreating = phase === 'creating';
 
-  const normalizedName = normalizeEntryDisplayName(name);
-  const nameTooLong = !isValidEntryDisplayName(name);
+  const normalizedName = name.trim();
+  const nameTooLong = characterCount(normalizedName) > DOCUMENT_TITLE_MAX_LENGTH;
   const parsedWidth = imported != null ? imported.map.width : parseSize(width);
   const parsedHeight = imported != null ? imported.map.height : parseSize(height);
   const cannotSubmit =
@@ -120,24 +114,34 @@ export const CreateGridMapForm: FC<Props> = ({
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (cannotSubmit) return;
-    setPhase('creating');
-    let scopeId = access.mainScopeId;
-    if (target === 'shared') {
-      const shared = await ensureSharedScope(spaceId);
-      if (!shared.isOk) {
-        setPhase('failed');
-        return;
-      }
-      scopeId = shared.some.scope.id;
-    }
     const map = imported?.map ?? createGridMap(parsedWidth, parsedHeight, grid);
-    const result = await createGridMapEntry(spaceId, scopeId, normalizedName, map);
-    if (!result.isOk) {
+    const bytes = encodeGridMapBytes(map);
+    if (bytes.byteLength > GRID_MAP_STATE_MAX_BYTES) {
+      setPhase('too-large');
+      return;
+    }
+    setPhase('creating');
+    const result = await createDocument(
+      {
+        kind: 'GRID_MAP',
+        title: normalizedName,
+        access: {
+          accessPolicy: collaborative ? 'COLLABORATIVE' : 'PUBLIC',
+          accessChannelId: null,
+        },
+        initialState: encodeBase64(bytes),
+      },
+      {
+        kind: 'GRID_MAP',
+        map: { grid: map.grid, width: map.width, height: map.height },
+      },
+    );
+    if (result.isErr) {
       setPhase(result.err.code === 'PAYLOAD_TOO_LARGE' ? 'too-large' : 'failed');
       return;
     }
     setPhase('idle');
-    onCreated(result.some);
+    onCreated(result.some.id);
   };
 
   const sizeInvalid = parsedWidth == null || parsedHeight == null;
@@ -152,7 +156,11 @@ export const CreateGridMapForm: FC<Props> = ({
         )}
       </h3>
 
-      <Field small label={<FormattedMessage defaultMessage="Map name" />} invalid={nameTooLong}>
+      <Field
+        small
+        label={<FormattedMessage defaultMessage="Map name" />}
+        error={nameTooLong && <TitleTooLong />}
+      >
         {(control) => (
           <TextInput
             {...control}
@@ -161,7 +169,7 @@ export const CreateGridMapForm: FC<Props> = ({
             disabled={isCreating}
             onChange={(event) => setName(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === 'Escape' && !isCreating) {
+              if (event.key === 'Escape' && !event.nativeEvent.isComposing && !isCreating) {
                 event.preventDefault();
                 onCancel();
               }
@@ -242,23 +250,21 @@ export const CreateGridMapForm: FC<Props> = ({
         </div>
       )}
 
-      {createTargets.length > 1 && (
-        <ChoiceField
-          small
-          className="select-none"
-          label={<FormattedMessage defaultMessage="All members can edit" />}
-        >
-          {(control) => (
-            <input
-              {...control}
-              type="checkbox"
-              checked={target === 'shared'}
-              disabled={isCreating}
-              onChange={(event) => setTarget(event.target.checked ? 'shared' : 'main')}
-            />
-          )}
-        </ChoiceField>
-      )}
+      <ChoiceField
+        small
+        className="select-none"
+        label={<FormattedMessage defaultMessage="All members can edit" />}
+      >
+        {(control) => (
+          <input
+            {...control}
+            type="checkbox"
+            checked={collaborative}
+            disabled={isCreating}
+            onChange={(event) => setCollaborative(event.target.checked)}
+          />
+        )}
+      </ChoiceField>
 
       {phase === 'failed' && (
         <FieldError small>

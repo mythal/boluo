@@ -1,4 +1,12 @@
-import { appFetch, type Get, makeUri, type Patch, type Post, type Put } from '@boluo/api';
+import {
+  appFetch,
+  type Get,
+  makeUri,
+  type Patch,
+  type Post,
+  type Put,
+  type RequestLimits,
+} from '@boluo/api';
 import { atom } from 'jotai';
 import { store } from '@boluo/store';
 import type { Result } from '@boluo/utils/result';
@@ -83,13 +91,13 @@ export function setToken(token: unknown): void {
 export function get<P extends StringKeyOf<Get>>(
   path: P,
   query: Get[P]['query'],
-  apiUrl?: string,
+  { apiUrl, ...limits }: RequestLimits & { readonly apiUrl?: string } = {},
 ): Promise<Result<Get[P]['result'], ApiError>> {
   const baseUrl = apiUrl || store.get(apiUrlAtom);
   const url = makeUri(baseUrl, path, query);
 
   const params: RequestInit = addToken({ credentials: 'include' });
-  return appFetch(url, params);
+  return appFetch(url, params, limits);
 }
 
 const headers = new Headers({
@@ -100,6 +108,7 @@ export async function post<P extends StringKeyOf<Post>>(
   path: P,
   query: Post[P]['query'],
   payload: Post[P]['payload'],
+  limits?: RequestLimits,
 ): Promise<Result<Post[P]['result'], ApiError>> {
   const baseUrl = store.get(apiUrlAtom);
   const url = makeUri(baseUrl, path, query);
@@ -110,7 +119,7 @@ export async function post<P extends StringKeyOf<Post>>(
     method: 'POST',
     body: JSON.stringify(payload),
   });
-  return appFetch(url, params);
+  return appFetch(url, params, limits);
 }
 
 export async function put<P extends StringKeyOf<Put>>(
@@ -130,6 +139,15 @@ export async function put<P extends StringKeyOf<Put>>(
   return appFetch(url, params);
 }
 
+export const AUTH_BROADCAST_CHANNEL = 'boluo:auth';
+
+export function notifyAuthChanged(): void {
+  if (typeof BroadcastChannel === 'undefined') return;
+  const channel = new BroadcastChannel(AUTH_BROADCAST_CHANNEL);
+  channel.postMessage('changed');
+  channel.close();
+}
+
 export async function login(
   username: string,
   password: string,
@@ -137,8 +155,9 @@ export async function login(
   // Cookies are SameSite=Lax, so browsers do not store or send them in a cross-site frame.
   const withToken = isCrossOrigin() || isEmbedded();
   const result = await post('/users/login', null, { password, username, withToken });
-  if (result.isOk && result.some.token) {
-    setToken(result.some.token);
+  if (result.isOk) {
+    if (result.some.token) setToken(result.some.token);
+    notifyAuthChanged();
   }
   return result;
 }

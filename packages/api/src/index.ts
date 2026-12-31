@@ -11,7 +11,7 @@ import type { Put } from './put';
 import type { AppResponse } from './request';
 
 export type { AppResponse, Get, Patch, Post, Put };
-export { appFetch } from './common';
+export { appFetch, type RequestLimits } from './common';
 export { makeUri } from './request';
 export { isApiError, errorCode } from './errors';
 export type * from './errors';

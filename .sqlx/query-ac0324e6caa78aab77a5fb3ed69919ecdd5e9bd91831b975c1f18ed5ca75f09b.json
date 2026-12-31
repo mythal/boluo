@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- Stores the snapshot at $2 under a name, so that the cleanup keeps it. One which already has a\n-- name keeps that.\nINSERT INTO document_snapshots (document_id, seq, format, state, name, named_by)\nVALUES ($1, $2, $3, $4, $5, $6)\nON CONFLICT (document_id, seq) DO UPDATE\nSET name = EXCLUDED.name,\n    named_by = EXCLUDED.named_by\nWHERE document_snapshots.name IS NULL;\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Int4",
+        "Bytea",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ac0324e6caa78aab77a5fb3ed69919ecdd5e9bd91831b975c1f18ed5ca75f09b"
+}

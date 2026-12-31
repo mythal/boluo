@@ -1,5 +1,6 @@
 import type { EntryComponent, EntryComponentMatch } from '@boluo/api';
 import type { IntlShape } from 'react-intl';
+import { assetNameOf } from '../../assets';
 import { ENTRY_DISPLAY_NAME_MAX_LENGTH, truncateUnicode } from '../../entries/metadata';
 
 export const PORTRAIT_COMPONENT_TYPE = 'core/portrait';
@@ -7,7 +8,6 @@ export const PORTRAIT_COMPONENT_TYPE = 'core/portrait';
 export const MAX_PORTRAIT_COUNT = 6;
 
 const PORTRAIT_KEY_RANDOM_LENGTH = 6;
-const ASSET_NAME_MAX_LENGTH = 100;
 const RANDOM_LETTERS = 'abcdefghijklmnopqrstuvwxyz';
 
 export interface PortraitData {
@@ -59,7 +59,4 @@ export const makePortraitAssetName = (
   intl: IntlShape,
   filename: string,
   characterName: string,
-): string => {
-  const name = filename.trim() || makePortraitDisplayName(intl, characterName);
-  return truncateUnicode(name, ASSET_NAME_MAX_LENGTH);
-};
+): string => assetNameOf(filename, makePortraitDisplayName(intl, characterName));

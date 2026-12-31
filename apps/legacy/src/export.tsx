@@ -105,6 +105,9 @@ export const exportMessage = (members: ChannelMemberWithUser[]) => {
           } else if (
             entity.type === 'Emphasis' ||
             entity.type === 'Strong' ||
+            entity.type === 'StrongEmphasis' ||
+            entity.type === 'Strike' ||
+            entity.type === 'Spoiler' ||
             entity.type === 'Code' ||
             entity.type === 'CodeBlock'
           ) {
@@ -169,6 +172,10 @@ function entityBbCode(entity: ExportEntity, color: string): string {
       return `[i]${entity.text}[/i]`;
     case 'StrongEmphasis':
       return `[b][i]${entity.text}[/i][/b]`;
+    case 'Strike':
+      return `[s]${entity.text}[/s]`;
+    case 'Spoiler':
+      return `[spoiler]${entity.text}[/spoiler]`;
     case 'ExportLink':
       return `[url=${entity.href}]${entity.text}[/url]`;
     case 'Strong':
@@ -192,6 +199,10 @@ function entityMarkdown(entity: ExportEntity): string {
       return `*${entity.text}*`;
     case 'StrongEmphasis':
       return `***${entity.text}***`;
+    case 'Strike':
+      return `~~${entity.text}~~`;
+    case 'Spoiler':
+      return `||${entity.text}||`;
     case 'ExportLink':
       return `[${entity.text}](${entity.href})`;
     case 'Strong':

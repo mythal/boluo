@@ -109,7 +109,7 @@ export const usePresetMutation = ({ spaceId, scopeId }: Options) => {
           key,
           aliases,
           displayName: '',
-          referenceNoteId: null,
+          referenceDocumentId: null,
           components: presetComponents(data),
           tags: [],
           beforeEntryId: null,
@@ -137,7 +137,7 @@ export const usePresetMutation = ({ spaceId, scopeId }: Options) => {
             key,
             aliases,
             displayName: entry.displayName,
-            referenceNoteId: entry.referenceNoteId,
+            referenceDocumentId: entry.referenceDocumentId,
             tags: entry.tags,
           }).then(unwrap);
           partiallySaved = {

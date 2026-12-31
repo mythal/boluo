@@ -3,6 +3,7 @@ import { MessageBox } from '@boluo/ui/chat/MessageBox';
 import { MessagePingOverlay } from '@boluo/ui/chat/MessagePingOverlay';
 import { MessageHandleBox } from '@boluo/ui/chat/MessageHandleBox';
 import { MessageTimeDisplay } from '@boluo/ui/chat/MessageTimeDisplay';
+import { InGameIndicator } from '@boluo/ui/chat/InGameIndicator';
 import { MessageContentBox } from '@boluo/ui/chat/MessageContentBox';
 import { MessageNamePlate } from '@boluo/ui/chat/MessageNamePlate';
 import { MessageToolbarBox } from '@boluo/ui/chat/MessageToolbarBox';
@@ -44,6 +45,7 @@ interface DemoChildrenOptions {
   name?: ReactNode;
   color?: string;
   icon?: ReactNode;
+  inGameIndicator?: ReactNode;
   timestamp?: ReactNode;
   body?: ReactNode;
 }
@@ -53,6 +55,7 @@ const getChildren = ({
   name = 'ほむら',
   color = '#3b82f6',
   icon,
+  inGameIndicator,
   timestamp = defaultTimestamp,
   body,
 }: DemoChildrenOptions = {}) => (
@@ -60,7 +63,11 @@ const getChildren = ({
     <MessageHandleBox>
       <MoveVertical className="inline text-xs" />
     </MessageHandleBox>
-    <MessageNamePlate shouldConcealNameOnLeft={shouldConcealNameOnLeft} timestamp={timestamp}>
+    <MessageNamePlate
+      shouldConcealNameOnLeft={shouldConcealNameOnLeft}
+      inGameIndicator={inGameIndicator}
+      timestamp={timestamp}
+    >
       <NameBox color={color} icon={icon} interactive>
         {name}
       </NameBox>
@@ -111,7 +118,15 @@ export const OutOfGameMessageInGameChannel: Story = {
   args: {
     inGame: false,
     isInGameChannel: true,
-    children: getChildren(),
+    children: getChildren({ inGameIndicator: <InGameIndicator inGame={false} /> }),
+  },
+};
+
+export const InGameMessageOutOfGameChannel: Story = {
+  args: {
+    inGame: true,
+    isInGameChannel: false,
+    children: getChildren({ inGameIndicator: <InGameIndicator inGame /> }),
   },
 };
 

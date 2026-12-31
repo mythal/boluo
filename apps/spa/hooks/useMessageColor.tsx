@@ -1,3 +1,4 @@
+import { useNameColorMapper } from '../state/colorVision';
 import { computeColors, parseGameColor } from '@boluo/color';
 import { useMemo } from 'react';
 import { useResolvedTheme } from './useResolvedTheme';
@@ -23,12 +24,15 @@ export const useMessageColor = (
   messageColor: string | null | undefined,
   colorSeed?: string | null,
 ): string => {
+  const mapNameColor = useNameColorMapper();
   const darkOrLight = classifyLightOrDark(useResolvedTheme());
   const { data: user } = useQueryUser(userId);
   return useMemo(() => {
     if (user == null) {
       return darkOrLight === 'light' ? '#000' : '#FFF';
     }
-    return resolveMessageColor(userId, user.defaultColor, messageColor, colorSeed, darkOrLight);
-  }, [colorSeed, messageColor, darkOrLight, user, userId]);
+    return mapNameColor(
+      resolveMessageColor(userId, user.defaultColor, messageColor, colorSeed, darkOrLight),
+    );
+  }, [mapNameColor, colorSeed, messageColor, darkOrLight, user, userId]);
 };

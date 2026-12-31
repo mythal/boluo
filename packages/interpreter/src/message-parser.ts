@@ -89,7 +89,7 @@ const emphasis: P<Entity> = regex(EM_REGEX).then(([match, { text, rest }]) => {
     len: entire.length,
     child: {
       type: 'Text',
-      start: text.length + entire.indexOf(content),
+      start: text.length + 1,
       len: content.length,
     },
   };
@@ -97,7 +97,7 @@ const emphasis: P<Entity> = regex(EM_REGEX).then(([match, { text, rest }]) => {
   return [entity, { text, rest }];
 });
 
-const CODE_REGEX = /^`(.+?)`/;
+const CODE_REGEX = /^`([^`\n]+)`/;
 const code: P<Entity> = regex(CODE_REGEX).then(([match, { text, rest }]) => {
   const [entire, content = ''] = match;
   const entity: EntityOf<'Code'> = {
@@ -105,7 +105,7 @@ const code: P<Entity> = regex(CODE_REGEX).then(([match, { text, rest }]) => {
     start: text.length,
     child: {
       type: 'Text',
-      start: text.length + entire.indexOf(content),
+      start: text.length + 1,
       len: content.length,
     },
     len: entire.length,
@@ -114,21 +114,50 @@ const code: P<Entity> = regex(CODE_REGEX).then(([match, { text, rest }]) => {
   return [entity, { text, rest }];
 });
 
-const CODE_BLOCK_REGEX = /^```\n?([\s\S]*?)\n?```\s*/;
-const codeBlock: P<Entity> = regex(CODE_BLOCK_REGEX).then(([match, { text, rest }]) => {
+const FENCED_CODE_BLOCK_REGEX =
+  /^```([^`\n]*)\n(?:((?:(?!```)[\s\S])*?)\n)?[ \t]*```(?=[ \t]*(?:\n|$))/;
+const INLINE_CODE_BLOCK_REGEX = /^```\n?([\s\S]*?)\n?```/;
+
+const codeBlock: P<Entity> = new P(({ text, rest }) => {
+  if (!rest.startsWith('```') || rest.indexOf('```', 3) === -1) return null;
+
+  // Multi-line fenced code block at line start: skips optional info string on the opening fence.
+  if (/(?:^|\n)[ \t]*$/.test(text)) {
+    const fenced = FENCED_CODE_BLOCK_REGEX.exec(rest);
+    if (fenced != null) {
+      const [entire, info = '', content = ''] = fenced;
+      if (content.length === 0) return null;
+      const openLen = 3 + info.length + 1;
+      const entity: EntityOf<'CodeBlock'> = {
+        type: 'CodeBlock',
+        start: text.length,
+        len: entire.length,
+        child: {
+          type: 'Text',
+          start: text.length + openLen,
+          len: content.length,
+        },
+      };
+      return [entity, { text: text + entire, rest: rest.slice(entire.length) }];
+    }
+  }
+
+  const match = INLINE_CODE_BLOCK_REGEX.exec(rest);
+  if (match == null) return null;
   const [entire, content = ''] = match;
+  if (content.length === 0) return null;
+  const openLen = entire.startsWith('```\n') ? 4 : 3;
   const entity: EntityOf<'CodeBlock'> = {
     type: 'CodeBlock',
     start: text.length,
     len: entire.length,
     child: {
       type: 'Text',
-      start: text.length + entire.indexOf(content),
+      start: text.length + openLen,
       len: content.length,
     },
   };
-  text += entire;
-  return [entity, { text, rest }];
+  return [entity, { text: text + entire, rest: rest.slice(entire.length) }];
 });
 
 const STRONG_REGEX = /^\*\*(.+?)\*\*/;
@@ -141,7 +170,7 @@ const strong: P<Entity> = regex(STRONG_REGEX).then(([match, { text, rest }]) => 
     len: entire.length,
     child: {
       type: 'Text',
-      start: text.length + entire.indexOf(content),
+      start: text.length + 2,
       len: content.length,
     },
   };
@@ -161,13 +190,55 @@ const strongEmphasis: P<Entity> = regex(STRONG_EM_REGEX).then(([match, { text, r
 
     child: {
       type: 'Text',
-      start: text.length + entire.indexOf(content),
+      start: text.length + 3,
       len: content.length,
     },
   };
 
   text += entire;
   return [entity, { text, rest }];
+});
+
+// Avoids matching chat tone waves like `好耶~~ 太棒了~~`, `嗯~~，好像~~`, or `~~~波浪~~~`.
+const STRIKE_REGEX = /^~~(?![\s~，。、！？；：）》」』】.,!?;:)\]}])([^\n]*?[^\s~\n])~~(?!~)/;
+
+const strike: P<Entity> = new P(({ text, rest }) => {
+  if (text.endsWith('~')) return null;
+  const match = STRIKE_REGEX.exec(rest);
+  if (match == null) return null;
+  const [entire, content = ''] = match;
+  const entity: EntityOf<'Strike'> = {
+    type: 'Strike',
+    start: text.length,
+    len: entire.length,
+    child: {
+      type: 'Text',
+      start: text.length + 2,
+      len: content.length,
+    },
+  };
+  return [entity, { text: text + entire, rest: rest.slice(entire.length) }];
+});
+
+const SPOILER_REGEX = /^\|\|([^|\n](?:[^\n]*?[^|\n])?)\|\|(?!\|)/;
+
+const spoiler: P<Entity> = new P(({ text, rest }) => {
+  if (text.endsWith('|')) return null;
+  const match = SPOILER_REGEX.exec(rest);
+  if (match == null) return null;
+  const [entire, content = ''] = match;
+  if (content.trim().length === 0) return null;
+  const entity: EntityOf<'Spoiler'> = {
+    type: 'Spoiler',
+    start: text.length,
+    len: entire.length,
+    child: {
+      type: 'Text',
+      start: text.length + 2,
+      len: content.length,
+    },
+  };
+  return [entity, { text: text + entire, rest: rest.slice(entire.length) }];
 });
 
 const URL_REGEX =
@@ -197,7 +268,7 @@ const autoUrl: P<Entity> = regex(URL_REGEX).then(([match, { text, rest }]) => {
 // \s(?=\S) match single space and stop.
 // [^...]: stop characters.
 const TEXT_REGEX =
-  /\d+|\s(?=\S)|[，。、)）」】\]：！？]+\s*|[\s\S][^\d*{【｛@[(/（#\s，。、）)」】\]：！？]*\s*/;
+  /^(?:\d+|\s(?=\S)|[，。、)）」】\]：！？]+\s*|[\s\S][^\d*`~|{【｛@[(/（#\s，。、）)」】\]：！？]*\s*)/;
 
 const span: P<EntityOf<'Text'>> = regex(TEXT_REGEX).then(([match, { text, rest }]) => {
   const [content] = match;
@@ -235,7 +306,7 @@ const link: P<Entity> = regex(LINK_REGEX).then(([match, { text, rest }]) => {
     len: entire.length,
     child: {
       type: 'Text',
-      start: text.length + entire.indexOf(content),
+      start: text.length + 1,
       len: content.length,
     },
     href,
@@ -861,17 +932,19 @@ const asEntity = (parser: P<ExprNode>): P<Entity> =>
     return [{ type: 'Expr', ...span, node: unknown }, next];
   });
 
-const entity = choice<Entity>([
+const markup = choice<Entity>([
   codeBlock,
   code,
   strongEmphasis,
   strong,
   emphasis,
+  strike,
+  spoiler,
   link,
   autoUrl,
-  expression,
-  span,
 ]);
+
+const entity = choice<Entity>([markup, expression, span]);
 
 const message: P<Entity[]> = many(entity).map((entityList) =>
   entityList.reduce(mergeTextEntitiesReducer, []),
@@ -897,19 +970,7 @@ const unreadableDice: P<Entity> = regex(/^\d*d\d+[a-z][a-z\d<>=≤≥≠!:]*/i).
   ],
 );
 
-const rollEntity = choice<Entity>([
-  codeBlock,
-  code,
-  strongEmphasis,
-  strong,
-  emphasis,
-  link,
-  autoUrl,
-  expression,
-  asEntity(expr),
-  unreadableDice,
-  span,
-]);
+const rollEntity = choice<Entity>([markup, expression, asEntity(expr), unreadableDice, span]);
 
 const rollCommand: P<Entity[]> = new P((state, env) => {
   const entities: Entity[] = [];
@@ -976,6 +1037,99 @@ export const parseMessageContent = (
     calls,
     canCall: mode === 'roll' || mode === 'pool',
   });
+};
+
+const textWithMarkup: P<Entity[]> = many(choice<Entity>([markup, span]));
+
+/** Reads a message without modifiers, commands and rolls. Text may come in several pieces. */
+export const parseMarkup = (source: string): Entity[] =>
+  textWithMarkup.run({ text: '', rest: source }, defaultMessageParseEnv)?.[0] ?? [];
+
+/** Masks unclosed `||...` runs up to end-of-line as spoilers for live typing previews. */
+export const closeUnclosedSpoilers = (source: string, entities: readonly Entity[]): Entity[] => {
+  const result: Entity[] = [];
+  let index = 0;
+  let resumeAt = -1;
+
+  while (index < entities.length) {
+    const entity = entities[index]!;
+    const entityEnd = entity.start + entity.len;
+    if (entity.type !== 'Text') {
+      result.push(entity);
+      index += 1;
+      resumeAt = -1;
+      continue;
+    }
+
+    let cursor = resumeAt >= entity.start ? resumeAt : entity.start;
+    resumeAt = -1;
+
+    while (cursor < entityEnd) {
+      const open = source.indexOf('||', cursor);
+      if (open === -1 || open >= entityEnd - 1) {
+        result.push({ type: 'Text', start: cursor, len: entityEnd - cursor });
+        break;
+      }
+
+      if (source[open - 1] === '|' || source[open + 2] === '|') {
+        let pipeEnd = open + 2;
+        while (pipeEnd < entityEnd && source[pipeEnd] === '|') pipeEnd += 1;
+        result.push({ type: 'Text', start: cursor, len: pipeEnd - cursor });
+        cursor = pipeEnd;
+        continue;
+      }
+
+      const lineBreak = source.indexOf('\n', open + 2);
+      let spoilerEnd = lineBreak === -1 ? source.length : lineBreak;
+      for (let look = index + 1; look < entities.length; look += 1) {
+        const next = entities[look]!;
+        if (next.start >= spoilerEnd) break;
+        if (next.type === 'CodeBlock' || next.type === 'ComponentReport') {
+          spoilerEnd = next.start;
+          break;
+        }
+      }
+
+      const contentStart = open + 2;
+      const content = source.slice(contentStart, spoilerEnd);
+      if (!/[^|\s]/.test(content)) {
+        const skipTo = Math.min(entityEnd, spoilerEnd);
+        result.push({ type: 'Text', start: cursor, len: skipTo - cursor });
+        cursor = skipTo;
+        continue;
+      }
+
+      if (open > cursor) {
+        result.push({ type: 'Text', start: cursor, len: open - cursor });
+      }
+      result.push({
+        type: 'Spoiler',
+        start: open,
+        len: spoilerEnd - open,
+        child: { type: 'Text', start: contentStart, len: spoilerEnd - contentStart },
+      });
+
+      if (spoilerEnd <= entityEnd) {
+        cursor = spoilerEnd;
+      } else {
+        let nextIndex = index + 1;
+        while (nextIndex < entities.length) {
+          const next = entities[nextIndex]!;
+          if (next.start + next.len > spoilerEnd) break;
+          nextIndex += 1;
+        }
+        index = nextIndex - 1;
+        if (nextIndex < entities.length && entities[nextIndex]!.start < spoilerEnd) {
+          resumeAt = spoilerEnd;
+        }
+        cursor = entityEnd;
+      }
+    }
+
+    index += 1;
+  }
+
+  return result.reduce(mergeTextEntitiesReducer, []);
 };
 
 const UNBOUND_ENV: ParseEnv = { ...defaultMessageParseEnv, variableMode: 'probe' };

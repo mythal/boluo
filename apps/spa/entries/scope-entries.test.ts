@@ -9,7 +9,7 @@ const metadata = (id: string): EntryMetadata => ({
   key: id,
   aliases: [],
   displayName: '',
-  referenceNoteId: null,
+  referenceDocumentId: null,
   tags: [],
   posP: 1,
   posQ: 1,

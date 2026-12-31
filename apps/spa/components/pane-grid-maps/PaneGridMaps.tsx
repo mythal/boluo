@@ -1,47 +1,45 @@
-import type { Entry, EntryComponentMatch } from '@boluo/api';
+import type { DocumentListItem } from '@boluo/api';
 import { type ReadGridMapFile } from '@boluo/grid-map';
-import { useQueryEntriesByComponent } from '@boluo/hooks/useQueryEntriesByComponent';
-import Flag from '@boluo/icons/Flag';
+import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
+import { useQueryDocuments } from '@boluo/hooks/useQueryDocuments';
+import { useMySpaceMember } from '@boluo/hooks/useQueryMySpaceMember';
+import Archive from '@boluo/icons/Archive';
+import MoundShovel from '@boluo/icons/MoundShovel';
 import Mountain from '@boluo/icons/Mountain';
 import Plus from '@boluo/icons/Plus';
+import { Badge } from '@boluo/ui/Badge';
 import { Button } from '@boluo/ui/Button';
+import { ChoiceField } from '@boluo/ui/Field';
 import { Failed } from '@boluo/ui/Failed';
+import Icon from '@boluo/ui/Icon';
 import { Loading } from '@boluo/ui/Loading';
 import clsx from 'clsx';
 import { useAtomValue } from 'jotai';
 import { type FC, useMemo, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
-import { useSWRConfig } from 'swr';
-import { matchesEntryComponentQueries } from '@boluo/hooks/entryQueryKeys';
-import { useSpaceScopeAccess } from '../../scopes/access';
-import { GRID_MAP_COMPONENT_TYPE, readGridMapSize } from '../../grid-maps/payload';
-import { unusedName } from '../../grid-maps/names';
-import { spaceScopesKey } from '../../scopes/space-scopes';
 import { useIsMobileViewport } from '../../breakpoint';
+import { unusedName } from '../../grid-maps/names';
 import { useOpenPane } from '../../hooks/useOpenPane';
 import { isSamePane } from '../../state/panes';
 import { openPanesAtom } from '../../state/view.atoms';
 import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
 import { CreateGridMapForm } from './CreateGridMapForm';
-import { ExperimentalNotice } from './ExperimentalNotice';
 import { ImportGridMapButton } from './ImportGridMapButton';
 
 interface Props {
   spaceId: string;
 }
 
-interface ListedMap {
-  entry: EntryComponentMatch;
-  collaborative: boolean;
-}
+const NO_DOCUMENTS: readonly DocumentListItem[] = [];
 
-const GridMapItem: FC<{ map: ListedMap; active: boolean; onSelect: () => void }> = ({
-  map: { entry, collaborative },
+const GridMapItem: FC<{ map: DocumentListItem; active: boolean; onSelect: () => void }> = ({
+  map,
   active,
   onSelect,
 }) => {
-  const size = readGridMapSize(entry.component);
+  const size = map.summary.kind === 'GRID_MAP' ? map.summary.map : null;
+  const isArchived = map.archivedAt != null;
   return (
     <button
       type="button"
@@ -54,15 +52,33 @@ const GridMapItem: FC<{ map: ListedMap; active: boolean; onSelect: () => void }>
           : 'bg-surface-default border-border-default hover:bg-surface-interactive-hover',
       )}
     >
-      <span className="min-w-0 flex-1 truncate text-sm font-semibold">{entry.displayName}</span>
-      {collaborative && (
-        <span className="text-text-muted text-xs">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5">
+        <span
+          className={clsx(
+            'min-w-0 truncate text-sm font-semibold',
+            isArchived && 'text-text-secondary',
+          )}
+        >
+          {map.title}
+        </span>
+        {isArchived && (
+          <Badge className="shrink-0" icon={<Icon icon={Archive} />}>
+            <FormattedMessage defaultMessage="Archived" />
+          </Badge>
+        )}
+      </div>
+      {map.accessPolicy === 'COLLABORATIVE' && (
+        <span className="text-text-muted shrink-0 text-xs">
           <FormattedMessage defaultMessage="All members can edit" />
         </span>
       )}
-      {size != null && (
-        <span className="text-text-muted text-xs tabular-nums">
+      {size != null ? (
+        <span className="text-text-muted shrink-0 text-xs tabular-nums">
           {size.width}×{size.height}
+        </span>
+      ) : (
+        <span className="text-state-danger-text shrink-0 text-xs">
+          <FormattedMessage defaultMessage="Unreadable" />
         </span>
       )}
     </button>
@@ -70,75 +86,63 @@ const GridMapItem: FC<{ map: ListedMap; active: boolean; onSelect: () => void }>
 };
 
 export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
-  const accessState = useSpaceScopeAccess(spaceId);
-  const access = accessState.status === 'ready' ? accessState.access : null;
-  const sharedScopeId = access?.sharedScopeId ?? undefined;
-  const mainMaps = useQueryEntriesByComponent(
-    spaceId,
-    access?.mainScopeId,
-    GRID_MAP_COMPONENT_TYPE,
-  );
-  const sharedMaps = useQueryEntriesByComponent(spaceId, sharedScopeId, GRID_MAP_COMPONENT_TYPE);
+  const { data: documents = NO_DOCUMENTS, error, isLoading } = useQueryDocuments(spaceId);
+  const { data: currentUser } = useQueryCurrentUser();
+  const { data: mySpaceMember } = useMySpaceMember(spaceId);
+  const [includesArchived, setIncludesArchived] = useState(false);
   const [creating, setCreating] = useState<
     { readonly kind: 'new' } | { readonly kind: 'import'; readonly file: ReadGridMapFile } | null
   >(null);
   const openPanes = useAtomValue(openPanesAtom);
   const openPane = useOpenPane();
   const canToggle = !useIsMobileViewport();
-  const { mutate } = useSWRConfig();
 
-  const maps = useMemo((): ListedMap[] => {
-    const listed = [
-      ...(mainMaps.data ?? []).map((entry) => ({ entry, collaborative: false })),
-      ...(sharedMaps.data ?? []).map((entry) => ({ entry, collaborative: true })),
-    ];
-    return listed.sort((a, b) => b.entry.created.localeCompare(a.entry.created));
-  }, [mainMaps.data, sharedMaps.data]);
+  const allMaps = useMemo(
+    () =>
+      documents
+        .filter((doc) => doc.kind === 'GRID_MAP')
+        .sort((a, b) => b.created.localeCompare(a.created)),
+    [documents],
+  );
+  const hasArchived = allMaps.some(({ archivedAt }) => archivedAt != null);
+  const maps = useMemo(
+    () => (includesArchived ? allMaps : allMaps.filter(({ archivedAt }) => archivedAt == null)),
+    [allMaps, includesArchived],
+  );
 
-  const error =
-    (accessState.status === 'error' ? accessState.error : null) ??
-    mainMaps.error ??
-    sharedMaps.error;
-  const loading =
-    accessState.status === 'loading' ||
-    mainMaps.isLoading ||
-    (sharedScopeId != null && sharedMaps.isLoading);
+  const canCreate = currentUser != null && mySpaceMember != null;
 
-  const openMap = (entry: { id: string; scopeId: string }, allowToggle = true) =>
-    openPane({ type: 'GRID_MAP', spaceId, scopeId: entry.scopeId, entryId: entry.id }, 'auto', {
+  const openMap = (documentId: string, allowToggle = true) =>
+    openPane({ type: 'GRID_MAP', spaceId, documentId }, 'auto', {
       toggle: allowToggle && canToggle,
     });
 
   const openSandbox = () => openPane({ type: 'GRID_MAP_SANDBOX', spaceId });
 
-  const handleCreated = (entry: Entry) => {
+  const handleCreated = (documentId: string) => {
     setCreating(null);
-    void mutate(spaceScopesKey(spaceId));
-    void mutate(matchesEntryComponentQueries(spaceId, entry.scopeId));
-    openMap(entry, false);
+    openMap(documentId, false);
   };
 
   return (
     <PaneBox
       header={
         <PaneHeaderBox icon={<Mountain />}>
-          <FormattedMessage defaultMessage="Maps" />
+          <FormattedMessage defaultMessage="Atlas" />
         </PaneHeaderBox>
       }
     >
       <div className="p-pane flex flex-col gap-4">
-        <ExperimentalNotice />
-        {access != null && access.createTargets.length > 0 && creating != null ? (
+        {canCreate && creating != null ? (
           <CreateGridMapForm
             spaceId={spaceId}
-            access={access}
             imported={creating.kind === 'import' ? creating.file : undefined}
             onCreated={handleCreated}
             onCancel={() => setCreating(null)}
           />
         ) : (
           <div className="flex flex-wrap items-center gap-1.5">
-            {access != null && access.createTargets.length > 0 && (
+            {canCreate && (
               <>
                 <Button small onClick={() => setCreating({ kind: 'new' })}>
                   <Plus />
@@ -148,7 +152,7 @@ export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
                   onRead={(file) => {
                     const name = unusedName(
                       file.name,
-                      maps.map((map) => map.entry.displayName),
+                      allMaps.map((map) => map.title),
                     );
                     setCreating({ kind: 'import', file: { ...file, name } });
                   }}
@@ -156,10 +160,26 @@ export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
               </>
             )}
             <Button small onClick={openSandbox}>
-              <Flag />
+              <MoundShovel />
               <FormattedMessage defaultMessage="Sandbox" />
             </Button>
           </div>
+        )}
+        {hasArchived && (
+          <ChoiceField
+            small
+            className="self-start select-none"
+            label={<FormattedMessage defaultMessage="Show archived" />}
+          >
+            {(control) => (
+              <input
+                {...control}
+                type="checkbox"
+                checked={includesArchived}
+                onChange={(event) => setIncludesArchived(event.target.checked)}
+              />
+            )}
+          </ChoiceField>
         )}
         {error != null && (
           <Failed
@@ -167,7 +187,7 @@ export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
             title={<FormattedMessage defaultMessage="Maps could not be loaded." />}
           />
         )}
-        {loading ? (
+        {isLoading ? (
           <Loading />
         ) : maps.length === 0 ? (
           error == null && (
@@ -182,17 +202,16 @@ export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
           <div className="card-columns grid gap-1.5">
             {maps.map((map) => (
               <GridMapItem
-                key={map.entry.id}
+                key={map.id}
                 map={map}
                 active={openPanes.some((pane) =>
                   isSamePane(pane, {
                     type: 'GRID_MAP',
                     spaceId,
-                    scopeId: map.entry.scopeId,
-                    entryId: map.entry.id,
+                    documentId: map.id,
                   }),
                 )}
-                onSelect={() => openMap(map.entry)}
+                onSelect={() => openMap(map.id)}
               />
             ))}
           </div>

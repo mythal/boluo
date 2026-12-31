@@ -121,7 +121,7 @@ export const SPACE_EN: SpaceFixture = {
       counters: [{ key: 'suspicion', displayName: 'Suspicion', value: 2, min: 0, max: 6 }],
     },
   ],
-  notes: [
+  documents: [
     {
       key: 'ashford-factions',
       creatorKey: 'samben',

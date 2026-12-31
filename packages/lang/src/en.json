@@ -8,6 +8,9 @@
   "+E1hxb": {
     "message": "Failed to load the script"
   },
+  "+HfjQv": {
+    "message": "{keyword} ({count, plural, other {# notes}})"
+  },
   "+IZVq/": {
     "message": "Hazards"
   },
@@ -47,6 +50,12 @@
   "/+v5jy": {
     "message": "{seconds} seconds ago"
   },
+  "//Ise8": {
+    "message": "Only changes how colors appear in this browser."
+  },
+  "/Aln2m": {
+    "message": "Remove {label}"
+  },
   "/DDi9b": {
     "message": "Add up the dice."
   },
@@ -61,6 +70,9 @@
   },
   "/I//hN": {
     "message": "Failed to load messages ({errorCode})"
+  },
+  "/JF6nZ": {
+    "message": "Everyone in scope can view, and all members can edit."
   },
   "/ObIfn": {
     "message": "Repeat 3 times"
@@ -95,8 +107,8 @@
   "/dnkxm": {
     "message": "{width}×{height} flat-top hex grid"
   },
-  "/eROgG": {
-    "message": "Maps are experimental. Map data will be cleared in a later version, so do not use them to keep anything important."
+  "/h/1M3": {
+    "message": "Filter by tag"
   },
   "/hbQy9": {
     "message": "Two equal dice are a critical success, whatever the difficulty"
@@ -109,6 +121,9 @@
   },
   "/sazk5": {
     "message": "One moment"
+  },
+  "/seaK6": {
+    "message": "Heading {level}"
   },
   "/uQkH6": {
     "message": "Fit to View"
@@ -136,6 +151,9 @@
   },
   "03KVTC": {
     "message": "Choose portrait image"
+  },
+  "04lZZl": {
+    "message": "You no longer have access to this note."
   },
   "08F21F": {
     "message": "Roll"
@@ -198,11 +216,20 @@
   "0wwbzu": {
     "message": "Pick the color for text, symbols, and walls."
   },
+  "114qvA": {
+    "message": "Could not read this map. Refresh the page to try again."
+  },
   "16Qk5J": {
     "message": "Leave out the sides to use the channel's default die"
   },
   "1Btw52": {
     "message": "Use states as values, and parentheses to add to the result"
+  },
+  "1EYCdR": {
+    "message": "Tags"
+  },
+  "1F/LH4": {
+    "message": "Only the creator and game masters can view and edit."
   },
   "1Hyx+j": {
     "message": "Move to Main Pane"
@@ -231,8 +258,14 @@
   "1cAsZN": {
     "message": "There is no state “{state}”."
   },
+  "1dB3L3": {
+    "message": "This note no longer exists."
+  },
   "1iEPTM": {
     "message": "General"
+  },
+  "1lhY/a": {
+    "message": "Single-character keywords will match very often in chat."
   },
   "1lv+rn": {
     "message": "The critical value must be 3 or more"
@@ -263,6 +296,9 @@
   },
   "2Kided": {
     "message": "Larger brush"
+  },
+  "2MVO9c": {
+    "message": "Open notebook"
   },
   "2VUPdI": {
     "message": "The script was stopped because it ran for too long"
@@ -295,8 +331,14 @@
   "2xVy4j": {
     "message": "Move to Tiled View"
   },
+  "2z2+dS": {
+    "message": "This note was archived."
+  },
   "3+htlk": {
     "message": "The bridge is burning and the toll went up. Drag tokens, switch to 3D, or toggle GM mode to see behind the locked door."
+  },
+  "3/XSUG": {
+    "message": "Formatting"
   },
   "35c8zb": {
     "message": "Xiaohe double pinyin"
@@ -327,6 +369,9 @@
   },
   "3Rx6Qo": {
     "message": "Advanced"
+  },
+  "3SQkmx": {
+    "message": "Failed to upload {name}"
   },
   "3VG8rb": {
     "message": "An unknown error occurred"
@@ -359,8 +404,14 @@
   "3hzR9A": {
     "message": "Collaborative"
   },
+  "3ijs3S": {
+    "message": "Named versions are kept forever."
+  },
   "3kOdlB": {
     "message": "No topic set"
+  },
+  "3kbIhS": {
+    "message": "Untitled"
   },
   "3py9Sd": {
     "message": "Mini Member List"
@@ -373,6 +424,9 @@
   },
   "3wQ2es": {
     "message": "World of Darkness, 10d10. The second adds a die for each 8 or more."
+  },
+  "3z/QJ5": {
+    "message": "Only the creator can view and edit."
   },
   "41BsWa": {
     "message": "Add Layer"
@@ -417,11 +471,17 @@
   "4pv4Vw": {
     "message": "Point here"
   },
+  "4q0qI/": {
+    "message": "Character and player names"
+  },
   "4udfbj": {
     "message": "Export Channel"
   },
   "50/dtE": {
     "message": "Scripts can take dice and change states"
+  },
+  "50yrdd": {
+    "message": "Use title as keyword"
   },
   "53Ul9A": {
     "message": "A round with criticals counts as 10, and those dice are rolled again"
@@ -437,6 +497,9 @@
   },
   "58Za+E": {
     "message": "Topic: {name}"
+  },
+  "5DgABH": {
+    "message": "Could not load access options."
   },
   "5HUwAy": {
     "message": "Only letters, numbers, and underscores are allowed."
@@ -496,6 +559,9 @@
   "5xfEkH": {
     "message": "Message in {channel}"
   },
+  "6/pZyL": {
+    "message": "All versions"
+  },
   "62nsdy": {
     "message": "Retry"
   },
@@ -542,6 +608,9 @@
   },
   "6ROm6x": {
     "message": "Choose symbol for the badge"
+  },
+  "6SGB10": {
+    "message": "Use `1.` or `1)` for numbered lists"
   },
   "6SKklv": {
     "message": "Remove attachment"
@@ -598,6 +667,9 @@
   "7KDJn8": {
     "message": "Loading user information..."
   },
+  "7PEOXA": {
+    "message": "No notes yet."
+  },
   "7SnYCV": {
     "message": "Speak in-game with a temporary name"
   },
@@ -646,6 +718,9 @@
   "84k5Hj": {
     "message": "Script error on line {line}: {message}"
   },
+  "84wWYs": {
+    "message": "[Spoiler]"
+  },
   "878nka": {
     "message": "Drop the highest 1, or the lowest 1"
   },
@@ -676,6 +751,9 @@
   "8ScfM0": {
     "message": "power",
     "description": "Parameter of a dice preset for Sword World: the row of the power table. Letters, digits and underscores only."
+  },
+  "8X/jBh": {
+    "message": "The versions could not be loaded."
   },
   "8bcT5s": {
     "message": "A round without criticals counts as its highest die, and is the last"
@@ -728,8 +806,14 @@
   "9HsZFp": {
     "message": "Draw a temporary line or ping"
   },
+  "9IAlkC": {
+    "message": "No versions yet. Versions are saved automatically as you edit."
+  },
   "9IGsJs": {
     "message": "spell_slot"
+  },
+  "9KAl2l": {
+    "message": "Export as text"
   },
   "9LW+DD": {
     "message": "GM mode reveals draft layers and content beneath masks, unlocks layer management, and records an entry in the map log."
@@ -775,6 +859,12 @@
   },
   "9XUYQt": {
     "message": "Import"
+  },
+  "9a9+ww": {
+    "message": "Title"
+  },
+  "9ayDlR": {
+    "message": "Notes about “{keyword}”"
   },
   "9dRayY": {
     "message": "Your browser is not supported"
@@ -853,6 +943,9 @@
   "Aj6ic0": {
     "message": "Mark"
   },
+  "AjEXyZ": {
+    "message": "At most {max}"
+  },
   "AjNRef": {
     "message": "Others cannot see what you are typing"
   },
@@ -885,6 +978,9 @@
   },
   "BHk/Of": {
     "message": "Visible to everyone with access. Only the owner, game masters, and space managers can edit it."
+  },
+  "BOt0gx": {
+    "message": "Change access"
   },
   "BTp/5U": {
     "message": "No characters yet."
@@ -938,6 +1034,9 @@
   "C0C1zp": {
     "message": "Switch speaker for a single message:"
   },
+  "C2lUBe": {
+    "message": "Strength"
+  },
   "C5t9XW": {
     "message": "Dice that change states must be rolled alone."
   },
@@ -957,8 +1056,14 @@
     "message": "Resonance",
     "description": "Name of a dice preset. Letters, digits and underscores only."
   },
+  "CKG2DK": {
+    "message": "Could not read this note. Refresh the page to try again."
+  },
   "CNLipo": {
     "message": "Verification failed. Please try again or contact support."
+  },
+  "CPiYc2": {
+    "message": "An image, 400 pixels wide"
   },
   "CRusdH": {
     "message": "Remove from Admins"
@@ -980,6 +1085,15 @@
   },
   "CcPwxq": {
     "message": "This may be because the application was updated or your network is unstable."
+  },
+  "Cel/So": {
+    "message": "Reset the scratchpad and discard your edits?"
+  },
+  "CfJOG+": {
+    "message": "Try the scratchpad. Your edits won’t be saved."
+  },
+  "CfJyjp": {
+    "message": "New note"
   },
   "CiVKlC": {
     "message": "Move cells across all visible layers together."
@@ -1057,6 +1171,9 @@
   "DN9xZD": {
     "message": "Dice presets shared by everyone in this space. You can also give a character its own presets, which come first."
   },
+  "DUPl9C": {
+    "message": "Show original colors"
+  },
   "Ddapy8": {
     "message": "Custom",
     "description": "Custom dice type"
@@ -1072,6 +1189,9 @@
   },
   "Dr6TZE": {
     "message": "Emoklore"
+  },
+  "DsLdfq": {
+    "message": "Keep background, clues, and plans in notes. Multiple people can edit at the same time, and changes save automatically."
   },
   "Dww9Lw": {
     "message": "Cone"
@@ -1089,14 +1209,17 @@
   "E6UIpK": {
     "message": "State change log"
   },
+  "E9HfSi": {
+    "message": "Matching words in chat can be hovered to preview or clicked to open this note."
+  },
   "EEMu89": {
     "message": "Please type \"{spaceName}\" to confirm:"
   },
-  "EFWGgA": {
-    "message": "Maps"
-  },
   "EION96": {
     "message": "Penalty 2"
+  },
+  "EJbFi7": {
+    "message": "Search notes"
   },
   "EJpmPh": {
     "message": "Set the value and the maximum"
@@ -1168,6 +1291,9 @@
   "FMBych": {
     "message": "You cannot change the states of this character."
   },
+  "FMK/96": {
+    "message": "Could not save recent changes. Try archiving again once saved."
+  },
   "FN6jdd": {
     "message": "Hi, {username}!"
   },
@@ -1202,6 +1328,9 @@
   "FhCmKd": {
     "message": "Paint background or text color on cells."
   },
+  "Fip4H8": {
+    "message": "Images"
+  },
   "FoKklC": {
     "message": "Keep from 1 up to the number of dice."
   },
@@ -1216,6 +1345,9 @@
   },
   "FwKDd8": {
     "message": "Roll again"
+  },
+  "FxXDXi": {
+    "message": "This note is archived and cannot be edited, and its keywords are not highlighted in chat."
   },
   "G/yZLu": {
     "message": "Remove"
@@ -1262,14 +1394,17 @@
   "Gc0Jxc": {
     "message": "Copy with the move tool"
   },
-  "GdMrBu": {
-    "message": "Remove alias"
-  },
   "GeE71v": {
     "message": "{width}×{height} pointy-top hex grid"
   },
+  "Gi8zwc": {
+    "message": "Image deleted"
+  },
   "Gm39j+": {
     "message": "Add dice at 2 or more, up to the faces."
+  },
+  "GuhxOH": {
+    "message": "Someone else cleared the title while you were editing."
   },
   "GvzQaI": {
     "message": "Select a state on the left or create a new one."
@@ -1313,11 +1448,17 @@
   "HOcvb9": {
     "message": "Adds one success"
   },
+  "HPjy0u": {
+    "message": "Your session has expired, and you have unsaved changes. Log out anyway? Cancel to keep a copy first."
+  },
   "HQk9l6": {
     "message": "Open in Secondary Pane"
   },
   "HSaR2M": {
     "message": "Is secret channel?"
+  },
+  "HV320u": {
+    "message": "Unsaved changes are only kept here—export the map if needed."
   },
   "HV3kfD": {
     "message": "Select states on the left to remove them in one batch. Hold Shift to select a range."
@@ -1391,6 +1532,9 @@
   "ISwhtQ": {
     "message": "Double Cross"
   },
+  "IUppY0": {
+    "message": "Recent changes could not be saved."
+  },
   "IVGDSG": {
     "message": "Archived Channels"
   },
@@ -1448,6 +1592,9 @@
   },
   "JGsTIG": {
     "message": "Refresh the page to use “{preset}”."
+  },
+  "JIOgZ/": {
+    "message": "Edited {time}"
   },
   "JLn2iU": {
     "message": "Show coordinates"
@@ -1573,6 +1720,9 @@
   "KeO51o": {
     "message": "Channel"
   },
+  "KewK0t": {
+    "message": "Someone else resized the map first, so your resize was discarded."
+  },
   "KhLK4z": {
     "message": "You do not have permission to view this space."
   },
@@ -1605,6 +1755,9 @@
   },
   "L52u5M": {
     "message": "Write these after the dice. Conditions add up."
+  },
+  "LIqH7p": {
+    "message": "Open dice tray"
   },
   "LNrIhY": {
     "message": "Failed to load character information."
@@ -1651,6 +1804,9 @@
   "LnM0On": {
     "message": "{a} and {b} are composing…"
   },
+  "LolrXH": {
+    "message": "Press Tab to indent nested items"
+  },
   "LpiJfm": {
     "message": "Send as an action, like Action on the preview bar"
   },
@@ -1660,14 +1816,26 @@
   "LtJqeU": {
     "message": "Use a valid color value."
   },
+  "Luq15I": {
+    "message": "This note is empty."
+  },
   "Lzb4s2": {
     "message": "Move failed"
+  },
+  "Lze4FF": {
+    "message": "You have unsaved changes. Log out and discard them?"
   },
   "M8rn+g": {
     "message": "Log to"
   },
   "MCobqc": {
     "message": "This note changed on the map and can no longer be saved."
+  },
+  "MJysQE": {
+    "message": "Atlas"
+  },
+  "MKgWCg": {
+    "message": "Use the toolbar, or type the marks yourself."
   },
   "MOhMJg": {
     "message": "The map could not be loaded."
@@ -1794,6 +1962,9 @@
   "No0obH": {
     "message": "Switch to serif font for In-Game messages."
   },
+  "NujgHW": {
+    "message": "Keywords in messages"
+  },
   "NxErNb": {
     "message": "Snow, text on dark colors"
   },
@@ -1849,14 +2020,17 @@
   "OvcIVw": {
     "message": "This state was updated elsewhere. Saving may conflict; click Reset to load the latest values."
   },
+  "OvzONl": {
+    "message": "Off"
+  },
   "Ow9mpz": {
     "message": "It can also be a <link>dice preset</link>."
   },
+  "OwR6Nv": {
+    "message": "The map could not be archived."
+  },
   "Oz5LRn": {
     "message": "Permission"
-  },
-  "Oz6WUI": {
-    "message": "The map could not be deleted."
   },
   "OzDi+j": {
     "message": "Split Vertically"
@@ -1885,6 +2059,9 @@
   },
   "PDUk3J": {
     "message": "New layer"
+  },
+  "PEDUd7": {
+    "message": "This map is archived and cannot be edited."
   },
   "PFVYT1": {
     "message": "Each parameter needs its own name."
@@ -1931,6 +2108,12 @@
   "Ps4xKb": {
     "message": "Available characters"
   },
+  "Pv2PlK": {
+    "message": "Insert image"
+  },
+  "PwQUNa": {
+    "message": "Uploading {name}"
+  },
   "PwaN2o": {
     "message": "Welcome"
   },
@@ -1973,6 +2156,9 @@
   "QQL5LE": {
     "message": "Visible to everyone with access. Every member in scope can edit and portray it."
   },
+  "Qb4Yub": {
+    "message": "Scratchpad"
+  },
   "QlsDcr": {
     "message": "Action"
   },
@@ -1991,6 +2177,9 @@
   "QudmKz": {
     "message": "Switch Connection"
   },
+  "R+7ahB": {
+    "message": "Replace the current text with this version? You can undo it as long as this note stays open."
+  },
   "R+QHGF": {
     "message": "Paint"
   },
@@ -1999,6 +2188,9 @@
   },
   "R59CS8": {
     "message": "Remove Avatar"
+  },
+  "R7G6kn": {
+    "message": "Play tabletop RPGs on Boluo for the rest of our lives, okay?"
   },
   "RFLe4+": {
     "message": "All",
@@ -2019,6 +2211,9 @@
   },
   "RQ4EKT": {
     "message": "Layout"
+  },
+  "RXcwi8": {
+    "message": "Try **bold**, *italic*, ***both***, ~~strikethrough~~, ||spoiler||, and `inline code`, or add [named links](https://example.com) and plain URLs: https://example.com"
   },
   "RZfV9S": {
     "message": "The message you are editing can't be found. It may have been deleted."
@@ -2088,11 +2283,17 @@
   "SYLStO": {
     "message": "Description must be at most {maxLength} characters."
   },
+  "SYhkEp": {
+    "message": "Everyone in scope can view. Only the creator, game masters, and space managers can edit."
+  },
   "Sa1PHU": {
     "message": "Use a character state"
   },
   "SaSNIH": {
     "message": "Messages Display Settings"
+  },
+  "SbkPHP": {
+    "message": "Color vision assistance"
   },
   "Sd8yI8": {
     "message": "Hidden from players until switched to Normal."
@@ -2118,6 +2319,15 @@
   "SqVNRz": {
     "message": "Create a Space"
   },
+  "Sqv6iR": {
+    "message": "Add a tag"
+  },
+  "SrqTtZ": {
+    "message": "Show archived"
+  },
+  "StS/oG": {
+    "message": "Unsaved changes are only kept here—copy them if needed."
+  },
   "StUScz": {
     "message": "{count} members"
   },
@@ -2136,6 +2346,9 @@
   },
   "T2ZVQY": {
     "message": "Lines"
+  },
+  "T4DzJE": {
+    "message": "You no longer have access to this map."
   },
   "T4VxQN": {
     "message": "Loading…"
@@ -2176,6 +2389,9 @@
   "TThIOM": {
     "message": "Not found"
   },
+  "TXQbFT": {
+    "message": "This note was just changed or archived by someone else. Please try again."
+  },
   "TZbufw": {
     "message": "Portrait gallery"
   },
@@ -2190,6 +2406,12 @@
   },
   "TjcsAk": {
     "message": "Characters"
+  },
+  "TkEsoc": {
+    "message": "Version history"
+  },
+  "TryJ8Q": {
+    "message": "This map does not exist, or you cannot view it."
   },
   "TsWB1O": {
     "message": "Replace file"
@@ -2209,9 +2431,15 @@
   "U2Xvss": {
     "message": "You can change default message color in the <link>Settings</link>."
   },
+  "U2YukO": {
+    "message": "Write something…"
+  },
   "U3EfQ8": {
     "message": "Layer shift",
     "description": "Setting for sliding map layers other than the active one aside"
+  },
+  "U4j+ta": {
+    "message": "Protan (red)"
   },
   "U98vMd": {
     "message": "Shortcuts and gestures"
@@ -2246,11 +2474,17 @@
   "UQHVfk": {
     "message": "Increase {name}"
   },
+  "URbozf": {
+    "message": "The version could not be loaded."
+  },
   "USepg5": {
     "message": "100 always fails"
   },
   "UTQOnx": {
     "message": "New message from {name} in {channel}"
+  },
+  "UXz3wv": {
+    "message": "Use theirs"
   },
   "UYMAsS": {
     "message": "New",
@@ -2296,6 +2530,9 @@
   },
   "V7uvRn": {
     "message": "Settings: {name}"
+  },
+  "V8wZpV": {
+    "message": "The title must be at most {max} characters."
   },
   "VA/Z1S": {
     "message": "Hide"
@@ -2343,6 +2580,9 @@
   "VnXp8Z": {
     "message": "Avatar"
   },
+  "VncM6+": {
+    "message": "This note was edited in a newer version of Boluo. Refresh the page to continue."
+  },
   "VwHYGO": {
     "message": "Rotate right"
   },
@@ -2370,6 +2610,9 @@
   },
   "WGSprq": {
     "message": "Remove condition"
+  },
+  "WJ++7R": {
+    "message": "Dice tray"
   },
   "WPaVbX": {
     "message": "Not including yourself"
@@ -2408,14 +2651,26 @@
   "Wj4YzT": {
     "message": "Back to Homepage"
   },
+  "Wkvs26": {
+    "message": "This map was archived."
+  },
+  "Wl6rn7": {
+    "message": "Use at most {max} characters."
+  },
   "Wm4GVc": {
     "message": "Space Settings: {name}"
   },
   "Wneg6/": {
     "message": "Send messages with"
   },
+  "WtWGe+": {
+    "message": "Someone else changed the title to “{title}” while you were editing."
+  },
   "WwpJ5A": {
     "message": "Send Password Reset Email"
+  },
+  "WwvUf+": {
+    "message": "Notes and maps in this channel will not become public. Personal ones stay visible only to their creators."
   },
   "WxAhTQ": {
     "message": "Someone else changed what you were moving, so the move was cancelled."
@@ -2440,6 +2695,9 @@
   },
   "X5rIjZ": {
     "message": "Danger Zone"
+  },
+  "X9Hhsn": {
+    "message": "Name the current version"
   },
   "XGV2IO": {
     "message": "With 1 or 2 bonus dice"
@@ -2502,6 +2760,9 @@
   "Y9PMT/": {
     "message": "No maps yet."
   },
+  "YEsM3+": {
+    "message": "Paste, drop, or pick images from the toolbar. Edit an image’s line to change its description or width:"
+  },
   "YF9nMF": {
     "message": "Dice presets could not be loaded."
   },
@@ -2513,6 +2774,9 @@
   },
   "YUUBpT": {
     "message": "Swap upper and lower panes"
+  },
+  "YWP+gz": {
+    "message": "Notes could not be loaded."
   },
   "YabdFX": {
     "message": "No key"
@@ -2676,8 +2940,14 @@
   "aifEPM": {
     "message": "This is a secret channel. You must be invited to join this channel."
   },
+  "alnBGh": {
+    "message": "Use `-`, `*`, or `+` for bullets"
+  },
   "aqv8ri": {
     "message": "This file is not a Boluo map."
+  },
+  "atzUcB": {
+    "message": "Quote"
   },
   "auoUaU": {
     "message": "Close Other Columns"
@@ -2687,6 +2957,12 @@
   },
   "aw8eqe": {
     "message": "Use {key} to make a line break."
+  },
+  "awwJkp": {
+    "message": "Grid maps"
+  },
+  "b0W2NK": {
+    "message": "Edit image"
   },
   "b0uyRh": {
     "message": "Update Layer"
@@ -2753,9 +3029,6 @@
   "bwPmqV": {
     "message": "A fumble loses the most that the failure could lose"
   },
-  "c+gFrm": {
-    "message": "Remove alias {alias}"
-  },
   "c/BsMm": {
     "message": "Teal"
   },
@@ -2779,6 +3052,9 @@
   },
   "cXUE4o": {
     "message": "Basic information"
+  },
+  "cYbFxP": {
+    "message": "# Marks inside code blocks stay plain text"
   },
   "cajPLU": {
     "message": "Your input changed while preparing the message. Please send again."
@@ -2873,6 +3149,9 @@
   "dsrCKP": {
     "message": "One success for each die of 7 or more"
   },
+  "dujB05": {
+    "message": "No matching notes."
+  },
   "dxoEf8": {
     "message": "Edit to draft a command"
   },
@@ -2881,6 +3160,9 @@
   },
   "e+eb5F": {
     "message": "Broadcast has been turned off"
+  },
+  "e/wu8d": {
+    "message": "Copy text"
   },
   "e08nsD": {
     "message": "Up to {maxCount} portraits."
@@ -2915,6 +3197,9 @@
   "eOqhbq": {
     "message": "Unable to reset your password, invalid reset link."
   },
+  "eT4a13": {
+    "message": "Only game masters can view and edit."
+  },
   "eULKjJ": {
     "message": "Move to layer"
   },
@@ -2926,6 +3211,9 @@
   },
   "ea+WlP": {
     "message": "You must be invited to join a private channel."
+  },
+  "ecDje/": {
+    "message": "Tritan (blue)"
   },
   "ecjViF": {
     "message": "Delete failed"
@@ -2949,6 +3237,9 @@
   "etAoRt": {
     "message": "Access and permissions"
   },
+  "evqpzL": {
+    "message": "Press Shift+Tab to outdent"
+  },
   "eyCmbr": {
     "message": "Fate dice"
   },
@@ -2969,6 +3260,9 @@
   },
   "f7bZnh": {
     "message": "Rolling dice"
+  },
+  "f7h1op": {
+    "message": "You won’t be able to edit this note with this access. Choose another."
   },
   "f81+gv": {
     "message": "Try refreshing the page. If the problem persists, clear your browser cache or try another browser."
@@ -3048,6 +3342,9 @@
   "g7UZYd": {
     "message": "Archiving this character will unbind it from any channels where it is currently in use. Are you sure?"
   },
+  "g8ti0I": {
+    "message": "This version was already named by someone else."
+  },
   "g90NVh": {
     "message": "Back to bottom"
   },
@@ -3059,6 +3356,9 @@
   },
   "gG6Trq": {
     "message": "Drop to attach a file"
+  },
+  "gGcM7s": {
+    "message": "Show adjusted colors"
   },
   "gGdYkf": {
     "message": "While editing",
@@ -3089,11 +3389,17 @@
   "gk+yeE": {
     "message": "Failed to query character"
   },
+  "gl1NeW": {
+    "message": "Lists"
+  },
   "gnlzuS": {
     "message": "Turn into a script"
   },
   "gs4pfq": {
     "message": "Speak as yourself"
+  },
+  "gz1Msi": {
+    "message": "Add keywords to highlight matching words in chat for anyone who can view the note. Hover to preview or click to open."
   },
   "h0YmiE": {
     "message": "Choose “Allow” when the browser asks about notifications."
@@ -3103,6 +3409,9 @@
   },
   "h1iKPS": {
     "message": ".out I am getting some water"
+  },
+  "h2vipu": {
+    "message": "Code"
   },
   "hCMGkK": {
     "message": "You are not logged in"
@@ -3122,9 +3431,6 @@
   "hHl2J0": {
     "message": "Graphite"
   },
-  "hRnADa": {
-    "message": "The map data is damaged."
-  },
   "hSOOaa": {
     "message": "You have been invited to \"{spaceName}\""
   },
@@ -3133,6 +3439,9 @@
   },
   "hYOE+U": {
     "message": "Invite"
+  },
+  "hcUDsL": {
+    "message": "This note is too large to save. Trim it or move part to another note."
   },
   "hegj34": {
     "message": "The power must be from 0 to 100"
@@ -3210,6 +3519,9 @@
   "iU6/rV": {
     "message": "Move Pane"
   },
+  "iUo7lM": {
+    "message": "Reset scratchpad"
+  },
   "iWAsTf": {
     "message": "Channel Settings: {name}"
   },
@@ -3221,6 +3533,9 @@
   },
   "icI5MO": {
     "message": "Actions for {name}"
+  },
+  "ieNG0L": {
+    "message": "Discard unsaved changes? This cannot be undone."
   },
   "ifXPOF": {
     "message": "Send as In Game, or as Out of Game"
@@ -3277,6 +3592,12 @@
     "message": "dice",
     "description": "Parameter of a dice preset. Letters, digits and underscores only."
   },
+  "jKtUzI": {
+    "message": "Deutan (green)"
+  },
+  "jT6/da": {
+    "message": "Heading"
+  },
   "jU1Zqb": {
     "message": "Triangle Agency"
   },
@@ -3288,6 +3609,9 @@
   },
   "jm/spn": {
     "message": "Reset"
+  },
+  "joksJg": {
+    "message": "This map no longer exists."
   },
   "jomXBE": {
     "message": "Picked up"
@@ -3306,6 +3630,9 @@
   },
   "jvo0vs": {
     "message": "Save"
+  },
+  "k1MVLc": {
+    "message": "Bulleted list"
   },
   "k1s9UW": {
     "message": "Not Found"
@@ -3384,9 +3711,6 @@
   "kdRsn5": {
     "message": "The message you were editing was deleted. Your edits have been saved as a draft."
   },
-  "kdYFGS": {
-    "message": "Manage dice presets"
-  },
   "kdvHW7": {
     "message": "The map data in this file is damaged."
   },
@@ -3408,6 +3732,9 @@
   "l/m0AW": {
     "message": "Loading result…"
   },
+  "l2Rt4p": {
+    "message": "The map could not be unarchived."
+  },
   "l4GnrV": {
     "message": "Open in floating window"
   },
@@ -3423,6 +3750,9 @@
   "lCgAr1": {
     "message": "Secret roll, visible only to the Game Master"
   },
+  "lH8y+X": {
+    "message": "Strikethrough"
+  },
   "lJEnpw": {
     "message": "Left"
   },
@@ -3437,6 +3767,9 @@
   },
   "la0rJX": {
     "message": "Will crop {count, plural, one {# cell} other {# cells}} with content."
+  },
+  "lbsCQS": {
+    "message": "Numbered list"
   },
   "le3DPJ": {
     "message": "Press space to pick up, the arrow keys to move, and space again to drop."
@@ -3503,20 +3836,26 @@
   "maXODv": {
     "message": "Advance the badge by one (1 → 2, A → B)."
   },
+  "maklOM": {
+    "message": "Spoiler, click to reveal"
+  },
   "meo2kq": {
     "message": "Partial success"
   },
-  "mjd7mQ": {
-    "message": "Delete the map \"{mapName}\"?"
-  },
   "mkYf4o": {
     "message": "No state changes."
+  },
+  "mnG0Rj": {
+    "message": "Unreadable"
   },
   "mppqCZ": {
     "message": "Count the successes."
   },
   "mqpKKj": {
     "message": "Laser"
+  },
+  "mrOnjM": {
+    "message": "Mode"
   },
   "mrrjzw": {
     "message": "Define the function roll in JavaScript. Only value is required."
@@ -3662,6 +4001,9 @@
   "p+H9e0": {
     "message": "Or switch quickly with a short form of the name:"
   },
+  "p+z8Mq": {
+    "message": "{keyword} (note)"
+  },
   "p03rjn": {
     "message": "This preset was deleted elsewhere."
   },
@@ -3708,6 +4050,9 @@
   "pPbuCA": {
     "message": "Shadowrun, 10d6. The second adds a die for each 6."
   },
+  "pRCU9o": {
+    "message": "{count, plural, one {# unsaved cell was} other {# unsaved cells were}} outside the resized map and dropped."
+  },
   "pRdcb3": {
     "message": "Mask {number}"
   },
@@ -3753,6 +4098,9 @@
   "qJxfnu": {
     "message": "Failed to load the script engine"
   },
+  "qMePPG": {
+    "message": "Note"
+  },
   "qOH6mx": {
     "message": "Serif"
   },
@@ -3780,6 +4128,9 @@
   },
   "qcVx98": {
     "message": "Portrait of {characterName}"
+  },
+  "qfMevA": {
+    "message": "This note does not exist, or you cannot view it."
   },
   "qj1uhz": {
     "message": "Disconnect"
@@ -3853,9 +4204,6 @@
   "rbrahO": {
     "message": "Close"
   },
-  "rcHY+I": {
-    "message": "Maps (experimental)"
-  },
   "rfQZq2": {
     "message": "Danger zones"
   },
@@ -3864,6 +4212,9 @@
   },
   "rjq4RM": {
     "message": "Live broadcast & Mute"
+  },
+  "rmcxYO": {
+    "message": "Search by title, tag, or keyword…"
   },
   "ro9oGh": {
     "message": "Verifying your email..."
@@ -3908,6 +4259,9 @@
   },
   "sJuYcw": {
     "message": "Refresh the page to edit this preset."
+  },
+  "sQmeg0": {
+    "message": "Someone else replaced or resized the map, so your unsaved edits were discarded."
   },
   "sSv6IR": {
     "message": "Roll the preset “skill” with the values 3 and 7"
@@ -3978,11 +4332,17 @@
   "tVy4/L": {
     "message": "Roll dice"
   },
+  "tYLXik": {
+    "message": "Add a keyword"
+  },
   "tYlFjt": {
     "message": "G / 🌲 Forest…"
   },
   "tb1a3K": {
     "message": "Could not save."
+  },
+  "tbYoXa": {
+    "message": "This map was edited in a newer version of Boluo. Refresh the page to continue."
   },
   "tcAs6X": {
     "message": "Refresh the page to see this roll"
@@ -4058,11 +4418,17 @@
   "uaWacP": {
     "message": "Import map"
   },
+  "ud9T2K": {
+    "message": "Use mine"
+  },
   "ufBuw4": {
     "message": "No states have been added yet."
   },
   "ug01Mk": {
     "message": "Time"
+  },
+  "ugTvHl": {
+    "message": "Someone else changed the access while you were editing."
   },
   "uhu5aG": {
     "message": "Public"
@@ -4078,6 +4444,9 @@
   },
   "ulwJ59": {
     "message": "Absent"
+  },
+  "uvGktl": {
+    "message": "Spoiler"
   },
   "uwI1AT": {
     "message": "Faces"
@@ -4111,6 +4480,9 @@
   },
   "vH8sCb": {
     "message": "Circle"
+  },
+  "vK2Mer": {
+    "message": "Notebook"
   },
   "vLL4L3": {
     "message": "Bottom Sheet"
@@ -4148,6 +4520,9 @@
   },
   "vijGij": {
     "message": "enabled GM mode"
+  },
+  "vmiATg": {
+    "message": "Quotes & code blocks"
   },
   "vnPoZm": {
     "message": "Tell your adventures"
@@ -4261,6 +4636,9 @@
   "xMnH8F": {
     "message": "Load More"
   },
+  "xU4hPz": {
+    "message": "The image could not be loaded."
+  },
   "xUGsCV": {
     "message": "Collapse to pill"
   },
@@ -4327,6 +4705,9 @@
   "yG6fKd": {
     "message": "Badge"
   },
+  "yG9rhq": {
+    "message": "The note could not be loaded."
+  },
   "yHeCAc": {
     "message": "Move to Floating Window"
   },
@@ -4335,6 +4716,9 @@
   },
   "yMbKju": {
     "message": "Zoom"
+  },
+  "yNhCSL": {
+    "message": "Content of the note"
   },
   "yPSHpK": {
     "message": "Values that depend on the situation, such as a difficulty."
@@ -4352,6 +4736,9 @@
     "message": "Light",
     "description": "Layer icon for lighting or sun"
   },
+  "ygyq8x": {
+    "message": "Public and collaborative notes and maps will move to the space (all members can edit collaborative ones). Private ones stay private."
+  },
   "ylkVp1": {
     "message": "Bonus 2"
   },
@@ -4363,6 +4750,9 @@
   },
   "yqpFuy": {
     "message": "Delete {count, plural, one {# state} other {# states}} permanently?"
+  },
+  "yxguVq": {
+    "message": "Discard changes"
   },
   "yy3DLJ": {
     "message": "Without rich-text information"
@@ -4378,6 +4768,9 @@
   },
   "z/mCLz": {
     "message": "Painting"
+  },
+  "z/pIGS": {
+    "message": "Keywords"
   },
   "z0D6wH": {
     "message": "New map"
@@ -4408,6 +4801,9 @@
   },
   "zK6PIC": {
     "message": "Pinch"
+  },
+  "zKDzKx": {
+    "message": "In real notes, paste or drop images, or edit the line:"
   },
   "zNnjeF": {
     "message": "Are you sure you want to delete {spaceName}?"
@@ -4453,5 +4849,8 @@
   },
   "zywf7W": {
     "message": "Fit to Screen"
+  },
+  "zz6ObK": {
+    "message": "Restore"
   }
 }

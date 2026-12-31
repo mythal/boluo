@@ -2,7 +2,7 @@ import { isRecord } from '@boluo/utils/object';
 import { atom } from 'jotai';
 import { atomWithStorage } from 'jotai/utils';
 
-export type HelpTabId = 'DICE' | 'CHAT' | 'CHARACTERS';
+export type HelpTabId = 'DICE' | 'CHAT' | 'CHARACTERS' | 'NOTES';
 
 export const helpTabAtom = atom<HelpTabId>('DICE');
 

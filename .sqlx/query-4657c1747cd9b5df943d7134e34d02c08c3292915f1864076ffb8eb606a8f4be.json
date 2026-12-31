@@ -1,0 +1,67 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- $4 and $5 are the documents which failed, with their head at that time.\n-- $3 is a size near the limit of notes, but normal for a grid map.\nSELECT head.document_id, head.head_seq, document.kind AS \"kind!: DocumentKind\"\nFROM document_heads head\nJOIN documents document ON document.id = head.document_id\nWHERE head.head_seq > head.snapshot_seq\n  AND (\n      head.head_seq - head.snapshot_seq >= $1\n      OR head.modified < now() - make_interval(secs => $2)\n      OR (document.kind = 'Note' AND head.snapshot_bytes + head.pending_bytes >= $3)\n  )\n  AND NOT EXISTS (\n      SELECT 1\n      FROM unnest($4::uuid[], $5::bigint[]) AS failed (document_id, head_seq)\n      WHERE failed.document_id = head.document_id\n        AND failed.head_seq = head.head_seq\n  )\nORDER BY head.modified\nLIMIT $6;\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "document_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "document_heads",
+            "name": "document_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "head_seq",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "document_heads",
+            "name": "head_seq"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "kind!: DocumentKind",
+        "type_info": {
+          "Custom": {
+            "name": "document_kind",
+            "kind": {
+              "Enum": [
+                "Note",
+                "GridMap"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "documents",
+            "name": "kind"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Float8",
+        "Int4",
+        "UuidArray",
+        "Int8Array",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "4657c1747cd9b5df943d7134e34d02c08c3292915f1864076ffb8eb606a8f4be"
+}

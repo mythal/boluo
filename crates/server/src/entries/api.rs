@@ -72,7 +72,7 @@ pub struct CreateEntry {
     pub aliases: Vec<String>,
     #[serde(default)]
     pub display_name: String,
-    pub reference_note_id: Option<Uuid>,
+    pub reference_document_id: Option<Uuid>,
     #[serde(default)]
     pub components: BTreeMap<String, EntryComponentPayloadInput>,
     #[serde(default)]
@@ -93,7 +93,7 @@ pub struct EditEntry {
     pub key: String,
     pub aliases: Vec<String>,
     pub display_name: String,
-    pub reference_note_id: Option<Uuid>,
+    pub reference_document_id: Option<Uuid>,
     pub tags: Vec<String>,
 }
 
@@ -159,7 +159,7 @@ pub enum EntryBatchOperation {
         aliases: Vec<String>,
         #[serde(default)]
         display_name: String,
-        reference_note_id: Option<Uuid>,
+        reference_document_id: Option<Uuid>,
         #[serde(default)]
         components: BTreeMap<String, EntryComponentPayloadInput>,
         #[serde(default)]

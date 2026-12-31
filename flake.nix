@@ -66,6 +66,7 @@
                 ./.sqlx
                 ./.config/nextest.toml
                 ./scripts/setup-test-db.sh
+                ./packages/grid-map/test-vectors/v2-steps.json
               ];
           };
 
@@ -259,6 +260,44 @@
             }
           );
 
+          noteYjsBundle = pkgs.stdenvNoCC.mkDerivation {
+            pname = "boluo-note-yjs-bundle";
+            inherit version;
+            src = lib.fileset.toSource {
+              root = ./packages/note-yjs;
+              fileset = lib.fileset.unions [
+                ./packages/note-yjs/package.json
+                ./packages/note-yjs/src
+              ];
+            };
+            npmDeps = npmWorkspaceLib.mkRuntimeNpmDepsFor "@boluo/note-yjs" {
+              pname = "boluo-note-yjs-npm-deps";
+              inherit version;
+            };
+            nativeBuildInputs = [
+              pkgs.nodejs
+              pkgs.importNpmLock.npmConfigHook
+              pkgs.esbuild
+            ];
+            buildPhase = ''
+              runHook preBuild
+              esbuild src/index.ts \
+                --bundle \
+                --minify \
+                --format=iife \
+                --global-name=NoteYjs \
+                --platform=neutral \
+                --main-fields=module,main \
+                --outfile=note_yjs.bundle.js
+              runHook postBuild
+            '';
+            installPhase = ''
+              runHook preInstall
+              install -Dm644 note_yjs.bundle.js "$out"
+              runHook postInstall
+            '';
+          };
+
           serverCheck = craneLib.cargoNextest (
             serverCommonArgs
             // {
@@ -267,6 +306,7 @@
               CARGO_PROFILE = "";
               cargoExtraArgs = "--locked --package=server";
               cargoNextestExtraArgs = "--retries 2";
+              NOTE_YJS_BUNDLE_PATH = noteYjsBundle;
               nativeBuildInputs = serverCommonArgs.nativeBuildInputs ++ [
                 pkgs.postgresql
                 pkgs.cargo-nextest
@@ -284,6 +324,8 @@
           };
 
           packages = {
+            note-yjs-bundle = noteYjsBundle;
+
             server = craneLib.buildPackage (
               serverCommonArgs
               // {
@@ -291,6 +333,7 @@
 
                 cargoArtifacts = serverReleaseArtifacts;
                 cargoExtraArgs = "--locked --package=server";
+                NOTE_YJS_BUNDLE_PATH = noteYjsBundle;
                 doCheck = false;
                 nativeBuildInputs = serverCommonArgs.nativeBuildInputs ++ [
                   pkgs.postgresql

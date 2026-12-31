@@ -8,7 +8,6 @@ import HatGlasses from '@boluo/icons/HatGlasses';
 import Plus from '@boluo/icons/Plus';
 import User from '@boluo/icons/User';
 import Users from '@boluo/icons/Users';
-import { classifyLightOrDark } from '@boluo/theme';
 import type { ResolvedTheme } from '@boluo/types';
 import { Badge } from '@boluo/ui/Badge';
 import { Button } from '@boluo/ui/Button';
@@ -22,7 +21,7 @@ import clsx from 'clsx';
 import { useAtomValue, useStore } from 'jotai';
 import { type FC, type ReactNode, useMemo, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { resolveCharacterDisplayColor } from '../../characters/color';
+import { useCharacterDisplayColor } from '../../hooks/useCharacterDisplayColor';
 import { useCheckCurrentSpace } from '../../hooks/useCheckCurrentSpace';
 import { useOpenPane } from '../../hooks/useOpenPane';
 import { useResolvedTheme } from '../../hooks/useResolvedTheme';
@@ -31,7 +30,7 @@ import { openPanesAtom, paneWorkspaceAtom } from '../../state/view.atoms';
 import { usePaneSlotContext } from '../../state/view.context';
 import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
-import { CharacterAccessSummary } from '../pane-character/CharacterAccessFields';
+import { AccessSummary } from '../access/AccessFields';
 import { groupDirectoryCharacters } from './characterList';
 import { CreateCharacterForm } from './CreateCharacterForm';
 
@@ -121,7 +120,7 @@ const CharacterDirectoryItem: FC<{
           )}
         </div>
         <div className="text-text-muted flex flex-wrap items-center gap-x-1.5 text-xs">
-          <CharacterAccessSummary
+          <AccessSummary
             spaceId={spaceId}
             accessPolicy={character.accessPolicy}
             accessChannelId={character.accessChannelId}
@@ -184,7 +183,7 @@ export const PaneCharacters: FC<Props> = ({ spaceId }) => {
   };
 
   const resolvedTheme = useResolvedTheme();
-  const lightOrDark = classifyLightOrDark(resolvedTheme);
+  const getCharacterColor = useCharacterDisplayColor();
   const isCharacterPaneOpen = (characterId: string): boolean =>
     openPanes.some(
       (pane) =>
@@ -259,7 +258,7 @@ export const PaneCharacters: FC<Props> = ({ spaceId }) => {
   const renderCharacterList = (characters: readonly Character[]) =>
     characters.map((character) => {
       const ownerMember = character.ownerId == null ? undefined : spaceMembers?.[character.ownerId];
-      const accentColor = resolveCharacterDisplayColor(character, lightOrDark, ownerMember?.user);
+      const accentColor = getCharacterColor(character, ownerMember?.user);
       return (
         <CharacterDirectoryItem
           key={character.id}

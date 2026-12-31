@@ -3,7 +3,7 @@ import { selectAtom } from 'jotai/utils';
 import { useLayoutEffect, useMemo } from 'react';
 import { parseModifiers, needsVariableEnvironment } from '@boluo/interpreter';
 import { useScopeEntries } from '../entries/useScopeEntries';
-import { useCharacterEditPermission } from '../characters/permissions';
+import { useEditPermission } from '../access/useResourceAccess';
 import { useMember } from '../hooks/useMember';
 import { resolveSpeakerMode, type SpeakerAttribution } from '../characters/resolveSpeaker';
 import { usePortrayableCharacters } from '../hooks/usePortrayableCharacters';
@@ -176,7 +176,7 @@ export const useComposeCountersAtoms = (
     error: entriesError,
     isValidating,
   } = useScopeEntries(member?.space.spaceId, targetScopeId);
-  const canEdit = useCharacterEditPermission(character);
+  const canEdit = useEditPermission(character);
   const hasScopeError = entriesError != null;
   const scope = useMemo((): CounterQuerySnapshot['scope'] => {
     if (targetScopeId == null) return null;

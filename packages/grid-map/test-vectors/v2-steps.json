@@ -1,0 +1,2572 @@
+[
+  {
+    "name": "cells sparse patch runs preserve pictograph fg colors and clear cells",
+    "initialMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 4,
+      "height": 4,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        },
+        {
+          "id": "object",
+          "name": {
+            "kind": "preset",
+            "preset": "object"
+          },
+          "runs": []
+        },
+        {
+          "id": "creature",
+          "name": {
+            "kind": "preset",
+            "preset": "creature"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "creature"
+    },
+    "steps": [
+      {
+        "type": "cells",
+        "kind": "paint",
+        "dict": [
+          {
+            "text": "🗡",
+            "fg": "#ff0000",
+            "bg": "#112233"
+          },
+          {
+            "text": "🕷",
+            "fg": "#333333"
+          },
+          {
+            "text": "⚔️",
+            "bg": "#112233"
+          },
+          {
+            "text": "Hero [↑]",
+            "fg": "#00ff00",
+            "badge": "1"
+          },
+          {
+            "text": "Wall",
+            "bg": "#333333"
+          }
+        ],
+        "layers": [
+          {
+            "id": "creature",
+            "patchRuns": [0, 1, 1, 0, 1, 2, 0, 1, 3, 2, 1, 4]
+          },
+          {
+            "id": "terrain",
+            "patchRuns": [0, 3, 5]
+          }
+        ]
+      },
+      {
+        "type": "cells",
+        "kind": "erase",
+        "dict": [],
+        "layers": [
+          {
+            "id": "terrain",
+            "patchRuns": [1, 1, 0]
+          }
+        ]
+      }
+    ],
+    "expectedMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 4,
+      "height": 4,
+      "dict": [
+        {
+          "text": "Wall",
+          "bg": "#333333"
+        },
+        {
+          "text": "🗡",
+          "fg": "#ff0000",
+          "bg": "#112233"
+        },
+        {
+          "text": "🕷",
+          "fg": "#333333"
+        },
+        {
+          "text": "⚔️",
+          "bg": "#112233"
+        },
+        {
+          "text": "Hero [↑]",
+          "badge": "1",
+          "fg": "#00ff00"
+        }
+      ],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": [1, 1, 1, 0, 1, 1]
+        },
+        {
+          "id": "object",
+          "name": {
+            "kind": "preset",
+            "preset": "object"
+          },
+          "runs": []
+        },
+        {
+          "id": "creature",
+          "name": {
+            "kind": "preset",
+            "preset": "creature"
+          },
+          "runs": [1, 2, 1, 3, 1, 4, 2, 0, 1, 5]
+        }
+      ],
+      "defaultLayer": "creature"
+    }
+  },
+  {
+    "name": "layer add with long CJK id, update (set and clear icon), move, setDefault (including removed layer), remove",
+    "initialMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 4,
+      "height": 4,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        },
+        {
+          "id": "object",
+          "name": {
+            "kind": "preset",
+            "preset": "object"
+          },
+          "runs": []
+        },
+        {
+          "id": "creature",
+          "name": {
+            "kind": "preset",
+            "preset": "creature"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "creature"
+    },
+    "steps": [
+      {
+        "type": "addLayer",
+        "index": 3,
+        "dict": [
+          {
+            "bg": "#9ca3af"
+          }
+        ],
+        "layer": {
+          "id": "迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层",
+          "name": {
+            "kind": "custom",
+            "text": "Fog"
+          },
+          "kind": "mask",
+          "icon": "cloud",
+          "description": "Hidden area",
+          "runs": [2, 1]
+        }
+      },
+      {
+        "type": "updateLayer",
+        "id": "迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层",
+        "patch": {
+          "icon": "mask",
+          "name": {
+            "kind": "custom",
+            "text": "Shroud"
+          },
+          "description": "Updated"
+        }
+      },
+      {
+        "type": "updateLayer",
+        "id": "迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层",
+        "patch": {
+          "icon": null
+        }
+      },
+      {
+        "type": "moveLayer",
+        "id": "迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层",
+        "to": 1
+      },
+      {
+        "type": "setDefaultLayer",
+        "id": "terrain"
+      },
+      {
+        "type": "removeLayer",
+        "id": "迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层"
+      },
+      {
+        "type": "setDefaultLayer",
+        "id": "迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层"
+      }
+    ],
+    "expectedMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 4,
+      "height": 4,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        },
+        {
+          "id": "object",
+          "name": {
+            "kind": "preset",
+            "preset": "object"
+          },
+          "runs": []
+        },
+        {
+          "id": "creature",
+          "name": {
+            "kind": "preset",
+            "preset": "creature"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层迷宫图层"
+    }
+  },
+  {
+    "name": "square resize positive and negative shift with cropping",
+    "initialMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 4,
+      "height": 4,
+      "dict": [
+        {
+          "text": "A"
+        },
+        {
+          "text": "B"
+        }
+      ],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        },
+        {
+          "id": "object",
+          "name": {
+            "kind": "preset",
+            "preset": "object"
+          },
+          "runs": []
+        },
+        {
+          "id": "creature",
+          "name": {
+            "kind": "preset",
+            "preset": "creature"
+          },
+          "runs": [1, 1, 14, 0, 1, 2]
+        }
+      ],
+      "defaultLayer": "creature"
+    },
+    "steps": [
+      {
+        "type": "resize",
+        "width": 5,
+        "height": 5,
+        "dx": 1,
+        "dy": 1
+      },
+      {
+        "type": "resize",
+        "width": 4,
+        "height": 4,
+        "dx": -1,
+        "dy": -2
+      }
+    ],
+    "expectedMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 4,
+      "height": 4,
+      "dict": [
+        {
+          "text": "B"
+        }
+      ],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        },
+        {
+          "id": "object",
+          "name": {
+            "kind": "preset",
+            "preset": "object"
+          },
+          "runs": []
+        },
+        {
+          "id": "creature",
+          "name": {
+            "kind": "preset",
+            "preset": "creature"
+          },
+          "runs": [11, 0, 1, 1]
+        }
+      ],
+      "defaultLayer": "creature"
+    }
+  },
+  {
+    "name": "hex resize with even dy parity shift",
+    "initialMap": {
+      "schemaVersion": 2,
+      "grid": "hex",
+      "width": 4,
+      "height": 4,
+      "dict": [
+        {
+          "text": "H [↗]",
+          "fg": "#123456"
+        }
+      ],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        },
+        {
+          "id": "object",
+          "name": {
+            "kind": "preset",
+            "preset": "object"
+          },
+          "runs": []
+        },
+        {
+          "id": "creature",
+          "name": {
+            "kind": "preset",
+            "preset": "creature"
+          },
+          "runs": [5, 0, 1, 1]
+        }
+      ],
+      "defaultLayer": "creature"
+    },
+    "steps": [
+      {
+        "type": "resize",
+        "width": 6,
+        "height": 6,
+        "dx": 1,
+        "dy": 2
+      }
+    ],
+    "expectedMap": {
+      "schemaVersion": 2,
+      "grid": "hex",
+      "width": 6,
+      "height": 6,
+      "dict": [
+        {
+          "text": "H [↗]",
+          "fg": "#123456"
+        }
+      ],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        },
+        {
+          "id": "object",
+          "name": {
+            "kind": "preset",
+            "preset": "object"
+          },
+          "runs": []
+        },
+        {
+          "id": "creature",
+          "name": {
+            "kind": "preset",
+            "preset": "creature"
+          },
+          "runs": [20, 0, 1, 1]
+        }
+      ],
+      "defaultLayer": "creature"
+    }
+  },
+  {
+    "name": "log replace by id and append beyond 50 entries",
+    "initialMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 2,
+      "height": 2,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        },
+        {
+          "id": "object",
+          "name": {
+            "kind": "preset",
+            "preset": "object"
+          },
+          "runs": []
+        },
+        {
+          "id": "creature",
+          "name": {
+            "kind": "preset",
+            "preset": "creature"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "creature",
+      "log": [
+        {
+          "id": "l-0",
+          "at": 1000,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-1",
+          "at": 1001,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-2",
+          "at": 1002,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-3",
+          "at": 1003,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-4",
+          "at": 1004,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-5",
+          "at": 1005,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-6",
+          "at": 1006,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-7",
+          "at": 1007,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-8",
+          "at": 1008,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-9",
+          "at": 1009,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-10",
+          "at": 1010,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-11",
+          "at": 1011,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-12",
+          "at": 1012,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-13",
+          "at": 1013,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-14",
+          "at": 1014,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-15",
+          "at": 1015,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-16",
+          "at": 1016,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-17",
+          "at": 1017,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-18",
+          "at": 1018,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-19",
+          "at": 1019,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-20",
+          "at": 1020,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-21",
+          "at": 1021,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-22",
+          "at": 1022,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-23",
+          "at": 1023,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-24",
+          "at": 1024,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-25",
+          "at": 1025,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-26",
+          "at": 1026,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-27",
+          "at": 1027,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-28",
+          "at": 1028,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-29",
+          "at": 1029,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-30",
+          "at": 1030,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-31",
+          "at": 1031,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-32",
+          "at": 1032,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-33",
+          "at": 1033,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-34",
+          "at": 1034,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-35",
+          "at": 1035,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-36",
+          "at": 1036,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-37",
+          "at": 1037,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-38",
+          "at": 1038,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-39",
+          "at": 1039,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-40",
+          "at": 1040,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-41",
+          "at": 1041,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-42",
+          "at": 1042,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-43",
+          "at": 1043,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-44",
+          "at": 1044,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-45",
+          "at": 1045,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-46",
+          "at": 1046,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-47",
+          "at": 1047,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-48",
+          "at": 1048,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-49",
+          "at": 1049,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "log",
+        "entry": {
+          "id": "l-2",
+          "at": 2000,
+          "actorId": "u1",
+          "actorName": "Alice 2",
+          "kind": "unmask",
+          "count": 3,
+          "bounds": [0, 0, 1, 1]
+        }
+      },
+      {
+        "type": "log",
+        "entry": {
+          "id": "l-50",
+          "at": 2001,
+          "actorId": "u2",
+          "actorName": "Bob",
+          "kind": "gm-mode"
+        }
+      }
+    ],
+    "expectedMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 2,
+      "height": 2,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        },
+        {
+          "id": "object",
+          "name": {
+            "kind": "preset",
+            "preset": "object"
+          },
+          "runs": []
+        },
+        {
+          "id": "creature",
+          "name": {
+            "kind": "preset",
+            "preset": "creature"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "creature",
+      "log": [
+        {
+          "id": "l-1",
+          "at": 1001,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-2",
+          "at": 2000,
+          "actorId": "u1",
+          "actorName": "Alice 2",
+          "kind": "unmask",
+          "count": 3,
+          "bounds": [0, 0, 1, 1]
+        },
+        {
+          "id": "l-3",
+          "at": 1003,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-4",
+          "at": 1004,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-5",
+          "at": 1005,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-6",
+          "at": 1006,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-7",
+          "at": 1007,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-8",
+          "at": 1008,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-9",
+          "at": 1009,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-10",
+          "at": 1010,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-11",
+          "at": 1011,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-12",
+          "at": 1012,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-13",
+          "at": 1013,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-14",
+          "at": 1014,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-15",
+          "at": 1015,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-16",
+          "at": 1016,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-17",
+          "at": 1017,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-18",
+          "at": 1018,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-19",
+          "at": 1019,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-20",
+          "at": 1020,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-21",
+          "at": 1021,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-22",
+          "at": 1022,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-23",
+          "at": 1023,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-24",
+          "at": 1024,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-25",
+          "at": 1025,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-26",
+          "at": 1026,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-27",
+          "at": 1027,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-28",
+          "at": 1028,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-29",
+          "at": 1029,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-30",
+          "at": 1030,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-31",
+          "at": 1031,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-32",
+          "at": 1032,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-33",
+          "at": 1033,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-34",
+          "at": 1034,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-35",
+          "at": 1035,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-36",
+          "at": 1036,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-37",
+          "at": 1037,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-38",
+          "at": 1038,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-39",
+          "at": 1039,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-40",
+          "at": 1040,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-41",
+          "at": 1041,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-42",
+          "at": 1042,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-43",
+          "at": 1043,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-44",
+          "at": 1044,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-45",
+          "at": 1045,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-46",
+          "at": 1046,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-47",
+          "at": 1047,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-48",
+          "at": 1048,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-49",
+          "at": 1049,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-50",
+          "at": 2001,
+          "actorId": "u2",
+          "actorName": "Bob",
+          "kind": "gm-mode"
+        }
+      ]
+    }
+  },
+  {
+    "name": "replace step restores full map",
+    "initialMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 4,
+      "height": 4,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        },
+        {
+          "id": "object",
+          "name": {
+            "kind": "preset",
+            "preset": "object"
+          },
+          "runs": []
+        },
+        {
+          "id": "creature",
+          "name": {
+            "kind": "preset",
+            "preset": "creature"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "creature"
+    },
+    "steps": [
+      {
+        "type": "replace",
+        "map": {
+          "schemaVersion": 2,
+          "grid": "square",
+          "width": 2,
+          "height": 2,
+          "dict": [],
+          "layers": [
+            {
+              "id": "terrain",
+              "name": {
+                "kind": "preset",
+                "preset": "terrain"
+              },
+              "runs": []
+            },
+            {
+              "id": "object",
+              "name": {
+                "kind": "preset",
+                "preset": "object"
+              },
+              "runs": []
+            },
+            {
+              "id": "creature",
+              "name": {
+                "kind": "preset",
+                "preset": "creature"
+              },
+              "runs": []
+            }
+          ],
+          "defaultLayer": "creature"
+        }
+      }
+    ],
+    "expectedMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 2,
+      "height": 2,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        },
+        {
+          "id": "object",
+          "name": {
+            "kind": "preset",
+            "preset": "object"
+          },
+          "runs": []
+        },
+        {
+          "id": "creature",
+          "name": {
+            "kind": "preset",
+            "preset": "creature"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "creature"
+    }
+  },
+  {
+    "name": "rejects setDefaultLayer with missing id field",
+    "initialMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 4,
+      "height": 4,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        },
+        {
+          "id": "object",
+          "name": {
+            "kind": "preset",
+            "preset": "object"
+          },
+          "runs": []
+        },
+        {
+          "id": "creature",
+          "name": {
+            "kind": "preset",
+            "preset": "creature"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "creature"
+    },
+    "steps": [
+      {
+        "type": "setDefaultLayer"
+      }
+    ],
+    "expectError": true
+  },
+  {
+    "name": "rejects patchRuns exceeding map bounds",
+    "initialMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 4,
+      "height": 4,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        },
+        {
+          "id": "object",
+          "name": {
+            "kind": "preset",
+            "preset": "object"
+          },
+          "runs": []
+        },
+        {
+          "id": "creature",
+          "name": {
+            "kind": "preset",
+            "preset": "creature"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "creature"
+    },
+    "steps": [
+      {
+        "type": "cells",
+        "kind": "paint",
+        "dict": [
+          {
+            "bg": "#000000"
+          }
+        ],
+        "layers": [
+          {
+            "id": "terrain",
+            "patchRuns": [15, 2, 1]
+          }
+        ]
+      }
+    ],
+    "expectError": true
+  },
+  {
+    "name": "rejects unknown layer id in cells step",
+    "initialMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 4,
+      "height": 4,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        },
+        {
+          "id": "object",
+          "name": {
+            "kind": "preset",
+            "preset": "object"
+          },
+          "runs": []
+        },
+        {
+          "id": "creature",
+          "name": {
+            "kind": "preset",
+            "preset": "creature"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "creature"
+    },
+    "steps": [
+      {
+        "type": "cells",
+        "kind": "paint",
+        "dict": [
+          {
+            "bg": "#000000"
+          }
+        ],
+        "layers": [
+          {
+            "id": "missing",
+            "patchRuns": [0, 1, 1]
+          }
+        ]
+      }
+    ],
+    "expectError": true
+  },
+  {
+    "name": "rejects removing last non-draft layer",
+    "initialMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 2,
+      "height": 2,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "creature"
+    },
+    "steps": [
+      {
+        "type": "removeLayer",
+        "id": "terrain"
+      }
+    ],
+    "expectError": true
+  },
+  {
+    "name": "rejects updating last non-draft layer to draft",
+    "initialMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 2,
+      "height": 2,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "creature"
+    },
+    "steps": [
+      {
+        "type": "updateLayer",
+        "id": "terrain",
+        "patch": {
+          "kind": "draft"
+        }
+      }
+    ],
+    "expectError": true
+  },
+  {
+    "name": "rejects adding more than 20 layers",
+    "initialMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 2,
+      "height": 2,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        },
+        {
+          "id": "object",
+          "name": {
+            "kind": "preset",
+            "preset": "object"
+          },
+          "runs": []
+        },
+        {
+          "id": "creature",
+          "name": {
+            "kind": "preset",
+            "preset": "creature"
+          },
+          "runs": []
+        },
+        {
+          "id": "extra-3",
+          "name": {
+            "kind": "custom",
+            "text": "L3"
+          },
+          "runs": []
+        },
+        {
+          "id": "extra-4",
+          "name": {
+            "kind": "custom",
+            "text": "L4"
+          },
+          "runs": []
+        },
+        {
+          "id": "extra-5",
+          "name": {
+            "kind": "custom",
+            "text": "L5"
+          },
+          "runs": []
+        },
+        {
+          "id": "extra-6",
+          "name": {
+            "kind": "custom",
+            "text": "L6"
+          },
+          "runs": []
+        },
+        {
+          "id": "extra-7",
+          "name": {
+            "kind": "custom",
+            "text": "L7"
+          },
+          "runs": []
+        },
+        {
+          "id": "extra-8",
+          "name": {
+            "kind": "custom",
+            "text": "L8"
+          },
+          "runs": []
+        },
+        {
+          "id": "extra-9",
+          "name": {
+            "kind": "custom",
+            "text": "L9"
+          },
+          "runs": []
+        },
+        {
+          "id": "extra-10",
+          "name": {
+            "kind": "custom",
+            "text": "L10"
+          },
+          "runs": []
+        },
+        {
+          "id": "extra-11",
+          "name": {
+            "kind": "custom",
+            "text": "L11"
+          },
+          "runs": []
+        },
+        {
+          "id": "extra-12",
+          "name": {
+            "kind": "custom",
+            "text": "L12"
+          },
+          "runs": []
+        },
+        {
+          "id": "extra-13",
+          "name": {
+            "kind": "custom",
+            "text": "L13"
+          },
+          "runs": []
+        },
+        {
+          "id": "extra-14",
+          "name": {
+            "kind": "custom",
+            "text": "L14"
+          },
+          "runs": []
+        },
+        {
+          "id": "extra-15",
+          "name": {
+            "kind": "custom",
+            "text": "L15"
+          },
+          "runs": []
+        },
+        {
+          "id": "extra-16",
+          "name": {
+            "kind": "custom",
+            "text": "L16"
+          },
+          "runs": []
+        },
+        {
+          "id": "extra-17",
+          "name": {
+            "kind": "custom",
+            "text": "L17"
+          },
+          "runs": []
+        },
+        {
+          "id": "extra-18",
+          "name": {
+            "kind": "custom",
+            "text": "L18"
+          },
+          "runs": []
+        },
+        {
+          "id": "extra-19",
+          "name": {
+            "kind": "custom",
+            "text": "L19"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "creature"
+    },
+    "steps": [
+      {
+        "type": "addLayer",
+        "index": 0,
+        "layer": {
+          "id": "too-many",
+          "name": {
+            "kind": "custom",
+            "text": "X"
+          },
+          "runs": []
+        }
+      }
+    ],
+    "expectError": true
+  },
+  {
+    "name": "rejects invalid resize dimensions 0",
+    "initialMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 4,
+      "height": 4,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        },
+        {
+          "id": "object",
+          "name": {
+            "kind": "preset",
+            "preset": "object"
+          },
+          "runs": []
+        },
+        {
+          "id": "creature",
+          "name": {
+            "kind": "preset",
+            "preset": "creature"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "creature"
+    },
+    "steps": [
+      {
+        "type": "resize",
+        "width": 0,
+        "height": 4,
+        "dx": 0,
+        "dy": 0
+      }
+    ],
+    "expectError": true
+  },
+  {
+    "name": "rejects invalid resize dimensions 101",
+    "initialMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 4,
+      "height": 4,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        },
+        {
+          "id": "object",
+          "name": {
+            "kind": "preset",
+            "preset": "object"
+          },
+          "runs": []
+        },
+        {
+          "id": "creature",
+          "name": {
+            "kind": "preset",
+            "preset": "creature"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "creature"
+    },
+    "steps": [
+      {
+        "type": "resize",
+        "width": 101,
+        "height": 4,
+        "dx": 0,
+        "dy": 0
+      }
+    ],
+    "expectError": true
+  },
+  {
+    "name": "rejects patchRuns dictIndex out of range",
+    "initialMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 4,
+      "height": 4,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        },
+        {
+          "id": "object",
+          "name": {
+            "kind": "preset",
+            "preset": "object"
+          },
+          "runs": []
+        },
+        {
+          "id": "creature",
+          "name": {
+            "kind": "preset",
+            "preset": "creature"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "creature"
+    },
+    "steps": [
+      {
+        "type": "cells",
+        "kind": "paint",
+        "dict": [
+          {
+            "bg": "#000000"
+          }
+        ],
+        "layers": [
+          {
+            "id": "terrain",
+            "patchRuns": [0, 1, 2]
+          }
+        ]
+      }
+    ],
+    "expectError": true
+  },
+  {
+    "name": "rejects empty dict entry in cells step",
+    "initialMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 4,
+      "height": 4,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        },
+        {
+          "id": "object",
+          "name": {
+            "kind": "preset",
+            "preset": "object"
+          },
+          "runs": []
+        },
+        {
+          "id": "creature",
+          "name": {
+            "kind": "preset",
+            "preset": "creature"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "creature"
+    },
+    "steps": [
+      {
+        "type": "cells",
+        "kind": "paint",
+        "dict": [{}],
+        "layers": [
+          {
+            "id": "terrain",
+            "patchRuns": [0, 1, 1]
+          }
+        ]
+      }
+    ],
+    "expectError": true
+  },
+  {
+    "name": "rejects duplicate layer id in cells step",
+    "initialMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 4,
+      "height": 4,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        },
+        {
+          "id": "object",
+          "name": {
+            "kind": "preset",
+            "preset": "object"
+          },
+          "runs": []
+        },
+        {
+          "id": "creature",
+          "name": {
+            "kind": "preset",
+            "preset": "creature"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "creature"
+    },
+    "steps": [
+      {
+        "type": "cells",
+        "kind": "paint",
+        "dict": [
+          {
+            "bg": "#000000"
+          }
+        ],
+        "layers": [
+          {
+            "id": "terrain",
+            "patchRuns": [0, 1, 1]
+          },
+          {
+            "id": "terrain",
+            "patchRuns": [1, 1, 1]
+          }
+        ]
+      }
+    ],
+    "expectError": true
+  },
+  {
+    "name": "replace step merges and preserves existing logs",
+    "initialMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 4,
+      "height": 4,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        },
+        {
+          "id": "object",
+          "name": {
+            "kind": "preset",
+            "preset": "object"
+          },
+          "runs": []
+        },
+        {
+          "id": "creature",
+          "name": {
+            "kind": "preset",
+            "preset": "creature"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "creature",
+      "log": [
+        {
+          "id": "l-old",
+          "at": 1000,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-shared",
+          "at": 1500,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "unmask",
+          "count": 1,
+          "bounds": [0, 0, 0, 0]
+        },
+        {
+          "id": "l-recent",
+          "at": 2000,
+          "actorId": "u2",
+          "actorName": "Bob",
+          "kind": "unmask",
+          "count": 2,
+          "bounds": [1, 1, 2, 1]
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "replace",
+        "map": {
+          "schemaVersion": 2,
+          "grid": "square",
+          "width": 2,
+          "height": 2,
+          "dict": [],
+          "layers": [
+            {
+              "id": "terrain",
+              "name": {
+                "kind": "preset",
+                "preset": "terrain"
+              },
+              "runs": []
+            }
+          ],
+          "defaultLayer": "terrain",
+          "log": [
+            {
+              "id": "l-old",
+              "at": 1000,
+              "actorId": "u1",
+              "actorName": "Alice",
+              "kind": "gm-mode"
+            },
+            {
+              "id": "l-shared",
+              "at": 1600,
+              "actorId": "u1",
+              "actorName": "Alice",
+              "kind": "unmask",
+              "count": 2,
+              "bounds": [0, 0, 1, 0]
+            }
+          ]
+        }
+      }
+    ],
+    "expectedMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 2,
+      "height": 2,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "terrain",
+      "log": [
+        {
+          "id": "l-old",
+          "at": 1000,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        },
+        {
+          "id": "l-shared",
+          "at": 1600,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "unmask",
+          "count": 2,
+          "bounds": [0, 0, 1, 0]
+        },
+        {
+          "id": "l-recent",
+          "at": 2000,
+          "actorId": "u2",
+          "actorName": "Bob",
+          "kind": "unmask",
+          "count": 2,
+          "bounds": [1, 1, 2, 1]
+        }
+      ]
+    }
+  },
+  {
+    "name": "cells step accepts 200 ZWJ family emoji graphemes (~2200 UTF-16 units)",
+    "initialMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 2,
+      "height": 2,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "terrain"
+    },
+    "steps": [
+      {
+        "type": "cells",
+        "kind": "text",
+        "dict": [
+          {
+            "text": "👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦"
+          }
+        ],
+        "layers": [
+          {
+            "id": "terrain",
+            "patchRuns": [0, 1, 1]
+          }
+        ]
+      }
+    ],
+    "expectedMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 2,
+      "height": 2,
+      "dict": [
+        {
+          "text": "👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦"
+        }
+      ],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": [1, 1]
+        }
+      ],
+      "defaultLayer": "terrain"
+    }
+  },
+  {
+    "name": "rejects fg-only empty cell in cells step",
+    "initialMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 2,
+      "height": 2,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "terrain"
+    },
+    "steps": [
+      {
+        "type": "cells",
+        "kind": "paint",
+        "dict": [
+          {
+            "fg": "#ff0000"
+          }
+        ],
+        "layers": [
+          {
+            "id": "terrain",
+            "patchRuns": [0, 1, 1]
+          }
+        ]
+      }
+    ],
+    "expectError": true
+  },
+  {
+    "name": "rejects whitespace-only empty cell in cells step",
+    "initialMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 2,
+      "height": 2,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "terrain"
+    },
+    "steps": [
+      {
+        "type": "cells",
+        "kind": "text",
+        "dict": [
+          {
+            "text": "   "
+          }
+        ],
+        "layers": [
+          {
+            "id": "terrain",
+            "patchRuns": [0, 1, 1]
+          }
+        ]
+      }
+    ],
+    "expectError": true
+  },
+  {
+    "name": "rejects log timestamp exceeding MAX_SAFE_INTEGER",
+    "initialMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 2,
+      "height": 2,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "terrain"
+    },
+    "steps": [
+      {
+        "type": "log",
+        "entry": {
+          "id": "l-unsafe",
+          "at": 9007199254740992,
+          "actorId": "u1",
+          "actorName": "Alice",
+          "kind": "gm-mode"
+        }
+      }
+    ],
+    "expectError": true
+  },
+  {
+    "name": "rejects updateLayer with explicit null name",
+    "initialMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 2,
+      "height": 2,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "terrain"
+    },
+    "steps": [
+      {
+        "type": "updateLayer",
+        "id": "terrain",
+        "patch": {
+          "name": null,
+          "description": "ok"
+        }
+      }
+    ],
+    "expectError": true
+  },
+  {
+    "name": "rejects U+FEFF-only cell text in cells step",
+    "initialMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 2,
+      "height": 2,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "terrain"
+    },
+    "steps": [
+      {
+        "type": "cells",
+        "kind": "text",
+        "dict": [
+          {
+            "text": "\ufeff"
+          }
+        ],
+        "layers": [
+          {
+            "id": "terrain",
+            "patchRuns": [0, 1, 1]
+          }
+        ]
+      }
+    ],
+    "expectError": true
+  },
+  {
+    "name": "updateLayer with explicit null kind and description resets to normal and empty",
+    "initialMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 2,
+      "height": 2,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        },
+        {
+          "id": "fog",
+          "name": {
+            "kind": "custom",
+            "text": "Fog"
+          },
+          "kind": "mask",
+          "description": "Old note",
+          "runs": []
+        }
+      ],
+      "defaultLayer": "terrain"
+    },
+    "steps": [
+      {
+        "type": "updateLayer",
+        "id": "fog",
+        "patch": {
+          "kind": null,
+          "description": null
+        }
+      }
+    ],
+    "expectedMap": {
+      "schemaVersion": 2,
+      "grid": "square",
+      "width": 2,
+      "height": 2,
+      "dict": [],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": []
+        },
+        {
+          "id": "fog",
+          "name": {
+            "kind": "custom",
+            "text": "Fog"
+          },
+          "runs": []
+        }
+      ],
+      "defaultLayer": "terrain"
+    }
+  },
+  {
+    "name": "strict v1 map with cells list and empty dict entry upgrades cleanly to v2",
+    "initialMap": {
+      "schemaVersion": 1,
+      "grid": "hex",
+      "width": 3,
+      "height": 2,
+      "dict": [
+        {
+          "bg": "#448866"
+        },
+        {}
+      ],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": [1, 1, 1, 2],
+          "cells": [
+            {
+              "x": 2,
+              "y": 1,
+              "text": "Camp"
+            }
+          ]
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "cells",
+        "kind": "paint",
+        "dict": [
+          {
+            "text": "Hero",
+            "fg": "#112233"
+          }
+        ],
+        "layers": [
+          {
+            "id": "terrain",
+            "patchRuns": [1, 1, 1]
+          }
+        ]
+      }
+    ],
+    "expectedMap": {
+      "schemaVersion": 2,
+      "grid": "hex",
+      "width": 3,
+      "height": 2,
+      "dict": [
+        {
+          "bg": "#448866"
+        },
+        {
+          "text": "Hero",
+          "fg": "#112233"
+        },
+        {
+          "text": "Camp"
+        }
+      ],
+      "layers": [
+        {
+          "id": "terrain",
+          "name": {
+            "kind": "preset",
+            "preset": "terrain"
+          },
+          "runs": [1, 1, 1, 2, 3, 0, 1, 3]
+        }
+      ]
+    }
+  }
+]

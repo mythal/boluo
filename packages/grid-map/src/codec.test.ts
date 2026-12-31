@@ -1,13 +1,7 @@
 import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
 import { applyChanges, applyCommand, invertCommand } from './command';
-import {
-  GridMapDecodeError,
-  decodeGridMap,
-  decodeGridMapLeniently,
-  decodeGridMapSize,
-  encodeGridMap,
-} from './codec';
+import { GridMapDecodeError, decodeGridMap, decodeGridMapLeniently, encodeGridMap } from './codec';
 import {
   type Cell,
   type GridMap,
@@ -401,10 +395,38 @@ test('previously valid v1 maps with more than 20 sparse layers stay readable and
   assert.equal(decodeGridMap(encodeGridMap(decoded)).layers.length, 24);
 });
 
-test('reads the size alone', () => {
-  const encoded = { ...validPayload, width: 7, height: 5 };
-  assert.deepEqual(decodeGridMapSize(encoded), { width: 7, height: 5 });
-  assert.deepEqual(decodeGridMapSize({ ...encoded, schemaVersion: 2 }), { width: 7, height: 5 });
-  assert.equal(decodeGridMapSize({ ...encoded, width: 0 }), null);
-  assert.equal(decodeGridMapSize({ ...encoded, schemaVersion: 3 }), null);
+test('truncates layer name and description without splitting UTF-16 surrogate pairs', () => {
+  const emoji = '🐉';
+  assert.equal(emoji.length, 2);
+  const { map } = decodeGridMapLeniently({
+    ...validPayload,
+    layers: [
+      {
+        id: 'custom',
+        name: { kind: 'custom', text: `${'a'.repeat(31)}${emoji}` },
+        description: `${'b'.repeat(199)}${emoji}`,
+        runs: [],
+      },
+    ],
+  });
+  const layer = map.layers[0]!;
+  assert.equal(layer.name.kind, 'custom');
+  assert.equal(layer.name.text, 'a'.repeat(31));
+  assert.equal(layer.description, 'b'.repeat(199));
+  assert.equal(/[\uD800-\uDFFF]/.test(layer.name.text), false);
+  assert.equal(/[\uD800-\uDFFF]/.test(layer.description), false);
+});
+
+test('lenient import caps maps with more than 20 layers to 20 and reports layer-settings repair', () => {
+  const tooMany = {
+    ...validPayload,
+    layers: Array.from({ length: 24 }, (_, i) => ({
+      id: `layer-${i}`,
+      name: { kind: 'custom', text: `Layer ${i + 1}` },
+      runs: [],
+    })),
+  };
+  const { map, repairs } = decodeGridMapLeniently(tooMany);
+  assert.equal(map.layers.length, 20);
+  assert.ok(repairs.includes('layer-settings'));
 });

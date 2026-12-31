@@ -51,6 +51,8 @@ const MODE_COMMANDS: HelpCommand[] = [
 const FORMAT_COMMANDS: HelpCommand[] = [
   { codes: ['**bold**'], description: <FormattedMessage defaultMessage="Bold" /> },
   { codes: ['*italic*'], description: <FormattedMessage defaultMessage="Italic" /> },
+  { codes: ['~~strike~~'], description: <FormattedMessage defaultMessage="Strikethrough" /> },
+  { codes: ['||spoiler||'], description: <FormattedMessage defaultMessage="Spoiler" /> },
   { codes: ['`code`'], description: <FormattedMessage defaultMessage="Inline code" /> },
   { codes: ['```text```'], description: <FormattedMessage defaultMessage="Code block" /> },
   {

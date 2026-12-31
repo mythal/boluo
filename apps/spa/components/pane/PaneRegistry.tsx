@@ -1,13 +1,13 @@
 import { useQueryChannel } from '@boluo/hooks/useQueryChannel';
 import { useQueryChannelList } from '@boluo/hooks/useQueryChannelList';
 import { useQueryCharacter } from '@boluo/hooks/useQueryCharacter';
-import { useQueryEntry } from '@boluo/hooks/useQueryEntry';
+import { useQueryDocuments } from '@boluo/hooks/useQueryDocuments';
 import { useQuerySpace } from '@boluo/hooks/useQuerySpace';
 import { useQueryUser } from '@boluo/hooks/useQueryUser';
 import Dice from '@boluo/icons/Dice';
 import Drama from '@boluo/icons/Drama';
 import Edit from '@boluo/icons/Edit';
-import Flag from '@boluo/icons/Flag';
+import MoundShovel from '@boluo/icons/MoundShovel';
 import Hash from '@boluo/icons/Hash';
 import HatGlasses from '@boluo/icons/HatGlasses';
 import HelpCircle from '@boluo/icons/HelpCircle';
@@ -15,6 +15,7 @@ import Key from '@boluo/icons/Key';
 import LogIn from '@boluo/icons/LogIn';
 import MoonStar from '@boluo/icons/MoonStar';
 import Mountain from '@boluo/icons/Mountain';
+import NotebookText from '@boluo/icons/NotebookText';
 import Plus from '@boluo/icons/Plus';
 import ScrollText from '@boluo/icons/ScrollText';
 import Settings from '@boluo/icons/Settings';
@@ -24,6 +25,7 @@ import UserPlus from '@boluo/icons/UserPlus';
 import Users from '@boluo/icons/Users';
 import clsx from 'clsx';
 import { type FC, lazy, memo, type ReactNode, Suspense, useMemo, useState } from 'react';
+import { loadPaneNote } from '../pane-note/loadPaneNote';
 import { type IntlShape, useIntl } from 'react-intl';
 import { type Banner, emptyBanner, PaneBannerContext, ThrowBanner } from '../../hooks/useBanner';
 import { ChannelIdContext } from '../../hooks/useChannelId';
@@ -36,6 +38,7 @@ import type {
   CharacterPane,
   DeleteChannelPane,
   GridMapPane,
+  NotePane,
   PaneData,
   PaneOfType,
   PaneType,
@@ -79,6 +82,9 @@ const PaneResetPassword = lazy(() => import('../PaneResetPassword'));
 const PaneHelp = lazy(() => import('../pane-help/PaneHelp'));
 const PaneCharacter = lazy(() => import('../pane-character/PaneCharacter'));
 const PaneCharacters = lazy(() => import('../pane-characters/PaneCharacters'));
+const PaneNotes = lazy(() => import('../pane-notes/PaneNotes'));
+const PaneNoteSandbox = lazy(() => import('../pane-note/PaneNoteSandbox'));
+const PaneNote = lazy(loadPaneNote);
 const PaneGridMaps = lazy(() => import('../pane-grid-maps/PaneGridMaps'));
 const PaneDicePresets = lazy(() => import('../pane-dice-presets/PaneDicePresets'));
 const PaneGridMapSandbox = lazy(() => import('../pane-grid-map/PaneGridMapSandbox'));
@@ -181,16 +187,23 @@ const GridMapTitleMeta: FC<{ pane: GridMapPane; children: TitleMetaRenderFn }> =
   children,
 }) => {
   const intl = useIntl();
-  const { data: entry } = useQueryEntry(
-    pane.spaceId,
-    pane.scopeId,
-    pane.entryId,
-    PASSIVE_QUERY_CONFIG,
-  );
+  const { data: documents } = useQueryDocuments(pane.spaceId, PASSIVE_QUERY_CONFIG);
+  const map = documents?.find(({ id }) => id === pane.documentId);
   return children({
-    title: entry?.displayName ?? intl.formatMessage({ defaultMessage: 'Map' }),
+    title: map?.title || intl.formatMessage({ defaultMessage: 'Map' }),
     icon: <Mountain />,
   });
+};
+
+const NoteTitleMeta: FC<{ pane: NotePane; children: TitleMetaRenderFn }> = ({ pane, children }) => {
+  const intl = useIntl();
+  const { data: documents } = useQueryDocuments(pane.spaceId, PASSIVE_QUERY_CONFIG);
+  const note = documents?.find(({ id }) => id === pane.documentId);
+  const fallback =
+    note == null
+      ? intl.formatMessage({ defaultMessage: 'Note' })
+      : intl.formatMessage({ defaultMessage: 'Untitled' });
+  return children({ title: note?.title || fallback, icon: <NotebookText /> });
 };
 
 const SpaceTitleMeta: FC<{ pane: SpacePane; children: TitleMetaRenderFn }> = ({
@@ -289,17 +302,37 @@ const PANE_UI_REGISTRY: { [K in PaneType]: PaneUiEntry<K> } = {
       <HatGlasses />,
     ),
   },
+  NOTES: {
+    render: (pane) => <PaneNotes key={pane.spaceId} spaceId={pane.spaceId} />,
+    TitleMeta: makeStaticTitleMeta(
+      (intl) => intl.formatMessage({ defaultMessage: 'Notebook' }),
+      <NotebookText />,
+    ),
+  },
+  NOTE_SANDBOX: {
+    render: (pane) => <PaneNoteSandbox key={pane.spaceId} pane={pane} />,
+    TitleMeta: makeStaticTitleMeta(
+      (intl) => intl.formatMessage({ defaultMessage: 'Scratchpad' }),
+      <MoundShovel />,
+    ),
+  },
+  NOTE: {
+    render: (pane) => (
+      <PaneNote key={pane.documentId} spaceId={pane.spaceId} documentId={pane.documentId} />
+    ),
+    TitleMeta: NoteTitleMeta,
+  },
   GRID_MAPS: {
     render: (pane) => <PaneGridMaps key={pane.spaceId} spaceId={pane.spaceId} />,
     TitleMeta: makeStaticTitleMeta(
-      (intl) => intl.formatMessage({ defaultMessage: 'Maps' }),
+      (intl) => intl.formatMessage({ defaultMessage: 'Atlas' }),
       <Mountain />,
     ),
   },
   DICE_PRESETS: {
     render: (pane) => <PaneDicePresets key={pane.spaceId} spaceId={pane.spaceId} />,
     TitleMeta: makeStaticTitleMeta(
-      (intl) => intl.formatMessage({ defaultMessage: 'Dice presets' }),
+      (intl) => intl.formatMessage({ defaultMessage: 'Dice tray' }),
       <Dice />,
     ),
   },
@@ -307,17 +340,12 @@ const PANE_UI_REGISTRY: { [K in PaneType]: PaneUiEntry<K> } = {
     render: (pane) => <PaneGridMapSandbox key={pane.spaceId} pane={pane} />,
     TitleMeta: makeStaticTitleMeta(
       (intl) => intl.formatMessage({ defaultMessage: 'Sandbox' }),
-      <Flag />,
+      <MoundShovel />,
     ),
   },
   GRID_MAP: {
     render: (pane) => (
-      <PaneGridMap
-        key={pane.entryId}
-        spaceId={pane.spaceId}
-        scopeId={pane.scopeId}
-        entryId={pane.entryId}
-      />
+      <PaneGridMap key={pane.documentId} spaceId={pane.spaceId} documentId={pane.documentId} />
     ),
     TitleMeta: GridMapTitleMeta,
   },

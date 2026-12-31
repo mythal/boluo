@@ -6,8 +6,8 @@
 
 BEGIN;
 
-INSERT INTO public.entries (id, scope_id, display_name, reference_note_id, tags, metadata_version, created, modified, pos_p, pos_q, components_version) VALUES
-  ('275fc43b-68fb-5076-9a24-151a6b63c7a6'::uuid, '3556aef3-dbbd-5e85-a306-d64f8d5c63cc'::uuid, '线索进度', '4d1f7490-f9ac-5156-ab99-c8fa287fdcc0'::uuid, ARRAY['团务']::text[], '9933d9ac-488f-55b8-88fa-57618ff3ca07'::uuid, now() - interval '45 days', now() - interval '45 days', 1024, 1, '76a898ce-7974-58a3-adcf-eefc182c9d53'::uuid),
+INSERT INTO public.entries (id, scope_id, display_name, reference_document_id, tags, metadata_version, created, modified, pos_p, pos_q, components_version) VALUES
+  ('275fc43b-68fb-5076-9a24-151a6b63c7a6'::uuid, '3556aef3-dbbd-5e85-a306-d64f8d5c63cc'::uuid, '线索进度', 'fb9f1b9f-cd0e-5826-9291-b18a3d5c571e'::uuid, ARRAY['团务']::text[], '9933d9ac-488f-55b8-88fa-57618ff3ca07'::uuid, now() - interval '45 days', now() - interval '45 days', 1024, 1, '76a898ce-7974-58a3-adcf-eefc182c9d53'::uuid),
   ('826e37c4-0958-523e-8cd1-0219d395d4e7'::uuid, '3556aef3-dbbd-5e85-a306-d64f8d5c63cc'::uuid, '租界巡捕警戒度', NULL, ARRAY['团务']::text[], '11b105ec-6889-5402-869b-720f998e5289'::uuid, now() - interval '45 days', now() - interval '45 days', 2048, 1, 'de1b424c-7ee8-5b42-ba83-3d33c0646487'::uuid),
   ('62899da2-e724-5764-bc34-4b60a10bacda'::uuid, '34112625-22a8-57ce-923b-c89e6a849816'::uuid, '生命值', NULL, ARRAY['核心']::text[], 'f1534250-47fb-5bf7-8005-e7afbc5ef312'::uuid, now() - interval '43 days', now() - interval '234 minutes', 1024, 1, '042aeb49-e599-5fb7-bc3b-1d92b5c57010'::uuid),
   ('cda791f3-b102-5c0c-b84b-2597a8abaaf2'::uuid, '34112625-22a8-57ce-923b-c89e6a849816'::uuid, '理智值', NULL, ARRAY['核心']::text[], '32423595-8b70-5d5b-bc0d-40dce5775f3f'::uuid, now() - interval '43 days', now() - interval '82 minutes', 2048, 1, '2a7f0c20-9c97-50a9-b0ff-699006b70b96'::uuid),

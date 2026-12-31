@@ -8,11 +8,20 @@
   "+E1hxb": {
     "message": "スクリプトを読み込めませんでした"
   },
+  "+HfjQv": {
+    "message": "{keyword}（メモ {count, plural, other {# 件}}）"
+  },
+  "+IZVq/": {
+    "message": "危険"
+  },
   "+OyBM6": {
     "message": "このメールアドレスは既に使用されています。"
   },
   "+PG3ZZ": {
     "message": "サイコロプール"
+  },
+  "+U6ozc": {
+    "message": "種類"
   },
   "+a+2ug": {
     "message": "メンバー"
@@ -35,8 +44,17 @@
   "+tsDQE": {
     "message": "検索キーワード"
   },
+  "+zd6eR": {
+    "message": "接続エラー"
+  },
   "/+v5jy": {
     "message": "{seconds} 秒前"
+  },
+  "//Ise8": {
+    "message": "このブラウザーでの色の表示のみが変わります。"
+  },
+  "/Aln2m": {
+    "message": "{label} を削除"
   },
   "/DDi9b": {
     "message": "出目を合計します。"
@@ -47,8 +65,17 @@
   "/EtTXA": {
     "message": "マップが大きすぎるため保存できません。"
   },
+  "/GCoTA": {
+    "message": "消去"
+  },
   "/I//hN": {
     "message": "メッセージの読み込みに失敗しました ({errorCode})"
+  },
+  "/JF6nZ": {
+    "message": "範囲内の全員が閲覧でき、すべてのメンバーが編集できます。"
+  },
+  "/ObIfn": {
+    "message": "3 回繰り返す"
   },
   "/Pxx1J": {
     "message": "壁の線種"
@@ -56,11 +83,32 @@
   "/Q2LOn": {
     "message": "テキストをクリア"
   },
+  "/UnJ3S": {
+    "message": "縮小"
+  },
+  "/XyDYf": {
+    "message": "本物の橋番。金箱の横に縛られても、領収書綴りだけは手放していない。"
+  },
+  "/YbEaz": {
+    "message": "ダイスの数"
+  },
+  "/aDI29": {
+    "message": "スポイト"
+  },
+  "/bl2zA": {
+    "message": "サンドボックスをリセット"
+  },
+  "/cnM5s": {
+    "message": "同じダイスを3回振る"
+  },
+  "/dFnV2": {
+    "message": "ダイスがなければ 2 個振って低い方を使う。クリティカルにはならない"
+  },
   "/dnkxm": {
     "message": "{width}×{height} ヘックス（辺が上）"
   },
-  "/eROgG": {
-    "message": "マップは実験的な機能です。マップのデータは今後のバージョンで消去されるため、大切な内容の保存には使わないでください。"
+  "/h/1M3": {
+    "message": "タグで絞り込む"
   },
   "/hbQy9": {
     "message": "ゾロ目は難易度に関係なくクリティカル"
@@ -71,8 +119,17 @@
   "/jxJyw": {
     "message": "メッセージを配置しようとしている位置が変更されました。"
   },
+  "/sazk5": {
+    "message": "少々お待ちください"
+  },
+  "/seaK6": {
+    "message": "見出し {level}"
+  },
   "/uQkH6": {
     "message": "全体を表示"
+  },
+  "/uS/u+": {
+    "message": "{name} がささやきを送信しました"
   },
   "/vk7+t": {
     "message": "整数か 1d6 のようなダイスを入力してください。"
@@ -80,11 +137,32 @@
   "/zSpYv": {
     "message": "完全成功"
   },
+  "0+FOzY": {
+    "message": "GM モードを有効にしますか？"
+  },
+  "0+aJ0l": {
+    "message": "サポートされていないコンポーネント"
+  },
+  "01KNYG": {
+    "message": "プレーンテキストと BBCode のみ"
+  },
+  "02hJ/S": {
+    "message": "残すダイス"
+  },
   "03KVTC": {
     "message": "肖像画像を選択"
   },
+  "04lZZl": {
+    "message": "このメモへのアクセス権がありません。"
+  },
   "08F21F": {
     "message": "振る"
+  },
+  "08WnKY": {
+    "message": "デフォルトキャラクター：{name}"
+  },
+  "08d23j": {
+    "message": "テキスト書式"
   },
   "0Azlrb": {
     "message": "管理"
@@ -128,23 +206,110 @@
   "0eanrB": {
     "message": "アーカイブされたメッセージも含める"
   },
+  "0g2Anc": {
+    "message": "ブラシ"
+  },
+  "0pHoT3": {
+    "message": "肖像を読み込み中"
+  },
+  "0wwbzu": {
+    "message": "文字・記号・壁の色を選びます。"
+  },
+  "114qvA": {
+    "message": "このマップを読み込めませんでした。ページを再読み込みしてもう一度お試しください。"
+  },
   "16Qk5J": {
     "message": "面数を省くとチャンネルの既定ダイスを使う"
   },
   "1Btw52": {
     "message": "状態も使えます。結果に足し引きするときは括弧で囲みます"
   },
+  "1EYCdR": {
+    "message": "タグ"
+  },
+  "1F/LH4": {
+    "message": "作成者とゲームマスターのみ閲覧・編集できます。"
+  },
+  "1Hyx+j": {
+    "message": "メインペインへ移動"
+  },
+  "1M0hqR": {
+    "message": "「成功 +1」の条件が1つ以上必要です。"
+  },
+  "1QosTr": {
+    "message": "使用者"
+  },
+  "1UCM81": {
+    "message": "ヘルプ項目"
+  },
+  "1W4okO": {
+    "message": "緑"
+  },
+  "1WYEh/": {
+    "message": "黒または白"
+  },
+  "1Wpign": {
+    "message": "{count} 人のキャラクターをすべて表示…"
+  },
+  "1aImHy": {
+    "message": "6 以上の出目ごとに成功 1 つ。10 のペアごとにさらに 2 つ加える"
+  },
+  "1cAsZN": {
+    "message": "状態「{state}」がありません。"
+  },
+  "1dB3L3": {
+    "message": "このメモはもう存在しません。"
+  },
   "1iEPTM": {
     "message": "全般"
+  },
+  "1lhY/a": {
+    "message": "1 文字のキーワードはメッセージ内で頻繁に一致します。"
   },
   "1lv+rn": {
     "message": "C値は 3 以上"
   },
+  "1lwscG": {
+    "message": "ゲーム外メッセージに色を付ける"
+  },
+  "1q5bsd": {
+    "message": "下書き以外のレイヤーが少なくとも 1 つ必要です。"
+  },
   "1zcV/4": {
     "message": "送信するまで下書きを隠す"
   },
+  "2/2yg+": {
+    "message": "追加"
+  },
+  "23CLJf": {
+    "message": "一時的な名前の先頭に「@」や「.」は使えません。"
+  },
+  "2GURQY": {
+    "message": "外観"
+  },
+  "2J8pRn": {
+    "message": "キャラクター名は{maxLength}文字以内で入力してください。"
+  },
+  "2JzqHY": {
+    "message": "{name}のステータス"
+  },
+  "2Kided": {
+    "message": "ブラシを大きく"
+  },
+  "2MVO9c": {
+    "message": "手帳を開く"
+  },
   "2VUPdI": {
     "message": "実行が長すぎるため、スクリプトを停止しました"
+  },
+  "2W0f9h": {
+    "message": "自己紹介"
+  },
+  "2esRTb": {
+    "message": "コピー"
+  },
+  "2hZu3H": {
+    "message": "低いもの"
   },
   "2mO227": {
     "message": "選ばなければマスターのみ"
@@ -161,6 +326,21 @@
   "2tXtyi": {
     "message": "続行するにはメールアドレスを確認してください。"
   },
+  "2xVy4j": {
+    "message": "タイル表示に戻す"
+  },
+  "2z2+dS": {
+    "message": "このメモはアーカイブされました。"
+  },
+  "3+htlk": {
+    "message": "橋が燃えて通行料も値上がり中。駒を動かしたり、3D に切り替えたり、GM モードで鍵のかかった扉の奥をのぞけます。"
+  },
+  "3/XSUG": {
+    "message": "書式"
+  },
+  "35c8zb": {
+    "message": "小鶴双拼"
+  },
   "39AHJm": {
     "message": "新規登録"
   },
@@ -176,6 +356,21 @@
   "3Lp/uO": {
     "message": "自然碼双拼"
   },
+  "3OI9Og": {
+    "message": "効果"
+  },
+  "3OkRut": {
+    "message": "一時的な発言者（.as）"
+  },
+  "3RfEBr": {
+    "message": "ダイスなし：自動失敗"
+  },
+  "3Rx6Qo": {
+    "message": "詳細設定"
+  },
+  "3SQkmx": {
+    "message": "{name} をアップロードできませんでした"
+  },
   "3VG8rb": {
     "message": "不明なエラーが発生しました"
   },
@@ -184,6 +379,9 @@
   },
   "3XVk3X": {
     "message": ".mute 彼の背後に回り込む"
+  },
+  "3XyF4d": {
+    "message": "やり直す"
   },
   "3c9Xiy": {
     "message": "不明なエラー"
@@ -197,8 +395,21 @@
   "3f2Jjz": {
     "message": "メッセージの送信後、状態 san から喪失分を引く"
   },
+  "3h2W5i": {
+    "description": "Move tool layer mode",
+    "message": "自動"
+  },
+  "3hzR9A": {
+    "message": "共同作業"
+  },
+  "3ijs3S": {
+    "message": "名前を付けた版はずっと残ります。"
+  },
   "3kOdlB": {
     "message": "トピックが未設定"
+  },
+  "3kbIhS": {
+    "message": "無題"
   },
   "3py9Sd": {
     "message": "ミニメンバー一覧"
@@ -212,6 +423,12 @@
   "3wQ2es": {
     "message": "ワールド・オブ・ダークネス、10d10。2 つ目は 8 以上の出目ごとにダイスを 1 個追加。"
   },
+  "3z/QJ5": {
+    "message": "作成者のみ閲覧・編集できます。"
+  },
+  "41BsWa": {
+    "message": "レイヤーを追加"
+  },
   "43MoVI": {
     "message": "背景"
   },
@@ -224,6 +441,9 @@
   "4DAKx3": {
     "message": "プレイヤーにも一緒にささやく"
   },
+  "4DU2+m": {
+    "message": "キャラクターの肖像を選択"
+  },
   "4FbTT8": {
     "message": "マスターです"
   },
@@ -233,11 +453,23 @@
   "4KnQZ/": {
     "message": "目標値 60 で判定。状態の名前も使えます。"
   },
+  "4TkLU6": {
+    "message": "このチャンネルのキャラクターは未設定です。「{name}」として発言しますか？"
+  },
   "4cZKxy": {
     "message": "角丸"
   },
+  "4fHiNl": {
+    "message": "複製"
+  },
   "4l6vz1": {
     "message": "コピー"
+  },
+  "4pv4Vw": {
+    "message": "ここを指す"
+  },
+  "4q0qI/": {
+    "message": "キャラクター名とプレイヤー名"
   },
   "4udfbj": {
     "message": "チャネルをエクスポート"
@@ -245,11 +477,26 @@
   "50/dtE": {
     "message": "スクリプトはダイスを受け取り、状態を変更できます"
   },
+  "50yrdd": {
+    "message": "タイトルをキーワードにする"
+  },
   "53Ul9A": {
     "message": "クリティカルが出た回は 10 とし、そのダイスを振り足す"
   },
   "56x7wR": {
     "message": "それを確認"
+  },
+  "57h5X8": {
+    "message": "3D ジオラマ"
+  },
+  "58VJY/": {
+    "message": "各キャラクターには最大{maxCount}枚の肖像を設定できます。"
+  },
+  "58Za+E": {
+    "message": "トピック：{name}"
+  },
+  "5DgABH": {
+    "message": "アクセスの選択肢を読み込めませんでした。"
   },
   "5HUwAy": {
     "message": "文字、数字、アンダースコアのみ使用可能です。"
@@ -262,6 +509,9 @@
   },
   "5KOxCm": {
     "message": "横に移動"
+  },
+  "5PQ/GJ": {
+    "message": "明かり、重要なもの"
   },
   "5TTUfV": {
     "message": "プレイヤーには下書きレイヤーが見えないため、最下層から始まります。"
@@ -290,6 +540,9 @@
   "5lqSZ6": {
     "message": "移動しようとしているメッセージはもう存在しません。"
   },
+  "5p29Gt": {
+    "message": "石、コンクリート、舗装路"
+  },
   "5sg7KC": {
     "message": "パスワード"
   },
@@ -299,8 +552,20 @@
   "5x94v5": {
     "message": "{code} に変更"
   },
+  "5xfEkH": {
+    "message": "{channel} へのメッセージ"
+  },
+  "6/pZyL": {
+    "message": "すべての版"
+  },
   "62nsdy": {
     "message": "もう一度試してください"
+  },
+  "64Cyi8": {
+    "message": "試し振り"
+  },
+  "64nhph": {
+    "message": "新しい状態「{name}」が作成されます。"
   },
   "64owOH": {
     "message": "ネットワークエラーです。もう一度お試しください。"
@@ -339,6 +604,9 @@
   "6ROm6x": {
     "message": "バッジの記号を選択"
   },
+  "6SGB10": {
+    "message": "`1.` や `1)` で番号付きリスト"
+  },
   "6SKklv": {
     "message": "添付取り消し"
   },
@@ -347,6 +615,9 @@
   },
   "6TscC3": {
     "message": "二重線"
+  },
+  "6VgcEO": {
+    "message": "サンド"
   },
   "6WiliO": {
     "message": "フォーラムは {forumUrl} で利用可能です。こちらでフィードバックと討論ができます。"
@@ -357,11 +628,27 @@
   "6q3tCn": {
     "message": "接続中"
   },
+  "6qYmai": {
+    "message": "ライトパープル"
+  },
+  "6v/5D/": {
+    "description": "Move tool layer mode",
+    "message": "すべて"
+  },
+  "6yXGic": {
+    "message": "デフォルトに設定"
+  },
+  "7+Domh": {
+    "message": "メモ"
+  },
   "70Tngj": {
     "message": "ペインを閉じる"
   },
   "72vKlS": {
     "message": "次元の読み込みに失敗しました"
+  },
+  "77x9YH": {
+    "message": "このメッセージは、編集を送信する前に別の場所で編集されました。編集内容は下書きとして保存されています。"
   },
   "7A4cbw": {
     "message": "太線"
@@ -375,11 +662,23 @@
   "7KDJn8": {
     "message": "ユーザー情報を読み込み中…"
   },
+  "7PEOXA": {
+    "message": "メモはまだありません。"
+  },
+  "7SnYCV": {
+    "message": "キャラ不要・一時名でインゲーム発言"
+  },
   "7UOvbT": {
     "message": "オフライン"
   },
   "7VFLWn": {
     "message": "メッセージを検索"
+  },
+  "7hIikv": {
+    "message": "向きを設定"
+  },
+  "7iG5X3": {
+    "message": "失敗時にハンガーダイスに 1 があれば獣の失敗"
   },
   "7ifIhk": {
     "message": "トピックの保存"
@@ -393,14 +692,41 @@
   "7tSUe8": {
     "message": "ログインに戻る"
   },
+  "7thI9m": {
+    "message": "選択解除"
+  },
+  "7xtYbp": {
+    "message": "2 本指でドラッグ"
+  },
   "8+j66D": {
     "message": "このメッセージを削除しますか？"
+  },
+  "8/Apbf": {
+    "message": "変更は保存されません"
   },
   "82Y7Sa": {
     "message": "送信中…"
   },
+  "82sHmt": {
+    "message": "ダイスプリセットを読み込み中…"
+  },
+  "84k5Hj": {
+    "message": "スクリプトの {line} 行目でエラー：{message}"
+  },
+  "84wWYs": {
+    "message": "[ネタバレ]"
+  },
   "878nka": {
     "message": "最高 1 個、または最低 1 個を除外"
+  },
+  "8AAF3z": {
+    "message": ".as 店主; いらっしゃいませ！"
+  },
+  "8Dn7eX": {
+    "message": "漢字の検索方法"
+  },
+  "8Go5P2": {
+    "message": "道具箱"
   },
   "8Hhh6V": {
     "message": "状態の変更"
@@ -414,15 +740,24 @@
   "8MYOsd": {
     "message": "無効なトークンです。もう一度お試しください。"
   },
+  "8Q504V": {
+    "message": "メタデータ"
+  },
   "8ScfM0": {
     "description": "Parameter of a dice preset for Sword World: the row of the power table. Letters, digits and underscores only.",
     "message": "威力"
+  },
+  "8X/jBh": {
+    "message": "版を読み込めませんでした。"
   },
   "8bcT5s": {
     "message": "クリティカルのない回は最大の出目を加えて終わる"
   },
   "8be59M": {
     "message": "メール確認が成功しました！"
+  },
+  "8kL9A3": {
+    "message": "左右に分割"
   },
   "8mVcs0": {
     "message": "メール確認"
@@ -433,6 +768,15 @@
   "8tntrC": {
     "message": "成功 −1"
   },
+  "8typ4g": {
+    "message": "コードブロック"
+  },
+  "8vOO6J": {
+    "message": "{target} には見えません。送るには名前の後に「;」を付けてください。"
+  },
+  "8wX1Qo": {
+    "message": "テンプレートから始める"
+  },
   "8xlYPW": {
     "message": "🌲 森"
   },
@@ -442,14 +786,65 @@
   "94Fg25": {
     "message": "すべて選択"
   },
+  "94eb26": {
+    "message": "視点をリセット"
+  },
+  "95PcZW": {
+    "message": "変更を破棄してサンドボックスをリセットしますか？"
+  },
   "98c0D6": {
     "message": "ゲーム外のメッセージも含める"
+  },
+  "99Xrhi": {
+    "message": "{range}（{count} マス）のマスクを解除しました"
+  },
+  "9HsZFp": {
+    "message": "一時的な線を描く・ピン留め"
+  },
+  "9IAlkC": {
+    "message": "履歴はまだありません。編集すると自動で保存されます。"
+  },
+  "9IGsJs": {
+    "message": "呪文スロット"
+  },
+  "9KAl2l": {
+    "message": "テキストで書き出す"
+  },
+  "9LW+DD": {
+    "message": "GM モードでは下書きレイヤーやマスク下の内容が表示され、レイヤー管理が有効になり、マップログに記録されます。"
   },
   "9NDg1Z": {
     "message": "(ささやき)"
   },
   "9Obw6C": {
     "message": "絞り込み"
+  },
+  "9OccOZ": {
+    "message": "マップサイズを変更"
+  },
+  "9QMGqU": {
+    "message": "エイリアスを入力"
+  },
+  "9R7hk/": {
+    "message": "プリセットはまだありません。"
+  },
+  "9RSyVF": {
+    "message": "メインペインと入れ替える"
+  },
+  "9TAQUs": {
+    "message": "壊れたマスのデータをスキップしたため、ずれているマスがあるかもしれません。"
+  },
+  "9UIoz5": {
+    "message": "タイル表示に切り替えました"
+  },
+  "9UkkG8": {
+    "message": "アバターを切り抜き"
+  },
+  "9VRD4q": {
+    "message": "下書き {number}"
+  },
+  "9WNAqg": {
+    "message": "すべて ({count})"
   },
   "9WRlF4": {
     "message": "送信"
@@ -460,14 +855,32 @@
   "9XUYQt": {
     "message": "インポート"
   },
+  "9a9+ww": {
+    "message": "タイトル"
+  },
+  "9ayDlR": {
+    "message": "「{keyword}」に関するメモ"
+  },
   "9dRayY": {
     "message": "お使いのブラウザはサポートされていません"
+  },
+  "9fv+qV": {
+    "message": "レイヤー"
+  },
+  "9hnizS": {
+    "message": "高さ自動"
+  },
+  "9oy2W7": {
+    "message": "クイック切り替えをオフ"
   },
   "9rO7vl": {
     "message": "同じロールで、7 以上を成功とする"
   },
   "9to/Le": {
     "message": "アバターの変更"
+  },
+  "A/a7di": {
+    "message": "魔法、怪異"
   },
   "A3J8Sf": {
     "message": "{countdown}秒待機"
@@ -477,6 +890,15 @@
   },
   "AAFkUv": {
     "message": "マップの範囲外のマスを削除しました。"
+  },
+  "ADvUYH": {
+    "message": "デフォルトキャラクターは未設定です"
+  },
+  "AEMsy2": {
+    "message": "選択モード"
+  },
+  "AG0gBv": {
+    "message": "トリプルクリック"
   },
   "ANFxqj": {
     "message": "ゲーム内のみ"
@@ -490,14 +912,45 @@
   "AYIKp4": {
     "message": "アカウントはもう持っていますか？ログインしてください"
   },
+  "AYv4/Q": {
+    "message": "クイック"
+  },
+  "AZkKD4": {
+    "message": "地形"
+  },
+  "AbGsze": {
+    "description": "Short label of a button that increases the value of a state by one.",
+    "message": "増"
+  },
   "AbXVP4": {
     "message": "作成"
   },
   "AcAA5x": {
     "message": "コンポーネント"
   },
+  "AdwtPc": {
+    "message": "向きをクリア"
+  },
+  "Ah80K+": {
+    "message": "キャラクターのアーカイブを解除"
+  },
+  "Aj6ic0": {
+    "message": "印のみ"
+  },
+  "AjEXyZ": {
+    "message": "最大 {max} 件"
+  },
+  "AjNRef": {
+    "message": "入力中の内容は他の人に見えません"
+  },
+  "Aq8JVH": {
+    "message": "獣の失敗"
+  },
   "AtML1q": {
     "message": "マスター"
+  },
+  "AxUJOS": {
+    "message": "アクセス範囲"
   },
   "AyGauy": {
     "message": "ログイン"
@@ -511,8 +964,44 @@
   "B5jcJ3": {
     "message": "削除: {name}"
   },
+  "BAE6ka": {
+    "message": "肖像"
+  },
   "BEbOqj": {
     "message": "おっとっと！"
+  },
+  "BHk/Of": {
+    "message": "アクセス権を持つ全員が閲覧できます。所有者、ゲームマスター、次元管理者のみが編集できます。"
+  },
+  "BOt0gx": {
+    "message": "アクセス権を変更"
+  },
+  "BTp/5U": {
+    "message": "キャラクターはまだありません。"
+  },
+  "BXm1Zr": {
+    "message": "画像の切り抜きに失敗しました。もう一度お試しください。"
+  },
+  "BZFUuB": {
+    "message": "ダイスプリセットを読み込めませんでした。もう一度お試しください。"
+  },
+  "Bamg4a": {
+    "message": "D&D 不利"
+  },
+  "BbIXbk": {
+    "message": "画像の切り抜き領域。ドラッグまたは矢印キーで移動、スクロールまたはピンチで拡大・縮小できます。"
+  },
+  "BcV9Dt": {
+    "message": "移動ツールで向きを設定・クリア"
+  },
+  "BfE7dl": {
+    "message": "キャラクター名"
+  },
+  "BicOli": {
+    "message": "移動"
+  },
+  "BkOSF2": {
+    "message": "パラメーター"
   },
   "Bm9rWe": {
     "message": "メッセージの削除に失敗しました"
@@ -520,8 +1009,26 @@
   "Bp3LVS": {
     "message": "次元は見つかりません"
   },
+  "Br/jeN": {
+    "message": "レイヤーを並び替え"
+  },
+  "BrGSW1": {
+    "message": "マスから色・文字・レイヤーを取得します。"
+  },
+  "BrUNNQ": {
+    "message": "すべて"
+  },
+  "BtSU44": {
+    "message": "状態を変更するには新しいメッセージを送信してください。"
+  },
   "BzWmz8": {
     "message": "次元名"
+  },
+  "C0C1zp": {
+    "message": "1 件だけ発言者を切り替え："
+  },
+  "C2lUBe": {
+    "message": "強さ"
   },
   "C5t9XW": {
     "message": "状態を変えるダイスは単独で振ってください。"
@@ -529,44 +1036,70 @@
   "C7JPMG": {
     "message": "空欄なら振るだけ"
   },
+  "C7OKh6": {
+    "message": "名前または真名で検索…"
+  },
   "C81/uG": {
     "message": "ログアウト"
-  },
-  "EJpmPh": {
-    "message": "値と上限を設定"
-  },
-  "FPaLHa": {
-    "message": "値を減らす、または増やす"
-  },
-  "LUWkXt": {
-    "message": "すべての状態、または 1 つだけを表示"
-  },
-  "LpiJfm": {
-    "message": "アクションとして送信。プレビュー欄の「アクション」と同じ"
-  },
-  "MRnmql": {
-    "message": "名前に記号や空白を含む状態を使う"
-  },
-  "N3Vnnv": {
-    "message": "ログアウトしますか？開いているペインは閉じられます。"
   },
   "C8md4k": {
     "message": "ブラシでもう一方の色を塗る"
   },
+  "CHH1Vw": {
+    "description": "Name of a dice preset. Letters, digits and underscores only.",
+    "message": "共鳴判定"
+  },
+  "CKG2DK": {
+    "message": "このメモを読み込めませんでした。ページを再読み込みしてもう一度お試しください。"
+  },
   "CNLipo": {
     "message": "確認失敗。もう一度試してください。またはサポートにお問い合わせください。"
+  },
+  "CPiYc2": {
+    "message": "幅 400 ピクセルの画像"
+  },
+  "CRusdH": {
+    "message": "管理者から外す"
   },
   "CTNU17": {
     "message": "12 は必ず成功、2 は必ず失敗"
   },
+  "CW4O0j": {
+    "message": "キャラクター"
+  },
   "CW7jWC": {
     "message": "(自分)"
+  },
+  "CX2w+8": {
+    "message": "マスク"
+  },
+  "CaHQG1": {
+    "message": "頭目"
   },
   "CcPwxq": {
     "message": "これは、アプリケーションが更新されたか、ネットワークが不安定なためである可能性があります。"
   },
+  "Cel/So": {
+    "message": "試し書きをリセットして変更を破棄しますか？"
+  },
+  "CfJOG+": {
+    "message": "まずは試し書きを使ってみましょう。編集内容は保存されません。"
+  },
+  "CfJyjp": {
+    "message": "新しいメモ"
+  },
+  "CiVKlC": {
+    "message": "表示中のすべてのレイヤーのマスをまとめて移動します。"
+  },
+  "CiWjWE": {
+    "description": "3D layer bar",
+    "message": "レイヤー"
+  },
   "Ciussb": {
     "message": "シークレットチャンネルは招待でのみアクセスできます。"
+  },
+  "CjZaGb": {
+    "message": "現在のレイヤーのマスを消去します。"
   },
   "CoEsov": {
     "message": "ユーザー名またはメール"
@@ -577,11 +1110,17 @@
   "CoV72R": {
     "message": "前の回で追加された分のダイスを振る"
   },
+  "CsuOrV": {
+    "message": "追加ダイスの出目"
+  },
   "CtZMCP": {
     "message": "秘密"
   },
   "Ctau0N": {
     "message": "ダイスは合計 256 個まで"
+  },
+  "CuC/VZ": {
+    "message": "ステータスを削除"
   },
   "CuNepY": {
     "message": "チャネルを作成"
@@ -592,17 +1131,45 @@
   "D+ZFS/": {
     "message": "赤"
   },
+  "D/0Qn2": {
+    "message": "所有者のままなので、招待リンクから戻れます。"
+  },
   "D/ncl6": {
     "message": "修正値には数値か名前を入れてください。"
+  },
+  "D1leIq": {
+    "message": "レイヤー数の上限に達しています。"
   },
   "D3idYv": {
     "message": "設定"
   },
+  "D6CT/g": {
+    "message": "入力欄のダイスボタンでデフォルト指令を挿入、メニューからプリセットを選択。"
+  },
+  "DBJ7fx": {
+    "message": "タイル表示を終了"
+  },
   "DCJXG6": {
     "message": "壁を描く向きを固定"
   },
+  "DDt0b6": {
+    "message": "前のサブペイン"
+  },
   "DEk1ZD": {
     "message": "ファイルが大きすぎます。"
+  },
+  "DM1Mdv": {
+    "message": "見ています"
+  },
+  "DN9xZD": {
+    "message": "次元のメンバー共用のダイスプリセットです。キャラクター専用のプリセットも作れ、そちらが優先されます。"
+  },
+  "DUPl9C": {
+    "message": "元の色を表示"
+  },
+  "Ddapy8": {
+    "description": "Custom dice type",
+    "message": "カスタム"
   },
   "DfVT/P": {
     "message": "マップを作成できませんでした。"
@@ -610,26 +1177,69 @@
   "DgLeYa": {
     "message": "スペースを削除"
   },
+  "Dkkmwm": {
+    "message": "太字"
+  },
   "Dr6TZE": {
     "message": "エモクロア"
+  },
+  "DsLdfq": {
+    "message": "背景や手がかり、計画などをメモに残せます。複数人で同時に編集でき、変更は自動で保存されます。"
   },
   "Dww9Lw": {
     "message": "扇形"
   },
+  "DykfCH": {
+    "description": "Name of a dice preset. Letters, digits and underscores only.",
+    "message": "シャドウラン"
+  },
+  "E048/V": {
+    "message": "下書きに保存"
+  },
   "E2UL/+": {
     "message": "入力欄を広げる"
+  },
+  "E6UIpK": {
+    "message": "状態の変更履歴"
+  },
+  "E9HfSi": {
+    "message": "メッセージ内に一致する語があると、カーソルを合わせてプレビュー、クリックでこのメモを開けます。"
   },
   "EEMu89": {
     "message": "確認のため「{spaceName}」と入力してください:"
   },
-  "EFWGgA": {
-    "message": "マップ"
-  },
   "EION96": {
     "message": "ペナルティ 2"
   },
+  "EJbFi7": {
+    "message": "メモを検索"
+  },
+  "EJpmPh": {
+    "message": "値と上限を設定"
+  },
+  "EQjIkI": {
+    "message": "アクセスオプションを読み込めませんでした。リクエストを再試行するか、権限を変更せずに保存してください。"
+  },
+  "ER0H6Q": {
+    "message": "ハンガーダイス"
+  },
+  "ES5lpL": {
+    "message": "キャラクター名やエイリアスの読みやつづりの一部で、一致するキャラクターに切り替え"
+  },
+  "ESsJuV": {
+    "message": "浅瀬"
+  },
+  "ETRVIq": {
+    "message": "スクリプトは 64 KB までです。"
+  },
   "EWw/tK": {
     "message": "適用"
+  },
+  "EXvSIW": {
+    "message": "プレイヤー視点に戻り、プレイヤーから見える状態を確認します。"
+  },
+  "Eb2IEl": {
+    "message": "クリーチャー"
   },
   "EcW+hX": {
     "message": "選ばれた人だけに見えます。"
@@ -640,8 +1250,20 @@
   "Eg11ZY": {
     "message": "再接続"
   },
+  "Eplo9U": {
+    "message": "マスや選択範囲をドラッグで移動。{mod} を押しながらで複製、{alt} で向きを設定。"
+  },
+  "EscgOO": {
+    "message": "スペースはまだありません。"
+  },
+  "EtKLpO": {
+    "message": "状態を読み込めませんでした。もう一度お試しください。"
+  },
   "EvkXlZ": {
     "message": "丘"
+  },
+  "Ezxl2o": {
+    "message": "iPhone または iPad をお使いの場合は、iOS/iPadOS を 16.4 以上にアップデートしてください。"
   },
   "F0gquN": {
     "message": "「{target}」はこのチャンネルにいません。"
@@ -653,20 +1275,57 @@
     "description": "Short label of a button that decreases the value of a state by one.",
     "message": "減"
   },
+  "FB4kCY": {
+    "message": "ボトムシートで開く"
+  },
   "FGo9HD": {
     "message": "自分のスペース"
   },
   "FMBych": {
     "message": "このキャラクターの状態は変更できません。"
   },
+  "FMK/96": {
+    "message": "最近の変更を保存できませんでした。保存が完了してからアーカイブしてください。"
+  },
   "FN6jdd": {
     "message": "こんにちは、{username}！"
+  },
+  "FPaLHa": {
+    "message": "値を減らす、または増やす"
+  },
+  "FQG1rw": {
+    "message": "肖像を切り抜き"
+  },
+  "FZ9xHE": {
+    "message": "{channel} をサブペインで開く"
+  },
+  "FaPI50": {
+    "description": "Name of a dice preset for Delta Green. Letters, digits and underscores only.",
+    "message": "デルタグリーン"
+  },
+  "Fabdmy": {
+    "message": "サイドバーを閉じる"
+  },
+  "Far9+n": {
+    "message": "肖像を読み込めませんでした。"
   },
   "FazwRl": {
     "message": "リトライ"
   },
+  "FdCCT2": {
+    "message": "エクスポート：{name}"
+  },
   "FgydNe": {
     "message": "表示"
+  },
+  "FhCmKd": {
+    "message": "マスの背景色または文字色を塗ります。"
+  },
+  "Fip4H8": {
+    "message": "画像"
+  },
+  "FoKklC": {
+    "message": "残す数は1からダイスの数までです。"
   },
   "FqI37D": {
     "message": "古い順"
@@ -677,8 +1336,41 @@
   "Frvb3o": {
     "message": "コンパクト表示"
   },
+  "FwKDd8": {
+    "message": "もう一度振る"
+  },
+  "FxXDXi": {
+    "message": "このメモはアーカイブされているため編集できず、キーワードもメッセージ内で示されません。"
+  },
+  "G/yZLu": {
+    "message": "削除"
+  },
+  "G6hiSy": {
+    "message": "ペインレイアウト"
+  },
+  "GDWtm4": {
+    "message": "例：衛兵、ナレーター"
+  },
+  "GE0v5f": {
+    "message": "キャラカードまたは .st コマンドで編集："
+  },
   "GEhexi": {
     "message": "ダークモード中"
+  },
+  "GFExhi": {
+    "message": "空のレイヤー"
+  },
+  "GGttO+": {
+    "message": "クリティカル"
+  },
+  "GHsNU0": {
+    "message": "次元のメンバー：{name}"
+  },
+  "GLvc1g": {
+    "message": "ブラウザが通知をブロックしています。サイトの設定で許可してください。"
+  },
+  "GM/hd6": {
+    "message": "招待"
   },
   "GMrnmB": {
     "message": "状態を削除"
@@ -686,29 +1378,53 @@
   "GQpRbH": {
     "message": "デフォルトレイヤー"
   },
+  "GV6GZ6": {
+    "message": "現在、{usageCount, plural, one {#人のメンバー} other {#人のメンバー}}がこのキャラクターを使用しています。アーカイブすると、そのメンバーのチャンネルとの紐付けが解除されます。アーカイブしますか？"
+  },
   "GbWVAh": {
     "message": "キックする"
   },
   "Gc0Jxc": {
     "message": "移動ツールでコピー"
   },
-  "GdMrBu": {
-    "message": "エイリアスを削除"
-  },
   "GeE71v": {
     "message": "{width}×{height} ヘックス（頂点が上）"
+  },
+  "Gi8zwc": {
+    "message": "画像は削除されました"
   },
   "Gm39j+": {
     "message": "追加ダイスの出目は2から面数までです。"
   },
+  "GuhxOH": {
+    "message": "編集中に、ほかの人がタイトルを消去しました。"
+  },
   "GvzQaI": {
     "message": "左側で状態を選択するか、新しく作成してください。"
+  },
+  "Gx/ugh": {
+    "message": "文字、壁"
+  },
+  "GyGMin": {
+    "message": "{layer}を非表示"
+  },
+  "GzZ3jc": {
+    "message": "ゲームマスターのみが閲覧・編集・キャラクターとしての発言を行えます。"
+  },
+  "H/r5m6": {
+    "message": "下へ移動"
+  },
+  "H1pTIh": {
+    "message": "カスタムカラー"
   },
   "H5g3Pq": {
     "message": "ユーザー情報の読み込みに失敗しました。"
   },
   "H6w2q9": {
     "message": "ボーナス 1"
+  },
+  "H7uPvO": {
+    "message": "「{preset}」には「{parameter}」の値が必要です。"
   },
   "HAlOn1": {
     "message": "名前"
@@ -725,8 +1441,17 @@
   "HOcvb9": {
     "message": "成功を 1 つ増やす"
   },
+  "HPjy0u": {
+    "message": "セッションの有効期限が切れていますが、未保存の変更があります。このままログアウトしますか？先に控えを残すにはキャンセルしてください。"
+  },
+  "HQk9l6": {
+    "message": "サブペインで開く"
+  },
   "HSaR2M": {
     "message": "これは秘密のチャンネルですか？"
+  },
+  "HV320u": {
+    "message": "未保存の変更はこのページにのみ残っています。必要ならマップをエクスポートしてください。"
   },
   "HV3kfD": {
     "message": "左側で一括削除する状態を選択してください。Shift を押しながらで範囲選択できます。"
@@ -746,11 +1471,23 @@
   "HuUvJo": {
     "message": "正気度の喪失"
   },
+  "Hvp+/6": {
+    "message": "置換"
+  },
+  "Hvtmuv": {
+    "message": "ゲームマスターは、ささやきの閲覧（除外された場合を除く）、メンバーのキック、メッセージの移動などができます。"
+  },
   "HySjPs": {
     "message": "ダイスを 1 個追加"
   },
   "HzfrYu": {
     "message": "グリッド"
+  },
+  "I/KeXM": {
+    "message": "レイヤーを削除"
+  },
+  "I/MEhB": {
+    "message": "{name} を減らす"
   },
   "I5NMJ8": {
     "message": "さらに表示"
@@ -761,8 +1498,17 @@
   "IAQ2vo": {
     "message": "6 が 2 個ならクリティカル"
   },
+  "IDMQUl": {
+    "message": "ダークグリーン"
+  },
   "IEBWYE": {
     "message": "追放"
+  },
+  "IJjTab": {
+    "message": "既存キャラクターとして発言（入力補完あり）"
+  },
+  "IJjWgs": {
+    "message": "クトゥルフ神話 TRPG"
   },
   "IN8rCW": {
     "message": "無効な招待リンク"
@@ -772,6 +1518,15 @@
   },
   "IQwWyF": {
     "message": "チャンネルに参加するにはログインが必要です。"
+  },
+  "IRTk25": {
+    "message": "サブペインと入れ替える"
+  },
+  "ISwhtQ": {
+    "message": "ダブルクロス"
+  },
+  "IUppY0": {
+    "message": "最近の変更を保存できませんでした。"
   },
   "IVGDSG": {
     "message": "アーカイブ済みチャンネル"
@@ -785,6 +1540,21 @@
   "Ibwf8a": {
     "message": "入力欄でエラーが発生しました。"
   },
+  "IfraBa": {
+    "message": "マップログ"
+  },
+  "Igiyjo": {
+    "message": "編集を送信できませんでした。編集中の内容を復元しました。"
+  },
+  "Ip2vhT": {
+    "message": "すべてのプリセット"
+  },
+  "Ir04Gk": {
+    "message": "メッセージの状況"
+  },
+  "Iskkcs": {
+    "message": "希望"
+  },
   "IvjoDS": {
     "message": "接続済み"
   },
@@ -793,6 +1563,12 @@
   },
   "J2Mw5x": {
     "message": "誰でもこの次元に参加できます。"
+  },
+  "J4BUcq": {
+    "message": "波括弧を使うと、メッセージの途中で振れます"
+  },
+  "J6vpgG": {
+    "message": "エイリアスを追加"
   },
   "J78glR": {
     "message": "続行するにはログインしてください。"
@@ -803,8 +1579,32 @@
   "JCIgkj": {
     "message": "ユーザー名"
   },
+  "JFOsky": {
+    "message": "{command}を元に戻す"
+  },
+  "JGsTIG": {
+    "message": "「{preset}」を使うにはページを再読み込みしてください。"
+  },
+  "JIOgZ/": {
+    "message": "{time} 更新"
+  },
+  "JLn2iU": {
+    "message": "座標を表示"
+  },
+  "JMac37": {
+    "message": "すべて表示"
+  },
   "JQt0RP": {
     "message": "引いて読み込む"
+  },
+  "JTy3zU": {
+    "message": "GM モード"
+  },
+  "JWUSrI": {
+    "message": "ダイスプール"
+  },
+  "JWaAO0": {
+    "message": "予期しないエラーによりアプリがクラッシュしました。"
   },
   "JXdbo8": {
     "message": "完了"
@@ -814,6 +1614,22 @@
   },
   "JesxLz": {
     "message": "状態「{name}」はサポートされていません。"
+  },
+  "Jg2YlR": {
+    "message": "表示中のレイヤーがありません"
+  },
+  "JgGOIp": {
+    "message": "エイリアスは {max} 個までです。"
+  },
+  "Jh7SwL": {
+    "description": "Name of a dice preset for D&D. Letters, digits and underscores only.",
+    "message": "不利"
+  },
+  "JjaEd5": {
+    "message": "式"
+  },
+  "JkS37H": {
+    "message": "元に戻す"
   },
   "JpTxMj": {
     "message": "履歴を消去"
@@ -830,6 +1646,9 @@
   "JymNbZ": {
     "message": "細線"
   },
+  "JzVsk+": {
+    "message": "キャラクターの更新に失敗しました"
+  },
   "K3r6DQ": {
     "message": "削除"
   },
@@ -842,17 +1661,59 @@
   "K8uxGU": {
     "message": "パスワードリセットのメールは送信しました。"
   },
+  "KA6XNr": {
+    "message": "マスターを除外"
+  },
   "KBngJ1": {
     "message": "円形ブラシ"
+  },
+  "KEdKVq": {
+    "message": "クイック切り替え"
   },
   "KEtgqm": {
     "message": "記号を選択"
   },
+  "KFfRH2": {
+    "message": "次元全体"
+  },
+  "KIQp+q": {
+    "message": "パラメーターやステータスの名前も使えます。例：{code}"
+  },
+  "KIm2E5": {
+    "message": "ピンク"
+  },
+  "KK0Q2T": {
+    "message": "BBCode のみ"
+  },
+  "KKXHO+": {
+    "message": "マスクレイヤー"
+  },
+  "KLiK/x": {
+    "message": "オーバーレイ"
+  },
   "KN7zKn": {
     "message": "エラー"
   },
+  "KQ9L9d": {
+    "message": "拡大"
+  },
+  "KQvWvD": {
+    "message": "削除済み"
+  },
+  "KR6ZL3": {
+    "message": "左下"
+  },
   "KUUb8m": {
     "message": "サポートされていないメディアタイプです。"
+  },
+  "Kau+zp": {
+    "message": "レイヤー"
+  },
+  "KeO51o": {
+    "message": "チャンネル"
+  },
+  "KewK0t": {
+    "message": "ほかの人が先にマップサイズを変更したため、あなたのサイズ変更は破棄されました。"
   },
   "KhLK4z": {
     "message": "この次元を表示する権限がありません。"
@@ -860,14 +1721,17 @@
   "KjBP03": {
     "message": "状態を選択"
   },
-  "2W0f9h": {
-    "message": "自己紹介"
+  "KjWmVd": {
+    "message": "キャラクターを読み込めませんでした。"
   },
   "Kp8wZw": {
     "message": "バイオはまだ設定していません"
   },
   "KqJr7f": {
     "message": "クリックしてコピー"
+  },
+  "KzJrQo": {
+    "message": "{command}をやり直す"
   },
   "KzpV1w": {
     "message": "あなたのメールは確認されていません。{verifyEmail}してください。"
@@ -884,14 +1748,32 @@
   "L52u5M": {
     "message": "ダイスの後に書きます。複数の条件の結果は合計されます。"
   },
+  "LIqH7p": {
+    "message": "ダイストレイを開く"
+  },
+  "LNrIhY": {
+    "message": "キャラクター情報の読み込みに失敗しました。"
+  },
   "LQGjTS": {
     "message": "最初のダイスは {max} 個まで"
   },
   "LQcfcb": {
     "message": "メール確認失敗"
   },
+  "LT0kj4": {
+    "message": "ログはまだありません。"
+  },
+  "LTDPn/": {
+    "message": "保存していない変更があります。"
+  },
+  "LUWkXt": {
+    "message": "すべての状態、または 1 つだけを表示"
+  },
   "LUrJwE": {
     "message": "チャンネル"
+  },
+  "LVwl69": {
+    "message": "霧"
   },
   "LXxsbk": {
     "message": "匿名"
@@ -899,11 +1781,41 @@
   "LY0h19": {
     "message": "この状態は別の場所で削除されました。保存すると作り直されます。不要な場合は変更を破棄してください。"
   },
+  "LY1k1w": {
+    "message": "水深は膝ほど。地元民の通行料逃れルート。"
+  },
+  "LZOYYM": {
+    "message": "{number} 番目のパラメータの種類"
+  },
+  "LZVNRe": {
+    "message": "ダイスの数には数値か名前を入れてください。"
+  },
+  "LaoRGw": {
+    "message": "反転"
+  },
   "LnM0On": {
     "message": "{a} と {b} は入力しています…"
   },
+  "LolrXH": {
+    "message": "Tab キーで入れ子にインデント"
+  },
+  "LpiJfm": {
+    "message": "アクションとして送信。プレビュー欄の「アクション」と同じ"
+  },
+  "Ls1is7": {
+    "message": "ブラシを小さく"
+  },
+  "LtJqeU": {
+    "message": "有効な色の値を使用してください。"
+  },
+  "Luq15I": {
+    "message": "このメモは空です。"
+  },
   "Lzb4s2": {
     "message": "移動失敗"
+  },
+  "Lze4FF": {
+    "message": "未保存の変更があります。破棄してログアウトしますか？"
   },
   "M8rn+g": {
     "message": "記録先"
@@ -911,17 +1823,41 @@
   "MCobqc": {
     "message": "マップ上の元のメモが変更されたため保存できません。"
   },
+  "MJysQE": {
+    "message": "地図帳"
+  },
+  "MKgWCg": {
+    "message": "ツールバーを使うか、記号を直接入力します。"
+  },
   "MOhMJg": {
     "message": "マップを読み込めませんでした。"
   },
+  "MRnmql": {
+    "message": "名前に記号や空白を含む状態を使う"
+  },
+  "MSN3jT": {
+    "message": "見張り中。隣のキノコが食えるかどうかで悩んでいる。"
+  },
+  "MYVwOk": {
+    "message": "自分のデフォルトの色を使う"
+  },
+  "MeuxOu": {
+    "message": "表示しようとしているメッセージはもう存在しません。"
+  },
   "MgRaWS": {
     "message": "チャンネル名は空欄にできません。"
+  },
+  "Mj8Fsx": {
+    "message": "未探索エリア"
   },
   "MjKIej": {
     "message": "送信失敗"
   },
   "Mjuljj": {
     "message": "最初の回がすべて 1 なら判定は失敗し、達成値は 0"
+  },
+  "Mmft+L": {
+    "message": "待って"
   },
   "MoZLbF": {
     "message": "未対応"
@@ -939,6 +1875,9 @@
   "Ms+oRx": {
     "message": "同じ状態は一度しか書けません。"
   },
+  "MsRPMB": {
+    "message": "マスをドラッグしてつながる壁を描画・削除します。"
+  },
   "Mtd9LO": {
     "message": "タイムアウト"
   },
@@ -954,6 +1893,9 @@
   "N2IrpM": {
     "message": "確認"
   },
+  "N3Vnnv": {
+    "message": "ログアウトしますか？開いているペインは閉じられます。"
+  },
   "N97hnL": {
     "message": "権限がありません。"
   },
@@ -963,11 +1905,27 @@
   "NA+vcf": {
     "message": "フォーラムにログインするにはメールを確認してください。"
   },
+  "NDx+B0": {
+    "message": "個人"
+  },
+  "NGwfc6": {
+    "message": "画像として保存"
+  },
+  "NM9P2n": {
+    "message": "更新できませんでした。"
+  },
+  "NMRYej": {
+    "message": "海豹（SealDice）形式の書き方にも一部対応しています。"
+  },
   "NNQzoi": {
     "message": "検索中…"
   },
   "NRB7si": {
     "message": "恐怖"
+  },
+  "NSsyL1": {
+    "description": "Name of a dice preset. Letters, digits and underscores only.",
+    "message": "WoD旧"
   },
   "NXI/XL": {
     "message": "自動"
@@ -984,14 +1942,35 @@
   "NbUns0": {
     "message": "ファイルを書き出しましたが、結果のないロールがあります："
   },
+  "Nk36gs": {
+    "message": "肖像{number}を選択して並べ替え"
+  },
+  "NlX5pT": {
+    "message": "複雑なロールには<link>ダイスプリセット</link>が使えます。"
+  },
+  "Nnf7Nd": {
+    "message": "{layer}を表示"
+  },
   "No0obH": {
     "message": "ゲーム内メッセージを明朝体に切り替える"
+  },
+  "NujgHW": {
+    "message": "メッセージ内のキーワード"
+  },
+  "NxErNb": {
+    "message": "雪、濃い色の上の文字"
   },
   "O0UaP9": {
     "message": "正気度は 0 未満にならない"
   },
+  "O4vq3K": {
+    "message": "{range} のマスクを解除しました"
+  },
   "O5epsB": {
     "message": "取る"
+  },
+  "OAG+sQ": {
+    "message": "ホワイト"
   },
   "ODc/d2": {
     "message": "新規チャネル"
@@ -1002,11 +1981,29 @@
   "ORGv1Q": {
     "message": "作成済み"
   },
+  "ORwsvd": {
+    "message": "サイドバーを開く"
+  },
   "OWhbRI": {
     "message": "ボタンが押されたと、このコマンドは挿入される。"
   },
   "OZEgJY": {
     "message": "真名 {key} をコピー"
+  },
+  "OZLSiX": {
+    "message": "「{name}」はダイスプリセットで、状態ではありません。"
+  },
+  "OZUW4z": {
+    "message": "ダイス"
+  },
+  "OgyHrr": {
+    "message": "自分の名前をクリックすると再びオンにできます。"
+  },
+  "OkSBLu": {
+    "message": "{name}：{text}"
+  },
+  "OlF3Sv": {
+    "message": "キャラクター一覧を開く"
   },
   "OtUXSR": {
     "message": "メッセージを入力してください"
@@ -1014,8 +2011,29 @@
   "OvcIVw": {
     "message": "この状態は別の場所で更新されました。保存すると競合する可能性があります。リセットで最新の値を読み込めます。"
   },
+  "OvzONl": {
+    "message": "オフ"
+  },
   "Ow9mpz": {
     "message": "<link>ダイスプリセット</link>も使えます。"
+  },
+  "OwR6Nv": {
+    "message": "このマップをアーカイブできませんでした。"
+  },
+  "Oz5LRn": {
+    "message": "権限"
+  },
+  "OzDi+j": {
+    "message": "上下に分割"
+  },
+  "P++Ru7": {
+    "message": "比較"
+  },
+  "P/+KXX": {
+    "message": ".h @ユーザー名; 彼は嘘をついている"
+  },
+  "P/m0Nh": {
+    "message": "無効なレイヤー設定をリセットしました。"
   },
   "P57vjw": {
     "message": "チャンネル名は32文字以内で入力してください。"
@@ -1023,11 +2041,29 @@
   "P6PLpi": {
     "message": "参加する"
   },
+  "P9hFCf": {
+    "message": "賊"
+  },
+  "PCJkO/": {
+    "message": "WoD（旧）"
+  },
+  "PDUk3J": {
+    "message": "新しいレイヤー"
+  },
+  "PEDUd7": {
+    "message": "このマップはアーカイブされているため編集できません。"
+  },
+  "PFVYT1": {
+    "message": "パラメーター名は重複できません。"
+  },
   "PHZ3YP": {
     "message": "大成功: {critical}、大失敗: {fumble}、成功: {success}、追加: {addition}"
   },
   "PO83gc": {
     "message": "最近の活動時間"
+  },
+  "PTQWtj": {
+    "message": "GM モードを有効にする"
   },
   "Pe0ogR": {
     "message": "テーマ"
@@ -1047,8 +2083,26 @@
   "Pj+Qm4": {
     "message": "大きい方のダイスを残す"
   },
+  "Pki5CX": {
+    "message": "値は非公開"
+  },
+  "PoXQ4N": {
+    "message": "管理者にする"
+  },
   "PpzpBO": {
     "message": "クリックして確認"
+  },
+  "PqQcvG": {
+    "message": "キャラクター詳細の表示を切り替え"
+  },
+  "Ps4xKb": {
+    "message": "使えるキャラクター"
+  },
+  "Pv2PlK": {
+    "message": "画像を挿入"
+  },
+  "PwQUNa": {
+    "message": "{name} をアップロード中"
   },
   "PwaN2o": {
     "message": "ようこそ"
@@ -1077,8 +2131,23 @@
   "QGIvkQ": {
     "message": "アーカイブ済みのチャンネルは、デフォルトでは一覧に表示されません。"
   },
+  "QJ3XMp": {
+    "message": "向きを設定"
+  },
   "QKNTHH": {
     "message": "六角形（辺が上）"
+  },
+  "QPhkEm": {
+    "message": "少し水漏れしている、三人乗り。もやい綱は固結び。"
+  },
+  "QPmWTa": {
+    "message": "中央"
+  },
+  "QQL5LE": {
+    "message": "アクセス権を持つ全員が閲覧できます。範囲内のすべてのメンバーが編集・キャラクターとしての発言を行えます。"
+  },
+  "Qb4Yub": {
+    "message": "試し書き"
   },
   "QlsDcr": {
     "message": "動作"
@@ -1092,11 +2161,55 @@
   "Qnr850": {
     "message": "使えるのは文字、数字、アンダースコアだけです。d20 のような名前も使えません。"
   },
+  "QssJ8m": {
+    "message": "マスを選択して移動・複製・塗りつぶし・消去します。"
+  },
   "QudmKz": {
     "message": "接続の切り替え"
   },
+  "R+7ahB": {
+    "message": "現在のテキストをこの版に置き換えますか？このメモを閉じるまでは元に戻せます。"
+  },
+  "R+QHGF": {
+    "message": "塗る"
+  },
+  "R3Ilz+": {
+    "message": "読み取れないマスは空にしました。"
+  },
   "R59CS8": {
     "message": "アイコンを削除"
+  },
+  "R7G6kn": {
+    "message": "一生、Boluo で TRPG しようね"
+  },
+  "RFLe4+": {
+    "description": "Show all layers in 3D view",
+    "message": "すべて"
+  },
+  "RIkCNT": {
+    "message": ".st コマンドを使うにはキャラクターを選択してください。"
+  },
+  "RPO780": {
+    "message": "インゲーム／アウトゲーム・アクション"
+  },
+  "RPtjwV": {
+    "message": "サブペインに戻す"
+  },
+  "RQ1Hqu": {
+    "description": "Kind of dice roll",
+    "message": "その他"
+  },
+  "RQ4EKT": {
+    "message": "レイアウト"
+  },
+  "RXcwi8": {
+    "message": "**太字**・*斜体*・***太字斜体***・~~取り消し線~~・||ネタバレ||・`インラインコード` を試せます。[リンク](https://example.com) や URL https://example.com もそのまま使えます。"
+  },
+  "RZfV9S": {
+    "message": "編集中のメッセージが見つかりません。削除された可能性があります。"
+  },
+  "RZme30": {
+    "message": "真名"
   },
   "RdhaUj": {
     "message": "オフ"
@@ -1134,21 +2247,6 @@
   "SENRqu": {
     "message": "ヘルプ"
   },
-  "Sa1PHU": {
-    "message": "キャラクターの状態を使う"
-  },
-  "UKn1k4": {
-    "message": "数式、ほかの状態、ダイスも使えます"
-  },
-  "UMzN09": {
-    "message": "{nickname}（{username}）を追放してもよろしいですか？"
-  },
-  "CRusdH": {
-    "message": "管理者から外す"
-  },
-  "PoXQ4N": {
-    "message": "管理者にする"
-  },
   "SHMAcP": {
     "message": "ネットワーク接続を確認して、もう一度試してください。"
   },
@@ -1161,14 +2259,42 @@
   "SR7T+k": {
     "message": "デルタグリーン"
   },
+  "SV/vC8": {
+    "message": "新しい列に分離"
+  },
   "SVwJTM": {
     "message": "エクスポート"
+  },
+  "SXwea7": {
+    "description": "Parameter of a dice preset. Letters, digits and underscores only.",
+    "message": "難易度"
+  },
+  "SYLStO": {
+    "message": "説明は {maxLength} 文字以内で入力してください。"
+  },
+  "SYhkEp": {
+    "message": "範囲内の全員が閲覧でき、作成者・ゲームマスター・次元の管理者のみ編集できます。"
+  },
+  "Sa1PHU": {
+    "message": "キャラクターの状態を使う"
   },
   "SaSNIH": {
     "message": "メッセージ表示設定"
   },
+  "SbkPHP": {
+    "message": "色覚サポート"
+  },
+  "Sd8yI8": {
+    "message": "通常に切り替えるまでプレイヤーには非表示です。"
+  },
   "SfxEVz": {
     "message": "{count, number} マス"
+  },
+  "ShHZkh": {
+    "message": "メッセージを通知"
+  },
+  "Sni3KR": {
+    "message": "識別子が使用可能か確認中…"
   },
   "SpLs8U": {
     "message": "チャネルに参加するには、まず {space} に参加する必要があります。"
@@ -1176,11 +2302,48 @@
   "Spd88H": {
     "message": "すべて選択解除"
   },
+  "SqR9Fu": {
+    "message": "選択範囲の操作"
+  },
   "SqVNRz": {
     "message": "次元を作成する"
   },
+  "Sqv6iR": {
+    "message": "タグを追加"
+  },
+  "SrqTtZ": {
+    "message": "アーカイブ済みを表示"
+  },
+  "StS/oG": {
+    "message": "未保存の変更はこのページにのみ残っています。必要ならコピーしてください。"
+  },
   "StUScz": {
     "message": "{count} 名"
+  },
+  "SvdI9p": {
+    "message": "消しゴム"
+  },
+  "Swo2Kd": {
+    "message": "肖像なし"
+  },
+  "SxCvYA": {
+    "message": "スクロール"
+  },
+  "SyCNzR": {
+    "description": "Name of a dice preset for Triangle Agency. Letters, digits and underscores only.",
+    "message": "トライアングル"
+  },
+  "T2ZVQY": {
+    "message": "罫線"
+  },
+  "T4DzJE": {
+    "message": "このマップへのアクセス権がありません。"
+  },
+  "T4VxQN": {
+    "message": "読み込み中…"
+  },
+  "T7fxfA": {
+    "message": "仮面ボタンで切り替えます。"
   },
   "TAyWna": {
     "message": "あなたは次元に招待されています"
@@ -1203,11 +2366,26 @@
   "TKbCb2": {
     "message": "整数か -15 / +4 の形で入力してください"
   },
+  "TPw1rV": {
+    "message": "3D を読み込み中…"
+  },
+  "TRLKeg": {
+    "message": "文字・記号・バッジの配置、または壁の自動描画を行います。"
+  },
   "TTQQOr": {
     "message": "テキストを編集"
   },
   "TThIOM": {
     "message": "見つかりません"
+  },
+  "TXQbFT": {
+    "message": "このメモはほかの人によって変更またはアーカイブされました。もう一度お試しください。"
+  },
+  "TZbufw": {
+    "message": "肖像ギャラリー"
+  },
+  "TdMWSo": {
+    "message": "10 以上は完全成功、7〜9 は部分的成功"
   },
   "TdbPNK": {
     "message": "自分"
@@ -1215,20 +2393,92 @@
   "Tga6Jk": {
     "message": "マスクレイヤーはデフォルトレイヤーにできません。"
   },
+  "TjcsAk": {
+    "message": "キャラクター"
+  },
+  "TkEsoc": {
+    "message": "変更履歴"
+  },
+  "TryJ8Q": {
+    "message": "このマップは存在しないか、閲覧する権限がありません。"
+  },
+  "TsWB1O": {
+    "message": "ファイルを変更"
+  },
   "Tuwpkq": {
     "message": "サイコロロールを追加"
+  },
+  "U+dGE5": {
+    "message": "色"
+  },
+  "U/4N/P": {
+    "message": "効果"
+  },
+  "U1+ED7": {
+    "message": "ブラシサイズ"
+  },
+  "U2Xvss": {
+    "message": "<link>設定</link>でデフォルトのメッセージの色を変更できます。"
+  },
+  "U2YukO": {
+    "message": "何か書いてみましょう…"
   },
   "U3EfQ8": {
     "message": "レイヤーのずらし"
   },
+  "U4j+ta": {
+    "message": "1型色覚（Protan）"
+  },
   "U98vMd": {
     "message": "ショートカットとジェスチャー"
+  },
+  "UBZpAW": {
+    "message": "左上"
+  },
+  "UD1qT2": {
+    "message": "ライトグリーン"
+  },
+  "UGMxlG": {
+    "message": "所有者のみが閲覧・編集・キャラクターとしての発言を行えます。"
+  },
+  "UJ91+L": {
+    "message": "結果の下に 1 行ずつ表示"
   },
   "UKhyJG": {
     "message": "ファイルサイズは {sizeLimit}M 以下である必要があります。"
   },
+  "UKn1k4": {
+    "message": "数式、ほかの状態、ダイスも使えます"
+  },
   "UKqa2Q": {
     "message": "CoC 正気度ロール"
+  },
+  "UMbBzo": {
+    "message": "移動"
+  },
+  "UMzN09": {
+    "message": "{nickname}（{username}）を追放してもよろしいですか？"
+  },
+  "UQHVfk": {
+    "message": "{name} を増やす"
+  },
+  "URbozf": {
+    "message": "この版を読み込めませんでした。"
+  },
+  "USepg5": {
+    "message": "100 は必ず失敗"
+  },
+  "UTQOnx": {
+    "message": "「{channel}」に {name} からの新しいメッセージ"
+  },
+  "UXz3wv": {
+    "message": "相手の変更を使う"
+  },
+  "UYMAsS": {
+    "message": "新規"
+  },
+  "UZ8pxn": {
+    "message": "状態を変更する。delta の代わりに set で値を直接指定できる"
   },
   "UdtpV7": {
     "message": "トピック"
@@ -1242,6 +2492,9 @@
   "Ujs8Kg": {
     "message": "サーバーからのメッセージ"
   },
+  "UjxD+u": {
+    "message": "デフォルトキャラクター"
+  },
   "Ul0kVB": {
     "message": "このスペースとすべてのチャンネルを完全に削除します。"
   },
@@ -1249,20 +2502,56 @@
     "description": "Name of a dice preset for Daggerheart. Letters, digits and underscores only.",
     "message": "ダガーハート"
   },
+  "Uzzz0w": {
+    "message": "通常のダイス"
+  },
   "V/JHlm": {
     "message": "パスワードを忘れましたか？"
   },
   "V2pb1i": {
     "message": "技能値"
   },
+  "V512b5": {
+    "message": "このキャラクターは別の場所で更新されました。エディターを閉じて再度開き、最新バージョンを読み込んでください。"
+  },
+  "V7uvRn": {
+    "message": "設定：{name}"
+  },
+  "V8wZpV": {
+    "message": "タイトルは {max} 文字以内にしてください。"
+  },
   "VA/Z1S": {
     "message": "非表示"
+  },
+  "VDk6BO": {
+    "message": "ライトブルー"
   },
   "VEXATV": {
     "message": "GM には見せずにプレイヤーにささやく"
   },
+  "VGAvRz": {
+    "message": "森、茂み"
+  },
   "VHE5Mk": {
     "message": "ゲーム内メッセージの送信には、キャラクターか一時的な名前が必要です。"
+  },
+  "VKjzDV": {
+    "message": "キャラクター「{name}」として"
+  },
+  "VNe4/5": {
+    "message": "ダガーハート"
+  },
+  "VbRPQ/": {
+    "message": "7以下が成功。1は2回分、10は成功を1つ減らす"
+  },
+  "VhFANb": {
+    "message": "「{preset}」が複雑すぎます。"
+  },
+  "VjoTOH": {
+    "message": "敵、危険"
+  },
+  "VkgzB/": {
+    "message": "レイヤー設定"
   },
   "Vl357u": {
     "message": "対象期間"
@@ -1277,6 +2566,15 @@
   "VnXp8Z": {
     "message": "アバター"
   },
+  "VncM6+": {
+    "message": "このメモは新しいバージョンの Boluo で編集されました。ページを再読み込みして続けてください。"
+  },
+  "VwHYGO": {
+    "message": "右に回転"
+  },
+  "VxpDG1": {
+    "message": "自分を表示"
+  },
   "VzzYJk": {
     "message": "作成する"
   },
@@ -1290,14 +2588,38 @@
     "description": "Parameter of a dice preset for Sword World: the critical value. Letters, digits and underscores only.",
     "message": "C値"
   },
+  "W6nwjo": {
+    "message": "下書き"
+  },
   "WASph7": {
     "message": "このメンバーをキックする"
+  },
+  "WGSprq": {
+    "message": "条件を削除"
+  },
+  "WJ++7R": {
+    "message": "ダイストレイ"
+  },
+  "WPaVbX": {
+    "message": "自分は含まれません"
+  },
+  "WTrOy3": {
+    "message": "チャット"
   },
   "WUV28A": {
     "message": "保存中…"
   },
   "WVBas7": {
     "message": "変更する状態"
+  },
+  "WZlcDP": {
+    "message": "真名"
+  },
+  "WbPFiM": {
+    "message": "選択範囲を消去"
+  },
+  "Wcr1kq": {
+    "message": "右上"
   },
   "We16k/": {
     "message": "本当に「{spaceName}」次元を抜けますか？"
@@ -1308,8 +2630,18 @@
   "Wi3NTK": {
     "message": "このアプリには、お使いのブラウザでサポートされていない最新機能が必要です。"
   },
+  "Wi5+s+": {
+    "description": "Parameter of a dice preset. Letters, digits and underscores only.",
+    "message": "レベル"
+  },
   "Wj4YzT": {
     "message": "ホームページに戻る"
+  },
+  "Wkvs26": {
+    "message": "このマップはアーカイブされました。"
+  },
+  "Wl6rn7": {
+    "message": "{max} 文字以内にしてください。"
   },
   "Wm4GVc": {
     "message": "次元の設定：{name}"
@@ -1317,14 +2649,29 @@
   "Wneg6/": {
     "message": "メッセージの送信"
   },
+  "WtWGe+": {
+    "message": "編集中に、ほかの人がタイトルを「{title}」に変更しました。"
+  },
   "WwpJ5A": {
     "message": "パスワードリセット用メールを送信する"
+  },
+  "WwvUf+": {
+    "message": "このチャンネルのメモとマップが公開されることはありません。個人のものは引き続き作成者のみ閲覧できます。"
   },
   "WxAhTQ": {
     "message": "移動中の内容が他の人によって変更されたため、移動を取り消しました。"
   },
   "Wy+RsN": {
     "message": "メッセージは空にすることはできません。"
+  },
+  "X/9XdX": {
+    "message": "上"
+  },
+  "X0da4E": {
+    "message": "Boluo の新しいバージョンがあります。"
+  },
+  "X1wiTs": {
+    "message": "選択範囲を塗りつぶす"
   },
   "X2YA3V": {
     "message": "送信されたデータは検証に合格しませんでした。"
@@ -1335,6 +2682,9 @@
   "X5rIjZ": {
     "message": "危険な操作"
   },
+  "X9Hhsn": {
+    "message": "現在の版に名前を付ける"
+  },
   "XGV2IO": {
     "message": "ボーナスダイス 1 個、または 2 個"
   },
@@ -1344,14 +2694,26 @@
   "XNFrxS": {
     "message": "四角形ブラシ"
   },
+  "XOFG0H": {
+    "message": "基準位置"
+  },
   "XOi37d": {
     "message": "プレーンテキスト"
   },
   "XPj4VR": {
     "message": "不明なエラーが発生しました。ページを更新してください。"
   },
+  "XQZA8e": {
+    "message": "背景"
+  },
   "XTqS60": {
     "message": "「{errorCode}」をシステム管理者に送信してください。"
+  },
+  "XZ+Fx6": {
+    "message": "オフ"
+  },
+  "XjwNL0": {
+    "message": "クイック切り替え：先頭にキャラクター名やエイリアスの読みの一部を入力し、{key} キーを押すと、そのキャラクターに切り替わります。"
   },
   "Xs60po": {
     "message": "{hours} 時間前"
@@ -1362,11 +2724,21 @@
   "XzgtzD": {
     "message": "これは、テーブルトップのロールプレイングゲーム用に設計されたチャットアプリ Boluo です。"
   },
+  "Y/0Ym3": {
+    "message": "キャラクターステータス（.st）"
+  },
   "Y3tqMr": {
     "message": "仮面ボタンまたは {key} で切り替えます。"
   },
+  "Y40WEU": {
+    "message": "NEW",
+    "description": "Small badge on the Help sidebar item"
+  },
   "Y5AMsq": {
     "message": "マップをエクスポートできませんでした。"
+  },
+  "Y6FV3X": {
+    "message": "ミュート："
   },
   "Y78Gyb": {
     "message": "{minutes}分前"
@@ -1374,11 +2746,35 @@
   "Y9PMT/": {
     "message": "マップはまだありません。"
   },
+  "YEsM3+": {
+    "message": "画像は貼り付け・ドロップ、またはツールバーから挿入できます。画像の行を編集すると説明や幅を変えられます："
+  },
+  "YF9nMF": {
+    "message": "ダイスプリセットを読み込めませんでした。"
+  },
   "YNPiTV": {
     "message": "{channelName} から退出しますか？"
   },
   "YQwJw3": {
     "message": "デフォルトロールコマンド"
+  },
+  "YUUBpT": {
+    "message": "上下のペインを入れ替える"
+  },
+  "YWP+gz": {
+    "message": "メモを読み込めませんでした。"
+  },
+  "YabdFX": {
+    "message": "キーなし"
+  },
+  "YanWGN": {
+    "message": "文中ロール（【...】も可）"
+  },
+  "YbstOx": {
+    "message": "a0 は追加なし、m6 は 6 面ダイス"
+  },
+  "YcEdRD": {
+    "message": "+「{name}」をエイリアスに追加"
   },
   "Yesfs1": {
     "message": "その他のシステムと互換記法"
@@ -1398,14 +2794,32 @@
   "YkR4BA": {
     "message": "ファイルを読み込めませんでした。"
   },
+  "YkkXH5": {
+    "message": "一時的なポインターを描画、または距離と範囲を測定します。"
+  },
+  "Yp7v0H": {
+    "message": "グレー"
+  },
+  "Ysl62z": {
+    "message": "Microsoft / 搜狗双拼"
+  },
   "YukZFG": {
     "message": "ソースコードは {githubUrl} にあります。"
   },
   "Yw/mtA": {
     "message": "編集失敗"
   },
+  "Yw0MCo": {
+    "message": "向きを選択"
+  },
   "Yy/yDL": {
     "message": "パスワードをリセット"
+  },
+  "Z184O6": {
+    "message": "他 {count} 件を表示"
+  },
+  "Z27U7v": {
+    "message": "ライトレッド"
   },
   "Z45jwO": {
     "message": "幅と高さは 1 から {max} の間で指定してください。"
@@ -1413,14 +2827,32 @@
   "Z5ImCF": {
     "message": "マップを開くと、全員がこのレイヤーから始めます。"
   },
+  "ZOYrk7": {
+    "message": "右下"
+  },
+  "ZdrJLF": {
+    "message": "現在のキャラクターの状態を変更します"
+  },
   "ZgsEsn": {
     "message": "権限がありません"
   },
   "ZktDR6": {
     "message": "ブレイズ・イン・ザ・ダーク"
   },
+  "Zs4hlI": {
+    "message": "肖像を編集"
+  },
+  "ZsKE8Z": {
+    "message": "キャラクターを作成すると、肖像・色・能力値を使えます。"
+  },
   "ZseIVj": {
     "message": "入力欄を折りたたむ"
+  },
+  "ZtHwiC": {
+    "message": "小さい方のダイスを残す"
+  },
+  "ZugATZ": {
+    "message": "失敗時に 100 またはゾロ目なら、ファンブル"
   },
   "ZvI2/H": {
     "message": "指を離して読み込む"
@@ -1436,6 +2868,21 @@
   },
   "a8uStd": {
     "message": "この式は読み取れません。"
+  },
+  "aA8bDw": {
+    "message": "テキスト"
+  },
+  "aCBNuJ": {
+    "message": "凄惨なクリティカル"
+  },
+  "aErw0v": {
+    "message": "基本と修飾子"
+  },
+  "aFiZEL": {
+    "message": "移動（パン）"
+  },
+  "aFoUpe": {
+    "message": "差し替えようとした肖像はすでに存在しません。"
   },
   "aGFEPy": {
     "message": "六角形ブラシ"
@@ -1455,11 +2902,23 @@
   "aPtLVB": {
     "message": "上位 3 個、または最低 1 個を採用"
   },
+  "aRXRjQ": {
+    "message": "下のレイヤーを覆います。GM モードでは透けて見えます。"
+  },
+  "aSUtuL": {
+    "message": "状態「{name}」がありません。"
+  },
+  "aUgZJi": {
+    "message": "通知を取り消す"
+  },
   "aW/XgV": {
     "message": "壁の自動描画"
   },
   "aWpBzj": {
     "message": "もっと見る"
+  },
+  "aYdtzv": {
+    "message": "「通行料：銅貨二枚」が炭で消され、「金貨五枚、魔術師は倍額」とある。"
   },
   "agOXPD": {
     "message": "サイズ"
@@ -1467,14 +2926,41 @@
   "aifEPM": {
     "message": "これは秘密チャンネルです。このチャネルに参加するには招待が必要です。"
   },
+  "alnBGh": {
+    "message": "`-`・`*`・`+` で箇条書き"
+  },
   "aqv8ri": {
     "message": "これは Boluo のマップファイルではありません。"
+  },
+  "atzUcB": {
+    "message": "引用"
+  },
+  "auoUaU": {
+    "message": "他の列を閉じる"
+  },
+  "avaU5X": {
+    "message": "特殊なルールをコードで書きます。"
   },
   "aw8eqe": {
     "message": "「{key}」を使って改行します。"
   },
+  "awwJkp": {
+    "message": "グリッドマップ"
+  },
+  "b0W2NK": {
+    "message": "画像を編集"
+  },
+  "b0uyRh": {
+    "message": "レイヤーを更新"
+  },
   "b2XKbY": {
     "message": "例：コボルトのグループが私たちを攻撃しようとしました"
+  },
+  "b8jGMU": {
+    "message": "マーカー"
+  },
+  "bBG510": {
+    "message": "最も高い出目で決まる：6 は完全成功、4 か 5 は部分的成功"
   },
   "bF0HPN": {
     "message": "リソースの競合があります。"
@@ -1490,6 +2976,9 @@
   },
   "bOwc1Y": {
     "message": "正気度ロール"
+  },
+  "bQjlzg": {
+    "message": "GMメモ"
   },
   "bT0FEQ": {
     "message": "本当に\"{channelName}\"チャネルを削除してもよろしいですか？"
@@ -1524,9 +3013,6 @@
   "bwPmqV": {
     "message": "ファンブルでは、失敗時の喪失の最大値を失う"
   },
-  "c+gFrm": {
-    "message": "エイリアス{alias}を削除"
-  },
   "c/BsMm": {
     "message": "青緑"
   },
@@ -1545,14 +3031,20 @@
   "cTj047": {
     "message": "メッセージの読み込み中にエラーが発生しました。"
   },
+  "cXB7xq": {
+    "message": "プリセットを編集"
+  },
+  "cXUE4o": {
+    "message": "基本情報"
+  },
+  "cYbFxP": {
+    "message": "# コードブロック内の記号はそのまま表示されます"
+  },
+  "cajPLU": {
+    "message": "メッセージの準備中に入力内容が変わりました。もう一度送信してください。"
+  },
   "ccU6l/": {
     "message": "オンライン"
-  },
-  "dQwaij": {
-    "message": "ペナルティダイス 1 個、または 2 個"
-  },
-  "g90NVh": {
-    "message": "一番下に戻る"
   },
   "clpFBW": {
     "message": "次元のパブリシティ"
@@ -1563,6 +3055,18 @@
   "cpFKi9": {
     "message": "トピックは、現在焦点を当てている内容を記録し、思い出させるために使用できます。"
   },
+  "cqTkkG": {
+    "message": "草地"
+  },
+  "crnknf": {
+    "message": "ドラッグして表示を移動します。"
+  },
+  "cxkY9n": {
+    "message": "スクリプト"
+  },
+  "cyR7Kh": {
+    "message": "戻る"
+  },
   "cyeEx0": {
     "message": "ミッドナイト"
   },
@@ -1571,6 +3075,33 @@
   },
   "d3gIAO": {
     "message": "次元とチャンネルに参加する"
+  },
+  "d5DHzi": {
+    "message": "タイル表示に切り替える"
+  },
+  "dCNs/d": {
+    "message": "その他のデバイスでは、最新バージョンの {chromeLink}、{firefoxLink}、または {edgeLink} の使用をお勧めします。"
+  },
+  "dGbtCb": {
+    "message": "炎、爆発"
+  },
+  "dGsoHG": {
+    "message": "ゲームマスター"
+  },
+  "dM/2ST": {
+    "message": "選択範囲を少し動かす"
+  },
+  "dMpqnK": {
+    "message": "このチャンネルを検索"
+  },
+  "dOQCL8": {
+    "message": "表示名"
+  },
+  "dQwaij": {
+    "message": "ペナルティダイス 1 個、または 2 個"
+  },
+  "dTw4Q7": {
+    "message": "キャラクターをアーカイブ"
   },
   "dZ9/k1": {
     "message": "レーザーモード"
@@ -1593,9 +3124,6 @@
   "dnBvWH": {
     "message": "つながった同じセルを選択"
   },
-  "KA6XNr": {
-    "message": "マスターを除外"
-  },
   "domxPs": {
     "message": "ささやき"
   },
@@ -1604,6 +3132,9 @@
   },
   "dsrCKP": {
     "message": "7 以上の出目ごとに成功 1 つ"
+  },
+  "dujB05": {
+    "message": "一致するメモはありません。"
   },
   "dxoEf8": {
     "message": "編集するとコマンドを作成"
@@ -1614,17 +3145,35 @@
   "e+eb5F": {
     "message": "ブロードキャストがオフになりました"
   },
+  "e/wu8d": {
+    "message": "テキストをコピー"
+  },
+  "e08nsD": {
+    "message": "肖像は最大 {maxCount} 枚まで。"
+  },
   "e16Vgh": {
     "message": "上限の {max} 個に達したため追加を終了"
   },
   "e3Ttmb": {
     "message": "ゲーム内"
   },
+  "e6u8ZI": {
+    "message": "消去"
+  },
+  "eEJKmg": {
+    "message": "ボトムシートを開く"
+  },
   "eHA8Ex": {
     "message": "…にささやく"
   },
+  "eHqd0p": {
+    "message": "新着メッセージ {count} 件"
+  },
   "eLCAEP": {
     "message": "添付ファイル"
+  },
+  "eM/4ho": {
+    "message": "ブラウン"
   },
   "eM6dhP": {
     "message": "下書きを復元"
@@ -1632,20 +3181,54 @@
   "eOqhbq": {
     "message": "無効なリセットリンクから，パスワードをリセットできません。"
   },
+  "eT4a13": {
+    "message": "ゲームマスターのみ閲覧・編集できます。"
+  },
+  "eULKjJ": {
+    "message": "レイヤーへ移動"
+  },
   "eVYdrD": {
     "message": "直近の 1 日"
+  },
+  "eWFuvS": {
+    "message": "識別子が使用可能か確認できませんでした。もう一度お試しください。"
   },
   "ea+WlP": {
     "message": "プライベートチャンネルに招待する必要があります。"
   },
+  "ecDje/": {
+    "message": "3型色覚（Tritan）"
+  },
   "ecjViF": {
     "message": "削除失敗"
+  },
+  "eiFdmY": {
+    "message": "サンドボックス"
+  },
+  "emaKlI": {
+    "description": "Parameter of a dice preset. Letters, digits and underscores only.",
+    "message": "目標値"
   },
   "eqOw+7": {
     "message": "開発モード"
   },
   "erGILC": {
     "message": "成功を 1 つ減らす"
+  },
+  "erWbTR": {
+    "message": "ポインターの下にある一番上の表示レイヤーを掴んで切り替えます。"
+  },
+  "etAoRt": {
+    "message": "アクセスと権限"
+  },
+  "evqpzL": {
+    "message": "Shift+Tab でインデントを戻す"
+  },
+  "eyCmbr": {
+    "message": "Fateダイス"
+  },
+  "f+G5p8": {
+    "message": "このプリセットは別の場所で更新されました。リセットで読み込めます。"
   },
   "f00p/7": {
     "message": "アップロード失敗"
@@ -1659,14 +3242,29 @@
   "f6ooze": {
     "message": "8d10 を振り、8 以上を成功とし、10 の出目ごとにダイスを 1 個追加"
   },
+  "f7bZnh": {
+    "message": "ダイスを振る"
+  },
+  "f7h1op": {
+    "message": "この設定ではあなたがこのメモを編集できなくなります。別の設定を選んでください。"
+  },
   "f81+gv": {
     "message": "ページを更新してみてください。問題が解決しない場合は、ブラウザのキャッシュをクリアするか、別のブラウザをお試しください。"
   },
   "fF376U": {
     "message": "現在値"
   },
+  "fGrFXI": {
+    "message": "インラインコード"
+  },
+  "fN3hgg": {
+    "message": "キャラクター名は必須です。"
+  },
   "fNCCY7": {
     "message": "ベーシック"
+  },
+  "fOAnBx": {
+    "message": "WoD（新）"
   },
   "fP1VQf": {
     "message": "{count, number} マスを保存"
@@ -1677,11 +3275,17 @@
   "fU0nEb": {
     "message": "色を設定していないキャラクターにも使われます。"
   },
+  "fUMkqg": {
+    "message": "下書きレイヤーの表示・マスクの透過・レイヤー管理を行います。マップログに記録されます。"
+  },
   "ff2VGL": {
     "message": "送信中…"
   },
   "ffJtgc": {
     "message": ".me ドアを押し開けた"
+  },
+  "fg8dzN": {
+    "message": "条件を追加"
   },
   "fnihsY": {
     "message": "退出する"
@@ -1691,6 +3295,9 @@
   },
   "fsB/4p": {
     "message": "保存済み"
+  },
+  "ftDYZo": {
+    "message": "アーカイブを解除"
   },
   "ftsMiH": {
     "message": "ゲーム内の切り替え"
@@ -1704,11 +3311,57 @@
   "fyzKYU": {
     "message": "インターネット上の誰もがこの次元を閲覧できるようにするか。"
   },
+  "fz/t+s": {
+    "message": "塗りつぶし"
+  },
+  "fzY9eN": {
+    "message": "目標値には数値か名前を入れてください。"
+  },
+  "g2V+es": {
+    "message": "斜体"
+  },
+  "g4nsRX": {
+    "message": "この権限とアクセス範囲ではキャラクターを編集できません。"
+  },
+  "g7UZYd": {
+    "message": "このキャラクターをアーカイブすると、現在使用中のすべてのチャンネルとの紐付けが解除されます。アーカイブしますか？"
+  },
+  "g8ti0I": {
+    "message": "この版はすでにほかの人が名前を付けています。"
+  },
+  "g90NVh": {
+    "message": "一番下に戻る"
+  },
+  "gAnLDP": {
+    "message": "右"
+  },
   "gEes7R": {
     "message": "招待を受け入れるには、{loginLink} が必要です。"
   },
   "gG6Trq": {
     "message": "ドロップしてファイルを添付"
+  },
+  "gGcM7s": {
+    "message": "調整後の色を表示"
+  },
+  "gGdYkf": {
+    "message": "編集中"
+  },
+  "gIq7HF": {
+    "message": "このキャラクターの識別子はすでに使用されています。"
+  },
+  "gJ6HWy": {
+    "message": "もしかして {state} ですか？"
+  },
+  "gKH8N6": {
+    "description": "Name of a dice preset for Blades in the Dark. Letters, digits and underscores only.",
+    "message": "ブレイズ"
+  },
+  "gNyPvp": {
+    "message": "クトゥルフ神話TRPG判定"
+  },
+  "gb7/yU": {
+    "message": "プリセットを削除"
   },
   "gduNan": {
     "message": "ライトモード中"
@@ -1716,11 +3369,41 @@
   "gim2De": {
     "message": "キャラクターには名前・色・立ち絵があり、状態やダイスプリセットなども設定できます。1 人のキャラクターを複数人で使うこともできます。"
   },
+  "gk+yeE": {
+    "message": "キャラクターを取得できませんでした"
+  },
+  "gl1NeW": {
+    "message": "リスト"
+  },
+  "gnlzuS": {
+    "message": "スクリプトに変換"
+  },
+  "gs4pfq": {
+    "message": "本人として発言します"
+  },
+  "gz1Msi": {
+    "message": "キーワードを付けると、このメモを閲覧できる人のメッセージ内で一致する語に印が付きます。カーソルを合わせてプレビュー、クリックで開けます。"
+  },
+  "h0YmiE": {
+    "message": "ブラウザに通知の許可を求められたら「許可」を選んでください。"
+  },
+  "h1UCWi": {
+    "message": "失敗（恐怖）"
+  },
+  "h1iKPS": {
+    "message": ".out 水を取ってきます"
+  },
+  "h2vipu": {
+    "message": "コード"
+  },
   "hCMGkK": {
     "message": "ログインしていません"
   },
   "hEkvFh": {
     "message": "高いもの"
+  },
+  "hFAjsX": {
+    "message": "下"
   },
   "hFIEcy": {
     "message": "リクエストが不正な形式です。"
@@ -1731,9 +3414,6 @@
   "hHl2J0": {
     "message": "グラファイト"
   },
-  "hRnADa": {
-    "message": "マップのデータが壊れています。"
-  },
   "hSOOaa": {
     "message": "あなたは「{spaceName}」に招待されました"
   },
@@ -1743,6 +3423,9 @@
   "hYOE+U": {
     "message": "招待"
   },
+  "hcUDsL": {
+    "message": "このメモは大きすぎて保存できません。内容を減らすか、一部を別のメモに移してください。"
+  },
   "hegj34": {
     "message": "威力は 0 から 100 まで"
   },
@@ -1751,6 +3434,9 @@
   },
   "hh0xW7": {
     "message": "チャンネル名"
+  },
+  "hjKHMa": {
+    "message": "キャラクター情報を読み込み中…"
   },
   "hmZ3Bz": {
     "message": "メディア"
@@ -1763,6 +3449,9 @@
   },
   "hrgo+E": {
     "message": "アーカイブ"
+  },
+  "hw9PdM": {
+    "message": "デフォルトの色を継承します。"
   },
   "i1+AIw": {
     "message": "描く"
@@ -1779,6 +3468,9 @@
   "i5ihGA": {
     "message": "キャラクターとして発言します。名前の後にセミコロン"
   },
+  "i6h/mR": {
+    "message": "チャンネル：{channel}"
+  },
   "iATkrL": {
     "message": "ペインがクラッシュしました"
   },
@@ -1791,14 +3483,27 @@
   "iHN12u": {
     "message": "管理者"
   },
+  "iHUUFA": {
+    "message": "このキャラクターを指すために使用される識別子です。"
+  },
+  "iIfUBc": {
+    "message": "ささやく相手：",
+    "description": "Followed by a list of the recipients"
+  },
   "iLUQIP": {
     "message": "招待リンク"
   },
   "iNVX39": {
     "message": "日本語の読み（不正確）"
   },
+  "iSGX7+": {
+    "message": "ボトムシートの高さを変更"
+  },
   "iU6/rV": {
     "message": "ペインを移動"
+  },
+  "iUo7lM": {
+    "message": "試し書きをリセット"
   },
   "iWAsTf": {
     "message": "チャンネル設定：{name}"
@@ -1806,8 +3511,29 @@
   "iWQZxe": {
     "message": "6 以上を成功とし、1 の出目ごとに成功を 1 つ減らす"
   },
+  "iXpep1": {
+    "message": "最近使った絵文字"
+  },
+  "icI5MO": {
+    "message": "{name} への操作"
+  },
+  "ieNG0L": {
+    "message": "未保存の変更を破棄しますか？この操作は取り消せません。"
+  },
   "ifXPOF": {
     "message": "インゲーム、またはアウトゲームとして送信"
+  },
+  "ihr8Vi": {
+    "message": "メインの肖像を選択して並べ替え"
+  },
+  "ihuEhY": {
+    "message": "この画像を読み込めませんでした。"
+  },
+  "iiapgw": {
+    "message": "コードをクリックしてコピーできます。. で始まるコマンドは日本語の句点「。」も使えます。"
+  },
+  "in/qBz": {
+    "message": "手がかり"
   },
   "isoHpZ": {
     "message": "メッセージの復元に失敗しました"
@@ -1824,8 +3550,36 @@
   "izN69r": {
     "message": "このプリセットは別の場所で削除されました。保存すると作り直されます。"
   },
+  "j1QBvu": {
+    "message": "開いたままにする"
+  },
+  "j1Qcf7": {
+    "message": "変更を確認できません"
+  },
+  "j3v6aj": {
+    "message": "チャンネル範囲では、そのチャンネルのメンバーシップとゲームマスター権限が適用されます。"
+  },
+  "j7WSfa": {
+    "message": "未保存の変更があります"
+  },
   "j8d+YP": {
     "message": "スコア：{score}"
+  },
+  "jGi3Y4": {
+    "message": "文字色"
+  },
+  "jHB3e1": {
+    "message": "銅貨二枚の渡し場"
+  },
+  "jJpcM3": {
+    "description": "Parameter of a dice preset. Letters, digits and underscores only.",
+    "message": "ダイス数"
+  },
+  "jKtUzI": {
+    "message": "2型色覚（Deutan）"
+  },
+  "jT6/da": {
+    "message": "見出し"
   },
   "jU1Zqb": {
     "message": "Triangle Agency"
@@ -1836,8 +3590,20 @@
   "jd7fUZ": {
     "message": "{countdown} 秒後に再送"
   },
+  "jm/spn": {
+    "message": "リセット"
+  },
+  "joksJg": {
+    "message": "このマップはもう存在しません。"
+  },
+  "jomXBE": {
+    "message": "持ち上げました"
+  },
   "jpuWVO": {
     "message": "値を設定し、上限はそのまま"
+  },
+  "jrUpl0": {
+    "message": "肖像を追加"
   },
   "jsy7pk": {
     "message": "もう一度試してください"
@@ -1847,6 +3613,9 @@
   },
   "jvo0vs": {
     "message": "保存"
+  },
+  "k1MVLc": {
+    "message": "箇条書き"
   },
   "k1s9UW": {
     "message": "見つかりませんでした"
@@ -1859,6 +3628,15 @@
   },
   "k9P5A/": {
     "message": "編集しても、このメッセージを見られる人は変わりません"
+  },
+  "k9Pe4O": {
+    "message": "ライトグレー"
+  },
+  "kAEQyV": {
+    "message": "OK"
+  },
+  "kAqPxQ": {
+    "message": "コンポーネントはありません。"
   },
   "kCZBrb": {
     "message": "コンパクト"
@@ -1884,6 +3662,28 @@
   "kMogDE": {
     "message": "メールアドレスのフォーマットが不正です。"
   },
+  "kP8cI1": {
+    "message": "キャラクターを作成"
+  },
+  "kQAf2d": {
+    "message": "選択"
+  },
+  "kQIcEv": {
+    "message": "成功（希望）"
+  },
+  "kSJCAA": {
+    "message": "プリセットの所有者"
+  },
+  "kTBy6r": {
+    "message": "状態「{name}」の値は大きすぎない整数にしてください。"
+  },
+  "kY/guG": {
+    "message": "編集またはレイヤー切り替え時に他のレイヤーをずらします。"
+  },
+  "kZo8jt": {
+    "description": "No bonus or penalty dice",
+    "message": "なし"
+  },
   "kaYygq": {
     "message": "GM にささやく"
   },
@@ -1893,17 +3693,29 @@
   "kdRsn5": {
     "message": "編集中のメッセージが削除されました。編集内容は下書きとして保存されています。"
   },
-  "kdYFGS": {
-    "message": "ダイスプリセットを管理"
-  },
   "kdvHW7": {
     "message": "このファイルのマップデータは破損しています。"
+  },
+  "kk4TVW": {
+    "message": "アイコン"
+  },
+  "kkjl2v": {
+    "message": "上限"
+  },
+  "knwSYE": {
+    "message": "空白を含めず、1～64文字の英字、数字、絵文字、または対応する句読点を使用してください。"
+  },
+  "kp7iyV": {
+    "message": "マス内の文字や記号の色を塗ります。"
   },
   "l+qC1C": {
     "message": "名前を含む"
   },
   "l/m0AW": {
     "message": "結果を読み込み中…"
+  },
+  "l2Rt4p": {
+    "message": "このマップのアーカイブを解除できませんでした。"
   },
   "l4GnrV": {
     "message": "フローティングウィンドウで開く"
@@ -1920,11 +3732,38 @@
   "lCgAr1": {
     "message": "シークレットロール。GM だけに見えます"
   },
+  "lH8y+X": {
+    "message": "取り消し線"
+  },
+  "lJEnpw": {
+    "message": "左"
+  },
   "lJePcp": {
     "message": "失敗"
   },
   "lKv8ex": {
     "message": "デフォルト"
+  },
+  "lOmCRF": {
+    "message": "チャンネル限定"
+  },
+  "la0rJX": {
+    "message": "内容のある {count} マスが切り取られます。"
+  },
+  "lbsCQS": {
+    "message": "番号付きリスト"
+  },
+  "le3DPJ": {
+    "message": "スペースキーで持ち上げ、矢印キーで移動し、もう一度スペースキーで置きます。"
+  },
+  "lj1St2": {
+    "message": "チャンネルでのデフォルトキャラクター（任意）"
+  },
+  "lo1ANX": {
+    "message": "キャラクターの状態を取得できませんでした"
+  },
+  "lpkCog": {
+    "message": "テキストまたは記号"
   },
   "lqrJdE": {
     "message": "マップ一覧を読み込めませんでした。"
@@ -1947,8 +3786,29 @@
   "mE01ts": {
     "message": "結果の横に表示"
   },
+  "mIAmit": {
+    "message": "火がタール塗りの床板に燃え移っている。中央は 2 ラウンドともたない。"
+  },
+  "mJYRvI": {
+    "message": "外から南京錠。中から扉を蹴る音と、「無許可徴収だ」という怒鳴り声。"
+  },
+  "mKBUXD": {
+    "message": "キャラクターを選択"
+  },
   "mLZ+cF": {
     "message": "メールが確認されました。"
+  },
+  "mP2QZ7": {
+    "message": "除外"
+  },
+  "mPEd0M": {
+    "message": "アイコンの長押しでも挿入できます。コマンドはチャンネル設定で変更できます。"
+  },
+  "mWMv02": {
+    "message": "マスの背景色を選びます。"
+  },
+  "mYRQFO": {
+    "message": "キャラクターを編集"
   },
   "mYgmal": {
     "message": "キャラクター外"
@@ -1956,20 +3816,26 @@
   "maXODv": {
     "message": "バッジを一つ進めます（1 → 2、A → B）。"
   },
+  "maklOM": {
+    "message": "ネタバレ（クリックで表示）"
+  },
   "meo2kq": {
     "message": "部分的成功"
   },
-  "mjd7mQ": {
-    "message": "マップ「{mapName}」を削除しますか？"
-  },
   "mkYf4o": {
     "message": "状態の変更はありません。"
+  },
+  "mnG0Rj": {
+    "message": "読み込み不可"
   },
   "mppqCZ": {
     "message": "成功の数を数えます。"
   },
   "mqpKKj": {
     "message": "レーザー"
+  },
+  "mrOnjM": {
+    "message": "モード"
   },
   "mrrjzw": {
     "message": "JavaScript で関数 roll を定義します。戻り値で必須なのは value だけです。"
@@ -1979,6 +3845,9 @@
   },
   "my8z+8": {
     "message": "シノビガミ / インセイン"
+  },
+  "myq2ZL": {
+    "message": "通常"
   },
   "n+K7/L": {
     "message": "シークレット"
@@ -1992,6 +3861,12 @@
   "n3GPkg": {
     "message": "それでも問題を解決できない場合は、バグとして報告してください。"
   },
+  "n3JP+e": {
+    "message": "{mapName}（プレイヤー版）"
+  },
+  "n3m1xt": {
+    "message": "オレンジ"
+  },
   "n4IuTH": {
     "message": "現在のツールを使う"
   },
@@ -2000,6 +3875,15 @@
   },
   "n9f3pm": {
     "message": "制限を超過しました。"
+  },
+  "nAXyOw": {
+    "message": "タイル、屋内の床"
+  },
+  "nB6kcs": {
+    "message": "砂地、土の道、板張りの床"
+  },
+  "nCAM1K": {
+    "message": "説明はまだありません。"
   },
   "nE9tn4": {
     "message": "新しいウィンドウで開く"
@@ -2013,8 +3897,14 @@
   "nKu0Ba": {
     "message": "ログインしてください。"
   },
+  "nOk9mh": {
+    "message": "一覧"
+  },
   "nUvTYS": {
     "message": "扇形の角度"
+  },
+  "ndSTbl": {
+    "message": "2D に戻る"
   },
   "nmSKJK": {
     "message": "入力必須です。"
@@ -2025,8 +3915,32 @@
   "nuJGxg": {
     "message": "このチャンネルとすべてのメッセージを完全に削除します。"
   },
+  "nuRfba": {
+    "message": "フローティングウィンドウを展開"
+  },
+  "nwLzkK": {
+    "message": "状態を編集"
+  },
+  "o+/d7l": {
+    "message": "括弧を使った計算"
+  },
+  "o4MdZ2": {
+    "message": "パラメーターを削除"
+  },
+  "o6YEAy": {
+    "message": "効果範囲"
+  },
+  "o76nyY": {
+    "message": "空欄の場合は真名を表示"
+  },
   "oGBmRj": {
     "message": "チャンネルメンバーを取得できませんでした"
+  },
+  "oLjGCE": {
+    "message": "各ダイスの条件"
+  },
+  "oSV2PJ": {
+    "message": "ダイスプリセット"
   },
   "oSgCYv": {
     "message": "あなたはこの位面のメンバーではありません"
@@ -2042,6 +3956,9 @@
   },
   "oYpY9a": {
     "message": "数値を入力して設定（負の数は =-2）、-15 / +4 で増減"
+  },
+  "oZstCU": {
+    "message": "並べ替え可能"
   },
   "obxo0F": {
     "message": "名前は空欄や 1x、d20 のような形にできません。"
@@ -2064,11 +3981,41 @@
   "p+H9e0": {
     "message": "名前の略称ですばやく切り替えることもできます："
   },
+  "p+z8Mq": {
+    "message": "{keyword}（メモ）"
+  },
+  "p03rjn": {
+    "message": "このプリセットは別の場所で削除されました。"
+  },
+  "p3CoCZ": {
+    "message": "「{name}」を引数にする"
+  },
+  "p4JIw8": {
+    "message": "最初のダイスは 64 個まで"
+  },
   "p556q3": {
     "message": "コピーしました"
   },
+  "p7SSd4": {
+    "message": "サブペインへ移動"
+  },
+  "pAYUk1": {
+    "message": "キャラクター情報"
+  },
+  "pBBbOP": {
+    "message": "一致するキャラクターが利用可能です："
+  },
   "pBQ5bd": {
     "message": "編集中"
+  },
+  "pBaFbo": {
+    "message": "先頭でロール、後続の文は理由になる"
+  },
+  "pFDYA0": {
+    "message": "大きすぎる橋番の帽子がずり落ちかけ、腰に鉄の鍵。飯の種を燃やした 1 番を怒鳴っている。"
+  },
+  "pFK6bJ": {
+    "message": "すべて表示"
   },
   "pJ78jg": {
     "message": "ゲーム外（OOC）"
@@ -2077,11 +4024,20 @@
     "description": "Name of a dice preset for Sword World. Letters, digits and underscores only.",
     "message": "ソードワールド"
   },
+  "pOEiwx": {
+    "message": "このバージョンでは使えません"
+  },
   "pPbuCA": {
     "message": "シャドウラン、10d6。2 つ目は 6 の出目ごとにダイスを 1 個追加。"
   },
-  "rYB+P1": {
-    "message": "パレットの色を選択。もう一度押すと下の色に切り替え"
+  "pRCU9o": {
+    "message": "サイズ変更後の範囲外になった未保存のマス {count} 個が破棄されました。"
+  },
+  "pRdcb3": {
+    "message": "マスク {number}"
+  },
+  "pT8JhU": {
+    "message": "ボーナス・ペナルティダイス"
   },
   "pm/HIR": {
     "message": "チャンネル名が必要です。"
@@ -2095,8 +4051,23 @@
   "q0JqdL": {
     "message": "キャラクターステータス"
   },
+  "q4xfOP": {
+    "message": "現在のレイヤーのマスのみ移動します。"
+  },
   "q5+137": {
     "message": "フリーハンド"
+  },
+  "qB4s5L": {
+    "message": "パラメーターを追加"
+  },
+  "qCRaGx": {
+    "message": "扉、家具、木材"
+  },
+  "qEtcHN": {
+    "message": "結果はマスターだけに見えます"
+  },
+  "qFZem4": {
+    "message": "条件には数値か名前を入れてください。"
   },
   "qGHWyb": {
     "message": "絞り込み済みのメッセージ：{count}件"
@@ -2107,8 +4078,14 @@
   "qJxfnu": {
     "message": "スクリプトエンジンを読み込めませんでした"
   },
+  "qMePPG": {
+    "message": "メモ"
+  },
   "qOH6mx": {
     "message": "明朝体"
+  },
+  "qObHlo": {
+    "message": "すべてのキャラクター"
   },
   "qQ4pEa": {
     "message": "{targets} にささやく"
@@ -2117,8 +4094,23 @@
     "description": "Parameter of a dice preset: added to the roll. Letters, digits and underscores only.",
     "message": "修正値"
   },
+  "qXRz37": {
+    "message": "肖像{number}を使用"
+  },
+  "qYC/HB": {
+    "message": "{label} — クリックしてコピー"
+  },
+  "qadmdI": {
+    "message": "メッセージを送信できませんでした。もう一度お試しください。"
+  },
   "qbB8pg": {
     "message": "次元の説明"
+  },
+  "qcVx98": {
+    "message": "{characterName} の肖像"
+  },
+  "qfMevA": {
+    "message": "このメモは存在しないか、閲覧する権限がありません。"
   },
   "qj1uhz": {
     "message": "切断"
@@ -2132,6 +4124,12 @@
   "qoUUiA": {
     "message": "観覧を許可"
   },
+  "qp37dR": {
+    "message": "画像をアップロードできませんでした。"
+  },
+  "qun7iY": {
+    "message": "エディターを閉じる"
+  },
   "qvc9uM": {
     "message": "この操作は元に戻すことができません。"
   },
@@ -2143,6 +4141,9 @@
   },
   "r3Enao": {
     "message": "状態はありません"
+  },
+  "r3lFxf": {
+    "message": "肖像の名前"
   },
   "r5RhP0": {
     "message": "編集を送信できませんでした。編集中の内容を下書きに保存しました。"
@@ -2162,11 +4163,20 @@
   "rMXbTN": {
     "message": "スクリプトが完了しませんでした"
   },
+  "rV0XqI": {
+    "message": "変更は適用されましたが、このキャラクターの状態を閲覧する権限がありません。"
+  },
+  "rYB+P1": {
+    "message": "パレットの色を選択。もう一度押すと下の色に切り替え"
+  },
   "rYQKZm": {
     "message": "ログイン"
   },
   "rYtHKT": {
     "message": "システムに従う"
+  },
+  "rZ8j6D": {
+    "message": "マップ全体を霧で覆う"
   },
   "rZgHVT": {
     "message": "チャネルのエクスポートに失敗しました"
@@ -2174,8 +4184,17 @@
   "rbrahO": {
     "message": "閉じる"
   },
-  "rcHY+I": {
-    "message": "マップ（実験的）"
+  "rfQZq2": {
+    "message": "危険な範囲"
+  },
+  "rihWTl": {
+    "message": "構造物"
+  },
+  "rjq4RM": {
+    "message": "入力ブロードキャストとミュート"
+  },
+  "rmcxYO": {
+    "message": "タイトル、タグ、キーワードで検索…"
   },
   "ro9oGh": {
     "message": "メールを確認中…"
@@ -2186,6 +4205,12 @@
   "rrdyGF": {
     "description": "Example name of a character state",
     "message": "STR"
+  },
+  "rtHotP": {
+    "message": "サンドボックスでお試しください。変更は保存されません。"
+  },
+  "ruIdSD": {
+    "message": "画像のアップロードがタイムアウトしました。"
   },
   "ruZw+F": {
     "message": "すべて検索済み"
@@ -2205,6 +4230,33 @@
   "s7xGZs": {
     "message": "オフ"
   },
+  "sAAAI/": {
+    "message": "エイリアス{alias}をコピー"
+  },
+  "sCLWs8": {
+    "message": "グリッドの種類が指定されていないため、正方形グリッドとして扱いました。"
+  },
+  "sJuYcw": {
+    "message": "編集するにはページを再読み込みしてください。"
+  },
+  "sQmeg0": {
+    "message": "ほかの人がマップを置き換えまたはサイズ変更したため、未保存の変更は破棄されました。"
+  },
+  "sSv6IR": {
+    "message": "プリセット「skill」を値 3 と 7 で振る"
+  },
+  "sWVioT": {
+    "message": "オブジェクト"
+  },
+  "sbuQNp": {
+    "message": "「{name}」を完全に削除しますか？"
+  },
+  "sfFk7R": {
+    "message": "プレイヤー"
+  },
+  "sijZe+": {
+    "message": "いいね"
+  },
   "sjzLbX": {
     "message": "承認する"
   },
@@ -2219,6 +4271,9 @@
   },
   "sol2mE": {
     "message": "見つかりません。リソースが削除された可能性があります。"
+  },
+  "su42C3": {
+    "message": "リンク（URL は自動リンク）"
   },
   "suiVpW": {
     "message": "10 以上の出目ごとにダイスを 1 個追加"
@@ -2235,6 +4290,9 @@
   "t44Zkc": {
     "message": "ソースをコピー"
   },
+  "t5pzqC": {
+    "message": "比較する値"
+  },
   "t5xj3B": {
     "message": "新しい次元"
   },
@@ -2244,11 +4302,26 @@
   "tG0xyM": {
     "message": "1 の出目ごとに成功を 1 つ減らす"
   },
+  "tLEjBS": {
+    "message": "PNG、JPEG、GIF、WebP（最大{sizeLimit}MB）。"
+  },
+  "tQJZIf": {
+    "message": "よく使うロールに名前を付けてキャラクターやスペースに保存できます。プリセットのフォームを触ってみるのもダイス記法を覚える近道です。"
+  },
+  "tVy4/L": {
+    "message": "ダイスを振る"
+  },
+  "tYLXik": {
+    "message": "キーワードを追加"
+  },
   "tYlFjt": {
     "message": "G / 🌲 森…"
   },
   "tb1a3K": {
     "message": "保存できませんでした"
+  },
+  "tbYoXa": {
+    "message": "このマップは新しいバージョンの Boluo で編集されました。ページを再読み込みして続けてください。"
   },
   "tcAs6X": {
     "message": "このロールを見るにはページを再読み込みしてください"
@@ -2262,11 +4335,45 @@
   "tiLDlf": {
     "message": "ドゥシャグリーン"
   },
+  "tiWkkl": {
+    "message": "続けて選んで配置します。"
+  },
+  "tihmF3": {
+    "message": "紫"
+  },
+  "tlCGm1": {
+    "message": "アクションです"
+  },
   "ts0yYN": {
     "message": "d100 と同じ"
   },
+  "ts5w+M": {
+    "message": "未確認"
+  },
   "tsYjjp": {
     "message": "何も選択していないときは移動"
+  },
+  "tteWtB": {
+    "description": "Dice are never added to the pool",
+    "message": "なし"
+  },
+  "tujzNd": {
+    "message": "ダブルクロス"
+  },
+  "tyqELd": {
+    "message": "すべて表示 ({count})"
+  },
+  "u0Jaxy": {
+    "message": "所有者とゲームマスターのみが閲覧・編集・キャラクターとしての発言を行えます。"
+  },
+  "u5dTwR": {
+    "message": "置きました"
+  },
+  "u5kLuH": {
+    "message": "無効な色を削除しました。"
+  },
+  "u8BH56": {
+    "message": "{name} がメッセージにマークしました"
   },
   "uBA3P7": {
     "message": "プレビュー欄の名前をクリックすると、キャラクターを選べます。"
@@ -2274,8 +4381,32 @@
   "uDEzrF": {
     "message": "ブラシの形状"
   },
+  "uIzrUX": {
+    "message": "「{first}」と「{second}」は同じ状態です。"
+  },
+  "uMhpKe": {
+    "message": "色"
+  },
+  "uMyr8d": {
+    "message": "テキストを配置"
+  },
+  "uQAGHf": {
+    "message": "移動をキャンセルしました"
+  },
+  "uaWacP": {
+    "message": "マップをインポート"
+  },
+  "ud9T2K": {
+    "message": "自分の変更を使う"
+  },
+  "ufBuw4": {
+    "message": "状態はまだ追加されていません。"
+  },
   "ug01Mk": {
     "message": "時間"
+  },
+  "ugTvHl": {
+    "message": "編集中に、ほかの人がアクセス権を変更しました。"
   },
   "uhu5aG": {
     "message": "公開"
@@ -2285,6 +4416,30 @@
   },
   "ulAzZl": {
     "message": "ユーザーの読み込みが失敗しました"
+  },
+  "uln7eT": {
+    "message": "縮小"
+  },
+  "ulwJ59": {
+    "message": "なし"
+  },
+  "uvGktl": {
+    "message": "ネタバレ"
+  },
+  "uwI1AT": {
+    "message": "面数"
+  },
+  "ux2+IE": {
+    "message": "チャコール"
+  },
+  "uzEXIg": {
+    "message": "数値の代わりに、{code} のような括弧付きの式も使えます。"
+  },
+  "v2l9y7": {
+    "message": "カスタム CSS"
+  },
+  "v34Vkp": {
+    "message": "浅い水、氷、ガラス"
   },
   "v3aFf1": {
     "message": "次元を作成"
@@ -2298,8 +4453,21 @@
   "vDGXRX": {
     "message": ".rh 1d100 目星"
   },
+  "vDNEI3": {
+    "message": "レイヤー {number}"
+  },
   "vH8sCb": {
     "message": "円"
+  },
+  "vK2Mer": {
+    "message": "手帳"
+  },
+  "vLL4L3": {
+    "message": "ボトムシート"
+  },
+  "vLda7e": {
+    "description": "Move tool layer mode",
+    "message": "現在"
   },
   "vMrnt6": {
     "message": "データを解析中にエラーが発生しました。"
@@ -2322,11 +4490,23 @@
   "vhimqi": {
     "message": "「{preset}」を読み取れません。括弧を確認してください。"
   },
+  "vi3Icq": {
+    "message": "{total} 件中 {position} 番目"
+  },
   "viXE32": {
     "message": "非公開"
   },
+  "vijGij": {
+    "message": "GM モードを有効にしました"
+  },
+  "vmiATg": {
+    "message": "引用とコードブロック"
+  },
   "vnPoZm": {
     "message": "あなたの冒険を語る"
+  },
+  "vo0B1X": {
+    "message": "マスの背景色を塗ります。"
   },
   "vq/JOs": {
     "message": "+ - * / と括弧で計算"
@@ -2337,23 +4517,63 @@
   "w00UiA": {
     "message": "お使いのデバイスは通知に対応していません。"
   },
+  "w1H8r+": {
+    "message": "全員に表示されます。"
+  },
+  "w5Fttq": {
+    "message": "ダイスの表示スタイル"
+  },
   "wAd2/k": {
     "message": "アクションとしてマーク。"
   },
   "wEQDC6": {
     "message": "編集"
   },
+  "wKm0jS": {
+    "message": "下のレイヤーを覆います。プレイヤーはマスを消去して開示できます。"
+  },
+  "wLHlL9": {
+    "message": "エイリアス{number}"
+  },
+  "wLePHh": {
+    "message": "状態"
+  },
+  "wNQVyx": {
+    "message": "全 {count} 件",
+    "description": "How many dice presets there are, when only some are listed"
+  },
   "wSL4YI": {
     "message": "ささやく場合はブロードキャストしません。"
   },
+  "wSqeYk": {
+    "message": "3D を開けませんでした。ネットワーク接続と、ブラウザーが WebGL 2 に対応しているかを確認してください。"
+  },
   "wVlIpb": {
     "message": "定規"
+  },
+  "waxS9V": {
+    "message": "{targets}（マスターを除外）"
   },
   "wb3MSp": {
     "message": "このユーザー名は既に使われています。"
   },
   "wcFKZY": {
     "message": "削除する状態 ({count})"
+  },
+  "wlA9XT": {
+    "message": "{count} マスを選択中"
+  },
+  "wmFdws": {
+    "message": "上へ移動"
+  },
+  "woAobo": {
+    "message": "状態「{name}」のダイスがまだ振られていないため、他のダイスと一緒に計算できません。"
+  },
+  "wpyJqJ": {
+    "message": "次のサブペイン"
+  },
+  "wrxYAn": {
+    "message": "サポートされていないコンポーネント：{types}"
   },
   "wuhALE": {
     "message": "六角形（頂点が上）"
@@ -2364,6 +4584,12 @@
   "wzayM2": {
     "message": "移動困難な地形…"
   },
+  "wzufxN": {
+    "message": "深い水、味方"
+  },
+  "x0gJoM": {
+    "message": "ダブルクリック"
+  },
   "x6UCcZ": {
     "message": "よく使うコマンド"
   },
@@ -2373,11 +4599,32 @@
   "xH+FpM": {
     "message": "壁の操作"
   },
+  "xHdSK9": {
+    "message": "エイリアス"
+  },
+  "xIn1Ux": {
+    "message": "このレイヤーについてのメモ（任意）"
+  },
+  "xK0jEE": {
+    "message": "GM モードが有効になっていないため、エクスポートに非表示の内容は含まれません。"
+  },
+  "xLigG0": {
+    "message": "選択範囲"
+  },
   "xMnH8F": {
     "message": "もっと表示"
   },
+  "xU4hPz": {
+    "message": "画像を読み込めませんでした。"
+  },
+  "xUGsCV": {
+    "message": "ピルに折りたたむ"
+  },
   "xWN20+": {
     "message": "見えません"
+  },
+  "xbi38c": {
+    "message": "拡大"
   },
   "xgZgnO": {
     "message": "不正なリクエスト方法です。"
@@ -2413,6 +4660,9 @@
   "y1Z3or": {
     "message": "言語"
   },
+  "y3ckvk": {
+    "message": "左に回転"
+  },
   "y63e7m": {
     "message": "メール"
   },
@@ -2423,8 +4673,54 @@
     "message": "全 {count} 件",
     "description": "How many states there are, when only some are listed"
   },
+  "yCkBLV": {
+    "message": "新規プリセット"
+  },
   "yEUkjg": {
     "message": "右ボタンでドラッグ"
+  },
+  "yG6fKd": {
+    "message": "バッジ"
+  },
+  "yG9rhq": {
+    "message": "メモを読み込めませんでした。"
+  },
+  "yHeCAc": {
+    "message": "フローティングウィンドウにする"
+  },
+  "yKLSS7": {
+    "message": "クリティカル値は 2 以上にしてください"
+  },
+  "yMbKju": {
+    "message": "ズーム"
+  },
+  "yNhCSL": {
+    "message": "メモの内容"
+  },
+  "yPSHpK": {
+    "message": "状況に応じて決める値です。難易度など。"
+  },
+  "yRiTuw": {
+    "message": "「{name}」は状態の名前に使えません。"
+  },
+  "yT0Woj": {
+    "message": "「{parameter}」には整数か状態を入れてください。"
+  },
+  "yba5H6": {
+    "message": "名前をメッセージの上に表示して、幅を節約します。"
+  },
+  "ycSKl/": {
+    "description": "Layer icon for lighting or sun",
+    "message": "光源"
+  },
+  "ygyq8x": {
+    "message": "公開・共同作業のメモとマップは次元に移動します（共同作業のものは全メンバーが編集可能になります）。非公開のものは非公開のまま残ります。"
+  },
+  "ylkVp1": {
+    "message": "ボーナス 2"
+  },
+  "ym8eQe": {
+    "message": "サブペインメニュー"
   },
   "ypY7vw": {
     "message": "サブペインを閉じる"
@@ -2432,8 +4728,17 @@
   "yqpFuy": {
     "message": "{count} 件の状態を完全に削除しますか？"
   },
+  "yxguVq": {
+    "message": "変更を破棄"
+  },
   "yy3DLJ": {
     "message": "リッチテキスト情報なし"
+  },
+  "yyEekH": {
+    "message": "肖像を読み込めませんでした。"
+  },
+  "yztwyB": {
+    "message": "まとめて代入（スペース・カンマ・改行区切り）"
   },
   "z/ipXX": {
     "message": "おっとっと！"
@@ -2441,8 +4746,20 @@
   "z/mCLz": {
     "message": "ペイント"
   },
+  "z/pIGS": {
+    "message": "キーワード"
+  },
   "z0D6wH": {
     "message": "新しいマップ"
+  },
+  "z16Lmv": {
+    "message": "キャラクターの使用状況を読み込めませんでした。"
+  },
+  "z369g1": {
+    "message": "グレー"
+  },
+  "z4XB0e": {
+    "message": "セミコロンとスペース：前のキャラクターに戻る（;; でその前）"
   },
   "z9LRLa": {
     "message": "編集日時"
@@ -2450,14 +4767,26 @@
   "z9yoYg": {
     "message": "メッセージの文字を大きくする"
   },
+  "zByy9l": {
+    "message": "チャンネルトピック"
+  },
+  "zGJx6Q": {
+    "message": "メッセージの編集中は状態を変更できません。"
+  },
   "zINlao": {
     "message": "所有者"
   },
   "zK6PIC": {
     "message": "ピンチ"
   },
+  "zKDzKx": {
+    "message": "実際のメモでは画像を貼り付け・ドロップしたり、行を編集できます："
+  },
   "zNnjeF": {
     "message": "本当に「{spaceName}」を削除しますか？"
+  },
+  "zPTBof": {
+    "message": "エイリアス{number}を削除"
   },
   "zQLEfz": {
     "message": "フォーマット"
@@ -2474,6 +4803,12 @@
   "zX9mV/": {
     "message": "正方形"
   },
+  "zlIkXt": {
+    "message": "キャラクターを読み込み中です。もう一度お試しください。"
+  },
+  "zooY79": {
+    "message": "アイコンをクリックで既定のダイスを挿入。チャンネル設定で変更できます。"
+  },
   "zqHxkG": {
     "message": "メッセージの検索に失敗しました"
   },
@@ -2486,1949 +4821,13 @@
   "zvdG5D": {
     "message": "この名前はすでに使われています。"
   },
-  "zywf7W": {
-    "message": "画面に合わせる"
-  },
-  "0pHoT3": {
-    "message": "肖像を読み込み中"
-  },
-  "1QosTr": {
-    "message": "使用者"
-  },
-  "1Wpign": {
-    "message": "{count} 人のキャラクターをすべて表示…"
-  },
-  "1aImHy": {
-    "message": "6 以上の出目ごとに成功 1 つ。10 のペアごとにさらに 2 つ加える"
-  },
-  "1cAsZN": {
-    "message": "状態「{state}」がありません。"
-  },
-  "2J8pRn": {
-    "message": "キャラクター名は{maxLength}文字以内で入力してください。"
-  },
-  "2JzqHY": {
-    "message": "{name}のステータス"
-  },
-  "2esRTb": {
-    "message": "コピー"
-  },
-  "2hZu3H": {
-    "message": "低いもの"
-  },
-  "3hzR9A": {
-    "message": "共同作業"
-  },
-  "4DU2+m": {
-    "message": "キャラクターの肖像を選択"
-  },
-  "58VJY/": {
-    "message": "各キャラクターには最大{maxCount}枚の肖像を設定できます。"
-  },
-  "6yXGic": {
-    "message": "デフォルトに設定"
-  },
-  "77x9YH": {
-    "message": "このメッセージは、編集を送信する前に別の場所で編集されました。編集内容は下書きとして保存されています。"
-  },
-  "9HsZFp": {
-    "message": "一時的な線を描く・ピン留め"
-  },
-  "9IGsJs": {
-    "message": "呪文スロット"
-  },
-  "AxUJOS": {
-    "message": "アクセス範囲"
-  },
-  "BAE6ka": {
-    "message": "肖像"
-  },
-  "r3lFxf": {
-    "message": "肖像の名前"
-  },
-  "BHk/Of": {
-    "message": "アクセス権を持つ全員が閲覧できます。所有者、ゲームマスター、次元管理者のみが編集できます。"
-  },
-  "BTp/5U": {
-    "message": "キャラクターはまだありません。"
-  },
-  "BfE7dl": {
-    "message": "キャラクター名"
-  },
-  "BicOli": {
-    "message": "移動"
-  },
-  "CW4O0j": {
-    "message": "キャラクター"
-  },
-  "EQjIkI": {
-    "message": "アクセスオプションを読み込めませんでした。リクエストを再試行するか、権限を変更せずに保存してください。"
-  },
-  "ER0H6Q": {
-    "message": "ハンガーダイス"
-  },
-  "ES5lpL": {
-    "message": "キャラクター名やエイリアスの読みやつづりの一部で、一致するキャラクターに切り替え"
-  },
-  "Far9+n": {
-    "message": "肖像を読み込めませんでした。"
-  },
-  "G/yZLu": {
-    "message": "削除"
-  },
-  "GV6GZ6": {
-    "message": "現在、{usageCount, plural, one {#人のメンバー} other {#人のメンバー}}がこのキャラクターを使用しています。アーカイブすると、そのメンバーのチャンネルとの紐付けが解除されます。アーカイブしますか？"
-  },
-  "GzZ3jc": {
-    "message": "ゲームマスターのみが閲覧・編集・キャラクターとしての発言を行えます。"
-  },
-  "Hvp+/6": {
-    "message": "置換"
-  },
-  "Hvtmuv": {
-    "message": "ゲームマスターは、ささやきの閲覧（除外された場合を除く）、メンバーのキック、メッセージの移動などができます。"
-  },
-  "J6vpgG": {
-    "message": "エイリアスを追加"
-  },
-  "JzVsk+": {
-    "message": "キャラクターの更新に失敗しました"
-  },
-  "KFfRH2": {
-    "message": "次元全体"
-  },
-  "KIQp+q": {
-    "message": "パラメーターやステータスの名前も使えます。例：{code}"
-  },
-  "KIm2E5": {
-    "message": "ピンク"
-  },
-  "KK0Q2T": {
-    "message": "BBCode のみ"
-  },
-  "KjWmVd": {
-    "message": "キャラクターを読み込めませんでした。"
-  },
-  "LNrIhY": {
-    "message": "キャラクター情報の読み込みに失敗しました。"
-  },
-  "LtJqeU": {
-    "message": "有効な色の値を使用してください。"
-  },
-  "NDx+B0": {
-    "message": "個人"
-  },
-  "NGwfc6": {
-    "message": "画像として保存"
-  },
-  "NM9P2n": {
-    "message": "更新できませんでした。"
-  },
-  "NMRYej": {
-    "message": "海豹（SealDice）形式の書き方にも一部対応しています。"
-  },
-  "Nk36gs": {
-    "message": "肖像{number}を選択して並べ替え"
-  },
-  "NlX5pT": {
-    "message": "複雑なロールには<link>ダイスプリセット</link>が使えます。"
-  },
-  "Oz5LRn": {
-    "message": "権限"
-  },
-  "Oz6WUI": {
-    "message": "マップを削除できませんでした。"
-  },
-  "PqQcvG": {
-    "message": "キャラクター詳細の表示を切り替え"
-  },
-  "Ps4xKb": {
-    "message": "使えるキャラクター"
-  },
-  "QQL5LE": {
-    "message": "アクセス権を持つ全員が閲覧できます。範囲内のすべてのメンバーが編集・キャラクターとしての発言を行えます。"
-  },
-  "RZme30": {
-    "message": "真名"
-  },
-  "8Q504V": {
-    "message": "メタデータ"
-  },
-  "SYLStO": {
-    "message": "説明は {maxLength} 文字以内で入力してください。"
-  },
-  "Sni3KR": {
-    "message": "識別子が使用可能か確認中…"
-  },
-  "Swo2Kd": {
-    "message": "肖像なし"
-  },
-  "SxCvYA": {
-    "message": "スクロール"
-  },
-  "T2ZVQY": {
-    "message": "罫線"
-  },
-  "T4VxQN": {
-    "message": "読み込み中…"
-  },
-  "T7fxfA": {
-    "message": "仮面ボタンで切り替えます。"
-  },
-  "TZbufw": {
-    "message": "肖像ギャラリー"
-  },
-  "TdMWSo": {
-    "message": "10 以上は完全成功、7〜9 は部分的成功"
-  },
-  "UGMxlG": {
-    "message": "所有者のみが閲覧・編集・キャラクターとしての発言を行えます。"
-  },
-  "UJ91+L": {
-    "message": "結果の下に 1 行ずつ表示"
-  },
-  "UjxD+u": {
-    "message": "デフォルトキャラクター"
-  },
-  "08WnKY": {
-    "message": "デフォルトキャラクター：{name}"
-  },
-  "ADvUYH": {
-    "message": "デフォルトキャラクターは未設定です"
-  },
-  "V512b5": {
-    "message": "このキャラクターは別の場所で更新されました。エディターを閉じて再度開き、最新バージョンを読み込んでください。"
-  },
-  "VKjzDV": {
-    "message": "キャラクター「{name}」として"
-  },
-  "VNe4/5": {
-    "message": "ダガーハート"
-  },
-  "VbRPQ/": {
-    "message": "7以下が成功。1は2回分、10は成功を1つ減らす"
-  },
-  "VhFANb": {
-    "message": "「{preset}」が複雑すぎます。"
-  },
-  "WZlcDP": {
-    "message": "真名"
-  },
-  "Zs4hlI": {
-    "message": "肖像を編集"
-  },
-  "ZsKE8Z": {
-    "message": "キャラクターを作成すると、肖像・色・能力値を使えます。"
-  },
-  "ZtHwiC": {
-    "message": "小さい方のダイスを残す"
-  },
-  "ZugATZ": {
-    "message": "失敗時に 100 またはゾロ目なら、ファンブル"
-  },
-  "cXUE4o": {
-    "message": "基本情報"
-  },
-  "cajPLU": {
-    "message": "メッセージの準備中に入力内容が変わりました。もう一度送信してください。"
-  },
-  "cyR7Kh": {
-    "message": "戻る"
-  },
-  "dGsoHG": {
-    "message": "ゲームマスター"
-  },
-  "dM/2ST": {
-    "message": "選択範囲を少し動かす"
-  },
-  "dMpqnK": {
-    "message": "このチャンネルを検索"
-  },
-  "dOQCL8": {
-    "message": "表示名"
-  },
-  "dTw4Q7": {
-    "message": "キャラクターをアーカイブ"
-  },
-  "e08nsD": {
-    "message": "肖像は最大 {maxCount} 枚まで。"
-  },
-  "eWFuvS": {
-    "message": "識別子が使用可能か確認できませんでした。もう一度お試しください。"
-  },
-  "etAoRt": {
-    "message": "アクセスと権限"
-  },
-  "eyCmbr": {
-    "message": "Fateダイス"
-  },
-  "f+G5p8": {
-    "message": "このプリセットは別の場所で更新されました。リセットで読み込めます。"
-  },
-  "fN3hgg": {
-    "message": "キャラクター名は必須です。"
-  },
-  "ftDYZo": {
-    "message": "アーカイブを解除"
-  },
-  "g4nsRX": {
-    "message": "この権限とアクセス範囲ではキャラクターを編集できません。"
-  },
-  "g7UZYd": {
-    "message": "このキャラクターをアーカイブすると、現在使用中のすべてのチャンネルとの紐付けが解除されます。アーカイブしますか？"
-  },
-  "gGdYkf": {
-    "message": "編集中"
-  },
-  "gIq7HF": {
-    "message": "このキャラクターの識別子はすでに使用されています。"
-  },
-  "gJ6HWy": {
-    "message": "もしかして {state} ですか？"
-  },
-  "gKH8N6": {
-    "description": "Name of a dice preset for Blades in the Dark. Letters, digits and underscores only.",
-    "message": "ブレイズ"
-  },
-  "gNyPvp": {
-    "message": "クトゥルフ神話TRPG判定"
-  },
-  "gk+yeE": {
-    "message": "キャラクターを取得できませんでした"
-  },
-  "gnlzuS": {
-    "message": "スクリプトに変換"
-  },
-  "gs4pfq": {
-    "message": "本人として発言します"
-  },
-  "h0YmiE": {
-    "message": "ブラウザに通知の許可を求められたら「許可」を選んでください。"
-  },
-  "h1UCWi": {
-    "message": "失敗（恐怖）"
-  },
-  "h1iKPS": {
-    "message": ".out 水を取ってきます"
-  },
-  "hjKHMa": {
-    "message": "キャラクター情報を読み込み中…"
-  },
-  "hw9PdM": {
-    "message": "デフォルトの色を継承します。"
-  },
-  "i6h/mR": {
-    "message": "チャンネル：{channel}"
-  },
-  "iHUUFA": {
-    "message": "このキャラクターを指すために使用される識別子です。"
-  },
-  "iIfUBc": {
-    "message": "ささやく相手：",
-    "description": "Followed by a list of the recipients"
-  },
-  "ihr8Vi": {
-    "message": "メインの肖像を選択して並べ替え"
-  },
-  "j3v6aj": {
-    "message": "チャンネル範囲では、そのチャンネルのメンバーシップとゲームマスター権限が適用されます。"
-  },
-  "j7WSfa": {
-    "message": "未保存の変更があります"
-  },
-  "jm/spn": {
-    "message": "リセット"
-  },
-  "jrUpl0": {
-    "message": "肖像を追加"
-  },
-  "knwSYE": {
-    "message": "空白を含めず、1～64文字の英字、数字、絵文字、または対応する句読点を使用してください。"
-  },
-  "lOmCRF": {
-    "message": "チャンネル限定"
-  },
-  "lo1ANX": {
-    "message": "キャラクターの状態を取得できませんでした"
-  },
-  "lpkCog": {
-    "message": "テキストまたは記号"
-  },
-  "nCAM1K": {
-    "message": "説明はまだありません。"
-  },
-  "pBBbOP": {
-    "message": "一致するキャラクターが利用可能です："
-  },
-  "pFK6bJ": {
-    "message": "すべて表示"
-  },
-  "qObHlo": {
-    "message": "すべてのキャラクター"
-  },
-  "qXRz37": {
-    "message": "肖像{number}を使用"
-  },
-  "qcVx98": {
-    "message": "{characterName} の肖像"
-  },
-  "qp37dR": {
-    "message": "画像をアップロードできませんでした。"
-  },
-  "qun7iY": {
-    "message": "エディターを閉じる"
-  },
-  "ruIdSD": {
-    "message": "画像のアップロードがタイムアウトしました。"
-  },
-  "sAAAI/": {
-    "message": "エイリアス{alias}をコピー"
-  },
-  "sCLWs8": {
-    "message": "グリッドの種類が指定されていないため、正方形グリッドとして扱いました。"
-  },
-  "sJuYcw": {
-    "message": "編集するにはページを再読み込みしてください。"
-  },
-  "sfFk7R": {
-    "message": "プレイヤー"
-  },
-  "tLEjBS": {
-    "message": "PNG、JPEG、GIF、WebP（最大{sizeLimit}MB）。"
-  },
-  "u0Jaxy": {
-    "message": "所有者とゲームマスターのみが閲覧・編集・キャラクターとしての発言を行えます。"
-  },
-  "u5kLuH": {
-    "message": "無効な色を削除しました。"
-  },
-  "uMhpKe": {
-    "message": "色"
-  },
-  "uaWacP": {
-    "message": "マップをインポート"
-  },
-  "ufBuw4": {
-    "message": "状態はまだ追加されていません。"
-  },
-  "wLHlL9": {
-    "message": "エイリアス{number}"
-  },
-  "wLePHh": {
-    "message": "状態"
-  },
-  "wNQVyx": {
-    "message": "全 {count} 件",
-    "description": "How many dice presets there are, when only some are listed"
-  },
-  "wrxYAn": {
-    "message": "サポートされていないコンポーネント：{types}"
-  },
-  "x0gJoM": {
-    "message": "ダブルクリック"
-  },
-  "xHdSK9": {
-    "message": "エイリアス"
-  },
-  "xLigG0": {
-    "message": "選択範囲"
-  },
-  "yyEekH": {
-    "message": "肖像を読み込めませんでした。"
-  },
-  "z16Lmv": {
-    "message": "キャラクターの使用状況を読み込めませんでした。"
-  },
-  "z369g1": {
-    "message": "グレー"
-  },
-  "zPTBof": {
-    "message": "エイリアス{number}を削除"
-  },
-  "zlIkXt": {
-    "message": "キャラクターを読み込み中です。もう一度お試しください。"
-  },
-  "zooY79": {
-    "message": "アイコンをクリックで既定のダイスを挿入。チャンネル設定で変更できます。"
-  },
-  "1lwscG": {
-    "message": "ゲーム外メッセージに色を付ける"
-  },
-  "Z184O6": {
-    "message": "他 {count} 件を表示"
-  },
-  "qYC/HB": {
-    "message": "{label} — クリックしてコピー"
-  },
-  "qadmdI": {
-    "message": "メッセージを送信できませんでした。もう一度お試しください。"
-  },
-  "/aDI29": {
-    "message": "スポイト"
-  },
-  "0g2Anc": {
-    "message": "ブラシ"
-  },
-  "3OI9Og": {
-    "message": "効果"
-  },
-  "3RfEBr": {
-    "message": "ダイスなし：自動失敗"
-  },
-  "3Rx6Qo": {
-    "message": "詳細設定"
-  },
-  "3XyF4d": {
-    "message": "やり直す"
-  },
-  "9fv+qV": {
-    "message": "レイヤー"
-  },
-  "9hnizS": {
-    "message": "高さ自動"
-  },
-  "AZkKD4": {
-    "message": "地形"
-  },
-  "AbGsze": {
-    "description": "Short label of a button that increases the value of a state by one.",
-    "message": "増"
-  },
-  "Eb2IEl": {
-    "message": "クリーチャー"
-  },
-  "JFOsky": {
-    "message": "{command}を元に戻す"
-  },
-  "JGsTIG": {
-    "message": "「{preset}」を使うにはページを再読み込みしてください。"
-  },
-  "JLn2iU": {
-    "message": "座標を表示"
-  },
-  "JkS37H": {
-    "message": "元に戻す"
-  },
-  "KLiK/x": {
-    "message": "オーバーレイ"
-  },
-  "KQ9L9d": {
-    "message": "拡大"
-  },
-  "KQvWvD": {
-    "message": "削除済み"
-  },
-  "KzJrQo": {
-    "message": "{command}をやり直す"
-  },
-  "R+QHGF": {
-    "message": "塗る"
-  },
-  "R3Ilz+": {
-    "message": "読み取れないマスは空にしました。"
-  },
-  "SvdI9p": {
-    "message": "消しゴム"
-  },
-  "U+dGE5": {
-    "message": "色"
-  },
-  "U1+ED7": {
-    "message": "ブラシサイズ"
-  },
-  "U2Xvss": {
-    "message": "<link>設定</link>でデフォルトのメッセージの色を変更できます。"
-  },
-  "UMbBzo": {
-    "message": "移動"
-  },
-  "UQHVfk": {
-    "message": "{name} を増やす"
-  },
-  "USepg5": {
-    "message": "100 は必ず失敗"
-  },
-  "UZ8pxn": {
-    "message": "状態を変更する。delta の代わりに set で値を直接指定できる"
-  },
-  "WbPFiM": {
-    "message": "選択範囲を消去"
-  },
-  "X1wiTs": {
-    "message": "選択範囲を塗りつぶす"
-  },
-  "aA8bDw": {
-    "message": "テキスト"
-  },
-  "aCBNuJ": {
-    "message": "凄惨なクリティカル"
-  },
-  "aFiZEL": {
-    "message": "移動（パン）"
-  },
-  "aFoUpe": {
-    "message": "差し替えようとした肖像はすでに存在しません。"
-  },
-  "b8jGMU": {
-    "message": "マーカー"
-  },
-  "yT0Woj": {
-    "message": "「{parameter}」には整数か状態を入れてください。"
-  },
-  "yba5H6": {
-    "message": "名前をメッセージの上に表示して、幅を節約します。"
-  },
-  "bBG510": {
-    "message": "最も高い出目で決まる：6 は完全成功、4 か 5 は部分的成功"
-  },
-  "e6u8ZI": {
-    "message": "消去"
-  },
-  "iXpep1": {
-    "message": "最近使った絵文字"
-  },
-  "kQAf2d": {
-    "message": "選択"
-  },
-  "kQIcEv": {
-    "message": "成功（希望）"
-  },
-  "kSJCAA": {
-    "message": "プリセットの所有者"
-  },
-  "kTBy6r": {
-    "message": "状態「{name}」の値は大きすぎない整数にしてください。"
-  },
-  "sWVioT": {
-    "message": "オブジェクト"
-  },
-  "sbuQNp": {
-    "message": "「{name}」を完全に削除しますか？"
-  },
-  "uMyr8d": {
-    "message": "テキストを配置"
-  },
-  "uln7eT": {
-    "message": "縮小"
-  },
-  "ulwJ59": {
-    "message": "なし"
-  },
-  "wlA9XT": {
-    "message": "{count} マスを選択中"
-  },
-  "2Kided": {
-    "message": "ブラシを大きく"
-  },
-  "Ls1is7": {
-    "message": "ブラシを小さく"
-  },
-  "/GCoTA": {
-    "message": "消去"
-  },
-  "2/2yg+": {
-    "message": "追加"
-  },
-  "23CLJf": {
-    "message": "一時的な名前の先頭に「@」や「.」は使えません。"
-  },
-  "2GURQY": {
-    "message": "外観"
-  },
-  "4fHiNl": {
-    "message": "複製"
-  },
-  "7thI9m": {
-    "message": "選択解除"
-  },
-  "7xtYbp": {
-    "message": "2 本指でドラッグ"
-  },
-  "AEMsy2": {
-    "message": "選択モード"
-  },
-  "AG0gBv": {
-    "message": "トリプルクリック"
-  },
-  "LaoRGw": {
-    "message": "反転"
-  },
-  "SqR9Fu": {
-    "message": "選択範囲の操作"
-  },
-  "XQZA8e": {
-    "message": "背景"
-  },
-  "fz/t+s": {
-    "message": "塗りつぶし"
-  },
-  "fzY9eN": {
-    "message": "目標値には数値か名前を入れてください。"
-  },
-  "jGi3Y4": {
-    "message": "文字色"
-  },
-  "mP2QZ7": {
-    "message": "除外"
-  },
-  "mPEd0M": {
-    "message": "アイコンの長押しでも挿入できます。コマンドはチャンネル設定で変更できます。"
-  },
-  "GyGMin": {
-    "message": "{layer}を非表示"
-  },
-  "H1pTIh": {
-    "message": "カスタムカラー"
-  },
-  "JMac37": {
-    "message": "すべて表示"
-  },
-  "Nnf7Nd": {
-    "message": "{layer}を表示"
-  },
-  "yG6fKd": {
-    "message": "バッジ"
-  },
-  "yMbKju": {
-    "message": "ズーム"
-  },
-  "yPSHpK": {
-    "message": "状況に応じて決める値です。難易度など。"
-  },
-  "yRiTuw": {
-    "message": "「{name}」は状態の名前に使えません。"
-  },
-  "2xVy4j": {
-    "message": "タイル表示に戻す"
-  },
-  "58Za+E": {
-    "message": "トピック：{name}"
-  },
-  "8kL9A3": {
-    "message": "左右に分割"
-  },
-  "9RSyVF": {
-    "message": "メインペインと入れ替える"
-  },
-  "9TAQUs": {
-    "message": "壊れたマスのデータをスキップしたため、ずれているマスがあるかもしれません。"
-  },
-  "9UIoz5": {
-    "message": "タイル表示に切り替えました"
-  },
-  "DBJ7fx": {
-    "message": "タイル表示を終了"
-  },
-  "DDt0b6": {
-    "message": "前のサブペイン"
-  },
-  "FB4kCY": {
-    "message": "ボトムシートで開く"
-  },
-  "Fabdmy": {
-    "message": "サイドバーを閉じる"
-  },
-  "FdCCT2": {
-    "message": "エクスポート：{name}"
-  },
-  "HQk9l6": {
-    "message": "サブペインで開く"
-  },
-  "KeO51o": {
-    "message": "チャンネル"
-  },
-  "ORwsvd": {
-    "message": "サイドバーを開く"
-  },
-  "OzDi+j": {
-    "message": "上下に分割"
-  },
-  "P/m0Nh": {
-    "message": "無効なレイヤー設定をリセットしました。"
-  },
-  "RPtjwV": {
-    "message": "サブペインに戻す"
-  },
-  "RQ1Hqu": {
-    "description": "Kind of dice roll",
-    "message": "その他"
-  },
-  "SV/vC8": {
-    "message": "新しい列に分離"
-  },
-  "V7uvRn": {
-    "message": "設定：{name}"
-  },
-  "YUUBpT": {
-    "message": "上下のペインを入れ替える"
-  },
-  "YabdFX": {
-    "message": "キーなし"
-  },
-  "YbstOx": {
-    "message": "a0 は追加なし、m6 は 6 面ダイス"
-  },
-  "YcEdRD": {
-    "message": "+「{name}」をエイリアスに追加"
-  },
-  "d5DHzi": {
-    "message": "タイル表示に切り替える"
-  },
-  "eEJKmg": {
-    "message": "ボトムシートを開く"
-  },
-  "iSGX7+": {
-    "message": "ボトムシートの高さを変更"
-  },
-  "nuRfba": {
-    "message": "フローティングウィンドウを展開"
-  },
-  "nwLzkK": {
-    "message": "状態を編集"
-  },
-  "o+/d7l": {
-    "message": "括弧を使った計算"
-  },
-  "vLL4L3": {
-    "message": "ボトムシート"
-  },
-  "wpyJqJ": {
-    "message": "次のサブペイン"
-  },
-  "xUGsCV": {
-    "message": "ピルに折りたたむ"
-  },
-  "yHeCAc": {
-    "message": "フローティングウィンドウにする"
-  },
-  "yKLSS7": {
-    "message": "クリティカル値は 2 以上にしてください"
-  },
-  "ym8eQe": {
-    "message": "サブペインメニュー"
-  },
-  "zByy9l": {
-    "message": "チャンネルトピック"
-  },
-  "zGJx6Q": {
-    "message": "メッセージの編集中は状態を変更できません。"
-  },
-  "+zd6eR": {
-    "message": "接続エラー"
-  },
-  "1Hyx+j": {
-    "message": "メインペインへ移動"
-  },
-  "1M0hqR": {
-    "message": "「成功 +1」の条件が1つ以上必要です。"
-  },
-  "G6hiSy": {
-    "message": "ペインレイアウト"
-  },
-  "GDWtm4": {
-    "message": "例：衛兵、ナレーター"
-  },
-  "IRTk25": {
-    "message": "サブペインと入れ替える"
-  },
-  "ISwhtQ": {
-    "message": "ダブルクロス"
-  },
-  "p7SSd4": {
-    "message": "サブペインへ移動"
-  },
-  "pAYUk1": {
-    "message": "キャラクター情報"
-  },
-  "auoUaU": {
-    "message": "他の列を閉じる"
-  },
-  "avaU5X": {
-    "message": "特殊なルールをコードで書きます。"
-  },
-  "RQ4EKT": {
-    "message": "レイアウト"
-  },
-  "RZfV9S": {
-    "message": "編集中のメッセージが見つかりません。削除された可能性があります。"
-  },
-  "/sazk5": {
-    "message": "少々お待ちください"
-  },
-  "4pv4Vw": {
-    "message": "ここを指す"
-  },
-  "DM1Mdv": {
-    "message": "見ています"
-  },
-  "DN9xZD": {
-    "message": "次元のメンバー共用のダイスプリセットです。キャラクター専用のプリセットも作れ、そちらが優先されます。"
-  },
-  "Ddapy8": {
-    "description": "Custom dice type",
-    "message": "カスタム"
-  },
-  "Mmft+L": {
-    "message": "待って"
-  },
-  "ShHZkh": {
-    "message": "メッセージを通知"
-  },
-  "aUgZJi": {
-    "message": "通知を取り消す"
-  },
-  "kAEQyV": {
-    "message": "OK"
-  },
-  "kAqPxQ": {
-    "message": "コンポーネントはありません。"
-  },
-  "sijZe+": {
-    "message": "いいね"
-  },
-  "tVy4/L": {
-    "message": "ダイスを振る"
-  },
-  "u8BH56": {
-    "message": "{name} がメッセージにマークしました"
-  },
-  "C7OKh6": {
-    "message": "名前または真名で検索…"
-  },
-  "9OccOZ": {
-    "message": "マップサイズを変更"
-  },
-  "9QMGqU": {
-    "message": "エイリアスを入力"
-  },
-  "KR6ZL3": {
-    "message": "左下"
-  },
-  "QPmWTa": {
-    "message": "中央"
-  },
-  "UBZpAW": {
-    "message": "左上"
-  },
-  "Wcr1kq": {
-    "message": "右上"
-  },
-  "X/9XdX": {
-    "message": "上"
-  },
-  "X0da4E": {
-    "message": "Boluo の新しいバージョンがあります。"
-  },
-  "XOFG0H": {
-    "message": "基準位置"
-  },
-  "ZOYrk7": {
-    "message": "右下"
-  },
-  "ZdrJLF": {
-    "message": "現在のキャラクターの状態を変更します"
-  },
-  "gAnLDP": {
-    "message": "右"
-  },
-  "hFAjsX": {
-    "message": "下"
-  },
-  "lJEnpw": {
-    "message": "左"
-  },
-  "la0rJX": {
-    "message": "内容のある {count} マスが切り取られます。"
-  },
-  "lj1St2": {
-    "message": "チャンネルでのデフォルトキャラクター（任意）"
-  },
-  "3h2W5i": {
-    "description": "Move tool layer mode",
-    "message": "自動"
-  },
-  "6v/5D/": {
-    "description": "Move tool layer mode",
-    "message": "すべて"
-  },
-  "CiVKlC": {
-    "message": "表示中のすべてのレイヤーのマスをまとめて移動します。"
-  },
-  "Kau+zp": {
-    "message": "レイヤー"
-  },
-  "erWbTR": {
-    "message": "ポインターの下にある一番上の表示レイヤーを掴んで切り替えます。"
-  },
-  "q4xfOP": {
-    "message": "現在のレイヤーのマスのみ移動します。"
-  },
-  "vLda7e": {
-    "description": "Move tool layer mode",
-    "message": "現在"
-  },
-  "kY/guG": {
-    "message": "編集またはレイヤー切り替え時に他のレイヤーをずらします。"
-  },
-  "kZo8jt": {
-    "description": "No bonus or penalty dice",
-    "message": "なし"
-  },
-  "BrGSW1": {
-    "message": "マスから色・文字・レイヤーを取得します。"
-  },
-  "BrUNNQ": {
-    "message": "すべて"
-  },
-  "BtSU44": {
-    "message": "状態を変更するには新しいメッセージを送信してください。"
-  },
-  "CjZaGb": {
-    "message": "現在のレイヤーのマスを消去します。"
-  },
-  "FhCmKd": {
-    "message": "マスの背景色または文字色を塗ります。"
-  },
-  "FoKklC": {
-    "message": "残す数は1からダイスの数までです。"
-  },
-  "QssJ8m": {
-    "message": "マスを選択して移動・複製・塗りつぶし・消去します。"
-  },
-  "TRLKeg": {
-    "message": "文字・記号・バッジの配置、または壁の自動描画を行います。"
-  },
-  "YkkXH5": {
-    "message": "一時的なポインターを描画、または距離と範囲を測定します。"
-  },
-  "Ysl62z": {
-    "message": "Microsoft / 搜狗双拼"
-  },
-  "crnknf": {
-    "message": "ドラッグして表示を移動します。"
-  },
-  "cxkY9n": {
-    "message": "スクリプト"
-  },
-  "Eplo9U": {
-    "message": "マスや選択範囲をドラッグで移動。{mod} を押しながらで複製、{alt} で向きを設定。"
-  },
-  "EscgOO": {
-    "message": "スペースはまだありません。"
-  },
-  "EtKLpO": {
-    "message": "状態を読み込めませんでした。もう一度お試しください。"
-  },
-  "MsRPMB": {
-    "message": "マスをドラッグしてつながる壁を描画・削除します。"
-  },
-  "vo0B1X": {
-    "message": "マスの背景色を塗ります。"
-  },
-  "kp7iyV": {
-    "message": "マス内の文字や記号の色を塗ります。"
-  },
-  "mWMv02": {
-    "message": "マスの背景色を選びます。"
-  },
-  "mYRQFO": {
-    "message": "キャラクターを編集"
-  },
-  "0wwbzu": {
-    "message": "文字・記号・壁の色を選びます。"
-  },
-  "+IZVq/": {
-    "message": "危険"
-  },
-  "+U6ozc": {
-    "message": "種類"
-  },
-  "0+FOzY": {
-    "message": "GM モードを有効にしますか？"
-  },
-  "0+aJ0l": {
-    "message": "サポートされていないコンポーネント"
-  },
-  "01KNYG": {
-    "message": "プレーンテキストと BBCode のみ"
-  },
-  "02hJ/S": {
-    "message": "残すダイス"
-  },
-  "1q5bsd": {
-    "message": "下書き以外のレイヤーが少なくとも 1 つ必要です。"
-  },
-  "41BsWa": {
-    "message": "レイヤーを追加"
-  },
-  "7+Domh": {
-    "message": "メモ"
-  },
-  "99Xrhi": {
-    "message": "{range}（{count} マス）のマスクを解除しました"
-  },
-  "9LW+DD": {
-    "message": "GM モードでは下書きレイヤーやマスク下の内容が表示され、レイヤー管理が有効になり、マップログに記録されます。"
-  },
-  "9VRD4q": {
-    "message": "下書き {number}"
-  },
-  "9WNAqg": {
-    "message": "すべて ({count})"
-  },
-  "Br/jeN": {
-    "message": "レイヤーを並び替え"
-  },
-  "CX2w+8": {
-    "message": "マスク"
-  },
-  "D1leIq": {
-    "message": "レイヤー数の上限に達しています。"
-  },
-  "EXvSIW": {
-    "message": "プレイヤー視点に戻り、プレイヤーから見える状態を確認します。"
-  },
-  "GFExhi": {
-    "message": "空のレイヤー"
-  },
-  "GGttO+": {
-    "message": "クリティカル"
-  },
-  "GHsNU0": {
-    "message": "次元のメンバー：{name}"
-  },
-  "GLvc1g": {
-    "message": "ブラウザが通知をブロックしています。サイトの設定で許可してください。"
-  },
-  "H/r5m6": {
-    "message": "下へ移動"
-  },
-  "I/KeXM": {
-    "message": "レイヤーを削除"
-  },
-  "I/MEhB": {
-    "message": "{name} を減らす"
-  },
-  "IfraBa": {
-    "message": "マップログ"
-  },
-  "Igiyjo": {
-    "message": "編集を送信できませんでした。編集中の内容を復元しました。"
-  },
-  "JTy3zU": {
-    "message": "GM モード"
-  },
-  "JWUSrI": {
-    "message": "ダイスプール"
-  },
-  "JWaAO0": {
-    "message": "予期しないエラーによりアプリがクラッシュしました。"
-  },
-  "KKXHO+": {
-    "message": "マスクレイヤー"
-  },
-  "LT0kj4": {
-    "message": "ログはまだありません。"
-  },
-  "LTDPn/": {
-    "message": "保存していない変更があります。"
-  },
-  "LVwl69": {
-    "message": "霧"
-  },
-  "O4vq3K": {
-    "message": "{range} のマスクを解除しました"
-  },
-  "PDUk3J": {
-    "message": "新しいレイヤー"
-  },
-  "PTQWtj": {
-    "message": "GM モードを有効にする"
-  },
-  "Sd8yI8": {
-    "message": "通常に切り替えるまでプレイヤーには非表示です。"
-  },
-  "TjcsAk": {
-    "message": "キャラクター"
-  },
-  "TsWB1O": {
-    "message": "ファイルを変更"
-  },
-  "VkgzB/": {
-    "message": "レイヤー設定"
-  },
-  "VxpDG1": {
-    "message": "自分を表示"
-  },
-  "W6nwjo": {
-    "message": "下書き"
-  },
-  "Y6FV3X": {
-    "message": "ミュート："
-  },
-  "aRXRjQ": {
-    "message": "下のレイヤーを覆います。GM モードでは透けて見えます。"
-  },
-  "aSUtuL": {
-    "message": "状態「{name}」がありません。"
-  },
-  "b0uyRh": {
-    "message": "レイヤーを更新"
-  },
-  "eULKjJ": {
-    "message": "レイヤーへ移動"
-  },
-  "fUMkqg": {
-    "message": "下書きレイヤーの表示・マスクの透過・レイヤー管理を行います。マップログに記録されます。"
-  },
-  "in/qBz": {
-    "message": "手がかり"
-  },
-  "kk4TVW": {
-    "message": "アイコン"
-  },
-  "kkjl2v": {
-    "message": "上限"
-  },
-  "myq2ZL": {
-    "message": "通常"
-  },
-  "D/0Qn2": {
-    "message": "所有者のままなので、招待リンクから戻れます。"
-  },
-  "pRdcb3": {
-    "message": "マスク {number}"
-  },
-  "pT8JhU": {
-    "message": "ボーナス・ペナルティダイス"
-  },
-  "rZ8j6D": {
-    "message": "マップ全体を霧で覆う"
-  },
-  "rihWTl": {
-    "message": "構造物"
-  },
-  "vDNEI3": {
-    "message": "レイヤー {number}"
-  },
-  "vijGij": {
-    "message": "GM モードを有効にしました"
-  },
-  "w1H8r+": {
-    "message": "全員に表示されます。"
-  },
-  "w5Fttq": {
-    "message": "ダイスの表示スタイル"
-  },
-  "wKm0jS": {
-    "message": "下のレイヤーを覆います。プレイヤーはマスを消去して開示できます。"
-  },
-  "wmFdws": {
-    "message": "上へ移動"
-  },
-  "woAobo": {
-    "message": "状態「{name}」のダイスがまだ振られていないため、他のダイスと一緒に計算できません。"
-  },
-  "xIn1Ux": {
-    "message": "このレイヤーについてのメモ（任意）"
-  },
-  "ycSKl/": {
-    "description": "Layer icon for lighting or sun",
-    "message": "光源"
-  },
-  "ylkVp1": {
-    "message": "ボーナス 2"
-  },
-  "57h5X8": {
-    "message": "3D ジオラマ"
-  },
-  "94eb26": {
-    "message": "視点をリセット"
-  },
-  "CiWjWE": {
-    "description": "3D layer bar",
-    "message": "レイヤー"
-  },
-  "Jg2YlR": {
-    "message": "表示中のレイヤーがありません"
-  },
-  "JgGOIp": {
-    "message": "エイリアスは {max} 個までです。"
-  },
-  "Jh7SwL": {
-    "description": "Name of a dice preset for D&D. Letters, digits and underscores only.",
-    "message": "不利"
-  },
-  "RFLe4+": {
-    "description": "Show all layers in 3D view",
-    "message": "すべて"
-  },
-  "RIkCNT": {
-    "message": ".st コマンドを使うにはキャラクターを選択してください。"
-  },
-  "TPw1rV": {
-    "message": "3D を読み込み中…"
-  },
-  "VwHYGO": {
-    "message": "右に回転"
-  },
-  "ndSTbl": {
-    "message": "2D に戻る"
-  },
-  "wSqeYk": {
-    "message": "3D を開けませんでした。ネットワーク接続と、ブラウザーが WebGL 2 に対応しているかを確認してください。"
-  },
-  "y3ckvk": {
-    "message": "左に回転"
-  },
-  "/XyDYf": {
-    "message": "本物の橋番。金箱の横に縛られても、領収書綴りだけは手放していない。"
-  },
-  "/bl2zA": {
-    "message": "サンドボックスをリセット"
-  },
-  "/cnM5s": {
-    "message": "同じダイスを3回振る"
-  },
-  "/dFnV2": {
-    "message": "ダイスがなければ 2 個振って低い方を使う。クリティカルにはならない"
-  },
-  "3+htlk": {
-    "message": "橋が燃えて通行料も値上がり中。駒を動かしたり、3D に切り替えたり、GM モードで鍵のかかった扉の奥をのぞけます。"
-  },
-  "35c8zb": {
-    "message": "小鶴双拼"
-  },
-  "8/Apbf": {
-    "message": "変更は保存されません"
-  },
-  "95PcZW": {
-    "message": "変更を破棄してサンドボックスをリセットしますか？"
-  },
-  "CaHQG1": {
-    "message": "頭目"
-  },
-  "ESsJuV": {
-    "message": "浅瀬"
-  },
-  "ETRVIq": {
-    "message": "スクリプトは 64 KB までです。"
-  },
-  "LY1k1w": {
-    "message": "水深は膝ほど。地元民の通行料逃れルート。"
-  },
-  "LZOYYM": {
-    "message": "{number} 番目のパラメータの種類"
-  },
-  "LZVNRe": {
-    "message": "ダイスの数には数値か名前を入れてください。"
-  },
-  "MSN3jT": {
-    "message": "見張り中。隣のキノコが食えるかどうかで悩んでいる。"
-  },
-  "MYVwOk": {
-    "message": "自分のデフォルトの色を使う"
-  },
-  "MeuxOu": {
-    "message": "表示しようとしているメッセージはもう存在しません。"
-  },
-  "Mj8Fsx": {
-    "message": "未探索エリア"
-  },
-  "P9hFCf": {
-    "message": "賊"
-  },
-  "QPhkEm": {
-    "message": "少し水漏れしている、三人乗り。もやい綱は固結び。"
-  },
-  "aYdtzv": {
-    "message": "「通行料：銅貨二枚」が炭で消され、「金貨五枚、魔術師は倍額」とある。"
-  },
-  "bQjlzg": {
-    "message": "GMメモ"
-  },
-  "eiFdmY": {
-    "message": "サンドボックス"
-  },
-  "jHB3e1": {
-    "message": "銅貨二枚の渡し場"
-  },
-  "mIAmit": {
-    "message": "火がタール塗りの床板に燃え移っている。中央は 2 ラウンドともたない。"
-  },
-  "mJYRvI": {
-    "message": "外から南京錠。中から扉を蹴る音と、「無許可徴収だ」という怒鳴り声。"
-  },
-  "mKBUXD": {
-    "message": "キャラクターを選択"
-  },
-  "pFDYA0": {
-    "message": "大きすぎる橋番の帽子がずり落ちかけ、腰に鉄の鍵。飯の種を燃やした 1 番を怒鳴っている。"
-  },
-  "rtHotP": {
-    "message": "サンドボックスでお試しください。変更は保存されません。"
-  },
-  "n3JP+e": {
-    "message": "{mapName}（プレイヤー版）"
-  },
-  "n3m1xt": {
-    "message": "オレンジ"
-  },
-  "xK0jEE": {
-    "message": "GM モードが有効になっていないため、エクスポートに非表示の内容は含まれません。"
-  },
-  "j1QBvu": {
-    "message": "開いたままにする"
-  },
-  "j1Qcf7": {
-    "message": "変更を確認できません"
-  },
-  "tiWkkl": {
-    "message": "続けて選んで配置します。"
-  },
-  "tihmF3": {
-    "message": "紫"
-  },
-  "tlCGm1": {
-    "message": "アクションです"
-  },
-  "Pki5CX": {
-    "message": "値は非公開"
-  },
-  "rV0XqI": {
-    "message": "変更は適用されましたが、このキャラクターの状態を閲覧する権限がありません。"
-  },
-  "ts5w+M": {
-    "message": "未確認"
-  },
-  "7hIikv": {
-    "message": "向きを設定"
-  },
-  "7iG5X3": {
-    "message": "失敗時にハンガーダイスに 1 があれば獣の失敗"
-  },
-  "AdwtPc": {
-    "message": "向きをクリア"
-  },
-  "Ah80K+": {
-    "message": "キャラクターのアーカイブを解除"
-  },
-  "Aj6ic0": {
-    "message": "印のみ"
-  },
-  "AjNRef": {
-    "message": "入力中の内容は他の人に見えません"
-  },
-  "Aq8JVH": {
-    "message": "獣の失敗"
-  },
-  "BcV9Dt": {
-    "message": "移動ツールで向きを設定・クリア"
-  },
-  "QJ3XMp": {
-    "message": "向きを設定"
-  },
-  "Yw0MCo": {
-    "message": "向きを選択"
-  },
-  "/UnJ3S": {
-    "message": "縮小"
-  },
-  "9UkkG8": {
-    "message": "アバターを切り抜き"
-  },
-  "BXm1Zr": {
-    "message": "画像の切り抜きに失敗しました。もう一度お試しください。"
-  },
-  "FQG1rw": {
-    "message": "肖像を切り抜き"
-  },
-  "FaPI50": {
-    "description": "Name of a dice preset for Delta Green. Letters, digits and underscores only.",
-    "message": "デルタグリーン"
-  },
-  "ihuEhY": {
-    "message": "この画像を読み込めませんでした。"
-  },
-  "BbIXbk": {
-    "message": "画像の切り抜き領域。ドラッグまたは矢印キーで移動、スクロールまたはピンチで拡大・縮小できます。"
-  },
-  "xbi38c": {
-    "message": "拡大"
-  },
-  "/YbEaz": {
-    "message": "ダイスの数"
-  },
-  "64Cyi8": {
-    "message": "試し振り"
-  },
-  "64nhph": {
-    "message": "新しい状態「{name}」が作成されます。"
-  },
-  "82sHmt": {
-    "message": "ダイスプリセットを読み込み中…"
-  },
-  "84k5Hj": {
-    "message": "スクリプトの {line} 行目でエラー：{message}"
-  },
-  "8AAF3z": {
-    "message": ".as 店主; いらっしゃいませ！"
-  },
-  "8Dn7eX": {
-    "message": "漢字の検索方法"
-  },
-  "8Go5P2": {
-    "message": "道具箱"
-  },
-  "8wX1Qo": {
-    "message": "テンプレートから始める"
-  },
-  "9R7hk/": {
-    "message": "プリセットはまだありません。"
-  },
-  "BZFUuB": {
-    "message": "ダイスプリセットを読み込めませんでした。もう一度お試しください。"
-  },
-  "Bamg4a": {
-    "message": "D&D 不利"
-  },
-  "BkOSF2": {
-    "message": "パラメーター"
-  },
-  "CHH1Vw": {
-    "description": "Name of a dice preset. Letters, digits and underscores only.",
-    "message": "共鳴判定"
-  },
-  "CsuOrV": {
-    "message": "追加ダイスの出目"
-  },
-  "DykfCH": {
-    "description": "Name of a dice preset. Letters, digits and underscores only.",
-    "message": "シャドウラン"
-  },
-  "E048/V": {
-    "message": "下書きに保存"
-  },
-  "E6UIpK": {
-    "message": "状態の変更履歴"
-  },
-  "FwKDd8": {
-    "message": "もう一度振る"
-  },
-  "H7uPvO": {
-    "message": "「{preset}」には「{parameter}」の値が必要です。"
-  },
-  "Ip2vhT": {
-    "message": "すべてのプリセット"
-  },
-  "Ir04Gk": {
-    "message": "メッセージの状況"
-  },
-  "Iskkcs": {
-    "message": "希望"
-  },
-  "J4BUcq": {
-    "message": "波括弧を使うと、メッセージの途中で振れます"
-  },
-  "JjaEd5": {
-    "message": "式"
-  },
-  "NSsyL1": {
-    "description": "Name of a dice preset. Letters, digits and underscores only.",
-    "message": "WoD旧"
-  },
-  "OZLSiX": {
-    "message": "「{name}」はダイスプリセットで、状態ではありません。"
-  },
-  "OZUW4z": {
-    "message": "ダイス"
-  },
-  "OgyHrr": {
-    "message": "自分の名前をクリックすると再びオンにできます。"
-  },
-  "P++Ru7": {
-    "message": "比較"
-  },
-  "P/+KXX": {
-    "message": ".h @ユーザー名; 彼は嘘をついている"
-  },
-  "PCJkO/": {
-    "message": "WoD（旧）"
-  },
-  "PFVYT1": {
-    "message": "パラメーター名は重複できません。"
-  },
-  "SXwea7": {
-    "description": "Parameter of a dice preset. Letters, digits and underscores only.",
-    "message": "難易度"
-  },
-  "SyCNzR": {
-    "description": "Name of a dice preset for Triangle Agency. Letters, digits and underscores only.",
-    "message": "トライアングル"
-  },
-  "U/4N/P": {
-    "message": "効果"
-  },
-  "Uzzz0w": {
-    "message": "通常のダイス"
-  },
-  "WGSprq": {
-    "message": "条件を削除"
-  },
-  "Wi5+s+": {
-    "description": "Parameter of a dice preset. Letters, digits and underscores only.",
-    "message": "レベル"
-  },
-  "YF9nMF": {
-    "message": "ダイスプリセットを読み込めませんでした。"
-  },
-  "cXB7xq": {
-    "message": "プリセットを編集"
-  },
-  "emaKlI": {
-    "description": "Parameter of a dice preset. Letters, digits and underscores only.",
-    "message": "目標値"
-  },
-  "fOAnBx": {
-    "message": "WoD（新）"
-  },
-  "fg8dzN": {
-    "message": "条件を追加"
-  },
-  "gb7/yU": {
-    "message": "プリセットを削除"
-  },
-  "jJpcM3": {
-    "description": "Parameter of a dice preset. Letters, digits and underscores only.",
-    "message": "ダイス数"
-  },
-  "o4MdZ2": {
-    "message": "パラメーターを削除"
-  },
-  "o76nyY": {
-    "message": "空欄の場合は真名を表示"
-  },
-  "oLjGCE": {
-    "message": "各ダイスの条件"
-  },
-  "oSV2PJ": {
-    "message": "ダイスプリセット"
-  },
-  "p03rjn": {
-    "message": "このプリセットは別の場所で削除されました。"
-  },
-  "p3CoCZ": {
-    "message": "「{name}」を引数にする"
-  },
-  "p4JIw8": {
-    "message": "最初のダイスは 64 個まで"
-  },
-  "pOEiwx": {
-    "message": "このバージョンでは使えません"
-  },
-  "qB4s5L": {
-    "message": "パラメーターを追加"
-  },
-  "qEtcHN": {
-    "message": "結果はマスターだけに見えます"
-  },
-  "qFZem4": {
-    "message": "条件には数値か名前を入れてください。"
-  },
-  "sSv6IR": {
-    "message": "プリセット「skill」を値 3 と 7 で振る"
-  },
-  "t5pzqC": {
-    "message": "比較する値"
-  },
-  "tteWtB": {
-    "description": "Dice are never added to the pool",
-    "message": "なし"
-  },
-  "tujzNd": {
-    "message": "ダブルクロス"
-  },
-  "tyqELd": {
-    "message": "すべて表示 ({count})"
-  },
-  "uwI1AT": {
-    "message": "面数"
-  },
-  "waxS9V": {
-    "message": "{targets}（マスターを除外）"
-  },
-  "uzEXIg": {
-    "message": "数値の代わりに、{code} のような括弧付きの式も使えます。"
-  },
-  "v2l9y7": {
-    "message": "カスタム CSS"
-  },
-  "yCkBLV": {
-    "message": "新規プリセット"
-  },
   "zyWQPR": {
     "message": "パラメーター {number}"
   },
-  "uIzrUX": {
-    "message": "「{first}」と「{second}」は同じ状態です。"
-  },
-  "/ObIfn": {
-    "message": "3 回繰り返す"
-  },
-  "08d23j": {
-    "message": "テキスト書式"
-  },
-  "1UCM81": {
-    "message": "ヘルプ項目"
-  },
-  "1W4okO": {
-    "message": "緑"
-  },
-  "1WYEh/": {
-    "message": "黒または白"
-  },
-  "3OkRut": {
-    "message": "一時的な発言者（.as）"
-  },
-  "7SnYCV": {
-    "message": "キャラ不要・一時名でインゲーム発言"
-  },
-  "8typ4g": {
-    "message": "コードブロック"
-  },
-  "8vOO6J": {
-    "message": "{target} には見えません。送るには名前の後に「;」を付けてください。"
-  },
-  "C0C1zp": {
-    "message": "1 件だけ発言者を切り替え："
-  },
-  "CuC/VZ": {
-    "message": "ステータスを削除"
-  },
-  "D6CT/g": {
-    "message": "入力欄のダイスボタンでデフォルト指令を挿入、メニューからプリセットを選択。"
-  },
-  "Dkkmwm": {
-    "message": "太字"
-  },
-  "GE0v5f": {
-    "message": "キャラカードまたは .st コマンドで編集："
-  },
-  "GM/hd6": {
-    "message": "招待"
-  },
-  "IJjTab": {
-    "message": "既存キャラクターとして発言（入力補完あり）"
-  },
-  "IJjWgs": {
-    "message": "クトゥルフ神話 TRPG"
-  },
-  "OlF3Sv": {
-    "message": "キャラクター一覧を開く"
-  },
-  "RPO780": {
-    "message": "インゲーム／アウトゲーム・アクション"
-  },
-  "WPaVbX": {
-    "message": "自分は含まれません"
-  },
-  "WTrOy3": {
-    "message": "チャット"
-  },
-  "Y/0Ym3": {
-    "message": "キャラクターステータス（.st）"
-  },
-  "YanWGN": {
-    "message": "文中ロール（【...】も可）"
-  },
-  "aErw0v": {
-    "message": "基本と修飾子"
-  },
-  "f7bZnh": {
-    "message": "ダイスを振る"
-  },
-  "fGrFXI": {
-    "message": "インラインコード"
-  },
-  "g2V+es": {
-    "message": "斜体"
-  },
-  "icI5MO": {
-    "message": "{name} への操作"
-  },
-  "nOk9mh": {
-    "message": "一覧"
-  },
-  "pBaFbo": {
-    "message": "先頭でロール、後続の文は理由になる"
-  },
-  "rjq4RM": {
-    "message": "入力ブロードキャストとミュート"
-  },
-  "su42C3": {
-    "message": "リンク（URL は自動リンク）"
-  },
-  "tQJZIf": {
-    "message": "よく使うロールに名前を付けてキャラクターやスペースに保存できます。プリセットのフォームを触ってみるのもダイス記法を覚える近道です。"
-  },
-  "iiapgw": {
-    "message": "コードをクリックしてコピーできます。. で始まるコマンドは日本語の句点「。」も使えます。"
-  },
-  "yztwyB": {
-    "message": "まとめて代入（スペース・カンマ・改行区切り）"
-  },
-  "Y40WEU": {
-    "message": "NEW",
-    "description": "Small badge on the Help sidebar item"
-  },
-  "UTQOnx": {
-    "message": "「{channel}」に {name} からの新しいメッセージ"
-  },
-  "/uS/u+": {
-    "message": "{name} がささやきを送信しました"
-  },
-  "OkSBLu": {
-    "message": "{name}：{text}"
-  },
-  "eHqd0p": {
-    "message": "新着メッセージ {count} 件"
-  },
-  "5xfEkH": {
-    "message": "{channel} へのメッセージ"
-  },
-  "jomXBE": {
-    "message": "持ち上げました"
-  },
-  "le3DPJ": {
-    "message": "スペースキーで持ち上げ、矢印キーで移動し、もう一度スペースキーで置きます。"
-  },
-  "oZstCU": {
-    "message": "並べ替え可能"
-  },
-  "u5dTwR": {
-    "message": "置きました"
-  },
-  "uQAGHf": {
-    "message": "移動をキャンセルしました"
-  },
-  "vi3Icq": {
-    "message": "{total} 件中 {position} 番目"
-  },
-  "FZ9xHE": {
-    "message": "{channel} をサブペインで開く"
-  },
-  "9oy2W7": {
-    "message": "クイック切り替えをオフ"
-  },
-  "KEdKVq": {
-    "message": "クイック切り替え"
-  },
-  "z4XB0e": {
-    "message": "セミコロンとスペース：前のキャラクターに戻る（;; でその前）"
-  },
-  "XZ+Fx6": {
-    "message": "オフ"
-  },
-  "XjwNL0": {
-    "message": "クイック切り替え：先頭にキャラクター名やエイリアスの読みの一部を入力し、{key} キーを押すと、そのキャラクターに切り替わります。"
-  },
-  "UYMAsS": {
-    "message": "新規"
-  },
-  "AYv4/Q": {
-    "message": "クイック"
-  },
-  "kP8cI1": {
-    "message": "キャラクターを作成"
-  },
-  "4TkLU6": {
-    "message": "このチャンネルのキャラクターは未設定です。「{name}」として発言しますか？"
-  },
-  "ux2+IE": {
-    "message": "チャコール"
-  },
-  "Yp7v0H": {
-    "message": "グレー"
-  },
-  "k9Pe4O": {
-    "message": "ライトグレー"
-  },
-  "eM/4ho": {
-    "message": "ブラウン"
-  },
-  "6VgcEO": {
-    "message": "サンド"
-  },
-  "IDMQUl": {
-    "message": "ダークグリーン"
-  },
-  "UD1qT2": {
-    "message": "ライトグリーン"
-  },
-  "VDk6BO": {
-    "message": "ライトブルー"
-  },
-  "Z27U7v": {
-    "message": "ライトレッド"
-  },
-  "6qYmai": {
-    "message": "ライトパープル"
-  },
-  "OAG+sQ": {
-    "message": "ホワイト"
-  },
-  "Gx/ugh": {
-    "message": "文字、壁"
-  },
-  "5p29Gt": {
-    "message": "石、コンクリート、舗装路"
-  },
-  "nAXyOw": {
-    "message": "タイル、屋内の床"
-  },
-  "qCRaGx": {
-    "message": "扉、家具、木材"
-  },
-  "nB6kcs": {
-    "message": "砂地、土の道、板張りの床"
-  },
-  "VGAvRz": {
-    "message": "森、茂み"
-  },
-  "cqTkkG": {
-    "message": "草地"
-  },
-  "wzufxN": {
-    "message": "深い水、味方"
-  },
-  "v34Vkp": {
-    "message": "浅い水、氷、ガラス"
-  },
-  "VjoTOH": {
-    "message": "敵、危険"
-  },
-  "rfQZq2": {
-    "message": "危険な範囲"
-  },
-  "dGbtCb": {
-    "message": "炎、爆発"
-  },
-  "5PQ/GJ": {
-    "message": "明かり、重要なもの"
-  },
-  "A/a7di": {
-    "message": "魔法、怪異"
-  },
-  "o6YEAy": {
-    "message": "効果範囲"
-  },
-  "NxErNb": {
-    "message": "雪、濃い色の上の文字"
-  },
-  "Ezxl2o": {
-    "message": "iPhone または iPad をお使いの場合は、iOS/iPadOS を 16.4 以上にアップデートしてください。"
-  },
-  "dCNs/d": {
-    "message": "その他のデバイスでは、最新バージョンの {chromeLink}、{firefoxLink}、または {edgeLink} の使用をお勧めします。"
+  "zywf7W": {
+    "message": "画面に合わせる"
+  },
+  "zz6ObK": {
+    "message": "復元"
   }
 }

@@ -87,7 +87,8 @@
         "$TURBO_ROOT$/packages/**/*.{ts,tsx}",
         "!$TURBO_ROOT$/packages/**/*.{test,spec}.{ts,tsx}",
         "!$TURBO_ROOT$/packages/grid-map/**",
-        "!$TURBO_ROOT$/packages/icons/{src,generated}/**"
+        "!$TURBO_ROOT$/packages/icons/{src,generated}/**",
+        "!$TURBO_ROOT$/packages/note-yjs/**"
       ],
       "outputs": ["generated/**"]
     },
@@ -97,7 +98,8 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/packages/**/*.{ts,tsx}",
         "!$TURBO_ROOT$/packages/**/*.{test,spec}.{ts,tsx}",
-        "!$TURBO_ROOT$/packages/icons/{src,generated}/**"
+        "!$TURBO_ROOT$/packages/icons/{src,generated}/**",
+        "!$TURBO_ROOT$/packages/note-yjs/**"
       ],
       "outputs": ["generated/**"]
     },

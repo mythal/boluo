@@ -197,7 +197,7 @@ export const HelpDiceTab: FC<{ spaceId: string | null }> = ({ spaceId }) => (
       action={
         spaceId !== null && (
           <HelpPaneButton pane={{ type: 'DICE_PRESETS', spaceId }} icon={<Dice />}>
-            <FormattedMessage defaultMessage="Manage dice presets" />
+            <FormattedMessage defaultMessage="Open dice tray" />
           </HelpPaneButton>
         )
       }

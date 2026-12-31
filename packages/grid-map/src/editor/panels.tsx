@@ -1,3 +1,5 @@
+import { useMapDisplay } from './display';
+import { KEY, keyCombo } from '@boluo/utils/keys';
 import BrickWall from '@boluo/icons/BrickWall';
 import Circle from '@boluo/icons/Circle';
 import Cone from '@boluo/icons/Cone';
@@ -123,7 +125,6 @@ import {
 } from './state';
 import { ColorPalette, type SwatchSize } from './ColorPalette';
 import { FacingPicker } from './FacingPicker';
-import { KEY, keyCombo } from './keys';
 import { SymbolGrid, SymbolToggle, type SymbolPositions } from './SymbolPicker';
 import { LAYER_KIND_ICONS, layerIconComponent } from './layerIcons';
 import { LayerList, LayerPicker } from './LayerPicker';
@@ -1004,7 +1005,7 @@ const Segmented = <T extends string>({
 export const ColorChip: FC<{ color: string }> = ({ color }) => (
   <span
     className="border-border-strong inline-block h-3.5 w-3.5 shrink-0 rounded-xs border"
-    style={{ backgroundColor: color }}
+    style={{ backgroundColor: useMapDisplay().color(color) }}
   />
 );
 

@@ -34,8 +34,11 @@ export const shownText = (
         case 'Strong':
         case 'Emphasis':
         case 'StrongEmphasis':
+        case 'Strike':
         case 'Link':
           return source.slice(entity.child.start, entity.child.start + entity.child.len);
+        case 'Spoiler':
+          return intl.formatMessage({ defaultMessage: '[Spoiler]' });
         case 'EvaluatedExpr':
           if (loaded === undefined && messageScripts([entity]).length > 0) return typed;
           return nodeToText(intl, entity.node, scriptToText) + (/\s+$/.exec(typed)?.[0] ?? '');

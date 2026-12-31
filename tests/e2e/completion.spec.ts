@@ -36,7 +36,7 @@ test.beforeAll(async () => {
         spaceId,
         scopeId: character.scopeId,
         key: 'Health',
-        referenceNoteId: null,
+        referenceDocumentId: null,
         components: {
           'core/counter': {
             payloadType: 'JSON',

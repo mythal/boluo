@@ -214,6 +214,12 @@ function ManageChannel({ channel, dismiss }: Props) {
           mask
         >
           <Text>真的要删除频道「{channel.name}」吗？此操作不可撤销！</Text>
+          {channel.isPublic && (
+            <Text>公开笔记和协作笔记将移到位面中，位面的所有成员都能编辑协作笔记。</Text>
+          )}
+          <Text>
+            个人笔记仍仅限创建者查看。其他受限笔记在创建者仍有阅读权限时转为个人笔记，否则封存，无法恢复。
+          </Text>
         </Dialog>
       )}
     </Panel>

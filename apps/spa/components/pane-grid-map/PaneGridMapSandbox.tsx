@@ -1,6 +1,7 @@
+import { useMapVision } from '../../state/colorVision';
 import { type GridMap, riverCrossing } from '@boluo/grid-map';
 import { GridMapEditor, type GridMapEditorHandle } from '@boluo/grid-map/editor';
-import Flag from '@boluo/icons/Flag';
+import MoundShovel from '@boluo/icons/MoundShovel';
 import RotateCcw from '@boluo/icons/RotateCcw';
 import X from '@boluo/icons/X';
 import { Button } from '@boluo/ui/Button';
@@ -25,6 +26,7 @@ const PaneGridMapSandbox: FC<{ pane: GridMapSandboxPane }> = ({ pane }) => {
   const [gmMode, setGmMode] = useState(false);
   const [menu, setMenu] = useState<'reset' | 'more' | null>(null);
   const [showHint, setShowHint] = useState(true);
+  const colorVision = useMapVision();
   const editorRef = useRef<GridMapEditorHandle>(null);
   const update = useCallback(
     (next: GridMap) => {
@@ -47,7 +49,7 @@ const PaneGridMapSandbox: FC<{ pane: GridMapSandboxPane }> = ({ pane }) => {
       scroll="children"
       header={
         <PaneHeaderBox
-          icon={<Flag />}
+          icon={<MoundShovel />}
           operators={
             <>
               <PaneHeaderButton
@@ -99,6 +101,7 @@ const PaneGridMapSandbox: FC<{ pane: GridMapSandboxPane }> = ({ pane }) => {
       }
     >
       <GridMapEditor
+        colorVision={colorVision}
         ref={editorRef}
         key={generation}
         map={map}

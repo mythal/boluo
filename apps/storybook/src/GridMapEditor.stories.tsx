@@ -16,6 +16,8 @@ import {
   type PeerLaser,
   decodeLaser,
   encodeLaser,
+  type ResizeAnchor,
+  resizeGridMap,
 } from '@boluo/grid-map';
 import { GridMapEditor, type LayerShiftMode, type PeerCursor } from '@boluo/grid-map/editor';
 import { IsTouchContext } from '@boluo/ui/hooks/useIsTouch';
@@ -233,12 +235,13 @@ const useEncodedSharedMap = (init: () => GridMap) => {
     setShared((map) => decodeGridMap(encodeGridMap(applyCommand(map, command))));
   const saveLog = (entry: MapLogEntry) =>
     setShared((map) => decodeGridMap(encodeGridMap({ ...map, log: mergeLogs(map.log, [entry]) })));
-  const replace = (map: GridMap) => setShared(decodeGridMap(encodeGridMap(map)));
-  return { shared, save, saveLog, replace };
+  const resize = (width: number, height: number, anchor: ResizeAnchor) =>
+    setShared((map) => decodeGridMap(encodeGridMap(resizeGridMap(map, width, height, anchor))));
+  return { shared, save, saveLog, resize };
 };
 
 const SyncedEditors = () => {
-  const { shared, save, saveLog, replace } = useEncodedSharedMap(sampleDungeon);
+  const { shared, save, saveLog, resize } = useEncodedSharedMap(sampleDungeon);
   const [editorHover, setEditorHover] = useState<Point | null>(null);
   const [viewerHover, setViewerHover] = useState<Point | null>(null);
   const [editorLaser, setEditorLaser] = useState<LaserStroke | null>(null);
@@ -250,7 +253,7 @@ const SyncedEditors = () => {
         actor={{ id: 'editor', name: 'Editor' }}
         onCommand={save}
         onLog={saveLog}
-        onReplace={replace}
+        onResize={resize}
         onHoverChange={setEditorHover}
         peers={peerAt(viewerHover, 'viewer', '#1d4ed8', 'Viewer')}
         laserColor="#b91c1c"
@@ -313,7 +316,7 @@ const sampleDungeonWithFog = (): GridMap => {
 };
 
 const CollaborativeFogDemo = () => {
-  const { shared, save, saveLog, replace } = useEncodedSharedMap(sampleDungeonWithFog);
+  const { shared, save, saveLog, resize } = useEncodedSharedMap(sampleDungeonWithFog);
   return (
     <div className="grid h-screen grid-cols-2 gap-1">
       <GridMapEditor
@@ -321,7 +324,7 @@ const CollaborativeFogDemo = () => {
         actor={{ id: 'gm', name: 'GM' }}
         onCommand={save}
         onLog={saveLog}
-        onReplace={replace}
+        onResize={resize}
         twemojiBaseUrl={TWEMOJI_BASE_URL}
       />
       <GridMapEditor
@@ -329,7 +332,7 @@ const CollaborativeFogDemo = () => {
         actor={{ id: 'alice', name: 'Alice' }}
         onCommand={save}
         onLog={saveLog}
-        onReplace={replace}
+        onResize={resize}
         twemojiBaseUrl={TWEMOJI_BASE_URL}
       />
     </div>

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   analyzePortraitRgba,
+  cropToCoverObjectPosition,
   cropToImgStyle,
   type NormalizedSquareCrop,
 } from './portrait-focal-crop';
@@ -86,5 +87,30 @@ describe('portrait-focal-crop', () => {
     assert.equal(style.left, '-50%');
     assert.equal(style.height, `${(1 / 0.375) * 100}%`);
     assert.equal(style.top, `${-(0.1 / 0.375) * 100}%`);
+  });
+
+  describe('in a container of 180x72', () => {
+    const container = [180, 72] as const;
+
+    it('centers the focal point', () => {
+      const crop = { x: 0.25, y: 0.12, widthFraction: 0.5, heightFraction: 0.2 };
+      const scaledHeight = 270;
+      const focalY = 0.22 * scaledHeight;
+      const hiddenAbove = focalY - 72 / 2;
+      assert.equal(
+        cropToCoverObjectPosition(crop, 600, 900, ...container),
+        `50% ${(hiddenAbove / (scaledHeight - 72)) * 100}%`,
+      );
+    });
+
+    it('leaves no gap when the focal point is near an edge', () => {
+      const crop = { x: 0.25, y: 0, widthFraction: 0.5, heightFraction: 0.1 };
+      assert.equal(cropToCoverObjectPosition(crop, 600, 900, ...container), '50% 0%');
+    });
+
+    it('moves a wide image horizontally only', () => {
+      const crop = { x: 0.4, y: 0.1, widthFraction: 0.2, heightFraction: 0.5 };
+      assert.equal(cropToCoverObjectPosition(crop, 1200, 200, ...container), '50% 50%');
+    });
   });
 });

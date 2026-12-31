@@ -12,6 +12,7 @@ import { type ParseResult, messageToParsed } from '@boluo/interpreter';
 import { type MessageItem } from '../../state/channel.types';
 import { MessageBox } from '@boluo/ui/chat/MessageBox';
 import { MessagePingOverlay } from '@boluo/ui/chat/MessagePingOverlay';
+import { InGameIndicator } from '@boluo/ui/chat/InGameIndicator';
 import { MessageContentBox } from '@boluo/ui/chat/MessageContentBox';
 import { MessageNamePlate } from '@boluo/ui/chat/MessageNamePlate';
 import { SystemStateChangeRow } from '@boluo/ui/chat/SystemStateChangeRow';
@@ -83,9 +84,9 @@ const useMessageLongPress = (
     (e: PointerEvent<HTMLDivElement>) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (document.getSelection()?.toString()) return;
-      if (e.target instanceof Element) {
-        if (e.target.closest(MESSAGE_CONTROLS_SELECTOR)) return;
-      }
+      // React events also come from popups, which are not inside the message on the screen.
+      if (!(e.target instanceof Element) || !e.currentTarget.contains(e.target)) return;
+      if (e.target.closest(MESSAGE_CONTROLS_SELECTOR)) return;
       const currentDisplay = store.get(toolbarDisplayAtom);
       if (currentDisplay.type === 'HIDDEN') {
         store.set(toolbarDisplayAtom, { type: 'SHOW' });
@@ -179,6 +180,7 @@ const ChatItemMessageComponent: FC<Props> = ({
   const sendBySelf = member?.user.id === message.senderId;
   const iAmMaster = member?.channel.isMaster || false;
   const { isMaster, isAction, failTo } = message;
+  const inGame = message.inGame ?? false;
   const readObserve = useReadObserve();
   const contentRef = useRef<HTMLDivElement>(null);
   const isInGameChannel = useIsInGameChannel();
@@ -205,7 +207,7 @@ const ChatItemMessageComponent: FC<Props> = ({
   const nameNode = useMemo(
     () => (
       <Name
-        inGame={message.inGame ?? false}
+        inGame={inGame}
         name={message.name}
         isMaster={isMaster ?? false}
         self={sendBySelf}
@@ -224,7 +226,7 @@ const ChatItemMessageComponent: FC<Props> = ({
       message.characterId,
       message.portraitId,
       message.color,
-      message.inGame,
+      inGame,
       message.name,
       isMaster,
       sendBySelf,
@@ -245,21 +247,34 @@ const ChatItemMessageComponent: FC<Props> = ({
     [failTo, message],
   );
 
+  const inGameIndicator = useMemo(
+    () => (inGame !== isInGameChannel ? <InGameIndicator inGame={inGame} /> : null),
+    [inGame, isInGameChannel],
+  );
+
   const namePlate = useMemo(() => {
     return (
       <MessageNamePlate
         shouldConcealNameOnLeft={shouldConcealNameOnLeft}
         isMaster={isMaster ?? false}
+        inGameIndicator={inGameIndicator}
         timestamp={timestamp}
       >
         {nameNode}
       </MessageNamePlate>
     );
-  }, [shouldConcealNameOnLeft, isMaster, nameNode, timestamp]);
+  }, [shouldConcealNameOnLeft, isMaster, inGameIndicator, nameNode, timestamp]);
   const draggable = sendBySelf || iAmMaster;
   const content = useMemo(() => {
-    return <ChatItemMessageContent message={message} parsed={parsed} nameNode={nameNode} />;
-  }, [message, nameNode, parsed]);
+    return (
+      <ChatItemMessageContent
+        message={message}
+        parsed={parsed}
+        nameNode={nameNode}
+        inGameIndicator={inGameIndicator}
+      />
+    );
+  }, [message, inGameIndicator, nameNode, parsed]);
 
   const {
     attributes,
@@ -373,7 +388,7 @@ const ChatItemMessageComponent: FC<Props> = ({
       <PortraitPreviewRowContext value={messageBoxRef}>
         <MessageBox
           messageId={overlay ? undefined : message.id}
-          inGame={message.inGame ?? false}
+          inGame={inGame}
           pos={message.pos}
           continued={shouldConcealNameOnLeft}
           highlighted={isHighlighted}

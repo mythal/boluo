@@ -9,7 +9,10 @@ use crate::csrf::{authenticate, authenticate_optional};
 use crate::error::{AppError, Find};
 use crate::interface::{Response, missing, parse_body, parse_query, response};
 use crate::scopes::models::Scope;
-use crate::spaces::{SpaceMember, resolve_resource_access_context, resolve_space_access};
+use crate::spaces::{
+    ResourceAccess, SpaceMember, ensure_editable_with_access, resolve_resource_access_context,
+    resolve_space_access,
+};
 use hyper::Request;
 use hyper::body::Body;
 use std::collections::HashSet;
@@ -224,14 +227,18 @@ async fn create(
             .await?
             .or_no_permission()?;
     }
-    let target_context =
-        resolve_resource_access_context(ctx, space_id, access_channel_id, Some(session.user_id))
-            .await?;
-    if !access_policy.can_edit(Some(session.user_id), session.user_id, target_context) {
-        return Err(AppError::NoPermission(
-            "You cannot edit characters with this access policy and context".to_string(),
-        ));
-    }
+    ensure_editable_with_access(
+        ctx,
+        space_id,
+        Some(session.user_id),
+        session.user_id,
+        ResourceAccess {
+            access_policy,
+            access_channel_id,
+        },
+        "characters",
+    )
+    .await?;
     let character = Character::create(
         &mut trans,
         space_id,
@@ -294,14 +301,18 @@ async fn edit(
             "You don't have permission to edit this character".to_string(),
         ));
     }
-    let target_context =
-        resolve_resource_access_context(ctx, space_id, access_channel_id, Some(session.user_id))
-            .await?;
-    if !access_policy.can_edit(character.owner_id, session.user_id, target_context) {
-        return Err(AppError::NoPermission(
-            "You cannot edit characters with this access policy and context".to_string(),
-        ));
-    }
+    ensure_editable_with_access(
+        ctx,
+        space_id,
+        character.owner_id,
+        session.user_id,
+        ResourceAccess {
+            access_policy,
+            access_channel_id,
+        },
+        "characters",
+    )
+    .await?;
     let updated = Character::update(
         &mut trans,
         &character_id,

@@ -10,7 +10,7 @@ SELECT
         ORDER BY identifier.value
     ) AS "aliases!: Vec<CompactString>",
     entry.display_name AS "display_name!: CompactString",
-    entry.reference_note_id,
+    entry.reference_document_id,
     entry.tags AS "tags!: Vec<CompactString>",
     entry.pos_p,
     entry.pos_q,

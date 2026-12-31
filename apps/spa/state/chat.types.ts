@@ -26,6 +26,7 @@ export type ChatEffect =
   | {
       type: 'MEMBERS_UPDATED';
       id: string;
+      spaceId: string;
       channelId: string;
       members: MemberWithUser[];
       dedupeKey: string;
@@ -51,6 +52,19 @@ export type ChatEffect =
       id: string;
       spaceId: string;
       characterId: string;
+      dedupeKey: string;
+    }
+  | {
+      type: 'DOCUMENT_CHANGED';
+      id: string;
+      spaceId: string;
+      dedupeKey: string;
+    }
+  | {
+      type: 'DOCUMENT_PREVIEW_INVALIDATED';
+      id: string;
+      spaceId: string;
+      documentId: string;
       dedupeKey: string;
     }
   | {

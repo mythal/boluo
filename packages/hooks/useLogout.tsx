@@ -1,4 +1,4 @@
-import { get } from '@boluo/api-browser';
+import { get, notifyAuthChanged } from '@boluo/api-browser';
 import { useCallback } from 'react';
 import { useSWRConfig } from 'swr';
 
@@ -9,6 +9,7 @@ export function useLogout(onLoggedOut?: () => void): () => void {
       const result = await get('/users/logout', null);
       localStorage.clear();
       sessionStorage.clear();
+      notifyAuthChanged();
       if (result.isOk) onLoggedOut?.();
       await mutate(() => true, undefined, { revalidate: true });
     })();

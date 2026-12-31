@@ -6,7 +6,7 @@ import {
   toPreviewDiffBase,
 } from '@boluo/api/preview/diff';
 import { binarySearchPosList } from '@boluo/sort';
-import { parse } from '@boluo/interpreter';
+import { closeUnclosedSpoilers, parse } from '@boluo/interpreter';
 import { type MessageItem, type PreviewItem } from './channel.types';
 import { type ChatAction, type ChatActionUnion } from './chat.actions';
 import type { ChatReducerContext } from './chat.reducer';
@@ -711,7 +711,7 @@ const handleMessagePreviewDiff = (
     // single counter so diff.v is always > the keyframe.v it was built on.
     currentVersion: preview.v ?? keyframe.version,
     diff: diff._,
-    parseEntities: (text) => parse(text).entities,
+    parseEntities: (text) => closeUnclosedSpoilers(text, parse(text).entities),
     onParseError: (error, text) => {
       recordWarn('Failed to parse preview diff text', { text, error });
     },

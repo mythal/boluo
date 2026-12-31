@@ -6,30 +6,29 @@ export type CellDiff = ReadonlyMap<string, CellChange>;
 
 export const emptyDiff: CellDiff = new Map();
 
-export const addChanges = (diff: CellDiff, changes: Iterable<CellChange>): CellDiff => {
-  const result = new Map(diff);
+export const addChangesInPlace = (
+  diff: Map<string, CellChange>,
+  changes: Iterable<CellChange>,
+): void => {
   for (const change of changes) {
     const key = changeKey(change.layer, change.x, change.y);
-    const before = result.has(key) ? result.get(key)!.before : change.before;
+    const before = diff.has(key) ? diff.get(key)!.before : change.before;
     if (cellEquals(before, change.after)) {
-      result.delete(key);
+      diff.delete(key);
     } else {
-      result.set(key, { ...change, before });
+      diff.set(key, { ...change, before });
     }
   }
+};
+
+export const addChanges = (diff: CellDiff, changes: Iterable<CellChange>): CellDiff => {
+  const result = new Map(diff);
+  addChangesInPlace(result, changes);
   return result;
 };
 
-export const composeDiffs = (first: CellDiff, then: CellDiff): CellDiff =>
-  then.size === 0 ? first : addChanges(first, then.values());
-
-export const removeLayerChanges = (diff: CellDiff, layer: LayerId): CellDiff => {
-  let result: Map<string, CellChange> | null = null;
+export const removeLayerChangesInPlace = (diff: Map<string, CellChange>, layer: LayerId): void => {
   for (const [key, change] of diff) {
-    if (change.layer === layer) {
-      result ??= new Map(diff);
-      result.delete(key);
-    }
+    if (change.layer === layer) diff.delete(key);
   }
-  return result ?? diff;
 };

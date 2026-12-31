@@ -26,3 +26,17 @@ export default meta;
 type Story = StoryObj<typeof EntityText>;
 
 export const Basic: Story = {};
+
+const highlighted = '岛村';
+
+export const Highlighted: Story = {
+  args: {
+    highlights: [
+      {
+        start: source.indexOf(highlighted),
+        len: highlighted.length,
+        render: (text) => <mark>{text}</mark>,
+      },
+    ],
+  },
+};

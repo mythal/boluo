@@ -39,9 +39,13 @@ WITH snapshot_rows (section, value) AS (
 
     UNION ALL
 
-    SELECT 'notes', jsonb_build_array('note', note.id, note.xmin::text)::text
-    FROM notes note
-    WHERE note.space_id = $1
+    -- Content lives in document_heads and is deliberately not part of the snapshot.
+    SELECT 'documents', jsonb_build_array(
+        'document', document.id, document.xmin::text
+    )::text
+    FROM documents document
+    WHERE document.space_id = $1
+      AND document.sealed_at IS NULL
 
     UNION ALL
 
@@ -96,7 +100,7 @@ WITH snapshot_rows (section, value) AS (
     VALUES
         ('core'),
         ('members'),
-        ('notes'),
+        ('documents'),
         ('scopes'),
         ('entries')
 )

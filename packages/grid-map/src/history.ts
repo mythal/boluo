@@ -30,7 +30,9 @@ export interface Edited {
   readonly history: History;
 }
 
-interface HistoryEdit extends Edited {
+export type HistoryStep = 'undo' | 'redo';
+
+export interface HistoryEdit extends Edited {
   readonly command: Command | null;
 }
 

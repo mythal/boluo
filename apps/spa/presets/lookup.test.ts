@@ -21,7 +21,7 @@ const metadata = (key: string, aliases: string[] = []): EntryMetadata => ({
   key,
   aliases,
   displayName: '',
-  referenceNoteId: null,
+  referenceDocumentId: null,
   tags: [],
   posP: 1,
   posQ: 1,

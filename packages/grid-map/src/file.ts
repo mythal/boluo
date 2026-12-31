@@ -1,3 +1,4 @@
+import { safeFileName } from '@boluo/utils/files';
 import {
   GRID_MAP_SCHEMA_VERSION,
   GridMapDecodeError,
@@ -103,13 +104,7 @@ export const writeGridMapFile = ({ name, map }: GridMapFile): Blob => {
   return blob;
 };
 
-const isUnsafeInFileName = (char: string) =>
-  char.charCodeAt(0) < 0x20 || '\\/:*?"<>|'.includes(char);
-
-const safeFileName = (name: string): string =>
-  Array.from(name, (char) => (isUnsafeInFileName(char) ? '_' : char))
-    .join('')
-    .trim() || 'map';
+const FALLBACK_NAME = 'map';
 
 const localIsoDate = (date: Date): string =>
   [
@@ -122,10 +117,10 @@ const localTimeToMinute = (date: Date): string =>
   [date.getHours(), date.getMinutes()].map((part) => part.toString().padStart(2, '0')).join('-');
 
 export const gridMapFileName = (name: string, exportedOn: Date): string =>
-  `${safeFileName(name)} ${localIsoDate(exportedOn)}${GRID_MAP_FILE_EXTENSION}`;
+  `${safeFileName(name, FALLBACK_NAME)} ${localIsoDate(exportedOn)}${GRID_MAP_FILE_EXTENSION}`;
 
 export const gridMapImageFileName = (name: string, exportedAt: Date): string =>
-  `${safeFileName(name)} ${localIsoDate(exportedAt)} ${localTimeToMinute(exportedAt)}.png`;
+  `${safeFileName(name, FALLBACK_NAME)} ${localIsoDate(exportedAt)} ${localTimeToMinute(exportedAt)}.png`;
 
 // Browsers number a repeated download before the last extension: "Lair.boluo.map (1).json".
 const EXPORTED_FILE_SUFFIX = /( \d{4}-\d{2}-\d{2})?\.boluo\.map( ?\(\d+\))?\.json$/;

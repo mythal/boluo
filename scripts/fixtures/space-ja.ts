@@ -200,7 +200,7 @@ export const SPACE_JA: SpaceFixture = {
       counters: [{ key: 'HP', displayName: 'HP', value: 30, min: 0, max: 30 }],
     },
   ],
-  notes: [
+  documents: [
     {
       key: 'fort-gazetteer',
       creatorKey: 'haruka',

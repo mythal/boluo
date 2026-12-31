@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT head_seq, snapshot_seq, snapshot_bytes, pending_bytes, first_replay_seq\nFROM document_heads\nWHERE document_id = $1\nFOR UPDATE;\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "head_seq",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "document_heads",
+            "name": "head_seq"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "snapshot_seq",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "document_heads",
+            "name": "snapshot_seq"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "snapshot_bytes",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "document_heads",
+            "name": "snapshot_bytes"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "pending_bytes",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "document_heads",
+            "name": "pending_bytes"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "first_replay_seq",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "document_heads",
+            "name": "first_replay_seq"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "9375183f1ce6d39ee1b7aa9c47d4ddd6cac9e279cfb07fc74ce741b0242d88db"
+}

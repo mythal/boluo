@@ -103,6 +103,8 @@ const RESPONSE_BODY_SIZE_SAMPLE_INTERVAL: u8 = 64;
 const REQUEST_BODY_IDLE_TIMEOUT: Duration = Duration::from_secs(10);
 /// Overall cap on reading a request body, even if data keeps trickling in.
 const REQUEST_BODY_MAX_READ_DURATION: Duration = Duration::from_secs(60);
+/// Large bodies get more time, as long as they arrive at this rate.
+const REQUEST_BODY_MIN_BYTES_PER_SECOND: u64 = 32 * 1024;
 
 thread_local! {
     // Keep sampling off a shared atomic on the response hot path.
@@ -262,6 +264,26 @@ pub async fn read_body_limited<B>(
 where
     B: Body,
 {
+    read_body_with_limits(
+        req,
+        max_bytes,
+        REQUEST_BODY_IDLE_TIMEOUT,
+        REQUEST_BODY_MAX_READ_DURATION,
+        REQUEST_BODY_MIN_BYTES_PER_SECOND,
+    )
+    .await
+}
+
+async fn read_body_with_limits<B>(
+    req: hyper::Request<B>,
+    max_bytes: usize,
+    idle_timeout: Duration,
+    base_duration: Duration,
+    min_bytes_per_second: u64,
+) -> Result<bytes::Bytes, AppError>
+where
+    B: Body,
+{
     use bytes::{Buf, BufMut, BytesMut};
     use http_body_util::BodyExt;
 
@@ -270,13 +292,13 @@ where
         .get::<Arc<RequestBodyReadTracker>>()
         .cloned();
 
-    if req
+    let content_length = req
         .headers()
         .get(hyper::header::CONTENT_LENGTH)
         .and_then(|value| value.to_str().ok())
         .and_then(|value| value.parse::<u64>().ok())
-        .is_some_and(|content_length| content_length > max_bytes as u64)
-    {
+        .unwrap_or(0);
+    if content_length > max_bytes as u64 {
         record_request_body_read(Instant::now(), None, tracker.as_deref());
         return Err(AppError::PayloadTooLarge);
     }
@@ -286,7 +308,16 @@ where
         let mut body = std::pin::pin!(req.into_body());
         let mut output = BytesMut::new();
         loop {
-            match tokio::time::timeout(REQUEST_BODY_IDLE_TIMEOUT, body.frame()).await {
+            let earned_nanos =
+                (output.len() as u128 * 1_000_000_000) / u128::from(min_bytes_per_second);
+            let allowed = base_duration + Duration::from_nanos(earned_nanos as u64);
+            let Some(remaining) = allowed.checked_sub(started_at.elapsed()) else {
+                return Err(AppError::Timeout {
+                    reason: "max_duration",
+                });
+            };
+            let wait = idle_timeout.min(remaining);
+            match tokio::time::timeout(wait, body.frame()).await {
                 Ok(Some(frame)) => {
                     let frame = frame.map_err(|_| {
                         AppError::BadRequest("Failed to read the request body".to_string())
@@ -301,23 +332,22 @@ where
                     output.put(data);
                 }
                 Ok(None) => return Ok(output.freeze()),
-                Err(_) => return Err(AppError::Timeout { reason: "idle" }),
+                Err(_) => {
+                    let reason = if started_at.elapsed() >= allowed {
+                        "max_duration"
+                    } else {
+                        "idle"
+                    };
+                    return Err(AppError::Timeout { reason });
+                }
             }
         }
     };
-    let collected = tokio::time::timeout(REQUEST_BODY_MAX_READ_DURATION, collect).await;
-
-    let body = match collected {
-        Ok(Ok(body)) => body,
-        Ok(Err(error)) => {
+    let body = match collect.await {
+        Ok(body) => body,
+        Err(error) => {
             record_request_body_read(started_at, None, tracker.as_deref());
             return Err(error);
-        }
-        Err(_) => {
-            record_request_body_read(started_at, None, tracker.as_deref());
-            return Err(AppError::Timeout {
-                reason: "max_duration",
-            });
         }
     };
     record_request_body_read(started_at, Some(body.len()), tracker.as_deref());
@@ -494,5 +524,91 @@ mod body_tests {
             .expect_err("oversized declared content length should be rejected");
 
         assert!(matches!(error, AppError::PayloadTooLarge));
+    }
+
+    struct DrippingBody {
+        chunk_size: usize,
+        chunk_count: usize,
+        interval: Duration,
+        sent: usize,
+        sleep: Option<std::pin::Pin<Box<tokio::time::Sleep>>>,
+    }
+
+    impl Body for DrippingBody {
+        type Data = Bytes;
+        type Error = std::convert::Infallible;
+
+        fn poll_frame(
+            mut self: std::pin::Pin<&mut Self>,
+            cx: &mut std::task::Context<'_>,
+        ) -> std::task::Poll<Option<Result<hyper::body::Frame<Bytes>, Self::Error>>> {
+            if self.sent >= self.chunk_count {
+                return std::task::Poll::Ready(None);
+            }
+            if self.sleep.is_none() {
+                self.sleep = Some(Box::pin(tokio::time::sleep(self.interval)));
+            }
+            match self.sleep.as_mut().unwrap().as_mut().poll(cx) {
+                std::task::Poll::Pending => std::task::Poll::Pending,
+                std::task::Poll::Ready(()) => {
+                    self.sleep = None;
+                    self.sent += 1;
+                    std::task::Poll::Ready(Some(Ok(hyper::body::Frame::data(Bytes::from(vec![
+                        b'a';
+                        self.chunk_size
+                    ])))))
+                }
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn streaming_body_without_content_length_earns_time_from_received_bytes() {
+        let request = hyper::Request::new(DrippingBody {
+            chunk_size: 100,
+            chunk_count: 6,
+            interval: Duration::from_millis(30),
+            sent: 0,
+            sleep: None,
+        });
+        let body = read_body_with_limits(
+            request,
+            4096,
+            Duration::from_millis(80),
+            Duration::from_millis(100),
+            1000,
+        )
+        .await
+        .expect("steady streaming body should succeed");
+        assert_eq!(body.len(), 600);
+    }
+
+    #[tokio::test]
+    async fn spoofed_content_length_cannot_extend_slow_trickle_past_base_timeout() {
+        let request = hyper::Request::builder()
+            .header(hyper::header::CONTENT_LENGTH, "10000000")
+            .body(DrippingBody {
+                chunk_size: 1,
+                chunk_count: 20,
+                interval: Duration::from_millis(30),
+                sent: 0,
+                sleep: None,
+            })
+            .unwrap();
+        let error = read_body_with_limits(
+            request,
+            12 * 1024 * 1024,
+            Duration::from_millis(80),
+            Duration::from_millis(100),
+            1000,
+        )
+        .await
+        .expect_err("slow trickle should hit max_duration");
+        assert!(matches!(
+            error,
+            AppError::Timeout {
+                reason: "max_duration"
+            }
+        ));
     }
 }

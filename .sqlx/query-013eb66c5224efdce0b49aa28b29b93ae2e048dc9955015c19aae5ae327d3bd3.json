@@ -1,0 +1,151 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- $1 and $2 are pairs of a document and a user. Holds the policies and any rows\n-- which grant these users access until the transaction ends.\n-- The documents are locked first, in their own CTE: after waiting for a change of\n-- the access channel, the members of the new one have to be looked up.\nWITH doc AS (\n    SELECT document.id, asked.user_id, document.space_id, document.creator_id,\n           document.access_policy, document.access_channel_id, document.archived_at\n    FROM documents document\n    JOIN unnest($1::uuid[], $2::uuid[]) AS asked (document_id, user_id)\n        ON asked.document_id = document.id\n    WHERE document.sealed_at IS NULL\n    FOR SHARE OF document\n), member AS (\n    SELECT doc.id, sm.is_admin, sm.is_game_master\n    FROM space_members sm\n    JOIN doc ON doc.space_id = sm.space_id AND doc.user_id = sm.user_id\n    FOR SHARE OF sm\n), channel AS (\n    SELECT doc.id, c.is_public\n    FROM channels c\n    JOIN doc ON doc.access_channel_id = c.id AND c.space_id = doc.space_id\n    WHERE NOT c.deleted\n    FOR SHARE OF c\n), channel_member AS (\n    SELECT doc.id, cm.is_master\n    FROM channel_members cm\n    JOIN doc ON doc.access_channel_id = cm.channel_id AND doc.user_id = cm.user_id\n    WHERE cm.is_joined\n    FOR SHARE OF cm\n)\nSELECT doc.id AS \"document_id!\", doc.creator_id AS \"creator_id?\",\n       doc.access_policy AS \"policy!: AccessPolicy\",\n       doc.archived_at IS NOT NULL AS \"archived!\",\n       s.is_public AS \"space_is_public!\",\n       s.allow_spectator AS \"space_allow_spectator!\",\n       s.owner_id = doc.user_id AS \"is_space_owner!\",\n       member.id IS NOT NULL AS \"is_space_member!\",\n       coalesce(member.is_admin, false) AS \"is_space_admin!\",\n       coalesce(member.is_game_master, false) AS \"is_space_game_master!\",\n       channel.is_public AS \"channel_is_public?\",\n       channel_member.id IS NOT NULL AS \"is_channel_member!\",\n       coalesce(channel_member.is_master, false) AS \"is_channel_master!\"\nFROM doc\nJOIN spaces s ON s.id = doc.space_id\nLEFT JOIN member ON member.id = doc.id\nLEFT JOIN channel ON channel.id = doc.id\nLEFT JOIN channel_member ON channel_member.id = doc.id\nWHERE doc.access_channel_id IS NULL OR channel.id IS NOT NULL\nFOR SHARE OF s;\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "document_id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "documents",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "creator_id?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "documents",
+            "name": "creator_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "policy!: AccessPolicy",
+        "type_info": {
+          "Custom": {
+            "name": "access_policy",
+            "kind": {
+              "Enum": [
+                "Public",
+                "Collaborative",
+                "Personal",
+                "Secret",
+                "GameMaster"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "documents",
+            "name": "access_policy"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "archived!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "space_is_public!",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "spaces",
+            "name": "is_public"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "space_allow_spectator!",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "spaces",
+            "name": "allow_spectator"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "is_space_owner!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "is_space_member!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "is_space_admin!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "is_space_game_master!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "channel_is_public?",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "channels",
+            "name": "is_public"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "is_channel_member!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
+        "name": "is_channel_master!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      null,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "013eb66c5224efdce0b49aa28b29b93ae2e048dc9955015c19aae5ae327d3bd3"
+}

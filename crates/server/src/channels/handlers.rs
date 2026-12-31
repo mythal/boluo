@@ -852,12 +852,12 @@ async fn resolve_channel_mutation_space(
     Ok(owning_space_id)
 }
 
-async fn ensure_channel_not_referenced(
+async fn lock_channel(
     db: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     channel_id: Uuid,
 ) -> Result<(), AppError> {
     // Resource creation and updates take the same lock while validating their
-    // access Channel, so no new reference can race with this check.
+    // access Channel, so no new reference can appear while it is held.
     sqlx::query_scalar!(
         "SELECT id FROM channels WHERE id = $1 AND deleted = FALSE FOR UPDATE",
         channel_id,
@@ -865,12 +865,18 @@ async fn ensure_channel_not_referenced(
     .fetch_optional(&mut **db)
     .await?
     .ok_or(AppError::NotFound("channel"))?;
+    Ok(())
+}
+
+/// Requires `lock_channel`.
+async fn ensure_channel_not_referenced(
+    db: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    channel_id: Uuid,
+) -> Result<(), AppError> {
     let referenced = sqlx::query_scalar!(
         r#"
         SELECT EXISTS(
             SELECT 1 FROM scopes WHERE access_channel_id = $1
-            UNION ALL
-            SELECT 1 FROM notes WHERE access_channel_id = $1
         ) AS "referenced!"
         "#,
         channel_id,
@@ -898,16 +904,32 @@ async fn delete(
     let mutation = ctx.space_store.acquire_mutation(mutation_space_id).await?;
     let mut trans = ctx.db.begin().await?;
 
+    // Who may keep the notes depends on whether the channel is public.
+    lock_channel(&mut trans, id).await?;
     let channel = Channel::get_by_id(&mut *trans, &id).await.or_not_found()?;
 
     admin_only(&mut *trans, &session.user_id, &channel.space_id).await?;
     ensure_channel_not_referenced(&mut trans, id).await?;
+    let (sealed_documents, updated_documents) =
+        crate::documents::DocumentMetadata::detach_from_channel(
+            &mut trans,
+            channel.space_id,
+            id,
+            channel.is_public,
+        )
+        .await?;
 
     if !Channel::delete(&mut trans, &id).await? {
         return Err(AppError::NotFound("channel"));
     }
     let mutation = mutation.commit(trans).await?;
     let mut changes = CommittedChanges::default();
+    for document_id in sealed_documents {
+        changes.document_sealed(channel.space_id, document_id);
+    }
+    for document in &updated_documents {
+        changes.document_updated(document);
+    }
     changes.channel_deleted(channel.space_id, id);
     changes.apply_with_mutation(ctx, &mutation).await;
     tracing::info!("channel {} was deleted.", &id);
@@ -1146,20 +1168,167 @@ mod tests {
         .execute(&pool)
         .await
         .expect("failed to unbind Space Scope");
-        sqlx::query!(
-            "INSERT INTO notes (space_id, creator_id, access_channel_id) VALUES ($1, $2, $3)",
-            space.id,
-            owner.id,
-            channel.id,
+        let mut transaction = pool.begin().await.expect("failed to begin transaction");
+        ensure_channel_not_referenced(&mut transaction, channel.id)
+            .await
+            .expect("channel with no referencing Scope was blocked");
+    }
+
+    #[sqlx::test(migrator = "crate::db::MIGRATOR")]
+    async fn db_test_detach_from_channel_preserves_personal_notes_and_seals_restricted_notes(
+        pool: sqlx::PgPool,
+    ) {
+        use crate::documents::DocumentMetadata;
+        use crate::documents::test_support::create_document;
+        use crate::spaces::{AccessPolicy, SpaceMember};
+
+        let owner = create_test_user(&pool).await;
+        let member = create_test_user(&pool).await;
+        let former = create_test_user(&pool).await;
+        let space = create_test_space(&pool, &owner).await;
+        SpaceMember::add_user(&pool, &member.id, &space.id)
+            .await
+            .expect("failed to add member");
+
+        let public_channel = Channel::create(
+            &pool,
+            &space.id,
+            "public",
+            true,
+            Some("d20"),
+            ChannelType::InGame,
         )
+        .await
+        .expect("failed to create public channel");
+        let private_channel = Channel::create(
+            &pool,
+            &space.id,
+            "private",
+            false,
+            Some("d20"),
+            ChannelType::InGame,
+        )
+        .await
+        .expect("failed to create private channel");
+
+        let create_doc = async |creator_id: Uuid, policy: AccessPolicy, channel_id: Uuid| {
+            create_document(&pool, space.id, creator_id, policy, Some(channel_id))
+                .await
+                .id
+        };
+
+        sqlx::query(
+            "INSERT INTO channel_members (channel_id, user_id, character_name, is_master)
+             VALUES ($1, $2, 'player', false), ($1, $3, 'gm', true)",
+        )
+        .bind(private_channel.id)
+        .bind(member.id)
+        .bind(owner.id)
         .execute(&pool)
         .await
-        .expect("failed to create referenced Note");
-        let mut transaction = pool.begin().await.expect("failed to begin transaction");
-        assert!(matches!(
-            ensure_channel_not_referenced(&mut transaction, channel.id).await,
-            Err(AppError::Conflict(_))
-        ));
+        .expect("create channel members");
+
+        let pub_public = create_doc(member.id, AccessPolicy::Public, public_channel.id).await;
+        let pub_collab =
+            create_doc(member.id, AccessPolicy::Collaborative, public_channel.id).await;
+        let priv_public = create_doc(member.id, AccessPolicy::Public, private_channel.id).await;
+        let priv_public_former =
+            create_doc(former.id, AccessPolicy::Public, private_channel.id).await;
+        let priv_personal = create_doc(member.id, AccessPolicy::Personal, private_channel.id).await;
+        let former_personal =
+            create_doc(former.id, AccessPolicy::Personal, private_channel.id).await;
+        let priv_gm = create_doc(member.id, AccessPolicy::GameMaster, private_channel.id).await;
+
+        let gm_owned = create_doc(owner.id, AccessPolicy::GameMaster, private_channel.id).await;
+        let private_secret = create_doc(member.id, AccessPolicy::Secret, private_channel.id).await;
+        let left_channel = create_doc(member.id, AccessPolicy::Secret, public_channel.id).await;
+
+        let mut tx = pool.begin().await.expect("begin failed");
+        let (sealed_pub, updated_pub) =
+            DocumentMetadata::detach_from_channel(&mut tx, space.id, public_channel.id, true)
+                .await
+                .expect("detach public failed");
+        tx.commit().await.expect("commit failed");
+        assert_eq!(sealed_pub, [left_channel]);
+        let pub_policies: HashMap<Uuid, (AccessPolicy, Option<Uuid>)> = updated_pub
+            .into_iter()
+            .map(|doc| (doc.id, (doc.access_policy, doc.access_channel_id)))
+            .collect();
+        assert_eq!(pub_policies[&pub_public], (AccessPolicy::Public, None));
+        assert_eq!(
+            pub_policies[&pub_collab],
+            (AccessPolicy::Collaborative, None)
+        );
+
+        let mut tx = pool.begin().await.expect("begin failed");
+        let (sealed_priv, updated_priv) =
+            DocumentMetadata::detach_from_channel(&mut tx, space.id, private_channel.id, false)
+                .await
+                .expect("detach private failed");
+        tx.commit().await.expect("commit failed");
+        assert_eq!(sealed_priv.len(), 2);
+        for id in [priv_public_former, priv_gm] {
+            assert!(sealed_priv.contains(&id));
+            assert!(
+                DocumentMetadata::get_by_id(&pool, space.id, id)
+                    .await
+                    .expect("get sealed document")
+                    .is_none()
+            );
+            let sealed: bool =
+                sqlx::query_scalar("SELECT sealed_at IS NOT NULL FROM documents WHERE id = $1")
+                    .bind(id)
+                    .fetch_one(&pool)
+                    .await
+                    .expect("sealed row retained");
+            assert!(sealed);
+        }
+        let listed = DocumentMetadata::list_by_space(&pool, space.id)
+            .await
+            .expect("list documents");
+        assert!(
+            listed
+                .iter()
+                .all(|doc| !sealed_priv.contains(&doc.id) && doc.id != left_channel)
+        );
+        let priv_policies: HashMap<Uuid, (AccessPolicy, Option<Uuid>)> = updated_priv
+            .into_iter()
+            .map(|doc| (doc.id, (doc.access_policy, doc.access_channel_id)))
+            .collect();
+        for id in [
+            priv_public,
+            priv_personal,
+            former_personal,
+            gm_owned,
+            private_secret,
+        ] {
+            assert_eq!(priv_policies[&id], (AccessPolicy::Personal, None));
+        }
+
+        use crate::documents::handlers::resolve_viewable_document;
+        let ctx = AppContext::new(pool.clone(), None);
+        assert!(
+            resolve_viewable_document(&ctx, space.id, former_personal, Some(former.id))
+                .await
+                .is_err()
+        );
+        SpaceMember::add_user(&pool, &former.id, &space.id)
+            .await
+            .expect("rejoin space");
+        let ctx = AppContext::new(pool, None);
+        resolve_viewable_document(&ctx, space.id, former_personal, Some(former.id))
+            .await
+            .expect("personal note visible after rejoining");
+        assert!(
+            resolve_viewable_document(&ctx, space.id, former_personal, Some(owner.id))
+                .await
+                .is_err()
+        );
+        assert!(
+            resolve_viewable_document(&ctx, space.id, priv_public_former, Some(former.id))
+                .await
+                .is_err()
+        );
     }
 
     #[sqlx::test(migrator = "crate::db::MIGRATOR")]

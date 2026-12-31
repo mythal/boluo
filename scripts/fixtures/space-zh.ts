@@ -38,7 +38,7 @@ export const SPACE_ZH: SpaceFixture = {
       min: 0,
       max: 10,
       tags: ['团务'],
-      referenceNoteKey: 'clue-board',
+      referenceDocumentKey: 'clue-board',
     },
     {
       key: '警戒度',
@@ -295,7 +295,7 @@ export const SPACE_ZH: SpaceFixture = {
       counters: [{ key: 'HP', displayName: '生命值', value: 5, min: 0, max: 11 }],
     },
   ],
-  notes: [
+  documents: [
     {
       key: 'district-guide',
       creatorKey: 'yuzhou',

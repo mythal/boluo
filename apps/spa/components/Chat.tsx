@@ -1,6 +1,7 @@
 'use client';
 import { ESCAPE_LAYER_PRIORITY, useEscapeLayer } from '@boluo/hooks/useEscapeLayer';
 import { useIsClient } from '@boluo/hooks/useIsClient';
+import { useAuthChangeInOtherTabs } from '@boluo/hooks/useAuthChangeInOtherTabs';
 import { useQuerySettings } from '@boluo/hooks/useQuerySettings';
 import type { Settings } from '@boluo/settings';
 import {
@@ -15,6 +16,7 @@ import { isApple } from '@boluo/utils/browser';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { type FC, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { BreakpointProvider, useIsMobileViewport } from '../breakpoint';
+import { useDocumentSessionUser } from '../documents/useSessionUser';
 import { useBackendUrlSetupEffect } from '../hooks/useBackendUrlSetupEffect';
 import { BannerContext } from '../hooks/useBannerNode';
 import { useCustomThemeOverrides } from '../hooks/useCustomThemeOverrides';
@@ -131,6 +133,8 @@ const Chat: FC = () => {
   const resolvedTheme = useThemeSetup(settings);
   useUpdateViewHeight();
   useCustomThemeOverrides(settings);
+  useDocumentSessionUser();
+  useAuthChangeInOtherTabs();
 
   useEffect(() => {
     document.documentElement.style.overflow = 'hidden';

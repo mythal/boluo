@@ -14,6 +14,7 @@ use crate::error::{ModelError, ValidationFailed};
 
 pub(crate) const CORE_PORTRAIT_COMPONENT_TYPE: &str = "core/portrait";
 pub(crate) const CORE_SCRIPT_COMPONENT_TYPE: &str = "core/script";
+pub(crate) const LEGACY_GRID_MAP_COMPONENT_TYPE: &str = "experimental/grid-map";
 // This is intentionally a soft limit. A rare concurrent overage is acceptable.
 const MAX_PORTRAIT_COMPONENTS_PER_SCOPE: i64 = 6;
 const PORTRAIT_COMPONENT_LIMIT_ERROR: &str =
@@ -53,7 +54,7 @@ struct EntryComponentMatchRow {
     key: CompactString,
     aliases: Vec<CompactString>,
     display_name: CompactString,
-    reference_note_id: Option<Uuid>,
+    reference_document_id: Option<Uuid>,
     tags: Vec<CompactString>,
     pos_p: i32,
     pos_q: i32,
@@ -127,7 +128,7 @@ pub struct EntryMetadata {
     pub aliases: Vec<CompactString>,
     #[specta(type = String)]
     pub display_name: CompactString,
-    pub reference_note_id: Option<Uuid>,
+    pub reference_document_id: Option<Uuid>,
     #[specta(type = Vec<String>)]
     pub tags: Vec<CompactString>,
     pub pos_p: i32,
@@ -387,7 +388,7 @@ impl EntryComponentMatchRow {
                 key: self.key,
                 aliases: self.aliases,
                 display_name: self.display_name,
-                reference_note_id: self.reference_note_id,
+                reference_document_id: self.reference_document_id,
                 tags: self.tags,
                 pos_p: self.pos_p,
                 pos_q: self.pos_q,
@@ -441,6 +442,11 @@ fn validate_component_payload(
     component_type: &str,
     payload: &EntryComponentPayloadInput,
 ) -> Result<(), ValidationFailed> {
+    if component_type == LEGACY_GRID_MAP_COMPONENT_TYPE {
+        return Err(ValidationFailed(
+            "Grid maps have moved to documents; refresh to continue.",
+        ));
+    }
     if !matches!(payload, EntryComponentPayloadInput::Asset { .. }) {
         match component_type {
             CORE_PORTRAIT_COMPONENT_TYPE => {
@@ -606,19 +612,20 @@ async fn validate_portrait_capacity_by_entry(
     Ok(())
 }
 
-async fn validate_reference_note(
+async fn validate_reference_document(
     db: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     scope_id: Uuid,
-    reference_note_id: Option<Uuid>,
+    reference_document_id: Option<Uuid>,
 ) -> Result<(), ModelError> {
-    let Some(note_id) = reference_note_id else {
+    let Some(document_id) = reference_document_id else {
         return Ok(());
     };
-    let valid = sqlx::query_file_scalar!("sql/entries/validate_reference.sql", scope_id, note_id)
-        .fetch_one(&mut **db)
-        .await?;
+    let valid =
+        sqlx::query_file_scalar!("sql/entries/validate_reference.sql", scope_id, document_id)
+            .fetch_one(&mut **db)
+            .await?;
     if !valid {
-        return Err(ValidationFailed("Reference note must belong to the same space.").into());
+        return Err(ValidationFailed("Reference document must belong to the same space.").into());
     }
     Ok(())
 }
@@ -736,7 +743,7 @@ impl Entry {
         key: String,
         aliases: Vec<String>,
         display_name: String,
-        reference_note_id: Option<Uuid>,
+        reference_document_id: Option<Uuid>,
         components: BTreeMap<String, EntryComponentPayloadInput>,
         tags: Vec<String>,
         before_entry_id: Option<Uuid>,
@@ -754,14 +761,14 @@ impl Entry {
             validate_portrait_capacity(db, scope_id).await?;
         }
         let tags = crate::validators::normalize_tags(tags)?;
-        validate_reference_note(db, scope_id, reference_note_id).await?;
+        validate_reference_document(db, scope_id, reference_document_id).await?;
         let entry_id = Uuid::now_v7();
         let result = sqlx::query_file!(
             "sql/entries/create.sql",
             entry_id,
             scope_id,
             display_name,
-            reference_note_id,
+            reference_document_id,
             &tags,
             before_entry_id,
         )
@@ -795,21 +802,24 @@ impl Entry {
         key: String,
         aliases: Vec<String>,
         display_name: String,
-        reference_note_id: Option<Uuid>,
+        reference_document_id: Option<Uuid>,
         tags: Vec<String>,
     ) -> Result<Option<Self>, ModelError> {
         let key = normalize_ident(&key)?;
         let aliases = normalize_aliases(aliases, Some(&key))?;
         let display_name = normalize_display_name(display_name)?;
         let tags = crate::validators::normalize_tags(tags)?;
-        validate_reference_note(db, scope_id, reference_note_id).await?;
+        let current = EntryMetadata::get_by_id_for_update(db, entry_id).await?;
+        if current.is_none_or(|entry| entry.reference_document_id != reference_document_id) {
+            validate_reference_document(db, scope_id, reference_document_id).await?;
+        }
         let result = sqlx::query_file!(
             "sql/entries/update.sql",
             scope_id,
             entry_id,
             expected_version,
             display_name,
-            reference_note_id,
+            reference_document_id,
             &tags,
         )
         .execute(&mut **db)
@@ -1448,13 +1458,12 @@ mod tests {
     use super::*;
     use crate::assets::{Asset, AssetPolicy};
     use crate::characters::Character;
+    use crate::documents::models::{DocumentKind, DocumentMetadata};
     use crate::media::models::Media;
-    use crate::notes::Note;
     use crate::scopes::models::{Scope, ScopeKind};
-    use crate::spaces::{AccessPolicy, Space};
+    use crate::spaces::{AccessPolicy, ResourceAccess, Space};
     use crate::users::User;
     use serde_json::json;
-    use shared_types::messages::Entities;
 
     #[test]
     fn component_payload_is_shared_without_changing_the_wire_shape() {
@@ -2429,32 +2438,35 @@ mod tests {
         assert_eq!(space_scope.access_channel_id, None);
 
         let mut transaction = pool.begin().await.expect("begin failed");
-        let note = Note::create(
+        let document = DocumentMetadata::create(
             &mut transaction,
             space.id,
+            DocumentKind::Note,
             "Archived reference".to_string(),
             Vec::new(),
             Vec::new(),
             user.id,
-            "This remains a weak reference.".to_string(),
-            Entities::default(),
-            AccessPolicy::Secret,
-            None,
+            ResourceAccess {
+                access_policy: AccessPolicy::Secret,
+                access_channel_id: None,
+            },
         )
         .await
-        .expect("create reference note failed");
-        assert!(
-            Note::archive(&mut transaction, space.id, note.id, note.revision)
-                .await
-                .expect("archive reference note failed")
-        );
+        .expect("create reference document failed");
+        DocumentMetadata {
+            archived_at: Some(time::OffsetDateTime::now_utc()),
+            ..document.clone()
+        }
+        .save(&mut transaction)
+        .await
+        .expect("archive reference document failed");
         let entry = Entry::create(
             &mut transaction,
             space_scope.id,
             " HP ".to_string(),
             vec![" Health ".to_string()],
             "Hit points".to_string(),
-            Some(note.id),
+            Some(document.id),
             components([("core/counter", json!({"value": 10}))]),
             vec![" Resource ".to_string(), "resource".to_string()],
             None,
@@ -2531,7 +2543,7 @@ mod tests {
             entry.key.to_string(),
             entry.aliases.iter().map(ToString::to_string).collect(),
             entry.display_name.to_string(),
-            entry.reference_note_id,
+            entry.reference_document_id,
             entry.tags.iter().map(ToString::to_string).collect(),
         )
         .await
@@ -2548,7 +2560,7 @@ mod tests {
             entry.key.to_string(),
             entry.aliases.iter().map(ToString::to_string).collect(),
             entry.display_name.to_string(),
-            entry.reference_note_id,
+            entry.reference_document_id,
             vec!["State".to_string()],
         )
         .await
@@ -2697,17 +2709,17 @@ mod tests {
         );
 
         let mut transaction = pool.begin().await.expect("begin failed");
-        sqlx::query("DELETE FROM notes WHERE id = $1")
-            .bind(note.id)
+        sqlx::query("DELETE FROM documents WHERE id = $1")
+            .bind(document.id)
             .execute(&mut *transaction)
             .await
-            .expect("delete reference note failed");
+            .expect("delete reference document failed");
         transaction.commit().await.expect("commit failed");
         let detached = Entry::get_by_id(&pool, space_scope.id, entry.id)
             .await
             .expect("entry lookup failed")
             .expect("entry missing");
-        assert_eq!(detached.reference_note_id, None);
+        assert_eq!(detached.reference_document_id, None);
 
         let mut transaction = pool.begin().await.expect("begin failed");
         let renamed = Entry::update(
@@ -2718,7 +2730,7 @@ mod tests {
             "hp".to_string(),
             detached.aliases.iter().map(ToString::to_string).collect(),
             detached.display_name.to_string(),
-            detached.reference_note_id,
+            detached.reference_document_id,
             detached.tags.iter().map(ToString::to_string).collect(),
         )
         .await

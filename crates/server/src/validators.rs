@@ -5,11 +5,15 @@ use unicode_normalization::UnicodeNormalization;
 const TAG_MAX_LEN: usize = 60;
 const TAG_MAX_COUNT: usize = 64;
 
+pub fn normalize_tag(tag: &str) -> String {
+    tag.trim().nfc().collect()
+}
+
 pub fn normalize_tags(tags: Vec<String>) -> Result<Vec<String>, ValidationFailed> {
     let mut seen = HashSet::new();
     let mut normalized = Vec::new();
     for tag in tags {
-        let tag = tag.trim().nfc().collect::<String>();
+        let tag = normalize_tag(&tag);
         if tag.is_empty() {
             continue;
         }
@@ -105,6 +109,19 @@ pub static ASSET_NAME: Validator<str> = Validator(&[
     ("Asset name must not be empty.", &min!(1)),
     (
         "Asset name must not be longer than 100 characters.",
+        &max!(100),
+    ),
+]);
+
+pub static DOCUMENT_TITLE: Validator<str> = Validator(&[(
+    "Document title must not be longer than 200 characters.",
+    &max!(200),
+)]);
+
+pub static DOCUMENT_VERSION_NAME: Validator<str> = Validator(&[
+    ("Version name must not be empty.", &min!(1)),
+    (
+        "Version name must not be longer than 100 characters.",
         &max!(100),
     ),
 ]);

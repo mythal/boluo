@@ -5,6 +5,7 @@ import { atom } from 'jotai';
 import { atomWithStorage, selectAtom } from 'jotai/utils';
 import { recordError } from '../error';
 import { releaseIsolatedComposeSessions } from './compose.atoms';
+import { isNoteEditingAtomFamily, releaseNoteEditing } from './note-editing.atoms';
 import {
   clearLayoutUrlParams,
   collectReachableWorkspaceNodes,
@@ -148,6 +149,11 @@ const diffRemovedNodes = (prevNodes: PaneNode[], nextNodes: PaneNode[]): PaneNod
   return prevNodes.filter((n) => !nextIds.has(n.instanceId));
 };
 
+const releasePaneState = (removedNodes: PaneNode[]): void => {
+  releaseIsolatedComposeSessions(removedNodes);
+  releaseNoteEditing(removedNodes);
+};
+
 const isWorkspaceEmpty = (state: WorkspaceState): boolean =>
   state.layout.mode === 'main-sub' &&
   state.layout.main == null &&
@@ -195,7 +201,7 @@ export const routeAtom = atom<Route, [Route], void>(
     if (routeChanged) {
       const prevMemory = get(memoryWorkspaceAtom);
       if (prevMemory) {
-        releaseIsolatedComposeSessions(collectReachableWorkspaceNodes(prevMemory.state));
+        releasePaneState(collectReachableWorkspaceNodes(prevMemory.state));
         set(memoryWorkspaceAtom, null);
       }
       set(mobileSidebarStateAtom, null);
@@ -245,7 +251,7 @@ export const paneWorkspaceAtom = atom<WorkspaceState, [WorkspaceCommand], void>(
     const routeSpaceId = getRouteSpaceId(route);
     const prevMemory = get(memoryWorkspaceAtom);
     if (prevMemory != null && prevMemory.routeKey !== routeKey) {
-      releaseIsolatedComposeSessions(collectReachableWorkspaceNodes(prevMemory.state));
+      releasePaneState(collectReachableWorkspaceNodes(prevMemory.state));
     }
 
     const prevState = get(paneWorkspaceAtom);
@@ -266,7 +272,7 @@ export const paneWorkspaceAtom = atom<WorkspaceState, [WorkspaceCommand], void>(
       }
       const removed = diffRemovedNodes(prevReachable, collectReachableWorkspaceNodes(nextState));
       if (removed.length > 0) {
-        releaseIsolatedComposeSessions(removed);
+        releasePaneState(removed);
       }
     }
 
@@ -308,6 +314,15 @@ export const paneWorkspaceAtom = atom<WorkspaceState, [WorkspaceCommand], void>(
     }
   },
 );
+
+/** Starts editing the note in the panes that show it. */
+export const editOpenNoteAtom = atom(null, (get, set, documentId: string) => {
+  for (const { data, instanceId } of collectReachableWorkspaceNodes(get(paneWorkspaceAtom))) {
+    if (data.type === 'NOTE' && data.documentId === documentId) {
+      set(isNoteEditingAtomFamily(instanceId), true);
+    }
+  }
+});
 
 const rawSubPaneWidthAtom = atomWithStorage<unknown>(
   'boluo-sub-pane-width:v1',

@@ -11,6 +11,14 @@ import type {
   CheckUsernameExists,
   Character,
   CharacterUsage,
+  Continuation,
+  DocumentListItem,
+  DocumentMetadata,
+  DocumentPreview,
+  DocumentReplayUpdates,
+  DocumentSnapshot,
+  DocumentTimeline,
+  DocumentVersion,
   Entry,
   EntryComponentMatch,
   EntryMetadata,
@@ -24,16 +32,17 @@ import type {
   ListCharacters,
   ListEntriesByComponent,
   ListAssets,
+  ListDocuments,
   ListEntries,
-  ListNotes,
   MakeToken,
   Message,
-  Note,
-  NoteContentRevision,
-  NoteMetadata,
-  QueryNote,
+  OpenedDocument,
   QueryAsset,
   QueryCharacter,
+  QueryDocument,
+  QueryDocumentReplayUpdates,
+  QueryDocumentUpdates,
+  QueryDocumentVersion,
   QueryEntry,
   SearchMessagesParams,
   SearchMessagesResult,
@@ -90,10 +99,20 @@ export interface Get {
     query: SearchMessagesParams;
     result: SearchMessagesResult;
   };
-  // notes
-  '/notes/query': { query: QueryNote; result: Note };
-  '/notes/by_space': { query: ListNotes; result: NoteMetadata[] };
-  '/notes/content_revisions': { query: QueryNote; result: NoteContentRevision[] };
+  // documents
+  '/documents/query': { query: QueryDocument; result: DocumentMetadata };
+  '/documents/by_space': { query: ListDocuments; result: DocumentListItem[] };
+  '/documents/open': { query: QueryDocument; result: OpenedDocument };
+  '/documents/updates': { query: QueryDocumentUpdates; result: Continuation };
+  '/documents/preview': { query: QueryDocument; result: DocumentPreview };
+  '/documents/versions': { query: QueryDocument; result: DocumentVersion[] };
+  '/documents/version': { query: QueryDocumentVersion; result: DocumentSnapshot };
+  '/documents/timeline': { query: QueryDocument; result: DocumentTimeline };
+  '/documents/replay_snapshot': { query: QueryDocumentVersion; result: DocumentSnapshot };
+  '/documents/replay_updates': {
+    query: QueryDocumentReplayUpdates;
+    result: DocumentReplayUpdates;
+  };
   // entries
   '/entries/by_scope': { query: ListEntries; result: EntryMetadata[] };
   '/entries/by_component': {

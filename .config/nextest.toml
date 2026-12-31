@@ -7,5 +7,5 @@ dir = "target/nextest"
 command = { command-line = "scripts/setup-test-db.sh", relative-to = "workspace-root" }
 
 [[profile.default.scripts]]
-filter = 'package(server)'
+filter = 'package(server) and test(db_test_)'
 run-wrapper = 'setup-test-db'

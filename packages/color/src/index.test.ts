@@ -5,6 +5,7 @@ import {
   computeColors,
   contrastRatio,
   generateColor,
+  hexToOklab,
   hexToOklch,
   isGameColor,
   oklchToHex,
@@ -64,6 +65,15 @@ describe('color contrast', () => {
     assert.equal(mixHexColors('#000000', '#FFFFFF'), '#808080');
     assert.equal(mixHexColors('#FF0000', '#0000FF', 0.25), '#4000BF');
     assert.equal(mixHexColors('invalid', '#FFFFFF'), null);
+  });
+
+  test('converts sRGB red to Cartesian OKLab coordinates', () => {
+    const red = hexToOklab('#ff0000');
+    assert.ok(red);
+    assert.ok(Math.abs(red.l - 0.627955) < 1e-6);
+    assert.ok(Math.abs(red.a - 0.224863) < 1e-6);
+    assert.ok(Math.abs(red.b - 0.125846) < 1e-6);
+    assert.equal(hexToOklab('invalid'), null);
   });
 
   test('round-trips sRGB hex through OKLCH and gamut-maps out-of-gamut chroma', () => {

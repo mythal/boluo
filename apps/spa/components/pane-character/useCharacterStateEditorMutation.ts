@@ -48,7 +48,7 @@ export const useCharacterStateEditorMutation = ({ spaceId, character, entries }:
           key: draft.key.trim(),
           aliases: draft.aliases.map((alias) => alias.trim()).filter(Boolean),
           displayName: normalizeEntryDisplayName(draft.displayName),
-          referenceNoteId: null,
+          referenceDocumentId: null,
           components: {
             [COUNTER_COMPONENT_TYPE]: buildCounterPayload({
               value: draft.value,
@@ -112,7 +112,7 @@ export const useCharacterStateEditorMutation = ({ spaceId, character, entries }:
             key: nextKey,
             aliases: nextAliases,
             displayName: nextDisplayName,
-            referenceNoteId: entry.referenceNoteId,
+            referenceDocumentId: entry.referenceDocumentId,
             tags: entry.tags,
           }).then(unwrap);
           currentBaseline = {

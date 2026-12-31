@@ -18,6 +18,23 @@ export type AppSettings = {
   siteUrl?: string | null;
 };
 
+export type AppendOutcome =
+  | { type: 'Accepted'; seq: number; continuation: Continuation }
+  | { type: 'Stale'; continuation: Continuation };
+
+export type AppendPrecondition = { type: 'Merge' } | { type: 'AtSeq'; baseSeq: number };
+
+export type AppendToDocument = {
+  spaceId: string;
+  documentId: string;
+  /**  Stays the same when the submission is sent again, so it is stored only once. */
+  submissionId: string;
+  precondition: AppendPrecondition;
+  knownSeq: number;
+  format: number;
+  payload: string;
+};
+
 export type ApplyEntryBatch = {
   spaceId: string;
   scopeId: string;
@@ -31,10 +48,9 @@ export type ArchiveCharacter = {
   expectedVersion: string;
 };
 
-export type ArchiveNote = {
+export type ArchiveDocument = {
   spaceId: string;
-  noteId: string;
-  expectedRevision: number;
+  documentId: string;
 };
 
 export type Asset = {
@@ -262,6 +278,16 @@ export type ConnectionError =
   | 'UNEXPECTED'
   | 'BAD_REQUEST';
 
+/**  How to read on from a known sequence number. */
+export type Continuation =
+  /**  All updates after the known sequence number, without gaps. */
+  | { type: 'Updates'; updates: DocumentUpdate[]; headSeq: number }
+  /**
+   *  Too far behind, or some of the updates no longer exist. The document has to
+   *  be opened again.
+   */
+  | { type: 'Reset' };
+
 export type CountDie = {
   value: number;
   score: number;
@@ -335,28 +361,27 @@ export type CreateCharacter = {
   tags?: string[];
 };
 
+export type CreateDocument = {
+  spaceId: string;
+  kind: DocumentKind;
+  title?: string;
+  tags?: string[];
+  keywords?: string[];
+  access: ResourceAccess;
+  initialState?: string | null;
+};
+
 export type CreateEntry = {
   spaceId: string;
   scopeId: string;
   key: string;
   aliases?: string[];
   displayName?: string;
-  referenceNoteId: string | null;
+  referenceDocumentId: string | null;
   components?: { [key in string]: EntryComponentPayloadInput };
   tags?: string[];
   beforeEntryId?: string | null;
   messageId: string | null;
-};
-
-export type CreateNote = {
-  spaceId: string;
-  title?: string;
-  keywords?: string[];
-  tags?: string[];
-  text?: string;
-  entities?: Entities;
-  accessPolicy: AccessPolicy;
-  accessChannelId: string | null;
 };
 
 export type CreateSpace = {
@@ -418,6 +443,81 @@ export type DiscourseConnect = {
   sig: string;
 };
 
+/**
+ *  What the user wants to change. `base` is the value which they began from:
+ *  the edit is a conflict when someone else has replaced it in the meantime.
+ */
+export type DocumentEdit =
+  | { type: 'SetTitle'; title: string; base: string }
+  /**  Removes first, then adds. */
+  | { type: 'ChangeTags'; add: string[]; remove: string[] }
+  /**  Removes first, then adds. */
+  | { type: 'ChangeKeywords'; add: string[]; remove: string[] }
+  | { type: 'SetAccess'; access: ResourceAccess; base: ResourceAccess };
+
+export type DocumentKind = 'NOTE' | 'GRID_MAP';
+
+export type DocumentListItem = {
+  contentModified: string;
+  summary: DocumentSummary;
+} & DocumentMetadata;
+
+export type DocumentMetadata = {
+  id: string;
+  spaceId: string;
+  kind: DocumentKind;
+  title: string;
+  tags: string[];
+  keywords: string[];
+  creatorId: string | null;
+  accessPolicy: AccessPolicy;
+  accessChannelId: string | null;
+  version: string;
+  archivedAt: string | null;
+  created: string;
+  modified: string;
+};
+
+export type DocumentPreview =
+  { kind: 'NOTE'; text: string } | { kind: 'GRID_MAP'; snapshot: DocumentSnapshot | null };
+
+export type DocumentReplayUpdates = {
+  updates: DocumentUpdate[];
+  hasMore: boolean;
+};
+
+export type DocumentSnapshot = {
+  /**  The last update which the state includes. */
+  seq: number;
+  format: number;
+  state: string;
+};
+
+export type DocumentSummary =
+  { kind: 'NOTE'; coverMediaId: string | null } | { kind: 'GRID_MAP'; map: GridMapSummary | null };
+
+export type DocumentTimeline = {
+  firstReplaySeq: number;
+  headSeq: number;
+  checkpoints: DocumentVersion[];
+  authors: { [key in string]: string };
+};
+
+export type DocumentUpdate = {
+  seq: number;
+  submissionId: string;
+  authorId: string | null;
+  format: number;
+  payload: string;
+};
+
+export type DocumentVersion = {
+  seq: number;
+  created: string;
+  name: string | null;
+  namedBy: string | null;
+};
+
 export type EditChannel = {
   channelId: string;
   name: string | null;
@@ -460,6 +560,12 @@ export type EditCharacter = {
   tags: string[];
 };
 
+export type EditDocument = {
+  spaceId: string;
+  documentId: string;
+  edit: DocumentEdit;
+};
+
 export type EditEntry = {
   spaceId: string;
   scopeId: string;
@@ -469,7 +575,7 @@ export type EditEntry = {
   key: string;
   aliases: string[];
   displayName: string;
-  referenceNoteId: string | null;
+  referenceDocumentId: string | null;
   tags: string[];
 };
 
@@ -498,19 +604,6 @@ export type EditMessage = {
 export type EditMessageAttribution =
   | { type: 'character'; characterId: string; portraitId: string | null }
   | { type: 'custom'; name: string; color: string; inGame: boolean };
-
-export type EditNote = {
-  spaceId: string;
-  noteId: string;
-  expectedRevision: number;
-  title: string;
-  keywords: string[];
-  tags: string[];
-  text: string;
-  entities?: Entities;
-  accessPolicy: AccessPolicy;
-  accessChannelId: string | null;
-};
 
 export type EditSpace = {
   spaceId: string;
@@ -582,6 +675,12 @@ export type Entity =
       type: 'StrongEmphasis';
     } & SpanWithChild)
   | ({
+      type: 'Strike';
+    } & SpanWithChild)
+  | ({
+      type: 'Spoiler';
+    } & SpanWithChild)
+  | ({
       type: 'Expr';
     } & ExprEntity)
   | ({
@@ -598,7 +697,7 @@ export type EntryBatchOperation =
       key: string;
       aliases?: string[];
       displayName?: string;
-      referenceNoteId: string | null;
+      referenceDocumentId: string | null;
       components?: { [key in string]: EntryComponentPayloadInput };
       tags?: string[];
       beforeEntryId?: string | null;
@@ -695,7 +794,7 @@ export type EntryMetadata = {
   key: string;
   aliases: string[];
   displayName: string;
-  referenceNoteId: string | null;
+  referenceDocumentId: string | null;
   tags: string[];
   posP: number;
   posQ: number;
@@ -825,6 +924,14 @@ export type GrantOrRemoveChannelMaster = {
 
 export type GrantOrRevoke = 'GRANT' | 'REVOKE';
 
+export type GridKind = 'square' | 'hex' | 'flat-hex';
+
+export type GridMapSummary = {
+  grid: GridKind;
+  width: number;
+  height: number;
+};
+
 export type Href = string | Span;
 
 export type JoinChannel = {
@@ -879,6 +986,11 @@ export type ListCharacters = {
   portrayableOnly?: boolean;
 };
 
+export type ListDocuments = {
+  spaceId: string;
+  includeArchived?: boolean;
+};
+
 export type ListEntries = {
   spaceId: string;
   scopeId: string;
@@ -888,11 +1000,6 @@ export type ListEntriesByComponent = {
   spaceId: string;
   scopeId: string;
   componentType: string;
-};
-
-export type ListNotes = {
-  spaceId: string;
-  includeArchived?: boolean;
 };
 
 export type Login = {
@@ -1009,6 +1116,12 @@ export type MoveMessageBetween = {
   channelId: string;
 };
 
+export type NameDocumentVersion = {
+  spaceId: string;
+  documentId: string;
+  name: string;
+};
+
 export type NewMessage = {
   messageId?: string | null;
   previewId?: string | null;
@@ -1028,34 +1141,13 @@ export type NewMessage = {
   whisperExcludesMaster?: boolean;
 };
 
-export type Note = {
-  text: string;
-  entities: Entities;
-} & NoteMetadata;
-
-export type NoteContentRevision = {
-  noteId: string;
-  revision: number;
-  operatorId: string | null;
-  title: string;
-  text: string;
-  entities: Entities;
-  created: string;
-};
-
-export type NoteMetadata = {
-  id: string;
-  spaceId: string;
-  title: string;
-  keywords: string[];
-  tags: string[];
-  creatorId: string | null;
-  accessPolicy: AccessPolicy;
-  accessChannelId: string | null;
-  revision: number;
-  archivedAt: string | null;
-  created: string;
-  modified: string;
+export type OpenedDocument = {
+  snapshot: DocumentSnapshot | null;
+  /**  All updates after the snapshot, without gaps. */
+  updates: DocumentUpdate[];
+  headSeq: number;
+  /**  The last update which moved coordinates or replaced the content. */
+  layoutSeq: number;
 };
 
 export type Operator = '+' | '-' | '×' | '÷';
@@ -1231,6 +1323,30 @@ export type QueryCharacter = {
   characterId: string;
 };
 
+export type QueryDocument = {
+  spaceId: string;
+  documentId: string;
+};
+
+export type QueryDocumentReplayUpdates = {
+  spaceId: string;
+  documentId: string;
+  afterSeq: number;
+  limit: number | null;
+};
+
+export type QueryDocumentUpdates = {
+  spaceId: string;
+  documentId: string;
+  afterSeq: number;
+};
+
+export type QueryDocumentVersion = {
+  spaceId: string;
+  documentId: string;
+  seq: number;
+};
+
 export type QueryEntry = {
   spaceId: string;
   scopeId: string;
@@ -1240,11 +1356,6 @@ export type QueryEntry = {
 export type QueryEntryEffectsByMessages = {
   spaceId: string;
   messageIds: string[];
-};
-
-export type QueryNote = {
-  spaceId: string;
-  noteId: string;
 };
 
 export type QuerySpace = {
@@ -1298,16 +1409,37 @@ export type ResetPasswordTokenCheck = {
   token: string;
 };
 
+/**  The policy is evaluated in the context of the Channel, so they are only ever set together. */
+export type ResourceAccess = {
+  accessPolicy: AccessPolicy;
+  accessChannelId: string | null;
+};
+
 export type RestoreCharacter = {
   spaceId: string;
   characterId: string;
   expectedVersion: string;
 };
 
-export type RestoreNote = {
+export type RestoreDocument = {
   spaceId: string;
-  noteId: string;
-  expectedRevision: number;
+  documentId: string;
+};
+
+export type RestoreDocumentVersion = {
+  spaceId: string;
+  documentId: string;
+  /**  Any version which can still be replayed, not only a stored one. */
+  seq: number;
+  /**  Stays the same when the request is sent again, so it is carried out only once. */
+  submissionId: string;
+  /**  What the content before the restore is kept as, unless it already has a name. */
+  backupName: string;
+};
+
+export type RestoredDocumentVersion = {
+  /**  The update which replaced the content. */
+  seq: number;
 };
 
 export type Roll = {
@@ -1530,7 +1662,10 @@ export type UpdateBody =
   | { type: 'SPACE_INVALIDATED'; spaceId: string }
   | { type: 'ENTRY_CHANGED'; scopeId: string; entryId: string }
   | { type: 'CHARACTER_CHANGED'; characterId: string }
-  | { type: 'NOTE_CHANGED'; noteId: string }
+  /**  The metadata of a document changed. */
+  | { type: 'DOCUMENT_CHANGED'; documentId: string }
+  /**  The content of a document changed. `seq` is its latest update. */
+  | { type: 'DOCUMENT_UPDATED'; documentId: string; seq: number }
   | { type: 'ERROR'; code: ConnectionError; reason: string; span: string }
   | { type: 'APP_UPDATED'; version: string }
   | { type: 'APP_INFO'; info: BasicInfo };

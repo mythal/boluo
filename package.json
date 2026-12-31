@@ -21,7 +21,8 @@
     "turbo": "^2.10.4",
     "typescript": "^6",
     "vitest": "^5.1.2",
-    "wrangler": "^4.113.0"
+    "wrangler": "^4.113.0",
+    "yjs": "^13.6.33"
   },
   "engines": {
     "node": ">=24.15.0"

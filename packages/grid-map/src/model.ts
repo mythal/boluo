@@ -1,7 +1,7 @@
 import { type Facing } from './facing';
 import { type GridKind } from './geometry';
 import { type MapLogEntry, logEquals } from './log';
-import { isSingleEmoji, setCellFacing, splitCellText } from './text';
+import { isSingleEmoji, setCellFacing, sliceSafeUtf16, splitCellText } from './text';
 
 export const PRESET_LAYERS = ['terrain', 'object', 'effect', 'creature', 'overlay'] as const;
 
@@ -136,6 +136,21 @@ export const createGridMap = (
 export const isInside = (map: MapDimensions, x: number, y: number): boolean =>
   x >= 0 && y >= 0 && x < map.width && y < map.height;
 
+/** Moves cells and drops those which end up outside of `size`. */
+export const shiftCells = (
+  cells: Readonly<Record<CellKey, Cell>>,
+  dx: number,
+  dy: number,
+  size: MapDimensions,
+): Record<CellKey, Cell> => {
+  const shifted: Record<CellKey, Cell> = {};
+  for (const [key, cell] of Object.entries(cells)) {
+    const { x, y } = parseCellKey(key);
+    if (isInside(size, x + dx, y + dy)) shifted[cellKey(x + dx, y + dy)] = cell;
+  }
+  return shifted;
+};
+
 export const clipCellRange = (map: MapDimensions, range: CellRange): CellRange => ({
   x0: Math.max(0, range.x0),
   y0: Math.max(0, range.y0),
@@ -203,12 +218,12 @@ export const snapshotLayerMeta = (layer: LayerMeta, patch: LayerMetaPatch): Laye
 
 export const normalizeLayerName = (name: LayerName): LayerName | null => {
   if (name.kind !== 'custom') return name;
-  const text = name.text.trim().slice(0, MAX_CUSTOM_LAYER_NAME_LENGTH);
+  const text = sliceSafeUtf16(name.text.trim(), MAX_CUSTOM_LAYER_NAME_LENGTH).trim();
   return text === '' ? null : { kind: 'custom', text };
 };
 
 export const normalizeLayerDescription = (description: string): string =>
-  description.trim().slice(0, MAX_LAYER_DESCRIPTION_LENGTH);
+  sliceSafeUtf16(description.trim(), MAX_LAYER_DESCRIPTION_LENGTH).trim();
 
 export const layerEquals = (a: Layer, b: Layer): boolean => {
   if (a === b) return true;

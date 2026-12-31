@@ -535,7 +535,7 @@ const findDockedPaneSlot = (layout: DockedLayout, target: PaneData): DockedSlot 
   return null;
 };
 
-const listActiveDockedNodes = (layout: DockedLayout): PaneNode[] => {
+export const listActiveDockedNodes = (layout: DockedLayout): PaneNode[] => {
   const nodes: PaneNode[] = [];
   if (layout.mode === 'main-sub') {
     const top = getSplitTop(layout.main);

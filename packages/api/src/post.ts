@@ -2,8 +2,10 @@ import type { MoveMessageBetween, PreSign, PreSignResult } from '@boluo/api';
 import { type Empty } from '@boluo/types';
 import type {
   AddChannelMember,
+  AppendOutcome,
+  AppendToDocument,
   ArchiveCharacter,
-  ArchiveNote,
+  ArchiveDocument,
   Asset,
   Channel,
   ChannelMember,
@@ -12,13 +14,15 @@ import type {
   CreateCharacter,
   CreateAsset,
   CreateChannel,
+  CreateDocument,
   CreateEntry,
   ApplyEntryBatch,
   EntryEffect,
-  CreateNote,
   CreateSpace,
   DeleteAsset,
   DeleteEntry,
+  DocumentMetadata,
+  DocumentVersion,
   EditChannel,
   EditChannelMember,
   EditChannelTopic,
@@ -36,14 +40,16 @@ import type {
   MessageEntryEffects,
   Message,
   MessageIdQuery,
+  NameDocumentVersion,
   NewMessage,
-  Note,
   QueryEntryEffectsByMessages,
   Register as RegisterData,
   ResendEmailVerification,
   ResendEmailVerificationResult,
   RestoreCharacter,
-  RestoreNote,
+  RestoreDocument,
+  RestoredDocumentVersion,
+  RestoreDocumentVersion,
   ResetPassword,
   ResetPasswordConfirm,
   Space,
@@ -106,10 +112,21 @@ export interface Post {
   '/channels/add_member': { payload: AddChannelMember; query: null; result: ChannelWithMember };
   '/channels/edit_master': { payload: GrantOrRemoveChannelMaster; query: null; result: true };
   '/channels/edit_topic': { payload: EditChannelTopic; query: null; result: Channel };
-  // notes
-  '/notes/create': { payload: CreateNote; query: null; result: Note };
-  '/notes/archive': { payload: ArchiveNote; query: null; result: true };
-  '/notes/restore': { payload: RestoreNote; query: null; result: true };
+  // documents
+  '/documents/append': { payload: AppendToDocument; query: null; result: AppendOutcome };
+  '/documents/name_version': {
+    payload: NameDocumentVersion;
+    query: null;
+    result: DocumentVersion;
+  };
+  '/documents/restore_version': {
+    payload: RestoreDocumentVersion;
+    query: null;
+    result: RestoredDocumentVersion;
+  };
+  '/documents/create': { payload: CreateDocument; query: null; result: DocumentMetadata };
+  '/documents/archive': { payload: ArchiveDocument; query: null; result: DocumentMetadata };
+  '/documents/restore': { payload: RestoreDocument; query: null; result: DocumentMetadata };
   // entries
   '/entries/batch': { payload: ApplyEntryBatch; query: null; result: EntryEffect };
   '/entries/create': { payload: CreateEntry; query: null; result: Entry };

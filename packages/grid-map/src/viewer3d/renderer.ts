@@ -31,6 +31,15 @@ const CAPTURE_PIXEL_RATIO = 3;
 const MIN_CAPTURE_SIDE = 1024;
 const MAX_CAPTURE_PIXELS = 12_000_000;
 
+function createScene() {
+  const scene = new T.Scene();
+  const sun = new T.DirectionalLight(0xfff4df, 2.3);
+  sun.position.set(-6, 12, 5);
+  scene.add(sun, new T.HemisphereLight(0xffffff, 0x9aa3b2, 1.7));
+
+  return scene;
+}
+
 export function createRenderer(
   canvas: HTMLCanvasElement,
   pose: { current: string | null },
@@ -40,11 +49,7 @@ export function createRenderer(
 ) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  const scene = new T.Scene();
-  const sun = new T.DirectionalLight(0xfff4df, 2.3);
-  sun.position.set(-6, 12, 5);
-  scene.add(sun, new T.HemisphereLight(0xffffff, 0x9aa3b2, 1.7));
-
+  const scene = createScene();
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 800);
   camera.position.set(0, 200, 200);
   const controls = new CameraControls(camera, canvas);
@@ -133,14 +138,14 @@ export function createRenderer(
     );
   }
 
-  function animateTable(dt: number, zoom = camera.zoom): boolean {
-    if (!table) return false;
+  function animateTable(dt: number, zoom = camera.zoom, targetTable = table): boolean {
+    if (!targetTable) return false;
     const turnSeconds = smooth ? dt : Infinity;
     const facingTarget = cardFacing(grid, controls.azimuthAngle, facing?.target() ?? null);
     facing ??= hopTurn(facingTarget);
     const sideTarget = sideFacing(grid, controls.azimuthAngle, side?.target() ?? null);
     side ??= hopTurn(sideTarget);
-    const animating = table.animate({
+    const animating = targetTable.animate({
       dt,
       motion,
       azimuth: controls.azimuthAngle,
@@ -148,7 +153,7 @@ export function createRenderer(
       side: side.advance(sideTarget, turnSeconds),
       polar: controls.polarAngle,
       zoom,
-      instant: !smooth,
+      instant: targetTable !== table || !smooth,
     });
     return animating || facing.isTurning() || side.isTurning();
   }
@@ -328,29 +333,39 @@ export function createRenderer(
       invalidate();
     },
     reset: () => reset(smooth),
-    capture(): Promise<Blob> | null {
+    capture(unfilteredProjection?: Projection): Promise<Blob> | null {
       if (!table) return null;
       const image = document.createElement('canvas');
       const ctx = image.getContext('2d');
       if (ctx == null) throw new Error('Canvas is not available');
       const screenRatio = renderer.getPixelRatio();
-      animateTable(0, Math.max(camera.zoom, DETAIL_ZOOM));
-      const view = captureCamera(camera, table.group);
-      const longestSide = Math.max(view.width, view.height);
-      const captureRatio = Math.min(
-        Math.max(CAPTURE_PIXEL_RATIO, MIN_CAPTURE_SIDE / longestSide),
-        Math.sqrt(MAX_CAPTURE_PIXELS / (view.width * view.height)),
-        renderer.capabilities.maxTextureSize / longestSide,
-      );
-      renderer.setDrawingBufferSize(view.width, view.height, captureRatio);
+      const unfilteredTable = unfilteredProjection
+        ? buildTable(unfilteredProjection, table.emoji)
+        : null;
       try {
-        renderer.render(scene, view.camera);
+        const source = unfilteredTable ?? table;
+        const captureScene = unfilteredTable ? createScene() : scene;
+        if (unfilteredTable) {
+          unfilteredTable.applyFocus(focusLayer);
+          captureScene.add(unfilteredTable.group);
+        }
+        animateTable(0, Math.max(camera.zoom, DETAIL_ZOOM), source);
+        const view = captureCamera(camera, source.group);
+        const longestSide = Math.max(view.width, view.height);
+        const captureRatio = Math.min(
+          Math.max(CAPTURE_PIXEL_RATIO, MIN_CAPTURE_SIDE / longestSide),
+          Math.sqrt(MAX_CAPTURE_PIXELS / (view.width * view.height)),
+          renderer.capabilities.maxTextureSize / longestSide,
+        );
+        renderer.setDrawingBufferSize(view.width, view.height, captureRatio);
+        renderer.render(captureScene, view.camera);
         image.width = canvas.width;
         image.height = canvas.height;
         paintBackdrop(ctx, image.width, image.height);
         // The drawing buffer is only readable in the task that rendered it.
         ctx.drawImage(canvas, 0, 0);
       } finally {
+        unfilteredTable?.dispose();
         renderer.setDrawingBufferSize(canvas.clientWidth, canvas.clientHeight, screenRatio);
         animateTable(0);
         renderer.render(scene, camera);

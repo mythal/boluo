@@ -143,6 +143,18 @@ test('parse code', () => {
 
   assert.deepStrictEqual(parse('hello `Uw U` world'), inlineCode);
   assert.deepStrictEqual(parse('hello `Uw\n U` world'), []);
+  assert.deepStrictEqual(parse('文字`{1d20}`后面'), [
+    {
+      start: 2,
+      len: 8,
+      type: 'Code',
+      child: {
+        type: 'Text',
+        start: 3,
+        len: 6,
+      },
+    },
+  ]);
 });
 
 test('parse code block', () => {

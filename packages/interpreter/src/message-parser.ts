@@ -89,7 +89,7 @@ const emphasis: P<Entity> = regex(EM_REGEX).then(([match, { text, rest }]) => {
     len: entire.length,
     child: {
       type: 'Text',
-      start: text.length + entire.indexOf(content),
+      start: text.length + 1,
       len: content.length,
     },
   };
@@ -105,7 +105,7 @@ const code: P<Entity> = regex(CODE_REGEX).then(([match, { text, rest }]) => {
     start: text.length,
     child: {
       type: 'Text',
-      start: text.length + entire.indexOf(content),
+      start: text.length + 1,
       len: content.length,
     },
     len: entire.length,
@@ -117,13 +117,14 @@ const code: P<Entity> = regex(CODE_REGEX).then(([match, { text, rest }]) => {
 const CODE_BLOCK_REGEX = /^```\n?([\s\S]*?)\n?```\s*/;
 const codeBlock: P<Entity> = regex(CODE_BLOCK_REGEX).then(([match, { text, rest }]) => {
   const [entire, content = ''] = match;
+  const openLen = entire.startsWith('```\n') ? 4 : 3;
   const entity: EntityOf<'CodeBlock'> = {
     type: 'CodeBlock',
     start: text.length,
     len: entire.length,
     child: {
       type: 'Text',
-      start: text.length + entire.indexOf(content),
+      start: text.length + openLen,
       len: content.length,
     },
   };
@@ -141,7 +142,7 @@ const strong: P<Entity> = regex(STRONG_REGEX).then(([match, { text, rest }]) => 
     len: entire.length,
     child: {
       type: 'Text',
-      start: text.length + entire.indexOf(content),
+      start: text.length + 2,
       len: content.length,
     },
   };
@@ -161,7 +162,7 @@ const strongEmphasis: P<Entity> = regex(STRONG_EM_REGEX).then(([match, { text, r
 
     child: {
       type: 'Text',
-      start: text.length + entire.indexOf(content),
+      start: text.length + 3,
       len: content.length,
     },
   };
@@ -197,7 +198,7 @@ const autoUrl: P<Entity> = regex(URL_REGEX).then(([match, { text, rest }]) => {
 // \s(?=\S) match single space and stop.
 // [^...]: stop characters.
 const TEXT_REGEX =
-  /\d+|\s(?=\S)|[，。、)）」】\]：！？]+\s*|[\s\S][^\d*{【｛@[(/（#\s，。、）)」】\]：！？]*\s*/;
+  /^(?:\d+|\s(?=\S)|[，。、)）」】\]：！？]+\s*|[\s\S][^\d*`{【｛@[(/（#\s，。、）)」】\]：！？]*\s*)/;
 
 const span: P<EntityOf<'Text'>> = regex(TEXT_REGEX).then(([match, { text, rest }]) => {
   const [content] = match;
@@ -235,7 +236,7 @@ const link: P<Entity> = regex(LINK_REGEX).then(([match, { text, rest }]) => {
     len: entire.length,
     child: {
       type: 'Text',
-      start: text.length + entire.indexOf(content),
+      start: text.length + 1,
       len: content.length,
     },
     href,
@@ -861,17 +862,9 @@ const asEntity = (parser: P<ExprNode>): P<Entity> =>
     return [{ type: 'Expr', ...span, node: unknown }, next];
   });
 
-const entity = choice<Entity>([
-  codeBlock,
-  code,
-  strongEmphasis,
-  strong,
-  emphasis,
-  link,
-  autoUrl,
-  expression,
-  span,
-]);
+const markup = choice<Entity>([codeBlock, code, strongEmphasis, strong, emphasis, link, autoUrl]);
+
+const entity = choice<Entity>([markup, expression, span]);
 
 const message: P<Entity[]> = many(entity).map((entityList) =>
   entityList.reduce(mergeTextEntitiesReducer, []),
@@ -897,19 +890,7 @@ const unreadableDice: P<Entity> = regex(/^\d*d\d+[a-z][a-z\d<>=≤≥≠!:]*/i).
   ],
 );
 
-const rollEntity = choice<Entity>([
-  codeBlock,
-  code,
-  strongEmphasis,
-  strong,
-  emphasis,
-  link,
-  autoUrl,
-  expression,
-  asEntity(expr),
-  unreadableDice,
-  span,
-]);
+const rollEntity = choice<Entity>([markup, expression, asEntity(expr), unreadableDice, span]);
 
 const rollCommand: P<Entity[]> = new P((state, env) => {
   const entities: Entity[] = [];
@@ -977,6 +958,12 @@ export const parseMessageContent = (
     canCall: mode === 'roll' || mode === 'pool',
   });
 };
+
+const textWithMarkup: P<Entity[]> = many(choice<Entity>([markup, span]));
+
+/** Reads a message without modifiers, commands and rolls. Text may come in several pieces. */
+export const parseMarkup = (source: string): Entity[] =>
+  textWithMarkup.run({ text: '', rest: source }, defaultMessageParseEnv)?.[0] ?? [];
 
 const UNBOUND_ENV: ParseEnv = { ...defaultMessageParseEnv, variableMode: 'probe' };
 

@@ -14,6 +14,7 @@ export {
   isPlainName,
   isPure,
   parseDiceArgument,
+  parseMarkup,
 } from './message-parser';
 export * from './preset';
 export * from './roll-formula';

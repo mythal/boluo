@@ -254,6 +254,9 @@
   "1aImHy": {
     "message": "每顆 6 以上的骰子算一個成功，每一對 10 再加兩個成功"
   },
+  "1bFy3d": {
+    "message": "六角格"
+  },
   "1cAsZN": {
     "message": "沒有狀態「{state}」。"
   },
@@ -2064,6 +2067,9 @@
   },
   "PTQWtj": {
     "message": "開啟 GM 模式"
+  },
+  "Pa/ScM": {
+    "message": "無法顯示預覽"
   },
   "Pe0ogR": {
     "message": "主題"

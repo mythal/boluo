@@ -301,6 +301,7 @@ export interface ContentScene extends Size {
   readonly sheet?: LayerSheet;
   /** Limits drawing to the cells that can reach this area. The caller clips. */
   readonly region?: Area;
+  readonly minTextCellSize?: number;
 }
 
 export const drawContent = (
@@ -318,6 +319,7 @@ export const drawContent = (
     erasing,
     sheet,
     region,
+    minTextCellSize = 0,
   }: ContentScene,
 ) => {
   const isErasing = (layer: LayerId, { x, y }: Point) =>
@@ -694,6 +696,7 @@ export const drawContent = (
             return;
           }
         }
+        if (view.cellSize < minTextCellSize) return;
         drawCellText(ctx, text, map.grid, { ...style, fg }, center, textArea, emoji, erased);
       },
       alphaScale,

@@ -29,7 +29,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./content": "./src/content.ts",
-    "./editor": "./src/editor/index.ts"
+    "./editor": "./src/editor/index.ts",
+    "./preview": "./src/editor/GridMapPreview.tsx"
   },
   "homepage": "https://github.com/mythal/boluo",
   "license": "AGPL-3.0",

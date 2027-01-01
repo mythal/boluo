@@ -7,6 +7,7 @@ mod richtext;
 mod typing;
 
 use std::collections::{HashMap, HashSet};
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -51,6 +52,59 @@ const MAX_INLINE_RETRY_AFTER: Duration = Duration::from_secs(20);
 // keeps backlog replay under the cap without exceeding Boluo's 40s WS timeout.
 const GROUP_PACER_BURST: f64 = 6.0;
 const GROUP_PACER_REFILL_SECS: f64 = 3.2;
+const EDIT_FINGERPRINT_CACHE_LIMIT: usize = 4096;
+
+// Boluo broadcasts MessageEdited for fold/move/indent; skip no-op Telegram edits.
+#[derive(Default)]
+pub struct EditFingerprintCache {
+    entries: std::sync::Mutex<HashMap<(i64, Uuid), u64>>,
+}
+
+impl EditFingerprintCache {
+    fn matches(&self, binding_id: i64, message_id: Uuid, fingerprint: u64) -> bool {
+        self.entries
+            .lock()
+            .ok()
+            .and_then(|map| map.get(&(binding_id, message_id)).copied())
+            == Some(fingerprint)
+    }
+
+    fn record(&self, binding_id: i64, message_id: Uuid, fingerprint: u64) {
+        let Ok(mut map) = self.entries.lock() else {
+            return;
+        };
+        if map.len() >= EDIT_FINGERPRINT_CACHE_LIMIT && !map.contains_key(&(binding_id, message_id)) {
+            map.clear();
+        }
+        map.insert((binding_id, message_id), fingerprint);
+    }
+
+    fn remove(&self, binding_id: i64, message_id: Uuid) {
+        if let Ok(mut map) = self.entries.lock() {
+            map.remove(&(binding_id, message_id));
+        }
+    }
+}
+
+fn visible_message_fingerprint(message: &generated::Message) -> Option<u64> {
+    // Committed component changes live outside the message payload, so never skip them.
+    if message.has_entry_effects {
+        return None;
+    }
+    let mut hasher = DefaultHasher::new();
+    message.name.hash(&mut hasher);
+    message.text.hash(&mut hasher);
+    serde_json::to_vec(&message.entities)
+        .ok()?
+        .hash(&mut hasher);
+    message.is_action.hash(&mut hasher);
+    message.whisper_to_users.is_some().hash(&mut hasher);
+    message.media_id.hash(&mut hasher);
+    message.seed.hash(&mut hasher);
+    message.in_game.hash(&mut hasher);
+    message.portrait_id.hash(&mut hasher);
+    Some(hasher.finish())
+}
 
 #[derive(Default)]
 pub struct GroupPacer {
@@ -311,6 +365,11 @@ pub async fn forward_message(
             None,
         )
         .await?;
+    if let Some(fingerprint) = visible_message_fingerprint(message) {
+        bridge
+            .edit_fingerprints
+            .record(binding.id, message.id, fingerprint);
+    }
     Ok(())
 }
 
@@ -493,6 +552,17 @@ pub async fn edit_forwarded_message(
     else {
         return Ok(());
     };
+    let fingerprint = visible_message_fingerprint(message);
+    if fingerprint
+        .is_some_and(|fp| bridge.edit_fingerprints.matches(binding.id, message.id, fp))
+    {
+        debug!(
+            tg_message_id = stored.tg_message_id,
+            message_id = %message.id,
+            "skipping no-op Telegram edit; visible message fields unchanged"
+        );
+        return Ok(());
+    }
     let is_whisper = message.whisper_to_users.is_some();
     let avatar_emoji_id = avatar_emoji::resolve_for_message(bridge, binding, message).await;
     let entry_effects = fetch_entry_effects(bridge, binding, message).await;
@@ -524,9 +594,18 @@ pub async fn edit_forwarded_message(
         other => other,
     };
     match result {
-        Ok(_) => {}
+        Ok(_) => {
+            if let Some(fp) = fingerprint {
+                bridge.edit_fingerprints.record(binding.id, message.id, fp);
+            }
+        }
         Err(frankenstein::Error::Api(error))
-            if error.error_code == 400 && error.description.contains("message is not modified") => {}
+            if error.error_code == 400 && error.description.contains("message is not modified") =>
+        {
+            if let Some(fp) = fingerprint {
+                bridge.edit_fingerprints.record(binding.id, message.id, fp);
+            }
+        }
         Err(frankenstein::Error::Api(error)) if is_permanent_client_error(&error) => {
             // Skip permanently rejected edits so the space cursor can still advance.
             warn!(error = ?error, tg_message_id = stored.tg_message_id, "Telegram permanently rejected message edit; skipping event");
@@ -659,6 +738,9 @@ pub async fn delete_forwarded_message(
         .store
         .delete_message_map(binding.id, boluo_message_id)
         .await?;
+    bridge
+        .edit_fingerprints
+        .remove(binding.id, boluo_message_id);
     Ok(())
 }
 
@@ -2124,5 +2206,55 @@ mod tests {
             pacer.reserve_delay(-1001, now + Duration::from_secs(7)),
             Duration::ZERO
         );
+    }
+
+    #[test]
+    fn edit_fingerprint_ignores_metadata_changes_and_tracks_visible_edits() {
+        let base_json = serde_json::json!({
+            "id": Uuid::nil(),
+            "senderId": Uuid::nil(),
+            "channelId": Uuid::nil(),
+            "name": "Alice",
+            "seed": [1, 2, 3, 4],
+            "inGame": true,
+            "isAction": false,
+            "text": "hello",
+            "entities": [{"type": "Text", "start": 0, "len": 5}],
+            "created": "1970-01-01T00:00:00Z",
+            "modified": "1970-01-01T00:00:00Z",
+            "posP": 0,
+            "posQ": 1,
+            "pos": 0.0,
+            "color": ""
+        });
+        let msg: generated::Message = serde_json::from_value(base_json.clone()).unwrap();
+        let mut metadata_only: generated::Message = serde_json::from_value(base_json.clone()).unwrap();
+        metadata_only.folded = true;
+        metadata_only.pos_p = 3;
+        metadata_only.pos_q = 2;
+        metadata_only.pos = 1.5;
+        metadata_only.pinned = true;
+        metadata_only.tags = vec!["indent:1".into()];
+        metadata_only.rev = 9;
+
+        let fp1 = visible_message_fingerprint(&msg).unwrap();
+        let fp2 = visible_message_fingerprint(&metadata_only).unwrap();
+        assert_eq!(fp1, fp2);
+
+        let mut text_changed: generated::Message = serde_json::from_value(base_json.clone()).unwrap();
+        text_changed.text = "hello!".into();
+        assert_ne!(fp1, visible_message_fingerprint(&text_changed).unwrap());
+
+        let mut with_effects: generated::Message = serde_json::from_value(base_json).unwrap();
+        with_effects.has_entry_effects = true;
+        assert_eq!(visible_message_fingerprint(&with_effects), None);
+
+        let cache = EditFingerprintCache::default();
+        let id = Uuid::new_v4();
+        assert!(!cache.matches(1, id, fp1));
+        cache.record(1, id, fp1);
+        assert!(cache.matches(1, id, fp1));
+        cache.remove(1, id);
+        assert!(!cache.matches(1, id, fp1));
     }
 }

@@ -85,6 +85,7 @@ struct Bridge {
     outbound: telegram::OutboundTracker,
     avatar_emojis: telegram::AvatarEmojiManager,
     group_pacer: telegram::GroupPacer,
+    edit_fingerprints: telegram::EditFingerprintCache,
     /// Per-binding WebSocket writer, so the Telegram side can push preview frames
     /// onto a binding's live connection.
     ws_senders: std::sync::Mutex<HashMap<i64, tokio::sync::mpsc::UnboundedSender<String>>>,
@@ -189,6 +190,7 @@ async fn main() -> Result<()> {
         outbound: telegram::OutboundTracker::default(),
         avatar_emojis: telegram::AvatarEmojiManager::new(avatar_emoji_config),
         group_pacer: telegram::GroupPacer::default(),
+        edit_fingerprints: telegram::EditFingerprintCache::default(),
         ws_senders: std::sync::Mutex::new(HashMap::new()),
     });
 

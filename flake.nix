@@ -1,5 +1,5 @@
 # Reference:
-# - https://crane.dev/index.html
+# - https://nix-community.github.io/crate2nix/
 # - https://nixos.org/manual/nixpkgs/unstable/#sec-pkgs-dockerTools
 # - https://github.com/NixOS/nixpkgs/blob/nixos-unstable/pkgs/build-support/docker/examples.nix
 {
@@ -9,8 +9,9 @@
       url = "github:NixOS/nixpkgs/nixos-unstable";
     };
     flake-parts.url = "github:hercules-ci/flake-parts";
-    crane = {
-      url = "github:ipetkov/crane";
+    crate2nix = {
+      url = "github:nix-community/crate2nix/416d230c54a6b0c96c8f2d00179c320a946fe8a2";
+      flake = false;
     };
     rust-overlay = {
       url = "github:oxalica/rust-overlay";
@@ -22,7 +23,6 @@
     inputs@{
       self,
       flake-parts,
-      crane,
       ...
     }:
     flake-parts.lib.mkFlake { inherit inputs; } {
@@ -139,7 +139,16 @@
 
           pulumiToolchain = pkgs.pulumi.withPackages (pulumiPackages: [ pulumiPackages.pulumi-nodejs ]);
 
-          craneLib = (crane.mkLib pkgs).overrideToolchain rustBuildToolchain;
+          rust = import ./packages/nix-rust {
+            root = unfilteredRoot;
+            inherit
+              pkgs
+              rustBuildToolchain
+              noteYjsBundle
+              cargoWorkspaceLib
+              ;
+            inherit (inputs) crate2nix;
+          };
 
           imageLabel = {
             "org.opencontainers.image.url" = "https://github.com/mythal/boluo";
@@ -175,116 +184,6 @@
               ${pkgs.skopeo}/bin/skopeo copy --dest-authfile "$AUTH_FILE" docker-archive:"${imageArchive}" "docker://$IMAGE_DESTINATION:$IMAGE_TAG"
               ${pkgs.skopeo}/bin/skopeo copy --dest-authfile "$AUTH_FILE" docker-archive:"${imageArchive}" "docker://$IMAGE_DESTINATION:v''${GITHUB_SHA}"
             '';
-
-          commonArgs = target: {
-            src = cargoWorkspaceLib.sourceFor target;
-            inherit version;
-            strictDeps = true;
-
-            buildInputs = [ ];
-            nativeBuildInputs = [
-              pkgs.clang
-            ]
-            ++ lib.optionals stdenv.hostPlatform.isLinux [ pkgs.wild ];
-          };
-
-          dependencyCache = target: {
-            RUSTC_WRAPPER = "${pkgs.sccache}/bin/sccache";
-            SCCACHE_DIR = "/tmp/sccache/${target}";
-            SCCACHE_CACHE_SIZE = "2G";
-            SCCACHE_CACHE_ZSTD_LEVEL = "6";
-            # sccache updates timestamps on hits, which requires ownership even for writable files.
-            preConfigure = ''
-              if [[ -f /tmp/sccache/.read-only ]]; then
-                export SCCACHE_LOCAL_RW_MODE=READ_ONLY
-              elif [[ -d "$SCCACHE_DIR" && ! -O "$SCCACHE_DIR" ]]; then
-                owned=$(mktemp -d "$SCCACHE_DIR.XXXXXXXX")
-                cp -R --preserve=timestamps "$SCCACHE_DIR/." "$owned/"
-                rm -rf "$SCCACHE_DIR"
-                mv "$owned" "$SCCACHE_DIR"
-              fi
-            '';
-            postInstall = "${pkgs.sccache}/bin/sccache --show-stats";
-          };
-
-          bridgeCommonArgs = commonArgs "bridge";
-          serverCommonArgs = (commonArgs "server") // {
-            RUSTFLAGS = "--cfg tracing_unstable";
-          };
-
-          bridgeReleaseArtifacts = craneLib.buildDepsOnly (
-            bridgeCommonArgs
-            // dependencyCache "bridge"
-            // {
-              pname = "bridge";
-              cargoExtraArgs = "--locked --package=bridge";
-              cargoCheckCommand = "true";
-              doCheck = false;
-              SQLX_OFFLINE = "true";
-            }
-          );
-
-          testProfile = {
-            CARGO_PROFILE = "";
-            postPatch = ''
-              mkdir -p .cargo
-              printf '\n[profile.test.package."*"]\ndebug = 0\n' >> .cargo/config.toml
-            '';
-          };
-
-          bridgeTestArtifacts = craneLib.buildDepsOnly (
-            bridgeCommonArgs
-            // testProfile
-            // dependencyCache "bridge"
-            // {
-              pname = "bridge-tests";
-              cargoExtraArgs = "--locked --package=bridge";
-              cargoCheckCommand = "true";
-              cargoBuildCommand = "true";
-              cargoTestCommand = "cargo nextest run";
-              cargoTestExtraArgs = "--no-run";
-              SQLX_OFFLINE = "true";
-              nativeBuildInputs = bridgeCommonArgs.nativeBuildInputs ++ [ pkgs.cargo-nextest ];
-            }
-          );
-
-          bridgeCheck = craneLib.cargoNextest (
-            bridgeCommonArgs
-            // testProfile
-            // {
-              pname = "bridge";
-              cargoArtifacts = bridgeTestArtifacts;
-              cargoExtraArgs = "--locked --package=bridge";
-              SQLX_OFFLINE = "true";
-              nativeBuildInputs = bridgeCommonArgs.nativeBuildInputs ++ [ pkgs.cargo-nextest ];
-            }
-          );
-
-          serverReleaseArtifacts = craneLib.buildDepsOnly (
-            serverCommonArgs
-            // dependencyCache "server"
-            // {
-              pname = "server";
-              cargoExtraArgs = "--locked --package=server";
-              cargoCheckCommand = "true";
-              doCheck = false;
-            }
-          );
-
-          serverTestArtifacts = craneLib.buildDepsOnly (
-            serverCommonArgs
-            // testProfile
-            // dependencyCache "server"
-            // {
-              pname = "server-tests";
-              cargoExtraArgs = "--locked --package=server";
-              cargoCheckCommand = "true";
-              cargoBuildCommand = "true";
-              cargoTestCommand = "cargo nextest run";
-              cargoTestExtraArgs = "--no-run";
-              nativeBuildInputs = serverCommonArgs.nativeBuildInputs ++ [ pkgs.cargo-nextest ];
-            }
-          );
 
           noteYjsBundle = pkgs.stdenvNoCC.mkDerivation {
             pname = "boluo-note-yjs-bundle";
@@ -324,32 +223,6 @@
             '';
           };
 
-          serverCheck = craneLib.cargoNextest (
-            serverCommonArgs
-            // testProfile
-            // {
-              pname = "server";
-              cargoArtifacts = serverTestArtifacts;
-              cargoExtraArgs = "--locked --package=server";
-              cargoNextestExtraArgs = "--retries 2";
-              NOTE_YJS_BUNDLE_PATH = noteYjsBundle;
-              SQLX_OFFLINE = "true";
-              nativeBuildInputs = serverCommonArgs.nativeBuildInputs ++ [
-                pkgs.postgresql
-                pkgs.cargo-nextest
-              ];
-              preCheck = ''
-                export PGDATA=$(mktemp -d)
-                initdb --no-locale --encoding=UTF8 --username=postgres --auth=trust --pgdata="$PGDATA" > /dev/null
-                pg_ctl start -D "$PGDATA" -l "$PGDATA/server.log" \
-                  -o "-k $PGDATA -h ''' -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_connections=200"
-                export DATABASE_URL="postgresql:///postgres?host=$PGDATA&user=postgres"
-              '';
-              postCheck = ''
-                pg_ctl stop -D "$PGDATA" --mode=immediate --wait > /dev/null 2>&1 || true
-              '';
-            }
-          );
         in
         {
           _module.args.pkgs = import inputs.nixpkgs {
@@ -361,60 +234,14 @@
           };
 
           packages = {
+            inherit (rust)
+              cargo-nix
+              server
+              bridge
+              check-build-cache
+              server-build-cache
+              ;
             note-yjs-bundle = noteYjsBundle;
-
-            server = craneLib.buildPackage (
-              serverCommonArgs
-              // {
-                pname = "server";
-
-                cargoArtifacts = serverReleaseArtifacts;
-                cargoExtraArgs = "--locked --package=server";
-                NOTE_YJS_BUNDLE_PATH = noteYjsBundle;
-                doCheck = false;
-                nativeBuildInputs = serverCommonArgs.nativeBuildInputs ++ [
-                  pkgs.postgresql
-                ];
-                preBuild = ''
-                  export PGDATA=$(mktemp -d)
-                  initdb --no-locale --encoding=UTF8 --username=postgres
-                  pg_ctl start -o "-k $PGDATA -h '''"
-                  createdb -h "$PGDATA" -U postgres boluo_test
-                  psql -h "$PGDATA" -U postgres -d boluo_test -v ON_ERROR_STOP=1 -f ${./apps/db/schema.sql}
-                  export DATABASE_URL="postgresql:///boluo_test?host=$PGDATA&user=postgres"
-                '';
-                postInstall = ''
-                  pg_ctl stop -D "$PGDATA"
-                '';
-              }
-            );
-
-            # CI prebuilds and exports these closures into its local Nix binary cache.
-            server-build-cache = pkgs.linkFarmFromDrvs "boluo-server-build-cache" [
-              rustBuildToolchain
-              serverReleaseArtifacts
-            ];
-
-            check-build-cache = pkgs.linkFarmFromDrvs "boluo-check-build-cache" [
-              rustBuildToolchain
-              serverTestArtifacts
-              bridgeTestArtifacts
-            ];
-
-            # The bridge stores state in SQLite and verifies its queries against
-            # the committed `crates/bridge/.sqlx` cache, so it needs no database at
-            # build time.
-            bridge = craneLib.buildPackage (
-              bridgeCommonArgs
-              // {
-                pname = "bridge";
-
-                cargoArtifacts = bridgeReleaseArtifacts;
-                cargoExtraArgs = "--locked --package=bridge";
-                doCheck = false;
-                SQLX_OFFLINE = "true";
-              }
-            );
 
             base-image = pkgs.dockerTools.buildImage {
               name = "boluo-base";
@@ -641,8 +468,8 @@
           };
 
           checks = {
-            server = serverCheck;
-            bridge = bridgeCheck;
+            server = rust.serverCheck;
+            bridge = rust.bridgeCheck;
             legacy = self'.packages.legacy;
             site = self'.packages.site;
             spa = self'.packages.spa;

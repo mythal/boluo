@@ -58,6 +58,8 @@ jobs:
         with:
           cache: false
 
+      - uses: ./.github/actions/cargo-nix
+
       - name: Resolve cargo check derivations
         id: cargo-drv
         env:

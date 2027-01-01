@@ -53,6 +53,8 @@ jobs:
       - name: Node.js Setup
         uses: ./.github/actions/node-setup
 
+      - uses: ./.github/actions/cargo-nix
+
       - name: Prepare Rust dependencies
         uses: ./.github/actions/rust-cache
         with:

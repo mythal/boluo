@@ -35,10 +35,8 @@ runs:
       uses: actions/cache/restore@v6
       with:
         path: /tmp/sccache
-        key: ${{ runner.os }}-sccache-v2-master-${{ steps.deps.outputs.hash }}
-        restore-keys: |
-          ${{ runner.os }}-sccache-v2-master-
-          ${{ github.ref == 'refs/heads/master' && format('{0}-sccache-v2-', runner.os) || '' }}
+        key: ${{ runner.os }}-sccache-v3-${{ inputs.target }}-${{ steps.deps.outputs.hash }}
+        restore-keys: ${{ runner.os }}-sccache-v3-${{ inputs.target }}-
 
     - name: Prepare sccache for Nix build users
       id: prepare

@@ -15,6 +15,7 @@ export const isContinuousMessage = (
     (a.characterId ?? null) !== (b.characterId ?? null) ||
     (a.portraitId ?? null) !== (b.portraitId ?? null) || // sender
     (a.inGame ?? false) !== (b.inGame ?? false) ||
+    (a.isMaster ?? false) !== (b.isMaster ?? false) ||
     a.folded ||
     b.folded ||
     a.whisperToUsers ||

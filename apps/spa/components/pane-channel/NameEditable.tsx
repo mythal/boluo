@@ -41,6 +41,7 @@ interface Props {
 export const NameEditable: FC<Props> = ({
   name,
   inGame,
+  isMaster,
   color,
   member,
   portraitCharacterId,
@@ -125,6 +126,7 @@ export const NameEditable: FC<Props> = ({
         color={color}
         theme={theme}
         inGame={inGame}
+        isMaster={isMaster}
         ref={setNameBox}
         icon={icon}
         {...getReferenceProps()}

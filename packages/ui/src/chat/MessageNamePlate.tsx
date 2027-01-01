@@ -9,7 +9,6 @@ interface Props {
   timestamp?: ReactNode;
   inGameIndicator?: ReactNode;
   shouldConcealNameOnLeft?: boolean;
-  isMaster?: boolean;
 }
 
 export const MessageNamePlate: FC<Props> = ({
@@ -17,7 +16,6 @@ export const MessageNamePlate: FC<Props> = ({
   timestamp,
   inGameIndicator,
   shouldConcealNameOnLeft = false,
-  isMaster = false,
 }) => {
   return (
     <div
@@ -30,7 +28,7 @@ export const MessageNamePlate: FC<Props> = ({
         <>
           <NameWithInGameIndicator inGameIndicator={inGameIndicator}>
             {children}
-            <NameColon isMaster={isMaster} />
+            <NameColon />
           </NameWithInGameIndicator>
           {timestamp != null && (
             <span className={clsx('irc:hidden shrink-0 select-none', TIME_UNDER_TOOLBAR_STYLE)}>

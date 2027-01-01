@@ -1,13 +1,11 @@
 import clsx from 'clsx';
 import { type CSSProperties, type DragEventHandler, type FC } from 'react';
-import { MasterRule } from './MasterRule';
 import { PreviewHandlePlaceHolder } from '../PreviewHandlePlaceHolder';
 
 interface Props {
   isLast: boolean;
   inGame: boolean;
   isInGameChannel: boolean;
-  isMaster?: boolean;
   id: string;
   pos: number;
   ref?: React.Ref<HTMLDivElement>;
@@ -29,7 +27,6 @@ export const PreviewBox: FC<Props> = ({
   isLast,
   inGame,
   isInGameChannel,
-  isMaster = false,
   id,
   pos,
   ref,
@@ -76,7 +73,6 @@ export const PreviewBox: FC<Props> = ({
       {isDraft && (
         <div aria-hidden className="bg-draft-dots pointer-events-none absolute inset-0 -z-1" />
       )}
-      {isMaster && <MasterRule />}
       {children}
     </div>
   );

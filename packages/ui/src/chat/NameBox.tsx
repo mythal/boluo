@@ -15,10 +15,14 @@ export {
 export const nameContrastPlateClassName =
   'bg-name-plate-bg text-name-plate-icon [--color-text-muted:var(--color-name-plate-icon-muted)] shadow-[inset_0_0_0_1px_var(--color-name-plate-border)]';
 
+const masterContrastPlateClassName =
+  'bg-name-plate-bg text-name-plate-icon [--color-text-muted:var(--color-name-plate-icon-muted)] shadow-[inset_0_0_0_1.5px_var(--color-name-plate-master-border)]';
+
 interface Props extends HTMLAttributes<HTMLSpanElement> {
   color?: string;
   theme?: ResolvedTheme;
   inGame?: boolean;
+  isMaster?: boolean;
   icon?: ReactNode;
   /** `plate` is the fixed-width name column; `inline` flows with surrounding text. */
   layout?: 'plate' | 'inline';
@@ -36,6 +40,7 @@ export const NameBox = ({
   color,
   theme = 'light',
   inGame = false,
+  isMaster = false,
   icon = null,
   layout = 'plate',
   interactive = false,
@@ -58,6 +63,7 @@ export const NameBox = ({
       tabIndex={interactive ? 0 : undefined}
       aria-pressed={pressed}
       data-contrast-plate={presentation.useContrastPlate ? 'true' : undefined}
+      data-master={isMaster || undefined}
       style={style}
       className={clsx(
         'NameBox rounded-sm font-bold',
@@ -73,12 +79,13 @@ export const NameBox = ({
             ],
         presentation.useContrastPlate
           ? [
-              nameContrastPlateClassName,
+              isMaster ? masterContrastPlateClassName : nameContrastPlateClassName,
               'aria-pressed:bg-name-plate-bg-hover',
               interactive && 'hover:bg-name-plate-bg-hover',
             ]
           : [
               'bg-name-bg aria-pressed:bg-name-editable-hover',
+              isMaster && 'shadow-[inset_0_0_0_1px_var(--color-name-master-border)]',
               interactive && 'hover:bg-name-editable-hover',
             ],
         className,

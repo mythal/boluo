@@ -70,3 +70,11 @@ test('a state change that failed to send is a regular message and keeps continui
   const unsent = message({ ...stateChange, failTo: { type: 'SEND' } as MessageItem['failTo'] });
   assert.equal(isContinuousMessage(unsent, message()), true);
 });
+
+test('a master status change breaks message continuity', () => {
+  assert.equal(
+    isContinuousMessage(message({ isMaster: true }), message({ isMaster: false })),
+    false,
+  );
+  assert.equal(isContinuousMessage(message({ isMaster: true }), message({ isMaster: true })), true);
+});

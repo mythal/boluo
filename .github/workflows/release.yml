@@ -125,11 +125,27 @@ jobs:
           hash="$(nix eval --no-update-lock-file --raw .#packages.x86_64-linux.server-build-cache.drvPath | sha256sum | cut -d' ' -f1)"
           echo "hash=${hash}" >> "$GITHUB_OUTPUT"
 
-      - name: Cache Nix store
-        uses: ./.github/actions/nix-store-cache
+      - name: Reset local Nix binary cache directory
+        run: sudo rm -rf /tmp/nix-cache
+
+      - name: Cache Nix binary cache
+        id: nix-cache
+        if: github.ref != 'refs/heads/production'
+        uses: actions/cache@v6
         with:
-          key-suffix: ${{ steps.server-drv.outputs.hash }}
-          save: ${{ github.ref != 'refs/heads/production' }}
+          path: /tmp/nix-cache
+          key: ${{ runner.os }}-nix-bin-server-${{ steps.server-drv.outputs.hash }}
+          restore-keys: |
+            ${{ runner.os }}-nix-bin-server-
+
+      - name: Restore Nix binary cache
+        if: github.ref == 'refs/heads/production'
+        uses: actions/cache/restore@v6
+        with:
+          path: /tmp/nix-cache
+          key: ${{ runner.os }}-nix-bin-server-${{ steps.server-drv.outputs.hash }}
+          restore-keys: |
+            ${{ runner.os }}-nix-bin-server-
 
       - name: Cache sccache
         if: github.ref != 'refs/heads/production'
@@ -155,13 +171,15 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" /tmp/sccache
           chmod -R a+rwX /tmp/sccache
 
-      # The point is the out-link: a garbage collector root that carries these
-      # artifacts through the Nix store cache trim into the next run.
-      - name: Pin the server build cache
+      - name: Build the server cache artifacts
         run: |
           mkdir -p .tmp
           nix build --quiet --no-update-lock-file --print-build-logs \
             --out-link .tmp/server-build-cache ".#server-build-cache"
+
+      - name: Export Nix binary cache
+        if: ${{ !cancelled() && github.ref != 'refs/heads/production' && steps.nix-cache.outputs.cache-hit != 'true' }}
+        run: python3 scripts/export-nix-cache.py /tmp/nix-cache .tmp/server-build-cache
 
       - name: Push server image
         run: nix run --quiet --no-update-lock-file --print-build-logs ".#push-server-image"

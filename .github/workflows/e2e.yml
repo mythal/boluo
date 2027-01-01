@@ -60,8 +60,19 @@ jobs:
           hash="$(nix eval --no-update-lock-file --raw .#packages.x86_64-linux.server-build-cache.drvPath | sha256sum | cut -d' ' -f1)"
           echo "hash=${hash}" >> "$GITHUB_OUTPUT"
 
+      - name: Reset local Nix binary cache directory
+        run: sudo rm -rf /tmp/nix-cache
+
       # Saved by the Release workflow. Another copy would push the caches that pull requests use
       # out of the repository's cache quota.
+      - name: Restore Nix binary cache
+        uses: actions/cache/restore@v6
+        with:
+          path: /tmp/nix-cache
+          key: ${{ runner.os }}-nix-bin-server-${{ steps.server-drv.outputs.hash }}
+          restore-keys: |
+            ${{ runner.os }}-nix-bin-server-
+
       - name: Restore sccache
         uses: actions/cache/restore@v6
         with:

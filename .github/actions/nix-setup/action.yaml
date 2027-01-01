@@ -13,6 +13,7 @@ runs:
       with:
         extra_nix_config: |
           extra-sandbox-paths = /tmp/sccache?
+          extra-substituters = file:///tmp/nix-cache?trusted=1&priority=10
 
     - name: Cache Nix eval inputs
       if: github.ref != 'refs/heads/production'

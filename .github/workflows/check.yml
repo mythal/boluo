@@ -61,8 +61,7 @@ jobs:
       - name: Resolve cargo check derivations
         id: cargo-drv
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
           set -euo pipefail
 
@@ -78,21 +77,24 @@ jobs:
           echo "Head cargo drv hash: ${head_hash}"
 
           skip=false
-          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$BASE_SHA" ]; then
-            base_dir="$(mktemp -d)"
-            cleanup() {
-              git worktree remove --force "$base_dir" 2>/dev/null || rm -rf "$base_dir"
-            }
-            trap cleanup EXIT
+          if [ -n "$BASE_SHA" ] && [ "$BASE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            if git fetch --no-tags --depth=1 origin "$BASE_SHA"; then
+              base_dir="$(mktemp -d)"
+              cleanup() {
+                git worktree remove --force "$base_dir" 2>/dev/null || rm -rf "$base_dir"
+              }
+              trap cleanup EXIT
 
-            git fetch --no-tags --depth=1 origin "$BASE_SHA"
-            git worktree add --detach "$base_dir" FETCH_HEAD
-            base_hash="$(eval_drv_hash "$base_dir")"
-            echo "Base cargo drv hash: ${base_hash}"
+              git worktree add --detach "$base_dir" FETCH_HEAD
+              base_hash="$(eval_drv_hash "$base_dir")"
+              echo "Base cargo drv hash: ${base_hash}"
 
-            if [ "$head_hash" = "$base_hash" ]; then
-              skip=true
-              echo "Cargo check derivations unchanged from base; skipping Cargo Checks."
+              if [ "$head_hash" = "$base_hash" ]; then
+                skip=true
+                echo "Cargo check derivations unchanged from base; skipping Cargo Checks."
+              fi
+            else
+              echo "Could not fetch base commit ${BASE_SHA}; running Cargo Checks."
             fi
           fi
           echo "skip=${skip}" >> "$GITHUB_OUTPUT"
@@ -160,7 +162,7 @@ jobs:
             ${{ runner.os }}-turbo-
 
       - name: Restore turbo build setup
-        if: github.event_name == 'pull_request'
+        if: github.event_name != 'push' || github.ref != 'refs/heads/master'
         uses: actions/cache/restore@v6
         with:
           path: .turbo
@@ -171,17 +173,12 @@ jobs:
       - name: Node.js Setup
         uses: ./.github/actions/node-setup
 
-      - name: Run build
-        run: npm run build:deploy
-
-      - name: Check types
-        run: npm run check
-
-      - name: Run tests
-        run: npm run test
-
-      - name: Lint
-        run: npm run lint
+      - name: Build, check types, test, and lint
+        run: >-
+          npx turbo run
+          legacy#build site#build spa#build @boluo/grafana#build
+          check test lint
+          --ui=stream --log-prefix=none --output-logs=new-only --continue=always
 
       - name: Check version consistency
         run: npm run lint:versions

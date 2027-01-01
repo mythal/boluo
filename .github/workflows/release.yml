@@ -140,6 +140,15 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-sccache-v2-
 
+      - name: Restore sccache
+        if: github.ref == 'refs/heads/production'
+        uses: actions/cache/restore@v6
+        with:
+          path: /tmp/sccache
+          key: ${{ runner.os }}-sccache-v2-${{ steps.server-drv.outputs.hash }}
+          restore-keys: |
+            ${{ runner.os }}-sccache-v2-
+
       - name: Prepare restored sccache
         run: |
           mkdir -p /tmp/sccache
@@ -243,7 +252,7 @@ jobs:
           nix build \
             --no-update-lock-file \
             --print-build-logs \
-            --max-jobs 1 \
+            --max-jobs 2 \
             --out-link .tmp/frontend-build \
             ".#$release_package"
 

@@ -239,7 +239,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         uses: actions/cache@v6
         with:
-          path: .turbo
+          path: .turbo/cache
           key: ${{ runner.os }}-turbo-${{ github.sha }}
           restore-keys: |
             ${{ runner.os }}-turbo-
@@ -248,7 +248,7 @@ jobs:
         if: github.event_name != 'push' || github.ref != 'refs/heads/master'
         uses: actions/cache/restore@v6
         with:
-          path: .turbo
+          path: .turbo/cache
           key: ${{ runner.os }}-turbo-${{ github.sha }}
           restore-keys: |
             ${{ runner.os }}-turbo-
@@ -262,6 +262,25 @@ jobs:
           legacy#build site#build spa#build @boluo/grafana#build
           check test lint
           --ui=stream --log-prefix=none --output-logs=new-only --continue=always
+          ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && '--summarize' || '' }}
+
+      - name: Keep only current Turbo task artifacts
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        run: |
+          node --input-type=module <<'JS'
+          import { readdirSync, readFileSync, unlinkSync } from 'node:fs';
+          const hashes = new Set();
+          for (const file of readdirSync('.turbo/runs')) {
+            if (!file.endsWith('.json')) continue;
+            const summary = JSON.parse(readFileSync(`.turbo/runs/${file}`, 'utf8'));
+            for (const task of summary.tasks) hashes.add(task.hash);
+          }
+          if (!hashes.size) throw new Error('Missing Turbo task hashes');
+          for (const file of readdirSync('.turbo/cache')) {
+            const match = file.match(/^([a-f0-9]+)(?:-(?:meta|manifest)\.json|\.tar\.zst)$/);
+            if (match && !hashes.has(match[1])) unlinkSync(`.turbo/cache/${file}`);
+          }
+          JS
 
       - name: Check version consistency
         run: npm run lint:versions

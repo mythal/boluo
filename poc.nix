@@ -12,13 +12,22 @@ let
     "tracing_unstable"
   ];
   tools = import (crate2nix + "/tools.nix") { inherit pkgs; };
-  project = tools.appliedCargoNix {
+  generated = tools.generatedCargoNix {
     name = "boluo";
     src = ./.;
     cargo = rustBuildToolchain;
     manifestsOnly = true;
+  };
+  cargoNix = pkgs.runCommand "boluo-cargo-nix" { disallowedReferences = [ generated ]; } ''
+    mkdir -p "$out"
+    # The generated command-line comment references the entire vendored source closure.
+    sed '2{/^#   "generate"/d;}' ${generated}/crate/Cargo-generated.nix > "$out/default.nix"
+  '';
+  project = pkgs.callPackage cargoNix {
+    crate2nixConfigFile = null;
     extraTargetFlags.tracing_unstable = true;
     crate2nixConfig = {
+      localCratesSrc = path: ./. + path;
       baseConfig = "0.16";
       cargoProfile = "dev";
       cargoProfiles.dev.package."*".debug = 0;
@@ -53,6 +62,7 @@ let
   };
 in
 {
+  poc-cargo-nix = cargoNix;
   poc-bridge = project.workspaceMembers.bridge.checks.tests;
   poc-server = project.workspaceMembers.server.checks.tests;
 }

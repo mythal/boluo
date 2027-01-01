@@ -1,0 +1,84 @@
+name: crate2nix PoC
+on:
+  push:
+    branches: [crate2nix-poc]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crate2nix-poc-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      cache-key: ${{ steps.path.outputs.key }}
+      checks: ${{ steps.evaluate.outputs.checks }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/nix-setup
+        with:
+          cache: false
+
+      - name: Resolve Cargo.nix without building the generator
+        id: path
+        run: |
+          path=$(nix eval --no-update-lock-file --option allow-import-from-derivation false --raw .#poc-cargo-nix.outPath)
+          echo "key=crate2nix-${path##*/}" >> "$GITHUB_OUTPUT"
+
+      - name: Reset local Nix cache before restore
+        run: sudo rm -rf /tmp/nix-cache
+
+      - uses: actions/cache@v6
+        id: cache
+        with:
+          key: ${{ steps.path.outputs.key }}
+          path: /tmp/nix-cache
+
+      - name: Generate and export only Cargo.nix
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          root=$(nix build --no-update-lock-file --no-link --print-out-paths .#poc-cargo-nix)
+          nix path-info -Sh "$root"
+          sudo rm -rf /tmp/nix-cache
+          nix copy --quiet --to 'file:///tmp/nix-cache?compression=none' "$root"
+
+      - name: Resolve test derivations
+        id: evaluate
+        run: |
+          checks=$(nix eval --no-update-lock-file --json --apply 'p: [p.poc-server.drvPath p.poc-bridge.drvPath]' .#packages.x86_64-linux)
+          echo "checks=$checks" >> "$GITHUB_OUTPUT"
+
+  verify:
+    needs: generate
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/nix-setup
+        with:
+          cache: false
+      - name: Reset local Nix cache before restore
+        run: sudo rm -rf /tmp/nix-cache
+
+      - uses: actions/cache/restore@v6
+        with:
+          key: ${{ needs.generate.outputs.cache-key }}
+          path: /tmp/nix-cache
+          fail-on-cache-miss: true
+
+      - name: Verify evaluation without local builds on a fresh runner
+        env:
+          EXPECTED: ${{ needs.generate.outputs.checks }}
+        run: |
+          nix build --no-update-lock-file --max-jobs 0 --no-link .#poc-cargo-nix
+          checks=$(nix eval --no-update-lock-file --no-eval-cache --max-jobs 0 --json --apply 'p: [p.poc-server.drvPath p.poc-bridge.drvPath]' .#packages.x86_64-linux)
+          echo "$checks"
+          test "$checks" = "$EXPECTED"
+
+      - name: Run server and bridge tests without Crane or sccache
+        run: nix build --no-update-lock-file --no-link --print-build-logs .#poc-server .#poc-bridge

@@ -376,7 +376,7 @@
           };
 
           packages = {
-            inherit (crate2nixChecks) poc-bridge poc-server;
+            inherit (crate2nixChecks) poc-cargo-nix poc-bridge poc-server;
             note-yjs-bundle = noteYjsBundle;
 
             server = craneLib.buildPackage (

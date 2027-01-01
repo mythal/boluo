@@ -87,8 +87,9 @@ jobs:
       - name: Prepare restored sccache
         if: steps.sccache-restore.outcome == 'success'
         run: |
-          mkdir -p /tmp/sccache
-          chmod -R a+rwX /tmp/sccache
+          mkdir -p /tmp/sccache/server/preprocessor
+          touch /tmp/sccache/.read-only
+          chmod -R a+rX /tmp/sccache
 
       - name: Build server
         run: |

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO avatar_emoji (\n    binding_id,\n    boluo_media_id,\n    shape,\n    png_hash,\n    set_name,\n    tg_file_id,\n    custom_emoji_id,\n    created_at\n)\nVALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)\nON CONFLICT (binding_id, boluo_media_id, shape) DO UPDATE SET\n    png_hash = excluded.png_hash,\n    set_name = excluded.set_name,\n    tg_file_id = excluded.tg_file_id,\n    custom_emoji_id = excluded.custom_emoji_id\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "5661bd4f46c4da5b7830da9f2ce941e587ed7879ee7ee5d704a10497b1efd313"
+}

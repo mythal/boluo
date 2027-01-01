@@ -1,5 +1,6 @@
 //! Telegram polling, commands, permissions, and message formatting.
 
+mod avatar_emoji;
 mod outbound;
 mod typing;
 
@@ -19,6 +20,7 @@ use frankenstein::updates::UpdateContent;
 use tracing::{info, warn};
 use uuid::Uuid;
 
+pub use avatar_emoji::{AvatarEmojiConfig, AvatarEmojiManager};
 pub use outbound::OutboundTracker;
 pub use typing::{TypingTracker, notify_diff_typing, notify_preview_typing};
 
@@ -33,8 +35,7 @@ const TELEGRAM_CAPTION_LIMIT: usize = 1024;
 const TRUNCATION_HINT: &str = "\n\n… [truncated; view the full message in Boluo]";
 const PREVIEW_PREFIX: &str = "[Preview] ";
 const MAX_RATE_LIMIT_RETRIES: usize = 2;
-/// Longest 429 retry_after waited inside a Boluo WS session so we stay well
-/// below the server's 40s idle/heartbeat timeout.
+// Stay below Boluo's 40s idle/heartbeat timeout when sleeping inside a WS session.
 const MAX_INLINE_RETRY_AFTER: Duration = Duration::from_secs(20);
 
 pub fn rate_limit_retry_after(error: &anyhow::Error) -> Option<Duration> {
@@ -152,13 +153,12 @@ fn find_administrator(admins: &[ChatMember], user_id: u64) -> Option<&ChatMember
 }
 
 pub async fn forward_message(
-    bridge: &Bridge,
+    bridge: &Arc<Bridge>,
     binding: Binding,
     channel_id: Uuid,
     message: &generated::Message,
 ) -> Result<()> {
-    // The event cursor may lag behind a successful send after a restart or
-    // reconnect. The persisted mapping is the delivery receipt in that case.
+    // Persisted mapping deduplicates replays when a crash lags the event cursor.
     if bridge
         .store
         .tg_message_by_boluo(binding.id, message.id)
@@ -171,23 +171,48 @@ pub async fn forward_message(
         return Ok(());
     };
     let is_whisper = message.whisper_to_users.is_some();
+    let avatar_emoji_id = avatar_emoji::resolve_for_message(bridge, binding, message).await;
     // A whisper leaks neither its text nor its media.
     let (tg_message_id, tg_is_media) = match message.media_id {
         Some(media_id) if !is_whisper => {
-            match forward_boluo_media(bridge, topic, media_id, &message.name, &message.text).await {
+            match forward_boluo_media(
+                bridge,
+                topic,
+                media_id,
+                &message.name,
+                &message.text,
+                avatar_emoji_id.as_deref(),
+            )
+            .await
+            {
                 Ok(tg_message_id) => (tg_message_id, true),
                 Err(error) => {
                     warn!(error = %error, %media_id, "failed to forward Boluo media; sending text only");
                     (
-                        send_text_message(bridge, topic, &message.name, &message.text, is_whisper)
-                            .await?,
+                        send_text_message(
+                            bridge,
+                            topic,
+                            &message.name,
+                            &message.text,
+                            is_whisper,
+                            avatar_emoji_id.as_deref(),
+                        )
+                        .await?,
                         false,
                     )
                 }
             }
         }
         _ => (
-            send_text_message(bridge, topic, &message.name, &message.text, is_whisper).await?,
+            send_text_message(
+                bridge,
+                topic,
+                &message.name,
+                &message.text,
+                is_whisper,
+                avatar_emoji_id.as_deref(),
+            )
+            .await?,
             false,
         ),
     };
@@ -211,8 +236,15 @@ async fn send_text_message(
     name: &str,
     text: &str,
     is_whisper: bool,
+    avatar_emoji_id: Option<&str>,
 ) -> Result<i32> {
-    let (body, entities) = telegram_text(name, text, is_whisper)?;
+    let (body, entities) = format_telegram_message(
+        name,
+        text,
+        is_whisper,
+        avatar_emoji_id,
+        TELEGRAM_TEXT_LIMIT,
+    )?;
     let params = SendMessageParams::builder()
         .chat_id(topic.tg_chat_id)
         .message_thread_id(topic.message_thread_id)
@@ -221,15 +253,32 @@ async fn send_text_message(
         Some(entities) => params.entities(entities).build(),
         None => params.build(),
     };
-    let sent = retry_on_rate_limit(|| bridge.tg.send_message(&params))
-        .await
-        .context("sendMessage failed")?;
-    Ok(sent.result.message_id)
+    match retry_on_rate_limit(|| bridge.tg.send_message(&params)).await {
+        Ok(sent) => Ok(sent.result.message_id),
+        Err(error) if avatar_emoji_id.is_some() && is_custom_emoji_rejected(&error) => {
+            warn!(error = ?error, "Telegram rejected custom emoji; retrying without avatar");
+            let (body, entities) =
+                format_telegram_message(name, text, is_whisper, None, TELEGRAM_TEXT_LIMIT)?;
+            let params = SendMessageParams::builder()
+                .chat_id(topic.tg_chat_id)
+                .message_thread_id(topic.message_thread_id)
+                .text(body);
+            let params = match entities {
+                Some(entities) => params.entities(entities).build(),
+                None => params.build(),
+            };
+            let sent = retry_on_rate_limit(|| bridge.tg.send_message(&params))
+                .await
+                .context("sendMessage failed")?;
+            Ok(sent.result.message_id)
+        }
+        Err(error) => Err(error).context("sendMessage failed"),
+    }
 }
 
 /// A media message's caption is edited; a text message's text is edited.
 pub async fn edit_forwarded_message(
-    bridge: &Bridge,
+    bridge: &Arc<Bridge>,
     binding: Binding,
     message: &generated::Message,
 ) -> Result<()> {
@@ -241,45 +290,94 @@ pub async fn edit_forwarded_message(
         return Ok(());
     };
     let is_whisper = message.whisper_to_users.is_some();
-    let result = if tg_is_media && !is_whisper {
-        let caption = truncate_to(
-            format!("{}: {}", message.name, message.text),
+    let avatar_emoji_id = avatar_emoji::resolve_for_message(bridge, binding, message).await;
+    let result = match edit_message_once(
+        bridge,
+        binding.tg_chat_id,
+        tg_message_id,
+        tg_is_media,
+        message,
+        is_whisper,
+        avatar_emoji_id.as_deref(),
+    )
+    .await?
+    {
+        Err(error) if avatar_emoji_id.is_some() && is_custom_emoji_rejected(&error) => {
+            warn!(error = ?error, "Telegram rejected custom emoji on edit; retrying without avatar");
+            edit_message_once(
+                bridge,
+                binding.tg_chat_id,
+                tg_message_id,
+                tg_is_media,
+                message,
+                is_whisper,
+                None,
+            )
+            .await?
+        }
+        other => other,
+    };
+    match result {
+        Ok(_) => {}
+        Err(frankenstein::Error::Api(error))
+            if error.error_code == 400 && error.description.contains("message is not modified") => {}
+        Err(frankenstein::Error::Api(error)) if is_permanent_client_error(&error) => {
+            // Skip permanently rejected edits so the space cursor can still advance.
+            warn!(error = ?error, tg_message_id, "Telegram permanently rejected message edit; skipping event");
+        }
+        Err(error) => return Err(error).context("failed to edit forwarded Telegram message"),
+    }
+    Ok(())
+}
+
+async fn edit_message_once(
+    bridge: &Bridge,
+    tg_chat_id: i64,
+    tg_message_id: i32,
+    tg_is_media: bool,
+    message: &generated::Message,
+    is_whisper: bool,
+    avatar_emoji_id: Option<&str>,
+) -> Result<Result<(), frankenstein::Error>> {
+    if tg_is_media && !is_whisper {
+        let (caption, entities) = format_telegram_message(
+            &message.name,
+            &message.text,
+            false,
+            avatar_emoji_id,
             TELEGRAM_CAPTION_LIMIT,
-        );
-        let params = EditMessageCaptionParams::builder()
-            .chat_id(binding.tg_chat_id)
+        )?;
+        let builder = EditMessageCaptionParams::builder()
+            .chat_id(tg_chat_id)
             .message_id(tg_message_id)
-            .caption(caption)
-            .build();
-        retry_on_rate_limit(|| bridge.tg.edit_message_caption(&params)).await
+            .caption(caption);
+        let params = match entities {
+            Some(entities) => builder.caption_entities(entities).build(),
+            None => builder.build(),
+        };
+        Ok(retry_on_rate_limit(|| bridge.tg.edit_message_caption(&params))
+            .await
+            .map(|_| ()))
     } else {
-        let (body, entities) = telegram_text(&message.name, &message.text, is_whisper)?;
+        let (body, entities) = format_telegram_message(
+            &message.name,
+            &message.text,
+            is_whisper,
+            avatar_emoji_id,
+            TELEGRAM_TEXT_LIMIT,
+        )?;
         let builder = EditMessageTextParams::builder()
-            .chat_id(binding.tg_chat_id)
+            .chat_id(tg_chat_id)
             .message_id(tg_message_id)
             .text(body);
         let params = match entities {
             Some(entities) => builder.entities(entities).build(),
             None => builder.build(),
         };
-        retry_on_rate_limit(|| bridge.tg.edit_message_text(&params)).await
-    };
-    match result {
-        Ok(_) => {}
-        // Replaying an edit that reached Telegram before the cursor was saved.
-        Err(frankenstein::Error::Api(error))
-            if error.error_code == 400 && error.description.contains("message is not modified") => {}
-        Err(frankenstein::Error::Api(error))
-            if (400..500).contains(&error.error_code)
-                && !matches!(error.error_code, 408 | 429) =>
-        {
-            // Preserve the mapping for future edits/deletion, but do not let
-            // one rejected edit block the rest of the space's event stream.
-            warn!(error = ?error, tg_message_id, "Telegram permanently rejected message edit; skipping event");
-        }
-        Err(error) => return Err(error).context("failed to edit forwarded Telegram message"),
+        Ok(retry_on_rate_limit(|| bridge.tg.edit_message_text(&params))
+            .await
+            .map(|_| ()))
     }
-    Ok(())
 }
 
 pub async fn delete_forwarded_message(
@@ -300,16 +398,11 @@ pub async fn delete_forwarded_message(
         .build();
     match retry_on_rate_limit(|| bridge.tg.delete_message(&params)).await {
         Ok(_) => {}
-        // A previous attempt may have deleted it before the process exited.
         Err(frankenstein::Error::Api(error))
             if error.error_code == 400
                 && error.description.contains("message to delete not found") => {}
-        Err(frankenstein::Error::Api(error))
-            if (400..500).contains(&error.error_code)
-                && !matches!(error.error_code, 408 | 429) =>
-        {
-            // Keep the mapping for manual cleanup, but let the caller advance
-            // its cursor so this rejected deletion cannot block later events.
+        Err(frankenstein::Error::Api(error)) if is_permanent_client_error(&error) => {
+            // Skip permanently rejected deletes so the space cursor can still advance.
             warn!(error = ?error, tg_message_id, "Telegram permanently rejected message deletion; skipping event");
             return Ok(());
         }
@@ -322,7 +415,10 @@ pub async fn delete_forwarded_message(
     Ok(())
 }
 
-/// Deletes a Telegram message by id; shared by the preview and outbound flows.
+fn is_permanent_client_error(error: &frankenstein::response::ErrorResponse) -> bool {
+    (400..500).contains(&error.error_code) && !matches!(error.error_code, 408 | 429)
+}
+
 pub(super) async fn delete_message(
     bridge: &Bridge,
     tg_chat_id: i64,
@@ -349,11 +445,13 @@ async fn forward_boluo_media(
     media_id: Uuid,
     name: &str,
     text: &str,
+    avatar_emoji_id: Option<&str>,
 ) -> Result<i32> {
     let media = bridge.boluo.download_media(media_id).await?;
     let (bytes, mime) = sendable_media(media.bytes, media.mime).await?;
     let mime = mime.as_deref().unwrap_or("application/octet-stream");
-    let caption = truncate_to(format!("{name}: {text}"), TELEGRAM_CAPTION_LIMIT);
+    let (caption, caption_entities) =
+        format_telegram_message(name, text, false, avatar_emoji_id, TELEGRAM_CAPTION_LIMIT)?;
 
     let dir = std::env::temp_dir().join(format!("boluo-bridge-{}", Uuid::new_v4()));
     tokio::fs::create_dir_all(&dir)
@@ -364,7 +462,31 @@ async fn forward_boluo_media(
         .await
         .context("failed to stage media file")?;
 
-    let result = send_staged_media(bridge, topic, &path, mime, caption).await;
+    let result = match send_staged_media(
+        bridge,
+        topic,
+        &path,
+        mime,
+        caption,
+        caption_entities,
+    )
+    .await
+    {
+        Ok(id) => Ok(id),
+        Err(error)
+            if avatar_emoji_id.is_some()
+                && error
+                    .chain()
+                    .find_map(|cause| cause.downcast_ref::<frankenstein::Error>())
+                    .is_some_and(is_custom_emoji_rejected) =>
+        {
+            warn!(error = ?error, "Telegram rejected custom emoji on media; retrying without avatar");
+            let (plain_caption, plain_entities) =
+                format_telegram_message(name, text, false, None, TELEGRAM_CAPTION_LIMIT)?;
+            send_staged_media(bridge, topic, &path, mime, plain_caption, plain_entities).await
+        }
+        Err(error) => Err(error),
+    };
 
     if let Err(error) = tokio::fs::remove_dir_all(&dir).await {
         warn!(error = %error, "failed to remove temporary media directory");
@@ -381,16 +503,23 @@ async fn send_staged_media(
     path: &std::path::Path,
     mime: &str,
     caption: String,
+    caption_entities: Option<Vec<MessageEntity>>,
 ) -> Result<i32> {
     if is_photo_mime(mime) {
-        let params = SendPhotoParams::builder()
+        let builder = SendPhotoParams::builder()
             .chat_id(topic.tg_chat_id)
             .message_thread_id(topic.message_thread_id)
             .photo(path.to_path_buf())
-            .caption(caption.clone())
-            .build();
+            .caption(caption.clone());
+        let params = match caption_entities.clone() {
+            Some(entities) => builder.caption_entities(entities).build(),
+            None => builder.build(),
+        };
         match retry_on_rate_limit(|| bridge.tg.send_photo(&params)).await {
             Ok(sent) => return Ok(sent.result.message_id),
+            Err(error) if is_custom_emoji_rejected(&error) => {
+                return Err(error).context("sendPhoto rejected custom emoji");
+            }
             Err(frankenstein::Error::Api(response)) if response.error_code == 400 => {
                 warn!(
                     description = %response.description,
@@ -400,12 +529,15 @@ async fn send_staged_media(
             Err(error) => return Err(error).context("sendPhoto failed"),
         }
     }
-    let params = SendDocumentParams::builder()
+    let builder = SendDocumentParams::builder()
         .chat_id(topic.tg_chat_id)
         .message_thread_id(topic.message_thread_id)
         .document(path.to_path_buf())
-        .caption(caption)
-        .build();
+        .caption(caption);
+    let params = match caption_entities {
+        Some(entities) => builder.caption_entities(entities).build(),
+        None => builder.build(),
+    };
     retry_on_rate_limit(|| bridge.tg.send_document(&params))
         .await
         .map(|sent| sent.result.message_id)
@@ -551,24 +683,56 @@ async fn delete_forum_topic(bridge: &Bridge, topic: TopicRef) -> Result<()> {
     Ok(())
 }
 
+fn is_custom_emoji_rejected(error: &frankenstein::Error) -> bool {
+    let frankenstein::Error::Api(response) = error else {
+        return false;
+    };
+    response.error_code == 400 && response.description.to_ascii_lowercase().contains("emoji")
+}
+
+fn format_telegram_message(
+    name: &str,
+    text: &str,
+    is_whisper: bool,
+    avatar_emoji_id: Option<&str>,
+    limit: usize,
+) -> Result<(String, Option<Vec<MessageEntity>>)> {
+    if is_whisper {
+        let body = format!("{name} is whispering…");
+        let length = u16::try_from(body.encode_utf16().count())
+            .context("whisper notice is too long for Telegram formatting")?;
+        let italic = MessageEntity::builder()
+            .type_field(MessageEntityType::Italic)
+            .offset(0u16)
+            .length(length)
+            .build();
+        return Ok((body, Some(vec![italic])));
+    }
+
+    if let Some(custom_emoji_id) = avatar_emoji_id {
+        let fallback = avatar_emoji::AVATAR_FALLBACK_EMOJI;
+        let length = u16::try_from(fallback.encode_utf16().count())
+            .context("avatar fallback emoji is too long")?;
+        let entity = MessageEntity::builder()
+            .type_field(MessageEntityType::CustomEmoji)
+            .offset(0u16)
+            .length(length)
+            .custom_emoji_id(custom_emoji_id)
+            .build();
+        let body = truncate_to(format!("{fallback} {name}: {text}"), limit);
+        return Ok((body, Some(vec![entity])));
+    }
+
+    Ok((truncate_to(format!("{name}: {text}"), limit), None))
+}
+
+#[cfg(test)]
 fn telegram_text(
     name: &str,
     text: &str,
     is_whisper: bool,
 ) -> Result<(String, Option<Vec<MessageEntity>>)> {
-    if !is_whisper {
-        return Ok((truncate_telegram_text(format!("{name}: {text}")), None));
-    }
-
-    let body = format!("{name} is whispering…");
-    let length = u16::try_from(body.encode_utf16().count())
-        .context("whisper notice is too long for Telegram formatting")?;
-    let italic = MessageEntity::builder()
-        .type_field(MessageEntityType::Italic)
-        .offset(0u16)
-        .length(length)
-        .build();
-    Ok((body, Some(vec![italic])))
+    format_telegram_message(name, text, is_whisper, None, TELEGRAM_TEXT_LIMIT)
 }
 
 fn truncate_telegram_text(text: String) -> String {
@@ -1436,5 +1600,31 @@ mod tests {
         let wrapped = error.context("failed to forward message");
 
         assert_eq!(rate_limit_retry_after(&wrapped), Some(Duration::from_secs(12)));
+    }
+
+    #[test]
+    fn formats_message_with_custom_emoji_avatar_entity() {
+        let (body, entities) = format_telegram_message(
+            "Alice",
+            "hello",
+            false,
+            Some("5368324170671202286"),
+            TELEGRAM_TEXT_LIMIT,
+        )
+        .unwrap();
+
+        assert_eq!(body, format!("{} Alice: hello", avatar_emoji::AVATAR_FALLBACK_EMOJI));
+        let entities = entities.unwrap();
+        assert_eq!(entities.len(), 1);
+        assert_eq!(entities[0].type_field, MessageEntityType::CustomEmoji);
+        assert_eq!(entities[0].offset, 0);
+        assert_eq!(
+            entities[0].length,
+            avatar_emoji::AVATAR_FALLBACK_EMOJI.encode_utf16().count() as u16
+        );
+        assert_eq!(
+            entities[0].custom_emoji_id.as_deref(),
+            Some("5368324170671202286")
+        );
     }
 }

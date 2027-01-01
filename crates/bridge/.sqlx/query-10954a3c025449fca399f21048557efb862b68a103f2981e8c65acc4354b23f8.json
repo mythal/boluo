@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT part, set_name, sticker_count\nFROM avatar_emoji_set\nWHERE binding_id = ?1\nORDER BY part DESC\nLIMIT 1\n",
+  "describe": {
+    "columns": [
+      {
+        "name": "part",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "avatar_emoji_set",
+            "name": "part"
+          }
+        }
+      },
+      {
+        "name": "set_name",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "avatar_emoji_set",
+            "name": "set_name"
+          }
+        }
+      },
+      {
+        "name": "sticker_count",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "avatar_emoji_set",
+            "name": "sticker_count"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "10954a3c025449fca399f21048557efb862b68a103f2981e8c65acc4354b23f8"
+}

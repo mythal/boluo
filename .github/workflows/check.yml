@@ -131,6 +131,7 @@ jobs:
             ${{ runner.os }}-nix-bin-cargo-
 
       - name: Restore Nix binary cache
+        id: nix-restore
         if: >-
           steps.cargo-drv.outputs.skip != 'true' &&
           steps.cargo-passed.outputs.cache-hit != 'true' &&
@@ -143,34 +144,29 @@ jobs:
             ${{ runner.os }}-nix-bin-cargo-
 
       - name: Cache sccache
-        if: >-
-          steps.cargo-drv.outputs.skip != 'true' &&
-          steps.cargo-passed.outputs.cache-hit != 'true' &&
-          github.ref != 'refs/heads/production'
+        id: sccache
+        if: steps.nix-cache.outcome == 'success' && steps.nix-cache.outputs.cache-hit != 'true'
         uses: actions/cache@v6
         with:
           path: /tmp/sccache
-          key: ${{ runner.os }}-sccache-v2-${{ steps.cargo-drv.outputs.hash }}
+          key: ${{ runner.os }}-sccache-v2-${{ steps.cargo-drv.outputs.cache_hash }}
           restore-keys: |
             ${{ runner.os }}-sccache-v2-
 
       - name: Restore sccache
-        if: >-
-          steps.cargo-drv.outputs.skip != 'true' &&
-          steps.cargo-passed.outputs.cache-hit != 'true' &&
-          github.ref == 'refs/heads/production'
+        id: sccache-restore
+        if: steps.nix-restore.outcome == 'success' && steps.nix-restore.outputs.cache-hit != 'true'
         uses: actions/cache/restore@v6
         with:
           path: /tmp/sccache
-          key: ${{ runner.os }}-sccache-v2-${{ steps.cargo-drv.outputs.hash }}
+          key: ${{ runner.os }}-sccache-v2-${{ steps.cargo-drv.outputs.cache_hash }}
           restore-keys: |
             ${{ runner.os }}-sccache-v2-
 
       - name: Prepare restored sccache
-        if: steps.cargo-drv.outputs.skip != 'true' && steps.cargo-passed.outputs.cache-hit != 'true'
+        if: steps.sccache.outcome == 'success' || steps.sccache-restore.outcome == 'success'
         run: |
           mkdir -p /tmp/sccache
-          sudo chown -R "$(id -u):$(id -g)" /tmp/sccache
           chmod -R a+rwX /tmp/sccache
 
       - name: Build the check cache artifacts
@@ -179,12 +175,11 @@ jobs:
           mkdir -p .tmp
           nix build --quiet --no-update-lock-file --print-build-logs \
             --out-link .tmp/check-build-cache ".#check-build-cache"
-          sudo chmod -R a+rwX /tmp/sccache 2>/dev/null || true
 
       - name: Check server and bridge
         if: steps.cargo-drv.outputs.skip != 'true' && steps.cargo-passed.outputs.cache-hit != 'true'
         run: >-
-          nix build --quiet --no-update-lock-file --print-build-logs
+          nix build --quiet --no-update-lock-file --print-build-logs --no-link
           ".#checks.x86_64-linux.server"
           ".#checks.x86_64-linux.bridge"
 
@@ -217,11 +212,7 @@ jobs:
         run: python3 scripts/export-nix-cache.py /tmp/nix-cache .tmp/check-build-cache
 
       - name: Prepare sccache for caching
-        if: >-
-          always() &&
-          steps.cargo-drv.outputs.skip != 'true' &&
-          steps.cargo-passed.outputs.cache-hit != 'true' &&
-          github.ref != 'refs/heads/production'
+        if: steps.sccache.outcome == 'success' && steps.sccache.outputs.cache-hit != 'true'
         run: |
           if [ -d /tmp/sccache ]; then
             sudo chown -R "$(id -u):$(id -g)" /tmp/sccache

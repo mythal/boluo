@@ -183,14 +183,25 @@
 
             buildInputs = [ ];
             nativeBuildInputs = [
-              pkgs.sccache
               pkgs.clang
             ]
             ++ lib.optionals stdenv.hostPlatform.isLinux [ pkgs.wild ];
+          };
+
+          dependencyCache = target: {
             RUSTC_WRAPPER = "${pkgs.sccache}/bin/sccache";
             SCCACHE_DIR = "/tmp/sccache/${target}";
             SCCACHE_CACHE_SIZE = "2G";
-            postCheck = "${pkgs.sccache}/bin/sccache --show-stats";
+            # sccache updates timestamps on hits, which requires ownership even for writable files.
+            preConfigure = ''
+              if [[ -d "$SCCACHE_DIR" && ! -O "$SCCACHE_DIR" ]]; then
+                owned=$(mktemp -d "$SCCACHE_DIR.XXXXXXXX")
+                cp -R --preserve=timestamps "$SCCACHE_DIR/." "$owned/"
+                rm -rf "$SCCACHE_DIR"
+                mv "$owned" "$SCCACHE_DIR"
+              fi
+            '';
+            postInstall = "${pkgs.sccache}/bin/sccache --show-stats";
           };
 
           bridgeCommonArgs = commonArgs "bridge";
@@ -200,6 +211,7 @@
 
           bridgeReleaseArtifacts = craneLib.buildDepsOnly (
             bridgeCommonArgs
+            // dependencyCache "bridge"
             // {
               pname = "bridge";
               cargoExtraArgs = "--locked --package=bridge";
@@ -212,6 +224,7 @@
           # CI checks only need the test profile.
           bridgeTestArtifacts = craneLib.buildDepsOnly (
             bridgeCommonArgs
+            // dependencyCache "bridge"
             // {
               pname = "bridge-tests";
               CARGO_PROFILE = "";
@@ -239,6 +252,7 @@
 
           serverReleaseArtifacts = craneLib.buildDepsOnly (
             serverCommonArgs
+            // dependencyCache "server"
             // {
               pname = "server";
               cargoExtraArgs = "--locked --package=server";
@@ -250,6 +264,7 @@
           # CI checks only need the test profile.
           serverTestArtifacts = craneLib.buildDepsOnly (
             serverCommonArgs
+            // dependencyCache "server"
             // {
               pname = "server-tests";
               CARGO_PROFILE = "";
@@ -323,7 +338,6 @@
               '';
               postCheck = ''
                 pg_ctl stop -D "$PGDATA" --mode=immediate --wait > /dev/null 2>&1 || true
-                ${pkgs.sccache}/bin/sccache --show-stats
               '';
             }
           );

@@ -681,9 +681,7 @@ fn on_update(
                     // Keep the deletion itself replayable for reconnecting clients.
                     persistent_mutation.insert(persistent_updates, update_id, stored);
                 }
-                StoredUpdateMeta::Other { .. } => {
-                    // Do nothing
-                }
+                StoredUpdateMeta::Other { .. } => {}
             }
             OnUpdateResult::Broadcast
         }
@@ -1020,7 +1018,6 @@ impl MailBoxState {
                         status_state.update(StatusAction::Broadcast);
                     }
                     _ = cleanup_interval.tick() => {
-                        // If there are still actions to process, skip cleanup
                         if !rx.is_empty() {
                             continue;
                         }

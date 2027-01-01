@@ -217,9 +217,7 @@ async fn members<B: Body>(
                 .await?
                 .map(|space| space.owner_id)
         };
-        if owner_id == current_user_id {
-            // Allow the owner to access the private channel
-        } else {
+        if owner_id != current_user_id {
             tracing::warn!(
                 event = "channel.private_access.denied",
                 user_id = ?current_user_id,
@@ -291,12 +289,10 @@ async fn query_with_related(
             .find(|member| member.channel.user_id == session.user_id)
     });
 
-    if channel.is_public
+    let has_access = channel.is_public
         || my_member.is_some()
-        || Some(space.owner_id) == session.map(|session| session.user_id)
-    {
-        // Has permission to access the channel
-    } else {
+        || Some(space.owner_id) == session.map(|session| session.user_id);
+    if !has_access {
         channel.topic = String::new();
         members.clear();
     }
@@ -733,11 +729,8 @@ async fn join(
         .or_not_found()?;
     if !channel.is_public {
         let space = SpaceRecord::get_by_id(&mut *trans, &channel.space_id).await?;
-        if let Some(space) = space
-            && space.owner_id == session.user_id
-        {
-            // Allow the owner to join the private channel
-        } else {
+        let is_space_owner = space.is_some_and(|space| space.owner_id == session.user_id);
+        if !is_space_owner {
             tracing::warn!(
                 event = "channel.private_join.denied",
                 user_id = %session.user_id,

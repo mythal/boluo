@@ -139,6 +139,7 @@ jobs:
             ${{ runner.os }}-nix-bin-server-
 
       - name: Restore Nix binary cache
+        id: nix-restore
         if: github.ref == 'refs/heads/production'
         uses: actions/cache/restore@v6
         with:
@@ -148,7 +149,8 @@ jobs:
             ${{ runner.os }}-nix-bin-server-
 
       - name: Cache sccache
-        if: github.ref != 'refs/heads/production'
+        id: sccache
+        if: steps.nix-cache.outcome == 'success' && steps.nix-cache.outputs.cache-hit != 'true'
         uses: actions/cache@v6
         with:
           path: /tmp/sccache
@@ -157,7 +159,8 @@ jobs:
             ${{ runner.os }}-sccache-v2-
 
       - name: Restore sccache
-        if: github.ref == 'refs/heads/production'
+        id: sccache-restore
+        if: steps.nix-restore.outcome == 'success' && steps.nix-restore.outputs.cache-hit != 'true'
         uses: actions/cache/restore@v6
         with:
           path: /tmp/sccache
@@ -166,9 +169,9 @@ jobs:
             ${{ runner.os }}-sccache-v2-
 
       - name: Prepare restored sccache
+        if: steps.sccache.outcome == 'success' || steps.sccache-restore.outcome == 'success'
         run: |
           mkdir -p /tmp/sccache
-          sudo chown -R "$(id -u):$(id -g)" /tmp/sccache
           chmod -R a+rwX /tmp/sccache
 
       - name: Build the server cache artifacts
@@ -189,7 +192,7 @@ jobs:
           BRANCH_NAME: ${{ github.ref_name }}
 
       - name: Prepare sccache for caching
-        if: ${{ always() && github.ref != 'refs/heads/production' }}
+        if: steps.sccache.outcome == 'success' && steps.sccache.outputs.cache-hit != 'true'
         run: |
           if [ -d /tmp/sccache ]; then
             sudo chown -R "$(id -u):$(id -g)" /tmp/sccache

@@ -192,6 +192,7 @@
             RUSTC_WRAPPER = "${pkgs.sccache}/bin/sccache";
             SCCACHE_DIR = "/tmp/sccache/${target}";
             SCCACHE_CACHE_SIZE = "2G";
+            SCCACHE_CACHE_ZSTD_LEVEL = "6";
             # sccache updates timestamps on hits, which requires ownership even for writable files.
             preConfigure = ''
               if [[ -f /tmp/sccache/.read-only ]]; then
@@ -223,13 +224,20 @@
             }
           );
 
-          # CI checks only need the test profile.
+          testProfile = {
+            CARGO_PROFILE = "";
+            postPatch = ''
+              mkdir -p .cargo
+              printf '\n[profile.test.package."*"]\ndebug = 0\n' >> .cargo/config.toml
+            '';
+          };
+
           bridgeTestArtifacts = craneLib.buildDepsOnly (
             bridgeCommonArgs
+            // testProfile
             // dependencyCache "bridge"
             // {
               pname = "bridge-tests";
-              CARGO_PROFILE = "";
               cargoExtraArgs = "--locked --package=bridge";
               cargoCheckCommand = "true";
               cargoBuildCommand = "true";
@@ -242,10 +250,10 @@
 
           bridgeCheck = craneLib.cargoNextest (
             bridgeCommonArgs
+            // testProfile
             // {
               pname = "bridge";
               cargoArtifacts = bridgeTestArtifacts;
-              CARGO_PROFILE = "";
               cargoExtraArgs = "--locked --package=bridge";
               SQLX_OFFLINE = "true";
               nativeBuildInputs = bridgeCommonArgs.nativeBuildInputs ++ [ pkgs.cargo-nextest ];
@@ -263,13 +271,12 @@
             }
           );
 
-          # CI checks only need the test profile.
           serverTestArtifacts = craneLib.buildDepsOnly (
             serverCommonArgs
+            // testProfile
             // dependencyCache "server"
             // {
               pname = "server-tests";
-              CARGO_PROFILE = "";
               cargoExtraArgs = "--locked --package=server";
               cargoCheckCommand = "true";
               cargoBuildCommand = "true";
@@ -319,10 +326,10 @@
 
           serverCheck = craneLib.cargoNextest (
             serverCommonArgs
+            // testProfile
             // {
               pname = "server";
               cargoArtifacts = serverTestArtifacts;
-              CARGO_PROFILE = "";
               cargoExtraArgs = "--locked --package=server";
               cargoNextestExtraArgs = "--retries 2";
               NOTE_YJS_BUNDLE_PATH = noteYjsBundle;

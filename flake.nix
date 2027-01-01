@@ -316,7 +316,7 @@
               ];
               preCheck = ''
                 export PGDATA=$(mktemp -d)
-                initdb --no-locale --encoding=UTF8 --username=postgres --pgdata="$PGDATA" > /dev/null
+                initdb --no-locale --encoding=UTF8 --username=postgres --auth=trust --pgdata="$PGDATA" > /dev/null
                 pg_ctl start -D "$PGDATA" -l "$PGDATA/server.log" \
                   -o "-k $PGDATA -h ''' -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_connections=200"
                 export DATABASE_URL="postgresql:///postgres?host=$PGDATA&user=postgres"

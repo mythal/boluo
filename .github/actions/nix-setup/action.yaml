@@ -27,7 +27,3 @@ runs:
     - name: Cache Nix store
       if: inputs.cache == 'true'
       uses: ./.github/actions/nix-store-cache
-
-    - name: Show Nix Config
-      shell: bash
-      run: nix config show

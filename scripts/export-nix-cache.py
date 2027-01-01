@@ -29,6 +29,7 @@ def main() -> int:
         [
             "nix",
             "copy",
+            "--quiet",
             "--no-check-sigs",
             "--to",
             f"file://{cache_dir}?compression=none",

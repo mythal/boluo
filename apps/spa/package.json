@@ -54,7 +54,7 @@
     "@boluo/tailwind-config": "0.0.0",
     "@boluo/typescript-config": "0.0.0",
     "@next/bundle-analyzer": "^16.2.11",
-    "@swc/plugin-formatjs": "15.0.4",
+    "@swc/plugin-formatjs": "15.0.8",
     "@types/node": "^26.1.1",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",

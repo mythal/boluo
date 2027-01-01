@@ -16,25 +16,27 @@ export const MessageToolbarButton = ({
   expanded,
   loading = false,
   optimistic = false,
+  disabled = false,
   ref,
   ...props
 }: Props) => {
+  const isDisabled = optimistic || disabled;
   return (
     <button
       ref={ref}
       aria-pressed={pressed}
       aria-expanded={expanded}
-      disabled={optimistic || props.disabled}
+      {...props}
+      disabled={isDisabled}
       className={clsx(
         'MessageToolbarButton',
         'text-action-toggle-text inline-flex h-[30px] w-[30px] items-center justify-center rounded-sm text-base transition-colors',
-        optimistic ? 'cursor-progress' : 'cursor-pointer',
+        optimistic ? 'cursor-progress' : disabled ? 'cursor-default opacity-35' : 'cursor-pointer',
         pressed || expanded
           ? 'bg-action-toggle-selected-bg shadow-inner'
           : 'enabled:hover:bg-action-toggle-bg-hover',
         loading ? 'text-text-muted cursor-progress' : '',
       )}
-      {...props}
     >
       {children}
     </button>

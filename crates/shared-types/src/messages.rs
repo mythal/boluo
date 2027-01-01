@@ -85,4 +85,6 @@ pub struct NewMessage {
     pub color: String,
     #[serde(default)]
     pub whisper_excludes_master: bool,
+    #[serde(default)]
+    pub indent: i16,
 }

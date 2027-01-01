@@ -102,26 +102,72 @@
     'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, 'Shippori Mincho', serif;
 }
 
+:root {
+  --message-indent-step: 1.5rem;
+}
+
 /* The handle, the name in the IRC layout, and the content, shared by everything in the message list. */
 @utility message-columns {
   grid-template-columns: var(--spacing-message-handle) minmax(0, 1fr);
-  column-gap: var(--spacing-message-gap);
+  /* Content at level `k` starts on the guide of level `k + 1`. */
+  column-gap: calc(var(--message-indent-step) - var(--spacing-message-handle) / 2);
   padding-inline: var(--spacing-message-gap);
+  /* The indent goes before the handle, which leaves room to drag it left on phones. */
+  padding-left: calc(
+    var(--spacing-message-gap) + var(--message-indent, 0) * var(--message-indent-step)
+  );
   @variant irc {
     grid-template-columns:
       var(--spacing-message-handle) var(--spacing-message-name)
       minmax(0, 1fr);
+    column-gap: var(--spacing-message-gap);
+    padding-left: var(--spacing-message-gap);
   }
 }
 
-/* Aligns an absolutely positioned child of `message-columns` with the content column. */
-@utility left-message-content {
-  left: calc(var(--spacing-message-handle) + 2 * var(--spacing-message-gap));
+@utility left-message-content-indented {
+  left: calc(
+    var(--spacing-message-gap) + var(--spacing-message-handle) / 2 +
+      (var(--message-indent, 0) + 1) * var(--message-indent-step)
+  );
   @variant irc {
     left: calc(
-      var(--spacing-message-handle) + var(--spacing-message-name) + 3 * var(--spacing-message-gap)
+      var(--spacing-message-handle) + var(--spacing-message-name) + 3 * var(--spacing-message-gap) +
+        var(--message-indent, 0) * var(--message-indent-step)
     );
   }
+}
+
+/* A guide runs through the handle centers of its level, or along the text start of its level in the
+ * IRC layout, where handles are not indented. */
+@utility left-message-indent-guide {
+  left: calc(
+    var(--spacing-message-gap) + var(--spacing-message-handle) / 2 + var(--guide-level, 0) *
+      var(--message-indent-step)
+  );
+  @variant irc {
+    left: calc(
+      var(--spacing-message-handle) + var(--spacing-message-name) + 3 * var(--spacing-message-gap) +
+        var(--guide-level, 0) * var(--message-indent-step) + 1px
+    );
+  }
+}
+
+/* The first stop of the ruler sits where unindented text starts. */
+@utility left-message-indent-ruler {
+  left: calc(
+    var(--spacing-message-gap) + var(--spacing-message-handle) / 2 + var(--message-indent-step)
+  );
+  @variant irc {
+    left: calc(
+      var(--spacing-message-handle) + var(--spacing-message-name) + 3 * var(--spacing-message-gap) +
+        1px
+    );
+  }
+}
+
+@utility pl-message-indent {
+  padding-left: calc(var(--message-indent, 0) * var(--message-indent-step));
 }
 
 @utility bg-draft-dots {

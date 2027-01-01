@@ -9,6 +9,10 @@ fn is_false(value: &bool) -> bool {
     !*value
 }
 
+fn is_zero_i16(value: &i16) -> bool {
+    *value == 0
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
 #[serde(tag = "type")]
 pub enum PreviewDiffOp {
@@ -117,6 +121,8 @@ pub struct Preview {
     pub edit_for: Option<OffsetDateTime>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub edit: Option<PreviewEdit>,
+    #[serde(default, skip_serializing_if = "is_zero_i16")]
+    pub indent: i16,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
@@ -152,4 +158,6 @@ pub struct PreviewPost {
     pub edit_for: Option<OffsetDateTime>,
     #[serde(default)]
     pub edit: Option<PreviewEdit>,
+    #[serde(default)]
+    pub indent: i16,
 }

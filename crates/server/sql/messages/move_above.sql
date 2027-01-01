@@ -33,6 +33,7 @@ SET
             q AS pos_q
         FROM
             find_intermediate (above.pos_p, above.pos_q, $3, $4)),
+    indent = COALESCE($8, msg.indent),
     rev = rev + 1
 FROM
     above,

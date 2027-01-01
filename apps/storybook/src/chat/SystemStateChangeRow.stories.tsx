@@ -221,3 +221,49 @@ export const InIrcLayout: Story = {
     ),
   ],
 };
+
+export const IndentedInIrcLayout: Story = {
+  render: () => (
+    <div className="irc-layout bg-pane-bg border-border-pane @container w-[min(48rem,calc(100vw-2rem))] overflow-hidden rounded-sm border">
+      <MessageBox
+        inGame
+        isInGameChannel
+        indent={1}
+        prevIndent={0}
+        nextIndent={1}
+        timestamp={timestamp}
+      >
+        <MessageHandleBox>
+          <MoveVertical className="inline text-xs" />
+        </MessageHandleBox>
+        <MessageNamePlate timestamp={timestamp}>
+          <NameBox color="#2b6cb0" inGame interactive>
+            Lin
+          </NameBox>
+        </MessageNamePlate>
+        <MessageContentBox>I duck under the crossbow bolt, catching a graze.</MessageContentBox>
+      </MessageBox>
+      <SystemStateChangeRow
+        indent={1}
+        prevIndent={1}
+        nextIndent={0}
+        timestamp={timestamp}
+        handle={
+          <MessageHandleBox>
+            <MoveVertical className="inline text-xs" />
+          </MessageHandleBox>
+        }
+        characterNode={
+          <NameBox layout="inline" color="#2b6cb0" inGame isMaster interactive>
+            Lin
+          </NameBox>
+        }
+      >
+        <span className="inline-flex items-baseline gap-1.5">
+          <span className="text-text-secondary font-medium">HP</span>
+          <CounterArrowValue before={{ value: 53, max: 53 }} after={{ value: 38, max: 53 }} />
+        </span>
+      </SystemStateChangeRow>
+    </div>
+  ),
+};

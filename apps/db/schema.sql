@@ -639,7 +639,8 @@ CREATE TABLE public.messages (
     character_id uuid,
     portrait_id uuid,
     has_entry_effects boolean DEFAULT false NOT NULL,
-    whisper_excludes_master boolean DEFAULT false NOT NULL
+    whisper_excludes_master boolean DEFAULT false NOT NULL,
+    indent smallint DEFAULT 0 NOT NULL
 );
 
 

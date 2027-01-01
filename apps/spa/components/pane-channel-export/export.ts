@@ -18,6 +18,7 @@ import { type IntlShape } from 'react-intl';
 import { get, post } from '@boluo/api-browser';
 import { exportComponentReportText } from './component-report';
 import { fileNameDateTimeFormat, generateDetailDate } from '../../date';
+import { clampMessageIndent } from '@boluo/ui/chat/MessageIndentGuides';
 import { splitByLine } from '@boluo/utils/string';
 
 export interface ExportOptions {
@@ -75,6 +76,7 @@ export interface ExportMessage {
   entryEffects: EntryEffectHistory[];
   whisperTo: null | ExportMember[];
   whisperExcludesMaster: boolean;
+  indent: number;
 }
 
 export const formatDateString = (dateString: string): string => {
@@ -203,6 +205,7 @@ export const exportMessage = (
       entryEffects: effects,
       whisperTo,
       whisperExcludesMaster: message.whisperExcludesMaster ?? false,
+      indent: clampMessageIndent(message.indent),
     };
   };
 };
@@ -288,6 +291,17 @@ function booleanToText(intl: IntlShape, value: boolean): string {
     : intl.formatMessage({ defaultMessage: 'No' });
 }
 
+function prefixPhysicalLines(block: string, prefix: string): string {
+  if (prefix === '' || block === '') return block;
+  const endsWithNewline = block.endsWith('\n');
+  const body = endsWithNewline ? block.slice(0, -1) : block;
+  const prefixed = body
+    .split('\n')
+    .map((line) => prefix + line)
+    .join('\n');
+  return endsWithNewline ? prefixed + '\n' : prefixed;
+}
+
 export function csvBlob(intl: IntlShape, messages: ExportMessage[]): Blob {
   const headerRow = [
     intl.formatMessage({ defaultMessage: 'Time' }),
@@ -300,6 +314,7 @@ export function csvBlob(intl: IntlShape, messages: ExportMessage[]): Blob {
     intl.formatMessage({ defaultMessage: 'Whisper' }),
     intl.formatMessage({ defaultMessage: 'Attachment' }),
     intl.formatMessage({ defaultMessage: 'Archived' }) + '?',
+    intl.formatMessage({ defaultMessage: 'Indent' }),
   ].join(', ');
   let csv = headerRow + '\n';
   for (const message of messages) {
@@ -316,6 +331,7 @@ export function csvBlob(intl: IntlShape, messages: ExportMessage[]): Blob {
       whisperToText(intl, message),
       mediaUrl || '',
       booleanToText(intl, folded),
+      String(message.indent),
     ].map((cell) => {
       return '"' + cell.replace(/"/g, '""') + '"';
     });
@@ -426,7 +442,7 @@ export function bbCodeTextBlob(context: ExportContext, messages: ExportMessage[]
     if (message.mediaUrl && !simple) {
       entry += `[img]${message.mediaUrl}[/img]\n`;
     }
-    text += entry;
+    text += prefixPhysicalLines(entry, '\u3000\u3000'.repeat(message.indent));
   }
   return new Blob([text], { type: 'text/plain;charset=utf-8;' });
 }
@@ -462,8 +478,7 @@ export function txtBlob(
     if (message.mediaUrl && !simple) {
       line += ` $ [📎](${message.mediaUrl})`;
     }
-    text += line;
-    text += '\n';
+    text += prefixPhysicalLines(line + '\n', '  '.repeat(message.indent));
   }
   return new Blob([text], { type: 'text/plain;charset=utf-8;' });
 }

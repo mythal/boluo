@@ -23,6 +23,7 @@ export type PreviewSendKeyframe = PreviewDiffBase & {
   clear: boolean;
   editFor: PreviewPost['editFor'];
   edit: PreviewPost['edit'];
+  indent: number;
 };
 
 type PreviewDiffTarget = Pick<PreviewSendKeyframe, 'name' | 'text'>;
@@ -106,6 +107,7 @@ const equalKeyframeOnlyPreviewTarget = (
     clear: left.clear === right.clear,
     editFor: left.editFor === right.editFor,
     edit: equalPreviewEdit(left.edit, right.edit),
+    indent: left.indent === right.indent,
   } satisfies Record<KeyframeOnlyPreviewKey, boolean>).every(Boolean);
 
 export const buildDiffOps = (
@@ -340,6 +342,7 @@ export const toPreviewSendKeyframe = (
   clear: preview.clear ?? false,
   editFor: preview.editFor ?? null,
   edit: preview.edit ?? null,
+  indent: preview.indent ?? 0,
 });
 
 export const nextKeyframeVersion = (

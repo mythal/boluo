@@ -44,17 +44,24 @@ const hasSamePreviewActivity = (previous: PreviewItem, next: Preview): boolean =
     whisperToUsers: equalOptionalStrings(previous.whisperToUsers, next.whisperToUsers),
     editFor: (previous.editFor ?? null) === (next.editFor ?? null),
     edit: equalPreviewEdit(previous.edit, next.edit),
+    indent: (previous.indent ?? 0) === (next.indent ?? 0),
   } satisfies Record<PreviewActivityKey, boolean>).every(Boolean);
 
 const GC_TRIGGER_LENGTH = 128;
 const MIN_START_GC_COUNT = 4;
 
-export interface OptimisticItem {
+interface OptimisticItemBase {
   optimisticPos: number;
   timestamp: number;
   item: MessageItem | PreviewItem;
   composeState?: ComposeState;
 }
+
+export type OptimisticItem =
+  | (OptimisticItemBase & { kind: 'SEND' })
+  | (OptimisticItemBase & { kind: 'EDIT' })
+  | (OptimisticItemBase & { kind: 'INDENT'; targetIndent: number })
+  | (OptimisticItemBase & { kind: 'MOVE'; targetIndent?: number });
 
 export interface OptimisticMessage {
   ref: PreviewItem | MessageItem;
@@ -82,6 +89,7 @@ const editMessageOptimisticItem = (
   const message: MessageItem = {
     ...previousMessage,
     optimistic: true,
+    optimisticKind: 'EDIT',
     optimisticMedia: media,
     name: speaker.name,
     characterId: speaker.characterId,
@@ -94,6 +102,7 @@ const editMessageOptimisticItem = (
     color: speaker.color,
   };
   const item: OptimisticItem = {
+    kind: 'EDIT',
     optimisticPos: previousMessage.pos,
     timestamp: sendTime,
     item: message,
@@ -114,6 +123,7 @@ const newMessageOptimisticItem = (
   const message: MessageItem = {
     key: id,
     optimistic: true,
+    optimisticKind: 'SEND',
     optimisticMedia: media,
     id,
     type: 'MESSAGE',
@@ -139,10 +149,12 @@ const newMessageOptimisticItem = (
     entities: newMessage.entities ?? [],
     whisperToUsers: newMessage.whisperToUsers,
     whisperExcludesMaster: newMessage.whisperExcludesMaster,
+    indent: newMessage.indent ?? 0,
     created,
     tags: [],
   };
   const item: OptimisticItem = {
+    kind: 'SEND',
     optimisticPos: preview.pos,
     timestamp: sendTime,
     item: message,
@@ -502,35 +514,74 @@ const reconcileOptimisticMessageEdited = (
     return filterOptimisticMessages(message.id, optimisticMessageMap);
   }
 
-  if (compareMessageModified(message, optimisticMessage.ref) > 0) {
-    return filterOptimisticMessages(message.id, optimisticMessageMap);
+  const optimisticItem = optimisticMessage.item.item;
+  const optimisticEntry = optimisticMessage.item;
+
+  let overrides: Partial<MessageItem>;
+  let optimisticPos = message.pos;
+
+  switch (optimisticEntry.kind) {
+    case 'SEND':
+      return filterOptimisticMessages(message.id, optimisticMessageMap);
+    case 'INDENT': {
+      const { targetIndent } = optimisticEntry;
+      if (
+        compareMessageVersion(message, optimisticMessage.ref) > 0 &&
+        (message.indent ?? 0) === targetIndent
+      ) {
+        return filterOptimisticMessages(message.id, optimisticMessageMap);
+      }
+      overrides = { indent: targetIndent };
+      break;
+    }
+    case 'MOVE': {
+      const { targetIndent } = optimisticEntry;
+      if (compareMessageVersion(message, optimisticMessage.ref) > 0) {
+        const posChanged = message.pos !== optimisticMessage.ref.pos;
+        const incomingIndent = message.indent ?? 0;
+        const indentResolved =
+          targetIndent !== undefined &&
+          (incomingIndent === targetIndent ||
+            incomingIndent !== (optimisticMessage.ref.indent ?? 0));
+        if (posChanged || indentResolved) {
+          return filterOptimisticMessages(message.id, optimisticMessageMap);
+        }
+      }
+      overrides = targetIndent !== undefined ? { indent: targetIndent } : {};
+      optimisticPos = optimisticEntry.optimisticPos;
+      break;
+    }
+    case 'EDIT': {
+      if (compareMessageModified(message, optimisticMessage.ref) > 0) {
+        return filterOptimisticMessages(message.id, optimisticMessageMap);
+      }
+      overrides = {
+        optimisticMedia: optimisticItem.optimisticMedia,
+        name: optimisticItem.name,
+        text: optimisticItem.text,
+        entities: optimisticItem.entities,
+        inGame: optimisticItem.inGame,
+        isAction: optimisticItem.isAction,
+        mediaId: optimisticItem.mediaId,
+        color: optimisticItem.color,
+      };
+      break;
+    }
   }
 
-  const optimisticItem = optimisticMessage.item.item;
-  const nextOptimisticItem: MessageItem = {
+  const rebasedItem: MessageItem = {
     ...message,
     optimistic: optimisticItem.optimistic,
-    optimisticMedia: optimisticItem.optimisticMedia,
+    optimisticKind: optimisticItem.optimisticKind,
     failTo: optimisticItem.failTo,
     key: optimisticItem.key,
-    name: optimisticItem.name,
-    text: optimisticItem.text,
-    entities: optimisticItem.entities,
-    inGame: optimisticItem.inGame,
-    isAction: optimisticItem.isAction,
-    mediaId: optimisticItem.mediaId,
-    color: optimisticItem.color,
+    ...overrides,
   };
-
   return {
     ...optimisticMessageMap,
     [message.id]: {
       ref: message,
-      item: {
-        ...optimisticMessage.item,
-        optimisticPos: message.pos,
-        item: nextOptimisticItem,
-      },
+      item: { ...optimisticEntry, optimisticPos, item: rebasedItem },
     },
   };
 };
@@ -869,6 +920,15 @@ const handleFail = (state: ChannelState, { payload }: ChatAction<'fail'>): Chann
       payload: { id: key, timestamp },
     });
   }
+  const activeOptimistic = state.optimisticMessageMap[key];
+  if (
+    failTo.type === 'MOVE' &&
+    timestamp != null &&
+    activeOptimistic != null &&
+    activeOptimistic.item.timestamp !== timestamp
+  ) {
+    return state;
+  }
   const message = state.messages.get(key);
   let messages = state.messages;
   if (message) {
@@ -882,7 +942,7 @@ const handleFail = (state: ChannelState, { payload }: ChatAction<'fail'>): Chann
     ) {
       return handleRemoveOptimisticMessage(state, {
         type: 'removeOptimisticMessage',
-        payload: { id: key },
+        payload: { id: key, timestamp },
       });
     }
     messages = state.messages.update({ ...message, failTo });
@@ -890,7 +950,7 @@ const handleFail = (state: ChannelState, { payload }: ChatAction<'fail'>): Chann
 
   return handleRemoveOptimisticMessage(
     { ...state, messages },
-    { type: 'removeOptimisticMessage', payload: { id: key } },
+    { type: 'removeOptimisticMessage', payload: { id: key, timestamp } },
   );
 };
 

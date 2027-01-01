@@ -8,6 +8,7 @@ import View from '@boluo/icons/View';
 import { emptyParseResult, messageToParsed, type ParseResult } from '@boluo/interpreter';
 import { type PreviewItem } from '../../state/channel.types';
 import { Content } from './Content';
+import { chatItemIndent } from './messageIndent';
 import { Name } from './Name';
 import { OthersPreviewNoBroadcast } from './OthersPreviewNoBroadcast';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
@@ -21,6 +22,8 @@ import { useIsInGameChannel } from '../../hooks/useIsInGameChannel';
 interface Props {
   preview: PreviewItem;
   isLast: boolean;
+  prevIndent?: number | null;
+  nextIndent?: number | null;
 }
 
 const ShowOriginalButton: FC<{ showOriginal: boolean; onToggle: () => void }> = ({
@@ -38,10 +41,16 @@ const ShowOriginalButton: FC<{ showOriginal: boolean; onToggle: () => void }> = 
   );
 };
 
-export const OthersPreview: FC<Props> = ({ preview, isLast }) => {
+export const OthersPreview: FC<Props> = ({
+  preview,
+  isLast,
+  prevIndent = null,
+  nextIndent = null,
+}) => {
   const { isMaster, isAction, name } = preview;
   const [showOriginal, setShowOriginal] = useState(false);
   const original = showOriginal ? preview.original : undefined;
+  const indent = chatItemIndent(preview) ?? 0;
   const displayInGame = (original != null ? original.inGame : preview.inGame) ?? false;
   const displayIsMaster =
     (preview.original != null ? preview.original.isMaster : isMaster) ?? false;
@@ -114,6 +123,9 @@ export const OthersPreview: FC<Props> = ({ preview, isLast }) => {
       isInGameChannel={isInGameChannel}
       isLast={isLast}
       pos={preview.pos}
+      indent={indent}
+      prevIndent={prevIndent}
+      nextIndent={nextIndent}
       isDraft={isDraft}
       handle={handle}
       className="text-text-secondary"
@@ -128,7 +140,10 @@ export const OthersPreview: FC<Props> = ({ preview, isLast }) => {
         )}
       </div>
       <div
-        className={isDraft && displayIsAction ? 'pr-message' : 'pr-message-compact irc:pr-message'}
+        className={clsx(
+          'irc:pl-message-indent',
+          isDraft && displayIsAction ? 'pr-message' : 'pr-message-compact irc:pr-message',
+        )}
       >
         {original == null && preview.text == null ? (
           <OthersPreviewNoBroadcast timestamp={preview.timestamp} />

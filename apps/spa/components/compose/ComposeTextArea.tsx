@@ -30,7 +30,9 @@ import { useCancelEdit } from '../../hooks/useCancelEdit';
 import { isInGameKeyPress } from '../../in-game-key';
 import { composeSizeAtom } from '../../state/compose.atoms';
 import { COMPOSE_AUTO_MAX_HEIGHT, COMPOSE_LARGE_TEXT_HEIGHT } from './composeSize';
+import { indentShortcutDelta } from './indentShortcut';
 import { canUndoExpansion, type ComposeState } from '../../state/compose.reducer';
+import { clampMessageIndent } from '../pane-channel/messageIndent';
 
 interface Props {
   myId: string;
@@ -84,7 +86,7 @@ const TYPING_INPUT_TYPES = ['insertText', 'insertCompositionText', 'insertFromCo
 const inputTypeOf = (event: Event): string => (event instanceof InputEvent ? event.inputType : '');
 
 export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) => {
-  const { composeAtom, parsedAtom, tryConfirmCompletionAtom } = useChannelAtoms();
+  const { composeAtom, parsedAtom, tryConfirmCompletionAtom, draftIndentAtom } = useChannelAtoms();
   const tryConfirmCompletion = useSetAtom(tryConfirmCompletionAtom);
   const defaultInGame = useDefaultInGame();
   const cancelEdit = useCancelEdit();
@@ -232,6 +234,23 @@ export const ComposeTextArea: FC<Props> = ({ parsed, enterSend, send, myId }) =>
         type: 'toggleInGame',
         payload: { defaultInGame },
       });
+      return;
+    }
+    const indentDelta =
+      compose.edit == null && e.ctrlKey && !e.metaKey && !e.altKey ? indentShortcutDelta(e) : null;
+    if (indentDelta != null) {
+      e.preventDefault();
+      const { indent, inGame } = store.get(draftIndentAtom);
+      const nextIndent = clampMessageIndent(indent + indentDelta);
+      if (nextIndent !== indent) {
+        dispatch({
+          type: 'setIndent',
+          payload: {
+            indent: nextIndent,
+            inGame,
+          },
+        });
+      }
       return;
     }
     if (e.key === 'Escape' && compose.edit != null) {

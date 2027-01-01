@@ -86,6 +86,16 @@ pub struct MoveMessageBetween {
     #[serde(default)]
     pub expect_pos: Option<(i32, i32)>,
     pub channel_id: Uuid,
+    #[serde(default)]
+    pub indent: Option<i16>,
+}
+
+#[derive(Deserialize, Debug, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SetMessageIndent {
+    pub message_id: Uuid,
+    pub channel_id: Uuid,
+    pub indent: i16,
 }
 
 #[derive(Deserialize, Debug, specta::Type)]

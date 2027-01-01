@@ -30,6 +30,7 @@ existing_in_pos AS (
         messages
         INNER JOIN target ON messages.channel_id = $2
             AND messages.pos = ($3::int4::float8 / $4::int4::float8)
+            AND messages.id <> target.id
 ),
 -- Update only when the authorized target exists and the destination is unoccupied.
 move_pos AS (
@@ -38,6 +39,7 @@ move_pos AS (
     SET
         pos_p = $3,
         pos_q = $4,
+        indent = COALESCE($8, msg.indent),
         rev = rev + 1
     FROM
         target

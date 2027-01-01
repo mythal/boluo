@@ -63,6 +63,7 @@ pub async fn broadcast_preview_post(
         mut edit_for,
         clear,
         edit,
+        indent,
     } = post;
     let should_cancel_position = should_cancel_preview_position(&text, &entities, &edit_for, &edit);
     let muted = text.is_none();
@@ -150,6 +151,7 @@ pub async fn broadcast_preview_post(
         clear,
         pos,
         edit,
+        indent: indent.clamp(0, crate::messages::MAX_MESSAGE_INDENT),
     });
 
     if should_cancel_position {

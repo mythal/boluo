@@ -1040,6 +1040,9 @@
   "C2lUBe": {
     "message": "Strength"
   },
+  "C3sATD": {
+    "message": "Failed to change message indent"
+  },
   "C5t9XW": {
     "message": "Dice that change states must be rolled alone."
   },
@@ -1187,6 +1190,9 @@
   "DgLeYa": {
     "message": "Delete Space"
   },
+  "DiyLPv": {
+    "message": "Increase indent"
+  },
   "Dkkmwm": {
     "message": "Bold"
   },
@@ -1195,6 +1201,9 @@
   },
   "DsLdfq": {
     "message": "Keep background, clues, and plans in notes. Multiple people can edit at the same time, and changes save automatically."
+  },
+  "Dw7grb": {
+    "message": "Drag to reorder or indent"
   },
   "Dww9Lw": {
     "message": "Cone"
@@ -1828,6 +1837,9 @@
   "Lze4FF": {
     "message": "You have unsaved changes. Log out and discard them?"
   },
+  "M3Ix9J": {
+    "message": "Indent level {level}"
+  },
   "M8rn+g": {
     "message": "Log to"
   },
@@ -2006,6 +2018,9 @@
   },
   "OZUW4z": {
     "message": "Dice"
+  },
+  "OgfsxZ": {
+    "message": "Decrease indent"
   },
   "OgyHrr": {
     "message": "You can turn it on again by clicking your name."
@@ -2669,6 +2684,9 @@
   "Wneg6/": {
     "message": "Send messages with"
   },
+  "WrpuHk": {
+    "message": "Indent"
+  },
   "WtWGe+": {
     "message": "Someone else changed the title to “{title}” while you were editing."
   },
@@ -2834,6 +2852,9 @@
   },
   "Yy/yDL": {
     "message": "Reset password"
+  },
+  "YyCAqH": {
+    "message": "Press space to pick up, up and down arrows to move, left and right arrows to change indent, and space again to drop."
   },
   "Z184O6": {
     "message": "Show {count} more"
@@ -3436,6 +3457,9 @@
   },
   "hHl2J0": {
     "message": "Graphite"
+  },
+  "hNfBHq": {
+    "message": "Indent locked at level {level}. Click to follow latest."
   },
   "hSOOaa": {
     "message": "You have been invited to \"{spaceName}\""

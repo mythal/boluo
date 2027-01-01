@@ -1,15 +1,19 @@
+import clsx from 'clsx';
 import { type MemberWithUser } from '@boluo/api';
-import { useAtomValue, useSetAtom } from 'jotai';
+import { useAtomValue, useSetAtom, useStore } from 'jotai';
 import { selectAtom } from 'jotai/utils';
-import { type FC, useEffect, useMemo, useRef } from 'react';
+import { type FC, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
 import { isDummySelfPreview } from '../../hooks/useChatList';
 import { useMediaDrop } from '../../hooks/useMediaDrop';
 import { type PreviewItem } from '../../state/channel.types';
 import { type ComposeState } from '../../state/compose.reducer';
+import { chatItemIndent } from './messageIndent';
 import { MessageMedia } from './MessageMedia';
 import { InGameIndicator } from '@boluo/ui/chat/InGameIndicator';
+import { MessageIndentRuler } from '@boluo/ui/chat/MessageIndentRuler';
 import { PreviewBox } from '@boluo/ui/chat/PreviewBox';
+import { keepTextBoxFocused } from '../compose/keepTextBoxFocused';
 import { RemoveMediaButton } from './RemoveMediaButton';
 import { SelfPreviewContent } from './SelfPreviewContent';
 import { SelfPreviewNameCell } from './SelfPreviewNameCell';
@@ -50,17 +54,49 @@ const selector = ({
 interface Props {
   preview: PreviewItem;
   isLast: boolean;
+  prevIndent?: number | null;
+  nextIndent?: number | null;
 }
 
-export const SelfPreview: FC<Props> = ({ preview, isLast }) => {
+export const SelfPreview: FC<Props> = ({
+  preview,
+  isLast,
+  prevIndent = null,
+  nextIndent = null,
+}) => {
   const isFocused = usePaneIsFocus();
   const member = useMember()!;
   const isMaster =
     preview.original != null ? (preview.original.isMaster ?? false) : member.channel.isMaster;
-  const { composeAtom, inGameAtom, isActionAtom, parsedAtom, selfPreviewHoverAtom } =
-    useChannelAtoms();
+  const indent = chatItemIndent(preview) ?? 0;
+  const {
+    composeAtom,
+    draftIndentAtom,
+    inGameAtom,
+    isActionAtom,
+    parsedAtom,
+    selfPreviewHoverAtom,
+  } = useChannelAtoms();
+  const store = useStore();
+  const dispatchCompose = useSetAtom(composeAtom);
+  const { isManuallyLocked } = useAtomValue(draftIndentAtom);
   const setSelfPreviewHover = useSetAtom(selfPreviewHoverAtom);
   const { hidePlaceholder, hideToolbox } = useSelfPreviewAutoHide();
+  const handleSelectIndent = useCallback(
+    (nextIndent: number) => {
+      dispatchCompose({
+        type: 'setIndent',
+        payload: {
+          indent: nextIndent,
+          inGame: store.get(draftIndentAtom).inGame,
+        },
+      });
+    },
+    [dispatchCompose, draftIndentAtom, store],
+  );
+  const handleUnlockIndent = useCallback(() => {
+    dispatchCompose({ type: 'clearIndentLock', payload: {} });
+  }, [dispatchCompose]);
   const compose: ComposeStateForSelfPreview = useAtomValue(
     useMemo(() => selectAtom(composeAtom, selector, isEqual), [composeAtom]),
   );
@@ -166,7 +202,11 @@ export const SelfPreview: FC<Props> = ({ preview, isLast }) => {
         isSelf
         onDrop={onDrop}
         pos={preview.pos}
+        indent={indent}
+        prevIndent={prevIndent}
+        nextIndent={nextIndent}
         isInGameChannel={isInGameChannel}
+        className={!editMode ? 'pt-4' : undefined}
         transform={CSS.Transform.toString(transform)}
         transition={transition}
         onMouseEnter={() => setSelfPreviewHover(true)}
@@ -176,12 +216,33 @@ export const SelfPreview: FC<Props> = ({ preview, isLast }) => {
           boxRef.current = ref;
         }}
       >
+        {!editMode && (
+          <MessageIndentRuler
+            indent={indent}
+            locked={isManuallyLocked}
+            onSelect={handleSelectIndent}
+            onUnlock={handleUnlockIndent}
+            onPreventFocusLoss={keepTextBoxFocused}
+            className={clsx(
+              'left-message-indent-ruler absolute -top-1.5 z-20',
+              isManuallyLocked
+                ? 'pointer-events-auto opacity-100'
+                : [
+                    'pointer-events-none opacity-0',
+                    'group-hover/item:pointer-events-auto group-hover/item:opacity-100',
+                    'focus-within:pointer-events-auto focus-within:opacity-100',
+                    !hideToolbox &&
+                      '[@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-80',
+                  ],
+            )}
+          />
+        )}
         <SelfPreviewNameCell
           isAction={isAction}
           nameNode={nameNode}
           inGameIndicator={inGameIndicator}
         />
-        <div>
+        <div className="irc:pl-message-indent">
           <SelfPreviewContent
             myMember={member.channel}
             nameNode={nameNode}

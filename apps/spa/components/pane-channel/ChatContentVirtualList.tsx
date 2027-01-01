@@ -15,6 +15,7 @@ import { SelfPreview } from './SelfPreview';
 import { OthersPreview } from './OthersPreview';
 import { virtualChatItemKey } from '../../hooks/useChatList';
 import { isContinuousMessage } from './isContinuousMessage';
+import { chatItemIndent, neighborIndentForGuides } from './messageIndent';
 import { MessageBox } from '@boluo/ui/chat/MessageBox';
 import { MessageContentBox } from '@boluo/ui/chat/MessageContentBox';
 
@@ -60,25 +61,50 @@ export const ChatContentVirtualList: FC<Props> = (props) => {
   const itemContent = (logicalIndex: number, item: ChatItem) => {
     const displayIndex = logicalIndex - firstItemIndex;
     const isLast = totalCount - 1 === displayIndex;
-    const continuous = isContinuousMessage(chatList[displayIndex - 1], item);
+    const prevItem = chatList[displayIndex - 1];
+    const nextItem = chatList[displayIndex + 1];
+    const continuous = isContinuousMessage(prevItem, item);
+    const currentIndent = chatItemIndent(item) ?? 0;
+    const prevIndent = neighborIndentForGuides(prevItem, currentIndent);
+    const nextIndent = neighborIndentForGuides(nextItem, currentIndent);
 
     switch (item.type) {
       case 'MESSAGE':
         return (
           <IsOptimisticContext value={item.optimistic || false}>
-            <ChatItemMessage isLast={isLast} message={item} continuous={continuous} />
+            <ChatItemMessage
+              isLast={isLast}
+              message={item}
+              continuous={continuous}
+              prevIndent={prevIndent}
+              nextIndent={nextIndent}
+            />
           </IsOptimisticContext>
         );
       case 'PREVIEW': {
-        // Keep an existing remote preview's height stable for the drag measurements.
+        // Keep an existing remote preview's height stable for the drag measurements,
+        // but not its indent, which the guides of the neighbors connect to.
         const captured = dragPreviews?.get(item.id);
-        const remotePreview = captured?.pos === item.pos ? captured : item;
+        const remotePreview =
+          captured?.pos === item.pos
+            ? { ...captured, original: item.original ?? captured.original }
+            : item;
         return (
           <IsOptimisticContext value={item.optimistic || false}>
             {currentUserId && item.senderId === currentUserId ? (
-              <SelfPreview isLast={isLast} preview={item} />
+              <SelfPreview
+                isLast={isLast}
+                preview={item}
+                prevIndent={prevIndent}
+                nextIndent={nextIndent}
+              />
             ) : (
-              <OthersPreview isLast={isLast} preview={remotePreview} />
+              <OthersPreview
+                isLast={isLast}
+                preview={remotePreview}
+                prevIndent={prevIndent}
+                nextIndent={nextIndent}
+              />
             )}
           </IsOptimisticContext>
         );

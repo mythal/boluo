@@ -9,6 +9,10 @@
       url = "github:NixOS/nixpkgs/nixos-unstable";
     };
     flake-parts.url = "github:hercules-ci/flake-parts";
+    crate2nix = {
+      url = "github:nix-community/crate2nix/416d230c54a6b0c96c8f2d00179c320a946fe8a2";
+      flake = false;
+    };
     crane = {
       url = "github:ipetkov/crane";
     };
@@ -140,6 +144,17 @@
           pulumiToolchain = pkgs.pulumi.withPackages (pulumiPackages: [ pulumiPackages.pulumi-nodejs ]);
 
           craneLib = (crane.mkLib pkgs).overrideToolchain rustBuildToolchain;
+
+          crate2nixChecks = import ./poc.nix {
+            inherit
+              pkgs
+              rustBuildToolchain
+              noteYjsBundle
+              serverCheck
+              cargoWorkspaceLib
+              ;
+            inherit (inputs) crate2nix;
+          };
 
           imageLabel = {
             "org.opencontainers.image.url" = "https://github.com/mythal/boluo";
@@ -361,6 +376,7 @@
           };
 
           packages = {
+            inherit (crate2nixChecks) poc-bridge poc-server;
             note-yjs-bundle = noteYjsBundle;
 
             server = craneLib.buildPackage (

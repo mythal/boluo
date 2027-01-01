@@ -15,6 +15,23 @@
         "type": "github"
       }
     },
+    "crate2nix": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798581848,
+        "narHash": "sha256-PFT2/sbTKFwVfMye+GO/ah5M+dJu4HcxzP2PvZjB0kc=",
+        "owner": "nix-community",
+        "repo": "crate2nix",
+        "rev": "416d230c54a6b0c96c8f2d00179c320a946fe8a2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "crate2nix",
+        "rev": "416d230c54a6b0c96c8f2d00179c320a946fe8a2",
+        "type": "github"
+      }
+    },
     "flake-parts": {
       "inputs": {
         "nixpkgs-lib": "nixpkgs-lib"
@@ -67,6 +84,7 @@
     "root": {
       "inputs": {
         "crane": "crane",
+        "crate2nix": "crate2nix",
         "flake-parts": "flake-parts",
         "nixpkgs": "nixpkgs",
         "rust-overlay": "rust-overlay"

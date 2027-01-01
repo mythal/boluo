@@ -26,6 +26,8 @@ export type ComposeActionMap = {
   recoverState: ComposeState;
   restoreFailedEdit: ComposeState;
   media: { media: File | null };
+  setIndent: { indent: number; inGame: boolean; now?: number };
+  clearIndentLock: Empty;
   editMessage: { message: Message };
   sent: { edit?: boolean; collapseCharacterReference?: boolean };
   reset: { restore?: boolean };

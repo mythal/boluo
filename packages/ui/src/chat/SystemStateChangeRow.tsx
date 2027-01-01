@@ -3,10 +3,14 @@ import clsx from 'clsx';
 import { type CSSProperties, type FC, type ReactNode } from 'react';
 import { useIntl } from 'react-intl';
 import { TIME_UNDER_TOOLBAR_STYLE } from './message-control';
+import { clampMessageIndent, MessageIndentGuides } from './MessageIndentGuides';
 
 export interface SystemStateChangeRowProps {
   messageId?: string;
   pos?: number;
+  indent?: number;
+  prevIndent?: number | null;
+  nextIndent?: number | null;
   isLast?: boolean;
   archived?: boolean;
   highlighted?: boolean;
@@ -31,6 +35,9 @@ export interface SystemStateChangeRowProps {
 export const SystemStateChangeRow: FC<SystemStateChangeRowProps> = ({
   messageId,
   pos,
+  indent = 0,
+  prevIndent = null,
+  nextIndent = null,
   isLast,
   archived = false,
   highlighted = false,
@@ -52,18 +59,22 @@ export const SystemStateChangeRow: FC<SystemStateChangeRowProps> = ({
   children,
 }) => {
   const intl = useIntl();
+  const clampedIndent = clampMessageIndent(indent);
+  const rowStyle: CSSProperties | undefined =
+    clampedIndent > 0 ? ({ ...style, '--message-indent': clampedIndent } as CSSProperties) : style;
   return (
     <div
       data-message-id={messageId}
       data-lifting={lifting}
       data-pos={pos}
+      data-indent={clampedIndent || undefined}
       data-read-position={pos}
       data-is-last={isLast}
       data-archived={archived || undefined}
       role="group"
       aria-label={intl.formatMessage({ defaultMessage: 'State change log' })}
       ref={setRef}
-      style={style}
+      style={rowStyle}
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
       onPointerLeave={handlePointerLeave}
@@ -78,6 +89,12 @@ export const SystemStateChangeRow: FC<SystemStateChangeRowProps> = ({
         className,
       )}
     >
+      <MessageIndentGuides
+        indent={clampedIndent}
+        prevIndent={prevIndent}
+        nextIndent={nextIndent}
+        coversRowBorders
+      />
       {overlay}
       <div className="msg-large:pt-0.5">{handle}</div>
       <div
@@ -100,7 +117,7 @@ export const SystemStateChangeRow: FC<SystemStateChangeRowProps> = ({
             </span>
           </span>
         </div>
-        <div className="irc:flex irc:min-h-full irc:min-w-0 irc:flex-wrap irc:items-center irc:gap-x-2 irc:gap-y-0.5 contents">
+        <div className="irc:pl-message-indent irc:flex irc:min-h-full irc:min-w-0 irc:flex-wrap irc:items-center irc:gap-x-2 irc:gap-y-0.5 contents">
           {children}
         </div>
       </div>

@@ -1033,6 +1033,9 @@
   "C2lUBe": {
     "message": "強度"
   },
+  "C3sATD": {
+    "message": "修改訊息縮排失敗"
+  },
   "C5t9XW": {
     "message": "會變更狀態的骰子只能單獨骰。"
   },
@@ -1180,6 +1183,9 @@
   "DgLeYa": {
     "message": "刪除位面"
   },
+  "DiyLPv": {
+    "message": "增加縮排"
+  },
   "Dkkmwm": {
     "message": "粗體"
   },
@@ -1188,6 +1194,9 @@
   },
   "DsLdfq": {
     "message": "用筆記記錄背景、線索和計畫。支援多人同時編輯，修改會自動儲存。"
+  },
+  "Dw7grb": {
+    "message": "拖曳排序或縮排"
   },
   "Dww9Lw": {
     "message": "錐形"
@@ -1820,6 +1829,9 @@
   "Lze4FF": {
     "message": "有未儲存的修改，確定要登出並放棄嗎？"
   },
+  "M3Ix9J": {
+    "message": "縮排 {level} 級"
+  },
   "M8rn+g": {
     "message": "記錄到"
   },
@@ -1998,6 +2010,9 @@
   },
   "OZUW4z": {
     "message": "骰子"
+  },
+  "OgfsxZ": {
+    "message": "減少縮排"
   },
   "OgyHrr": {
     "message": "點擊自己的名字可以重新開啟。"
@@ -2655,6 +2670,9 @@
   "Wneg6/": {
     "message": "傳送訊息"
   },
+  "WrpuHk": {
+    "message": "縮排"
+  },
   "WtWGe+": {
     "message": "在你編輯期間，其他人將標題改成了「{title}」。"
   },
@@ -2820,6 +2838,9 @@
   },
   "Yy/yDL": {
     "message": "重設密碼"
+  },
+  "YyCAqH": {
+    "message": "按空白鍵拿起，上下方向鍵移動，左右方向鍵調整縮排，再按空白鍵放下。"
   },
   "Z184O6": {
     "message": "顯示其餘 {count} 項"
@@ -3419,6 +3440,9 @@
   },
   "hHl2J0": {
     "message": "石墨灰"
+  },
+  "hNfBHq": {
+    "message": "縮排已鎖定在 {level} 級，點擊恢復自動跟隨。"
   },
   "hSOOaa": {
     "message": "你被邀請到「{spaceName}」"

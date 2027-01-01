@@ -3,7 +3,8 @@ import { useAtom } from 'jotai';
 import { type FC, useMemo } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Select } from '@boluo/ui/Select';
-import { type ChannelFilter, useChannelAtoms } from '../../hooks/useChannelAtoms';
+import { useChannelAtoms } from '../../hooks/useChannelAtoms';
+import { type ChannelFilter } from '../../state/channel-filter';
 import Icon from '@boluo/ui/Icon';
 
 export const ChannelHeaderFilter: FC = () => {

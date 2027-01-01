@@ -71,6 +71,13 @@ test('a state change that failed to send is a regular message and keeps continui
   assert.equal(isContinuousMessage(unsent, message()), true);
 });
 
+test('an indent change breaks message continuity while equal indents stay continuous', () => {
+  assert.equal(isContinuousMessage(message({ indent: 0 }), message({ indent: undefined })), true);
+  assert.equal(isContinuousMessage(message({ indent: 2 }), message({ indent: 2 })), true);
+  assert.equal(isContinuousMessage(message({ indent: 1 }), message({ indent: 2 })), false);
+  assert.equal(isContinuousMessage(message({ indent: 1 }), message({ indent: 0 })), false);
+});
+
 test('a master status change breaks message continuity', () => {
   assert.equal(
     isContinuousMessage(message({ isMaster: true }), message({ isMaster: false })),

@@ -85,6 +85,7 @@ export const useSend = () => {
     defaultDiceFaceRef,
     sendingAtom,
     followBottomRequestAtom,
+    draftIndentAtom,
   } = useChannelAtoms();
   const store = useStore();
 
@@ -277,6 +278,8 @@ export const useSend = () => {
       parsedForSend.asTarget?.type === 'CharacterReference' &&
       myMember.channel.characterId != null &&
       speaker.characterId === myMember.channel.characterId;
+    // `sent` releases the indent held by the draft.
+    const { indent } = store.get(draftIndentAtom);
     composeDispatch({
       type: 'sent',
       payload: { edit: composeState.edit != null, collapseCharacterReference },
@@ -328,6 +331,7 @@ export const useSend = () => {
         color: speakerColor,
         whisperToUsers: whisper ? usernameListToUserIdList(whisper.usernames) : undefined,
         whisperExcludesMaster: whisper?.excludesMaster,
+        indent,
       };
       const attachment = composeState.media instanceof File ? composeState.media : null;
       const markSending = () =>
@@ -522,6 +526,7 @@ export const useSend = () => {
     intl,
     channelId,
     followBottomRequestAtom,
+    draftIndentAtom,
   ]);
 
   return useCallback(async () => {

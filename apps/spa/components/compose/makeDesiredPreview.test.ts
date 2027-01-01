@@ -193,3 +193,30 @@ test('uses the restored original attribution in an edit preview', () => {
   assert.equal(desired?.preview.name, 'Character A');
   assert.equal(desired?.preview.inGame, true);
 });
+
+test('includes draft indent on new previews and omits it on edit previews', () => {
+  const compose = { ...makeInitialComposeState(), source: 'Replying in branch' };
+  const parsed = { ...parse(compose.source), source: compose.source };
+
+  const newPreview = makeDesiredPreview({
+    channelId: 'channel',
+    nickname: 'Alice',
+    defaultCharacterName: 'Alice',
+    defaultInGame: true,
+    compose,
+    parsed,
+    indent: 2,
+  });
+  assert.equal(newPreview?.preview.indent, 2);
+
+  const editPreview = makeDesiredPreview({
+    channelId: 'channel',
+    nickname: 'Alice',
+    defaultCharacterName: 'Alice',
+    defaultInGame: true,
+    compose: { ...compose, edit: { time: '2027-01-01T00:00:00Z', p: 1, q: 1 } },
+    parsed,
+    indent: 2,
+  });
+  assert.equal(editPreview?.preview.indent, 0);
+});

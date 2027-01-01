@@ -90,6 +90,7 @@ const ChatPaneChannelView: FC<{
     defaultCharacter,
     atoms.composeAtom,
     atoms.parsedAtom,
+    atoms.draftIndentAtom,
     defaultInGame,
   );
   const [sidePanelState, setSidePanelState] = useAtom(atoms.sidePanelStateAtom);

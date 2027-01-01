@@ -22,9 +22,12 @@ export type FailTo =
   | { type: 'UPLOAD' }
   | { type: 'MOVE' };
 
+export type OptimisticItemKind = 'SEND' | 'EDIT' | 'MOVE' | 'INDENT';
+
 export type MessageItem = Message & {
   type: 'MESSAGE';
   optimistic?: true;
+  optimisticKind?: OptimisticItemKind;
   optimisticMedia?: File | null;
   isSentInThisSession?: true;
   failTo?: FailTo;

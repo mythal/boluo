@@ -167,6 +167,8 @@ pub struct Message {
     /// Masters who are not among `whisper_to_users` cannot read the whisper.
     #[serde(default)]
     pub whisper_excludes_master: bool,
+    #[serde(default)]
+    pub indent: i16,
 }
 
 #[allow(deprecated, non_camel_case_types, non_snake_case)]
@@ -201,6 +203,8 @@ pub struct NewMessage {
     pub color: ::std::string::String,
     #[serde(default)]
     pub whisper_excludes_master: bool,
+    #[serde(default)]
+    pub indent: i16,
 }
 
 #[allow(deprecated, non_camel_case_types, non_snake_case)]

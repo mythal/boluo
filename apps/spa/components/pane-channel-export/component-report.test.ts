@@ -242,6 +242,7 @@ test('CSV headers align with action, in-game status, and message content', async
     entryEffects: [],
     whisperTo: null,
     whisperExcludesMaster: false,
+    indent: 0,
   };
   const [header, row] = (await csvBlob(intl, [message]).text()).trim().split('\n');
   assert.ok(header && row);
@@ -288,6 +289,7 @@ test('BBCode colors out-of-game messages only when requested', async () => {
     entryEffects: [],
     whisperTo: null,
     whisperExcludesMaster: false,
+    indent: 0,
   });
   const messages = [message(true, 'In'), message(false, 'Out')];
   const exportBbCode = async (colorOutGame: boolean) => {

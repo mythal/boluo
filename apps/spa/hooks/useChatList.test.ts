@@ -377,6 +377,7 @@ test('applyEditPreview skips a preview whose message is gone', () => {
 test('isMessageNewerThanOptimisticRef uses message rev instead of client time', () => {
   const ref = makeMessageItem('m-edit', 1, { rev: 1 });
   const optimistic: OptimisticItem = {
+    kind: 'EDIT',
     optimisticPos: 1,
     timestamp: Date.parse('2099-01-01T00:00:00.000Z'),
     item: { ...ref, text: 'optimistic' },
@@ -391,6 +392,7 @@ test('isMessageNewerThanOptimisticRef falls back to server modified timestamps',
     modified: '2024-01-01T00:00:00.000Z',
   });
   const optimistic: OptimisticItem = {
+    kind: 'EDIT',
     optimisticPos: 1,
     timestamp: Date.parse('2099-01-01T00:00:00.000Z'),
     item: { ...ref, text: 'optimistic' },
@@ -405,6 +407,7 @@ test('isMessageNewerThanOptimisticRef falls back to server modified timestamps',
 test('isMessageNewerThanOptimisticRef keeps optimistic item when version is unchanged', () => {
   const ref = makeMessageItem('m-edit', 1, { rev: 1 });
   const optimistic: OptimisticItem = {
+    kind: 'EDIT',
     optimisticPos: 1,
     timestamp: Date.parse('2024-01-01T00:01:00.000Z'),
     item: { ...ref, text: 'optimistic' },

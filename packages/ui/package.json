@@ -48,7 +48,8 @@
   },
   "scripts": {
     "check": "tsc --noEmit --project tsconfig.json",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "node --import tsx --test \"src/**/*.test.{ts,tsx}\""
   },
   "sideEffects": false,
   "type": "module"

@@ -9,7 +9,7 @@ use crate::interface;
 use crate::interface::{Response, missing, ok_response, parse_query, response};
 use crate::messages::api::{
     GetMessagesByChannel, MessageIdQuery, MoveMessageBetween, SearchDirection, SearchFilter,
-    SearchMessagesParams, SearchMessagesResult, SearchNameFilter,
+    SearchMessagesParams, SearchMessagesResult, SearchNameFilter, SetMessageIndent,
 };
 use crate::notify;
 use crate::rate_limit;
@@ -64,6 +64,7 @@ async fn send(
         pos: request_pos,
         mut color,
         whisper_excludes_master,
+        indent,
     } = *new_message;
     let resolved = ctx
         .space_store
@@ -150,6 +151,7 @@ async fn send(
         request_pos,
         color,
         whisper_excludes_master,
+        indent,
     )
     .await
     .inspect_err(|_| {
@@ -362,6 +364,26 @@ async fn edit(
     Ok(edited_message)
 }
 
+fn mutation_failure_error(
+    failure: super::models::MessageMutationFailure,
+    no_permission_message: &str,
+) -> AppError {
+    use super::models::MessageMutationFailure;
+    match failure {
+        MessageMutationFailure::MessageNotFound => AppError::NotFound("Message"),
+        MessageMutationFailure::ChannelMismatch => {
+            AppError::BadRequest("channelId does not match message channel".to_string())
+        }
+        MessageMutationFailure::ChannelNotFound => AppError::NotFound("channel"),
+        MessageMutationFailure::NoPermission => {
+            AppError::NoPermission(no_permission_message.to_string())
+        }
+        MessageMutationFailure::PositionChanged => {
+            AppError::BadRequest("The message already moved".to_string())
+        }
+    }
+}
+
 async fn move_between(
     ctx: &crate::context::AppContext,
     req: Request<impl Body>,
@@ -372,6 +394,7 @@ async fn move_between(
         channel_id,
         range,
         expect_pos,
+        indent,
     } = interface::parse_body(req).await?;
 
     if range == (None, None) {
@@ -386,6 +409,7 @@ async fn move_between(
         channel_id,
         range,
         expect_pos,
+        indent,
     )
     .await?;
     let (moved_message, space_id, old_pos) = match move_outcome {
@@ -394,30 +418,43 @@ async fn move_between(
             space_id,
             old_pos,
         } => (message, space_id, old_pos),
-        super::models::MessageMoveOutcome::MessageNotFound => {
-            return Err(AppError::NotFound("Message"));
-        }
-        super::models::MessageMoveOutcome::ChannelMismatch => {
-            return Err(AppError::BadRequest(
-                "channelId does not match message channel".to_string(),
-            ));
-        }
-        super::models::MessageMoveOutcome::ChannelNotFound => {
-            return Err(AppError::NotFound("channel"));
-        }
-        super::models::MessageMoveOutcome::NoPermission => {
-            return Err(AppError::NoPermission(
-                "Only the master can move other's messages.".to_string(),
-            ));
-        }
-        super::models::MessageMoveOutcome::PositionChanged => {
-            return Err(AppError::BadRequest(
-                "The message already moved".to_string(),
+        super::models::MessageMoveOutcome::Failed(failure) => {
+            return Err(mutation_failure_error(
+                failure,
+                "Only the master can move other's messages.",
             ));
         }
     };
     Update::message_edited(space_id, moved_message, old_pos).await;
     metrics::counter!("boluo_server_messages_moved_total").increment(1);
+    Ok(true)
+}
+
+async fn set_indent(
+    ctx: &crate::context::AppContext,
+    req: Request<impl Body>,
+) -> Result<bool, AppError> {
+    let session = authenticate(ctx, &req).await?;
+    let SetMessageIndent {
+        message_id,
+        channel_id,
+        indent,
+    } = interface::parse_body(req).await?;
+
+    let outcome =
+        Message::set_indent(&ctx.db, session.user_id, &message_id, channel_id, indent).await?;
+    let (updated_message, space_id) = match outcome {
+        super::models::MessageIndentOutcome::Updated { message, space_id } => (message, space_id),
+        super::models::MessageIndentOutcome::Failed(failure) => {
+            return Err(mutation_failure_error(
+                failure,
+                "Only the master can indent other's messages.",
+            ));
+        }
+    };
+    let pos = updated_message.pos;
+    Update::message_edited(space_id, updated_message, pos).await;
+    metrics::counter!("boluo_server_messages_indented_total").increment(1);
     Ok(true)
 }
 
@@ -748,6 +785,7 @@ pub async fn router(
         ("/edit", Method::PUT) => response(edit(ctx, req).await).await,
         ("/edit", Method::PATCH) => response(edit(ctx, req).await).await,
         ("/move_between", Method::POST) => move_between(ctx, req).await.map(ok_response),
+        ("/set_indent", Method::POST) => set_indent(ctx, req).await.map(ok_response),
         ("/toggle_fold", Method::POST) => response(toggle_fold(ctx, req).await).await,
         ("/delete", Method::POST) => response(delete(ctx, req).await).await,
         ("/search", Method::GET) => response(search(ctx, req).await).await,

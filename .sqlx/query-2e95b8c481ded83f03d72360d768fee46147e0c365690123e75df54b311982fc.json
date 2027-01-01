@@ -118,6 +118,10 @@
                 [
                   "whisper_excludes_master",
                   "Bool"
+                ],
+                [
+                  "indent",
+                  "Int2"
                 ]
               ]
             }

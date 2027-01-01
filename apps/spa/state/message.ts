@@ -6,3 +6,6 @@ export const toMessageItem = (message: Message): MessageItem => ({
   type: 'MESSAGE',
   key: message.id,
 });
+
+export const isUnsentMessage = (message: MessageItem): boolean =>
+  message.optimisticKind === 'SEND' || message.failTo?.type === 'SEND';

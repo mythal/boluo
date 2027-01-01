@@ -5,7 +5,7 @@ import { type FC, useCallback, useEffect, useMemo, useRef, useState } from 'reac
 import { type IntlShape, useIntl } from 'react-intl';
 import { useIsMobileViewport } from '../../breakpoint';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
-import { matchesFilter } from '../../hooks/useChatList';
+import { matchesFilter } from '../../state/channel-filter';
 import { useMember } from '../../hooks/useMember';
 import { findArrivals } from '../../message-arrivals';
 import { rolledScripts } from '../../script-rolls/evaluate';

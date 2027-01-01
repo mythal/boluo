@@ -27,6 +27,7 @@ interface MakeDesiredPreviewOptions {
   defaultInGame: boolean;
   compose: ComposeState;
   parsed: ComposeParseResult;
+  indent?: number;
   resolveCharacter?: (identifier: string) => CharacterResolution;
 }
 
@@ -39,6 +40,7 @@ export const makeDesiredPreview = ({
   defaultInGame,
   compose,
   parsed,
+  indent = 0,
   resolveCharacter = () => ({ status: 'NotFound' }),
 }: MakeDesiredPreviewOptions): DesiredPreview | null => {
   if (parsed.source !== compose.source) return null;
@@ -73,6 +75,7 @@ export const makeDesiredPreview = ({
     entities,
     editFor: null,
     edit,
+    indent: edit == null ? indent : 0,
   };
   return { preview };
 };

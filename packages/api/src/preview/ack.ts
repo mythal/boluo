@@ -47,6 +47,7 @@ const toPreviewKeyframeAcknowledgementTarget = (
   // The server derives editFor from edit.time before echoing an edit preview.
   editFor: preview.edit?.time ?? preview.editFor ?? null,
   edit: preview.edit ?? null,
+  indent: preview.indent ?? 0,
 });
 
 export const expectedPreviewKeyframeAcknowledgement = (
@@ -108,6 +109,7 @@ const equalPreviewKeyframeAcknowledgement = (
     clear: left.clear === right.clear,
     editFor: left.editFor === right.editFor,
     edit: equalPreviewEdit(left.edit, right.edit),
+    indent: left.indent === right.indent,
   } satisfies Record<keyof PreviewKeyframeAcknowledgementTarget, boolean>).every(Boolean);
 
 export const matchesPreviewAcknowledgement = (

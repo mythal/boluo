@@ -1211,6 +1211,7 @@ mod tests {
             portrait_id: None,
             has_entry_effects: false,
             whisper_excludes_master: false,
+            indent: 0,
         }
     }
 
@@ -1238,6 +1239,7 @@ mod tests {
             pos: 1.0,
             edit_for: None,
             edit: None,
+            indent: 0,
         });
         let diff = PreviewDiff {
             sender: sender_id,

@@ -3,8 +3,11 @@ on:
   push:
     branches:
       - production
-      - master
       # - release-*
+  schedule:
+    # Runs an hour before E2E so staging builds populate sccache first.
+    - cron: '23 18 * * *'
+  workflow_dispatch:
 
 concurrency:
   group: release-${{ github.ref }}
@@ -15,12 +18,39 @@ env:
   TURBO_TELEMETRY_DISABLED: 1
 
 jobs:
+  changes:
+    name: Look for unreleased commits
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      unreleased: ${{ steps.runs.outputs.unreleased }}
+    steps:
+      - name: Look for finished runs of this commit
+        id: runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          finished="$(gh run list --workflow "$GITHUB_WORKFLOW" --branch "$GITHUB_REF_NAME" --commit "$GITHUB_SHA" --json conclusion \
+            --jq 'map(select(.conclusion == "success" or .conclusion == "failure")) | length')"
+          echo "Finished runs of $GITHUB_SHA on $GITHUB_REF_NAME: $finished"
+          echo "unreleased=$([ "$finished" -eq 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
   prepare:
     name: Prepare release
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
+    needs: changes
+    if: >-
+      !cancelled() &&
+      (github.event_name != 'schedule' ||
+      (needs.changes.result == 'success' &&
+      needs.changes.outputs.unreleased == 'true'))
     environment:
       name: ${{ github.ref_name == 'master' && 'staging' || github.ref_name }}
       deployment: false
@@ -178,6 +208,12 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: read
+    needs: changes
+    if: >-
+      !cancelled() &&
+      (github.event_name != 'schedule' ||
+      (needs.changes.result == 'success' &&
+      needs.changes.outputs.unreleased == 'true'))
     steps:
       - name: Check out the repo
         uses: actions/checkout@v7

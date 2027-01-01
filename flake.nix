@@ -121,6 +121,8 @@
               ''}
             '';
 
+          rustBuildToolchain = pkgs.rust-bin.selectLatestNightlyWith (toolchain: toolchain.minimal);
+
           rustToolchain = pkgs.rust-bin.selectLatestNightlyWith (
             toolchain:
             toolchain.default.override {
@@ -137,7 +139,7 @@
 
           pulumiToolchain = pkgs.pulumi.withPackages (pulumiPackages: [ pulumiPackages.pulumi-nodejs ]);
 
-          craneLib = (crane.mkLib pkgs).overrideToolchain rustToolchain;
+          craneLib = (crane.mkLib pkgs).overrideToolchain rustBuildToolchain;
 
           imageLabel = {
             "org.opencontainers.image.url" = "https://github.com/mythal/boluo";
@@ -187,7 +189,7 @@
             ++ lib.optionals stdenv.hostPlatform.isLinux [ pkgs.wild ];
             RUSTC_WRAPPER = "${pkgs.sccache}/bin/sccache";
             SCCACHE_DIR = "/tmp/sccache/${target}";
-            SCCACHE_CACHE_SIZE = "1G";
+            SCCACHE_CACHE_SIZE = "2G";
             postCheck = "${pkgs.sccache}/bin/sccache --show-stats";
           };
 
@@ -307,10 +309,22 @@
               cargoExtraArgs = "--locked --package=server";
               cargoNextestExtraArgs = "--retries 2";
               NOTE_YJS_BUNDLE_PATH = noteYjsBundle;
+              SQLX_OFFLINE = "true";
               nativeBuildInputs = serverCommonArgs.nativeBuildInputs ++ [
                 pkgs.postgresql
                 pkgs.cargo-nextest
               ];
+              preCheck = ''
+                export PGDATA=$(mktemp -d)
+                initdb --no-locale --encoding=UTF8 --username=postgres --pgdata="$PGDATA" > /dev/null
+                pg_ctl start -D "$PGDATA" -l "$PGDATA/server.log" \
+                  -o "-k $PGDATA -h ''' -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_connections=200"
+                export DATABASE_URL="postgresql:///postgres?host=$PGDATA&user=postgres"
+              '';
+              postCheck = ''
+                pg_ctl stop -D "$PGDATA" --mode=immediate --wait > /dev/null 2>&1 || true
+                ${pkgs.sccache}/bin/sccache --show-stats
+              '';
             }
           );
         in
@@ -352,15 +366,14 @@
               }
             );
 
-            # CI holds these as garbage collector roots so the artifacts they
-            # reference survive its Nix store cache trim; nothing else uses them.
+            # CI prebuilds and exports these closures into its local Nix binary cache.
             server-build-cache = pkgs.linkFarmFromDrvs "boluo-server-build-cache" [
-              rustToolchain
+              rustBuildToolchain
               serverReleaseArtifacts
             ];
 
             check-build-cache = pkgs.linkFarmFromDrvs "boluo-check-build-cache" [
-              rustToolchain
+              rustBuildToolchain
               serverTestArtifacts
               bridgeTestArtifacts
             ];

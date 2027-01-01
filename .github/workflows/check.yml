@@ -153,6 +153,7 @@ jobs:
           mkdir -p .tmp
           nix build --quiet --no-update-lock-file --print-build-logs \
             --out-link .tmp/check-build-cache ".#check-build-cache"
+          sudo chmod -R a+rwX /tmp/sccache 2>/dev/null || true
 
       - name: Check server and bridge
         if: steps.cargo-drv.outputs.skip != 'true'

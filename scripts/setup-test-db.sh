@@ -2,7 +2,7 @@
 # Wrapper script: start a temporary PostgreSQL instance, run the test, clean up.
 set -eu
 
-if ! command -v postgres >/dev/null 2>&1; then
+if [ -n "${DATABASE_URL:-}" ] || ! command -v postgres >/dev/null 2>&1; then
     exec "$@"
 fi
 

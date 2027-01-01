@@ -5,7 +5,7 @@ inputs:
     description: Nix build cache target (check or server)
     required: true
   read-only:
-    description: Restore without publishing either cache
+    description: Restore without publishing the dependency cache
     default: 'false'
 runs:
   using: composite
@@ -16,9 +16,9 @@ runs:
       env:
         TARGET: ${{ inputs.target }}
       run: |
-        sudo rm -rf /tmp/nix-cache
         drv=$(nix eval --no-update-lock-file --raw ".#packages.x86_64-linux.$TARGET-build-cache.drvPath")
-        echo "prefix=$RUNNER_OS-nix-bin-${TARGET/check/cargo}-" >> "$GITHUB_OUTPUT"
+        sudo rm -rf /tmp/nix-cache
+        echo "prefix=$RUNNER_OS-crate2nix-$TARGET-" >> "$GITHUB_OUTPUT"
         echo "hash=$(printf %s "$drv" | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
     - name: Restore Nix binary cache
@@ -28,32 +28,6 @@ runs:
         path: /tmp/nix-cache
         key: ${{ steps.deps.outputs.prefix }}${{ steps.deps.outputs.hash }}
         restore-keys: ${{ steps.deps.outputs.prefix }}
-
-    - name: Restore sccache
-      id: sccache
-      if: steps.nix.outputs.cache-hit != 'true'
-      uses: actions/cache/restore@v6
-      with:
-        path: /tmp/sccache
-        key: ${{ runner.os }}-sccache-v3-${{ inputs.target }}-${{ steps.deps.outputs.hash }}
-        restore-keys: ${{ runner.os }}-sccache-v3-${{ inputs.target }}-
-
-    - name: Prepare sccache for Nix build users
-      id: prepare
-      if: steps.nix.outputs.cache-hit != 'true'
-      shell: bash
-      env:
-        SAVE: ${{ github.ref == 'refs/heads/master' && inputs.read-only != 'true' && steps.sccache.outputs.cache-hit != 'true' }}
-      run: |
-        if [[ "$SAVE" == true ]]; then
-          mkdir -p /tmp/sccache
-          chmod -R a+rwX /tmp/sccache
-          echo 'save=true' >> "$GITHUB_OUTPUT"
-        else
-          mkdir -p /tmp/sccache/{server,bridge}/preprocessor
-          touch /tmp/sccache/.read-only
-          chmod -R a+rX /tmp/sccache
-        fi
 
     - name: Build and export dependency closure
       id: export
@@ -73,15 +47,3 @@ runs:
       with:
         path: /tmp/nix-cache
         key: ${{ steps.nix.outputs.cache-primary-key }}
-
-    - name: Prepare sccache for upload
-      if: steps.prepare.outputs.save == 'true'
-      shell: bash
-      run: sudo chown -R "$(id -u):$(id -g)" /tmp/sccache
-
-    - name: Save sccache
-      if: steps.prepare.outputs.save == 'true'
-      uses: actions/cache/save@v6
-      with:
-        path: /tmp/sccache
-        key: ${{ steps.sccache.outputs.cache-primary-key }}

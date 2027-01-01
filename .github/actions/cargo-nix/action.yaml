@@ -1,0 +1,38 @@
+name: Prepare Cargo.nix
+description: Restore the generated crate graph before evaluating Rust derivations
+runs:
+  using: composite
+  steps:
+    - name: Resolve Cargo.nix output path
+      id: graph
+      shell: bash
+      run: |
+        path=$(nix eval --no-update-lock-file --raw .#cargo-nix.outPath)
+        echo "path=$path" >> "$GITHUB_OUTPUT"
+        echo "key=crate2nix-${path##*/}" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/cache/restore@v6
+      id: cache
+      with:
+        path: /tmp/cargo-nix
+        key: ${{ steps.graph.outputs.key }}
+
+    - name: Import Cargo.nix
+      if: steps.cache.outputs.cache-hit == 'true'
+      shell: bash
+      env:
+        GRAPH: ${{ steps.graph.outputs.path }}
+      run: nix copy --quiet --no-check-sigs --from file:///tmp/cargo-nix "$GRAPH"
+
+    - name: Generate Cargo.nix
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        root=$(nix build --quiet --no-update-lock-file --no-link --print-out-paths .#cargo-nix)
+        nix copy --quiet --to 'file:///tmp/cargo-nix?compression=none' "$root"
+
+    - uses: actions/cache/save@v6
+      if: steps.cache.outputs.cache-hit != 'true' && github.ref != 'refs/heads/production'
+      with:
+        path: /tmp/cargo-nix
+        key: ${{ steps.graph.outputs.key }}

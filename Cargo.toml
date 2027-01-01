@@ -1,7 +1,6 @@
 [workspace]
 resolver = "2"
 members = ["crates/*"]
-metadata.crane.name = "boluo"
 
 [profile.release]
 panic = "abort"

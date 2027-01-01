@@ -37,7 +37,7 @@ const BoundLabel: FC<{
   <span
     title={label}
     className={clsx(
-      'font-mono text-[11px] tabular-nums',
+      'font-mono text-xs tabular-nums',
       exceeded ? 'text-state-warning-text font-semibold' : 'text-text-muted',
       className,
     )}
@@ -148,7 +148,7 @@ export const CounterStateRow: FC<CounterStateRowProps> = ({
 
   const stepButtonClassName = clsx(
     'border-action-secondary-border bg-action-secondary-bg text-text-primary inline-flex cursor-pointer items-center justify-center rounded-xs border',
-    isTouch ? 'h-8 min-w-12 px-2 text-sm' : 'h-5 w-5',
+    isTouch ? 'h-8 min-w-12 px-2 text-sm' : 'h-6 w-6 @[30rem]:h-7 @[30rem]:w-7',
     'shadow-action-secondary-border shadow-[0_-1px_0_0_inset]',
     'hover:enabled:bg-action-secondary-bg-hover active:enabled:bg-action-secondary-bg-active active:enabled:shadow-[0_1px_0_0_inset]',
     'disabled:cursor-not-allowed disabled:opacity-40',
@@ -158,7 +158,7 @@ export const CounterStateRow: FC<CounterStateRowProps> = ({
     <div
       data-state-key={entryKey}
       className={clsx(
-        'CounterStateRow group/state relative grid grid-cols-subgrid items-center overflow-hidden px-2 py-1 transition-colors',
+        'CounterStateRow group/state relative grid grid-cols-subgrid items-center overflow-hidden px-2.5 py-1.5 transition-colors @[30rem]:px-3 @[30rem]:py-2',
         gridCellClassName,
         isOutOfRange ? 'bg-state-warning-bg/40' : 'bg-surface-default hover:bg-surface-muted/45',
         className,
@@ -172,7 +172,7 @@ export const CounterStateRow: FC<CounterStateRowProps> = ({
               displayName={trimmedDisplayName}
               titleLabel={tooltipLines}
               compact
-              className="text-text-primary truncate text-xs font-medium"
+              className="text-text-primary truncate text-xs font-medium @[30rem]:text-sm"
             />
             {onEdit != null && (
               <button
@@ -183,7 +183,7 @@ export const CounterStateRow: FC<CounterStateRowProps> = ({
                 onClick={onEdit}
                 className="text-text-muted hover:enabled:text-text-primary focus-visible:outline-border-focus h-5 w-0 shrink-0 cursor-pointer overflow-hidden rounded-xs group-focus-within/state:w-5 group-hover/state:w-5 focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                <Edit className="mx-auto h-3 w-3" />
+                <Edit className="mx-auto h-3 w-3 @[30rem]:h-3.5 @[30rem]:w-3.5" />
               </button>
             )}
           </div>
@@ -205,7 +205,7 @@ export const CounterStateRow: FC<CounterStateRowProps> = ({
       </div>
 
       {readOnly ? (
-        <span className="text-text-primary text-right font-mono text-xs font-semibold tabular-nums">
+        <span className="text-text-primary text-right font-mono text-xs font-semibold tabular-nums @[30rem]:text-sm">
           {value}
         </span>
       ) : (
@@ -241,7 +241,7 @@ export const CounterStateRow: FC<CounterStateRowProps> = ({
             }
           }}
           className={clsx(
-            'h-5 w-11 rounded-xs border px-1 py-0 text-right font-mono text-xs tabular-nums transition-colors pointer-coarse:h-7 pointer-coarse:w-14',
+            'h-6 w-12 rounded-xs border px-1.5 py-0 text-right font-mono text-xs tabular-nums transition-colors @[30rem]:h-7 @[30rem]:w-14 @[30rem]:text-sm pointer-coarse:h-7 pointer-coarse:w-14',
             'text-text-primary ring-border-focus focus:ring-1 focus:outline-none',
             'disabled:cursor-not-allowed disabled:opacity-50',
             invalid
@@ -257,7 +257,7 @@ export const CounterStateRow: FC<CounterStateRowProps> = ({
         <BoundLabel
           label={`${intl.formatMessage({ defaultMessage: 'Max' })} ${max}`}
           exceeded={isOverflow}
-          className="pl-0.5 text-left"
+          className="pl-1 text-left"
         >
           {`/${max}`}
         </BoundLabel>
@@ -268,7 +268,7 @@ export const CounterStateRow: FC<CounterStateRowProps> = ({
       {readOnly ? (
         <span aria-hidden="true" />
       ) : (
-        <div className={clsx('flex items-center', isTouch ? 'gap-1.5 pl-1.5' : 'gap-0.5 pl-1')}>
+        <div className={clsx('flex items-center', isTouch ? 'gap-1.5 pl-1.5' : 'gap-1 pl-1.5')}>
           <button
             type="button"
             disabled={disabled || atMin}
@@ -282,7 +282,7 @@ export const CounterStateRow: FC<CounterStateRowProps> = ({
                 description="Short label of a button that decreases the value of a state by one."
               />
             ) : (
-              <Minus className="h-2.5 w-2.5" />
+              <Minus className="h-3 w-3" />
             )}
           </button>
           <button
@@ -298,7 +298,7 @@ export const CounterStateRow: FC<CounterStateRowProps> = ({
                 description="Short label of a button that increases the value of a state by one."
               />
             ) : (
-              <Plus className="h-2.5 w-2.5" />
+              <Plus className="h-3 w-3" />
             )}
           </button>
         </div>
@@ -335,7 +335,7 @@ export const CharacterStateGrid: FC<CharacterStateGridProps> = ({
 }) => (
   <div
     className={clsx(
-      'CharacterStateGrid border-border-default bg-surface-default overflow-hidden rounded-sm border',
+      'CharacterStateGrid border-border-default bg-surface-default @container overflow-hidden rounded-sm border',
       className,
     )}
   >
@@ -344,7 +344,7 @@ export const CharacterStateGrid: FC<CharacterStateGridProps> = ({
         '-mr-px -mb-px grid',
         columns === 1
           ? 'grid-cols-[minmax(0,1fr)_auto_auto_auto]'
-          : 'grid-cols-[minmax(0,1fr)_auto_auto_auto] @[26rem]:grid-cols-[repeat(2,minmax(0,1fr)_auto_auto_auto)]',
+          : 'grid-cols-[minmax(0,1fr)_auto_auto_auto] @[28rem]:grid-cols-[repeat(2,minmax(0,1fr)_auto_auto_auto)]',
       )}
     >
       {children}
@@ -357,7 +357,7 @@ export const CharacterStateGridCell: FC<{ children: ReactNode }> = ({ children }
   <div
     className={clsx(
       gridCellClassName,
-      'bg-surface-default flex min-w-0 items-center justify-between gap-2 px-2 py-1 text-xs',
+      'bg-surface-default flex min-w-0 items-center justify-between gap-2 px-2.5 py-1.5 text-xs @[30rem]:px-3 @[30rem]:py-2 @[30rem]:text-sm',
     )}
   >
     {children}

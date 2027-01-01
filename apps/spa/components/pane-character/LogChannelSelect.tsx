@@ -14,9 +14,9 @@ export const LogChannelSelect: FC<Props> = ({ channels, channelId, onChange, dis
   const intl = useIntl();
   const label = intl.formatMessage({ defaultMessage: 'Log to' });
   return (
-    <label className="flex items-center gap-1 text-xs">
-      <span className="text-text-muted shrink-0 text-[11px]">{label}</span>
-      <div className="w-36">
+    <label className="flex items-center gap-1.5 text-xs">
+      <span className="text-text-muted shrink-0">{label}</span>
+      <div className="w-32 @md:w-36">
         <Select
           small
           aria-label={label}

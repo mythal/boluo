@@ -171,8 +171,14 @@ jobs:
       - name: Prepare restored sccache
         if: steps.sccache.outcome == 'success' || steps.sccache-restore.outcome == 'success'
         run: |
-          mkdir -p /tmp/sccache
-          chmod -R a+rwX /tmp/sccache
+          if [[ "${{ steps.sccache-restore.outcome }}" == success ]]; then
+            mkdir -p /tmp/sccache/server/preprocessor
+            touch /tmp/sccache/.read-only
+            chmod -R a+rX /tmp/sccache
+          else
+            mkdir -p /tmp/sccache
+            chmod -R a+rwX /tmp/sccache
+          fi
 
       - name: Build the server cache artifacts
         run: |

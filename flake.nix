@@ -194,7 +194,9 @@
             SCCACHE_CACHE_SIZE = "2G";
             # sccache updates timestamps on hits, which requires ownership even for writable files.
             preConfigure = ''
-              if [[ -d "$SCCACHE_DIR" && ! -O "$SCCACHE_DIR" ]]; then
+              if [[ -f /tmp/sccache/.read-only ]]; then
+                export SCCACHE_LOCAL_RW_MODE=READ_ONLY
+              elif [[ -d "$SCCACHE_DIR" && ! -O "$SCCACHE_DIR" ]]; then
                 owned=$(mktemp -d "$SCCACHE_DIR.XXXXXXXX")
                 cp -R --preserve=timestamps "$SCCACHE_DIR/." "$owned/"
                 rm -rf "$SCCACHE_DIR"

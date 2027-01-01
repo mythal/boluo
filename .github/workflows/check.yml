@@ -98,32 +98,55 @@ jobs:
             fi
           fi
           echo "skip=${skip}" >> "$GITHUB_OUTPUT"
+          if [ "$skip" != "true" ]; then
+            cache_hash="$(nix eval --no-update-lock-file --raw ".#packages.x86_64-linux.check-build-cache.drvPath" | sha256sum | cut -d' ' -f1)"
+            echo "cache_hash=${cache_hash}" >> "$GITHUB_OUTPUT"
+            echo "Check build cache drv hash: ${cache_hash}"
+          fi
+
+      - name: Check whether this cargo revision already passed
+        id: cargo-passed
+        if: steps.cargo-drv.outputs.skip != 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: .tmp/cargo-passed
+          key: ${{ runner.os }}-cargo-passed-${{ steps.cargo-drv.outputs.hash }}
+          lookup-only: true
 
       - name: Reset local Nix binary cache directory
-        if: steps.cargo-drv.outputs.skip != 'true'
+        if: steps.cargo-drv.outputs.skip != 'true' && steps.cargo-passed.outputs.cache-hit != 'true'
         run: sudo rm -rf /tmp/nix-cache
 
       - name: Cache Nix binary cache
         id: nix-cache
-        if: steps.cargo-drv.outputs.skip != 'true' && github.ref != 'refs/heads/production'
+        if: >-
+          steps.cargo-drv.outputs.skip != 'true' &&
+          steps.cargo-passed.outputs.cache-hit != 'true' &&
+          github.ref != 'refs/heads/production'
         uses: actions/cache@v6
         with:
           path: /tmp/nix-cache
-          key: ${{ runner.os }}-nix-bin-cargo-${{ steps.cargo-drv.outputs.hash }}
+          key: ${{ runner.os }}-nix-bin-cargo-${{ steps.cargo-drv.outputs.cache_hash }}
           restore-keys: |
             ${{ runner.os }}-nix-bin-cargo-
 
       - name: Restore Nix binary cache
-        if: steps.cargo-drv.outputs.skip != 'true' && github.ref == 'refs/heads/production'
+        if: >-
+          steps.cargo-drv.outputs.skip != 'true' &&
+          steps.cargo-passed.outputs.cache-hit != 'true' &&
+          github.ref == 'refs/heads/production'
         uses: actions/cache/restore@v6
         with:
           path: /tmp/nix-cache
-          key: ${{ runner.os }}-nix-bin-cargo-${{ steps.cargo-drv.outputs.hash }}
+          key: ${{ runner.os }}-nix-bin-cargo-${{ steps.cargo-drv.outputs.cache_hash }}
           restore-keys: |
             ${{ runner.os }}-nix-bin-cargo-
 
       - name: Cache sccache
-        if: steps.cargo-drv.outputs.skip != 'true' && github.ref != 'refs/heads/production'
+        if: >-
+          steps.cargo-drv.outputs.skip != 'true' &&
+          steps.cargo-passed.outputs.cache-hit != 'true' &&
+          github.ref != 'refs/heads/production'
         uses: actions/cache@v6
         with:
           path: /tmp/sccache
@@ -132,7 +155,10 @@ jobs:
             ${{ runner.os }}-sccache-v2-
 
       - name: Restore sccache
-        if: steps.cargo-drv.outputs.skip != 'true' && github.ref == 'refs/heads/production'
+        if: >-
+          steps.cargo-drv.outputs.skip != 'true' &&
+          steps.cargo-passed.outputs.cache-hit != 'true' &&
+          github.ref == 'refs/heads/production'
         uses: actions/cache/restore@v6
         with:
           path: /tmp/sccache
@@ -141,14 +167,14 @@ jobs:
             ${{ runner.os }}-sccache-v2-
 
       - name: Prepare restored sccache
-        if: steps.cargo-drv.outputs.skip != 'true'
+        if: steps.cargo-drv.outputs.skip != 'true' && steps.cargo-passed.outputs.cache-hit != 'true'
         run: |
           mkdir -p /tmp/sccache
           sudo chown -R "$(id -u):$(id -g)" /tmp/sccache
           chmod -R a+rwX /tmp/sccache
 
       - name: Build the check cache artifacts
-        if: steps.cargo-drv.outputs.skip != 'true'
+        if: steps.cargo-drv.outputs.skip != 'true' && steps.cargo-passed.outputs.cache-hit != 'true'
         run: |
           mkdir -p .tmp
           nix build --quiet --no-update-lock-file --print-build-logs \
@@ -156,21 +182,46 @@ jobs:
           sudo chmod -R a+rwX /tmp/sccache 2>/dev/null || true
 
       - name: Check server and bridge
-        if: steps.cargo-drv.outputs.skip != 'true'
+        if: steps.cargo-drv.outputs.skip != 'true' && steps.cargo-passed.outputs.cache-hit != 'true'
         run: >-
           nix build --quiet --no-update-lock-file --print-build-logs
-          --out-link .tmp/check-result
           ".#checks.x86_64-linux.server"
           ".#checks.x86_64-linux.bridge"
 
+      - name: Mark this cargo revision as passed
+        if: >-
+          steps.cargo-drv.outputs.skip != 'true' &&
+          steps.cargo-passed.outputs.cache-hit != 'true' &&
+          github.ref != 'refs/heads/production'
+        run: |
+          mkdir -p .tmp
+          printf '%s\n' "${{ steps.cargo-drv.outputs.hash }}" > .tmp/cargo-passed
+
+      - name: Save passed cargo revision marker
+        if: >-
+          steps.cargo-drv.outputs.skip != 'true' &&
+          steps.cargo-passed.outputs.cache-hit != 'true' &&
+          github.ref != 'refs/heads/production'
+        uses: actions/cache/save@v6
+        with:
+          path: .tmp/cargo-passed
+          key: ${{ runner.os }}-cargo-passed-${{ steps.cargo-drv.outputs.hash }}
+
       - name: Export Nix binary cache
-        if: ${{ !cancelled() && steps.cargo-drv.outputs.skip != 'true' && github.ref != 'refs/heads/production' && steps.nix-cache.outputs.cache-hit != 'true' }}
-        run: >-
-          python3 scripts/export-nix-cache.py /tmp/nix-cache
-          .tmp/check-build-cache .tmp/check-result .tmp/check-result-1
+        if: >-
+          !cancelled() &&
+          steps.cargo-drv.outputs.skip != 'true' &&
+          steps.cargo-passed.outputs.cache-hit != 'true' &&
+          github.ref != 'refs/heads/production' &&
+          steps.nix-cache.outputs.cache-hit != 'true'
+        run: python3 scripts/export-nix-cache.py /tmp/nix-cache .tmp/check-build-cache
 
       - name: Prepare sccache for caching
-        if: ${{ always() && steps.cargo-drv.outputs.skip != 'true' && github.ref != 'refs/heads/production' }}
+        if: >-
+          always() &&
+          steps.cargo-drv.outputs.skip != 'true' &&
+          steps.cargo-passed.outputs.cache-hit != 'true' &&
+          github.ref != 'refs/heads/production'
         run: |
           if [ -d /tmp/sccache ]; then
             sudo chown -R "$(id -u):$(id -g)" /tmp/sccache

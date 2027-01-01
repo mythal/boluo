@@ -1,7 +1,14 @@
-import type { DocumentListItem } from '@boluo/api';
-import { type ReadGridMapFile } from '@boluo/grid-map';
+import type { DocumentListItem, GridMapSummary } from '@boluo/api';
+import {
+  createGridMap,
+  decodeGridMapBytes,
+  type GridMap,
+  type ReadGridMapFile,
+} from '@boluo/grid-map';
+import { GridMapPreview } from '@boluo/grid-map/preview';
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { useQueryDocuments } from '@boluo/hooks/useQueryDocuments';
+import { useQueryDocumentThumbnail } from '@boluo/hooks/useQueryDocumentThumbnail';
 import { useMySpaceMember } from '@boluo/hooks/useQueryMySpaceMember';
 import Archive from '@boluo/icons/Archive';
 import MoundShovel from '@boluo/icons/MoundShovel';
@@ -14,14 +21,19 @@ import { Failed } from '@boluo/ui/Failed';
 import Icon from '@boluo/ui/Icon';
 import { Loading } from '@boluo/ui/Loading';
 import clsx from 'clsx';
-import { useAtomValue } from 'jotai';
-import { type FC, useMemo, useState } from 'react';
-import { FormattedMessage } from 'react-intl';
+import { type FC, memo, useMemo, useState } from 'react';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { useIsMobileViewport } from '../../breakpoint';
+import { decodeBase64 } from '../../documents/base64';
+import { TWEMOJI_BASE_URL } from '../../grid-maps/download';
 import { unusedName } from '../../grid-maps/names';
-import { useOpenPane } from '../../hooks/useOpenPane';
-import { isSamePane } from '../../state/panes';
-import { openPanesAtom } from '../../state/view.atoms';
+import { useHasBeenOnScreen } from '../../hooks/useHasBeenOnScreen';
+import { useNowEveryMinute } from '../../hooks/useNowEveryMinute';
+import { useIsPaneOpen, useOpenPane } from '../../hooks/useOpenPane';
+import { useMapVision } from '../../state/colorVision';
+import { AccessSummary } from '../access/AccessFields';
+import { DocumentEditedTime } from '../DocumentEditedTime';
+import { PERMANENT_QUERY_CONFIG } from '../pane/queryConfig';
 import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
 import { CreateGridMapForm } from './CreateGridMapForm';
@@ -33,57 +45,155 @@ interface Props {
 
 const NO_DOCUMENTS: readonly DocumentListItem[] = [];
 
-const GridMapItem: FC<{ map: DocumentListItem; active: boolean; onSelect: () => void }> = ({
-  map,
-  active,
-  onSelect,
+const THUMBNAIL_QUERY_CONFIG = {
+  ...PERMANENT_QUERY_CONFIG,
+  keepPreviousData: true,
+} as const;
+
+interface CardPreviewProps {
+  document: DocumentListItem;
+  summary: GridMapSummary;
+  enabled: boolean;
+}
+
+const GridMapCardPreview: FC<CardPreviewProps> = ({
+  document,
+  summary: { width, height, grid },
+  enabled,
 }) => {
-  const size = map.summary.kind === 'GRID_MAP' ? map.summary.map : null;
+  const vision = useMapVision();
+  const {
+    data: preview,
+    error,
+    isLoading,
+  } = useQueryDocumentThumbnail(
+    document.spaceId,
+    document.id,
+    document.contentModified,
+    enabled,
+    THUMBNAIL_QUERY_CONFIG,
+  );
+
+  const map = useMemo<GridMap | null>(() => {
+    if (preview?.kind !== 'GRID_MAP') return null;
+    const { snapshot } = preview;
+    const hasNoSnapshot = snapshot == null;
+    if (hasNoSnapshot) return createGridMap(width, height, grid);
+    try {
+      return decodeGridMapBytes(decodeBase64(snapshot.state));
+    } catch {
+      return null;
+    }
+  }, [grid, height, preview, width]);
+
+  if (map != null) {
+    return <GridMapPreview map={map} twemojiBaseUrl={TWEMOJI_BASE_URL} vision={vision} />;
+  }
+  if (preview != null || (error != null && !isLoading)) {
+    return (
+      <div className="text-text-muted flex h-full w-full items-center justify-center gap-1.5 text-xs">
+        <Mountain className="h-4 w-4" />
+        <FormattedMessage defaultMessage="Preview unavailable" />
+      </div>
+    );
+  }
+  return <div className="bg-surface-muted h-full w-full animate-pulse" />;
+};
+
+const GridMapItem: FC<{
+  map: DocumentListItem;
+  now: number;
+}> = memo(({ map, now }) => {
+  const intl = useIntl();
+  const openPane = useOpenPane();
+  const canToggle = !useIsMobileViewport();
+  const [ref, hasBeenOnScreen] = useHasBeenOnScreen();
+  const active = useIsPaneOpen({ type: 'GRID_MAP', spaceId: map.spaceId, documentId: map.id });
+  const summary = map.summary.kind === 'GRID_MAP' ? map.summary.map : null;
   const isArchived = map.archivedAt != null;
+
+  const gridLabel =
+    summary == null
+      ? null
+      : summary.grid === 'square'
+        ? `${summary.width}×${summary.height}`
+        : `${intl.formatMessage({ defaultMessage: 'Hex' })} · ${summary.width}×${summary.height}`;
+
   return (
     <button
+      ref={ref}
       type="button"
       aria-pressed={active}
-      onClick={onSelect}
+      onClick={() =>
+        openPane({ type: 'GRID_MAP', spaceId: map.spaceId, documentId: map.id }, 'auto', {
+          toggle: canToggle,
+        })
+      }
       className={clsx(
-        'flex w-full cursor-pointer items-center gap-3 rounded border px-3 py-2.5 text-left transition-colors',
+        'group flex w-full cursor-pointer flex-col overflow-hidden rounded border text-left transition-colors',
         active
           ? 'bg-surface-interactive-active border-border-strong'
           : 'bg-surface-default border-border-default hover:bg-surface-interactive-hover',
       )}
     >
-      <div className="flex min-w-0 flex-1 items-center gap-1.5">
-        <span
-          className={clsx(
-            'min-w-0 truncate text-sm font-semibold',
-            isArchived && 'text-text-secondary',
-          )}
-        >
-          {map.title}
-        </span>
-        {isArchived && (
-          <Badge className="shrink-0" icon={<Icon icon={Archive} />}>
-            <FormattedMessage defaultMessage="Archived" />
-          </Badge>
+      <div className="border-border-subtle bg-surface-muted relative h-28 w-full overflow-hidden border-b">
+        {summary == null ? (
+          <div className="text-state-danger-text flex h-full w-full items-center justify-center gap-1.5 text-xs">
+            <Mountain className="h-4 w-4" />
+            <FormattedMessage defaultMessage="Unreadable" />
+          </div>
+        ) : (
+          <div
+            className={clsx(
+              'h-full w-full transition-transform duration-200 group-hover:scale-[1.03]',
+              isArchived && 'opacity-65',
+            )}
+          >
+            <GridMapCardPreview document={map} summary={summary} enabled={hasBeenOnScreen} />
+          </div>
+        )}
+        {gridLabel != null && (
+          <span className="border-border-subtle bg-surface-default/85 text-text-secondary pointer-events-none absolute right-2 bottom-2 rounded-xs border px-1.5 py-0.5 text-[11px] font-medium tabular-nums backdrop-blur-[2px]">
+            {gridLabel}
+          </span>
         )}
       </div>
-      {map.accessPolicy === 'COLLABORATIVE' && (
-        <span className="text-text-muted shrink-0 text-xs">
-          <FormattedMessage defaultMessage="All members can edit" />
-        </span>
-      )}
-      {size != null ? (
-        <span className="text-text-muted shrink-0 text-xs tabular-nums">
-          {size.width}×{size.height}
-        </span>
-      ) : (
-        <span className="text-state-danger-text shrink-0 text-xs">
-          <FormattedMessage defaultMessage="Unreadable" />
-        </span>
-      )}
+      <div className="flex flex-1 flex-col gap-1 px-3 py-2">
+        <div className="flex w-full items-center gap-1.5">
+          <span
+            className={clsx(
+              'min-w-0 flex-1 truncate text-sm font-semibold',
+              isArchived && 'text-text-secondary',
+            )}
+            title={map.title}
+          >
+            {map.title}
+          </span>
+          {isArchived && (
+            <Badge className="shrink-0" icon={<Icon icon={Archive} />}>
+              <FormattedMessage defaultMessage="Archived" />
+            </Badge>
+          )}
+          {active && (
+            <span
+              aria-hidden
+              className="bg-action-toggle-indicator-on shadow-action-toggle-indicator-on/20 inline-block h-2 w-2 shrink-0 rounded-full shadow-[0_0_0_1px]"
+            />
+          )}
+        </div>
+        <div className="flex flex-col gap-0.5 text-xs">
+          <AccessSummary
+            spaceId={map.spaceId}
+            accessPolicy={map.accessPolicy}
+            accessChannelId={map.accessChannelId}
+          />
+          <DocumentEditedTime document={map} now={now} className="text-text-muted" />
+        </div>
+      </div>
     </button>
   );
-};
+});
+GridMapItem.displayName = 'GridMapItem';
 
 export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
   const { data: documents = NO_DOCUMENTS, error, isLoading } = useQueryDocuments(spaceId);
@@ -93,9 +203,8 @@ export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
   const [creating, setCreating] = useState<
     { readonly kind: 'new' } | { readonly kind: 'import'; readonly file: ReadGridMapFile } | null
   >(null);
-  const openPanes = useAtomValue(openPanesAtom);
+  const now = useNowEveryMinute();
   const openPane = useOpenPane();
-  const canToggle = !useIsMobileViewport();
 
   const allMaps = useMemo(
     () =>
@@ -112,16 +221,11 @@ export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
 
   const canCreate = currentUser != null && mySpaceMember != null;
 
-  const openMap = (documentId: string, allowToggle = true) =>
-    openPane({ type: 'GRID_MAP', spaceId, documentId }, 'auto', {
-      toggle: allowToggle && canToggle,
-    });
-
   const openSandbox = () => openPane({ type: 'GRID_MAP_SANDBOX', spaceId });
 
   const handleCreated = (documentId: string) => {
     setCreating(null);
-    openMap(documentId, false);
+    openPane({ type: 'GRID_MAP', spaceId, documentId });
   };
 
   return (
@@ -199,20 +303,9 @@ export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
             </div>
           )
         ) : (
-          <div className="card-columns grid gap-1.5">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3">
             {maps.map((map) => (
-              <GridMapItem
-                key={map.id}
-                map={map}
-                active={openPanes.some((pane) =>
-                  isSamePane(pane, {
-                    type: 'GRID_MAP',
-                    spaceId,
-                    documentId: map.id,
-                  }),
-                )}
-                onSelect={() => openMap(map.id)}
-              />
+              <GridMapItem key={map.id} map={map} now={now} />
             ))}
           </div>
         )}

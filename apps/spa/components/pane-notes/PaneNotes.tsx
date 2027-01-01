@@ -21,22 +21,20 @@ import { useSetAtom } from 'jotai';
 import { type FC, memo, useEffect, useMemo, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useIsMobileViewport } from '../../breakpoint';
-import { formatIntlDateTime, formatRelativeDateTime } from '../../date';
-import { lastModified } from '../../documents/metadata';
 import { useLiveNotePreview } from '../../documents/useLiveNotePreview';
+import { useNowEveryMinute } from '../../hooks/useNowEveryMinute';
 import { useIsPaneOpen, useOpenPane } from '../../hooks/useOpenPane';
 import { collectTags, filterNotes } from '../../notes/filter';
 import { editOpenNoteAtom } from '../../state/view.atoms';
 import { AccessSummary } from '../access/AccessFields';
 import { CardCoverImage } from '../CardCoverImage';
+import { DocumentEditedTime } from '../DocumentEditedTime';
 import { NoteTitle } from '../notes/NoteTitle';
 import { preloadPaneNote } from '../pane-note/loadPaneNote';
 import { PERMANENT_QUERY_CONFIG } from '../pane/queryConfig';
 import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
 import { CreateNoteForm } from './CreateNoteForm';
-
-const RELATIVE_TIME_TICK_MS = 60_000;
 
 const noteCoverMediaId = (note: DocumentListItem): string | null =>
   note.summary.kind === 'NOTE' ? note.summary.coverMediaId : null;
@@ -65,25 +63,11 @@ interface NoteItemProps {
 }
 
 const NoteItem: FC<NoteItemProps> = memo(({ note, creatorName, now }) => {
-  const intl = useIntl();
   const openPane = useOpenPane();
   const canToggle = !useIsMobileViewport();
   const active = useIsPaneOpen({ type: 'NOTE', spaceId: note.spaceId, documentId: note.id });
   const coverMediaId = useNoteCoverMediaId(note);
   const isArchived = note.archivedAt != null;
-  const modified = lastModified(note);
-  const timeTooltip = [
-    `${intl.formatMessage({ defaultMessage: 'Edited at' })} ${formatIntlDateTime(intl, modified)}`,
-    `${intl.formatMessage({ defaultMessage: 'Created at' })} ${formatIntlDateTime(intl, note.created)}`,
-    note.archivedAt != null
-      ? `${intl.formatMessage({ defaultMessage: 'Archived' })} ${formatIntlDateTime(intl, note.archivedAt)}`
-      : null,
-    creatorName != null
-      ? intl.formatMessage({ defaultMessage: 'Created by {name}' }, { name: creatorName })
-      : null,
-  ]
-    .filter((line): line is string => line != null)
-    .join('\n');
   return (
     <button
       type="button"
@@ -117,19 +101,15 @@ const NoteItem: FC<NoteItemProps> = memo(({ note, creatorName, now }) => {
             </Badge>
           )}
         </div>
-        <time
-          dateTime={modified}
-          title={timeTooltip}
+        <DocumentEditedTime
+          document={note}
+          creatorName={creatorName}
+          now={now}
           className={clsx(
-            'shrink-0 text-xs whitespace-nowrap tabular-nums',
+            'shrink-0',
             coverMediaId != null ? 'text-text-primary/75' : 'text-text-muted',
           )}
-        >
-          <FormattedMessage
-            defaultMessage="Edited {time}"
-            values={{ time: formatRelativeDateTime(intl, modified, now) }}
-          />
-        </time>
+        />
       </div>
       <div className="relative mt-auto flex min-h-5.5 w-full flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <AccessSummary
@@ -169,12 +149,7 @@ export const PaneNotes: FC<{ spaceId: string }> = ({ spaceId }) => {
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [includesArchived, setIncludesArchived] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), RELATIVE_TIME_TICK_MS);
-    return () => clearInterval(timer);
-  }, []);
+  const now = useNowEveryMinute();
 
   const hasArchived = notes.some(({ archivedAt }) => archivedAt != null);
   const tags = useMemo(

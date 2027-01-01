@@ -254,6 +254,9 @@
   "1aImHy": {
     "message": "6 以上の出目ごとに成功 1 つ。10 のペアごとにさらに 2 つ加える"
   },
+  "1bFy3d": {
+    "message": "六角形"
+  },
   "1cAsZN": {
     "message": "状態「{state}」がありません。"
   },
@@ -2064,6 +2067,9 @@
   },
   "PTQWtj": {
     "message": "GM モードを有効にする"
+  },
+  "Pa/ScM": {
+    "message": "プレビューを表示できません"
   },
   "Pe0ogR": {
     "message": "テーマ"

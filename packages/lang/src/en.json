@@ -255,6 +255,9 @@
   "1aImHy": {
     "message": "Each die of 6 or more is a success. Each pair of tens adds two more"
   },
+  "1bFy3d": {
+    "message": "Hex"
+  },
   "1cAsZN": {
     "message": "There is no state “{state}”."
   },
@@ -2074,6 +2077,9 @@
   },
   "PTQWtj": {
     "message": "Enable GM mode"
+  },
+  "Pa/ScM": {
+    "message": "Preview unavailable"
   },
   "Pe0ogR": {
     "message": "Theme"

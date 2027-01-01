@@ -75,10 +75,8 @@ jobs:
           platforms: linux/amd64,linux/arm64
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: |
-            type=gha,scope=devcontainer
-            type=registry,ref=ghcr.io/mythal/boluo/devcontainer:latest
-          cache-to: type=gha,scope=devcontainer,mode=max
+          cache-from: type=registry,ref=ghcr.io/mythal/boluo/devcontainer:buildcache
+          cache-to: type=registry,ref=ghcr.io/mythal/boluo/devcontainer:buildcache,mode=max
 
       - name: Image digest
         run: echo "Digest=${{ steps.build.outputs.digest }}"

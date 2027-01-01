@@ -99,15 +99,41 @@ jobs:
           fi
           echo "skip=${skip}" >> "$GITHUB_OUTPUT"
 
-      - name: Cache Nix store
+      - name: Reset local Nix binary cache directory
         if: steps.cargo-drv.outputs.skip != 'true'
-        uses: ./.github/actions/nix-store-cache
+        run: sudo rm -rf /tmp/nix-cache
+
+      - name: Cache Nix binary cache
+        id: nix-cache
+        if: steps.cargo-drv.outputs.skip != 'true' && github.ref != 'refs/heads/production'
+        uses: actions/cache@v6
         with:
-          key-suffix: ${{ steps.cargo-drv.outputs.hash }}
+          path: /tmp/nix-cache
+          key: ${{ runner.os }}-nix-bin-cargo-${{ steps.cargo-drv.outputs.hash }}
+          restore-keys: |
+            ${{ runner.os }}-nix-bin-cargo-
+
+      - name: Restore Nix binary cache
+        if: steps.cargo-drv.outputs.skip != 'true' && github.ref == 'refs/heads/production'
+        uses: actions/cache/restore@v6
+        with:
+          path: /tmp/nix-cache
+          key: ${{ runner.os }}-nix-bin-cargo-${{ steps.cargo-drv.outputs.hash }}
+          restore-keys: |
+            ${{ runner.os }}-nix-bin-cargo-
 
       - name: Cache sccache
         if: steps.cargo-drv.outputs.skip != 'true' && github.ref != 'refs/heads/production'
         uses: actions/cache@v6
+        with:
+          path: /tmp/sccache
+          key: ${{ runner.os }}-sccache-v2-${{ steps.cargo-drv.outputs.hash }}
+          restore-keys: |
+            ${{ runner.os }}-sccache-v2-
+
+      - name: Restore sccache
+        if: steps.cargo-drv.outputs.skip != 'true' && github.ref == 'refs/heads/production'
+        uses: actions/cache/restore@v6
         with:
           path: /tmp/sccache
           key: ${{ runner.os }}-sccache-v2-${{ steps.cargo-drv.outputs.hash }}
@@ -121,9 +147,7 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" /tmp/sccache
           chmod -R a+rwX /tmp/sccache
 
-      # The point is the out-link: a garbage collector root that carries these
-      # artifacts through the Nix store cache trim into the next run.
-      - name: Pin the check build cache
+      - name: Build the check cache artifacts
         if: steps.cargo-drv.outputs.skip != 'true'
         run: |
           mkdir -p .tmp
@@ -134,8 +158,15 @@ jobs:
         if: steps.cargo-drv.outputs.skip != 'true'
         run: >-
           nix build --quiet --no-update-lock-file --print-build-logs
+          --out-link .tmp/check-result
           ".#checks.x86_64-linux.server"
           ".#checks.x86_64-linux.bridge"
+
+      - name: Export Nix binary cache
+        if: ${{ !cancelled() && steps.cargo-drv.outputs.skip != 'true' && github.ref != 'refs/heads/production' && steps.nix-cache.outputs.cache-hit != 'true' }}
+        run: >-
+          python3 scripts/export-nix-cache.py /tmp/nix-cache
+          .tmp/check-build-cache .tmp/check-result .tmp/check-result-1
 
       - name: Prepare sccache for caching
         if: ${{ always() && steps.cargo-drv.outputs.skip != 'true' && github.ref != 'refs/heads/production' }}

@@ -112,7 +112,6 @@ export const OthersPreview: FC<Props> = ({ preview, isLast }) => {
       isSelf={false}
       inGame={displayInGame}
       isInGameChannel={isInGameChannel}
-      isMaster={displayIsMaster}
       isLast={isLast}
       pos={preview.pos}
       isDraft={isDraft}
@@ -124,7 +123,7 @@ export const OthersPreview: FC<Props> = ({ preview, isLast }) => {
         {displayIsAction ? null : (
           <NameWithInGameIndicator inGameIndicator={inGameIndicator}>
             {nameNode}
-            <NameColon isMaster={displayIsMaster} />
+            <NameColon />
           </NameWithInGameIndicator>
         )}
       </div>

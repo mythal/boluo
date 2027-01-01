@@ -167,7 +167,6 @@ export const SelfPreview: FC<Props> = ({ preview, isLast }) => {
         onDrop={onDrop}
         pos={preview.pos}
         isInGameChannel={isInGameChannel}
-        isMaster={isMaster}
         transform={CSS.Transform.toString(transform)}
         transition={transition}
         onMouseEnter={() => setSelfPreviewHover(true)}

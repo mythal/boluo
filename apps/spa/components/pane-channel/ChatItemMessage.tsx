@@ -256,14 +256,13 @@ const ChatItemMessageComponent: FC<Props> = ({
     return (
       <MessageNamePlate
         shouldConcealNameOnLeft={shouldConcealNameOnLeft}
-        isMaster={isMaster ?? false}
         inGameIndicator={inGameIndicator}
         timestamp={timestamp}
       >
         {nameNode}
       </MessageNamePlate>
     );
-  }, [shouldConcealNameOnLeft, isMaster, inGameIndicator, nameNode, timestamp]);
+  }, [shouldConcealNameOnLeft, inGameIndicator, nameNode, timestamp]);
   const draggable = sendBySelf || iAmMaster;
   const content = useMemo(() => {
     return (
@@ -394,7 +393,6 @@ const ChatItemMessageComponent: FC<Props> = ({
           highlighted={isHighlighted}
           lifting={overlay}
           isInGameChannel={isInGameChannel}
-          isMaster={isMaster ?? false}
           isDragging={isDragging}
           disableHoverEffect={isAnyMessageDragging}
           style={style}

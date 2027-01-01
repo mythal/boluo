@@ -31,6 +31,7 @@ export const Basic: Story = {};
 export const WithIcon: Story = {
   args: {
     icon: gmIcon,
+    isMaster: true,
     color: '#f97316',
   },
 };
@@ -68,6 +69,7 @@ export const ExtremeWhiteContrastPlate: Story = {
   args: {
     color: '#FFFFFF',
     theme: 'light',
+    isMaster: true,
     interactive: true,
     icon: gmIcon,
     children: '白雪・エルサ',
@@ -79,6 +81,7 @@ export const ExtremeBlackContrastPlate: Story = {
   args: {
     color: '#000000',
     theme: 'dark',
+    isMaster: true,
     interactive: true,
     icon: gmIcon,
     children: '黒影・ノクス',

@@ -1,5 +1,4 @@
 import clsx from 'clsx';
-import { MasterRule } from './MasterRule';
 import { TIME_UNDER_TOOLBAR_STYLE } from './message-control';
 
 interface Props {
@@ -18,7 +17,6 @@ interface Props {
   handlePointerCancel?: (e: React.PointerEvent<HTMLDivElement>) => void;
   className?: string;
   isInGameChannel?: boolean;
-  isMaster?: boolean;
   isDragging?: boolean;
   style?: React.CSSProperties;
   setRef?: (node: HTMLDivElement | null) => void;
@@ -43,7 +41,6 @@ export function MessageBox({
   handlePointerCancel,
   className,
   isInGameChannel = false,
-  isMaster = false,
   isDragging = false,
   style,
   setRef,
@@ -96,7 +93,6 @@ export function MessageBox({
       onPointerLeave={handlePointerLeave}
       onPointerCancel={handlePointerCancel}
     >
-      {isMaster && <MasterRule />}
       {children}
 
       {timestamp != null && (

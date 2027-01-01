@@ -118,77 +118,11 @@ jobs:
         with:
           cache: false
 
-      - name: Resolve server build cache derivation
-        id: server-drv
-        run: |
-          set -euo pipefail
-          hash="$(nix eval --no-update-lock-file --raw .#packages.x86_64-linux.server-build-cache.drvPath | sha256sum | cut -d' ' -f1)"
-          echo "hash=${hash}" >> "$GITHUB_OUTPUT"
-
-      - name: Reset local Nix binary cache directory
-        run: sudo rm -rf /tmp/nix-cache
-
-      - name: Cache Nix binary cache
-        id: nix-cache
-        if: github.ref != 'refs/heads/production'
-        uses: actions/cache@v6
+      - name: Prepare Rust dependencies
+        uses: ./.github/actions/rust-cache
         with:
-          path: /tmp/nix-cache
-          key: ${{ runner.os }}-nix-bin-server-${{ steps.server-drv.outputs.hash }}
-          restore-keys: |
-            ${{ runner.os }}-nix-bin-server-
-
-      - name: Restore Nix binary cache
-        id: nix-restore
-        if: github.ref == 'refs/heads/production'
-        uses: actions/cache/restore@v6
-        with:
-          path: /tmp/nix-cache
-          key: ${{ runner.os }}-nix-bin-server-${{ steps.server-drv.outputs.hash }}
-          restore-keys: |
-            ${{ runner.os }}-nix-bin-server-
-
-      - name: Cache sccache
-        id: sccache
-        if: steps.nix-cache.outcome == 'success' && steps.nix-cache.outputs.cache-hit != 'true'
-        uses: actions/cache@v6
-        with:
-          path: /tmp/sccache
-          key: ${{ runner.os }}-sccache-v2-${{ steps.server-drv.outputs.hash }}
-          restore-keys: |
-            ${{ runner.os }}-sccache-v2-
-
-      - name: Restore sccache
-        id: sccache-restore
-        if: steps.nix-restore.outcome == 'success' && steps.nix-restore.outputs.cache-hit != 'true'
-        uses: actions/cache/restore@v6
-        with:
-          path: /tmp/sccache
-          key: ${{ runner.os }}-sccache-v2-${{ steps.server-drv.outputs.hash }}
-          restore-keys: |
-            ${{ runner.os }}-sccache-v2-
-
-      - name: Prepare restored sccache
-        if: steps.sccache.outcome == 'success' || steps.sccache-restore.outcome == 'success'
-        run: |
-          if [[ "${{ steps.sccache-restore.outcome }}" == success ]]; then
-            mkdir -p /tmp/sccache/server/preprocessor
-            touch /tmp/sccache/.read-only
-            chmod -R a+rX /tmp/sccache
-          else
-            mkdir -p /tmp/sccache
-            chmod -R a+rwX /tmp/sccache
-          fi
-
-      - name: Build the server cache artifacts
-        run: |
-          mkdir -p .tmp
-          nix build --quiet --no-update-lock-file --print-build-logs \
-            --out-link .tmp/server-build-cache ".#server-build-cache"
-
-      - name: Export Nix binary cache
-        if: ${{ !cancelled() && github.ref != 'refs/heads/production' && steps.nix-cache.outputs.cache-hit != 'true' }}
-        run: python3 scripts/export-nix-cache.py /tmp/nix-cache .tmp/server-build-cache
+          target: server
+          read-only: ${{ github.ref == 'refs/heads/production' }}
 
       - name: Push server image
         run: nix run --quiet --no-update-lock-file --print-build-logs ".#push-server-image"
@@ -196,14 +130,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_ACTOR: ${{ github.actor }}
           BRANCH_NAME: ${{ github.ref_name }}
-
-      - name: Prepare sccache for caching
-        if: steps.sccache.outcome == 'success' && steps.sccache.outputs.cache-hit != 'true'
-        run: |
-          if [ -d /tmp/sccache ]; then
-            sudo chown -R "$(id -u):$(id -g)" /tmp/sccache
-            chmod -R u+rwX,go+rX /tmp/sccache
-          fi
 
   staging_site_image:
     name: Staging site image

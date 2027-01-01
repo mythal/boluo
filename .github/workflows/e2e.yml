@@ -53,43 +53,11 @@ jobs:
       - name: Node.js Setup
         uses: ./.github/actions/node-setup
 
-      - name: Resolve server build cache derivation
-        id: server-drv
-        run: |
-          set -euo pipefail
-          hash="$(nix eval --no-update-lock-file --raw .#packages.x86_64-linux.server-build-cache.drvPath | sha256sum | cut -d' ' -f1)"
-          echo "hash=${hash}" >> "$GITHUB_OUTPUT"
-
-      - name: Reset local Nix binary cache directory
-        run: sudo rm -rf /tmp/nix-cache
-
-      # Saved by the Release workflow. Another copy would push the caches that pull requests use
-      # out of the repository's cache quota.
-      - name: Restore Nix binary cache
-        id: nix-restore
-        uses: actions/cache/restore@v6
+      - name: Prepare Rust dependencies
+        uses: ./.github/actions/rust-cache
         with:
-          path: /tmp/nix-cache
-          key: ${{ runner.os }}-nix-bin-server-${{ steps.server-drv.outputs.hash }}
-          restore-keys: |
-            ${{ runner.os }}-nix-bin-server-
-
-      - name: Restore sccache
-        id: sccache-restore
-        if: steps.nix-restore.outcome == 'success' && steps.nix-restore.outputs.cache-hit != 'true'
-        uses: actions/cache/restore@v6
-        with:
-          path: /tmp/sccache
-          key: ${{ runner.os }}-sccache-v2-${{ steps.server-drv.outputs.hash }}
-          restore-keys: |
-            ${{ runner.os }}-sccache-v2-
-
-      - name: Prepare restored sccache
-        if: steps.sccache-restore.outcome == 'success'
-        run: |
-          mkdir -p /tmp/sccache/server/preprocessor
-          touch /tmp/sccache/.read-only
-          chmod -R a+rX /tmp/sccache
+          target: server
+          read-only: 'true'
 
       - name: Build server
         run: |

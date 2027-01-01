@@ -4,7 +4,7 @@
 use anyhow::{Context, Result, anyhow};
 use generated::{
     Channel, ChannelWithMaybeMember, LoginReturn, Message, Space, SpaceMember, SpaceWithMember,
-    User,
+    SpaceWithRelated, User,
 };
 use reqwest::header::CONTENT_TYPE;
 use serde::{Deserialize, Serialize};
@@ -42,6 +42,12 @@ pub enum SpaceLookup {
 #[derive(Deserialize)]
 struct UploadedMedia {
     id: Uuid,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct AssetRecord {
+    media_id: Uuid,
 }
 
 /// Body for `POST /api/messages/edit`; omitted fields default on the server.
@@ -147,6 +153,22 @@ impl Boluo {
         Ok(resp.into_result()?.into_iter().map(|c| c.channel).collect())
     }
 
+    pub async fn space_with_related(&self, space_id: Uuid) -> Result<SpaceWithRelated> {
+        let url = format!(
+            "{}/api/spaces/query_with_related?id={space_id}",
+            self.base_url
+        );
+        let resp: WebResult<SpaceWithRelated> = self
+            .auth(self.http.get(&url))
+            .send()
+            .await
+            .context("space query_with_related request failed")?
+            .json()
+            .await
+            .context("failed to decode space query_with_related response")?;
+        resp.into_result()
+    }
+
     pub async fn lookup_space(&self, space_id: Uuid) -> Result<SpaceLookup> {
         let url = format!("{}/api/spaces/query?id={space_id}", self.base_url);
         let resp: WebResult<Space> = self
@@ -225,6 +247,22 @@ impl Boluo {
             .await
             .context("failed to decode media upload response")?;
         Ok(resp.into_result()?.id)
+    }
+
+    pub async fn asset_media_id(&self, space_id: Uuid, asset_id: Uuid) -> Result<Uuid> {
+        let url = format!(
+            "{}/api/assets/query?spaceId={space_id}&assetId={asset_id}",
+            self.base_url
+        );
+        let resp: WebResult<AssetRecord> = self
+            .auth(self.http.get(&url))
+            .send()
+            .await
+            .context("asset query request failed")?
+            .json()
+            .await
+            .context("failed to decode asset query response")?;
+        Ok(resp.into_result()?.media_id)
     }
 
     /// Downloads a media file by id. Unauthenticated: media URLs are public,
@@ -453,6 +491,27 @@ mod tests {
         assert_eq!(login.token.as_deref(), Some("test-session"));
         let encoded = serde_json::to_value(login.me.user).unwrap();
         assert_eq!(encoded["joined"], "2026-11-15T08:54:14.188763Z");
+    }
+
+    #[test]
+    fn asset_query_response_extracts_media_id() {
+        let media_id = Uuid::from_u128(42);
+        let response = json!({
+            "isOk": true,
+            "ok": {
+                "id": "00000000-0000-0000-0000-000000000010",
+                "spaceId": "00000000-0000-0000-0000-000000000020",
+                "mediaId": media_id,
+                "creatorId": null,
+                "name": "portrait.png",
+                "policy": "UNLISTED",
+                "mimeType": "image/png",
+                "created": "2026-11-15T08:54:14.188763Z"
+            },
+            "err": null
+        });
+        let decoded: WebResult<AssetRecord> = serde_json::from_value(response).unwrap();
+        assert_eq!(decoded.into_result().unwrap().media_id, media_id);
     }
 
     #[test]

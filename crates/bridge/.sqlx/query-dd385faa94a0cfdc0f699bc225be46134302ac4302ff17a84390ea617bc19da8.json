@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT custom_emoji_id\nFROM avatar_emoji\nWHERE binding_id = ?1\n  AND boluo_media_id = ?2\n  AND shape = ?3\n",
+  "describe": {
+    "columns": [
+      {
+        "name": "custom_emoji_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "avatar_emoji",
+            "name": "custom_emoji_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "dd385faa94a0cfdc0f699bc225be46134302ac4302ff17a84390ea617bc19da8"
+}

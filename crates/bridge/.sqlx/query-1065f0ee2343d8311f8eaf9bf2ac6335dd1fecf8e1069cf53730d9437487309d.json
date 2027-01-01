@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT set_name, tg_file_id, custom_emoji_id\nFROM avatar_emoji\nWHERE binding_id = ?1\n  AND png_hash = ?2\nLIMIT 1\n",
+  "describe": {
+    "columns": [
+      {
+        "name": "set_name",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "avatar_emoji",
+            "name": "set_name"
+          }
+        }
+      },
+      {
+        "name": "tg_file_id",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "avatar_emoji",
+            "name": "tg_file_id"
+          }
+        }
+      },
+      {
+        "name": "custom_emoji_id",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "avatar_emoji",
+            "name": "custom_emoji_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "1065f0ee2343d8311f8eaf9bf2ac6335dd1fecf8e1069cf53730d9437487309d"
+}

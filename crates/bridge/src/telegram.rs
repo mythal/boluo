@@ -54,7 +54,7 @@ const GROUP_PACER_BURST: f64 = 6.0;
 const GROUP_PACER_REFILL_SECS: f64 = 3.2;
 const EDIT_FINGERPRINT_CACHE_LIMIT: usize = 4096;
 
-// Boluo broadcasts MessageEdited for fold/move/indent; skip no-op Telegram edits.
+// Boluo broadcasts MessageEdited for fold/move/pin; skip no-op Telegram edits.
 #[derive(Default)]
 pub struct EditFingerprintCache {
     entries: std::sync::Mutex<HashMap<(i64, Uuid), u64>>,
@@ -103,6 +103,7 @@ fn visible_message_fingerprint(message: &generated::Message) -> Option<u64> {
     message.seed.hash(&mut hasher);
     message.in_game.hash(&mut hasher);
     message.portrait_id.hash(&mut hasher);
+    richtext::clamp_indent(message.indent).hash(&mut hasher);
     Some(hasher.finish())
 }
 
@@ -2234,12 +2235,26 @@ mod tests {
         metadata_only.pos_q = 2;
         metadata_only.pos = 1.5;
         metadata_only.pinned = true;
-        metadata_only.tags = vec!["indent:1".into()];
+        metadata_only.tags = vec!["scene:1".into()];
         metadata_only.rev = 9;
 
         let fp1 = visible_message_fingerprint(&msg).unwrap();
         let fp2 = visible_message_fingerprint(&metadata_only).unwrap();
         assert_eq!(fp1, fp2);
+
+        let mut indented: generated::Message = serde_json::from_value(base_json.clone()).unwrap();
+        indented.indent = 1;
+        let fp_indent_1 = visible_message_fingerprint(&indented).unwrap();
+        assert_ne!(fp1, fp_indent_1);
+
+        let mut max_indent: generated::Message = serde_json::from_value(base_json.clone()).unwrap();
+        max_indent.indent = 4;
+        let mut over_indent: generated::Message = serde_json::from_value(base_json.clone()).unwrap();
+        over_indent.indent = 9;
+        assert_eq!(
+            visible_message_fingerprint(&max_indent),
+            visible_message_fingerprint(&over_indent)
+        );
 
         let mut text_changed: generated::Message = serde_json::from_value(base_json.clone()).unwrap();
         text_changed.text = "hello!".into();

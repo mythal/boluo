@@ -1868,6 +1868,9 @@
   "LUWkXt": {
     "message": "すべての状態、または 1 つだけを表示"
   },
+  "LUolda": {
+    "message": "各ステップの操作をプレーンテキストでダウンロード"
+  },
   "LUrJwE": {
     "message": "チャンネル"
   },
@@ -3527,6 +3530,9 @@
   },
   "gNyPvp": {
     "message": "クトゥルフ神話TRPG判定"
+  },
+  "gWVEN0": {
+    "message": "ステップを書き出し"
   },
   "gb7/yU": {
     "message": "プリセットを削除"

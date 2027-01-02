@@ -453,6 +453,9 @@ const GridMapView: FC<GridMapViewProps> = ({
         {isReplaying && (
           <GridMapReplayBar
             refDoc={{ spaceId, documentId }}
+            mapName={document.title}
+            gmMode={gmMode}
+            canViewGm={canEdit}
             hasUnsavedEdits={replayHadUnsaved}
             onReload={refreshReplayUnsaved}
             onStoreReady={setReplayStore}

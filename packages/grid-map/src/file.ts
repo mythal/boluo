@@ -122,6 +122,9 @@ export const gridMapFileName = (name: string, exportedOn: Date): string =>
 export const gridMapImageFileName = (name: string, exportedAt: Date): string =>
   `${safeFileName(name, FALLBACK_NAME)} ${localIsoDate(exportedAt)} ${localTimeToMinute(exportedAt)}.png`;
 
+export const gridMapTranscriptFileName = (name: string, exportedAt: Date): string =>
+  `${safeFileName(name, FALLBACK_NAME)} ${localIsoDate(exportedAt)}.steps.txt`;
+
 // Browsers number a repeated download before the last extension: "Lair.boluo.map (1).json".
 const EXPORTED_FILE_SUFFIX = /( \d{4}-\d{2}-\d{2})?\.boluo\.map( ?\(\d+\))?\.json$/;
 

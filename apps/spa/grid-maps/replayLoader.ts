@@ -11,9 +11,11 @@ import {
   decodeGridMapBytes,
   decodeMapStepsBytes,
   GRID_MAP_DOCUMENT_FORMAT,
+  type GridMap,
   GridMapReplay,
   type ReadonlyGridMapStore,
   type ReplayUpdate,
+  transcribeGridMapReplay,
 } from '@boluo/grid-map';
 import type { Result } from '@boluo/utils/result';
 import { decodeBase64 } from '../documents/base64';
@@ -88,6 +90,7 @@ export interface ReplayController {
   readonly getAuthorName: (seq: number) => string | null;
   readonly seekTo: (targetSeq: number) => number;
   readonly subscribeSeq: (listener: () => void) => () => void;
+  readonly transcribe: (options: { readonly name: string; readonly gmMode: boolean }) => string;
 }
 
 export type LoadReplayResult =
@@ -102,6 +105,9 @@ export type LoadReplayResult =
 
 export const createReplayController = (params: {
   readonly replay: GridMapReplay;
+  readonly baseMap: GridMap;
+  readonly updates: readonly ReplayUpdate[];
+  readonly checkpoints: readonly DocumentVersion[];
   readonly startSeq: number;
   readonly headSeq: number;
   readonly truncatedHistory: boolean;
@@ -109,8 +115,18 @@ export const createReplayController = (params: {
   readonly authors: Readonly<Record<string, string>>;
   readonly authorBySeq: ReadonlyMap<number, string | null>;
 }): ReplayController => {
-  const { replay, startSeq, headSeq, truncatedHistory, namedVersions, authors, authorBySeq } =
-    params;
+  const {
+    replay,
+    baseMap,
+    updates,
+    checkpoints,
+    startSeq,
+    headSeq,
+    truncatedHistory,
+    namedVersions,
+    authors,
+    authorBySeq,
+  } = params;
   const listeners = new Set<() => void>();
   const subscribe = (listener: () => void) => {
     listeners.add(listener);
@@ -140,6 +156,16 @@ export const createReplayController = (params: {
       return replay.currentSeq;
     },
     subscribeSeq: subscribe,
+    transcribe: ({ name, gmMode }) =>
+      transcribeGridMapReplay({
+        name,
+        baseMap,
+        startSeq,
+        updates,
+        gmMode,
+        authors,
+        checkpoints,
+      }),
   };
 };
 
@@ -218,7 +244,12 @@ export const loadGridMapReplay = async ({
       }
       try {
         const steps = decodeMapStepsBytes(decodeBase64(update.payload));
-        updates.push({ seq: update.seq, authorId: update.authorId, steps });
+        updates.push({
+          seq: update.seq,
+          authorId: update.authorId,
+          created: update.created,
+          steps,
+        });
       } catch {
         return { kind: 'error', reason: 'broken-content' };
       }
@@ -239,12 +270,16 @@ export const loadGridMapReplay = async ({
     return { kind: 'error', reason: 'broken-content' };
   }
 
-  const namedVersions = timeline.checkpoints
-    .filter((cp) => cp.name != null && cp.seq >= startSeq && cp.seq <= headSeq)
+  const checkpointsInRange = timeline.checkpoints
+    .filter((cp) => cp.seq >= startSeq && cp.seq <= headSeq)
     .sort((a, b) => a.seq - b.seq);
+  const namedVersions = checkpointsInRange.filter((cp) => cp.name != null);
 
   const controller = createReplayController({
     replay,
+    baseMap,
+    updates,
+    checkpoints: checkpointsInRange,
     startSeq,
     headSeq,
     truncatedHistory: startSeq > timeline.firstReplaySeq,

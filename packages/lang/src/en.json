@@ -1876,6 +1876,9 @@
   "LUWkXt": {
     "message": "Show all states, or just one"
   },
+  "LUolda": {
+    "message": "Download a plain-text log of each step"
+  },
   "LUrJwE": {
     "message": "Channels"
   },
@@ -3544,6 +3547,9 @@
   },
   "gNyPvp": {
     "message": "Call of Cthulhu check"
+  },
+  "gWVEN0": {
+    "message": "Transcribe steps"
   },
   "gb7/yU": {
     "message": "Delete preset"

@@ -1868,6 +1868,9 @@
   "LUWkXt": {
     "message": "展示全部状态，或只展示一个"
   },
+  "LUolda": {
+    "message": "下载每一步操作的纯文本记录"
+  },
   "LUrJwE": {
     "message": "频道"
   },
@@ -3527,6 +3530,9 @@
   },
   "gNyPvp": {
     "message": "克苏鲁的呼唤检定"
+  },
+  "gWVEN0": {
+    "message": "转写步骤"
   },
   "gb7/yU": {
     "message": "删除预设"

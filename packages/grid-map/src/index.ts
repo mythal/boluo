@@ -26,6 +26,7 @@ export {
   type ReadGridMapFile,
   gridMapFileName,
   gridMapImageFileName,
+  gridMapTranscriptFileName,
   mapNameFromFileName,
   readGridMapFile,
   writeGridMapFile,
@@ -54,6 +55,11 @@ export {
   encodeReplaceStep,
 } from './steps';
 export { GridMapReplay, type ReplayUpdate } from './replay';
+export {
+  transcribeGridMapReplay,
+  type TranscribeGridMapReplayOptions,
+  type TranscriptCheckpoint,
+} from './transcript';
 export {
   type GridMapSnapshot,
   type GridMapStore,

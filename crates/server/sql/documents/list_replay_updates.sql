@@ -1,4 +1,4 @@
-SELECT seq, submission_id, author_id, format, payload
+SELECT seq, author_id, format, payload, created
 FROM document_updates
 WHERE document_id = $1
   AND seq > $2

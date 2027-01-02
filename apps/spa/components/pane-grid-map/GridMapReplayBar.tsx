@@ -1,9 +1,10 @@
 import type { ApiError } from '@boluo/api';
-import type { ReadonlyGridMapStore } from '@boluo/grid-map';
+import { gridMapTranscriptFileName, type ReadonlyGridMapStore } from '@boluo/grid-map';
 import ChevronFirst from '@boluo/icons/ChevronFirst';
 import ChevronLast from '@boluo/icons/ChevronLast';
 import ChevronLeft from '@boluo/icons/ChevronLeft';
 import ChevronRight from '@boluo/icons/ChevronRight';
+import FileDown from '@boluo/icons/FileDown';
 import Pause from '@boluo/icons/Pause';
 import Play from '@boluo/icons/Play';
 import X from '@boluo/icons/X';
@@ -13,6 +14,7 @@ import { Button } from '@boluo/ui/Button';
 import Icon from '@boluo/ui/Icon';
 import { Select } from '@boluo/ui/Select';
 import { Spinner } from '@boluo/ui/Spinner';
+import { Tooltip } from '@boluo/ui/Tooltip';
 import {
   type FC,
   useCallback,
@@ -24,6 +26,7 @@ import {
 } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import type { DocumentRef } from '../../documents/transport';
+import { downloadBlob } from '../../grid-maps/download';
 import {
   createReplayApi,
   loadGridMapReplay,
@@ -48,11 +51,21 @@ type ReplayLoadState =
 
 interface ReadyControlsProps {
   controller: ReplayController;
+  mapName: string;
+  gmMode: boolean;
+  canViewGm: boolean;
   hasUnsavedEdits: boolean;
   onClose: () => void;
 }
 
-const ReadyReplayControls: FC<ReadyControlsProps> = ({ controller, hasUnsavedEdits, onClose }) => {
+const ReadyReplayControls: FC<ReadyControlsProps> = ({
+  controller,
+  mapName,
+  gmMode,
+  canViewGm,
+  hasUnsavedEdits,
+  onClose,
+}) => {
   const intl = useIntl();
   const currentSeq = useSyncExternalStore(controller.subscribeSeq, controller.getCurrentSeq);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -105,6 +118,14 @@ const ReadyReplayControls: FC<ReadyControlsProps> = ({ controller, hasUnsavedEdi
   const nextStepLabel = intl.formatMessage({ defaultMessage: 'Next step' });
   const jumpToEndLabel = intl.formatMessage({ defaultMessage: 'Jump to end' });
   const jumpToVersionLabel = intl.formatMessage({ defaultMessage: 'Jump to version…' });
+  const transcribeLabel = intl.formatMessage({ defaultMessage: 'Transcribe steps' });
+
+  const handleTranscribe = () => {
+    const resolvedName = mapName.trim() || intl.formatMessage({ defaultMessage: 'Map' });
+    const text = controller.transcribe({ name: resolvedName, gmMode });
+    const file = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    downloadBlob(file, gridMapTranscriptFileName(resolvedName, new Date()));
+  };
 
   const togglePlay = () => {
     if (isPlaying) {
@@ -146,6 +167,33 @@ const ReadyReplayControls: FC<ReadyControlsProps> = ({ controller, hasUnsavedEdi
           </span>
         )}
         <div className="grow" />
+        <Tooltip
+          placement="top-end"
+          showsOnTouch
+          content={
+            <>
+              <FormattedMessage defaultMessage="Download a plain-text log of each step" />
+              {canViewGm && !gmMode && (
+                <>
+                  {' · '}
+                  <FormattedMessage defaultMessage="GM mode is off. The export won’t include hidden content." />
+                </>
+              )}
+            </>
+          }
+        >
+          <Button
+            small
+            aria-label={transcribeLabel}
+            onClick={handleTranscribe}
+            className="px-2 @md:px-3"
+          >
+            <Icon icon={FileDown} />
+            <span className="hidden @md:inline">
+              <FormattedMessage defaultMessage="Transcribe steps" />
+            </span>
+          </Button>
+        </Tooltip>
         <Button small onClick={onClose}>
           <Icon icon={X} />
           <FormattedMessage defaultMessage="Exit replay" />
@@ -264,6 +312,9 @@ const ReadyReplayControls: FC<ReadyControlsProps> = ({ controller, hasUnsavedEdi
 
 interface Props {
   refDoc: DocumentRef;
+  mapName: string;
+  gmMode: boolean;
+  canViewGm: boolean;
   hasUnsavedEdits: boolean;
   onReload?: () => void;
   onStoreReady: (store: ReadonlyGridMapStore | null) => void;
@@ -272,6 +323,9 @@ interface Props {
 
 export const GridMapReplayBar: FC<Props> = ({
   refDoc,
+  mapName,
+  gmMode,
+  canViewGm,
   hasUnsavedEdits,
   onReload,
   onStoreReady,
@@ -390,6 +444,9 @@ export const GridMapReplayBar: FC<Props> = ({
       {state.kind === 'ready' && (
         <ReadyReplayControls
           controller={state.controller}
+          mapName={mapName}
+          gmMode={gmMode}
+          canViewGm={canViewGm}
           hasUnsavedEdits={hasUnsavedEdits}
           onClose={onClose}
         />

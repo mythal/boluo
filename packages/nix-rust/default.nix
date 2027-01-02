@@ -4,6 +4,7 @@
   crate2nix,
   rustBuildToolchain,
   noteYjsBundle,
+  bridgeInterpreterBundle,
   cargoWorkspaceLib,
 }:
 let
@@ -57,6 +58,7 @@ let
       crates.tracing-subscriber.extraRustcOpts = tracingFlags;
       crates.bridge = {
         env.SQLX_OFFLINE = "true";
+        env.BRIDGE_INTERPRETER_BUNDLE = "${bridgeInterpreterBundle}/interpreter.js";
         src = cargoWorkspaceLib.sourceFor "bridge";
         workspaceMember = "crates/bridge";
       };

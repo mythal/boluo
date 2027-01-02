@@ -1,0 +1,62 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT boluo_message_id, boluo_media_id, tg_reply_message_id, tg_reply_format\nFROM message_map\nWHERE binding_id = ?1 AND tg_message_id = ?2;\n",
+  "describe": {
+    "columns": [
+      {
+        "name": "boluo_message_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message_map",
+            "name": "boluo_message_id"
+          }
+        }
+      },
+      {
+        "name": "boluo_media_id",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message_map",
+            "name": "boluo_media_id"
+          }
+        }
+      },
+      {
+        "name": "tg_reply_message_id",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "message_map",
+            "name": "tg_reply_message_id"
+          }
+        }
+      },
+      {
+        "name": "tg_reply_format",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message_map",
+            "name": "tg_reply_format"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "3a99f798da4ab43b5a467533e013f2b425f93bfffdb8af213c3826b0d34c0727"
+}

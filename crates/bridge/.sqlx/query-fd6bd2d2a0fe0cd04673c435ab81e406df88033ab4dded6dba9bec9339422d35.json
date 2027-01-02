@@ -1,0 +1,74 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT tg_message_id, tg_format, tg_media_file_id, tg_media_kind, tg_reply_message_id\nFROM message_map\nWHERE binding_id = ?1 AND boluo_message_id = ?2;\n",
+  "describe": {
+    "columns": [
+      {
+        "name": "tg_message_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "message_map",
+            "name": "tg_message_id"
+          }
+        }
+      },
+      {
+        "name": "tg_format",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message_map",
+            "name": "tg_format"
+          }
+        }
+      },
+      {
+        "name": "tg_media_file_id",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message_map",
+            "name": "tg_media_file_id"
+          }
+        }
+      },
+      {
+        "name": "tg_media_kind",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "message_map",
+            "name": "tg_media_kind"
+          }
+        }
+      },
+      {
+        "name": "tg_reply_message_id",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "message_map",
+            "name": "tg_reply_message_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "fd6bd2d2a0fe0cd04673c435ab81e406df88033ab4dded6dba9bec9339422d35"
+}

@@ -16,10 +16,13 @@ use tokio::sync::Mutex;
 use tracing::{debug, warn};
 use uuid::Uuid;
 
-use super::{PREVIEW_PREFIX, delete_message, sender_name, truncate_telegram_text};
+use super::inbound::{ParsedBoluoMessage, parse_telegram_message};
+use super::{
+    PREVIEW_PREFIX, delete_message, send_outbound_dice_reply, sender_name, truncate_telegram_text,
+};
 use crate::Bridge;
-use crate::boluo::{plain_message_with_preview, preview_frame};
-use crate::store::{Binding, TopicRef};
+use crate::boluo::{preview_frame, rich_message};
+use crate::store::{Binding, TgMessageFormat, TopicRef};
 
 const PENDING_INACTIVITY_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 const SEND_BUTTON_LABEL: &str = "Send";
@@ -41,8 +44,8 @@ struct PendingOutbound {
     channel_id: Uuid,
     topic: TopicRef,
     author_tg_user_id: u64,
-    name: String,
-    text: String,
+    default_name: String,
+    parsed: ParsedBoluoMessage,
     version: u16,
     generation: u64,
     user_tg_message_id: i32,
@@ -55,8 +58,7 @@ struct EditStaged {
     channel_id: Uuid,
     topic: TopicRef,
     author_tg_user_id: u64,
-    name: String,
-    text: String,
+    parsed: ParsedBoluoMessage,
     preview_ephemeral_message_id: i32,
     version: u16,
     generation: u64,
@@ -83,10 +85,15 @@ impl OutboundTracker {
             .copied()
     }
 
-    async fn stage_edit(&self, preview_id: Uuid, text: String) -> Option<EditStaged> {
+    async fn stage_edit(
+        &self,
+        preview_id: Uuid,
+        parse_with: impl FnOnce(Uuid, &str) -> ParsedBoluoMessage,
+    ) -> Option<EditStaged> {
         let mut state = self.inner.lock().await;
         let pending = state.by_preview.get_mut(&preview_id)?;
-        pending.text = text.clone();
+        let parsed = parse_with(pending.channel_id, &pending.default_name);
+        pending.parsed = parsed.clone();
         pending.version = pending.version.wrapping_add(1);
         pending.generation = pending.generation.wrapping_add(1);
         Some(EditStaged {
@@ -94,8 +101,7 @@ impl OutboundTracker {
             channel_id: pending.channel_id,
             topic: pending.topic,
             author_tg_user_id: pending.author_tg_user_id,
-            name: pending.name.clone(),
-            text,
+            parsed,
             preview_ephemeral_message_id: pending.preview_ephemeral_message_id,
             version: pending.version,
             generation: pending.generation,
@@ -146,13 +152,20 @@ pub(super) async fn begin_pending_outbound(
     topic: TopicRef,
     msg: &Message,
 ) -> Result<()> {
-    let Some(text) = msg.text.clone() else {
+    let Some(raw_text) = msg.text.as_deref() else {
         return Ok(());
     };
     let Some(author_tg_user_id) = msg.from.as_ref().map(|user| user.id) else {
         return Ok(());
     };
-    let name = sender_name(msg);
+    let default_name = sender_name(msg);
+    let parsed = parse_telegram_message(
+        &bridge.interpreter,
+        raw_text,
+        msg.entities.as_deref().unwrap_or(&[]),
+        &default_name,
+        bridge.channel_dice_face(channel_id),
+    );
     let preview_id = Uuid::new_v4();
     let version = 1;
 
@@ -160,10 +173,20 @@ pub(super) async fn begin_pending_outbound(
     send_ws_frame(
         bridge,
         binding.id,
-        preview_frame(channel_id, preview_id, version, &name, Some(&text), false),
+        preview_frame(
+            channel_id,
+            preview_id,
+            version,
+            &parsed.name,
+            parsed.in_game,
+            parsed.is_action,
+            Some(&parsed.text),
+            Some(&parsed.entities),
+            false,
+        ),
     );
 
-    let body = truncate_telegram_text(format!("{PREVIEW_PREFIX}{name}: {text}"));
+    let body = format_pending_preview(&parsed);
     let preview_ephemeral_message_id = match send_ephemeral_pending_message(
         bridge,
         topic,
@@ -183,7 +206,10 @@ pub(super) async fn begin_pending_outbound(
                     channel_id,
                     preview_id,
                     version.wrapping_add(1),
-                    &name,
+                    &parsed.name,
+                    parsed.in_game,
+                    parsed.is_action,
+                    None,
                     None,
                     true,
                 ),
@@ -201,8 +227,8 @@ pub(super) async fn begin_pending_outbound(
                 channel_id,
                 topic,
                 author_tg_user_id,
-                name,
-                text,
+                default_name,
+                parsed,
                 version,
                 generation: 0,
                 user_tg_message_id: msg.message_id,
@@ -219,10 +245,23 @@ pub(super) async fn update_pending_outbound(
     preview_id: Uuid,
     msg: &Message,
 ) -> Result<()> {
-    let Some(text) = msg.text.clone() else {
+    let Some(raw_text) = msg.text.as_deref() else {
         return Ok(());
     };
-    let Some(staged) = bridge.outbound.stage_edit(preview_id, text).await else {
+    let tg_entities = msg.entities.as_deref().unwrap_or(&[]);
+    let Some(staged) = bridge
+        .outbound
+        .stage_edit(preview_id, |channel_id, default_name| {
+            parse_telegram_message(
+                &bridge.interpreter,
+                raw_text,
+                tg_entities,
+                default_name,
+                bridge.channel_dice_face(channel_id),
+            )
+        })
+        .await
+    else {
         return Ok(());
     };
 
@@ -233,12 +272,15 @@ pub(super) async fn update_pending_outbound(
             staged.channel_id,
             preview_id,
             staged.version,
-            &staged.name,
-            Some(&staged.text),
+            &staged.parsed.name,
+            staged.parsed.in_game,
+            staged.parsed.is_action,
+            Some(&staged.parsed.text),
+            Some(&staged.parsed.entities),
             false,
         ),
     );
-    let body = truncate_telegram_text(format!("{PREVIEW_PREFIX}{}: {}", staged.name, staged.text));
+    let body = format_pending_preview(&staged.parsed);
     let params = build_pending_edit_params(
         staged.topic.tg_chat_id,
         staged.author_tg_user_id,
@@ -253,6 +295,19 @@ pub(super) async fn update_pending_outbound(
         .context("failed to update pending ephemeral preview message")?;
     schedule_pending_timeout(bridge.clone(), preview_id, staged.generation);
     Ok(())
+}
+
+fn format_pending_preview(parsed: &ParsedBoluoMessage) -> String {
+    let mut prefix = String::from(PREVIEW_PREFIX);
+    if parsed.has_expr() {
+        prefix.push_str("🎲 ");
+    }
+    let body = if parsed.is_action {
+        format!("{prefix}*{} {}*", parsed.name, parsed.text)
+    } else {
+        format!("{prefix}{}: {}", parsed.name, parsed.text)
+    };
+    truncate_telegram_text(body)
 }
 
 enum CallbackAction {
@@ -317,13 +372,17 @@ async fn send_pending_to_boluo(
     preview_id: Uuid,
     pending: &PendingOutbound,
 ) -> Result<()> {
-    let boluo_message_id = bridge
+    let sent = bridge
         .boluo
-        .send_message(&plain_message_with_preview(
+        .send_message(&rich_message(
             pending.channel_id,
-            pending.name.clone(),
-            pending.text.clone(),
-            preview_id,
+            pending.parsed.name.clone(),
+            pending.parsed.text.clone(),
+            pending.parsed.entities.clone(),
+            pending.parsed.in_game,
+            pending.parsed.is_action,
+            None,
+            Some(preview_id),
         ))
         .await
         .context("failed to post confirmed message to Boluo")?;
@@ -338,14 +397,19 @@ async fn send_pending_to_boluo(
     {
         debug!(error = ?error, "failed to dismiss ephemeral preview message after send");
     }
+    let tg_reply =
+        send_outbound_dice_reply(bridge, pending.topic, pending.user_tg_message_id, &sent).await;
     bridge
         .store
         .record_message(
             pending.binding.id,
-            boluo_message_id,
+            sent.id,
             pending.user_tg_message_id,
-            false,
+            TgMessageFormat::Text,
             None,
+            None,
+            None,
+            tg_reply,
         )
         .await?;
     Ok(())
@@ -359,7 +423,10 @@ async fn cancel_pending(bridge: &Bridge, preview_id: Uuid, pending: PendingOutbo
             pending.channel_id,
             preview_id,
             pending.version.wrapping_add(1),
-            &pending.name,
+            &pending.parsed.name,
+            pending.parsed.in_game,
+            pending.parsed.is_action,
+            None,
             None,
             true,
         ),
@@ -596,6 +663,14 @@ mod tests {
         let tracker = OutboundTracker::default();
         let preview_id = Uuid::new_v4();
         let channel_id = Uuid::new_v4();
+        let parsed = ParsedBoluoMessage {
+            name: "Alice".into(),
+            text: "draft".into(),
+            entities: shared_types::messages::Entities::default(),
+            in_game: false,
+            in_game_explicit: None,
+            is_action: false,
+        };
         tracker
             .insert(
                 preview_id,
@@ -611,8 +686,8 @@ mod tests {
                         message_thread_id: 7,
                     },
                     author_tg_user_id: 42,
-                    name: "Alice".into(),
-                    text: "draft".into(),
+                    default_name: "Alice".into(),
+                    parsed: parsed.clone(),
                     version: 1,
                     generation: 0,
                     user_tg_message_id: 99,
@@ -622,7 +697,7 @@ mod tests {
             .await;
 
         let staged = tracker
-            .stage_edit(preview_id, "edited".into())
+            .stage_edit(preview_id, |_, _| parsed.clone())
             .await
             .unwrap();
         assert_eq!(staged.generation, 1);

@@ -144,6 +144,7 @@
               pkgs
               rustBuildToolchain
               noteYjsBundle
+              bridgeInterpreterBundle
               cargoWorkspaceLib
               ;
             inherit (inputs) crate2nix;
@@ -183,6 +184,32 @@
               ${pkgs.skopeo}/bin/skopeo copy --dest-authfile "$AUTH_FILE" docker-archive:"${imageArchive}" "docker://$IMAGE_DESTINATION:$IMAGE_TAG"
               ${pkgs.skopeo}/bin/skopeo copy --dest-authfile "$AUTH_FILE" docker-archive:"${imageArchive}" "docker://$IMAGE_DESTINATION:v''${GITHUB_SHA}"
             '';
+
+          bridgeInterpreterBundle = pkgs.buildNpmPackage {
+            pname = "boluo-bridge-interpreter-bundle";
+            inherit version;
+            src = npmWorkspaceLib.sourceFor "@boluo/interpreter";
+            npmDeps = npmWorkspaceLib.mkNpmDepsFor "@boluo/interpreter" {
+              pname = "boluo-interpreter-npm-deps";
+              inherit version;
+            };
+            npmConfigHook = pkgs.importNpmLock.npmConfigHook;
+            dontNpmBuild = true;
+            nativeBuildInputs = [ pkgs.esbuild ];
+            buildPhase = ''
+              runHook preBuild
+              ./node_modules/.bin/tsc -p packages/interpreter/tsconfig.json --noEmit
+              mkdir -p $out
+              esbuild packages/interpreter/src/bridge-bundle.ts \
+                --bundle \
+                --format=iife \
+                --global-name=BoluoInterpreter \
+                --target=es2022 \
+                --outfile=$out/interpreter.js
+              runHook postBuild
+            '';
+            dontInstall = true;
+          };
 
           noteYjsBundle = pkgs.stdenvNoCC.mkDerivation {
             pname = "boluo-note-yjs-bundle";
@@ -241,6 +268,7 @@
               server-build-cache
               ;
             note-yjs-bundle = noteYjsBundle;
+            bridge-interpreter-bundle = bridgeInterpreterBundle;
 
             base-image = pkgs.dockerTools.buildImage {
               name = "boluo-base";
@@ -482,6 +510,7 @@
                 nil
                 nixd
                 nodejs
+                esbuild
                 clang
                 pgformatter
                 gnumake

@@ -44,10 +44,93 @@ pub struct EventCursor {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TgMessageFormat {
+    Text,
+    Rich,
+    LegacyMedia,
+}
+
+impl TgMessageFormat {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Text => "text",
+            Self::Rich => "rich",
+            Self::LegacyMedia => "legacy_media",
+        }
+    }
+
+    fn parse(value: &str) -> Result<Self> {
+        match value {
+            "text" => Ok(Self::Text),
+            "rich" => Ok(Self::Rich),
+            "legacy_media" => Ok(Self::LegacyMedia),
+            other => bail!("unknown message_map tg_format: {other}"),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TgMediaKind {
+    Photo,
+    Document,
+}
+
+impl TgMediaKind {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Photo => "photo",
+            Self::Document => "document",
+        }
+    }
+
+    fn parse(value: &str) -> Result<Self> {
+        match value {
+            "photo" => Ok(Self::Photo),
+            "document" => Ok(Self::Document),
+            other => bail!("unknown message_map tg_media_kind: {other}"),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TgReplyFormat {
+    Text,
+    Rich,
+}
+
+impl TgReplyFormat {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Text => "text",
+            Self::Rich => "rich",
+        }
+    }
+
+    fn parse(value: &str) -> Result<Self> {
+        match value {
+            "text" => Ok(Self::Text),
+            "rich" => Ok(Self::Rich),
+            other => bail!("unknown message_map tg_reply_format: {other}"),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredTgMessage {
+    pub tg_message_id: i32,
+    pub format: TgMessageFormat,
+    pub tg_media_file_id: Option<String>,
+    pub tg_media_kind: Option<TgMediaKind>,
+    pub tg_reply_message_id: Option<i32>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MappedMessage {
     pub boluo_message_id: Uuid,
     /// Kept so a later edit can preserve the attachment.
     pub boluo_media_id: Option<Uuid>,
+    pub tg_reply_message_id: Option<i32>,
+    pub tg_reply_format: Option<TgReplyFormat>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -278,16 +361,25 @@ impl Store {
         Ok(())
     }
 
-    /// Records which Telegram message mirrors a Boluo message. `tg_is_media`
-    /// marks a photo/document send, whose caption (not text) is edited later.
+    #[allow(clippy::too_many_arguments)]
     pub async fn record_message(
         &self,
         binding_id: i64,
         boluo_message_id: Uuid,
         tg_message_id: i32,
-        tg_is_media: bool,
+        format: TgMessageFormat,
         boluo_media_id: Option<Uuid>,
+        tg_media_file_id: Option<&str>,
+        tg_media_kind: Option<TgMediaKind>,
+        tg_reply: Option<(i32, TgReplyFormat)>,
     ) -> Result<()> {
+        let tg_is_media = matches!(format, TgMessageFormat::LegacyMedia)
+            || tg_media_file_id.is_some()
+            || boluo_media_id.is_some();
+        let format_str = format.as_str();
+        let media_kind_str = tg_media_kind.map(TgMediaKind::as_str);
+        let reply_id = tg_reply.map(|(id, _)| id);
+        let reply_format = tg_reply.map(|(_, fmt)| fmt.as_str());
         sqlx::query_file!(
             "sql/insert_message_map.sql",
             binding_id,
@@ -295,7 +387,32 @@ impl Store {
             tg_message_id,
             tg_is_media,
             boluo_media_id.map(|id| id.to_string()),
+            format_str,
+            tg_media_file_id,
+            media_kind_str,
+            reply_id,
+            reply_format,
             unix_timestamp_ms(),
+        )
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    pub async fn update_message_reply(
+        &self,
+        binding_id: i64,
+        boluo_message_id: Uuid,
+        tg_reply: Option<(i32, TgReplyFormat)>,
+    ) -> Result<()> {
+        let reply_id = tg_reply.map(|(id, _)| id);
+        let reply_format = tg_reply.map(|(_, fmt)| fmt.as_str());
+        sqlx::query_file!(
+            "sql/update_message_map_reply.sql",
+            binding_id,
+            boluo_message_id.to_string(),
+            reply_id,
+            reply_format,
         )
         .execute(&self.pool)
         .await?;
@@ -317,17 +434,25 @@ impl Store {
                     .boluo_media_id
                     .map(|id| Uuid::parse_str(&id))
                     .transpose()?,
+                tg_reply_message_id: row
+                    .tg_reply_message_id
+                    .map(i32::try_from)
+                    .transpose()?,
+                tg_reply_format: row
+                    .tg_reply_format
+                    .as_deref()
+                    .map(TgReplyFormat::parse)
+                    .transpose()?,
             })
         })
         .transpose()
     }
 
-    /// Returns the mirrored Telegram message id and whether it was sent as media.
     pub async fn tg_message_by_boluo(
         &self,
         binding_id: i64,
         boluo_message_id: Uuid,
-    ) -> Result<Option<(i32, bool)>> {
+    ) -> Result<Option<StoredTgMessage>> {
         let row = sqlx::query_file!(
             "sql/tg_message_by_boluo.sql",
             binding_id,
@@ -335,8 +460,21 @@ impl Store {
         )
         .fetch_optional(&self.pool)
         .await?;
-        row.map(|row| -> Result<(i32, bool)> {
-            Ok((i32::try_from(row.tg_message_id)?, row.tg_is_media != 0))
+        row.map(|row| -> Result<StoredTgMessage> {
+            Ok(StoredTgMessage {
+                tg_message_id: i32::try_from(row.tg_message_id)?,
+                format: TgMessageFormat::parse(&row.tg_format)?,
+                tg_media_file_id: row.tg_media_file_id,
+                tg_media_kind: row
+                    .tg_media_kind
+                    .as_deref()
+                    .map(TgMediaKind::parse)
+                    .transpose()?,
+                tg_reply_message_id: row
+                    .tg_reply_message_id
+                    .map(i32::try_from)
+                    .transpose()?,
+            })
         })
         .transpose()
     }
@@ -541,7 +679,16 @@ mod tests {
         let binding = store.bind(-1001, Uuid::new_v4()).await.unwrap();
         let message_id = Uuid::new_v4();
         store
-            .record_message(binding.id, message_id, 555, false, None)
+            .record_message(
+                binding.id,
+                message_id,
+                555,
+                TgMessageFormat::Text,
+                None,
+                None,
+                None,
+                None,
+            )
             .await
             .unwrap();
         store.pool.close().await;
@@ -552,7 +699,13 @@ mod tests {
                 .tg_message_by_boluo(binding.id, message_id)
                 .await
                 .unwrap(),
-            Some((555, false))
+            Some(StoredTgMessage {
+                tg_message_id: 555,
+                format: TgMessageFormat::Text,
+                tg_media_file_id: None,
+                tg_media_kind: None,
+                tg_reply_message_id: None,
+            })
         );
         reopened.pool.close().await;
         std::fs::remove_file(path).unwrap();
@@ -732,7 +885,16 @@ mod tests {
         let media_id = Uuid::new_v4();
 
         store
-            .record_message(binding.id, boluo_message_id, 555, true, Some(media_id))
+            .record_message(
+                binding.id,
+                boluo_message_id,
+                555,
+                TgMessageFormat::Rich,
+                Some(media_id),
+                Some("AgACAgIAAxk"),
+                Some(TgMediaKind::Photo),
+                Some((777, TgReplyFormat::Text)),
+            )
             .await
             .unwrap();
 
@@ -741,6 +903,8 @@ mod tests {
             Some(MappedMessage {
                 boluo_message_id,
                 boluo_media_id: Some(media_id),
+                tg_reply_message_id: Some(777),
+                tg_reply_format: Some(TgReplyFormat::Text),
             })
         );
         assert_eq!(
@@ -748,7 +912,31 @@ mod tests {
                 .tg_message_by_boluo(binding.id, boluo_message_id)
                 .await
                 .unwrap(),
-            Some((555, true))
+            Some(StoredTgMessage {
+                tg_message_id: 555,
+                format: TgMessageFormat::Rich,
+                tg_media_file_id: Some("AgACAgIAAxk".into()),
+                tg_media_kind: Some(TgMediaKind::Photo),
+                tg_reply_message_id: Some(777),
+            })
+        );
+
+        store
+            .update_message_reply(
+                binding.id,
+                boluo_message_id,
+                Some((778, TgReplyFormat::Rich)),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            store.boluo_message_by_tg(binding.id, 555).await.unwrap(),
+            Some(MappedMessage {
+                boluo_message_id,
+                boluo_media_id: Some(media_id),
+                tg_reply_message_id: Some(778),
+                tg_reply_format: Some(TgReplyFormat::Rich),
+            })
         );
 
         store
@@ -771,7 +959,16 @@ mod tests {
         let binding = store.bind(-1001, Uuid::new_v4()).await.unwrap();
         let boluo_message_id = Uuid::new_v4();
         store
-            .record_message(binding.id, boluo_message_id, 7, false, None)
+            .record_message(
+                binding.id,
+                boluo_message_id,
+                7,
+                TgMessageFormat::Text,
+                None,
+                None,
+                None,
+                None,
+            )
             .await
             .unwrap();
 
@@ -873,6 +1070,109 @@ mod tests {
                 .await
                 .unwrap(),
             None
+        );
+
+        store.pool.close().await;
+        std::fs::remove_file(path).unwrap();
+    }
+
+    async fn apply_migrations_before_v4(pool: &SqlitePool) {
+        sqlx::raw_sql(include_str!("../migrations/0001_initial.sql"))
+            .execute(pool)
+            .await
+            .unwrap();
+        sqlx::raw_sql(include_str!("../migrations/0002_message_map.sql"))
+            .execute(pool)
+            .await
+            .unwrap();
+        sqlx::raw_sql(include_str!("../migrations/0003_avatar_emojis.sql"))
+            .execute(pool)
+            .await
+            .unwrap();
+        sqlx::raw_sql(
+            "CREATE TABLE _sqlx_migrations (
+                version BIGINT PRIMARY KEY,
+                description TEXT NOT NULL,
+                installed_on TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                success BOOLEAN NOT NULL,
+                checksum BLOB NOT NULL,
+                execution_time BIGINT NOT NULL
+            );",
+        )
+        .execute(pool)
+        .await
+        .unwrap();
+        for migration in MIGRATOR.iter().take(3) {
+            sqlx::query(
+                "INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time)
+                 VALUES (?1, ?2, 1, ?3, 0)",
+            )
+            .bind(migration.version)
+            .bind(migration.description.as_ref())
+            .bind(migration.checksum.as_ref())
+            .execute(pool)
+            .await
+            .unwrap();
+        }
+    }
+
+    #[tokio::test]
+    async fn rich_message_migration_backfills_legacy_media_rows() {
+        let path = temp_db_path();
+        let options = SqliteConnectOptions::new()
+            .filename(&path)
+            .create_if_missing(true)
+            .foreign_keys(true);
+        let pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect_with(options)
+            .await
+            .unwrap();
+
+        apply_migrations_before_v4(&pool).await;
+
+        let space_id = Uuid::new_v4();
+        let text_msg_id = Uuid::new_v4();
+        let media_msg_id = Uuid::new_v4();
+        sqlx::query(
+            "INSERT INTO binding (id, boluo_base_url, boluo_space_id, tg_chat_id, created_at, updated_at)
+             VALUES (1, 'https://boluo.example', ?1, -1001, 1, 1)",
+        )
+        .bind(space_id.to_string())
+        .execute(&pool)
+        .await
+        .unwrap();
+        sqlx::query(
+            "INSERT INTO message_map (binding_id, boluo_message_id, tg_message_id, tg_is_media, boluo_media_id, created_at)
+             VALUES (1, ?1, 10, 0, NULL, 1), (1, ?2, 11, 1, NULL, 1)",
+        )
+        .bind(text_msg_id.to_string())
+        .bind(media_msg_id.to_string())
+        .execute(&pool)
+        .await
+        .unwrap();
+        pool.close().await;
+
+        let store = Store::open(&path, "https://boluo.example").await.unwrap();
+        assert_eq!(
+            store.tg_message_by_boluo(1, text_msg_id).await.unwrap(),
+            Some(StoredTgMessage {
+                tg_message_id: 10,
+                format: TgMessageFormat::Text,
+                tg_media_file_id: None,
+                tg_media_kind: None,
+                tg_reply_message_id: None,
+            })
+        );
+        assert_eq!(
+            store.tg_message_by_boluo(1, media_msg_id).await.unwrap(),
+            Some(StoredTgMessage {
+                tg_message_id: 11,
+                format: TgMessageFormat::LegacyMedia,
+                tg_media_file_id: None,
+                tg_media_kind: None,
+                tg_reply_message_id: None,
+            })
         );
 
         store.pool.close().await;

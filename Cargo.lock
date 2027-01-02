@@ -320,6 +320,7 @@ dependencies = [
  "image",
  "kdl",
  "reqwest",
+ "rquickjs",
  "rustls",
  "serde",
  "serde_json",

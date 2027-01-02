@@ -33,6 +33,7 @@
   "private": true,
   "scripts": {
     "build": "turbo run build",
+    "build:bridge-interpreter": "esbuild packages/interpreter/src/bridge-bundle.ts --bundle --format=iife --global-name=BoluoInterpreter --target=es2022 --outfile=crates/bridge/.generated/interpreter.js",
     "build:deploy": "turbo build --filter=legacy --filter=site --filter=spa --filter=@boluo/grafana",
     "build:legacy": "turbo build --filter=legacy",
     "build:site": "turbo build --filter=site",

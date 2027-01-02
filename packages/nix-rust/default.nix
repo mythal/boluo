@@ -51,12 +51,12 @@ let
       localCrates = {
         checks.tests.enable = true;
         test.engine = "nextest";
-        env.SQLX_OFFLINE = "true";
       };
       crates.tracing.extraRustcOpts = tracingFlags;
       crates.tracing-core.extraRustcOpts = tracingFlags;
       crates.tracing-subscriber.extraRustcOpts = tracingFlags;
       crates.bridge = {
+        env.SQLX_OFFLINE = "true";
         src = cargoWorkspaceLib.sourceFor "bridge";
         workspaceMember = "crates/bridge";
       };
@@ -64,6 +64,11 @@ let
         src = cargoWorkspaceLib.sourceFor "server";
         test.nextest.config.profile.default.retries = 2;
         workspaceMember = "crates/server";
+        nativeBuildInputs = [ pkgs.postgresql ];
+        preBuild = startPostgres + ''
+          psql "$DATABASE_URL" -Xq -v ON_ERROR_STOP=1 -f ${root + "/apps/db/schema.sql"}
+        '';
+        postBuild = stopPostgres;
         env.NOTE_YJS_BUNDLE_PATH = noteYjsBundle;
         extraRustcOpts = tracingFlags;
         test.run."*" = {
@@ -106,15 +111,5 @@ rec {
   bridgeCheck = workspaceMembers.bridge.checks.tests;
   serverCheck = workspaceMembers.server.checks.tests;
   bridge = release workspaceMembers.bridge;
-  server = (release workspaceMembers.server).overrideAttrs (old: {
-    nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.postgresql ];
-    preBuild =
-      (old.preBuild or "")
-      + startPostgres
-      + ''
-        unset SQLX_OFFLINE
-        psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f ${root + "/apps/db/schema.sql"}
-      '';
-    postInstall = (old.postInstall or "") + stopPostgres;
-  });
+  server = release workspaceMembers.server;
 }

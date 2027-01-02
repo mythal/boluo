@@ -148,7 +148,7 @@ const RulerStepButton: FC<RulerStepButtonProps> = ({
         onTouchEnd={disabled ? (event) => event.preventDefault() : undefined}
         onClick={onStep}
         className={clsx(
-          'focus-visible:ring-ring relative flex h-full w-5 items-center justify-center transition-colors focus-visible:ring-2 focus-visible:outline-none',
+          'focus-visible:ring-ring relative flex h-full w-10 touch-manipulation items-center justify-center transition-colors focus-visible:ring-2 focus-visible:outline-none',
           isDecrease ? 'rounded-l-full' : 'rounded-r-full',
           disabled
             ? 'text-text-muted/30 cursor-default'
@@ -156,7 +156,7 @@ const RulerStepButton: FC<RulerStepButtonProps> = ({
           "after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] pointer-coarse:after:-inset-y-3",
         )}
       >
-        <Icon icon={isDecrease ? ChevronLeft : ChevronRight} className="h-2.5 w-2.5" />
+        <Icon icon={isDecrease ? ChevronLeft : ChevronRight} className="h-3 w-3" />
       </button>
     </Tooltip>
   );
@@ -320,7 +320,7 @@ export const MessageIndentRuler = memo<MessageIndentRulerProps>(
             );
           })}
         </div>
-        <span aria-hidden="true" className="bg-border-default mx-0.5 h-3 w-px shrink-0" />
+        <span aria-hidden="true" className="bg-border-default mx-1 h-3 w-px shrink-0" />
         <div className="bg-surface-muted/75 border-border-default/70 inline-flex h-4 shrink-0 items-center rounded-full border">
           <RulerStepButton
             direction="decrease"
@@ -340,7 +340,7 @@ export const MessageIndentRuler = memo<MessageIndentRulerProps>(
         </div>
         {locked && (
           <>
-            <span aria-hidden="true" className="bg-border-default mx-0.5 h-3 w-px shrink-0" />
+            <span aria-hidden="true" className="bg-border-default mx-1 h-3 w-px shrink-0" />
             <Tooltip content={unlockLabel} placement="top">
               <button
                 type="button"
@@ -348,11 +348,11 @@ export const MessageIndentRuler = memo<MessageIndentRulerProps>(
                 onMouseDown={onPreventFocusLoss}
                 onClick={onUnlock}
                 className={clsx(
-                  'text-text-muted hover:text-text-primary hover:bg-surface-interactive-hover focus-visible:ring-ring relative flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none',
-                  "after:absolute after:-inset-y-1.5 after:-right-1.5 after:left-0 after:content-[''] pointer-coarse:after:-inset-y-3 pointer-coarse:after:-right-3",
+                  'text-text-muted hover:text-text-primary hover:bg-surface-interactive-hover focus-visible:ring-ring relative flex h-4 w-7 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none',
+                  "after:absolute after:-inset-y-1.5 after:-right-2 after:left-0 after:content-[''] pointer-coarse:after:-inset-y-3 pointer-coarse:after:-right-3",
                 )}
               >
-                <Icon icon={X} className="h-2.5 w-2.5" />
+                <Icon icon={X} className="h-3 w-3" />
               </button>
             </Tooltip>
           </>

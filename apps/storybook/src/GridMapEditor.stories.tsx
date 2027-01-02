@@ -3,25 +3,27 @@ import {
   ChangeSet,
   type GridMap,
   type LayerId,
-  type MapLogEntry,
   applyCommand,
   createGridMap,
+  createLocalGridMapStore,
   riverCrossing,
   decodeGridMap,
   encodeGridMap,
   line,
-  mergeLogs,
   type Point,
   type LaserStroke,
   type PeerLaser,
   decodeLaser,
   encodeLaser,
-  type ResizeAnchor,
-  resizeGridMap,
 } from '@boluo/grid-map';
-import { GridMapEditor, type LayerShiftMode, type PeerCursor } from '@boluo/grid-map/editor';
+import {
+  GridMapEditor,
+  type GridMapEditorProps,
+  type LayerShiftMode,
+  type PeerCursor,
+} from '@boluo/grid-map/editor';
 import { IsTouchContext } from '@boluo/ui/hooks/useIsTouch';
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState, useSyncExternalStore } from 'react';
 import { useIntl } from 'react-intl';
 
 const TWEMOJI_BASE_URL = 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@v17.0.2/assets/svg/';
@@ -130,20 +132,29 @@ const sampleWilderness = (grid: 'hex' | 'flat-hex'): GridMap => {
   return applyCommand(map, changes.toCommand('paint')!);
 };
 
-const meta: Meta<typeof GridMapEditor> = {
+type StoryArgs = Omit<GridMapEditorProps, 'store' | 'layerShift' | 'onLayerShiftChange'> & {
+  map: GridMap;
+};
+
+const LocalStoryEditor = ({ map, ...rest }: StoryArgs) => {
+  const store = useMemo(() => createLocalGridMapStore(map), [map]);
+  return <GridMapEditor {...rest} store={store} />;
+};
+
+const meta: Meta<StoryArgs> = {
   title: 'Grid Map/Editor',
-  component: GridMapEditor,
+  component: LocalStoryEditor,
   parameters: { layout: 'fullscreen' },
   args: { twemojiBaseUrl: TWEMOJI_BASE_URL },
   render: (args) => (
     <div className="h-dvh">
-      <GridMapEditor {...args} />
+      <LocalStoryEditor {...args} />
     </div>
   ),
 };
 
 export default meta;
-type Story = StoryObj<typeof GridMapEditor>;
+type Story = StoryObj<StoryArgs>;
 
 export const Dungeon: Story = {
   args: { map: sampleDungeon() },
@@ -180,7 +191,7 @@ const sized = (width: number, height: number): Story => ({
   args: { map: sampleDungeon() },
   render: (args) => (
     <div style={{ width, height }}>
-      <GridMapEditor {...args} />
+      <LocalStoryEditor {...args} />
     </div>
   ),
 });
@@ -229,19 +240,35 @@ const peerLaserFrom = (
   return roundTripped == null ? [] : [{ id, color, label, stroke: roundTripped }];
 };
 
-const useEncodedSharedMap = (init: () => GridMap) => {
-  const [shared, setShared] = useState(init);
-  const save = (command: Parameters<typeof applyCommand>[1]) =>
-    setShared((map) => decodeGridMap(encodeGridMap(applyCommand(map, command))));
-  const saveLog = (entry: MapLogEntry) =>
-    setShared((map) => decodeGridMap(encodeGridMap({ ...map, log: mergeLogs(map.log, [entry]) })));
-  const resize = (width: number, height: number, anchor: ResizeAnchor) =>
-    setShared((map) => decodeGridMap(encodeGridMap(resizeGridMap(map, width, height, anchor))));
-  return { shared, save, saveLog, resize };
+const useEncodedSharedStore = (init: () => GridMap) => {
+  const [store] = useState(() => {
+    const inner = createLocalGridMapStore(init());
+    const syncCodec = () => {
+      const { map, history } = inner.getSnapshot();
+      inner.replaceMap(decodeGridMap(encodeGridMap(map)), history);
+    };
+    return {
+      ...inner,
+      execute: (base: GridMap, command: Parameters<typeof applyCommand>[1]) => {
+        const applied = inner.execute(base, command);
+        if (applied != null) syncCodec();
+        return applied;
+      },
+      resize: (...args: Parameters<typeof inner.resize>) => {
+        inner.resize(...args);
+        syncCodec();
+      },
+      appendLog: (...args: Parameters<typeof inner.appendLog>) => {
+        inner.appendLog(...args);
+        syncCodec();
+      },
+    };
+  });
+  return store;
 };
 
 const SyncedEditors = () => {
-  const { shared, save, saveLog, resize } = useEncodedSharedMap(sampleDungeon);
+  const store = useEncodedSharedStore(sampleDungeon);
   const [editorHover, setEditorHover] = useState<Point | null>(null);
   const [viewerHover, setViewerHover] = useState<Point | null>(null);
   const [editorLaser, setEditorLaser] = useState<LaserStroke | null>(null);
@@ -249,11 +276,8 @@ const SyncedEditors = () => {
   return (
     <div className="grid h-screen grid-cols-2 gap-1">
       <GridMapEditor
-        map={shared}
+        store={store}
         actor={{ id: 'editor', name: 'Editor' }}
-        onCommand={save}
-        onLog={saveLog}
-        onResize={resize}
         onHoverChange={setEditorHover}
         peers={peerAt(viewerHover, 'viewer', '#1d4ed8', 'Viewer')}
         laserColor="#b91c1c"
@@ -262,7 +286,7 @@ const SyncedEditors = () => {
         twemojiBaseUrl={TWEMOJI_BASE_URL}
       />
       <GridMapEditor
-        map={shared}
+        store={store}
         actor={{ id: 'viewer', name: 'Viewer' }}
         readOnly
         onHoverChange={setViewerHover}
@@ -316,23 +340,17 @@ const sampleDungeonWithFog = (): GridMap => {
 };
 
 const CollaborativeFogDemo = () => {
-  const { shared, save, saveLog, resize } = useEncodedSharedMap(sampleDungeonWithFog);
+  const store = useEncodedSharedStore(sampleDungeonWithFog);
   return (
     <div className="grid h-screen grid-cols-2 gap-1">
       <GridMapEditor
-        map={shared}
+        store={store}
         actor={{ id: 'gm', name: 'GM' }}
-        onCommand={save}
-        onLog={saveLog}
-        onResize={resize}
         twemojiBaseUrl={TWEMOJI_BASE_URL}
       />
       <GridMapEditor
-        map={shared}
+        store={store}
         actor={{ id: 'alice', name: 'Alice' }}
-        onCommand={save}
-        onLog={saveLog}
-        onResize={resize}
         twemojiBaseUrl={TWEMOJI_BASE_URL}
       />
     </div>
@@ -676,11 +694,12 @@ const courtyard = (): GridMap => {
 };
 
 function LayerDemo() {
-  const [map, setMap] = useState(courtyard);
+  const [store] = useState(() => createLocalGridMapStore(courtyard()));
+  const { map } = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const [readOnly, setReadOnly] = useState(true);
   const layers = map.layers;
   const first = layers[0]!;
-  const replace = (next: GridMap['layers']) => setMap({ ...map, layers: next });
+  const replace = (next: GridMap['layers']) => store.replaceMap({ ...map, layers: next });
   return (
     <div className="flex h-dvh flex-col">
       <div className="flex flex-wrap items-center gap-3 px-3 py-1 text-xs">
@@ -738,12 +757,12 @@ function LayerDemo() {
         >
           Mask F8
         </button>
-        <button type="button" onClick={() => setMap(courtyard())}>
+        <button type="button" onClick={() => store.replaceMap(courtyard())}>
           Restore
         </button>
       </div>
       <div className="min-h-0 flex-1">
-        <GridMapEditor map={map} readOnly={readOnly} twemojiBaseUrl={TWEMOJI_BASE_URL} />
+        <GridMapEditor store={store} readOnly={readOnly} twemojiBaseUrl={TWEMOJI_BASE_URL} />
       </div>
     </div>
   );
@@ -817,7 +836,7 @@ const layerStacking = (): GridMap => {
 const LAYER_SHIFT_MODES: readonly LayerShiftMode[] = ['off', 'editing', 'always'];
 
 function LayerShiftDemo({ create, children }: { create: () => GridMap; children?: ReactNode }) {
-  const [map, setMap] = useState(create);
+  const [store, setStore] = useState(() => createLocalGridMapStore(create()));
   const [layerShift, setLayerShift] = useState<LayerShiftMode>('editing');
   const [readOnly, setReadOnly] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -846,7 +865,7 @@ function LayerShiftDemo({ create, children }: { create: () => GridMap; children?
         <button
           type="button"
           onClick={() => {
-            setMap(create());
+            setStore(createLocalGridMapStore(create()));
             setRevision(revision + 1);
           }}
         >
@@ -857,7 +876,7 @@ function LayerShiftDemo({ create, children }: { create: () => GridMap; children?
       <div className="min-h-0 flex-1">
         <GridMapEditor
           key={revision}
-          map={map}
+          store={store}
           readOnly={readOnly}
           twemojiBaseUrl={TWEMOJI_BASE_URL}
           layerShift={layerShift}
@@ -1096,7 +1115,7 @@ export const Sandbox: Story = {
     const map = useMemo(() => riverCrossing(intl), [intl]);
     return (
       <div className="h-dvh">
-        <GridMapEditor {...args} map={map} initialLayer="creature" />
+        <LocalStoryEditor {...args} map={map} initialLayer="creature" />
       </div>
     );
   },

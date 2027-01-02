@@ -18,23 +18,15 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import { useIntl } from 'react-intl';
 import type * as ViewerModule from '../viewer3d/GridMap3D';
-import { type Command } from '../command';
-import type { CommandAllowed, Edited, History, HistoryEdit, HistoryStep } from '../history';
 import { nudgeTarget } from '../geometry';
 import { type MapNote, collectMapNotes } from '../notes';
-import {
-  type AppendedLog,
-  type LogActor,
-  type MapLogEntry,
-  appendGmModeLog,
-  appendUnmaskLog,
-} from '../log';
+import { type LogActor } from '../log';
 import {
   type Color,
-  type GridMap,
   type LayerId,
   type Point,
   cellKey,
@@ -49,10 +41,10 @@ import {
   fillSelection,
   moveSelection,
   moveSelectionToLayer,
-  resizeGridMap,
   resizeOffset,
   updateCellsText,
 } from '../operations';
+import { type GridMapStore } from '../store';
 import { colorForDigit } from '../presets';
 import { emptySelection, selectAll } from '../selection';
 import { fitAreaForMarginNotes, locateAreaForMarginMode, marginRailMode } from './marginLayout';
@@ -87,22 +79,21 @@ import {
   DEFAULT_VIEW,
   type EditAction,
   type EditorAction,
-  type EditorState,
+  type EditorUiState,
   type LayerShiftMode,
   type Modifiers,
   TOOLS,
   TOOL_SHORTCUTS,
   type View,
-  allowedInView,
-  applyEdit,
-  applyHistoryEdit,
-  createEditorState,
-  editorReducer,
+  createEditorUiState,
+  deriveEditorState,
   fitView,
   isViewTool,
   effectivePaintTarget,
   noModifiers,
   otherTarget,
+  runEditorAction,
+  syncUiForView,
   visibleLayers,
   zoomView,
 } from './state';
@@ -122,21 +113,10 @@ export interface GridMapEditorHandle {
 export type GridMapEditorProps = LayerShiftProps & {
   colorVision?: ColorVision;
   ref?: Ref<GridMapEditorHandle>;
-  /** Changing its contents replaces the working map. Undo then skips cells changed since. */
-  map: GridMap;
-  /** External undo history, kept in sync when the caller owns undo/redo. */
-  history?: History;
+  store: GridMapStore;
   initialLayer?: LayerId;
-  /** Reports the working map, including local edits, log entries and resizes. */
-  onMapChange?: (map: GridMap) => void;
   readOnly?: boolean;
   actor?: LogActor;
-  /** A caller which keeps the map itself returns the outcome, which then becomes the working map. */
-  onCommand?: (command: Command) => Edited | void;
-  /** Replaces the editor's own undo and redo. */
-  onHistoryStep?: (step: HistoryStep, isAllowed: CommandAllowed) => HistoryEdit;
-  onLog?: (entry: MapLogEntry, immediate?: boolean) => void;
-  onResize?: (width: number, height: number, anchor: ResizeAnchor) => void;
   onGmModeChange?: (gmMode: boolean) => void;
   /** Must end with `/`. */
   twemojiBaseUrl?: string;
@@ -167,80 +147,64 @@ const TAB_PANEL_VERTICAL_CLEARANCE = 16;
 const TOOL_BY_KEY = new Map(TOOLS.map((tool) => [TOOL_SHORTCUTS[tool].toLowerCase(), tool]));
 
 const useEditorState = (
-  init: () => EditorState,
+  store: GridMapStore,
+  initialLayer: LayerId | undefined,
   readOnly: boolean,
   actor: LogActor,
-  onCommand: GridMapEditorProps['onCommand'],
-  onHistoryStep: GridMapEditorProps['onHistoryStep'],
-  onLog: ((entry: MapLogEntry, immediate?: boolean) => void) | undefined,
 ) => {
-  const [state, setState] = useState(init);
-  const stateRef = useRef(state);
+  const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot);
+  const effectiveReadOnly = !store.writable || snapshot.isLocked || readOnly;
+  const [ui, setUi] = useState<EditorUiState>(() =>
+    createEditorUiState(snapshot.map, initialLayer),
+  );
+  const syncedUi = syncUiForView(ui, snapshot.map, !effectiveReadOnly);
+  if (syncedUi !== ui) {
+    setUi(syncedUi);
+  }
+  const uiRef = useRef(syncedUi);
+  const storeRef = useRef(store);
   const readOnlyRef = useRef(readOnly);
   const actorRef = useRef(actor);
-  const onCommandRef = useRef(onCommand);
-  const onHistoryStepRef = useRef(onHistoryStep);
-  const onLogRef = useRef(onLog);
   useLayoutEffect(() => {
+    uiRef.current = syncedUi;
+    storeRef.current = store;
     readOnlyRef.current = readOnly;
     actorRef.current = actor;
-    onCommandRef.current = onCommand;
-    onHistoryStepRef.current = onHistoryStep;
-    onLogRef.current = onLog;
-  }, [readOnly, actor, onCommand, onHistoryStep, onLog]);
-  // Runs the reducer outside React so each change is reported exactly once.
+  }, [syncedUi, store, readOnly, actor]);
+
   const dispatch = useCallback((action: EditorAction) => {
-    const prev = stateRef.current;
-    let next: EditorState;
-    const recordLog = (appended: AppendedLog | null, immediate: boolean) => {
-      if (appended == null) return;
-      next = { ...next, map: { ...next.map, log: appended.log } };
-      onLogRef.current?.(appended.entry, immediate);
-    };
-    if (action.type === 'edit') {
-      if (readOnlyRef.current) return;
-      const { edit } = action;
-      const stepOutside = onHistoryStepRef.current;
-      let unmasked: readonly Point[];
-      if (stepOutside != null && (edit.type === 'undo' || edit.type === 'redo')) {
-        const edited = stepOutside(edit.type, allowedInView(prev.gmMode));
-        ({ state: next, unmasked } = applyHistoryEdit(prev, edited));
-      } else {
-        const result = applyEdit(prev, edit);
-        ({ state: next, unmasked } = result);
-        if (result.command != null) {
-          next = { ...next, ...onCommandRef.current?.(result.command) };
-        }
-      }
-      if (unmasked.length > 0) {
-        recordLog(appendUnmaskLog(next.map.log, actorRef.current, unmasked), false);
-      }
-    } else {
-      next = editorReducer(prev, action);
-      if (next.gmMode && !prev.gmMode) {
-        recordLog(appendGmModeLog(next.map.log, actorRef.current), true);
-      }
-    }
-    if (next === prev) return;
-    stateRef.current = next;
-    setState(next);
+    const currentStore = storeRef.current;
+    const currentSnapshot = currentStore.getSnapshot();
+    const isReadOnly = !currentStore.writable || currentSnapshot.isLocked || readOnlyRef.current;
+    const prevUi = syncUiForView(uiRef.current, currentSnapshot.map, !isReadOnly);
+    const nextUi = runEditorAction({
+      ui: prevUi,
+      store: currentStore,
+      action,
+      readOnly: isReadOnly,
+      gmMode: !isReadOnly && prevUi.gmMode,
+      actor: actorRef.current,
+    });
+    if (nextUi === uiRef.current) return;
+    uiRef.current = nextUi;
+    setUi(nextUi);
   }, []);
-  return [state, dispatch] as const;
+
+  const effectiveGmMode = !effectiveReadOnly && syncedUi.gmMode;
+  const state = useMemo(
+    () => deriveEditorState(syncedUi, snapshot, effectiveGmMode),
+    [syncedUi, snapshot, effectiveGmMode],
+  );
+  return { state, dispatch, effectiveReadOnly, effectiveGmMode } as const;
 };
 
 export const GridMapEditor: FC<GridMapEditorProps> = ({
   ref,
   colorVision,
-  map: mapProp,
-  history: historyProp,
+  store,
   initialLayer,
-  onMapChange,
-  readOnly = false,
+  readOnly: readOnlyProp = false,
   actor = DEFAULT_ACTOR,
-  onCommand,
-  onHistoryStep,
-  onLog,
-  onResize,
   onGmModeChange,
   twemojiBaseUrl,
   banner,
@@ -255,17 +219,12 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   onLayerShiftChange,
 }) => {
   const isTouch = useIsTouch();
-  const [state, dispatch] = useEditorState(
-    () => ({
-      ...createEditorState(mapProp, initialLayer),
-      ...(historyProp != null ? { history: historyProp } : {}),
-    }),
-    readOnly,
-    actor,
-    onCommand,
-    onHistoryStep,
-    onLog,
-  );
+  const {
+    state,
+    dispatch,
+    effectiveReadOnly: readOnly,
+    effectiveGmMode,
+  } = useEditorState(store, initialLayer, readOnlyProp, actor);
   const [selectedNoteCell, setSelectedNoteCell] = useState<Point | null>(null);
   const [prevTool, setPrevTool] = useState(state.tool);
   if (state.tool !== prevTool) {
@@ -275,29 +234,10 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   const [view, setView] = useState<View>(DEFAULT_VIEW);
   const [gmModalOpen, setGmModalOpen] = useState(false);
   const gmConfirmedRef = useRef(false);
-  const lastMapProp = useRef(mapProp);
-  const lastHistoryProp = useRef(historyProp);
-  const replaceMap = useEffectEvent((map: GridMap, history?: History) =>
-    dispatch({ type: 'replaceMap', map, history }),
-  );
-  useLayoutEffect(() => {
-    if (mapProp === lastMapProp.current && historyProp === lastHistoryProp.current) return;
-    lastMapProp.current = mapProp;
-    lastHistoryProp.current = historyProp;
-    replaceMap(mapProp, historyProp);
-  }, [mapProp, historyProp]);
-  useLayoutEffect(() => {
-    onMapChange?.(state.map);
-  }, [state.map, onMapChange]);
   const notifyGmMode = useEffectEvent((gmMode: boolean) => onGmModeChange?.(gmMode));
   useEffect(() => {
-    notifyGmMode(readOnly ? false : state.gmMode);
-  }, [state.gmMode, readOnly]);
-  useEffect(() => {
-    if (readOnly && state.gmMode) {
-      dispatch({ type: 'setGmMode', gmMode: false });
-    }
-  }, [readOnly, state.gmMode, dispatch]);
+    notifyGmMode(effectiveGmMode);
+  }, [effectiveGmMode]);
 
   const display = useMemo(() => createMapDisplay(colorVision), [colorVision]);
   const emoji = useMemo(() => new TwemojiCache(twemojiBaseUrl), [twemojiBaseUrl]);
@@ -432,7 +372,6 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
       cancelled = true;
     };
   }, [viewer, failViewer]);
-  const effectiveGmMode = !readOnly && gmMode;
   useImperativeHandle(
     ref,
     () => ({
@@ -597,11 +536,14 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
 
   const handleResize = useCallback(
     (width: number, height: number, anchor: ResizeAnchor) => {
-      const next = resizeGridMap(map, width, height, anchor);
-      if (next === map) return;
-      const { dx, dy } = resizeOffset(map, width, height, anchor);
+      if (!store.writable || readOnly) return;
+      const currentMap = store.getSnapshot().map;
+      if (width === currentMap.width && height === currentMap.height) return;
+      const { dx, dy } = resizeOffset(currentMap, width, height, anchor);
+      store.resize(width, height, anchor);
+      if (store.getSnapshot().map === currentMap) return;
       if (dx !== 0 || dy !== 0) {
-        const layout = layoutFor(map);
+        const layout = layoutFor(currentMap);
         updateView((current) => {
           const origin = layout.center(current, { x: 0, y: 0 });
           const shifted = layout.center(current, { x: dx, y: dy });
@@ -612,10 +554,8 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
           };
         });
       }
-      dispatch({ type: 'replaceMap', map: next });
-      onResize?.(width, height, anchor);
     },
-    [dispatch, map, onResize, updateView],
+    [store, readOnly, updateView],
   );
 
   const highlightCells = locateHighlight ?? undefined;
@@ -685,18 +625,18 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
         type: 'edit',
         edit: {
           type: 'execute',
-          revision: state.mapRevision,
+          base: map,
           command: updateCellsText(map, layerId, points, text, effectiveGmMode),
         },
       });
     },
-    [dispatch, state.mapRevision, map, effectiveGmMode],
+    [dispatch, map, effectiveGmMode],
   );
 
   const clearCurrentSelection = () =>
     edit({
       type: 'execute',
-      revision: state.mapRevision,
+      base: map,
       command: clearSelection(map, layer, selection, effectiveGmMode),
     });
 
@@ -722,14 +662,14 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
       onDuplicate={() =>
         edit({
           type: 'execute',
-          revision: state.mapRevision,
+          base: map,
           ...duplicateSelection(map, layer, selection, effectiveGmMode),
         })
       }
       onFill={(target) =>
         edit({
           type: 'execute',
-          revision: state.mapRevision,
+          base: map,
           command: fillSelection(
             map,
             layer,
@@ -744,7 +684,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
         if (command == null) return;
         edit({
           type: 'execute',
-          revision: state.mapRevision,
+          base: map,
           command,
           layer: targetLayer,
         });
@@ -769,7 +709,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     canMove: (...move: Parameters<typeof viewerMoveCommand>) => viewerMoveCommand(...move) != null,
     move: (...move: Parameters<typeof viewerMoveCommand>) => {
       const command = viewerMoveCommand(...move);
-      edit({ type: 'execute', revision: state.mapRevision, command });
+      edit({ type: 'execute', base: map, command });
     },
   };
 
@@ -810,7 +750,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
             : layer;
         edit({
           type: 'execute',
-          revision: state.mapRevision,
+          base: map,
           ...moveSelection(
             map,
             nudgeLayers,

@@ -1730,7 +1730,7 @@ export const MapCanvas: FC<Props> = ({
           type: 'edit',
           edit: {
             type: 'execute',
-            revision: state.mapRevision,
+            base: map,
             command: result.command,
             selection: nextSelection,
           },
@@ -1747,7 +1747,7 @@ export const MapCanvas: FC<Props> = ({
           type: 'edit',
           edit: {
             type: 'execute',
-            revision: state.mapRevision,
+            base: map,
             command: updateCellsFacing(map, gesture.targets, facing, gmMode),
           },
         });

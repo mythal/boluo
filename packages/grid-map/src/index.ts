@@ -54,6 +54,16 @@ export {
   encodeReplaceStep,
 } from './steps';
 export { GridMapReplay, type ReplayUpdate } from './replay';
+export {
+  type GridMapSnapshot,
+  type GridMapStore,
+  type LocalGridMapStore,
+  type LocalGridMapStoreOptions,
+  type ReadonlyGridMapStore,
+  type WritableGridMapStore,
+  createLocalGridMapStore,
+  createReadonlyGridMapStore,
+} from './store';
 export { riverCrossing } from './riverCrossing';
 export { PALETTE } from './presets';
 export { mapDisplayColor } from './vision';

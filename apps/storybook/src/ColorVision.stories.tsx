@@ -1,5 +1,5 @@
 import { assistColor, daltonize, palette, simulateVision, type Deficiency } from '@boluo/color';
-import { PALETTE, mapDisplayColor, riverCrossing } from '@boluo/grid-map';
+import { PALETTE, createLocalGridMapStore, mapDisplayColor, riverCrossing } from '@boluo/grid-map';
 import { GridMapEditor } from '@boluo/grid-map/editor';
 import { NameBox } from '@boluo/ui/chat/NameBox';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -9,6 +9,7 @@ import { useIntl } from 'react-intl';
 function Lab({ mode, strength }: { mode: Deficiency; strength: number }) {
   const intl = useIntl();
   const map = useMemo(() => riverCrossing(intl), [intl]);
+  const store = useMemo(() => createLocalGridMapStore(map), [map]);
   const vision = useMemo(() => ({ mode, strength }), [mode, strength]);
   const [custom, setCustom] = useState('#ad3289');
   const colors = [...PALETTE.map((p) => p.color), custom];
@@ -76,7 +77,7 @@ function Lab({ mode, strength }: { mode: Deficiency; strength: number }) {
         </div>
       ))}
       <div className="h-[36rem]">
-        <GridMapEditor map={map} colorVision={vision} />
+        <GridMapEditor store={store} colorVision={vision} />
       </div>
     </div>
   );

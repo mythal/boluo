@@ -12,6 +12,7 @@ import {
   type Command,
   type CommandKind,
   type LayerOp,
+  applyCommand,
   applyLayerOp,
   changeKey,
   isInverseLayerOp,
@@ -29,10 +30,12 @@ import { addChangesInPlace, removeLayerChangesInPlace } from './diff';
 import { type MapLogEntry, mergeLogs, unsavedLogEntries } from './log';
 import {
   type GridMap,
+  type LayerId,
   cellEquals,
   createGridMap,
   findLayer,
   getCell,
+  gridMapEquals,
   isInside,
   shiftCells,
 } from './model';
@@ -216,18 +219,18 @@ const canShareSegment = (last: PatchSegment, patch: PatchSegment): boolean => {
 };
 
 /**
- * Takes ownership of `patch`. Returns whether it undid the removal of a layer which has changed
- * since, so that the map has to be derived from the queue again.
+ * Takes ownership of `patch`. Returns the ids of any removed layers whose removal was undone after
+ * the layer had changed, so that the map has to be derived from the queue again.
  */
-const appendPatch = (segments: LocalSegment[], patch: PatchSegment): boolean => {
-  if (isPatchEmpty(patch)) return false;
+const appendPatch = (segments: LocalSegment[], patch: PatchSegment): LayerId[] => {
+  if (isPatchEmpty(patch)) return [];
   const last = segments.at(-1);
   if (last == null || last.kind !== 'patch' || !canShareSegment(last, patch)) {
     segments.push(patch);
-    return false;
+    return [];
   }
   let hasCancelled = false;
-  let restoredChangedLayer = false;
+  const restoredLayerIds: LayerId[] = [];
   for (const item of patch.layerOps) {
     const lastOp = last.layerOps.at(-1);
     if (lastOp == null || !canCancelQueuedLayerOp(lastOp, item)) {
@@ -235,7 +238,9 @@ const appendPatch = (segments: LocalSegment[], patch: PatchSegment): boolean => 
       continue;
     }
     hasCancelled = true;
-    if (!isInverseLayerOp(lastOp.op, item.op)) restoredChangedLayer = true;
+    if (!isInverseLayerOp(lastOp.op, item.op) && item.op.type === 'add') {
+      restoredLayerIds.push(item.op.layer.id);
+    }
     last.layerOps.pop();
     if (lastOp.op.type === 'add') removeLayerChangesInPlace(last.diff, lastOp.op.layer.id);
   }
@@ -244,10 +249,10 @@ const appendPatch = (segments: LocalSegment[], patch: PatchSegment): boolean => 
   const isLogOnly = patch.diff.size === 0 && patch.layerOps.length === 0;
   if (!hasCancelled && !isLogOnly) last.commandKind = patch.commandKind;
   if (isPatchEmpty(last)) segments.pop();
-  return restoredChangedLayer;
+  return restoredLayerIds;
 };
 
-const appendCommand = (segments: LocalSegment[], command: Command, fromUndo = false): boolean => {
+const appendCommand = (segments: LocalSegment[], command: Command, fromUndo = false): LayerId[] => {
   const patch = createPatchSegment(command.kind);
   if (command.layerOp != null) {
     patch.layerOps.push({ op: command.layerOp, ...(fromUndo && { fromUndo }) });
@@ -259,13 +264,14 @@ const appendCommand = (segments: LocalSegment[], command: Command, fromUndo = fa
 const appendSegments = (
   first: readonly LocalSegment[],
   then: readonly LocalSegment[],
-): LocalSegment[] => {
+): { readonly segments: LocalSegment[]; readonly restoredLayerIds: LayerId[] } => {
   const result = first.map((seg) => (seg.kind === 'patch' ? clonePatchSegment(seg) : seg));
+  const restoredLayerIds: LayerId[] = [];
   for (const seg of then) {
-    if (seg.kind === 'patch') appendPatch(result, clonePatchSegment(seg));
+    if (seg.kind === 'patch') restoredLayerIds.push(...appendPatch(result, clonePatchSegment(seg)));
     else result.push(seg);
   }
-  return result;
+  return { segments: result, restoredLayerIds };
 };
 
 const shiftLayerOp = (
@@ -476,16 +482,42 @@ export class GridMapDocumentContent implements DocumentContent {
     return format === GRID_MAP_DOCUMENT_FORMAT;
   }
 
-  executeCommand(command: Command): void {
-    if (this.locked) return;
+  executeCommand(command: Command): Command | null {
+    if (this.locked) return null;
     const resolved = resolveCommand(this.map, command);
-    if (resolved == null) return;
+    if (resolved == null) return null;
     const edited = execute(this.map, this.history, resolved);
     this.map = edited.map;
     this.history = edited.history;
     appendCommand(this.pending, resolved);
     this.onEdit();
     this.onChange?.();
+    return resolved;
+  }
+
+  private refreshRedoLayerRemoval(restoredId: LayerId): void {
+    const redoIndex = this.history.future.findIndex(
+      (entry) => entry.layerOp?.type === 'remove' && entry.layerOp.layer.id === restoredId,
+    );
+    if (redoIndex < 0) return;
+    let mapAtRedo = this.map;
+    for (let i = 0; i < redoIndex; i++) {
+      const resolved = resolveCommand(mapAtRedo, this.history.future[i]!);
+      if (resolved != null) mapAtRedo = applyCommand(mapAtRedo, resolved);
+    }
+    const liveIndex = mapAtRedo.layers.findIndex((layer) => layer.id === restoredId);
+    if (liveIndex < 0) return;
+    const redoEntry = this.history.future[redoIndex]!;
+    const refreshedRedo: Command = {
+      ...redoEntry,
+      layerOp: { type: 'remove', layer: mapAtRedo.layers[liveIndex]!, index: liveIndex },
+    };
+    const future = [...this.history.future];
+    future[redoIndex] = refreshedRedo;
+    this.history = {
+      past: this.history.past,
+      future,
+    };
   }
 
   undo(isAllowed?: CommandAllowed): Command | null {
@@ -495,31 +527,13 @@ export class GridMapDocumentContent implements DocumentContent {
     this.map = edited.map;
     this.history = edited.history;
     if (edited.command != null) {
-      const restoredChangedLayer = appendCommand(this.pending, edited.command, true);
-      if (restoredChangedLayer) {
+      const restoredLayerIds = appendCommand(this.pending, edited.command, true);
+      if (restoredLayerIds.length > 0) {
         // Undo put the layer back as it was when removed, without what others did to it since.
         const subMat = materializeQueue(this.confirmed, this.submitted, createTracker());
         const pendMat = materializeQueue(subMat.map, this.pending, createTracker());
         this.map = pendMat.map;
-        const restoredId =
-          edited.command.layerOp?.type === 'add' ? edited.command.layerOp.layer.id : null;
-        const liveIndex =
-          restoredId == null ? -1 : this.map.layers.findIndex((layer) => layer.id === restoredId);
-        const redoHead = this.history.future[0];
-        if (
-          liveIndex >= 0 &&
-          redoHead?.layerOp?.type === 'remove' &&
-          redoHead.layerOp.layer.id === restoredId
-        ) {
-          const refreshedRedo: Command = {
-            ...redoHead,
-            layerOp: { type: 'remove', layer: this.map.layers[liveIndex]!, index: liveIndex },
-          };
-          this.history = {
-            past: this.history.past,
-            future: [refreshedRedo, ...this.history.future.slice(1)],
-          };
-        }
+        for (const restoredId of restoredLayerIds) this.refreshRedoLayerRemoval(restoredId);
       }
       this.onEdit();
     }
@@ -562,13 +576,13 @@ export class GridMapDocumentContent implements DocumentContent {
   load(snapshot: DocumentSnapshot | null, layoutChanged: boolean): void {
     const confirmed = snapshot == null ? createGridMap(24, 16) : decodeGridMapBytes(snapshot.state);
     // What happened in between is unknown, so nothing before this can be undone.
-    this.history = emptyHistory;
     const tracker = createTracker();
     const queues: LocalQueues = { submitted: this.submitted, pending: this.pending };
     this.settle(
       confirmed,
       layoutChanged ? discardForReplacement(queues, tracker) : queues,
       tracker,
+      true,
     );
   }
 
@@ -583,8 +597,11 @@ export class GridMapDocumentContent implements DocumentContent {
         this.submitted = [];
         if (hadSubmitted) {
           // Leaves `pending` alone: when a `load` follows, it is still to be replayed on that.
-          this.map = materializeQueue(this.confirmed, this.pending, createTracker()).map;
-          this.onChange?.();
+          const nextMap = materializeQueue(this.confirmed, this.pending, createTracker()).map;
+          if (!gridMapEquals(this.map, nextMap)) {
+            this.map = nextMap;
+            this.onChange?.();
+          }
         }
       }
       return;
@@ -641,21 +658,33 @@ export class GridMapDocumentContent implements DocumentContent {
     if (includesSubmission && !sawOwnSubmission) {
       submitted = [];
     }
-    if (clearedHistory) this.history = emptyHistory;
-    this.settle(nextConfirmed, { submitted, pending }, tracker);
+    this.settle(nextConfirmed, { submitted, pending }, tracker, clearedHistory);
   }
 
   /** Replays the unconfirmed edits on the new confirmed map and reports what did not survive. */
-  private settle(confirmed: GridMap, queues: LocalQueues, tracker: RebaseTracker): void {
+  private settle(
+    confirmed: GridMap,
+    queues: LocalQueues,
+    tracker: RebaseTracker,
+    clearHistory = false,
+  ): void {
+    const prevMap = this.map;
+    const prevHistory = this.history;
+    if (clearHistory) this.history = emptyHistory;
     const submitted = materializeQueue(confirmed, queues.submitted, tracker);
     const pending = materializeQueue(submitted.map, queues.pending, tracker);
     this.confirmed = confirmed;
     this.submitted = submitted.segments;
     this.pending = pending.segments;
-    this.map = pending.map;
+    if (!gridMapEquals(prevMap, pending.map)) {
+      this.map = pending.map;
+    }
     const notice = trackerToNotice(tracker);
-    if (hasAnyConflict(notice)) this.onConflict?.(notice);
-    this.onChange?.();
+    const hasConflict = hasAnyConflict(notice);
+    if (hasConflict) this.onConflict?.(notice);
+    if (this.map !== prevMap || this.history !== prevHistory || hasConflict) {
+      this.onChange?.();
+    }
   }
 
   takeSubmission(): Submission | null {
@@ -680,8 +709,19 @@ export class GridMapDocumentContent implements DocumentContent {
 
   withdrawSubmission(): void {
     if (this.submitted.length === 0) return;
-    this.pending = appendSegments(this.submitted, this.pending);
+    const merged = appendSegments(this.submitted, this.pending);
+    this.pending = merged.segments;
     this.submitted = [];
+    if (merged.restoredLayerIds.length > 0) {
+      const prevMap = this.map;
+      const prevHistory = this.history;
+      const nextMap = materializeQueue(this.confirmed, this.pending, createTracker()).map;
+      if (!gridMapEquals(prevMap, nextMap)) this.map = nextMap;
+      for (const restoredId of merged.restoredLayerIds) this.refreshRedoLayerRemoval(restoredId);
+      if (this.map !== prevMap || this.history !== prevHistory) {
+        this.onChange?.();
+      }
+    }
   }
 }
 

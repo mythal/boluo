@@ -1,12 +1,12 @@
 import { useMapVision } from '../../state/colorVision';
-import { type GridMap, riverCrossing } from '@boluo/grid-map';
+import { type GridMap, createLocalGridMapStore, riverCrossing } from '@boluo/grid-map';
 import { GridMapEditor, type GridMapEditorHandle } from '@boluo/grid-map/editor';
 import MoundShovel from '@boluo/icons/MoundShovel';
 import RotateCcw from '@boluo/icons/RotateCcw';
 import X from '@boluo/icons/X';
 import { Button } from '@boluo/ui/Button';
 import { PaneHeaderButton } from '@boluo/ui/PaneHeaderButton';
-import { type FC, useCallback, useRef, useState } from 'react';
+import { type FC, useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { TWEMOJI_BASE_URL } from '../../grid-maps/download';
 import type { GridMapSandboxPane } from '../../state/pane-specs';
@@ -21,23 +21,24 @@ const sessions = new WeakMap<GridMapSandboxPane, GridMap>();
 const PaneGridMapSandbox: FC<{ pane: GridMapSandboxPane }> = ({ pane }) => {
   const intl = useIntl();
   const name = intl.formatMessage({ defaultMessage: 'Two-Copper Crossing' });
-  const [map, setMap] = useState(() => sessions.get(pane) ?? riverCrossing(intl));
+  const [store, setStore] = useState(() =>
+    createLocalGridMapStore(sessions.get(pane) ?? riverCrossing(intl), {
+      onChange: (next) => sessions.set(pane, next),
+    }),
+  );
+  const { map } = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const [generation, setGeneration] = useState(0);
   const [gmMode, setGmMode] = useState(false);
   const [menu, setMenu] = useState<'reset' | 'more' | null>(null);
   const [showHint, setShowHint] = useState(true);
   const colorVision = useMapVision();
   const editorRef = useRef<GridMapEditorHandle>(null);
-  const update = useCallback(
-    (next: GridMap) => {
-      sessions.set(pane, next);
-      setMap(next);
-    },
-    [pane],
-  );
+  const readLocalMap = useCallback(() => store.getSnapshot().map, [store]);
 
   const reset = () => {
-    update(riverCrossing(intl));
+    const next = riverCrossing(intl);
+    sessions.set(pane, next);
+    setStore(createLocalGridMapStore(next, { onChange: (updated) => sessions.set(pane, updated) }));
     setGeneration((value) => value + 1);
     setGmMode(false);
     setMenu(null);
@@ -85,7 +86,7 @@ const PaneGridMapSandbox: FC<{ pane: GridMapSandboxPane }> = ({ pane }) => {
                   name={name}
                   gmMode={gmMode}
                   map={map}
-                  readLocalMap={() => map}
+                  readLocalMap={readLocalMap}
                   editorRef={editorRef}
                 />
               )
@@ -104,9 +105,8 @@ const PaneGridMapSandbox: FC<{ pane: GridMapSandboxPane }> = ({ pane }) => {
         colorVision={colorVision}
         ref={editorRef}
         key={generation}
-        map={map}
+        store={store}
         initialLayer="creature"
-        onMapChange={update}
         onGmModeChange={setGmMode}
         twemojiBaseUrl={TWEMOJI_BASE_URL}
         overlayClassName="pt-pane-header-fade"

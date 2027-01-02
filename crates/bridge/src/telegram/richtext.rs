@@ -24,6 +24,15 @@ const RICH_TEXT_CHAR_LIMIT: usize = 30_000;
 const RICH_BLOCK_LIMIT: usize = 450;
 const MIN_TRIMMED_BLOCK_CHARS: usize = 64;
 const COMPACT_REPORT_MAX_LINES: usize = 2;
+pub const MAX_MESSAGE_INDENT: usize = 4;
+
+pub fn clamp_indent(indent: i16) -> usize {
+    usize::try_from(indent.clamp(0, MAX_MESSAGE_INDENT as i16)).unwrap_or(0)
+}
+
+fn indent_prefix(indent: usize) -> Option<String> {
+    (indent > 0).then(|| format!("{}↳ ", "│ ".repeat(indent - 1)))
+}
 
 #[derive(Debug, Clone)]
 pub enum RichMediaInput {
@@ -84,6 +93,7 @@ struct RenderedDocument {
     name: String,
     is_action: bool,
     is_whisper: bool,
+    indent: usize,
     body: Vec<BodyBlock>,
     extras: Vec<ExtraBlock>,
 }
@@ -121,7 +131,7 @@ pub fn render_initial(
 ) -> TelegramPayload {
     let doc = build_document(interpreter, message, entry_effects);
     if doc.is_whisper {
-        return TelegramPayload::Text(render_whisper(&doc.name));
+        return TelegramPayload::Text(render_whisper(&doc.name, doc.indent));
     }
 
     let needs_rich = media.is_some()
@@ -147,7 +157,7 @@ pub fn render_plain(
 ) -> PlainTelegramPayload {
     let doc = build_document(interpreter, message, entry_effects);
     if doc.is_whisper {
-        return render_whisper(&doc.name);
+        return render_whisper(&doc.name, doc.indent);
     }
     render_plain_doc(&doc, avatar_emoji_id, utf16_limit)
 }
@@ -161,19 +171,16 @@ pub fn render_rich(
 ) -> InputRichMessage {
     let doc = build_document(interpreter, message, entry_effects);
     if doc.is_whisper {
+        let mut parts = Vec::new();
+        if let Some(prefix) = indent_prefix(doc.indent) {
+            parts.push(RichText::from(prefix));
+        }
+        parts.push(rich_italic(RichText::from(format!(
+            "{} is whispering…",
+            doc.name
+        ))));
         return InputRichMessage::builder()
-            .blocks(vec![InputRichBlock::Paragraph(
-                InputRichBlockParagraph::builder()
-                    .text(RichText::from(
-                        RichTextItalic::builder()
-                            .text(Box::new(RichText::from(format!(
-                                "{} is whispering…",
-                                doc.name
-                            ))))
-                            .build(),
-                    ))
-                    .build(),
-            )])
+            .blocks(vec![rich_paragraph(collapse_rich_list(parts))])
             .skip_entity_detection(true)
             .build();
     }
@@ -344,12 +351,14 @@ fn build_document(
     message: &generated::Message,
     entry_effects: &[EntryComponentEffectInput],
 ) -> RenderedDocument {
+    let indent = clamp_indent(message.indent);
     let is_whisper = message.whisper_to_users.is_some();
     if is_whisper {
         return RenderedDocument {
             name: message.name.clone(),
             is_action: message.is_action,
             is_whisper: true,
+            indent,
             body: Vec::new(),
             extras: Vec::new(),
         };
@@ -520,6 +529,7 @@ fn build_document(
         name: message.name.clone(),
         is_action: message.is_action,
         is_whisper: false,
+        indent,
         body,
         extras,
     }
@@ -583,18 +593,13 @@ fn flush_inline(body: &mut Vec<BodyBlock>, current_inline: &mut Vec<InlineSegmen
     }
 }
 
-fn render_whisper(name: &str) -> PlainTelegramPayload {
-    let text = format!("{name} is whispering…");
-    let length = u16::try_from(utf16_len(&text)).unwrap_or(u16::MAX);
-    let entity = MessageEntity::builder()
-        .type_field(MessageEntityType::Italic)
-        .offset(0u16)
-        .length(length)
-        .build();
-    PlainTelegramPayload {
-        text,
-        entities: Some(vec![entity]),
+fn render_whisper(name: &str, indent: usize) -> PlainTelegramPayload {
+    let mut builder = EntityTextBuilder::new();
+    if let Some(prefix) = indent_prefix(indent) {
+        builder.push_plain(&prefix);
     }
+    builder.push_styled(&format!("{name} is whispering…"), MessageEntityType::Italic);
+    builder.finish(usize::MAX)
 }
 
 fn render_plain_doc(
@@ -603,6 +608,9 @@ fn render_plain_doc(
     utf16_limit: usize,
 ) -> PlainTelegramPayload {
     let mut builder = EntityTextBuilder::new();
+    if let Some(prefix) = indent_prefix(doc.indent) {
+        builder.push_plain(&prefix);
+    }
     if let Some(custom_emoji_id) = avatar_emoji_id {
         builder.push_custom_emoji(AVATAR_FALLBACK_EMOJI, custom_emoji_id);
         builder.push_plain(" ");
@@ -775,6 +783,9 @@ fn render_rich_doc(
     }
 
     let mut header_parts: Vec<RichText> = Vec::new();
+    if let Some(prefix) = indent_prefix(doc.indent) {
+        header_parts.push(RichText::from(prefix));
+    }
     if let Some(custom_emoji_id) = avatar_emoji_id {
         header_parts.push(RichText::from(
             RichTextCustomEmoji::builder()
@@ -1504,5 +1515,60 @@ mod tests {
                 .iter()
                 .any(|e| e.type_field == MessageEntityType::Spoiler)
         );
+    }
+
+    #[test]
+    fn indented_messages_prepend_guides_in_plain_rich_and_whisper_payloads() {
+        let interpreter = Interpreter::new().unwrap();
+
+        let mut plain_msg = sample_message("hello", vec![Entity::Text(Span { start: 0, len: 5 })]);
+        plain_msg.indent = 1;
+        let TelegramPayload::Text(plain_l1) =
+            render_initial(&interpreter, &plain_msg, &[], Some("999"), None)
+        else {
+            panic!("expected plain MessageEntity payload");
+        };
+        assert_eq!(plain_l1.text, format!("↳ {AVATAR_FALLBACK_EMOJI} Alice: hello"));
+        let entities = plain_l1.entities.unwrap();
+        let emoji = entities
+            .iter()
+            .find(|e| e.type_field == MessageEntityType::CustomEmoji)
+            .unwrap();
+        assert_eq!(emoji.offset, utf16_len("↳ ") as u16);
+
+        plain_msg.indent = 7;
+        let TelegramPayload::Text(plain_clamped) =
+            render_initial(&interpreter, &plain_msg, &[], None, None)
+        else {
+            panic!("expected plain MessageEntity payload");
+        };
+        assert_eq!(plain_clamped.text, "│ │ │ ↳ Alice: hello");
+
+        let code_text = "note\n```\nlet x = 1;\n```";
+        let code_entities = interpreter
+            .parse_segment(code_text, crate::interpreter::ParseMode::Message, 20)
+            .unwrap();
+        let mut rich_msg = sample_message(code_text, code_entities);
+        rich_msg.indent = 2;
+        let TelegramPayload::Rich(rich) = render_initial(&interpreter, &rich_msg, &[], None, None)
+        else {
+            panic!("expected Rich payload for code block message");
+        };
+        let rich_json = serde_json::to_value(&rich).unwrap();
+        assert_eq!(rich_json["blocks"][0]["text"][0], "│ ↳ ");
+
+        let mut whisper_msg = sample_message("secret", vec![Entity::Text(Span { start: 0, len: 6 })]);
+        whisper_msg.whisper_to_users = Some(vec![Uuid::nil()]);
+        whisper_msg.indent = 2;
+        let whisper_plain = render_plain(&interpreter, &whisper_msg, &[], None, TELEGRAM_TEXT_LIMIT);
+        assert_eq!(whisper_plain.text, "│ ↳ Alice is whispering…");
+        let whisper_entities = whisper_plain.entities.unwrap();
+        assert_eq!(whisper_entities.len(), 1);
+        assert_eq!(whisper_entities[0].type_field, MessageEntityType::Italic);
+        assert_eq!(whisper_entities[0].offset, utf16_len("│ ↳ ") as u16);
+
+        let whisper_rich = render_rich(&interpreter, &whisper_msg, &[], None, None);
+        let whisper_rich_json = serde_json::to_value(&whisper_rich).unwrap();
+        assert_eq!(whisper_rich_json["blocks"][0]["text"][0], "│ ↳ ");
     }
 }

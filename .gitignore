@@ -10,6 +10,7 @@ docker-compose.override.yml
 docs/memory/
 docs/plans/
 bridge.kdl
+crates/bridge/.generated/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal

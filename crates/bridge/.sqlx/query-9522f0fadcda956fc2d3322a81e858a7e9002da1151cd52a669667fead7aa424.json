@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE message_map\nSET tg_reply_message_id = ?3,\n    tg_reply_format = ?4\nWHERE binding_id = ?1 AND boluo_message_id = ?2;\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "9522f0fadcda956fc2d3322a81e858a7e9002da1151cd52a669667fead7aa424"
+}

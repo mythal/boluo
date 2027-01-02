@@ -9,11 +9,13 @@ use generated::{
 use reqwest::header::CONTENT_TYPE;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use shared_types::components::ComponentPayload;
 use shared_types::entities::{Entity, Span};
 use shared_types::events::Token;
 use shared_types::messages::{Entities, NewMessage};
 use uuid::Uuid;
 
+use crate::interpreter::EntryComponentEffectInput;
 use crate::store::EventCursor;
 
 pub use generated::{Update, UpdateBody};
@@ -56,9 +58,36 @@ struct AssetRecord {
 struct EditMessage<'a> {
     message_id: Uuid,
     name: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    in_game: Option<bool>,
+    is_action: bool,
     text: &'a str,
-    entities: Entities,
+    entities: &'a Entities,
     media_id: Option<Uuid>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct MessageEntryEffectsResponse {
+    effects: Vec<EntryEffectHistoryResponse>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct EntryEffectHistoryResponse {
+    #[serde(default)]
+    component_history: Vec<EntryComponentHistoryResponse>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct EntryComponentHistoryResponse {
+    scope_id: Uuid,
+    entry_id: Uuid,
+    key: String,
+    component_type: String,
+    payload: Option<ComponentPayload>,
+    before_payload: Option<ComponentPayload>,
 }
 
 pub struct MediaFile {
@@ -318,7 +347,42 @@ impl Boluo {
         Ok(resp.into_result()?.token)
     }
 
-    pub async fn send_message(&self, msg: &NewMessage) -> Result<Uuid> {
+    pub async fn entry_effects_by_message(
+        &self,
+        space_id: Uuid,
+        message_id: Uuid,
+    ) -> Result<Vec<EntryComponentEffectInput>> {
+        let url = format!("{}/api/entries/effects_by_messages", self.base_url);
+        let resp: WebResult<Vec<MessageEntryEffectsResponse>> = self
+            .auth(self.http.post(&url))
+            .json(&json!({
+                "spaceId": space_id,
+                "messageIds": [message_id],
+            }))
+            .send()
+            .await
+            .context("effects_by_messages request failed")?
+            .json()
+            .await
+            .context("failed to decode effects_by_messages response")?;
+        let messages = resp.into_result()?;
+        Ok(messages
+            .into_iter()
+            .flat_map(|message| message.effects)
+            .flat_map(|effect| effect.component_history)
+            .map(|item| EntryComponentEffectInput {
+                scope_id: Some(item.scope_id),
+                entry_id: Some(item.entry_id),
+                component_type: item.component_type,
+                key: item.key,
+                display_name: None,
+                before: item.before_payload,
+                after: item.payload,
+            })
+            .collect())
+    }
+
+    pub async fn send_message(&self, msg: &NewMessage) -> Result<Message> {
         let url = format!("{}/api/messages/send", self.base_url);
         let resp: WebResult<Message> = self
             .auth(self.http.post(&url))
@@ -329,23 +393,29 @@ impl Boluo {
             .json()
             .await
             .context("failed to decode send_message response")?;
-        Ok(resp.into_result()?.id)
+        resp.into_result()
     }
 
     /// The bridge only edits messages it sent, so the server's sender check passes.
+    #[allow(clippy::too_many_arguments)]
     pub async fn edit_message(
         &self,
         message_id: Uuid,
         name: &str,
+        in_game: Option<bool>,
+        is_action: bool,
         text: &str,
+        entities: &Entities,
         media_id: Option<Uuid>,
-    ) -> Result<()> {
+    ) -> Result<Message> {
         let url = format!("{}/api/messages/edit", self.base_url);
         let payload = EditMessage {
             message_id,
             name,
+            in_game,
+            is_action,
             text,
-            entities: text_entities(text),
+            entities,
             media_id,
         };
         let resp: WebResult<Message> = self
@@ -357,7 +427,7 @@ impl Boluo {
             .json()
             .await
             .context("failed to decode edit_message response")?;
-        resp.into_result().map(|_| ())
+        resp.into_result()
     }
 
     pub fn connect_url(&self, space_id: Uuid, token: Uuid, cursor: Option<EventCursor>) -> String {
@@ -379,57 +449,63 @@ impl Boluo {
     }
 }
 
-/// A plain-text send-message request. The server rejects empty text, so the
-/// caller must pass non-empty text.
-pub fn plain_message(
+#[allow(clippy::too_many_arguments)]
+pub fn rich_message(
     channel_id: Uuid,
     name: String,
     text: String,
+    entities: Entities,
+    in_game: bool,
+    is_action: bool,
     media_id: Option<Uuid>,
+    preview_id: Option<Uuid>,
 ) -> NewMessage {
-    let entities = text_entities(&text);
+    let entities = if entities.0.is_empty() {
+        text_entities(&text)
+    } else {
+        entities
+    };
     NewMessage {
         channel_id,
         name,
         entities,
         text,
+        in_game,
+        is_action,
         media_id,
+        preview_id,
         ..Default::default()
-    }
-}
-
-/// Like [`plain_message`], but linked to a compose preview so the server clears
-/// that preview when the message lands.
-pub fn plain_message_with_preview(
-    channel_id: Uuid,
-    name: String,
-    text: String,
-    preview_id: Uuid,
-) -> NewMessage {
-    NewMessage {
-        preview_id: Some(preview_id),
-        ..plain_message(channel_id, name, text, None)
     }
 }
 
 /// Builds a `PREVIEW` client-event frame for the Boluo WebSocket, as a web
 /// client sends while composing. A cleared frame (empty text, no entities) tells
 /// the server to cancel the preview.
+#[allow(clippy::too_many_arguments)]
 pub fn preview_frame(
     channel_id: Uuid,
     id: Uuid,
     version: u16,
     name: &str,
+    in_game: bool,
+    is_action: bool,
     text: Option<&str>,
+    entities: Option<&Entities>,
     clear: bool,
 ) -> String {
-    let (text_value, entities) = if clear {
+    let (text_value, entities_value) = if clear {
         (json!(""), json!([]))
     } else {
-        let entities = text
-            .map(|text| serde_json::to_value(text_entities(text)).unwrap_or_else(|_| json!([])))
-            .unwrap_or_else(|| json!([]));
-        (json!(text), entities)
+        let entities_value = match (entities, text) {
+            (Some(entities), _) if !entities.0.is_empty() => {
+                serde_json::to_value(entities).unwrap_or_else(|_| json!([]))
+            }
+            (_, Some(text)) => {
+                serde_json::to_value(text_entities(text)).unwrap_or_else(|_| json!([]))
+            }
+            _ => json!([]),
+        };
+        (json!(text), entities_value)
     };
     json!({
         "type": "PREVIEW",
@@ -439,11 +515,11 @@ pub fn preview_frame(
             "channelId": channel_id,
             "name": name,
             "mediaId": null,
-            "inGame": false,
-            "isAction": false,
+            "inGame": in_game,
+            "isAction": is_action,
             "text": text_value,
             "clear": clear,
-            "entities": entities,
+            "entities": entities_value,
             "editFor": null,
             "edit": null,
         }
@@ -452,8 +528,8 @@ pub fn preview_frame(
 }
 
 /// A single Text span over the whole message; the server rejects empty entities.
-fn text_entities(text: &str) -> Entities {
-    let len = text.chars().count() as i32;
+pub fn text_entities(text: &str) -> Entities {
+    let len = text.encode_utf16().count() as i32;
     Entities(vec![Entity::Text(Span { start: 0, len })])
 }
 
@@ -534,7 +610,7 @@ mod tests {
     fn preview_frame_matches_the_server_client_event() {
         let channel_id = Uuid::new_v4();
         let id = Uuid::new_v4();
-        let frame = preview_frame(channel_id, id, 3, "Alice", Some("hi"), false);
+        let frame = preview_frame(channel_id, id, 3, "Alice", false, false, Some("hi"), None, false);
         let value: serde_json::Value = serde_json::from_str(&frame).unwrap();
 
         assert_eq!(value["type"], "PREVIEW");
@@ -551,7 +627,17 @@ mod tests {
 
     #[test]
     fn cleared_preview_frame_cancels_the_compose_preview() {
-        let frame = preview_frame(Uuid::new_v4(), Uuid::new_v4(), 4, "Alice", None, true);
+        let frame = preview_frame(
+            Uuid::new_v4(),
+            Uuid::new_v4(),
+            4,
+            "Alice",
+            false,
+            false,
+            None,
+            None,
+            true,
+        );
         let value: serde_json::Value = serde_json::from_str(&frame).unwrap();
         let post: PreviewPost = serde_json::from_value(value["preview"].clone()).unwrap();
 
@@ -561,19 +647,32 @@ mod tests {
     }
 
     #[test]
-    fn plain_message_with_preview_links_the_preview_id() {
+    fn rich_message_links_preview_id_and_counts_utf16_len() {
         let channel_id = Uuid::new_v4();
         let preview_id = Uuid::new_v4();
-        let msg = plain_message_with_preview(
+        let msg = rich_message(
             channel_id,
             "Alice".to_string(),
-            "hi".to_string(),
-            preview_id,
+            "hi 🐙".to_string(),
+            Entities::default(),
+            true,
+            true,
+            None,
+            Some(preview_id),
         );
 
         assert_eq!(msg.preview_id, Some(preview_id));
         assert_eq!(msg.channel_id, channel_id);
-        assert_eq!(msg.text, "hi");
+        assert_eq!(msg.text, "hi 🐙");
+        assert!(msg.in_game);
+        assert!(msg.is_action);
         assert!(msg.media_id.is_none());
+        match msg.entities.0.as_slice() {
+            [Entity::Text(span)] => {
+                assert_eq!(span.len, "hi 🐙".encode_utf16().count() as i32);
+                assert_eq!(span.len, 5);
+            }
+            other => panic!("unexpected entities: {other:?}"),
+        }
     }
 }

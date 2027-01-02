@@ -4,6 +4,7 @@
 mod avatar;
 mod boluo;
 mod config;
+mod interpreter;
 mod photo;
 mod store;
 mod telegram;
@@ -77,6 +78,8 @@ struct Bridge {
     /// Downloads files from Telegram (frankenstein exposes no download helper).
     http: reqwest::Client,
     store: Store,
+    interpreter: interpreter::Interpreter,
+    channel_dice_faces: std::sync::Mutex<HashMap<Uuid, u32>>,
     workers: Mutex<HashMap<i64, JoinHandle<()>>>,
     typing: telegram::TypingTracker,
     outbound: telegram::OutboundTracker,
@@ -85,6 +88,23 @@ struct Bridge {
     /// Per-binding WebSocket writer, so the Telegram side can push preview frames
     /// onto a binding's live connection.
     ws_senders: std::sync::Mutex<HashMap<i64, tokio::sync::mpsc::UnboundedSender<String>>>,
+}
+
+impl Bridge {
+    fn remember_channel(&self, channel: &generated::Channel) {
+        let face = interpreter::parse_default_dice_face(&channel.default_dice_type);
+        if let Ok(mut map) = self.channel_dice_faces.lock() {
+            map.insert(channel.id, face);
+        }
+    }
+
+    fn channel_dice_face(&self, channel_id: Uuid) -> u32 {
+        self.channel_dice_faces
+            .lock()
+            .ok()
+            .and_then(|map| map.get(&channel_id).copied())
+            .unwrap_or(interpreter::DEFAULT_DICE_FACE)
+    }
 }
 
 #[tokio::main]
@@ -152,6 +172,9 @@ async fn main() -> Result<()> {
         }
     };
 
+    let interpreter = interpreter::Interpreter::new()
+        .context("failed to initialize embedded @boluo/interpreter")?;
+
     let bridge = Arc::new(Bridge {
         boluo,
         tg,
@@ -159,6 +182,8 @@ async fn main() -> Result<()> {
         tg_token: cfg.tg_bot_token.clone(),
         http: reqwest::Client::new(),
         store,
+        interpreter,
+        channel_dice_faces: std::sync::Mutex::new(HashMap::new()),
         workers: Mutex::new(HashMap::new()),
         typing: telegram::TypingTracker::default(),
         outbound: telegram::OutboundTracker::default(),
@@ -252,10 +277,11 @@ async fn visible_channel(
     binding: Binding,
     channel_id: Uuid,
 ) -> Result<Option<generated::Channel>> {
-    Ok(bridge
-        .boluo
-        .channels_by_space(binding.space_id)
-        .await?
+    let channels = bridge.boluo.channels_by_space(binding.space_id).await?;
+    for channel in &channels {
+        bridge.remember_channel(channel);
+    }
+    Ok(channels
         .into_iter()
         .find(|channel| channel.id == channel_id && channel.is_public))
 }

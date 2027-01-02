@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO message_map (\n    binding_id,\n    boluo_message_id,\n    tg_message_id,\n    tg_is_media,\n    boluo_media_id,\n    tg_format,\n    tg_media_file_id,\n    tg_media_kind,\n    tg_reply_message_id,\n    tg_reply_format,\n    created_at\n)\nVALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)\nON CONFLICT (binding_id, boluo_message_id) DO UPDATE SET\n    tg_message_id = excluded.tg_message_id,\n    tg_is_media = excluded.tg_is_media,\n    boluo_media_id = excluded.boluo_media_id,\n    tg_format = excluded.tg_format,\n    tg_media_file_id = excluded.tg_media_file_id,\n    tg_media_kind = excluded.tg_media_kind,\n    tg_reply_message_id = excluded.tg_reply_message_id,\n    tg_reply_format = excluded.tg_reply_format,\n    created_at = excluded.created_at;\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 11
+    },
+    "nullable": []
+  },
+  "hash": "61f3f3810e88c2d728e40c75684036eeaadb4608fd25d9fd35c6e9781307c7b2"
+}

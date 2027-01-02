@@ -1,4 +1,4 @@
-import type { ApiError, DocumentTimeline, DocumentUpdate, DocumentVersion } from '@boluo/api';
+import type { ApiError, DocumentReplayUpdate, DocumentTimeline, DocumentVersion } from '@boluo/api';
 import {
   ChangeSet,
   commandToSteps,
@@ -25,17 +25,23 @@ const checkpoint = (seq: number, name: string | null = null): DocumentVersion =>
   created: '2026-01-01T00:00:00Z',
 });
 
-const makeUpdate = (seq: number, x: number, bg: string, authorId = 'alice'): DocumentUpdate => {
+const makeUpdate = (
+  seq: number,
+  x: number,
+  bg: string,
+  authorId = 'alice',
+  created = `2026-01-01T00:00:${String(seq % 60).padStart(2, '0')}Z`,
+): DocumentReplayUpdate => {
   const base = createGridMap(10, 10);
   const cs = new ChangeSet(base);
   cs.set('terrain', x % 10, Math.floor(x / 10) % 10, { text: '', badge: '', fg: null, bg });
   const payload = encodeBase64(encodeMapSteps(commandToSteps(cs.toCommand('paint')!, base)));
   return {
     seq,
-    submissionId: `sub-${seq}`,
     authorId,
     format: GRID_MAP_DOCUMENT_FORMAT,
     payload,
+    created,
   };
 };
 
@@ -159,6 +165,15 @@ describe('loadGridMapReplay', () => {
     assert.notEqual(seq2Snap, headSnap);
     assert.equal(seq2Snap.map.layers[0]?.cells['0,0']?.bg, '#111111');
     assert.equal(seq2Snap.map.layers[0]?.cells['1,0'], undefined);
+
+    const transcript = controller.transcribe({ name: 'Battle Map', gmMode: true });
+    assert.equal(controller.getCurrentSeq(), 2);
+    assert.match(transcript, /^# boluo\.grid-map\.transcript v1\n/);
+    assert.match(transcript, /# map: "Battle Map" \| grid: square 10x10 \| view: gm/);
+    assert.match(transcript, /#2 \[2026-01-01T00:00:02Z\] "Alice" paint on terrain: A1 bg=#111111/);
+    assert.match(transcript, /#3 \[2026-01-01T00:00:03Z\] "Bob" paint on terrain: B1 bg=#222222/);
+    assert.match(transcript, /@version seq=3 \[2026-01-01T00:00:00Z\] "Midpoint"/);
+    assert.match(transcript, /#4 \[2026-01-01T00:00:04Z\] "Alice" paint on terrain: C1 bg=#333333/);
   });
 
   test('fails with incomplete error when server returns hasMore: false before reaching headSeq', async () => {
@@ -302,7 +317,6 @@ describe('loadGridMapReplay', () => {
         const page = Array.from({ length: count }, (_, idx) => ({
           ...singleUpdate,
           seq: afterSeq + idx + 1,
-          submissionId: `sub-${afterSeq + idx + 1}`,
         }));
         const hasMore = afterSeq + count < 1 + total;
         return Promise.resolve(new Ok({ updates: page, hasMore }));

@@ -16,6 +16,7 @@ import { type MapStep, type OwnedCells, applyMapStep, ownCells, visitPatchedCell
 export interface ReplayUpdate {
   readonly seq: number;
   readonly authorId: string | null;
+  readonly created?: string;
   readonly steps: readonly MapStep[];
 }
 

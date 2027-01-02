@@ -1592,6 +1592,12 @@ mod tests {
         .expect("editor replay_updates");
         let page_seqs: Vec<i64> = page.updates.iter().map(|u| u.seq).collect();
         assert_eq!(page_seqs, vec![2, 3, 4, 5, 6]);
+        assert!(
+            page.updates
+                .windows(2)
+                .all(|pair| pair[0].created <= pair[1].created),
+            "replay update timestamps should be monotonic"
+        );
         assert!(!page.has_more);
     }
 

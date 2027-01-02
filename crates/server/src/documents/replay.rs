@@ -5,10 +5,11 @@ use std::collections::HashMap;
 use futures::TryStreamExt;
 use serde::Serialize;
 use sqlx::PgPool;
+use time::OffsetDateTime;
 use uuid::Uuid;
 
 use super::computation;
-use super::content::{DocumentSnapshot, DocumentUpdate, DocumentVersion, get_snapshot};
+use super::content::{DocumentSnapshot, DocumentVersion, get_snapshot};
 use super::grid_map::{self, GridMap, GridMapError};
 use super::kind::Compacted;
 use super::models::DocumentKind;
@@ -29,10 +30,25 @@ pub struct DocumentTimeline {
     pub authors: HashMap<Uuid, String>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DocumentReplayUpdate {
+    #[specta(type = f64)]
+    pub seq: i64,
+    pub author_id: Option<Uuid>,
+    pub format: i32,
+    #[serde(with = "super::content::base64_bytes")]
+    #[specta(type = String)]
+    pub payload: Vec<u8>,
+    #[specta(type = OffsetDateTime)]
+    #[serde(with = "time::serde::rfc3339")]
+    pub created: OffsetDateTime,
+}
+
 #[derive(Debug, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct DocumentReplayUpdates {
-    pub updates: Vec<DocumentUpdate>,
+    pub updates: Vec<DocumentReplayUpdate>,
     pub has_more: bool,
 }
 
@@ -106,7 +122,7 @@ pub async fn get_replay_updates(
         .clamp(1, MAX_REPLAY_UPDATES_PAGE);
     let fetch_limit = (page_limit + 1) as i64;
     let mut rows = sqlx::query_file_as!(
-        DocumentUpdate,
+        DocumentReplayUpdate,
         "sql/documents/list_replay_updates.sql",
         document_id,
         start_after,

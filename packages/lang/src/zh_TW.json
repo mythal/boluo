@@ -1868,6 +1868,9 @@
   "LUWkXt": {
     "message": "展示全部狀態，或只展示一個"
   },
+  "LUolda": {
+    "message": "下載每一步操作的純文字記錄"
+  },
   "LUrJwE": {
     "message": "頻道"
   },
@@ -3527,6 +3530,9 @@
   },
   "gNyPvp": {
     "message": "克蘇魯的呼喚檢定"
+  },
+  "gWVEN0": {
+    "message": "轉寫步驟"
   },
   "gb7/yU": {
     "message": "刪除預設"

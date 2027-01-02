@@ -481,8 +481,16 @@ export type DocumentMetadata = {
 export type DocumentPreview =
   { kind: 'NOTE'; text: string } | { kind: 'GRID_MAP'; snapshot: DocumentSnapshot | null };
 
+export type DocumentReplayUpdate = {
+  seq: number;
+  authorId: string | null;
+  format: number;
+  payload: string;
+  created: string;
+};
+
 export type DocumentReplayUpdates = {
-  updates: DocumentUpdate[];
+  updates: DocumentReplayUpdate[];
   hasMore: boolean;
 };
 
@@ -1692,7 +1700,7 @@ export type UpdateLifetime =
    *  Clients should treat them as non-resumable for cursor advancing (same as `Transient`),
    *  while the server may still include the latest ones in `Update::get_from_state`.
    *
-   *  Clients should can safely replay them if they receive them again.
+   *  Clients can safely replay them if they receive them again.
    */
   | 'V'
   /**  Persistent updates are stored in mailbox state and can be resumed. */

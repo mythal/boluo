@@ -11,6 +11,7 @@ import {
   type ScriptTemplate,
   shinobigami,
   swordWorld,
+  temporaryInsanity,
   vampire,
 } from './script-templates';
 import { parameterNames } from './parameter-names';
@@ -104,6 +105,7 @@ export const presetTemplates = (intl: IntlShape): PresetTemplates => {
       ),
     ],
     others: [
+      temporaryInsanity(intl),
       template(
         intl.formatMessage({ defaultMessage: 'WoD (old)' }),
         oldWod,

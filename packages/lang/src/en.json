@@ -26,6 +26,9 @@
   "+a+2ug": {
     "message": "Members"
   },
+  "+cTYQf": {
+    "message": "Psychosomatic disability"
+  },
   "+gP4Cz": {
     "message": "Critical success"
   },
@@ -82,6 +85,9 @@
   },
   "/Q2LOn": {
     "message": "Clear text"
+  },
+  "/TycRU": {
+    "message": "Paranoia"
   },
   "/UnJ3S": {
     "message": "Zoom out"
@@ -210,6 +216,9 @@
   "0g2Anc": {
     "message": "Brush"
   },
+  "0jJeVC": {
+    "message": "The investigator faints on the spot and recovers after 1d10 rounds."
+  },
   "0pHoT3": {
     "message": "Loading portrait"
   },
@@ -251,6 +260,9 @@
   },
   "1Wpign": {
     "message": "View all {count} characters…"
+  },
+  "1YDfYV": {
+    "message": "Phobia table"
   },
   "1aImHy": {
     "message": "Each die of 6 or more is a success. Each pair of tens adds two more"
@@ -321,6 +333,9 @@
   },
   "2mSiu0": {
     "message": "Draft History ({count})"
+  },
+  "2ngaD4": {
+    "message": "The investigator suffers severe paranoia for 1d10 rounds, believing everyone is out to betray or harm them."
   },
   "2pzTGC": {
     "message": "Critical"
@@ -519,6 +534,9 @@
   "5PQ/GJ": {
     "message": "Light, important items"
   },
+  "5QR/kE": {
+    "message": "The investigator mistakes someone nearby for a significant person from their backstory and acts accordingly for 1d10 rounds."
+  },
   "5TTUfV": {
     "message": "Players cannot see a draft layer, so they start on the bottom layer."
   },
@@ -633,6 +651,9 @@
   "6hHVei": {
     "message": "Edit Topic"
   },
+  "6n0ejV": {
+    "message": "Violence"
+  },
   "6q3tCn": {
     "message": "Connecting"
   },
@@ -642,6 +663,9 @@
   "6v/5D/": {
     "message": "All",
     "description": "Move tool layer mode"
+  },
+  "6wOLYi": {
+    "message": "The investigator gains a new mania (roll 1d100 or chosen by the Keeper) and seeks to indulge it for 1d10 rounds."
   },
   "6yXGic": {
     "message": "Set Default"
@@ -1415,6 +1439,9 @@
   "Gm39j+": {
     "message": "Add dice at 2 or more, up to the faces."
   },
+  "GmgBbf": {
+    "message": "The investigator suffers psychological blindness, deafness, or loss of a limb's use for 1d10 rounds."
+  },
   "GuhxOH": {
     "message": "Someone else cleared the title while you were editing."
   },
@@ -1556,6 +1583,9 @@
   "IYa0UC": {
     "message": "critical",
     "description": "Parameter of a dice preset for Double Cross: the critical value. Letters, digits and underscores only."
+  },
+  "IZ5Xpe": {
+    "message": "Phobia"
   },
   "Ibwf8a": {
     "message": "The compose box crashed."
@@ -2784,6 +2814,9 @@
   "Y9PMT/": {
     "message": "No maps yet."
   },
+  "YB5xQu": {
+    "message": "Flee in panic"
+  },
   "YEsM3+": {
     "message": "Paste, drop, or pick images from the toolbar. Edit an image’s line to change its description or width:"
   },
@@ -2822,6 +2855,9 @@
   },
   "Yh4Uqn": {
     "message": "Your email has been verified. You will be redirected shortly."
+  },
+  "YiyIMa": {
+    "message": "The investigator gains a new phobia (roll 1d100 or chosen by the Keeper) and imagines its source is present for 1d10 rounds."
   },
   "Yj6tjx": {
     "message": "Next badge"
@@ -2912,6 +2948,9 @@
   },
   "aA8bDw": {
     "message": "Text"
+  },
+  "aBwlhF": {
+    "message": "The investigator breaks into extreme emotion—laughing, crying, screaming, or trembling—for 1d10 rounds."
   },
   "aCBNuJ": {
     "message": "Messy critical"
@@ -3112,6 +3151,9 @@
   },
   "cyeEx0": {
     "message": "Midnight"
+  },
+  "d+11wZ": {
+    "message": "Faint"
   },
   "d1pgPr": {
     "message": "Previous input saved; it will be restored after sending or canceling."
@@ -3597,6 +3639,9 @@
   "izN69r": {
     "message": "This preset was deleted elsewhere. Save to recreate it."
   },
+  "j1KeK2": {
+    "message": "The investigator tries to flee by any means available, even abandoning others, for 1d10 rounds."
+  },
   "j1QBvu": {
     "message": "Keep open"
   },
@@ -3800,6 +3845,9 @@
   },
   "lbsCQS": {
     "message": "Numbered list"
+  },
+  "ldr3Ey": {
+    "message": "Duration (rounds)"
   },
   "le3DPJ": {
     "message": "Press space to pick up, the arrow keys to move, and space again to drop."
@@ -4210,6 +4258,10 @@
   "rK7cTy": {
     "message": "Initial Channel Name"
   },
+  "rL/DHX": {
+    "message": "TemporaryInsanity",
+    "description": "Name of a dice preset for Call of Cthulhu. Letters, digits and underscores only."
+  },
   "rMXbTN": {
     "message": "The script could not finish"
   },
@@ -4341,6 +4393,9 @@
   "t44Zkc": {
     "message": "Copy Source"
   },
+  "t4NEKv": {
+    "message": "Amnesia"
+  },
   "t5pzqC": {
     "message": "Compare with"
   },
@@ -4394,6 +4449,9 @@
   },
   "tlCGm1": {
     "message": "Is Action"
+  },
+  "toVl+s": {
+    "message": "CoC temporary insanity"
   },
   "ts0yYN": {
     "message": "Same as d100"
@@ -4486,6 +4544,9 @@
   },
   "uzEXIg": {
     "message": "Numbers can also be expressions in parentheses, such as {code}."
+  },
+  "uzOPbn": {
+    "message": "Physical hysterics"
   },
   "v2l9y7": {
     "message": "Custom CSS"
@@ -4624,6 +4685,9 @@
   "wpyJqJ": {
     "message": "Next Secondary Pane"
   },
+  "wqVzCQ": {
+    "message": "Mania table"
+  },
   "wrxYAn": {
     "message": "Unsupported component: {types}"
   },
@@ -4644,6 +4708,9 @@
   },
   "x6UCcZ": {
     "message": "Common commands"
+  },
+  "x7MwZy": {
+    "message": "The investigator lashes out violently at friends and foes alike for 1d10 rounds."
   },
   "x82IOl": {
     "message": "Mute"
@@ -4747,6 +4814,9 @@
   "yMbKju": {
     "message": "Zoom"
   },
+  "yN1O4M": {
+    "message": "Significant person"
+  },
   "yNhCSL": {
     "message": "Content of the note"
   },
@@ -4765,6 +4835,9 @@
   "ycSKl/": {
     "message": "Light",
     "description": "Layer icon for lighting or sun"
+  },
+  "ycku4/": {
+    "message": "Mania"
   },
   "ygyq8x": {
     "message": "Public and collaborative notes and maps will move to the space (all members can edit collaborative ones). Private ones stay private."
@@ -4813,6 +4886,9 @@
   },
   "z4XB0e": {
     "message": "Semicolon, then space: switch back to the previous character (;; for the one before)"
+  },
+  "z4fCQ8": {
+    "message": "The investigator remembers nothing since the last safe place. Lasts 1d10 rounds."
   },
   "z9LRLa": {
     "message": "Edited at"

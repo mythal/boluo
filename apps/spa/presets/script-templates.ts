@@ -271,6 +271,136 @@ export const sanityCheck = (intl: IntlShape): ScriptTemplate => {
   };
 };
 
+export const temporaryInsanity = (intl: IntlShape): ScriptTemplate => {
+  const name = intl.formatMessage({
+    defaultMessage: 'TemporaryInsanity',
+    description: 'Name of a dice preset for Call of Cthulhu. Letters, digits and underscores only.',
+  });
+  const duration = intl.formatMessage({ defaultMessage: 'Duration (rounds)' });
+  const symptoms: Array<{ name: string; description: string; extraTable?: string }> = [
+    {
+      name: intl.formatMessage({ defaultMessage: 'Amnesia' }),
+      description: intl.formatMessage({
+        defaultMessage:
+          'The investigator remembers nothing since the last safe place. Lasts 1d10 rounds.',
+      }),
+    },
+    {
+      name: intl.formatMessage({ defaultMessage: 'Psychosomatic disability' }),
+      description: intl.formatMessage({
+        defaultMessage:
+          "The investigator suffers psychological blindness, deafness, or loss of a limb's use for 1d10 rounds.",
+      }),
+    },
+    {
+      name: intl.formatMessage({ defaultMessage: 'Violence' }),
+      description: intl.formatMessage({
+        defaultMessage:
+          'The investigator lashes out violently at friends and foes alike for 1d10 rounds.',
+      }),
+    },
+    {
+      name: intl.formatMessage({ defaultMessage: 'Paranoia' }),
+      description: intl.formatMessage({
+        defaultMessage:
+          'The investigator suffers severe paranoia for 1d10 rounds, believing everyone is out to betray or harm them.',
+      }),
+    },
+    {
+      name: intl.formatMessage({ defaultMessage: 'Significant person' }),
+      description: intl.formatMessage({
+        defaultMessage:
+          'The investigator mistakes someone nearby for a significant person from their backstory and acts accordingly for 1d10 rounds.',
+      }),
+    },
+    {
+      name: intl.formatMessage({ defaultMessage: 'Faint' }),
+      description: intl.formatMessage({
+        defaultMessage: 'The investigator faints on the spot and recovers after 1d10 rounds.',
+      }),
+    },
+    {
+      name: intl.formatMessage({ defaultMessage: 'Flee in panic' }),
+      description: intl.formatMessage({
+        defaultMessage:
+          'The investigator tries to flee by any means available, even abandoning others, for 1d10 rounds.',
+      }),
+    },
+    {
+      name: intl.formatMessage({ defaultMessage: 'Physical hysterics' }),
+      description: intl.formatMessage({
+        defaultMessage:
+          'The investigator breaks into extreme emotion—laughing, crying, screaming, or trembling—for 1d10 rounds.',
+      }),
+    },
+    {
+      name: intl.formatMessage({ defaultMessage: 'Phobia' }),
+      description: intl.formatMessage({
+        defaultMessage:
+          'The investigator gains a new phobia (roll 1d100 or chosen by the Keeper) and imagines its source is present for 1d10 rounds.',
+      }),
+      extraTable: intl.formatMessage({ defaultMessage: 'Phobia table' }),
+    },
+    {
+      name: intl.formatMessage({ defaultMessage: 'Mania' }),
+      description: intl.formatMessage({
+        defaultMessage:
+          'The investigator gains a new mania (roll 1d100 or chosen by the Keeper) and seeks to indulge it for 1d10 rounds.',
+      }),
+      extraTable: intl.formatMessage({ defaultMessage: 'Mania table' }),
+    },
+  ];
+  const rows = symptoms
+    .map(({ name: symptomName, description, extraTable }) => {
+      const extra = extraTable ? `, extraTable: ${quote(extraTable)}` : '';
+      return `  { name: ${quote(symptomName)}, description: ${quote(description)}${extra} },`;
+    })
+    .join('\n');
+  return {
+    label: intl.formatMessage({ defaultMessage: 'CoC temporary insanity' }),
+    key: name,
+    aliases: ['ti'],
+    data: scriptData([]),
+    source: `function roll() {
+  const [index] = rollDice(1, 10);
+  const [rounds] = rollDice(1, 10);
+  const symptom = SYMPTOMS[index - 1];
+
+  const detail = [
+    { type: 'line', content: [symptom.description] },
+    {
+      type: 'line',
+      content: [
+        { type: 'text', text: ${quote(duration)}, muted: true },
+        { type: 'die', value: rounds, faces: 10 },
+      ],
+    },
+  ];
+  if (symptom.extraTable) {
+    const [extra] = rollDice(1, 100);
+    detail.push({
+      type: 'line',
+      content: [
+        { type: 'text', text: symptom.extraTable, muted: true },
+        { type: 'die', value: extra, faces: 100 },
+      ],
+    });
+  }
+
+  return {
+    value: index,
+    summary: [{ type: 'tag', text: symptom.name, tone: 'special' }],
+    detail,
+  };
+}
+
+const SYMPTOMS = [
+${rows}
+];
+`,
+  };
+};
+
 export const deltaGreen = (intl: IntlShape): ScriptTemplate => {
   const name = intl.formatMessage({
     defaultMessage: 'DeltaGreen',

@@ -37,7 +37,7 @@ const allTemplates = (locale: string) => {
 test('templates can be called and filled in every language', () => {
   for (const locale of ['en', 'zh_CN', 'zh_TW', 'ja_JP']) {
     const templates = allTemplates(locale);
-    assert.equal(new Set(templates.map(({ key }) => key)).size, 16, locale);
+    assert.equal(new Set(templates.map(({ key }) => key)).size, 17, locale);
     const names = templates.flatMap(({ key, aliases }) => [key, ...aliases]);
     assert.equal(new Set(names.map(normalizeVariableLookupKey)).size, names.length, locale);
     for (const name of names) assert.ok(isValidPresetKey(name), `${locale}: ${name}`);
@@ -87,6 +87,7 @@ const roll = async (key: string, args: string[], diceSeed: number, san = 50) => 
 test('official scripts run in every language, and roll the same', async () => {
   const args = {
     SanityCheck: ['1', '1d6'],
+    TemporaryInsanity: [],
     V5: ['7', '2', '3'],
     Daggerheart: ['2', '15'],
     PbtA: ['1'],
@@ -191,6 +192,39 @@ test('a sanity check loses the right amount, and no more than is left', async ()
     }
   }
   assert.ok(seen.has('40 大失败') && seen.has('60 失败') && seen.has('60 成功'));
+});
+
+test('temporary insanity picks a symptom, rolls duration, and rolls d100 for phobia or mania', async () => {
+  const expectedNames = [
+    '失忆',
+    '假性残疾',
+    '暴力倾向',
+    '偏执',
+    '人际依赖',
+    '昏厥',
+    '逃避行为',
+    '歇斯底里',
+    '恐惧',
+    '躁狂',
+  ];
+  const seen = new Set<number>();
+  for (let seed = 0; seed < 200; seed += 1) {
+    const { value, summary, dice, changes } = await roll('临时疯狂', [], seed);
+    assert.ok(value >= 1 && value <= 10);
+    assert.deepEqual(summary, [expectedNames[value - 1]]);
+    assert.deepEqual(changes, []);
+    const [, duration, extra] = dice;
+    assert.equal(duration?.length, 1);
+    assert.ok(duration[0]! >= 1 && duration[0]! <= 10);
+    if (value === 9 || value === 10) {
+      assert.equal(extra?.length, 1);
+      assert.ok(extra[0]! >= 1 && extra[0]! <= 100);
+    } else {
+      assert.equal(extra, undefined);
+    }
+    seen.add(value);
+  }
+  assert.equal(seen.size, 10);
 });
 
 test('a Delta Green check names the special results', async () => {

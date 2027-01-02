@@ -26,6 +26,9 @@
   "+a+2ug": {
     "message": "成員"
   },
+  "+cTYQf": {
+    "message": "假性殘疾"
+  },
   "+gP4Cz": {
     "message": "大成功"
   },
@@ -82,6 +85,9 @@
   },
   "/Q2LOn": {
     "message": "清除文字"
+  },
+  "/TycRU": {
+    "message": "偏執"
   },
   "/UnJ3S": {
     "message": "縮小"
@@ -209,6 +215,9 @@
   "0g2Anc": {
     "message": "畫筆"
   },
+  "0jJeVC": {
+    "message": "調查員當場昏倒，經過 1D10 輪後甦醒。"
+  },
   "0pHoT3": {
     "message": "正在載入肖像"
   },
@@ -250,6 +259,9 @@
   },
   "1Wpign": {
     "message": "檢視全部 {count} 個角色…"
+  },
+  "1YDfYV": {
+    "message": "恐懼症狀表"
   },
   "1aImHy": {
     "message": "每顆 6 以上的骰子算一個成功，每一對 10 再加兩個成功"
@@ -319,6 +331,9 @@
   },
   "2mSiu0": {
     "message": "草稿記錄 ({count})"
+  },
+  "2ngaD4": {
+    "message": "調查員陷入嚴重偏執妄想，認為所有人都想傷害、監視或背叛自己，持續 1D10 輪。"
   },
   "2pzTGC": {
     "message": "大成功"
@@ -516,6 +531,9 @@
   "5PQ/GJ": {
     "message": "燈光、重要物品"
   },
+  "5QR/kE": {
+    "message": "調查員將身旁某人誤認為背景中的重要之人，並按雙方關係行動，持續 1D10 輪。"
+  },
   "5TTUfV": {
     "message": "玩家看不到草稿圖層，所以會從最底層開始。"
   },
@@ -628,6 +646,9 @@
   "6hHVei": {
     "message": "編輯主題"
   },
+  "6n0ejV": {
+    "message": "暴力傾向"
+  },
   "6q3tCn": {
     "message": "正在連接"
   },
@@ -637,6 +658,9 @@
   "6v/5D/": {
     "description": "Move tool layer mode",
     "message": "所有"
+  },
+  "6wOLYi": {
+    "message": "調查員獲得一項新躁狂症（投 1D100 或由守秘人選定），並在接下來 1D10 輪內渴望沉溺其中。"
   },
   "6yXGic": {
     "message": "設為預設"
@@ -1408,6 +1432,9 @@
   "Gm39j+": {
     "message": "加骰線要在 2 到面數之間。"
   },
+  "GmgBbf": {
+    "message": "調查員陷入心理性的失明、失聰或軀體缺失感，持續 1D10 輪。"
+  },
   "GuhxOH": {
     "message": "在你編輯期間，其他人清空了標題。"
   },
@@ -1548,6 +1575,9 @@
   },
   "IYa0UC": {
     "message": "爆擊值"
+  },
+  "IZ5Xpe": {
+    "message": "恐懼"
   },
   "Ibwf8a": {
     "message": "輸入框已崩潰。"
@@ -2770,6 +2800,9 @@
   "Y9PMT/": {
     "message": "還沒有地圖。"
   },
+  "YB5xQu": {
+    "message": "逃避行為"
+  },
   "YEsM3+": {
     "message": "可直接貼上、拖入圖片，或從工具列插入。編輯圖片所在行即可修改說明或寬度："
   },
@@ -2808,6 +2841,9 @@
   },
   "Yh4Uqn": {
     "message": "您的電子郵件已驗證。您將很快被重新導向。"
+  },
+  "YiyIMa": {
+    "message": "調查員獲得一項新恐懼症（投 1D100 或由守秘人選定），並在接下來 1D10 輪內以為恐懼源就在眼前。"
   },
   "Yj6tjx": {
     "message": "下一個腳標"
@@ -2898,6 +2934,9 @@
   },
   "aA8bDw": {
     "message": "文字"
+  },
+  "aBwlhF": {
+    "message": "調查員陷入大笑、哭泣、嘶吼或極度恐懼等極端情緒，持續 1D10 輪。"
   },
   "aCBNuJ": {
     "message": "失控大成功"
@@ -3096,6 +3135,9 @@
   },
   "cyeEx0": {
     "message": "午夜藍"
+  },
+  "d+11wZ": {
+    "message": "昏厥"
   },
   "d1pgPr": {
     "message": "原輸入內容已暫存，傳送或取消後恢復。"
@@ -3580,6 +3622,9 @@
   "izN69r": {
     "message": "這個預設已在別處被刪除，儲存後會重新建立。"
   },
+  "j1KeK2": {
+    "message": "調查員不擇手段地試圖逃離當前位置，哪怕拋下同伴獨自離開，持續 1D10 輪。"
+  },
   "j1QBvu": {
     "message": "保持開啟"
   },
@@ -3782,6 +3827,9 @@
   },
   "lbsCQS": {
     "message": "有序清單"
+  },
+  "ldr3Ey": {
+    "message": "持續輪數"
   },
   "le3DPJ": {
     "message": "按空白鍵拿起，方向鍵移動，再按空白鍵放下。"
@@ -4190,6 +4238,9 @@
   "rK7cTy": {
     "message": "初始頻道名稱"
   },
+  "rL/DHX": {
+    "message": "臨時瘋狂"
+  },
   "rMXbTN": {
     "message": "腳本未能完成"
   },
@@ -4320,6 +4371,9 @@
   "t44Zkc": {
     "message": "拷貝源文本"
   },
+  "t4NEKv": {
+    "message": "失憶"
+  },
   "t5pzqC": {
     "message": "比較的值"
   },
@@ -4373,6 +4427,9 @@
   },
   "tlCGm1": {
     "message": "是動作"
+  },
+  "toVl+s": {
+    "message": "CoC 臨時瘋狂"
   },
   "ts0yYN": {
     "message": "等同於 d100"
@@ -4464,6 +4521,9 @@
   },
   "uzEXIg": {
     "message": "數字可以換成 {code} 這樣帶括號的表達式。"
+  },
+  "uzOPbn": {
+    "message": "歇斯底里"
   },
   "v2l9y7": {
     "message": "自訂 CSS"
@@ -4602,6 +4662,9 @@
   "wpyJqJ": {
     "message": "下一個副欄窗格"
   },
+  "wqVzCQ": {
+    "message": "躁狂症狀表"
+  },
   "wrxYAn": {
     "message": "不支援的元件：{types}"
   },
@@ -4622,6 +4685,9 @@
   },
   "x6UCcZ": {
     "message": "常用指令"
+  },
+  "x7MwZy": {
+    "message": "調查員陷入無差別的暴力行為，攻擊周圍的敵人與友方，持續 1D10 輪。"
   },
   "x82IOl": {
     "message": "不廣播"
@@ -4724,6 +4790,9 @@
   "yMbKju": {
     "message": "縮放"
   },
+  "yN1O4M": {
+    "message": "人際依賴"
+  },
   "yNhCSL": {
     "message": "筆記內容"
   },
@@ -4742,6 +4811,9 @@
   "ycSKl/": {
     "description": "Layer icon for lighting or sun",
     "message": "光照"
+  },
+  "ycku4/": {
+    "message": "躁狂"
   },
   "ygyq8x": {
     "message": "公開和協作的筆記與地圖將移至位面（位面成員均可編輯協作內容），非公開的仍保持非公開。"
@@ -4790,6 +4862,9 @@
   },
   "z4XB0e": {
     "message": "分號加空格：切回上一個角色（;; 為上上個）"
+  },
+  "z4fCQ8": {
+    "message": "調查員只記得最後身處的安全地點，不記得自己如何來到這裡。持續 1D10 輪。"
   },
   "z9LRLa": {
     "message": "修改於"

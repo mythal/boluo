@@ -26,6 +26,9 @@
   "+a+2ug": {
     "message": "成员"
   },
+  "+cTYQf": {
+    "message": "假性残疾"
+  },
   "+gP4Cz": {
     "message": "大成功"
   },
@@ -82,6 +85,9 @@
   },
   "/Q2LOn": {
     "message": "清除文字"
+  },
+  "/TycRU": {
+    "message": "偏执"
   },
   "/UnJ3S": {
     "message": "缩小"
@@ -209,6 +215,9 @@
   "0g2Anc": {
     "message": "画笔"
   },
+  "0jJeVC": {
+    "message": "调查员当场昏倒，经过 1D10 轮后苏醒。"
+  },
   "0pHoT3": {
     "message": "正在加载肖像"
   },
@@ -250,6 +259,9 @@
   },
   "1Wpign": {
     "message": "查看全部 {count} 个角色…"
+  },
+  "1YDfYV": {
+    "message": "恐惧症状表"
   },
   "1aImHy": {
     "message": "每颗 6 以上的骰子算一个成功，每一对 10 再加两个成功"
@@ -319,6 +331,9 @@
   },
   "2mSiu0": {
     "message": "草稿记录 ({count})"
+  },
+  "2ngaD4": {
+    "message": "调查员陷入严重偏执妄想，认为所有人都想伤害、监视或背叛自己，持续 1D10 轮。"
   },
   "2pzTGC": {
     "message": "大成功"
@@ -516,6 +531,9 @@
   "5PQ/GJ": {
     "message": "灯光、重要物品"
   },
+  "5QR/kE": {
+    "message": "调查员将身旁某人误认为背景中的重要之人，并按双方关系行动，持续 1D10 轮。"
+  },
   "5TTUfV": {
     "message": "玩家看不到草稿图层，所以会从最底层开始。"
   },
@@ -628,6 +646,9 @@
   "6hHVei": {
     "message": "编辑话题"
   },
+  "6n0ejV": {
+    "message": "暴力倾向"
+  },
   "6q3tCn": {
     "message": "正在连接"
   },
@@ -637,6 +658,9 @@
   "6v/5D/": {
     "description": "Move tool layer mode",
     "message": "所有"
+  },
+  "6wOLYi": {
+    "message": "调查员获得一项新躁狂症（投 1D100 或由守秘人选定），并在接下来 1D10 轮内渴望沉溺其中。"
   },
   "6yXGic": {
     "message": "设为默认"
@@ -1408,6 +1432,9 @@
   "Gm39j+": {
     "message": "加骰线要在 2 到面数之间。"
   },
+  "GmgBbf": {
+    "message": "调查员陷入心理性的失明、失聪或躯体缺失感，持续 1D10 轮。"
+  },
   "GuhxOH": {
     "message": "在你编辑期间，其他人清空了标题。"
   },
@@ -1548,6 +1575,9 @@
   },
   "IYa0UC": {
     "message": "暴击值"
+  },
+  "IZ5Xpe": {
+    "message": "恐惧"
   },
   "Ibwf8a": {
     "message": "输入框已经崩溃。"
@@ -2770,6 +2800,9 @@
   "Y9PMT/": {
     "message": "还没有地图。"
   },
+  "YB5xQu": {
+    "message": "逃避行为"
+  },
   "YEsM3+": {
     "message": "可直接粘贴、拖入图片，或从工具栏插入。编辑图片所在行即可修改说明或宽度："
   },
@@ -2808,6 +2841,9 @@
   },
   "Yh4Uqn": {
     "message": "电子邮件已被验证。您将很快被重定向。"
+  },
+  "YiyIMa": {
+    "message": "调查员获得一项新恐惧症（投 1D100 或由守秘人选定），并在接下来 1D10 轮内以为恐惧源就在眼前。"
   },
   "Yj6tjx": {
     "message": "下一个脚标"
@@ -2898,6 +2934,9 @@
   },
   "aA8bDw": {
     "message": "文字"
+  },
+  "aBwlhF": {
+    "message": "调查员陷入大笑、哭泣、嘶吼或极度恐惧等极端情绪，持续 1D10 轮。"
   },
   "aCBNuJ": {
     "message": "失控大成功"
@@ -3096,6 +3135,9 @@
   },
   "cyeEx0": {
     "message": "午夜蓝"
+  },
+  "d+11wZ": {
+    "message": "昏厥"
   },
   "d1pgPr": {
     "message": "原输入内容已暂存，发送或取消后恢复。"
@@ -3580,6 +3622,9 @@
   "izN69r": {
     "message": "这个预设已在别处被删除，保存后会重新创建。"
   },
+  "j1KeK2": {
+    "message": "调查员不择手段地试图逃离当前位置，哪怕抛下同伴独自离开，持续 1D10 轮。"
+  },
   "j1QBvu": {
     "message": "保持打开"
   },
@@ -3782,6 +3827,9 @@
   },
   "lbsCQS": {
     "message": "有序列表"
+  },
+  "ldr3Ey": {
+    "message": "持续轮数"
   },
   "le3DPJ": {
     "message": "按空格键拿起，方向键移动，再按空格键放下。"
@@ -4190,6 +4238,9 @@
   "rK7cTy": {
     "message": "初始频道名称"
   },
+  "rL/DHX": {
+    "message": "临时疯狂"
+  },
   "rMXbTN": {
     "message": "脚本未能完成"
   },
@@ -4320,6 +4371,9 @@
   "t44Zkc": {
     "message": "复制源文本"
   },
+  "t4NEKv": {
+    "message": "失忆"
+  },
   "t5pzqC": {
     "message": "比较的值"
   },
@@ -4373,6 +4427,9 @@
   },
   "tlCGm1": {
     "message": "是动作"
+  },
+  "toVl+s": {
+    "message": "CoC 临时疯狂"
   },
   "ts0yYN": {
     "message": "等同于 d100"
@@ -4464,6 +4521,9 @@
   },
   "uzEXIg": {
     "message": "数字可以换成 {code} 这样带括号的表达式。"
+  },
+  "uzOPbn": {
+    "message": "歇斯底里"
   },
   "v2l9y7": {
     "message": "自定义 CSS"
@@ -4602,6 +4662,9 @@
   "wpyJqJ": {
     "message": "下一个副栏窗格"
   },
+  "wqVzCQ": {
+    "message": "躁狂症状表"
+  },
   "wrxYAn": {
     "message": "不支持的组件：{types}"
   },
@@ -4622,6 +4685,9 @@
   },
   "x6UCcZ": {
     "message": "常用指令"
+  },
+  "x7MwZy": {
+    "message": "调查员陷入无差别的暴力行为，攻击周围的敌人与友方，持续 1D10 轮。"
   },
   "x82IOl": {
     "message": "不广播"
@@ -4724,6 +4790,9 @@
   "yMbKju": {
     "message": "缩放"
   },
+  "yN1O4M": {
+    "message": "人际依赖"
+  },
   "yNhCSL": {
     "message": "笔记内容"
   },
@@ -4742,6 +4811,9 @@
   "ycSKl/": {
     "description": "Layer icon for lighting or sun",
     "message": "光照"
+  },
+  "ycku4/": {
+    "message": "躁狂"
   },
   "ygyq8x": {
     "message": "公开和协作的笔记与地图将移至位面（位面成员均可编辑协作内容），非公开的仍保持非公开。"
@@ -4790,6 +4862,9 @@
   },
   "z4XB0e": {
     "message": "分号加空格：切回上一个角色（;; 为上上个）"
+  },
+  "z4fCQ8": {
+    "message": "调查员只记得最后身处的安全地点，不记得自己如何来到这里。持续 1D10 轮。"
   },
   "z9LRLa": {
     "message": "修改于"

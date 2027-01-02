@@ -113,6 +113,36 @@ describe('GridMapSessions', () => {
     unsubscribe();
   });
 
+  test('storeOf drives edits with stale-base rejection and stable snapshots across conflict changes', async () => {
+    const { sessions, open } = setUp();
+    const { session } = await open(ALICE);
+    const store = sessions.storeOf(session);
+    assert.equal(sessions.storeOf(session), store);
+
+    let snapshotEvents = 0;
+    const unsubscribe = store.subscribe(() => {
+      snapshotEvents += 1;
+    });
+
+    const initialSnapshot = store.getSnapshot();
+    const paintA = paintCell(initialSnapshot.map, 0, 0, '#111111');
+    assert.ok(store.execute(initialSnapshot.map, paintA) != null);
+    assert.equal(snapshotEvents, 1);
+
+    // Stale base is rejected.
+    const paintStale = paintCell(initialSnapshot.map, 1, 1, '#222222');
+    assert.equal(store.execute(initialSnapshot.map, paintStale), null);
+    assert.equal(snapshotEvents, 1);
+
+    // Normal flush confirmation keeps the same map reference and snapshot.
+    const beforeFlush = store.getSnapshot();
+    assert.equal(await session.flush(), true);
+    assert.equal(store.getSnapshot(), beforeFlush);
+    assert.equal(snapshotEvents, 1);
+
+    unsubscribe();
+  });
+
   test('tracks and dismisses conflict notices when remote edits collide', async () => {
     const { server, sessions, open } = setUp();
     const { session } = await open(ALICE);

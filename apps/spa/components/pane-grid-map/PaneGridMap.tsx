@@ -1,12 +1,7 @@
 import type { DocumentMetadata } from '@boluo/api';
 import type { SessionStatus, StopReason } from '@boluo/document-sync';
 import {
-  type Command,
-  type CommandAllowed,
-  type HistoryStep,
   type LaserStroke,
-  type MapLogEntry,
-  type ResizeAnchor,
   encodeLaser,
   gridMapFileName,
   withoutHiddenContent,
@@ -154,8 +149,9 @@ const GridMapView: FC<GridMapViewProps> = ({
   const isArchived = document.archivedAt != null;
   const canEdit = canManage && !isArchived;
   const setArchived = useArchiveDocument(document, session);
-  const { map, history, isLocked, conflict } = useGridMapView(session);
-  const canWrite = canEdit && acceptsEdits(status) && !isLocked;
+  const { map, conflict } = useGridMapView(session);
+  const store = useMemo(() => gridMapSessions.storeOf(session), [session]);
+  const canWrite = canEdit && acceptsEdits(status);
 
   const { data: currentUser } = useQueryCurrentUser();
   const actor = useMemo<LogActor | undefined>(
@@ -174,34 +170,6 @@ const GridMapView: FC<GridMapViewProps> = ({
   // The server may have refused something that is allowed now.
   useEffect(() => session.resume(), [session, canEdit]);
 
-  const onCommand = useCallback(
-    (command: Command) => {
-      const { content } = session;
-      content.executeCommand(command);
-      return { map: content.map, history: content.history };
-    },
-    [session],
-  );
-  const onHistoryStep = useCallback(
-    (step: HistoryStep, isAllowed: CommandAllowed) => {
-      const { content } = session;
-      const command = content[step](isAllowed);
-      return { map: content.map, history: content.history, command };
-    },
-    [session],
-  );
-  const onResize = useCallback(
-    (width: number, height: number, anchor: ResizeAnchor) =>
-      session.content.resize(width, height, anchor),
-    [session],
-  );
-  const onLog = useCallback(
-    (entry: MapLogEntry, immediate?: boolean) => {
-      session.content.appendLog(entry);
-      if (immediate) void session.flush();
-    },
-    [session],
-  );
   const readLocalMap = useCallback(() => session.content.map, [session]);
   const dismissConflict = useCallback(() => gridMapSessions.dismissConflict(session), [session]);
 
@@ -297,14 +265,9 @@ const GridMapView: FC<GridMapViewProps> = ({
       <GridMapEditor
         colorVision={colorVision}
         ref={editorRef}
-        map={map}
-        history={history}
+        store={store}
         readOnly={!canWrite || actor == null}
         actor={actor}
-        onCommand={onCommand}
-        onHistoryStep={onHistoryStep}
-        onLog={onLog}
-        onResize={onResize}
         onGmModeChange={setGmMode}
         onHoverChange={publishPointer}
         peers={peers}

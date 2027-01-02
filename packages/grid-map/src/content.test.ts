@@ -749,6 +749,218 @@ describe('GridMapDocumentContent', () => {
     }
   });
 
+  test('normal own confirmation preserves map reference and skips redundant onChange', () => {
+    try {
+      const server = new InMemoryGridMapServer(createGridMap(6, 6));
+      let changes = 0;
+      const content = new GridMapDocumentContent(() => {}, {
+        onChange: () => {
+          changes += 1;
+        },
+      });
+      content.load(server.snapshot, false);
+      changes = 0;
+
+      const cmd = makePaint(content.map, 1, 1, '#123456');
+      assert.ok(content.executeCommand(cmd) != null);
+      assert.equal(changes, 1);
+      const prevMap = content.map;
+
+      const submission = content.takeSubmission()!;
+      assert.ok(submission != null);
+      content.receive(
+        [
+          {
+            seq: 2,
+            submissionId: 'own-sub',
+            format: submission.format,
+            payload: submission.payload,
+            authorId: 'alice',
+          },
+        ],
+        true,
+        'own-sub',
+      );
+      assert.equal(content.map, prevMap);
+      assert.equal(changes, 1);
+    } finally {
+      clock.restore();
+    }
+  });
+
+  test('receive([], true) after a snapshot reload discards stale submitted edits', () => {
+    const initial = createGridMap(6, 6);
+    let changes = 0;
+    const content = new GridMapDocumentContent(() => {}, {
+      onChange: () => {
+        changes += 1;
+      },
+    });
+    content.load(
+      { seq: 1, format: GRID_MAP_DOCUMENT_FORMAT, state: encodeGridMapBytes(initial) },
+      false,
+    );
+
+    // Local client paints B and submits it, but the response is delayed/lost.
+    content.executeCommand(makePaint(content.map, 1, 1, '#bbbbbb'));
+    assert.ok(content.takeSubmission() != null);
+
+    // Meanwhile the server accepted B and then someone else painted C on the same cell.
+    const afterB = applyMapSteps(
+      initial,
+      commandToSteps(makePaint(initial, 1, 1, '#bbbbbb'), initial),
+    );
+    const afterC = applyMapSteps(
+      afterB,
+      commandToSteps(makePaint(afterB, 1, 1, '#cccccc'), afterB),
+    );
+
+    // Client reloads the snapshot (seq = 3): submitted B is replayed onto C, temporarily showing B.
+    content.load(
+      { seq: 3, format: GRID_MAP_DOCUMENT_FORMAT, state: encodeGridMapBytes(afterC) },
+      false,
+    );
+    assert.equal(getCell(content.map, 'terrain', 1, 1)?.bg, '#bbbbbb');
+
+    // Retry of the already-stored submission receives Accepted with seq <= knownSeq -> receive([], true).
+    changes = 0;
+    content.receive([], true);
+
+    assert.equal(getCell(content.map, 'terrain', 1, 1)?.bg, '#cccccc');
+    assert.equal(changes, 1);
+  });
+
+  test('withdrawSubmission after undoing an in-flight layer removal keeps remote edits and refreshes redo head', () => {
+    const base = createGridMap(6, 6);
+    let changes = 0;
+    const content = new GridMapDocumentContent(() => {}, {
+      onChange: () => {
+        changes += 1;
+      },
+    });
+    content.load(
+      { seq: 1, format: GRID_MAP_DOCUMENT_FORMAT, state: encodeGridMapBytes(base) },
+      false,
+    );
+
+    const removeObj = removeLayerCommand(content.map, 'object')!;
+    assert.ok(content.executeCommand(removeObj) != null);
+    assert.ok(content.takeSubmission() != null);
+
+    // Remote client paints on the object layer before our removal is resolved.
+    const remoteCs = new ChangeSet(base);
+    remoteCs.set('object', 2, 2, { text: 'Chest', badge: '', fg: null, bg: '#996600' });
+    const remoteCmd = remoteCs.toCommand('paint')!;
+    const remotePayload = encodeMapSteps(commandToSteps(remoteCmd, base));
+    content.receive(
+      [
+        {
+          seq: 2,
+          submissionId: 'remote-1',
+          format: GRID_MAP_DOCUMENT_FORMAT,
+          payload: remotePayload,
+          authorId: 'bob',
+        },
+      ],
+      false,
+    );
+
+    // Undo while removal is still in-flight (submitted).
+    assert.ok(content.undo() != null);
+    changes = 0;
+
+    // Submission fails and is withdrawn: submitted remove cancels pending undo-add.
+    content.withdrawSubmission();
+    assert.equal(changes, 1);
+    assert.equal(getCell(content.map, 'object', 2, 2)?.text, 'Chest');
+    assert.equal(
+      content.history.future[0]?.layerOp?.type === 'remove'
+        ? content.history.future[0].layerOp.layer.cells['2,2']?.text
+        : null,
+      'Chest',
+    );
+
+    // Redoing removes the layer cleanly and re-undoing preserves the remote edit.
+    assert.ok(content.redo() != null);
+    assert.equal(findLayer(content.map, 'object'), undefined);
+    assert.ok(content.undo() != null);
+    assert.equal(getCell(content.map, 'object', 2, 2)?.text, 'Chest');
+  });
+
+  test('withdrawSubmission refreshes a deeper redo removal entry after undoing twice', () => {
+    const base = createGridMap(6, 6);
+    const content = new GridMapDocumentContent(() => {});
+    content.load(
+      { seq: 1, format: GRID_MAP_DOCUMENT_FORMAT, state: encodeGridMapBytes(base) },
+      false,
+    );
+
+    // 1. Paint terrain cell, confirm it so it's in past[0].
+    assert.ok(content.executeCommand(makePaint(content.map, 0, 0, '#112233')) != null);
+    const paintSub = content.takeSubmission()!;
+    content.receive(
+      [
+        {
+          seq: 2,
+          submissionId: 'own-paint',
+          format: paintSub.format,
+          payload: paintSub.payload,
+          authorId: 'alice',
+        },
+      ],
+      true,
+      'own-paint',
+    );
+
+    // 2. Remove object layer (submitted in flight).
+    assert.ok(content.executeCommand(removeLayerCommand(content.map, 'object')!) != null);
+    assert.ok(content.takeSubmission() != null);
+
+    // 3. Remote client edits object layer meanwhile.
+    const remoteBase = content.confirmed;
+    const remoteCs = new ChangeSet(remoteBase);
+    remoteCs.set('object', 3, 3, { text: 'Relic', badge: '', fg: null, bg: '#886600' });
+    const remoteCmd = remoteCs.toCommand('paint')!;
+    content.receive(
+      [
+        {
+          seq: 3,
+          submissionId: 'remote-2',
+          format: GRID_MAP_DOCUMENT_FORMAT,
+          payload: encodeMapSteps(commandToSteps(remoteCmd, remoteBase)),
+          authorId: 'bob',
+        },
+      ],
+      false,
+    );
+
+    // 4. Undo twice: first undoes layer removal (future[0]), second undoes terrain paint (pushing layer removal to future[1]).
+    assert.ok(content.undo() != null);
+    assert.ok(content.undo() != null);
+    assert.equal(content.history.future.length, 2);
+    assert.equal(content.history.future[1]?.layerOp?.type, 'remove');
+
+    // 5. Withdraw submitted removal -> refreshes future[1] with Bob's edit.
+    content.withdrawSubmission();
+    assert.equal(getCell(content.map, 'object', 3, 3)?.text, 'Relic');
+    assert.equal(
+      content.history.future[1]?.layerOp?.type === 'remove'
+        ? content.history.future[1].layerOp.layer.cells['3,3']?.text
+        : null,
+      'Relic',
+    );
+
+    // 6. Redo twice: replays terrain paint then cleanly removes object layer.
+    assert.ok(content.redo() != null);
+    assert.equal(getCell(content.map, 'terrain', 0, 0)?.bg, '#112233');
+    assert.ok(content.redo() != null);
+    assert.equal(findLayer(content.map, 'object'), undefined);
+
+    // Undo once brings back object layer with Bob's edit intact.
+    assert.ok(content.undo() != null);
+    assert.equal(getCell(content.map, 'object', 3, 3)?.text, 'Relic');
+  });
+
   describe('restoreGridMapVersion', () => {
     const setUp = async () => {
       const original = createGridMap(6, 6);

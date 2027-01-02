@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
 import { ChangeSet, type Command, applyCommand } from '../command';
-import { createGridMap, defaultLayerOf, getCell } from '../model';
+import { type GridMap, type LayerId, createGridMap, defaultLayerOf, getCell } from '../model';
 import {
   createLayerCommand,
   removeLayerCommand,
@@ -9,20 +9,66 @@ import {
   updateLayerCommand,
 } from '../operations';
 import {
+  createLocalGridMapStore,
+  createReadonlyGridMapStore,
+  type LocalGridMapStore,
+} from '../store';
+import {
   type EditAction,
+  type EditorAction,
   type EditorState,
-  applyEdit,
+  type EditorUiState,
+  canApplyCommandInView,
   createEditorState,
-  editorReducer,
+  createEditorUiState,
+  deriveEditorState,
   effectiveTool,
   fitView,
   nextRedoCommand,
   nextUndoCommand,
+  runEditorAction,
+  syncUiForView,
   visibleLayers,
 } from './state';
 import { type CellStroke, startTrace, traceStroke } from './stroke';
 
-const edit = (state: EditorState, action: EditAction) => applyEdit(state, action).state;
+const ACTOR = { id: 'player', name: 'Player' };
+
+class Harness {
+  readonly store: LocalGridMapStore;
+  ui: EditorUiState;
+
+  constructor(map: GridMap, initialLayer?: LayerId) {
+    this.store = createLocalGridMapStore(map);
+    this.ui = createEditorUiState(map, initialLayer);
+  }
+
+  get state(): EditorState {
+    const snapshot = this.store.getSnapshot();
+    const readOnly = snapshot.isLocked;
+    this.ui = syncUiForView(this.ui, snapshot.map, !readOnly);
+    return deriveEditorState(this.ui, snapshot, !readOnly && this.ui.gmMode);
+  }
+
+  dispatch(action: EditorAction, readOnly = false): EditorState {
+    const snapshot = this.store.getSnapshot();
+    const effectiveReadOnly = snapshot.isLocked || readOnly;
+    this.ui = syncUiForView(this.ui, snapshot.map, !effectiveReadOnly);
+    this.ui = runEditorAction({
+      ui: this.ui,
+      store: this.store,
+      action,
+      readOnly: effectiveReadOnly,
+      gmMode: !effectiveReadOnly && this.ui.gmMode,
+      actor: ACTOR,
+    });
+    return this.state;
+  }
+
+  edit(edit: EditAction, readOnly = false): EditorState {
+    return this.dispatch({ type: 'edit', edit }, readOnly);
+  }
+}
 
 const textStroke = (text: string, badge = ''): CellStroke => ({
   tool: 'text',
@@ -63,34 +109,34 @@ test('the default layer never starts an editor on a mask while another layer is 
 });
 
 test('undo restores a default that named a removed layer', () => {
-  let state = editorReducer(createEditorState(createGridMap(3, 3)), {
-    type: 'setGmMode',
-    gmMode: true,
-  });
+  const h = new Harness(createGridMap(3, 3));
+  h.dispatch({ type: 'setGmMode', gmMode: true });
   const run = (command: Command | null) => {
-    state = applyEdit(state, { type: 'execute', revision: state.mapRevision, command }).state;
+    h.edit({ type: 'execute', base: h.state.map, command });
   };
-  run(removeLayerCommand(state.map, 'creature'));
-  run(setDefaultLayerCommand(state.map, 'object'));
-  state = applyEdit(state, { type: 'undo' }).state;
-  assert.equal(state.map.defaultLayer, 'creature');
-  assert.equal(state.map.layers.length, 2);
-  state = applyEdit(state, { type: 'undo' }).state;
-  assert.equal(defaultLayerOf(state.map).id, 'creature');
+  run(removeLayerCommand(h.state.map, 'creature'));
+  run(setDefaultLayerCommand(h.state.map, 'object'));
+  h.edit({ type: 'undo' });
+  assert.equal(h.state.map.defaultLayer, 'creature');
+  assert.equal(h.state.map.layers.length, 2);
+  h.edit({ type: 'undo' });
+  assert.equal(defaultLayerOf(h.state.map).id, 'creature');
 });
 
 test('setting the default layer can be undone and needs GM mode', () => {
-  const state = createEditorState(createGridMap(3, 3));
-  const command = setDefaultLayerCommand(state.map, 'object');
-  assert.equal(setDefaultLayerCommand(state.map, 'creature'), null);
-  assert.equal(setDefaultLayerCommand(state.map, 'gone'), null);
-  const execute = { type: 'execute', revision: state.mapRevision, command } as const;
-  assert.equal(applyEdit(state, execute).state, state);
-  const gm = editorReducer(state, { type: 'setGmMode', gmMode: true });
-  const changed = applyEdit(gm, execute).state;
-  assert.equal(changed.map.defaultLayer, 'object');
-  assert.equal(changed.layer, 'creature');
-  assert.equal(applyEdit(changed, { type: 'undo' }).state.map.defaultLayer, 'creature');
+  const h = new Harness(createGridMap(3, 3));
+  const command = setDefaultLayerCommand(h.state.map, 'object');
+  assert.equal(setDefaultLayerCommand(h.state.map, 'creature'), null);
+  assert.equal(setDefaultLayerCommand(h.state.map, 'gone'), null);
+  const beforeMap = h.state.map;
+  h.edit({ type: 'execute', base: beforeMap, command });
+  assert.equal(h.state.map, beforeMap);
+  h.dispatch({ type: 'setGmMode', gmMode: true });
+  h.edit({ type: 'execute', base: h.state.map, command });
+  assert.equal(h.state.map.defaultLayer, 'object');
+  assert.equal(h.state.layer, 'creature');
+  h.edit({ type: 'undo' });
+  assert.equal(h.state.map.defaultLayer, 'creature');
 });
 
 test('new maps always open with the pan tool by default', () => {
@@ -99,14 +145,14 @@ test('new maps always open with the pan tool by default', () => {
 });
 
 test('switching tools selects the matching color without resetting a manual choice on refocus', () => {
-  let state = createEditorState(createGridMap(3, 3));
-  state = editorReducer(state, { type: 'setTool', tool: 'text' });
-  assert.equal(state.paintTarget, 'fg');
-  state = editorReducer(state, { type: 'setTool', tool: 'brush' });
-  assert.equal(state.paintTarget, 'bg');
-  state = editorReducer(state, { type: 'setPaintTarget', target: 'fg' });
-  state = editorReducer(state, { type: 'setTool', tool: 'brush' });
-  assert.equal(state.paintTarget, 'fg');
+  const h = new Harness(createGridMap(3, 3));
+  h.dispatch({ type: 'setTool', tool: 'text' });
+  assert.equal(h.state.paintTarget, 'fg');
+  h.dispatch({ type: 'setTool', tool: 'brush' });
+  assert.equal(h.state.paintTarget, 'bg');
+  h.dispatch({ type: 'setPaintTarget', target: 'fg' });
+  h.dispatch({ type: 'setTool', tool: 'brush' });
+  assert.equal(h.state.paintTarget, 'fg');
 });
 
 describe('layer visibility state', () => {
@@ -121,226 +167,224 @@ describe('layer visibility state', () => {
       description: '',
       cells: {},
     };
-    let state = createEditorState({ ...map, layers: [...rest, custom, terrain!] });
-    state = editorReducer(state, { type: 'toggleLayerVisibility', layer: 'creature' });
-    state = editorReducer(state, { type: 'setLayer', layer: 'terrain' });
+    const h = new Harness({ ...map, layers: [...rest, custom, terrain!] });
+    h.dispatch({ type: 'toggleLayerVisibility', layer: 'creature' });
+    h.dispatch({ type: 'setLayer', layer: 'terrain' });
     assert.deepEqual(
-      visibleLayers(state.map, state.hiddenLayers).map(({ id }) => id),
+      visibleLayers(h.state.map, h.state.hiddenLayers).map(({ id }) => id),
       ['object', 'notes', 'terrain'],
     );
-    state = editorReducer(state, { type: 'showAllLayers' });
-    assert.equal(state.hiddenLayers.size, 0);
+    h.dispatch({ type: 'showAllLayers' });
+    assert.equal(h.state.hiddenLayers.size, 0);
   });
 
   test('switching to or editing a hidden layer reveals it', () => {
-    let state = createEditorState(createGridMap(3, 3));
-    state = editorReducer(state, { type: 'toggleLayerVisibility', layer: 'object' });
-    assert.equal(state.hiddenLayers.has('object'), true);
+    const h = new Harness(createGridMap(3, 3));
+    h.dispatch({ type: 'toggleLayerVisibility', layer: 'object' });
+    assert.equal(h.state.hiddenLayers.has('object'), true);
 
-    state = editorReducer(state, { type: 'setLayer', layer: 'object' });
-    assert.equal(state.layer, 'object');
-    assert.equal(state.hiddenLayers.has('object'), false);
+    h.dispatch({ type: 'setLayer', layer: 'object' });
+    assert.equal(h.state.layer, 'object');
+    assert.equal(h.state.hiddenLayers.has('object'), false);
 
-    state = editorReducer(state, { type: 'toggleLayerVisibility', layer: 'object' });
-    assert.equal(state.hiddenLayers.has('object'), true);
-    const changes = new ChangeSet(state.map);
+    h.dispatch({ type: 'toggleLayerVisibility', layer: 'object' });
+    assert.equal(h.state.hiddenLayers.has('object'), true);
+    const changes = new ChangeSet(h.state.map);
     changes.set('object', 0, 0, { text: '🚪', badge: '', fg: null, bg: null });
-    state = edit(state, {
-      type: 'execute',
-      revision: state.mapRevision,
-      command: changes.toCommand('text'),
-    });
-    assert.equal(state.hiddenLayers.has('object'), false);
+    h.edit({ type: 'execute', base: h.state.map, command: changes.toCommand('text') });
+    assert.equal(h.state.hiddenLayers.has('object'), false);
   });
 
   test('a picked symbol goes to the text or the badge', () => {
-    let state = createEditorState(createGridMap(3, 3));
-    state = editorReducer(state, { type: 'pickSymbol', symbol: '👹', target: 'text' });
-    state = editorReducer(state, { type: 'pickSymbol', symbol: '💀', target: 'badge' });
-    assert.equal(state.text, '👹 ');
-    assert.equal(state.badge, '💀');
-    assert.equal(state.tool, 'text');
-    assert.equal(state.paintTarget, 'fg');
-    assert.deepEqual(state.recentSymbols, []);
-    state = edit(state, commitText(state, 0, 0, textStroke('👹', state.badge), ['💀', '👹']));
-    state = edit(state, commitText(state, 1, 0, textStroke('', state.badge), ['💀']));
-    assert.deepEqual(state.recentSymbols, ['💀', '👹']);
-    state = editorReducer(state, { type: 'pickSymbol', symbol: '┌', target: 'text' });
-    assert.equal(state.text, '┌');
+    const h = new Harness(createGridMap(3, 3));
+    h.dispatch({ type: 'pickSymbol', symbol: '👹', target: 'text' });
+    h.dispatch({ type: 'pickSymbol', symbol: '💀', target: 'badge' });
+    assert.equal(h.state.text, '👹 ');
+    assert.equal(h.state.badge, '💀');
+    assert.equal(h.state.tool, 'text');
+    assert.equal(h.state.paintTarget, 'fg');
+    assert.deepEqual(h.state.recentSymbols, []);
+    h.edit(commitText(h.state, 0, 0, textStroke('👹', h.state.badge), ['💀', '👹']));
+    h.edit(commitText(h.state, 1, 0, textStroke('', h.state.badge), ['💀']));
+    assert.deepEqual(h.state.recentSymbols, ['💀', '👹']);
+    h.dispatch({ type: 'pickSymbol', symbol: '┌', target: 'text' });
+    assert.equal(h.state.text, '┌');
   });
 
   test('setFacing rewrites the first line and pickSymbol preserves facing for non-wall symbols', () => {
-    let state = createEditorState(createGridMap(3, 3, 'square'));
-    state = editorReducer(state, { type: 'setFacing', facing: 'NE' });
-    assert.equal(state.text, '[↗]');
-    assert.equal(state.tool, 'text');
-    assert.equal(state.paintTarget, 'fg');
+    const h = new Harness(createGridMap(3, 3, 'square'));
+    h.dispatch({ type: 'setFacing', facing: 'NE' });
+    assert.equal(h.state.text, '[↗]');
+    assert.equal(h.state.tool, 'text');
+    assert.equal(h.state.paintTarget, 'fg');
 
-    state = editorReducer(state, { type: 'pickSymbol', symbol: '🐺', target: 'text' });
-    assert.equal(state.text, '🐺 [↗]');
+    h.dispatch({ type: 'pickSymbol', symbol: '🐺', target: 'text' });
+    assert.equal(h.state.text, '🐺 [↗]');
 
-    state = editorReducer(state, { type: 'setFacing', facing: 'S' });
-    assert.equal(state.text, '🐺 [↓]');
+    h.dispatch({ type: 'setFacing', facing: 'S' });
+    assert.equal(h.state.text, '🐺 [↓]');
 
-    state = editorReducer(state, { type: 'pickSymbol', symbol: '┌', target: 'text' });
-    assert.equal(state.text, '┌');
+    h.dispatch({ type: 'pickSymbol', symbol: '┌', target: 'text' });
+    assert.equal(h.state.text, '┌');
 
-    state = editorReducer(state, { type: 'setText', text: '🧙 首领 [←]\nHP 20' });
-    state = editorReducer(state, { type: 'setFacing', facing: null });
-    assert.equal(state.text, '🧙 首领\nHP 20');
+    h.dispatch({ type: 'setText', text: '🧙 首领 [←]\nHP 20' });
+    h.dispatch({ type: 'setFacing', facing: null });
+    assert.equal(h.state.text, '🧙 首领\nHP 20');
   });
 
   test('the badge advances by one on request, starting at 1', () => {
-    let state = createEditorState(createGridMap(3, 3));
-    state = editorReducer(state, { type: 'incrementBadge' });
-    assert.equal(state.badge, '1');
-    state = editorReducer(state, { type: 'incrementBadge' });
-    assert.equal(state.badge, '2');
-    state = editorReducer(state, { type: 'setBadge', badge: 'A' });
-    state = editorReducer(state, { type: 'incrementBadge' });
-    assert.equal(state.badge, 'B');
+    const h = new Harness(createGridMap(3, 3));
+    h.dispatch({ type: 'incrementBadge' });
+    assert.equal(h.state.badge, '1');
+    h.dispatch({ type: 'incrementBadge' });
+    assert.equal(h.state.badge, '2');
+    h.dispatch({ type: 'setBadge', badge: 'A' });
+    h.dispatch({ type: 'incrementBadge' });
+    assert.equal(h.state.badge, 'B');
   });
 });
 
-test('a change on a previous map cannot change the current map or history', () => {
-  const initial = createEditorState(createGridMap(2, 2));
-  const first = new ChangeSet(initial.map);
-  first.set(initial.layer, 0, 0, { text: 'A', badge: '', fg: null, bg: null });
-  const painted = edit(initial, {
-    type: 'execute',
-    revision: initial.mapRevision,
-    command: first.toCommand('text'),
-  });
+test('execute rejects a command built on a stale map reference', () => {
+  const h = new Harness(createGridMap(2, 2));
+  const first = new ChangeSet(h.state.map);
+  first.set(h.state.layer, 0, 0, { text: 'A', badge: '', fg: null, bg: null });
+  h.edit({ type: 'execute', base: h.state.map, command: first.toCommand('text') });
+  const paintedMap = h.state.map;
 
-  const pending = new ChangeSet(painted.map);
-  pending.set(painted.layer, 1, 1, { text: '👹', badge: '', fg: null, bg: null });
-  const undone = edit(painted, { type: 'undo' });
-  const attempted = edit(undone, {
-    type: 'execute',
-    revision: painted.mapRevision,
-    command: pending.toCommand('text'),
-  });
-  assert.equal(attempted, undone);
+  const pending = new ChangeSet(paintedMap);
+  pending.set(h.state.layer, 1, 1, { text: '👹', badge: '', fg: null, bg: null });
+  const pendingCmd = pending.toCommand('text')!;
+  h.edit({ type: 'undo' });
+  const afterUndo = h.state.map;
+
+  assert.equal(h.store.execute(paintedMap, pendingCmd), null);
+  h.edit({ type: 'execute', base: paintedMap, command: pendingCmd });
+  assert.equal(h.state.map, afterUndo);
+  assert.equal(getCell(h.state.map, h.state.layer, 1, 1), null);
 });
 
-describe('external sync', () => {
+describe('external store and sync', () => {
   const text = (value: string) => ({ text: value, badge: '', fg: null, bg: null });
 
-  test('reported commands keep another map in sync through edit, undo, and redo', () => {
-    let replica = createGridMap(2, 1);
-    let state = createEditorState(createGridMap(2, 1));
-    const changes = new ChangeSet(state.map);
-    changes.set('terrain', 0, 0, text('A'));
-    const command = changes.toCommand('paint')!;
-    const steps: [EditAction, string | null][] = [
-      [{ type: 'execute', revision: state.mapRevision, command }, 'A'],
-      [{ type: 'undo' }, null],
-      [{ type: 'redo' }, 'A'],
-    ];
-    for (const [action, expected] of steps) {
-      const result = applyEdit(state, action);
-      state = result.state;
-      assert.ok(result.command);
-      replica = applyCommand(replica, result.command);
-      assert.equal(getCell(state.map, 'terrain', 0, 0)?.text ?? null, expected);
-      assert.deepEqual(replica, state.map);
-    }
-  });
-
-  test('replacing the map falls back to an existing layer', () => {
-    let state = createEditorState(createGridMap(2, 1));
-    state = editorReducer(state, { type: 'setLayer', layer: 'object' });
-    const remote = { ...createGridMap(2, 1), layers: createGridMap(2, 1).layers.slice(2) };
-    const next = editorReducer(state, { type: 'replaceMap', map: remote });
-    assert.equal(next.map, remote);
-    assert.equal(next.layer, 'creature');
-  });
-
-  test('a stroke lands on a remote update, which keeps undo for untouched cells', () => {
-    const state = createEditorState(createGridMap(2, 1), 'terrain');
-    const first = new ChangeSet(state.map);
-    first.set('terrain', 0, 0, text('A'));
-    const edited = edit(state, {
-      type: 'execute',
-      revision: state.mapRevision,
-      command: first.toCommand('text'),
-    });
-    const second = new ChangeSet(edited.map);
-    second.set('terrain', 1, 0, text('B'));
-    const undone = edit(
-      edit(edited, {
-        type: 'execute',
-        revision: edited.mapRevision,
-        command: second.toCommand('text'),
-      }),
-      { type: 'undo' },
+  test('readonly store caches snapshot per map reference and ignores edits', () => {
+    let map = createGridMap(2, 2);
+    const listeners = new Set<() => void>();
+    const store = createReadonlyGridMapStore(
+      () => map,
+      (listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
     );
+    const first = store.getSnapshot();
+    assert.equal(store.getSnapshot(), first);
 
-    const remoteChanges = new ChangeSet(undone.map);
+    const changes = new ChangeSet(map);
+    changes.set('terrain', 0, 0, text('X'));
+    const ui = createEditorUiState(map);
+    const nextUi = runEditorAction({
+      ui,
+      store,
+      action: {
+        type: 'edit',
+        edit: { type: 'execute', base: map, command: changes.toCommand('text') },
+      },
+      readOnly: false,
+      gmMode: false,
+      actor: ACTOR,
+    });
+    assert.equal(nextUi, ui);
+    assert.equal(store.getSnapshot(), first);
+
+    map = applyCommand(map, changes.toCommand('text')!);
+    for (const listener of listeners) listener();
+    const second = store.getSnapshot();
+    assert.notEqual(second, first);
+    assert.equal(second.map, map);
+    assert.equal(store.getSnapshot(), second);
+  });
+
+  test('replacing the map derives a valid layer fallback', () => {
+    const h = new Harness(createGridMap(2, 1));
+    h.dispatch({ type: 'setLayer', layer: 'object' });
+    const remote = { ...createGridMap(2, 1), layers: createGridMap(2, 1).layers.slice(2) };
+    h.store.replaceMap(remote);
+    assert.equal(h.state.map, remote);
+    assert.equal(h.state.layer, 'creature');
+  });
+
+  test('a stroke lands on a remote update mid-stroke without dropping, and keeps undo for untouched cells', () => {
+    const h = new Harness(createGridMap(2, 1), 'terrain');
+    const first = new ChangeSet(h.state.map);
+    first.set('terrain', 0, 0, text('A'));
+    h.edit({ type: 'execute', base: h.state.map, command: first.toCommand('text') });
+    const second = new ChangeSet(h.state.map);
+    second.set('terrain', 1, 0, text('B'));
+    h.edit({ type: 'execute', base: h.state.map, command: second.toCommand('text') });
+    h.edit({ type: 'undo' });
+
+    const strokeStartedBeforeRemote = commitText(h.state, 1, 0, textStroke('L'));
+
+    const remoteChanges = new ChangeSet(h.state.map);
     remoteChanges.set('terrain', 0, 0, text('R'));
-    const remote = applyCommand(undone.map, remoteChanges.toCommand('paint')!);
-    const strokeOnOld = commitText(undone, 1, 0, textStroke('L'));
-    const replaced = editorReducer(undone, { type: 'replaceMap', map: remote });
+    const remote = applyCommand(h.state.map, remoteChanges.toCommand('paint')!);
+    h.store.replaceMap(remote);
 
-    const stroked = applyEdit(replaced, strokeOnOld);
-    assert.equal(getCell(stroked.state.map, 'terrain', 1, 0)?.text, 'L');
-    assert.equal(getCell(stroked.state.map, 'terrain', 0, 0)?.text, 'R');
-    const strokeUndone = applyEdit(stroked.state, { type: 'undo' });
-    assert.equal(getCell(strokeUndone.state.map, 'terrain', 1, 0), null);
-    assert.equal(getCell(strokeUndone.state.map, 'terrain', 0, 0)?.text, 'R');
+    h.edit(strokeStartedBeforeRemote);
+    assert.equal(getCell(h.state.map, 'terrain', 1, 0)?.text, 'L');
+    assert.equal(getCell(h.state.map, 'terrain', 0, 0)?.text, 'R');
+    h.edit({ type: 'undo' });
+    assert.equal(getCell(h.state.map, 'terrain', 1, 0), null);
+    assert.equal(getCell(h.state.map, 'terrain', 0, 0)?.text, 'R');
 
     // Undoing A would wipe out R, so the entry is dropped.
-    const undoA = applyEdit(replaced, { type: 'undo' });
-    assert.equal(undoA.command, null);
-    assert.equal(undoA.state.history.past.length, 0);
-    assert.equal(getCell(undoA.state.map, 'terrain', 0, 0)?.text, 'R');
+    h.edit({ type: 'undo' });
+    assert.equal(h.state.history.past.length, 0);
+    assert.equal(getCell(h.state.map, 'terrain', 0, 0)?.text, 'R');
 
-    const redoB = applyEdit(replaced, { type: 'redo' });
-    assert.ok(redoB.command);
-    assert.equal(getCell(redoB.state.map, 'terrain', 1, 0)?.text, 'B');
+    h.edit({ type: 'redo' });
+    assert.equal(getCell(h.state.map, 'terrain', 1, 0)?.text, 'L');
   });
 
-  test('a separately decoded copy of the working map preserves undo history', () => {
-    const state = createEditorState(createGridMap(1, 1));
-    const changes = new ChangeSet(state.map);
+  test('a separately decoded copy of the working map preserves undo history and map reference', () => {
+    const h = new Harness(createGridMap(1, 1));
+    const changes = new ChangeSet(h.state.map);
     changes.set('terrain', 0, 0, text('A'));
-    const command = changes.toCommand('paint')!;
-    const edited = edit(state, {
-      type: 'execute',
-      revision: state.mapRevision,
-      command,
-    });
-    const echoed = editorReducer(edited, { type: 'replaceMap', map: structuredClone(edited.map) });
-    const undone = applyEdit(echoed, { type: 'undo' });
-    assert.ok(undone.command);
-    assert.equal(getCell(undone.state.map, 'terrain', 0, 0), null);
+    h.edit({ type: 'execute', base: h.state.map, command: changes.toCommand('paint')! });
+    const prevMap = h.state.map;
+    h.store.replaceMap(structuredClone(prevMap));
+    assert.equal(h.state.map, prevMap);
+    h.edit({ type: 'undo' });
+    assert.equal(getCell(h.state.map, 'terrain', 0, 0), null);
   });
 
-  test('replacing with a resized map clears undo history and selection', () => {
-    const state = createEditorState(createGridMap(2, 2));
-    const changes = new ChangeSet(state.map);
+  test('replacing with a resized map clears undo history and derives empty selection', () => {
+    const h = new Harness(createGridMap(2, 2));
+    const changes = new ChangeSet(h.state.map);
     changes.set('terrain', 0, 0, text('A'));
-    const edited = edit(state, {
-      type: 'execute',
-      revision: state.mapRevision,
-      command: changes.toCommand('paint')!,
-    });
-    const selected = editorReducer(edited, { type: 'setSelection', selection: new Set(['0,0']) });
-    const resized = editorReducer(selected, { type: 'replaceMap', map: createGridMap(4, 4) });
-    assert.equal(resized.selection.size, 0);
-    assert.equal(resized.history.past.length, 0);
-    assert.equal(resized.history.future.length, 0);
+    h.edit({ type: 'execute', base: h.state.map, command: changes.toCommand('paint')! });
+    h.dispatch({ type: 'setSelection', selection: new Set(['0,0']) });
+    assert.equal(h.state.selection.size, 1);
+
+    h.store.replaceMap(createGridMap(4, 4));
+    assert.equal(h.state.selection.size, 0);
+    assert.equal(h.state.history.past.length, 0);
+    assert.equal(h.state.history.future.length, 0);
+
+    // Resizing back to original dimensions does not resurrect the old selection.
+    h.store.replaceMap(createGridMap(2, 2));
+    assert.equal(h.state.selection.size, 0);
   });
 });
 
 describe('coordinates state and fitView', () => {
   test('switches coordinate display modes starting from hover by default', () => {
-    let state = createEditorState(createGridMap(4, 4));
-    assert.equal(state.coordinates, 'hover');
-    state = editorReducer(state, { type: 'setCoordinates', mode: 'axes' });
-    assert.equal(state.coordinates, 'axes');
-    state = editorReducer(state, { type: 'setCoordinates', mode: 'hover' });
-    assert.equal(state.coordinates, 'hover');
+    const h = new Harness(createGridMap(4, 4));
+    assert.equal(h.state.coordinates, 'hover');
+    h.dispatch({ type: 'setCoordinates', mode: 'axes' });
+    assert.equal(h.state.coordinates, 'axes');
+    h.dispatch({ type: 'setCoordinates', mode: 'hover' });
+    assert.equal(h.state.coordinates, 'hover');
   });
 
   test('fitView reserves header space so rulers stay inside the area', () => {
@@ -357,20 +401,20 @@ describe('coordinates state and fitView', () => {
 
 describe('read-only effective tool', () => {
   test('allows switching between pan and laser in read-only mode, falling back to pan for edit tools', () => {
-    let state = createEditorState(createGridMap(4, 4));
-    state = editorReducer(state, { type: 'setTool', tool: 'brush' });
-    assert.equal(effectiveTool(state, false), 'brush');
-    assert.equal(effectiveTool(state, true), 'pan');
+    const h = new Harness(createGridMap(4, 4));
+    h.dispatch({ type: 'setTool', tool: 'brush' });
+    assert.equal(effectiveTool(h.state, false), 'brush');
+    assert.equal(effectiveTool(h.state, true), 'pan');
 
-    state = editorReducer(state, { type: 'setTool', tool: 'laser' });
-    assert.equal(effectiveTool(state, true), 'laser');
+    h.dispatch({ type: 'setTool', tool: 'laser' });
+    assert.equal(effectiveTool(h.state, true), 'laser');
 
-    state = editorReducer(state, { type: 'setTool', tool: 'pan' });
-    assert.equal(effectiveTool(state, true), 'pan');
+    h.dispatch({ type: 'setTool', tool: 'pan' });
+    assert.equal(effectiveTool(h.state, true), 'pan');
   });
 });
 
-describe('GM mode and unmask detection', () => {
+describe('GM mode and unmask logging', () => {
   const mapWithDraftAndMask = () => {
     let map = createGridMap(3, 3);
     const draft = createLayerCommand(map, {
@@ -388,212 +432,241 @@ describe('GM mode and unmask detection', () => {
 
   test('hides draft layers and locks mask visibility in player view', () => {
     const { map, draftId, maskId } = mapWithDraftAndMask();
-    let state = createEditorState(map);
-    assert.equal(state.gmMode, false);
+    const h = new Harness(map);
+    assert.equal(h.state.gmMode, false);
     assert.equal(
-      visibleLayers(state.map, state.hiddenLayers, false).some((l) => l.id === draftId),
+      visibleLayers(h.state.map, h.state.hiddenLayers, false).some((l) => l.id === draftId),
       false,
     );
 
-    state = editorReducer(state, { type: 'toggleLayerVisibility', layer: maskId });
+    h.dispatch({ type: 'toggleLayerVisibility', layer: maskId });
     assert.equal(
-      visibleLayers(state.map, state.hiddenLayers, false).some((l) => l.id === maskId),
+      visibleLayers(h.state.map, h.state.hiddenLayers, false).some((l) => l.id === maskId),
       true,
     );
   });
 
-  test('reports unmasked cells when erasing a mask in player view', () => {
+  test('canApplyCommandInView blocks player edits under a mask cell', () => {
+    const { map } = mapWithDraftAndMask();
+    const h = new Harness(map);
+    const changes = new ChangeSet(h.state.map);
+    changes.set('creature', 1, 1, { text: 'X', badge: '', fg: null, bg: null });
+    const command = changes.toCommand('text')!;
+
+    assert.equal(canApplyCommandInView(h.state.map, command, false), false);
+    assert.equal(canApplyCommandInView(h.state.map, command, true), true);
+
+    const beforeMap = h.state.map;
+    h.edit({ type: 'execute', base: beforeMap, command });
+    assert.equal(h.state.map, beforeMap);
+    assert.equal(getCell(h.state.map, 'creature', 1, 1), null);
+  });
+
+  test('logs unmasked cells on execute, undo, and redo in player view', () => {
     const { map, maskId } = mapWithDraftAndMask();
-    let state = createEditorState(map);
-    state = editorReducer(state, { type: 'setLayer', layer: maskId });
-    const eraseMask = new ChangeSet(state.map);
+    const h = new Harness(map);
+    h.dispatch({ type: 'setLayer', layer: maskId });
+
+    // Erase mask cell (1,1) -> unmasked!
+    const eraseMask = new ChangeSet(h.state.map);
     eraseMask.set(maskId, 1, 1, null);
-    const result = applyEdit(state, {
-      type: 'execute',
-      revision: state.mapRevision,
-      command: eraseMask.toCommand('erase'),
+    h.edit({ type: 'execute', base: h.state.map, command: eraseMask.toCommand('erase') });
+    assert.equal(h.state.map.log.length, 1);
+    assert.deepEqual(h.state.map.log[0]?.action, {
+      kind: 'unmask',
+      count: 1,
+      bounds: { x0: 1, y0: 1, x1: 1, y1: 1 },
     });
-    assert.deepEqual(result.unmasked, [{ x: 1, y: 1 }]);
+
+    // Repaint mask at (1,1), then undo that paint -> undoing a mask paint unmasks (1,1) and logs!
+    const paintMask = new ChangeSet(h.state.map);
+    paintMask.set(maskId, 1, 1, { text: '', badge: '', fg: null, bg: '#000000' });
+    h.edit({ type: 'execute', base: h.state.map, command: paintMask.toCommand('paint') });
+    const logCountBeforeUndo = h.state.map.log.length;
+    const prevCount =
+      h.state.map.log.at(-1)?.action.kind === 'unmask' ? h.state.map.log.at(-1)!.action : null;
+
+    // Clear log to observe the undo unmask entry distinctly.
+    h.store.replaceMap({ ...h.state.map, log: [] }, h.state.history);
+    assert.equal(logCountBeforeUndo, 1);
+    assert.ok(prevCount != null);
+
+    h.edit({ type: 'undo' });
+    assert.equal(h.state.map.log.length, 1);
+    assert.deepEqual(h.state.map.log[0]?.action, {
+      kind: 'unmask',
+      count: 1,
+      bounds: { x0: 1, y0: 1, x1: 1, y1: 1 },
+    });
+
+    // Redo puts the mask back (no unmask), undo removes the erase, then redo erases again (unmasks).
+    h.store.replaceMap({ ...h.state.map, log: [] }, h.state.history);
+    h.edit({ type: 'redo' });
+    assert.equal(h.state.map.log.length, 0);
+
+    // Undo mask paint (back to erased), undo erase (mask restored), redo erase -> logs unmask!
+    h.edit({ type: 'undo' });
+    h.edit({ type: 'undo' });
+    h.store.replaceMap({ ...h.state.map, log: [] }, h.state.history);
+    h.edit({ type: 'redo' });
+    assert.equal(h.state.map.log.length, 1);
+    assert.deepEqual(h.state.map.log[0]?.action, {
+      kind: 'unmask',
+      count: 1,
+      bounds: { x0: 1, y0: 1, x1: 1, y1: 1 },
+    });
   });
 
   test('exiting GM mode falls back from a draft layer', () => {
     const { map, draftId } = mapWithDraftAndMask();
-    let state = createEditorState(map);
-    state = editorReducer(state, { type: 'setGmMode', gmMode: true });
-    state = editorReducer(state, { type: 'setLayer', layer: draftId });
-    assert.equal(state.layer, draftId);
-    state = editorReducer(state, { type: 'setGmMode', gmMode: false });
-    assert.notEqual(state.layer, draftId);
+    const h = new Harness(map);
+    h.dispatch({ type: 'setGmMode', gmMode: true });
+    h.dispatch({ type: 'setLayer', layer: draftId });
+    assert.equal(h.state.layer, draftId);
+    h.dispatch({ type: 'setGmMode', gmMode: false });
+    assert.notEqual(h.state.layer, draftId);
   });
 
   const buildGmHistory = () => {
-    let state = createEditorState(createGridMap(3, 3));
-    state = editorReducer(state, { type: 'setGmMode', gmMode: true });
+    const h = new Harness(createGridMap(3, 3));
+    h.dispatch({ type: 'setGmMode', gmMode: true });
 
-    const draft = createLayerCommand(state.map, {
+    const draft = createLayerCommand(h.state.map, {
       kind: 'draft',
       name: { kind: 'custom', text: 'Ambush' },
     })!;
-    state = edit(state, { type: 'execute', revision: state.mapRevision, command: draft.command });
+    h.edit({ type: 'execute', base: h.state.map, command: draft.command });
 
-    const draftPaint = new ChangeSet(state.map);
+    const draftPaint = new ChangeSet(h.state.map);
     draftPaint.set(draft.layerId, 0, 0, { text: '🐺', badge: '', fg: null, bg: null });
-    state = edit(state, {
-      type: 'execute',
-      revision: state.mapRevision,
-      command: draftPaint.toCommand('text'),
-    });
+    h.edit({ type: 'execute', base: h.state.map, command: draftPaint.toCommand('text') });
 
-    const mask = createLayerCommand(state.map, {
+    const mask = createLayerCommand(h.state.map, {
       kind: 'mask',
       name: { kind: 'custom', text: 'Fog' },
     })!;
-    state = edit(state, { type: 'execute', revision: state.mapRevision, command: mask.command });
+    h.edit({ type: 'execute', base: h.state.map, command: mask.command });
 
-    const underMask = new ChangeSet(state.map);
+    const underMask = new ChangeSet(h.state.map);
     underMask.set('creature', 1, 1, { text: '👹', badge: '', fg: null, bg: null });
-    state = edit(state, {
-      type: 'execute',
-      revision: state.mapRevision,
-      command: underMask.toCommand('text'),
-    });
+    h.edit({ type: 'execute', base: h.state.map, command: underMask.toCommand('text') });
 
-    return { state, draftId: draft.layerId, maskId: mask.layerId };
+    return { h, draftId: draft.layerId, maskId: mask.layerId };
   };
 
   test('player view blocks undoing masked GM edits without dropping them from history', () => {
-    const { state: gmState } = buildGmHistory();
-    const playerState = editorReducer(gmState, { type: 'setGmMode', gmMode: false });
+    const { h } = buildGmHistory();
+    h.dispatch({ type: 'setGmMode', gmMode: false });
 
-    const blocked = applyEdit(playerState, { type: 'undo' });
-    assert.equal(blocked.command, null);
-    assert.equal(getCell(blocked.state.map, 'creature', 1, 1)?.text, '👹');
+    const beforeUndo = h.state.map;
+    h.edit({ type: 'undo' });
+    assert.equal(h.state.map, beforeUndo);
+    assert.equal(getCell(h.state.map, 'creature', 1, 1)?.text, '👹');
 
-    const backInGm = editorReducer(blocked.state, { type: 'setGmMode', gmMode: true });
-    const undone = applyEdit(backInGm, { type: 'undo' });
-    assert.ok(undone.command);
-    assert.equal(getCell(undone.state.map, 'creature', 1, 1), null);
+    h.dispatch({ type: 'setGmMode', gmMode: true });
+    h.edit({ type: 'undo' });
+    assert.equal(getCell(h.state.map, 'creature', 1, 1), null);
   });
 
   test('player view can undo and redo its own mask erasures and stops at prior GM edits', () => {
-    const { state: gmState, maskId } = buildGmHistory();
-    const playerState = editorReducer(gmState, { type: 'setGmMode', gmMode: false });
+    const { h, maskId } = buildGmHistory();
+    h.dispatch({ type: 'setGmMode', gmMode: false });
 
-    const playerUnmask = new ChangeSet(playerState.map);
+    const playerUnmask = new ChangeSet(h.state.map);
     playerUnmask.set(maskId, 2, 2, null);
-    const erased = applyEdit(playerState, {
-      type: 'execute',
-      revision: playerState.mapRevision,
-      command: playerUnmask.toCommand('erase'),
-    });
-    assert.deepEqual(erased.unmasked, [{ x: 2, y: 2 }]);
+    h.edit({ type: 'execute', base: h.state.map, command: playerUnmask.toCommand('erase') });
+    assert.equal(h.state.map.log.at(-1)?.action.kind, 'unmask');
 
-    const undoneErase = applyEdit(erased.state, { type: 'undo' });
-    assert.ok(undoneErase.command);
-    assert.deepEqual(undoneErase.unmasked, []);
+    h.edit({ type: 'undo' });
+    assert.ok(getCell(h.state.map, maskId, 2, 2) != null);
 
-    const redoneErase = applyEdit(undoneErase.state, { type: 'redo' });
-    assert.ok(redoneErase.command);
-    assert.deepEqual(redoneErase.unmasked, [{ x: 2, y: 2 }]);
+    h.edit({ type: 'redo' });
+    assert.equal(getCell(h.state.map, maskId, 2, 2), null);
 
-    const backToGmTop = applyEdit(redoneErase.state, { type: 'undo' }).state;
-    assert.equal(nextUndoCommand(backToGmTop), null);
-    const blockedAtGm = applyEdit(backToGmTop, { type: 'undo' });
-    assert.equal(blockedAtGm.command, null);
-    assert.equal(getCell(blockedAtGm.state.map, 'creature', 1, 1)?.text, '👹');
+    h.edit({ type: 'undo' });
+    assert.equal(nextUndoCommand(h.state), null);
+    const beforeBlocked = h.state.map;
+    h.edit({ type: 'undo' });
+    assert.equal(h.state.map, beforeBlocked);
+    assert.equal(getCell(h.state.map, 'creature', 1, 1)?.text, '👹');
   });
 
   test('GM mode can undo GM history and exiting GM mode blocks undoing or redoing it', () => {
-    const built = buildGmHistory();
-    const { draftId } = built;
-    let gmState = built.state;
-    gmState = edit(gmState, {
+    const { h, draftId } = buildGmHistory();
+    h.edit({
       type: 'execute',
-      revision: gmState.mapRevision,
-      command: updateLayerCommand(gmState.map, draftId, { description: 'Note' }),
+      base: h.state.map,
+      command: updateLayerCommand(h.state.map, draftId, { description: 'Note' }),
     });
-    while (getCell(gmState.map, draftId, 0, 0) != null) {
-      gmState = edit(gmState, { type: 'undo' });
+    while (getCell(h.state.map, draftId, 0, 0) != null) {
+      h.edit({ type: 'undo' });
     }
-    assert.equal(nextUndoCommand(gmState)?.kind, 'addLayer');
-    assert.equal(nextRedoCommand(gmState)?.kind, 'text');
+    assert.equal(nextUndoCommand(h.state)?.kind, 'addLayer');
+    assert.equal(nextRedoCommand(h.state)?.kind, 'text');
 
-    const playerState = editorReducer(gmState, { type: 'setGmMode', gmMode: false });
-    assert.equal(nextUndoCommand(playerState), null);
-    assert.equal(nextRedoCommand(playerState), null);
-    assert.equal(applyEdit(playerState, { type: 'undo' }).command, null);
-    assert.equal(applyEdit(playerState, { type: 'redo' }).command, null);
+    h.dispatch({ type: 'setGmMode', gmMode: false });
+    assert.equal(nextUndoCommand(h.state), null);
+    assert.equal(nextRedoCommand(h.state), null);
+    const frozen = h.state.map;
+    h.edit({ type: 'undo' });
+    h.edit({ type: 'redo' });
+    assert.equal(h.state.map, frozen);
 
-    const restoredGm = editorReducer(playerState, { type: 'setGmMode', gmMode: true });
-    assert.equal(nextUndoCommand(restoredGm)?.kind, 'addLayer');
-    const redone = applyEdit(restoredGm, { type: 'redo' });
-    assert.ok(redone.command);
-    assert.equal(getCell(redone.state.map, draftId, 0, 0)?.text, '🐺');
+    h.dispatch({ type: 'setGmMode', gmMode: true });
+    assert.equal(nextUndoCommand(h.state)?.kind, 'addLayer');
+    h.edit({ type: 'redo' });
+    assert.equal(getCell(h.state.map, draftId, 0, 0)?.text, '🐺');
   });
 
   test('nextUndoCommand and nextRedoCommand skip stale GM entries after remote deletion', () => {
-    let state = createEditorState(createGridMap(3, 3));
-    const playerPaint = new ChangeSet(state.map);
+    const h = new Harness(createGridMap(3, 3));
+    const playerPaint = new ChangeSet(h.state.map);
     playerPaint.set('terrain', 0, 0, { text: 'P', badge: '', fg: null, bg: null });
-    state = edit(state, {
-      type: 'execute',
-      revision: state.mapRevision,
-      command: playerPaint.toCommand('text'),
-    });
+    h.edit({ type: 'execute', base: h.state.map, command: playerPaint.toCommand('text') });
 
-    state = editorReducer(state, { type: 'setGmMode', gmMode: true });
-    const draft = createLayerCommand(state.map, {
+    h.dispatch({ type: 'setGmMode', gmMode: true });
+    const draft = createLayerCommand(h.state.map, {
       kind: 'draft',
       name: { kind: 'custom', text: 'Temp' },
     })!;
-    state = edit(state, { type: 'execute', revision: state.mapRevision, command: draft.command });
-    const draftPaint = new ChangeSet(state.map);
+    h.edit({ type: 'execute', base: h.state.map, command: draft.command });
+    const draftPaint = new ChangeSet(h.state.map);
     draftPaint.set(draft.layerId, 1, 1, { text: 'D', badge: '', fg: null, bg: null });
-    state = edit(state, {
-      type: 'execute',
-      revision: state.mapRevision,
-      command: draftPaint.toCommand('text'),
-    });
-    state = editorReducer(state, { type: 'setGmMode', gmMode: false });
-    assert.equal(nextUndoCommand(state), null);
+    h.edit({ type: 'execute', base: h.state.map, command: draftPaint.toCommand('text') });
+    h.dispatch({ type: 'setGmMode', gmMode: false });
+    assert.equal(nextUndoCommand(h.state), null);
 
     const remoteWithoutDraft = {
-      ...state.map,
-      layers: state.map.layers.filter((layer) => layer.id !== draft.layerId),
+      ...h.state.map,
+      layers: h.state.map.layers.filter((layer) => layer.id !== draft.layerId),
     };
-    state = editorReducer(state, { type: 'replaceMap', map: remoteWithoutDraft });
+    h.store.replaceMap(remoteWithoutDraft);
 
-    assert.equal(nextUndoCommand(state)?.kind, 'text');
-    const undone = applyEdit(state, { type: 'undo' });
-    assert.ok(undone.command);
-    assert.equal(getCell(undone.state.map, 'terrain', 0, 0), null);
-    assert.equal(nextRedoCommand(undone.state)?.kind, 'text');
+    assert.equal(nextUndoCommand(h.state)?.kind, 'text');
+    h.edit({ type: 'undo' });
+    assert.equal(getCell(h.state.map, 'terrain', 0, 0), null);
+    assert.equal(nextRedoCommand(h.state)?.kind, 'text');
   });
 
-  test('applyEdit rejects player execute commands targeting a draft layer', () => {
-    let state = editorReducer(createEditorState(createGridMap(3, 3)), {
-      type: 'setGmMode',
-      gmMode: true,
-    });
-    const draft = createLayerCommand(state.map, {
+  test('runEditorAction rejects player execute commands targeting a draft layer', () => {
+    const h = new Harness(createGridMap(3, 3));
+    h.dispatch({ type: 'setGmMode', gmMode: true });
+    const draft = createLayerCommand(h.state.map, {
       kind: 'draft',
       name: { kind: 'custom', text: 'Secret' },
     })!;
-    state = edit(state, { type: 'execute', revision: state.mapRevision, command: draft.command });
-    const playerState = editorReducer(state, { type: 'setGmMode', gmMode: false });
+    h.edit({ type: 'execute', base: h.state.map, command: draft.command });
+    h.dispatch({ type: 'setGmMode', gmMode: false });
 
-    const changes = new ChangeSet(playerState.map);
+    const changes = new ChangeSet(h.state.map);
     changes.set(draft.layerId, 0, 0, { text: 'X', badge: '', fg: null, bg: null });
-    const result = applyEdit(playerState, {
-      type: 'execute',
-      revision: playerState.mapRevision,
-      command: changes.toCommand('text'),
-    });
-    assert.equal(result.command, null);
-    assert.equal(getCell(result.state.map, draft.layerId, 0, 0), null);
+    const before = h.state.map;
+    h.edit({ type: 'execute', base: before, command: changes.toCommand('text') });
+    assert.equal(h.state.map, before);
+    assert.equal(getCell(h.state.map, draft.layerId, 0, 0), null);
   });
 
-  test('applyEdit unhides an explicitly requested target layer even when only the source changes', () => {
+  test('runEditorAction unhides an explicitly requested target layer even when only the source changes', () => {
     let map = createGridMap(2, 2);
     const cell = { text: 'A', badge: '', fg: null, bg: null };
     const setup = new ChangeSet(map);
@@ -601,19 +674,19 @@ describe('GM mode and unmask detection', () => {
     setup.set('object', 0, 0, cell);
     map = applyCommand(map, setup.toCommand('paint')!);
 
-    let state = createEditorState(map);
-    state = editorReducer(state, { type: 'toggleLayerVisibility', layer: 'object' });
-    assert.equal(state.hiddenLayers.has('object'), true);
+    const h = new Harness(map);
+    h.dispatch({ type: 'toggleLayerVisibility', layer: 'object' });
+    assert.equal(h.state.hiddenLayers.has('object'), true);
 
-    const removeSource = new ChangeSet(state.map);
+    const removeSource = new ChangeSet(h.state.map);
     removeSource.set('terrain', 0, 0, null);
-    const moved = applyEdit(state, {
+    h.edit({
       type: 'execute',
-      revision: state.mapRevision,
+      base: h.state.map,
       command: removeSource.toCommand('move'),
       layer: 'object',
     });
-    assert.equal(moved.state.layer, 'object');
-    assert.equal(moved.state.hiddenLayers.has('object'), false);
+    assert.equal(h.state.layer, 'object');
+    assert.equal(h.state.hiddenLayers.has('object'), false);
   });
 });

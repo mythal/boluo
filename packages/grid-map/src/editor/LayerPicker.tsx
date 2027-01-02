@@ -85,7 +85,7 @@ const executorFor =
     if (command == null) return;
     dispatch({
       type: 'edit',
-      edit: { type: 'execute', revision: state.mapRevision, command, layer },
+      edit: { type: 'execute', base: state.map, command, layer },
     });
   };
 

@@ -11,11 +11,9 @@ import Plus from '@boluo/icons/Plus';
 import { findCoverImage } from '@boluo/note';
 import { Badge } from '@boluo/ui/Badge';
 import { Button } from '@boluo/ui/Button';
-import { ChoiceField } from '@boluo/ui/Field';
 import { Failed } from '@boluo/ui/Failed';
 import Icon from '@boluo/ui/Icon';
 import { Loading } from '@boluo/ui/Loading';
-import { TextInput } from '@boluo/ui/TextInput';
 import clsx from 'clsx';
 import { useSetAtom } from 'jotai';
 import { type FC, memo, useEffect, useMemo, useState } from 'react';
@@ -24,11 +22,13 @@ import { useIsMobileViewport } from '../../breakpoint';
 import { useLiveNotePreview } from '../../documents/useLiveNotePreview';
 import { useNowEveryMinute } from '../../hooks/useNowEveryMinute';
 import { useIsPaneOpen, useOpenPane } from '../../hooks/useOpenPane';
-import { collectTags, filterNotes } from '../../notes/filter';
+import { collectTags } from '../../documents/filter';
+import { filterNotes } from '../../notes/filter';
 import { editOpenNoteAtom } from '../../state/view.atoms';
 import { AccessSummary } from '../access/AccessFields';
 import { CardCoverImage } from '../CardCoverImage';
 import { DocumentEditedTime } from '../DocumentEditedTime';
+import { DocumentListFilter } from '../documents/DocumentListFilter';
 import { NoteTitle } from '../notes/NoteTitle';
 import { preloadPaneNote } from '../pane-note/loadPaneNote';
 import { PERMANENT_QUERY_CONFIG } from '../pane/queryConfig';
@@ -199,55 +199,17 @@ export const PaneNotes: FC<{ spaceId: string }> = ({ spaceId }) => {
         )}
 
         {notes.length > 0 && (
-          <div className="flex flex-col gap-2">
-            <TextInput
-              small
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              aria-label={intl.formatMessage({ defaultMessage: 'Search notes' })}
-              placeholder={intl.formatMessage({
-                defaultMessage: 'Search by title, tag, or keyword…',
-              })}
-              className="w-full"
-            />
-            {tags.length > 0 && (
-              <div
-                role="group"
-                aria-label={intl.formatMessage({ defaultMessage: 'Filter by tag' })}
-                className="-m-1 flex max-h-24 flex-wrap gap-1 overflow-y-auto p-1"
-              >
-                <Badge on={tag === null} onClick={() => setSelectedTag(null)} className="px-1.5">
-                  <FormattedMessage defaultMessage="All" />
-                </Badge>
-                {tags.map((option) => (
-                  <Badge
-                    key={option}
-                    on={option === tag}
-                    onClick={() => setSelectedTag(option === tag ? null : option)}
-                    className="max-w-full px-1.5"
-                  >
-                    <span className="truncate">{option}</span>
-                  </Badge>
-                ))}
-              </div>
-            )}
-            {hasArchived && (
-              <ChoiceField
-                small
-                className="self-start select-none"
-                label={<FormattedMessage defaultMessage="Show archived" />}
-              >
-                {(control) => (
-                  <input
-                    {...control}
-                    type="checkbox"
-                    checked={includesArchived}
-                    onChange={(event) => setIncludesArchived(event.target.checked)}
-                  />
-                )}
-              </ChoiceField>
-            )}
-          </div>
+          <DocumentListFilter
+            query={query}
+            onQueryChange={setQuery}
+            searchLabel={intl.formatMessage({ defaultMessage: 'Search notes' })}
+            tags={tags}
+            selectedTag={tag}
+            onSelectTag={setSelectedTag}
+            hasArchived={hasArchived}
+            includesArchived={includesArchived}
+            onIncludesArchivedChange={setIncludesArchived}
+          />
         )}
 
         {error != null && (

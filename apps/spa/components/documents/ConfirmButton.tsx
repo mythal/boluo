@@ -6,17 +6,34 @@ interface Props {
   label: ReactNode;
   confirmLabel: ReactNode;
   question: ReactNode;
+  disabled?: boolean;
+  isLoading?: boolean;
   onConfirm: () => void;
 }
 
-export const ConfirmButton: FC<Props> = ({ label, confirmLabel, question, onConfirm }) => {
+export const ConfirmButton: FC<Props> = ({
+  label,
+  confirmLabel,
+  question,
+  disabled = false,
+  isLoading = false,
+  onConfirm,
+}) => {
   const [isOpen, setIsOpen] = useState(false);
+  if ((disabled || isLoading) && isOpen) {
+    setIsOpen(false);
+  }
   return (
     <ConfirmPopover
-      open={isOpen}
+      open={isOpen && !disabled && !isLoading}
       onOpenChange={setIsOpen}
       trigger={(props) => (
-        <Button small {...props}>
+        <Button
+          small
+          disabled={disabled || isLoading}
+          aria-busy={isLoading || undefined}
+          {...props}
+        >
           {label}
         </Button>
       )}

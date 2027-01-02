@@ -278,6 +278,9 @@
   "1iEPTM": {
     "message": "通用"
   },
+  "1iS3Zx": {
+    "message": "这张地图刚被其他人修改或归档，请重试。"
+  },
   "1lhY/a": {
     "message": "单字关键词会在消息中频繁标出。"
   },
@@ -897,6 +900,9 @@
   "9hnizS": {
     "message": "自动高度"
   },
+  "9jsxMt": {
+    "message": "标题不能为空。"
+  },
   "9oy2W7": {
     "message": "关闭快速切换"
   },
@@ -1332,6 +1338,9 @@
   "FQG1rw": {
     "message": "裁剪肖像"
   },
+  "FQxJvz": {
+    "message": "没有符合条件的地图。"
+  },
   "FZ9xHE": {
     "message": "在副栏打开 {channel}"
   },
@@ -1350,6 +1359,9 @@
   },
   "FdCCT2": {
     "message": "导出：{name}"
+  },
+  "FeM+9/": {
+    "message": "恢复此版本"
   },
   "FgydNe": {
     "message": "视图"
@@ -1745,6 +1757,9 @@
   "KR6ZL3": {
     "message": "左下"
   },
+  "KUOh1M": {
+    "message": "搜索地图"
+  },
   "KUUb8m": {
     "message": "不支持的媒体类型。"
   },
@@ -1852,6 +1867,9 @@
   },
   "Luq15I": {
     "message": "这篇笔记是空的。"
+  },
+  "Lv0zJu": {
+    "message": "详情"
   },
   "Lzb4s2": {
     "message": "移动失败"
@@ -2161,6 +2179,9 @@
   "PxOtYI": {
     "message": "编辑中；显示原本"
   },
+  "PxU4lN": {
+    "message": "地图详情"
+  },
   "Q+Af6H": {
     "message": "游戏外"
   },
@@ -2288,6 +2309,9 @@
   },
   "S/29K3": {
     "message": "清除选中的格子"
+  },
+  "S/tHzB": {
+    "message": "用这个版本替换当前地图？当前地图会先自动保存为命名版本，本地撤销记录也会被清空。"
   },
   "S7QNDj": {
     "message": "隐藏坐标"
@@ -3271,6 +3295,9 @@
   "ecjViF": {
     "message": "删除失败"
   },
+  "edS4yX": {
+    "message": "选择此权限后你将无法编辑这张地图，请另选一项。"
+  },
   "eiFdmY": {
     "message": "沙盘"
   },
@@ -3340,6 +3367,9 @@
   },
   "fTHhSB": {
     "message": "新密码"
+  },
+  "fTIutt": {
+    "message": "恢复结果未确认，已重新加载地图。"
   },
   "fU0nEb": {
     "message": "没有单独设置颜色的角色也会使用它。"
@@ -3453,6 +3483,9 @@
   "gz1Msi": {
     "message": "添加关键词后，能查看这篇笔记的人在消息中会看到对应标出，悬停可预览，点击可打开。"
   },
+  "h+E3eB": {
+    "message": "恢复「{version}」前"
+  },
   "h0YmiE": {
     "message": "浏览器询问通知权限时，请选择「允许」。"
   },
@@ -3492,8 +3525,14 @@
   "hTm8w5": {
     "message": "无效的记录已移除。"
   },
+  "hX5jJf": {
+    "message": "备份"
+  },
   "hYOE+U": {
     "message": "邀请"
+  },
+  "hZ5CkG": {
+    "message": "消息中出现这些词时，悬停可预览，点击可打开这张地图。"
   },
   "hcUDsL": {
     "message": "这篇笔记内容过大，无法保存。请精简内容，或将一部分移到另一篇笔记。"
@@ -4232,6 +4271,9 @@
   "rANsAf": {
     "message": "此频道没有匹配的消息。"
   },
+  "rBOpik": {
+    "message": "请等待重新连接后再恢复版本。"
+  },
   "rELDbB": {
     "message": "刷新"
   },
@@ -4504,6 +4546,9 @@
   "ulAzZl": {
     "message": "查询用户失败"
   },
+  "ulOMF0": {
+    "message": "这个版本由更新版本的 Boluo 创建或无法读取。"
+  },
   "uln7eT": {
     "message": "缩小"
   },
@@ -4710,6 +4755,9 @@
   "xMnH8F": {
     "message": "加载更多"
   },
+  "xQwoWr": {
+    "message": "地图设置"
+  },
   "xU4hPz": {
     "message": "无法加载图片。"
   },
@@ -4783,6 +4831,9 @@
   },
   "yHeCAc": {
     "message": "转为浮动小窗"
+  },
+  "yK2ADi": {
+    "message": "请等待修改保存完成后再恢复。"
   },
   "yKLSS7": {
     "message": "暴击值至少为 2"

@@ -4,6 +4,7 @@ import type { DocumentListItem, DocumentMetadata } from '@boluo/api';
 export const DOCUMENT_TITLE_MAX_LENGTH = 200;
 export const DOCUMENT_LABEL_MAX_LENGTH = 60;
 export const DOCUMENT_LABEL_MAX_COUNT = 64;
+export const VERSION_NAME_MAX_LENGTH = 100;
 
 export const characterCount = (text: string): number => Array.from(text).length;
 

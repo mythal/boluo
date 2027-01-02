@@ -7,39 +7,40 @@ import { FormattedMessage } from 'react-intl';
 import { useAccessOptions } from '../../access/useResourceAccess';
 import type { DocumentMutations } from '../../documents/useDocumentMutations';
 import { useFieldDraft } from '../../documents/useFieldDraft';
-import { NoteAccessFields } from '../notes/NoteAccessFields';
-import { NoteSaveError } from './NoteSaveError';
+import { DocumentAccessFields } from './DocumentAccessFields';
+import { DocumentSaveError } from './DocumentSaveError';
 import { OvertakenNotice } from './OvertakenNotice';
 
 interface Props {
-  note: DocumentMetadata;
+  document: DocumentMetadata;
   edit: DocumentMutations['edit'];
 }
 
 /** Not saved while choosing, because a policy alone may show a secret to the wrong channel. */
-export const NoteAccessForm: FC<Props> = ({ note, edit }) => {
+export const DocumentAccessForm: FC<Props> = ({ document, edit }) => {
   const draft = useFieldDraft<ResourceAccess>({
-    current: { accessPolicy: note.accessPolicy, accessChannelId: note.accessChannelId },
+    current: { accessPolicy: document.accessPolicy, accessChannelId: document.accessChannelId },
     isSame: shallowEqual,
     save: (access, base) => edit({ type: 'SetAccess', access, base }),
   });
   const { value: access, phase } = draft;
   const isSaving = phase.type === 'Saving';
-  const options = useAccessOptions(note.spaceId, note.creatorId);
+  const options = useAccessOptions(document.spaceId, document.creatorId);
   const isLockedOut = draft.isEdited && options.locksOut(access);
 
   return (
     <div className="space-y-3">
-      <NoteAccessFields
+      <DocumentAccessFields
         access={access}
         options={options}
         isLockedOut={isLockedOut}
         disabled={isSaving}
+        kind={document.kind}
         onChange={draft.change}
       />
       {phase.type === 'Failed' && (
         <FieldError small>
-          <NoteSaveError error={phase.error} />
+          <DocumentSaveError error={phase.error} kind={document.kind} />
         </FieldError>
       )}
       {draft.isOvertaken ? (

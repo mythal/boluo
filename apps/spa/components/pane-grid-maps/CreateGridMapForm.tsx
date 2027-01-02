@@ -18,7 +18,7 @@ import { FormattedMessage } from 'react-intl';
 import { encodeBase64 } from '../../documents/base64';
 import { characterCount, DOCUMENT_TITLE_MAX_LENGTH } from '../../documents/metadata';
 import { useCreateDocument } from '../../documents/useDocumentMutations';
-import { TitleTooLong } from '../notes/TitleTooLong';
+import { TitleTooLong } from '../documents/TitleTooLong';
 import { GridMapSize } from '../pane-grid-map/GridMapSize';
 
 const SizeField: FC<{
@@ -33,6 +33,7 @@ const SizeField: FC<{
     {(control) => (
       <TextInput
         {...control}
+        small
         aria-describedby={sharedErrorId}
         type="number"
         min={1}
@@ -40,7 +41,7 @@ const SizeField: FC<{
         value={value}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full py-1.5 text-sm"
+        className="w-full"
       />
     )}
   </Field>
@@ -164,6 +165,7 @@ export const CreateGridMapForm: FC<Props> = ({ spaceId, imported, onCreated, onC
         {(control) => (
           <TextInput
             {...control}
+            small
             autoFocus
             value={name}
             disabled={isCreating}
@@ -174,7 +176,7 @@ export const CreateGridMapForm: FC<Props> = ({ spaceId, imported, onCreated, onC
                 onCancel();
               }
             }}
-            className="w-full py-1.5 text-sm"
+            className="w-full"
           />
         )}
       </Field>
@@ -208,7 +210,7 @@ export const CreateGridMapForm: FC<Props> = ({ spaceId, imported, onCreated, onC
                   {...control}
                   value={grid}
                   disabled={isCreating}
-                  className="py-2 text-sm"
+                  className="text-sm"
                   onChange={(event) =>
                     setGrid(GRID_KINDS.find((kind) => kind === event.target.value) ?? 'square')
                   }

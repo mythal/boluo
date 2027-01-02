@@ -12,6 +12,7 @@ export interface GridMapPreviewProps {
   readonly map: GridMap;
   readonly twemojiBaseUrl: string;
   readonly vision?: ColorVision;
+  readonly gmMode?: boolean;
 }
 
 const PADDING_PX = 8;
@@ -29,9 +30,9 @@ const sharedTwemojiCache = (baseUrl: string): TwemojiCache => {
   return cache;
 };
 
-const occupiedAreaInCells = (map: GridMap): Area => {
+const occupiedAreaInCells = (map: GridMap, gmMode: boolean): Area => {
   const occupied = new Set(
-    viewableLayers(map, false)
+    viewableLayers(map, gmMode)
       .filter(({ kind }) => kind !== 'mask')
       .flatMap(({ cells }) => Object.keys(cells)),
   );
@@ -45,13 +46,18 @@ const occupiedAreaInCells = (map: GridMap): Area => {
   ]);
 };
 
-export const GridMapPreview: FC<GridMapPreviewProps> = ({ map, twemojiBaseUrl, vision }) => {
+export const GridMapPreview: FC<GridMapPreviewProps> = ({
+  map,
+  twemojiBaseUrl,
+  vision,
+  gmMode = false,
+}) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const emoji = sharedTwemojiCache(twemojiBaseUrl);
-  const area = useMemo(() => occupiedAreaInCells(map), [map]);
+  const area = useMemo(() => occupiedAreaInCells(map, gmMode), [map, gmMode]);
   const layers = useMemo(
-    () => createMapDisplay(vision).layers(viewableLayers(map, false)),
-    [map, vision],
+    () => createMapDisplay(vision).layers(viewableLayers(map, gmMode)),
+    [map, vision, gmMode],
   );
 
   useEffect(() => {
@@ -86,7 +92,7 @@ export const GridMapPreview: FC<GridMapPreviewProps> = ({ map, twemojiBaseUrl, v
         emoji,
         layers,
         presentation: { kind: 'normal' },
-        gmMode: false,
+        gmMode,
         minTextCellSize: MIN_TEXT_CELL_SIZE_PX,
       });
     };
@@ -98,7 +104,7 @@ export const GridMapPreview: FC<GridMapPreviewProps> = ({ map, twemojiBaseUrl, v
       observer.disconnect();
       unsubscribe();
     };
-  }, [area, emoji, layers, map]);
+  }, [area, emoji, gmMode, layers, map]);
 
   return <canvas ref={canvasRef} aria-hidden="true" className="block h-full w-full" />;
 };

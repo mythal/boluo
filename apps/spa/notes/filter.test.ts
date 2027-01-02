@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import type { DocumentFilter } from '../documents/filter';
 import { makeDocument } from '../test-helpers/documents';
-import { collectTags, filterNotes, type NoteFilter } from './filter';
+import { filterNotes } from './filter';
 
 const castle = makeDocument({
   id: 'castle',
@@ -18,7 +19,7 @@ const lord = makeDocument({
 });
 const old = makeDocument({ id: 'old', title: 'Old', archivedAt: '2026-01-02T00:00:00Z' });
 
-const filter = (overrides: Partial<NoteFilter>) =>
+const filter = (overrides: Partial<DocumentFilter>) =>
   filterNotes([old, castle, lord], {
     query: '',
     tag: null,
@@ -44,8 +45,4 @@ test('searches titles, tags and keywords', () => {
 test('filters by tag', () => {
   assert.deepEqual(filter({ tag: 'Place' }), ['lord', 'castle']);
   assert.deepEqual(filter({ tag: 'Person', query: 'castle' }), []);
-});
-
-test('collects each tag once', () => {
-  assert.deepEqual(collectTags([castle, lord, old]), ['Person', 'Place']);
 });

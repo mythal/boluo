@@ -279,6 +279,9 @@
   "1iEPTM": {
     "message": "General"
   },
+  "1iS3Zx": {
+    "message": "This map was just changed or archived by someone else. Please try again."
+  },
   "1lhY/a": {
     "message": "Single-character keywords will match very often in chat."
   },
@@ -902,6 +905,9 @@
   "9hnizS": {
     "message": "Auto size"
   },
+  "9jsxMt": {
+    "message": "Title cannot be empty."
+  },
   "9oy2W7": {
     "message": "Turn off quick switch"
   },
@@ -1339,6 +1345,9 @@
   "FQG1rw": {
     "message": "Crop Portrait"
   },
+  "FQxJvz": {
+    "message": "No matching maps."
+  },
   "FZ9xHE": {
     "message": "Open {channel} in Secondary Pane"
   },
@@ -1357,6 +1366,9 @@
   },
   "FdCCT2": {
     "message": "Export: {name}"
+  },
+  "FeM+9/": {
+    "message": "Restore this version"
   },
   "FgydNe": {
     "message": "View"
@@ -1753,6 +1765,9 @@
   "KR6ZL3": {
     "message": "Bottom left"
   },
+  "KUOh1M": {
+    "message": "Search maps"
+  },
   "KUUb8m": {
     "message": "Unsupported media type."
   },
@@ -1860,6 +1875,9 @@
   },
   "Luq15I": {
     "message": "This note is empty."
+  },
+  "Lv0zJu": {
+    "message": "Details"
   },
   "Lzb4s2": {
     "message": "Move failed"
@@ -2171,6 +2189,9 @@
   "PxOtYI": {
     "message": "Editing; Show original"
   },
+  "PxU4lN": {
+    "message": "Map details"
+  },
   "Q+Af6H": {
     "message": "Out of Game"
   },
@@ -2299,6 +2320,9 @@
   },
   "S/29K3": {
     "message": "Clear the selected cells"
+  },
+  "S/tHzB": {
+    "message": "Replace the current map with this version? The current map will be saved as a named version first, and local undo history will be cleared."
   },
   "S7QNDj": {
     "message": "Hide coordinates"
@@ -3287,6 +3311,9 @@
   "ecjViF": {
     "message": "Delete failed"
   },
+  "edS4yX": {
+    "message": "You won’t be able to edit this map with this access. Choose another."
+  },
   "eiFdmY": {
     "message": "Sandbox"
   },
@@ -3356,6 +3383,9 @@
   },
   "fTHhSB": {
     "message": "New password"
+  },
+  "fTIutt": {
+    "message": "The restore result could not be confirmed, so the map was reloaded."
   },
   "fU0nEb": {
     "message": "Also used by your characters that have no color of their own."
@@ -3470,6 +3500,9 @@
   "gz1Msi": {
     "message": "Add keywords to highlight matching words in chat for anyone who can view the note. Hover to preview or click to open."
   },
+  "h+E3eB": {
+    "message": "Before restoring {version}"
+  },
   "h0YmiE": {
     "message": "Choose “Allow” when the browser asks about notifications."
   },
@@ -3509,8 +3542,14 @@
   "hTm8w5": {
     "message": "Invalid history entries were removed."
   },
+  "hX5jJf": {
+    "message": "Backup"
+  },
   "hYOE+U": {
     "message": "Invite"
+  },
+  "hZ5CkG": {
+    "message": "Matching words in chat can be hovered to preview or clicked to open this map."
   },
   "hcUDsL": {
     "message": "This note is too large to save. Trim it or move part to another note."
@@ -4252,6 +4291,9 @@
   "rANsAf": {
     "message": "No messages matched in this channel."
   },
+  "rBOpik": {
+    "message": "Reconnect before restoring a version."
+  },
   "rELDbB": {
     "message": "Refresh"
   },
@@ -4527,6 +4569,9 @@
   "ulAzZl": {
     "message": "Failed to query the user"
   },
+  "ulOMF0": {
+    "message": "This version was created in a newer version of Boluo or could not be read."
+  },
   "uln7eT": {
     "message": "Zoom Out"
   },
@@ -4733,6 +4778,9 @@
   "xMnH8F": {
     "message": "Load More"
   },
+  "xQwoWr": {
+    "message": "Map settings"
+  },
   "xU4hPz": {
     "message": "The image could not be loaded."
   },
@@ -4807,6 +4855,9 @@
   },
   "yHeCAc": {
     "message": "Move to Floating Window"
+  },
+  "yK2ADi": {
+    "message": "Wait for changes to finish saving before restoring."
   },
   "yKLSS7": {
     "message": "The critical value must be 2 or more"

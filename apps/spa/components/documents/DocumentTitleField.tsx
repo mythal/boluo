@@ -1,47 +1,78 @@
+import type { DocumentKind } from '@boluo/api';
 import { Field } from '@boluo/ui/Field';
 import { TextInput } from '@boluo/ui/TextInput';
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { characterCount, DOCUMENT_TITLE_MAX_LENGTH } from '../../documents/metadata';
 import type { DocumentMutations } from '../../documents/useDocumentMutations';
 import { useFieldDraft } from '../../documents/useFieldDraft';
-import { TitleTooLong } from '../notes/TitleTooLong';
+import { TitleTooLong } from './TitleTooLong';
 import { RetryButton } from '../RetryButton';
-import { NoteSaveError } from './NoteSaveError';
 import { OvertakenNotice } from './OvertakenNotice';
+import { DocumentSaveError } from './DocumentSaveError';
 
 interface Props {
   title: string;
   edit: DocumentMutations['edit'];
+  allowEmpty?: boolean;
+  hideLabel?: boolean;
+  label?: ReactNode;
+  placeholder?: string;
+  small?: boolean;
+  inputClassName?: string;
+  kind: DocumentKind;
 }
 
 const isSameTitle = (a: string, b: string): boolean => a.trim() === b.trim();
 
-export const NoteTitleField: FC<Props> = ({ title, edit }) => {
+export const DocumentTitleField: FC<Props> = ({
+  title,
+  edit,
+  allowEmpty = true,
+  hideLabel = true,
+  label,
+  placeholder,
+  small = false,
+  inputClassName = small ? 'w-full' : 'w-full text-lg font-bold',
+  kind,
+}) => {
   const intl = useIntl();
   const draft = useFieldDraft({
     current: title,
     isSame: isSameTitle,
-    save: (title, base) => edit({ type: 'SetTitle', title, base }),
+    save: (nextTitle, base) =>
+      edit({ type: 'SetTitle', title: allowEmpty ? nextTitle : nextTitle.trim(), base }),
   });
   const { phase } = draft;
-  const isTooLong = characterCount(draft.value.trim()) > DOCUMENT_TITLE_MAX_LENGTH;
+  const trimmed = draft.value.trim();
+  const isEmpty = !allowEmpty && trimmed === '';
+  const isTooLong = characterCount(trimmed) > DOCUMENT_TITLE_MAX_LENGTH;
+  const isInvalid = isEmpty || isTooLong;
   const isSaving = phase.type === 'Saving';
+
+  const commit = () => {
+    if (!isInvalid) void draft.commit();
+  };
+  const overwrite = () => {
+    if (!isInvalid) void draft.overwrite();
+  };
 
   return (
     <div className="space-y-2">
       <Field
         small
-        hideLabel
-        label={<FormattedMessage defaultMessage="Title" />}
+        hideLabel={hideLabel}
+        label={label ?? <FormattedMessage defaultMessage="Title" />}
         error={
-          isTooLong ? (
+          isEmpty ? (
+            <FormattedMessage defaultMessage="Title cannot be empty." />
+          ) : isTooLong ? (
             <TitleTooLong />
           ) : (
             phase.type === 'Failed' && (
               <>
-                <NoteSaveError error={phase.error} />{' '}
-                <RetryButton isRetrying={false} onRetry={() => void draft.commit()} />
+                <DocumentSaveError error={phase.error} kind={kind} />{' '}
+                <RetryButton isRetrying={false} onRetry={commit} />
               </>
             )
           )
@@ -50,14 +81,13 @@ export const NoteTitleField: FC<Props> = ({ title, edit }) => {
         {(control) => (
           <TextInput
             {...control}
+            small={small}
             value={draft.value}
             readOnly={isSaving}
             aria-busy={isSaving}
-            placeholder={intl.formatMessage({ defaultMessage: 'Untitled' })}
+            placeholder={placeholder ?? intl.formatMessage({ defaultMessage: 'Untitled' })}
             onChange={(event) => draft.change(event.target.value)}
-            onBlur={() => {
-              if (!isTooLong) void draft.commit();
-            }}
+            onBlur={commit}
             onKeyDown={(event) => {
               if (event.nativeEvent.isComposing || event.keyCode === 229) return;
               if (event.key === 'Enter') {
@@ -67,15 +97,15 @@ export const NoteTitleField: FC<Props> = ({ title, edit }) => {
                 draft.discard();
               }
             }}
-            className="w-full text-lg font-bold"
+            className={inputClassName}
           />
         )}
       </Field>
       {draft.isOvertaken && (
         <OvertakenNotice
-          disabled={isSaving || isTooLong}
+          disabled={isSaving || isInvalid}
           onDiscard={draft.discard}
-          onOverwrite={() => void draft.overwrite()}
+          onOverwrite={overwrite}
         >
           {title === '' ? (
             <FormattedMessage defaultMessage="Someone else cleared the title while you were editing." />

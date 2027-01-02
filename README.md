@@ -20,6 +20,7 @@ If you prefer not to use nix, you can install the following tools manually:
 
 - Node.js (v24+) and npm
 - Latest Rust toolchain, [sqlx-cli](https://crates.io/crates/sqlx-cli) and [cargo-nextest](https://nexte.st/).
+- PostgreSQL 19 for local server builds with a temporary database (`initdb`, `pg_ctl`, and `psql`)
 - Docker or Podman (recommended)
 
 ### Frontend Development
@@ -57,10 +58,10 @@ Start the development services using `docker-compose`:
 docker-compose up -d
 ```
 
-You need to set up the `DATABASE_URL` environment variable correctly in `.env.local`. Then initialize the database with fixtures:
-
 ```bash
-cargo run -p server -- init --fixtures
+npm install
+scripts/with-build-db.sh cargo build -p server
+"${CARGO_TARGET_DIR:-target}/debug/server" init --fixtures
 ```
 
 You can find testing users in [`crates/server/fixtures/0-users.sql`](https://github.com/mythal/boluo/blob/master/crates/server/fixtures/0-users.sql). Fixture SQL files are generated from [`scripts/fixtures/`](scripts/fixtures/) via `npm run fixtures:generate`.
@@ -68,11 +69,9 @@ You can find testing users in [`crates/server/fixtures/0-users.sql`](https://git
 #### Start Development Servers
 
 ```bash
-# Do not connect to the database at first building to avoid migration issues.
-SQLX_OFFLINE=true cargo run
-cargo run
+cargo run -p server -- serve
 
-npm install
+# In another terminal:
 npm run build
 npm run dev:spa # SPA
 npm run dev:site # Website

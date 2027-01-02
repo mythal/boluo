@@ -14,7 +14,7 @@ require initdb pg_ctl
 server=${BOLUO_E2E_SERVER:-}
 if [ -z "$server" ]; then
     require cargo node
-    SQLX_OFFLINE=true cargo build -p server
+    "$(dirname "$0")/with-build-db.sh" cargo build -p server
     target_dir=$(cargo metadata --no-deps --format-version 1 | node -p 'JSON.parse(require("node:fs").readFileSync(0)).target_directory')
     server=$target_dir/debug/server
 fi

@@ -10,9 +10,12 @@ export const useGridMapSession = (mapKey: string): HeldSession<GridMapDocumentCo
 };
 
 export const useExistingGridMapSession = (
-  mapKey: string,
+  mapKey: string | null,
 ): HeldSession<GridMapDocumentContent> | null => {
-  const store = useMemo(() => observeSession(() => gridMapSessions.find(mapKey)), [mapKey]);
+  const store = useMemo(
+    () => observeSession(() => (mapKey == null ? null : gridMapSessions.find(mapKey))),
+    [mapKey],
+  );
   return useSyncExternalStore(store.subscribe, store.getSnapshot);
 };
 
@@ -20,4 +23,19 @@ export const useGridMapView = (session: GridMapSession): GridMapView =>
   useSyncExternalStore(
     useCallback((listener) => gridMapSessions.subscribeView(session, listener), [session]),
     useCallback(() => gridMapSessions.getView(session), [session]),
+  );
+
+const noopSubscribe = () => () => {};
+
+export const useOptionalGridMapView = (session: GridMapSession | null): GridMapView | null =>
+  useSyncExternalStore(
+    useCallback(
+      (listener) =>
+        session == null ? noopSubscribe() : gridMapSessions.subscribeView(session, listener),
+      [session],
+    ),
+    useCallback(
+      (): GridMapView | null => (session == null ? null : gridMapSessions.getView(session)),
+      [session],
+    ),
   );

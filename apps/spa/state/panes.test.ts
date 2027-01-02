@@ -38,6 +38,7 @@ import {
   paneWorkspaceAtom,
   routeAtom,
   subPaneWidthAtom,
+  tiledVisibleColumnIdsAtom,
 } from './view.atoms';
 import { paneHref, paneHrefWithRoute } from '../href';
 import {
@@ -1822,4 +1823,45 @@ test('compact URL codec round-trips every pane type, omits route spaceId, avoids
   assert.deepEqual(getColumnTopNode(threeTiled.columns[0]).data, channelA);
   assert.deepEqual(getColumnTopNode(threeTiled.columns[1]!).data, channelB);
   assert.deepEqual(getColumnTopNode(threeTiled.columns[2]!).data, settingsPane);
+});
+
+test('desktopVisibleChannelIdsAtom filters tiled columns to viewport-visible columns when measured', () => {
+  const store = createStore();
+  store.set(routeAtom, { type: 'SPACE', spaceId: SPACE_A });
+  store.set(paneWorkspaceAtom, { type: 'OPEN_PANE', pane: channelA, canvas: desktopCanvas });
+  store.set(paneWorkspaceAtom, {
+    type: 'OPEN_PANE',
+    pane: channelB,
+    placement: 'new-column',
+    canvas: desktopCanvas,
+  });
+  store.set(paneWorkspaceAtom, {
+    type: 'OPEN_PANE',
+    pane: channelC,
+    placement: 'floating',
+    canvas: desktopCanvas,
+  });
+
+  const tiled = expectTiled(store.get(paneWorkspaceAtom));
+  assert.deepEqual(store.get(desktopVisibleChannelIdsAtom), ['ch-a', 'ch-b', 'ch-c']);
+
+  // Only the second tiled column is in the horizontal scroll viewport; channelA is scrolled off-screen.
+  store.set(tiledVisibleColumnIdsAtom, new Set([tiled.columns[1]!.id]));
+  const visibleRef = store.get(desktopVisibleChannelIdsAtom);
+  assert.deepEqual(visibleRef, ['ch-b', 'ch-c']);
+  assert.deepEqual(store.get(openChannelIdsAtom), ['ch-a', 'ch-b', 'ch-c']);
+
+  // Reference stays stable when a non-channel column enters/leaves the viewport.
+  store.set(paneWorkspaceAtom, {
+    type: 'OPEN_PANE',
+    pane: settingsPane,
+    placement: 'new-column',
+    canvas: desktopCanvas,
+  });
+  const updatedTiled = expectTiled(store.get(paneWorkspaceAtom));
+  store.set(
+    tiledVisibleColumnIdsAtom,
+    new Set([updatedTiled.columns[1]!.id, updatedTiled.columns[2]!.id]),
+  );
+  assert.equal(store.get(desktopVisibleChannelIdsAtom), visibleRef);
 });

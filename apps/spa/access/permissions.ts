@@ -45,3 +45,7 @@ export const canEditWithMembership = (
   // Being a member never takes a permission away.
   return canEditResource({ ...context, isResourceMember: false, isGameMaster: false }) || null;
 };
+
+/** Whether players in scope can view the resource, so mentioning it to them reveals no secret. */
+export const isOpenToPlayers = (accessPolicy: AccessPolicy | undefined): boolean =>
+  accessPolicy === 'PUBLIC' || accessPolicy === 'COLLABORATIVE';

@@ -25,11 +25,13 @@ const NOTES_LINE_HEIGHT = 20;
 const NOTES_META_FONT_SIZE = 12;
 const NOTES_META_GAP = 8;
 
-interface GridMapImageOptions {
+export interface GridMapImageOptions {
   /** Must end with `/`. Without it, emoji use the system font. */
   readonly twemojiBaseUrl?: string;
   /** When false (default), draft layers are hidden and mask layers are opaque. */
   readonly gmMode?: boolean;
+  /** When false, map notes are omitted and do not widen small maps. Defaults to true. */
+  readonly includeNotes?: boolean;
 }
 
 interface WrappedNoteLine {
@@ -179,13 +181,13 @@ const drawNotesFooter = (
 
 export const renderGridMapImage = async (
   map: GridMap,
-  { twemojiBaseUrl, gmMode = false }: GridMapImageOptions = {},
+  { twemojiBaseUrl, gmMode = false, includeNotes = true }: GridMapImageOptions = {},
 ): Promise<Blob> => {
   const layout = layoutFor(map);
   const unit = layout.mapSize(map, 1);
   const { width: rulerW, height: rulerH } = rulerHeaderSize(map);
   const layers = viewableLayers(map, gmMode);
-  const notes = collectMapNotes(layers, gmMode, map.grid);
+  const notes = includeNotes ? collectMapNotes(layers, gmMode, map.grid) : [];
 
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');

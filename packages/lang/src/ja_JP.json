@@ -432,6 +432,9 @@
   "3kbIhS": {
     "message": "無題"
   },
+  "3nbC9L": {
+    "message": "{keyword}（ドキュメント {count, plural, other {# 件}}）"
+  },
   "3py9Sd": {
     "message": "ミニメンバー一覧"
   },
@@ -909,8 +912,14 @@
   "9rO7vl": {
     "message": "同じロールで、7 以上を成功とする"
   },
+  "9tC5Ys": {
+    "message": "2D プレイヤー視点のスナップショットが送信されます。"
+  },
   "9to/Le": {
     "message": "アバターの変更"
+  },
+  "9v06Kv": {
+    "message": "送信された可能性があります。チャンネルを確認してからもう一度お試しください。"
   },
   "A/a7di": {
     "message": "魔法、怪異"
@@ -1510,6 +1519,9 @@
   "HVtewj": {
     "message": "{layer}をデフォルトレイヤーにする"
   },
+  "HY9Mvf": {
+    "message": "{keyword}（マップ {count, plural, other {# 件}}）"
+  },
   "HlQPHQ": {
     "message": "次元に参加する"
   },
@@ -1560,6 +1572,9 @@
   },
   "IJjWgs": {
     "message": "クトゥルフ神話 TRPG"
+  },
+  "ILNlUs": {
+    "message": "「{keyword}」に関するドキュメント"
   },
   "IN8rCW": {
     "message": "無効な招待リンク"
@@ -1738,6 +1753,9 @@
   },
   "KK0Q2T": {
     "message": "BBCode のみ"
+  },
+  "KKQf2D": {
+    "message": "チャンネルへ送信"
   },
   "KKXHO+": {
     "message": "マスクレイヤー"
@@ -2675,6 +2693,9 @@
   "WJ++7R": {
     "message": "ダイストレイ"
   },
+  "WNLc+A": {
+    "message": "チャンネルを選択…"
+  },
   "WPaVbX": {
     "message": "自分は含まれません"
   },
@@ -3353,6 +3374,9 @@
   "fGrFXI": {
     "message": "インラインコード"
   },
+  "fK6DSc": {
+    "message": "「{keyword}」に関するマップ"
+  },
   "fN3hgg": {
     "message": "キャラクター名は必須です。"
   },
@@ -3464,6 +3488,9 @@
   },
   "gduNan": {
     "message": "ライトモード中"
+  },
+  "giSPrk": {
+    "message": "送信に失敗しました。"
   },
   "gim2De": {
     "message": "キャラクターには名前・色・立ち絵があり、状態やダイスプリセットなども設定できます。1 人のキャラクターを複数人で使うこともできます。"
@@ -4017,6 +4044,9 @@
   "nOk9mh": {
     "message": "一覧"
   },
+  "nSClR4": {
+    "message": "ひとこと（任意）"
+  },
   "nUvTYS": {
     "message": "扇形の角度"
   },
@@ -4473,6 +4503,9 @@
   "toVl+s": {
     "message": "CoC 一時的狂気"
   },
+  "tpXdW+": {
+    "message": "参加中のチャンネルがありません"
+  },
   "ts0yYN": {
     "message": "d100 と同じ"
   },
@@ -4554,6 +4587,9 @@
   },
   "ulwJ59": {
     "message": "なし"
+  },
+  "ulxGmR": {
+    "message": "スナップショットをチャンネルへ送信"
   },
   "uvGktl": {
     "message": "ネタバレ"
@@ -4949,6 +4985,9 @@
   },
   "zQvVDJ": {
     "message": "全て"
+  },
+  "zSeQEX": {
+    "message": "{keyword}（マップ）"
   },
   "zTyKUX": {
     "message": "10 のペアがある成功はクリティカル。ハンガーダイスに 10 があれば凄惨なクリティカル"

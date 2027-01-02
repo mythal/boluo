@@ -1,15 +1,15 @@
 import type { DocumentMetadata, Entity, Span } from '@boluo/api';
 
-export type KeywordNote = Pick<DocumentMetadata, 'id' | 'title'>;
+export type KeywordDocument = Pick<DocumentMetadata, 'id' | 'title' | 'kind'>;
 
 export interface KeywordIndex {
-  readonly notesByKeyword: ReadonlyMap<string, readonly KeywordNote[]>;
+  readonly documentsByKeyword: ReadonlyMap<string, readonly KeywordDocument[]>;
   /** From long to short. The key is the first UTF-16 code unit of the keywords. */
   readonly lengthsByStart: ReadonlyMap<string, readonly number[]>;
 }
 
 interface KeywordHit extends Span {
-  readonly notes: readonly KeywordNote[];
+  readonly documents: readonly KeywordDocument[];
 }
 
 /** `ς` and `σ` are both the lowercase of `Σ`. Which one it is depends on what follows. */
@@ -43,7 +43,7 @@ const foldText = (text: string): FoldedText => {
   return { folded, units, unitAt };
 };
 
-export type KeywordSource = Pick<DocumentMetadata, 'id' | 'title' | 'keywords'>;
+export type KeywordSource = Pick<DocumentMetadata, 'id' | 'title' | 'keywords' | 'kind'>;
 
 export const keywordSources = (
   documents: readonly (KeywordSource & Pick<DocumentMetadata, 'archivedAt'>)[],
@@ -56,10 +56,11 @@ export const isSameSources = (
 ): boolean => {
   if (a.length !== b.length) return false;
   const known = new Map(a.map((source) => [source.id, source]));
-  return b.every(({ id, title, keywords }) => {
+  return b.every(({ id, title, keywords, kind }) => {
     const other = known.get(id);
     return (
       other?.title === title &&
+      other.kind === kind &&
       other.keywords.length === keywords.length &&
       other.keywords.every((keyword, i) => keyword === keywords[i])
     );
@@ -67,35 +68,35 @@ export const isSameSources = (
 };
 
 export const buildKeywordIndex = (sources: readonly KeywordSource[]): KeywordIndex => {
-  const notesByKeyword = new Map<string, KeywordNote[]>();
-  for (const { id, title, keywords } of sources) {
-    const note = { id, title };
+  const documentsByKeyword = new Map<string, KeywordDocument[]>();
+  for (const { id, title, keywords, kind } of sources) {
+    const document = { id, title, kind };
     for (const keyword of new Set(keywords.map(fold))) {
-      const notes = notesByKeyword.get(keyword);
-      if (notes == null) notesByKeyword.set(keyword, [note]);
-      else notes.push(note);
+      const documents = documentsByKeyword.get(keyword);
+      if (documents == null) documentsByKeyword.set(keyword, [document]);
+      else documents.push(document);
     }
   }
   const lengthSets = new Map<string, Set<number>>();
-  for (const [keyword, notes] of notesByKeyword) {
-    notes.sort((a, b) => a.title.localeCompare(b.title));
+  for (const [keyword, documents] of documentsByKeyword) {
+    documents.sort((a, b) => a.title.localeCompare(b.title));
     const start = keyword.charAt(0);
     lengthSets.set(start, (lengthSets.get(start) ?? new Set()).add(keyword.length));
   }
   const lengthsByStart = new Map(
     Array.from(lengthSets, ([start, lengths]) => [start, [...lengths].sort((a, b) => b - a)]),
   );
-  return { notesByKeyword, lengthsByStart };
+  return { documentsByKeyword, lengthsByStart };
 };
 
 /** Finds the first mention of each keyword. The spans are searched on their own, in order. */
 export const findKeywords = (
-  { notesByKeyword, lengthsByStart }: KeywordIndex,
+  { documentsByKeyword, lengthsByStart }: KeywordIndex,
   source: string,
   spans: readonly Span[],
 ): KeywordHit[] => {
   const hits: KeywordHit[] = [];
-  if (notesByKeyword.size === 0) return hits;
+  if (documentsByKeyword.size === 0) return hits;
   const found = new Set<string>();
 
   for (const span of spans) {
@@ -108,8 +109,8 @@ export const findKeywords = (
         const endUnit = unitAt.get(position + length);
         if (endUnit === undefined || isInsideWord(endUnit)) continue;
         const keyword = folded.slice(position, position + length);
-        const notes = notesByKeyword.get(keyword);
-        if (notes != null) return { keyword, notes, endUnit };
+        const documents = documentsByKeyword.get(keyword);
+        if (documents != null) return { keyword, documents, endUnit };
       }
       return null;
     };
@@ -126,7 +127,7 @@ export const findKeywords = (
       hits.push({
         start: span.start + start,
         len: units[longest.endUnit]!.start - start,
-        notes: longest.notes,
+        documents: longest.documents,
       });
     }
   }

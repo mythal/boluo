@@ -432,6 +432,9 @@
   "3kbIhS": {
     "message": "无标题"
   },
+  "3nbC9L": {
+    "message": "{keyword}（{count, plural, other {# 份文档}}）"
+  },
   "3py9Sd": {
     "message": "迷你成员列表"
   },
@@ -909,8 +912,14 @@
   "9rO7vl": {
     "message": "同上但改为 7 以上算成功"
   },
+  "9tC5Ys": {
+    "message": "将发送 2D 玩家视角快照。"
+  },
   "9to/Le": {
     "message": "更改头像"
+  },
+  "9v06Kv": {
+    "message": "可能已发送，请先查看频道再重试。"
   },
   "A/a7di": {
     "message": "魔法、异常现象"
@@ -1510,6 +1519,9 @@
   "HVtewj": {
     "message": "将{layer}设为默认图层"
   },
+  "HY9Mvf": {
+    "message": "{keyword}（{count, plural, other {# 张地图}}）"
+  },
   "HlQPHQ": {
     "message": "加入位面"
   },
@@ -1560,6 +1572,9 @@
   },
   "IJjWgs": {
     "message": "克苏鲁的呼唤"
+  },
+  "ILNlUs": {
+    "message": "关于“{keyword}”的文档"
   },
   "IN8rCW": {
     "message": "无效的邀请链接"
@@ -1738,6 +1753,9 @@
   },
   "KK0Q2T": {
     "message": "仅 BBCode"
+  },
+  "KKQf2D": {
+    "message": "发到频道"
   },
   "KKXHO+": {
     "message": "遮罩图层"
@@ -2675,6 +2693,9 @@
   "WJ++7R": {
     "message": "骰子盘"
   },
+  "WNLc+A": {
+    "message": "选择频道…"
+  },
   "WPaVbX": {
     "message": "没有自己"
   },
@@ -3353,6 +3374,9 @@
   "fGrFXI": {
     "message": "行内代码"
   },
+  "fK6DSc": {
+    "message": "关于“{keyword}”的地图"
+  },
   "fN3hgg": {
     "message": "必须填写角色名称。"
   },
@@ -3464,6 +3488,9 @@
   },
   "gduNan": {
     "message": "在亮色模式"
+  },
+  "giSPrk": {
+    "message": "发送失败。"
   },
   "gim2De": {
     "message": "角色有自己的名字、颜色、肖像，也可以设置状态、骰子预设等。多人也可以使用同一个角色。"
@@ -4017,6 +4044,9 @@
   "nOk9mh": {
     "message": "列表"
   },
+  "nSClR4": {
+    "message": "附言（可选）"
+  },
   "nUvTYS": {
     "message": "开角"
   },
@@ -4473,6 +4503,9 @@
   "toVl+s": {
     "message": "CoC 临时疯狂"
   },
+  "tpXdW+": {
+    "message": "尚未加入任何频道"
+  },
   "ts0yYN": {
     "message": "等同于 d100"
   },
@@ -4554,6 +4587,9 @@
   },
   "ulwJ59": {
     "message": "无"
+  },
+  "ulxGmR": {
+    "message": "发送快照到频道"
   },
   "uvGktl": {
     "message": "剧透"
@@ -4949,6 +4985,9 @@
   },
   "zQvVDJ": {
     "message": "所有"
+  },
+  "zSeQEX": {
+    "message": "{keyword}（地图）"
   },
   "zTyKUX": {
     "message": "成功且有一对 10 是大成功，其中有欲望骰掷出 10 则是失控大成功"

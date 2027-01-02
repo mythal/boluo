@@ -293,7 +293,8 @@ pub fn analyze_portrait_rgba(data: &[u8], w: usize, h: usize) -> NormalizedSquar
     let mut best_size = min_side;
 
     for scale_factor in ZOOM_SCALES {
-        let size = ((min_side as f64 * scale_factor).round() as usize).clamp(4.min(min_side), min_side);
+        let size =
+            ((min_side as f64 * scale_factor).round() as usize).clamp(4.min(min_side), min_side);
         let max_x = w - size;
         let max_y = h - size;
         let area_norm = ((size * size) as f64).powf(AREA_EXPONENT);
@@ -504,7 +505,10 @@ mod tests {
         let circle = image::load_from_memory_with_format(&circle_png, ImageFormat::Png)
             .unwrap()
             .to_rgba8();
-        assert_eq!(circle.dimensions(), (CUSTOM_EMOJI_SIZE_PX, CUSTOM_EMOJI_SIZE_PX));
+        assert_eq!(
+            circle.dimensions(),
+            (CUSTOM_EMOJI_SIZE_PX, CUSTOM_EMOJI_SIZE_PX)
+        );
         assert_eq!(circle.get_pixel(0, 0)[3], 0);
         assert_eq!(
             circle.get_pixel(
@@ -581,6 +585,9 @@ mod tests {
         let emoji = image::load_from_memory_with_format(&rendered, ImageFormat::Png)
             .unwrap()
             .to_rgba8();
-        assert_eq!(emoji.dimensions(), (CUSTOM_EMOJI_SIZE_PX, CUSTOM_EMOJI_SIZE_PX));
+        assert_eq!(
+            emoji.dimensions(),
+            (CUSTOM_EMOJI_SIZE_PX, CUSTOM_EMOJI_SIZE_PX)
+        );
     }
 }

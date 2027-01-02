@@ -105,9 +105,7 @@ pub fn extract_rich_media_handle(message: &Message) -> Option<(String, TgMediaKi
                 .photo
                 .last()
                 .map(|size| (size.file_id.clone(), TgMediaKind::Photo)),
-            RichBlock::Document(doc) => {
-                Some((doc.document.file_id.clone(), TgMediaKind::Document))
-            }
+            RichBlock::Document(doc) => Some((doc.document.file_id.clone(), TgMediaKind::Document)),
             _ => None,
         })
     {
@@ -136,7 +134,10 @@ pub fn render_initial(
 
     let needs_rich = media.is_some()
         || !doc.extras.is_empty()
-        || doc.body.iter().any(|b| matches!(b, BodyBlock::CodeBlock(_)));
+        || doc
+            .body
+            .iter()
+            .any(|b| matches!(b, BodyBlock::CodeBlock(_)));
 
     if !needs_rich {
         let plain = render_plain_doc(&doc, avatar_emoji_id, usize::MAX);
@@ -250,7 +251,10 @@ pub fn render_dice_reply_as_plain(
     if evaluated.exprs.is_empty() {
         return None;
     }
-    Some(render_dice_reply_plain(&evaluated.exprs, TELEGRAM_TEXT_LIMIT))
+    Some(render_dice_reply_plain(
+        &evaluated.exprs,
+        TELEGRAM_TEXT_LIMIT,
+    ))
 }
 
 pub fn render_dice_reply_as_rich(
@@ -297,10 +301,7 @@ fn render_dice_reply_plain(
     builder.finish(utf16_limit)
 }
 
-fn render_dice_reply_rich(
-    exprs: &[EvaluatedExprSummary],
-    details: &[String],
-) -> InputRichMessage {
+fn render_dice_reply_rich(exprs: &[EvaluatedExprSummary], details: &[String]) -> InputRichMessage {
     let mut blocks = Vec::new();
     for expr in exprs {
         let value = if expr.is_script {
@@ -1026,8 +1027,7 @@ fn rich_block_char_len(block: &InputRichBlock) -> usize {
         InputRichBlock::Pre(b) => rich_text_char_len(&b.text),
         InputRichBlock::Footer(b) => rich_text_char_len(&b.text),
         InputRichBlock::Details(b) => {
-            rich_text_char_len(&b.summary)
-                + b.blocks.iter().map(rich_block_char_len).sum::<usize>()
+            rich_text_char_len(&b.summary) + b.blocks.iter().map(rich_block_char_len).sum::<usize>()
         }
         _ => 1,
     }
@@ -1288,9 +1288,21 @@ mod tests {
         };
         assert!(plain.text.contains("Alice: Hello bold and code"));
         let entities = plain.entities.unwrap();
-        assert!(entities.iter().any(|e| e.type_field == MessageEntityType::CustomEmoji));
-        assert!(entities.iter().any(|e| e.type_field == MessageEntityType::Bold));
-        assert!(entities.iter().any(|e| e.type_field == MessageEntityType::Code));
+        assert!(
+            entities
+                .iter()
+                .any(|e| e.type_field == MessageEntityType::CustomEmoji)
+        );
+        assert!(
+            entities
+                .iter()
+                .any(|e| e.type_field == MessageEntityType::Bold)
+        );
+        assert!(
+            entities
+                .iter()
+                .any(|e| e.type_field == MessageEntityType::Code)
+        );
     }
 
     #[test]
@@ -1351,7 +1363,11 @@ mod tests {
         let json = serde_json::to_value(&rich).unwrap();
         let blocks = json["blocks"].as_array().unwrap();
         assert!(blocks.iter().any(|b| b["type"] == "details"));
-        assert!(blocks.iter().any(|b| b["type"] == "footer" && b["text"] == "HP: 12 → 9"));
+        assert!(
+            blocks
+                .iter()
+                .any(|b| b["type"] == "footer" && b["text"] == "HP: 12 → 9")
+        );
     }
 
     #[test]
@@ -1410,7 +1426,12 @@ mod tests {
         let entities = plain.entities.unwrap();
         let code_ranges: Vec<(u16, u16)> = entities
             .iter()
-            .filter(|e| matches!(e.type_field, MessageEntityType::Code | MessageEntityType::Pre))
+            .filter(|e| {
+                matches!(
+                    e.type_field,
+                    MessageEntityType::Code | MessageEntityType::Pre
+                )
+            })
             .map(|e| (e.offset, e.offset + e.length))
             .collect();
         assert_eq!(code_ranges.len(), 2);
@@ -1528,7 +1549,10 @@ mod tests {
         else {
             panic!("expected plain MessageEntity payload");
         };
-        assert_eq!(plain_l1.text, format!("↳ {AVATAR_FALLBACK_EMOJI} Alice: hello"));
+        assert_eq!(
+            plain_l1.text,
+            format!("↳ {AVATAR_FALLBACK_EMOJI} Alice: hello")
+        );
         let entities = plain_l1.entities.unwrap();
         let emoji = entities
             .iter()
@@ -1557,10 +1581,12 @@ mod tests {
         let rich_json = serde_json::to_value(&rich).unwrap();
         assert_eq!(rich_json["blocks"][0]["text"][0], "│ ↳ ");
 
-        let mut whisper_msg = sample_message("secret", vec![Entity::Text(Span { start: 0, len: 6 })]);
+        let mut whisper_msg =
+            sample_message("secret", vec![Entity::Text(Span { start: 0, len: 6 })]);
         whisper_msg.whisper_to_users = Some(vec![Uuid::nil()]);
         whisper_msg.indent = 2;
-        let whisper_plain = render_plain(&interpreter, &whisper_msg, &[], None, TELEGRAM_TEXT_LIMIT);
+        let whisper_plain =
+            render_plain(&interpreter, &whisper_msg, &[], None, TELEGRAM_TEXT_LIMIT);
         assert_eq!(whisper_plain.text, "│ ↳ Alice is whispering…");
         let whisper_entities = whisper_plain.entities.unwrap();
         assert_eq!(whisper_entities.len(), 1);

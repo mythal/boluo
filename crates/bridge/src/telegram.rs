@@ -21,9 +21,7 @@ use frankenstein::methods::{
     SendRichMessageParams,
 };
 use frankenstein::rich_message::InputRichMessage;
-use frankenstein::types::{
-    ChatMember, ChatType, Message, MessageEntity, ReplyParameters,
-};
+use frankenstein::types::{ChatMember, ChatType, Message, MessageEntity, ReplyParameters};
 use frankenstein::updates::UpdateContent;
 use tracing::{debug, info, warn};
 use uuid::Uuid;
@@ -73,7 +71,8 @@ impl EditFingerprintCache {
         let Ok(mut map) = self.entries.lock() else {
             return;
         };
-        if map.len() >= EDIT_FINGERPRINT_CACHE_LIMIT && !map.contains_key(&(binding_id, message_id)) {
+        if map.len() >= EDIT_FINGERPRINT_CACHE_LIMIT && !map.contains_key(&(binding_id, message_id))
+        {
             map.clear();
         }
         map.insert((binding_id, message_id), fingerprint);
@@ -133,7 +132,9 @@ impl GroupPacer {
             tokens: GROUP_PACER_BURST,
             last_refill: now,
         });
-        let elapsed = now.saturating_duration_since(bucket.last_refill).as_secs_f64();
+        let elapsed = now
+            .saturating_duration_since(bucket.last_refill)
+            .as_secs_f64();
         bucket.tokens = (bucket.tokens + elapsed / GROUP_PACER_REFILL_SECS).min(GROUP_PACER_BURST);
         bucket.last_refill = now;
         bucket.tokens -= 1.0;
@@ -389,21 +390,15 @@ async fn send_boluo_text_or_rich(
         None,
     ) {
         richtext::TelegramPayload::Text(plain) => {
-            let id = send_plain_message(
-                bridge,
-                topic,
-                plain,
-                avatar_emoji_id.is_some(),
-                || {
-                    richtext::render_plain(
-                        &bridge.interpreter,
-                        message,
-                        entry_effects,
-                        None,
-                        TELEGRAM_TEXT_LIMIT,
-                    )
-                },
-            )
+            let id = send_plain_message(bridge, topic, plain, avatar_emoji_id.is_some(), || {
+                richtext::render_plain(
+                    &bridge.interpreter,
+                    message,
+                    entry_effects,
+                    None,
+                    TELEGRAM_TEXT_LIMIT,
+                )
+            })
             .await?;
             Ok(SentTelegramMessage {
                 tg_message_id: id,
@@ -413,21 +408,9 @@ async fn send_boluo_text_or_rich(
             })
         }
         richtext::TelegramPayload::Rich(rich) => {
-            match send_rich_message(
-                bridge,
-                topic,
-                rich,
-                avatar_emoji_id.is_some(),
-                || {
-                    richtext::render_rich(
-                        &bridge.interpreter,
-                        message,
-                        entry_effects,
-                        None,
-                        None,
-                    )
-                },
-            )
+            match send_rich_message(bridge, topic, rich, avatar_emoji_id.is_some(), || {
+                richtext::render_rich(&bridge.interpreter, message, entry_effects, None, None)
+            })
             .await
             {
                 Ok(sent) => Ok(SentTelegramMessage {
@@ -445,12 +428,8 @@ async fn send_boluo_text_or_rich(
                         avatar_emoji_id,
                         TELEGRAM_TEXT_LIMIT,
                     );
-                    let id = send_plain_message(
-                        bridge,
-                        topic,
-                        plain,
-                        avatar_emoji_id.is_some(),
-                        || {
+                    let id =
+                        send_plain_message(bridge, topic, plain, avatar_emoji_id.is_some(), || {
                             richtext::render_plain(
                                 &bridge.interpreter,
                                 message,
@@ -458,9 +437,8 @@ async fn send_boluo_text_or_rich(
                                 None,
                                 TELEGRAM_TEXT_LIMIT,
                             )
-                        },
-                    )
-                    .await?;
+                        })
+                        .await?;
                     Ok(SentTelegramMessage {
                         tg_message_id: id,
                         format: TgMessageFormat::Text,
@@ -554,9 +532,7 @@ pub async fn edit_forwarded_message(
         return Ok(());
     };
     let fingerprint = visible_message_fingerprint(message);
-    if fingerprint
-        .is_some_and(|fp| bridge.edit_fingerprints.matches(binding.id, message.id, fp))
-    {
+    if fingerprint.is_some_and(|fp| bridge.edit_fingerprints.matches(binding.id, message.id, fp)) {
         debug!(
             tg_message_id = stored.tg_message_id,
             message_id = %message.id,
@@ -643,9 +619,11 @@ async fn edit_message_once(
                 Some(entities) => builder.caption_entities(entities).build(),
                 None => builder.build(),
             };
-            Ok(retry_on_rate_limit(|| bridge.tg.edit_message_caption(&params))
-                .await
-                .map(|_| ()))
+            Ok(
+                retry_on_rate_limit(|| bridge.tg.edit_message_caption(&params))
+                    .await
+                    .map(|_| ()),
+            )
         }
         TgMessageFormat::Rich => {
             let media = if is_whisper {
@@ -906,15 +884,9 @@ async fn send_staged_rich_media(
                 avatar_emoji_id,
                 TELEGRAM_CAPTION_LIMIT,
             );
-            let id = send_staged_legacy_media(
-                bridge,
-                topic,
-                path,
-                mime,
-                caption.text,
-                caption.entities,
-            )
-            .await?;
+            let id =
+                send_staged_legacy_media(bridge, topic, path, mime, caption.text, caption.entities)
+                    .await?;
             Ok(SentTelegramMessage {
                 tg_message_id: id,
                 format: TgMessageFormat::LegacyMedia,
@@ -1208,13 +1180,9 @@ async fn sync_outbound_dice_reply_on_edit(
     match (existing_reply, has_expr) {
         (None, false) => {}
         (None, true) => {
-            if let Some(reply) = send_outbound_dice_reply(
-                bridge,
-                topic,
-                user_tg_message_id,
-                edited_boluo_message,
-            )
-            .await
+            if let Some(reply) =
+                send_outbound_dice_reply(bridge, topic, user_tg_message_id, edited_boluo_message)
+                    .await
                 && let Err(error) = bridge
                     .store
                     .update_message_reply(binding.id, edited_boluo_message.id, Some(reply))
@@ -1494,9 +1462,7 @@ async fn handle_edited_message(bridge: &Arc<Bridge>, msg: Message) -> Result<()>
         tg_chat_id: binding.tg_chat_id,
         message_thread_id: thread_id,
     };
-    let existing_reply = mapped
-        .tg_reply_message_id
-        .zip(mapped.tg_reply_format);
+    let existing_reply = mapped.tg_reply_message_id.zip(mapped.tg_reply_format);
     sync_outbound_dice_reply_on_edit(
         bridge,
         binding,
@@ -2177,19 +2143,23 @@ mod tests {
 
     #[test]
     fn extracts_rate_limit_retry_after_through_anyhow_context() {
-        let error: anyhow::Error = frankenstein::Error::Api(frankenstein::response::ErrorResponse {
-            ok: false,
-            error_code: 429,
-            description: "Too Many Requests".into(),
-            parameters: Some(frankenstein::response::ResponseParameters {
-                migrate_to_chat_id: None,
-                retry_after: Some(12),
-            }),
-        })
-        .into();
+        let error: anyhow::Error =
+            frankenstein::Error::Api(frankenstein::response::ErrorResponse {
+                ok: false,
+                error_code: 429,
+                description: "Too Many Requests".into(),
+                parameters: Some(frankenstein::response::ResponseParameters {
+                    migrate_to_chat_id: None,
+                    retry_after: Some(12),
+                }),
+            })
+            .into();
         let wrapped = error.context("failed to forward message");
 
-        assert_eq!(rate_limit_retry_after(&wrapped), Some(Duration::from_secs(12)));
+        assert_eq!(
+            rate_limit_retry_after(&wrapped),
+            Some(Duration::from_secs(12))
+        );
     }
 
     #[test]
@@ -2229,7 +2199,8 @@ mod tests {
             "color": ""
         });
         let msg: generated::Message = serde_json::from_value(base_json.clone()).unwrap();
-        let mut metadata_only: generated::Message = serde_json::from_value(base_json.clone()).unwrap();
+        let mut metadata_only: generated::Message =
+            serde_json::from_value(base_json.clone()).unwrap();
         metadata_only.folded = true;
         metadata_only.pos_p = 3;
         metadata_only.pos_q = 2;
@@ -2249,14 +2220,16 @@ mod tests {
 
         let mut max_indent: generated::Message = serde_json::from_value(base_json.clone()).unwrap();
         max_indent.indent = 4;
-        let mut over_indent: generated::Message = serde_json::from_value(base_json.clone()).unwrap();
+        let mut over_indent: generated::Message =
+            serde_json::from_value(base_json.clone()).unwrap();
         over_indent.indent = 9;
         assert_eq!(
             visible_message_fingerprint(&max_indent),
             visible_message_fingerprint(&over_indent)
         );
 
-        let mut text_changed: generated::Message = serde_json::from_value(base_json.clone()).unwrap();
+        let mut text_changed: generated::Message =
+            serde_json::from_value(base_json.clone()).unwrap();
         text_changed.text = "hello!".into();
         assert_ne!(fp1, visible_message_fingerprint(&text_changed).unwrap());
 

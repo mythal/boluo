@@ -441,8 +441,8 @@ async fn cancel_pending(bridge: &Bridge, preview_id: Uuid, pending: PendingOutbo
     {
         debug!(error = ?error, "failed to delete ephemeral preview message on cancel");
     }
-    if let Err(error) = delete_message(bridge, pending.topic.tg_chat_id, pending.user_tg_message_id)
-        .await
+    if let Err(error) =
+        delete_message(bridge, pending.topic.tg_chat_id, pending.user_tg_message_id).await
     {
         debug!(error = ?error, "failed to delete staged user message on cancel");
     }
@@ -643,7 +643,13 @@ mod tests {
     #[test]
     fn ephemeral_edit_and_delete_params_carry_receiver_and_ephemeral_id() {
         let preview_id = Uuid::new_v4();
-        let edit = build_pending_edit_params(-100123, 42, 55, "[Preview] Alice: edited".into(), preview_id);
+        let edit = build_pending_edit_params(
+            -100123,
+            42,
+            55,
+            "[Preview] Alice: edited".into(),
+            preview_id,
+        );
         let edit_json = serde_json::to_value(&edit).unwrap();
         assert_eq!(edit_json["chat_id"], -100123);
         assert_eq!(edit_json["receiver_user_id"], 42);

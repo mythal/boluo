@@ -206,7 +206,10 @@ const summarizeExpr = (
   if (evaluated.type === 'Binary' || evaluated.type === 'SubExpr') {
     const diceCount = countRollDiceTotal(evaluated);
     if (diceCount > INLINE_ROLL_DICE_LIMIT || containsStructuredRoll(evaluated)) {
-      const cleaned = sourceText.trim().replace(/^[{【｛]|[}】｝]$/g, '').trim();
+      const cleaned = sourceText
+        .trim()
+        .replace(/^[{【｛]|[}】｝]$/g, '')
+        .trim();
       const label = cleaned || 'roll';
       return {
         summaryText: `${label} = ${formatTotal(evaluated.value)}`,

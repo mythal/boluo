@@ -171,7 +171,11 @@ fn spawn_typing(bridge: &Arc<Bridge>, topic: TopicRef) {
                 debug!(error = ?error, group = topic.tg_chat_id, thread = topic.message_thread_id, "sendChatAction(typing) failed");
             }
             Err(_) => {
-                debug!(group = topic.tg_chat_id, thread = topic.message_thread_id, "sendChatAction(typing) timed out");
+                debug!(
+                    group = topic.tg_chat_id,
+                    thread = topic.message_thread_id,
+                    "sendChatAction(typing) timed out"
+                );
             }
         }
     });
@@ -267,10 +271,17 @@ mod tests {
         let now = Instant::now();
         let id = Uuid::from_u128(1);
 
-        assert!(!tracker.should_trigger_for_preview(&sample_preview(id, Some("   "), false, false), now));
+        assert!(
+            !tracker
+                .should_trigger_for_preview(&sample_preview(id, Some("   "), false, false), now)
+        );
         assert!(!tracker.should_trigger_for_preview(&sample_preview(id, None, false, false), now));
-        assert!(!tracker.should_trigger_for_preview(&sample_preview(id, Some("hi"), false, true), now));
-        assert!(tracker.should_trigger_for_preview(&sample_preview(id, Some("hi"), false, false), now));
+        assert!(
+            !tracker.should_trigger_for_preview(&sample_preview(id, Some("hi"), false, true), now)
+        );
+        assert!(
+            tracker.should_trigger_for_preview(&sample_preview(id, Some("hi"), false, false), now)
+        );
 
         let whisper_id = Uuid::from_u128(2);
         assert!(!tracker.should_trigger_for_preview(

@@ -434,10 +434,7 @@ impl Store {
                     .boluo_media_id
                     .map(|id| Uuid::parse_str(&id))
                     .transpose()?,
-                tg_reply_message_id: row
-                    .tg_reply_message_id
-                    .map(i32::try_from)
-                    .transpose()?,
+                tg_reply_message_id: row.tg_reply_message_id.map(i32::try_from).transpose()?,
                 tg_reply_format: row
                     .tg_reply_format
                     .as_deref()
@@ -470,10 +467,7 @@ impl Store {
                     .as_deref()
                     .map(TgMediaKind::parse)
                     .transpose()?,
-                tg_reply_message_id: row
-                    .tg_reply_message_id
-                    .map(i32::try_from)
-                    .transpose()?,
+                tg_reply_message_id: row.tg_reply_message_id.map(i32::try_from).transpose()?,
             })
         })
         .transpose()
@@ -992,7 +986,10 @@ mod tests {
         let binding = store.bind(-1001, Uuid::new_v4()).await.unwrap();
         let media_id = Uuid::new_v4();
 
-        assert_eq!(store.latest_avatar_emoji_set(binding.id).await.unwrap(), None);
+        assert_eq!(
+            store.latest_avatar_emoji_set(binding.id).await.unwrap(),
+            None
+        );
         store
             .record_avatar_emoji_set(binding.id, 1, "b_test_1_by_bot", 1)
             .await
@@ -1063,7 +1060,10 @@ mod tests {
         );
 
         store.unbind(-1001).await.unwrap();
-        assert_eq!(store.latest_avatar_emoji_set(binding.id).await.unwrap(), None);
+        assert_eq!(
+            store.latest_avatar_emoji_set(binding.id).await.unwrap(),
+            None
+        );
         assert_eq!(
             store
                 .avatar_emoji(binding.id, media_id, AvatarShape::Circle)

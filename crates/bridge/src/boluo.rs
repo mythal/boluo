@@ -610,7 +610,17 @@ mod tests {
     fn preview_frame_matches_the_server_client_event() {
         let channel_id = Uuid::new_v4();
         let id = Uuid::new_v4();
-        let frame = preview_frame(channel_id, id, 3, "Alice", false, false, Some("hi"), None, false);
+        let frame = preview_frame(
+            channel_id,
+            id,
+            3,
+            "Alice",
+            false,
+            false,
+            Some("hi"),
+            None,
+            false,
+        );
         let value: serde_json::Value = serde_json::from_str(&frame).unwrap();
 
         assert_eq!(value["type"], "PREVIEW");

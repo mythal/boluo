@@ -142,7 +142,11 @@ pub async fn resolve_for_message(
 
     let user_avatar_id = if needs_user_avatar(message) {
         match ensure_space_meta(bridge, binding.space_id).await {
-            Ok(meta) => meta.member_avatars.get(&message.sender_id).copied().flatten(),
+            Ok(meta) => meta
+                .member_avatars
+                .get(&message.sender_id)
+                .copied()
+                .flatten(),
             Err(error) => {
                 warn!(
                     error = %format_args!("{error:#}"),
@@ -231,7 +235,12 @@ pub async fn resolve_for_message(
                         }
                     };
                 let _ = tx.send(state);
-                task_bridge.avatar_emojis.in_flight.lock().await.remove(&key);
+                task_bridge
+                    .avatar_emojis
+                    .in_flight
+                    .lock()
+                    .await
+                    .remove(&key);
             });
             rx
         }
@@ -394,7 +403,11 @@ async fn upload_avatar_emoji(
     tokio::fs::create_dir_all(&dir)
         .await
         .context("failed to create temporary emoji directory")?;
-    let path = dir.join(format!("{}-{}.png", request.media_id, request.shape.as_str()));
+    let path = dir.join(format!(
+        "{}-{}.png",
+        request.media_id,
+        request.shape.as_str()
+    ));
     tokio::fs::write(&path, &png_bytes)
         .await
         .context("failed to stage custom emoji PNG")?;
@@ -446,7 +459,8 @@ async fn add_to_space_sticker_set(
     let latest = bridge.store.latest_avatar_emoji_set(binding.id).await?;
     let mut next_part = match latest {
         Some(ref set) if set.sticker_count < TELEGRAM_MAX_CUSTOM_EMOJI_PER_SET => {
-            match try_add_to_existing_set(bridge, config.owner_user_id, &set.set_name, path).await? {
+            match try_add_to_existing_set(bridge, config.owner_user_id, &set.set_name, path).await?
+            {
                 AddOutcome::Added {
                     file_id,
                     custom_emoji_id,
@@ -522,14 +536,16 @@ async fn add_to_space_sticker_set(
                 next_part += 1;
             }
             Err(error) => {
-                return Err(error).with_context(|| {
-                    format!("createNewStickerSet failed for {set_name}")
-                });
+                return Err(error)
+                    .with_context(|| format!("createNewStickerSet failed for {set_name}"));
             }
         }
     }
 
-    bail!("exhausted retries creating custom emoji sticker set for space {}", binding.space_id)
+    bail!(
+        "exhausted retries creating custom emoji sticker set for space {}",
+        binding.space_id
+    )
 }
 
 enum AddOutcome {
@@ -647,7 +663,9 @@ fn sticker_set_name(space_id: Uuid, part: u32, bot_username: &str) -> Result<Str
     let available = TELEGRAM_MAX_STICKER_SET_NAME_LEN
         .checked_sub(prefix.len() + suffix.len())
         .filter(|&n| n >= 4)
-        .ok_or_else(|| anyhow!("bot username `{bot_username}` is too long for a sticker set name"))?;
+        .ok_or_else(|| {
+            anyhow!("bot username `{bot_username}` is too long for a sticker set name")
+        })?;
     let hex = space_id.simple().to_string();
     let short_hex = &hex[..available.min(16)];
     Ok(format!("{prefix}{short_hex}{suffix}"))

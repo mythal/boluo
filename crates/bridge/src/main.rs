@@ -153,18 +153,16 @@ async fn main() -> Result<()> {
     let avatar_emoji_config = match (cfg.tg_emoji_owner_user_id, me.username) {
         (Some(owner_user_id), Some(bot_username)) => {
             let owner_user_id = owner_user_id.get();
-            info!(
-                owner_user_id,
-                bot_username,
-                "custom emoji avatars enabled"
-            );
+            info!(owner_user_id, bot_username, "custom emoji avatars enabled");
             Some(telegram::AvatarEmojiConfig {
                 owner_user_id,
                 bot_username,
             })
         }
         (Some(_), None) => {
-            warn!("telegram.emoji-owner-user-id is set, but the bot has no username; disabling custom emoji avatars");
+            warn!(
+                "telegram.emoji-owner-user-id is set, but the bot has no username; disabling custom emoji avatars"
+            );
             None
         }
         (None, _) => {

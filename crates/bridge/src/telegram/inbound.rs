@@ -399,7 +399,9 @@ fn merge_adjacent_text_entities(entities: Vec<Entity>) -> Vec<Entity> {
     let mut out: Vec<Entity> = Vec::with_capacity(entities.len());
     for entity in entities {
         match (out.last_mut(), entity) {
-            (Some(Entity::Text(prev)), Entity::Text(next)) if prev.start + prev.len == next.start => {
+            (Some(Entity::Text(prev)), Entity::Text(next))
+                if prev.start + prev.len == next.start =>
+            {
                 prev.len += next.len;
             }
             (_, other) => out.push(other),
@@ -437,11 +439,29 @@ mod tests {
 
         let parsed = parse_telegram_message(&interpreter, text, &tg_entities, "Alice", 20);
         assert_eq!(parsed.text, text);
-        assert!(matches!(parsed.entities.0[0], Entity::Strong(ref s) if s.span.start == 0 && s.span.len == 6));
-        assert!(matches!(parsed.entities.0[1], Entity::StrongEmphasis(ref s) if s.span.start == 6 && s.span.len == 5));
-        assert!(parsed.entities.0.iter().any(|e| matches!(e, Entity::Spoiler(s) if s.span.start == 12 && s.span.len == 6)));
-        assert!(parsed.entities.0.iter().any(|e| matches!(e, Entity::Strike(s) if s.span.start == 19 && s.span.len == 3)));
-        assert!(matches!(parsed.entities.0.last(), Some(Entity::Text(span)) if span.start == 22 && span.len == 6));
+        assert!(
+            matches!(parsed.entities.0[0], Entity::Strong(ref s) if s.span.start == 0 && s.span.len == 6)
+        );
+        assert!(
+            matches!(parsed.entities.0[1], Entity::StrongEmphasis(ref s) if s.span.start == 6 && s.span.len == 5)
+        );
+        assert!(
+            parsed
+                .entities
+                .0
+                .iter()
+                .any(|e| matches!(e, Entity::Spoiler(s) if s.span.start == 12 && s.span.len == 6))
+        );
+        assert!(
+            parsed
+                .entities
+                .0
+                .iter()
+                .any(|e| matches!(e, Entity::Strike(s) if s.span.start == 19 && s.span.len == 3))
+        );
+        assert!(
+            matches!(parsed.entities.0.last(), Some(Entity::Text(span)) if span.start == 22 && span.len == 6)
+        );
     }
 
     #[test]
@@ -454,7 +474,13 @@ mod tests {
         assert_eq!(parsed.text, "1d20+5 Sneak Attack");
         assert!(parsed.has_expr());
         assert!(matches!(parsed.entities.0[0], Entity::Expr(_)));
-        assert!(parsed.entities.0.iter().any(|e| matches!(e, Entity::Strong(_))));
+        assert!(
+            parsed
+                .entities
+                .0
+                .iter()
+                .any(|e| matches!(e, Entity::Strong(_)))
+        );
     }
 
     #[test]

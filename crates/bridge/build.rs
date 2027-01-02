@@ -51,9 +51,8 @@ fn main() {
 }
 
 fn write_bundle(src: &Path, dest: &Path) {
-    let bytes = fs::read(src).unwrap_or_else(|err| {
-        panic!("failed to read interpreter bundle {}: {err}", src.display())
-    });
+    let bytes = fs::read(src)
+        .unwrap_or_else(|err| panic!("failed to read interpreter bundle {}: {err}", src.display()));
     let _ = fs::remove_file(dest);
     fs::write(dest, bytes).unwrap_or_else(|err| {
         panic!(

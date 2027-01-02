@@ -244,9 +244,7 @@ fn run_worker(rx: mpsc::Receiver<Request>, ready_tx: mpsc::Sender<Result<()>>) {
 
 pub fn parse_default_dice_face(default_dice_type: &str) -> u32 {
     let trimmed = default_dice_type.trim();
-    let digits = trimmed
-        .strip_prefix(['d', 'D'])
-        .unwrap_or(trimmed);
+    let digits = trimmed.strip_prefix(['d', 'D']).unwrap_or(trimmed);
     digits
         .parse::<u32>()
         .ok()
@@ -337,7 +335,10 @@ mod tests {
         assert!(with_script.exprs[0].is_script);
         assert_eq!(with_script.exprs[0].summary_text, "SanCheck");
         assert!(with_script.exprs[1].summary_text.starts_with("1d20="));
-        assert_ne!(with_script.exprs[1].summary_text, first.exprs[0].summary_text);
+        assert_ne!(
+            with_script.exprs[1].summary_text,
+            first.exprs[0].summary_text
+        );
     }
 
     #[test]
@@ -351,7 +352,13 @@ mod tests {
             .unwrap();
         assert_eq!(evaluated.exprs.len(), 1);
         assert!(evaluated.exprs[0].is_complex);
-        assert!(evaluated.exprs[0].detail_text.as_deref().unwrap().contains('['));
+        assert!(
+            evaluated.exprs[0]
+                .detail_text
+                .as_deref()
+                .unwrap()
+                .contains('[')
+        );
         assert!(!evaluated.exprs[0].summary_text.contains('['));
     }
 

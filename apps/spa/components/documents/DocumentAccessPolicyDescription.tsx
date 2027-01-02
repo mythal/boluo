@@ -2,7 +2,7 @@ import type { AccessPolicy } from '@boluo/api';
 import type { FC } from 'react';
 import { FormattedMessage } from 'react-intl';
 
-export const NoteAccessPolicyDescription: FC<{ policy: AccessPolicy }> = ({ policy }) => {
+export const DocumentAccessPolicyDescription: FC<{ policy: AccessPolicy }> = ({ policy }) => {
   switch (policy) {
     case 'PUBLIC':
       return (

@@ -36,7 +36,7 @@ import { EVENT_DRIVEN_QUERY_CONFIG } from '../pane/queryConfig';
 import { ImagePreviewProvider } from '../pane-channel/ImagePreviewOverlay';
 import { CopyTextButton } from './CopyTextButton';
 import { ExportNoteButton } from './ExportNoteButton';
-import { NoteAccessForm } from './NoteAccessForm';
+import { DocumentAccessForm } from '../documents/DocumentAccessForm';
 import { NoteArchiveButton } from './NoteArchiveButton';
 import { NoteContent } from './NoteContent';
 import { NoteHistory } from './NoteHistory';
@@ -148,7 +148,7 @@ const NoteView: FC<{ note: DocumentMetadata; noteKey: string }> = ({ note, noteK
             <>
               {moreOpen && (
                 <div className="px-pane space-y-4 pt-1 pb-3">
-                  {canEdit && <NoteAccessForm note={note} edit={edit} />}
+                  {canEdit && <DocumentAccessForm document={note} edit={edit} />}
                   <div className="flex flex-wrap gap-1.5">
                     {canManage && status !== null && (
                       <Button small on={historyOpen} onClick={() => setHistoryOpen(!historyOpen)}>

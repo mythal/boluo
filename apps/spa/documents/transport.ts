@@ -33,7 +33,7 @@ export const STALLED_AFTER_MS = 45_000;
 /** Sending a large payload gets more time. The server allows for the same rate. */
 const SLOWEST_UPLOAD_BYTES_PER_MS = 32;
 
-type FailedRead = Exclude<Outcome<never>, { kind: 'ok' }>;
+export type FailedRead = Exclude<Outcome<never>, { kind: 'ok' }>;
 
 const UNKNOWN: FailedRead = { kind: 'unknown' };
 
@@ -44,7 +44,7 @@ const rejected = (reason: Rejection): Outcome<AppendResult> => ({
   value: { type: 'Rejected', reason },
 });
 
-const READ_FAILURES = {
+export const READ_FAILURES = {
   UNAUTHENTICATED: refused('no-permission'),
   NO_PERMISSION: refused('no-permission'),
   NOT_FOUND: refused('not-found'),

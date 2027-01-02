@@ -12,7 +12,7 @@ import { formatIntlDateTime } from '../../date';
 import type { DocumentRef } from '../../documents/transport';
 import { useDocumentVersion } from '../../documents/useDocumentVersions';
 import { blockingError } from '../../scopes/queryError';
-import { ConfirmButton } from './ConfirmButton';
+import { ConfirmButton } from '../documents/ConfirmButton';
 import { CopyTextButton } from './CopyTextButton';
 import { NoteImageView } from './NoteImageView';
 import { StopExplanation } from './NoteStoppedNotice';

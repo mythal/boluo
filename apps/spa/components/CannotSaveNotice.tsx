@@ -3,7 +3,7 @@ import { RefreshButton } from '@boluo/ui/RefreshButton';
 import type { FC, ReactNode } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { Notice } from './entries/Notice';
-import { ConfirmButton } from './pane-note/ConfirmButton';
+import { ConfirmButton } from './documents/ConfirmButton';
 
 interface Props {
   explanation: ReactNode;

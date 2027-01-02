@@ -278,6 +278,9 @@
   "1iEPTM": {
     "message": "通用"
   },
+  "1iS3Zx": {
+    "message": "這張地圖剛被其他人修改或歸檔，請重試。"
+  },
   "1lhY/a": {
     "message": "單字關鍵字會在訊息中頻繁標出。"
   },
@@ -897,6 +900,9 @@
   "9hnizS": {
     "message": "自動高度"
   },
+  "9jsxMt": {
+    "message": "標題不可為空。"
+  },
   "9oy2W7": {
     "message": "關閉快速切換"
   },
@@ -1332,6 +1338,9 @@
   "FQG1rw": {
     "message": "裁切肖像"
   },
+  "FQxJvz": {
+    "message": "沒有符合條件的地圖。"
+  },
   "FZ9xHE": {
     "message": "在副欄開啟 {channel}"
   },
@@ -1350,6 +1359,9 @@
   },
   "FdCCT2": {
     "message": "匯出：{name}"
+  },
+  "FeM+9/": {
+    "message": "還原此版本"
   },
   "FgydNe": {
     "message": "視圖"
@@ -1745,6 +1757,9 @@
   "KR6ZL3": {
     "message": "左下"
   },
+  "KUOh1M": {
+    "message": "搜尋地圖"
+  },
   "KUUb8m": {
     "message": "不支援的媒體類型。"
   },
@@ -1852,6 +1867,9 @@
   },
   "Luq15I": {
     "message": "這篇筆記是空的。"
+  },
+  "Lv0zJu": {
+    "message": "詳情"
   },
   "Lzb4s2": {
     "message": "移動失敗"
@@ -2161,6 +2179,9 @@
   "PxOtYI": {
     "message": "編輯中；顯示原文"
   },
+  "PxU4lN": {
+    "message": "地圖詳情"
+  },
   "Q+Af6H": {
     "message": "遊戲外"
   },
@@ -2288,6 +2309,9 @@
   },
   "S/29K3": {
     "message": "清除選取的格子"
+  },
+  "S/tHzB": {
+    "message": "用這個版本取代目前的地圖？目前的地圖會先自動儲存為命名版本，本機復原紀錄也會被清空。"
   },
   "S7QNDj": {
     "message": "隱藏座標"
@@ -3271,6 +3295,9 @@
   "ecjViF": {
     "message": "刪除失敗"
   },
+  "edS4yX": {
+    "message": "選擇此權限後你將無法編輯這張地圖，請另選一項。"
+  },
   "eiFdmY": {
     "message": "沙盤"
   },
@@ -3340,6 +3367,9 @@
   },
   "fTHhSB": {
     "message": "新密碼"
+  },
+  "fTIutt": {
+    "message": "還原結果未確認，已重新載入地圖。"
   },
   "fU0nEb": {
     "message": "沒有單獨設定顏色的角色也會使用它。"
@@ -3453,6 +3483,9 @@
   "gz1Msi": {
     "message": "新增關鍵字後，能檢視這篇筆記的人在訊息中會看到對應標出，懸停可預覽，點擊可開啟。"
   },
+  "h+E3eB": {
+    "message": "還原「{version}」前"
+  },
   "h0YmiE": {
     "message": "瀏覽器詢問通知權限時，請選擇「允許」。"
   },
@@ -3492,8 +3525,14 @@
   "hTm8w5": {
     "message": "無效的記錄已移除。"
   },
+  "hX5jJf": {
+    "message": "備份"
+  },
   "hYOE+U": {
     "message": "邀請"
+  },
+  "hZ5CkG": {
+    "message": "訊息中出現這些詞時，懸停可預覽，點擊可開啟這張地圖。"
   },
   "hcUDsL": {
     "message": "這篇筆記內容過大，無法儲存。請精簡內容，或將一部分移到另一篇筆記。"
@@ -4232,6 +4271,9 @@
   "rANsAf": {
     "message": "此頻道沒有符合的訊息。"
   },
+  "rBOpik": {
+    "message": "請等待重新連線後再還原版本。"
+  },
   "rELDbB": {
     "message": "重新整理"
   },
@@ -4504,6 +4546,9 @@
   "ulAzZl": {
     "message": "查詢使用者失敗"
   },
+  "ulOMF0": {
+    "message": "這個版本由較新版本的 Boluo 建立或無法讀取。"
+  },
   "uln7eT": {
     "message": "縮小"
   },
@@ -4710,6 +4755,9 @@
   "xMnH8F": {
     "message": "載入更多"
   },
+  "xQwoWr": {
+    "message": "地圖設定"
+  },
   "xU4hPz": {
     "message": "無法載入圖片。"
   },
@@ -4783,6 +4831,9 @@
   },
   "yHeCAc": {
     "message": "轉為浮動小窗"
+  },
+  "yK2ADi": {
+    "message": "請等待修改儲存完成後再還原。"
   },
   "yKLSS7": {
     "message": "爆擊值至少為 2"

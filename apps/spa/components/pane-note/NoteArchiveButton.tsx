@@ -6,7 +6,7 @@ import { FieldError } from '@boluo/ui/Field';
 import { type FC, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
 import type { ArchiveOutcome } from '../../documents/useArchiveDocument';
-import { NoteSaveError } from './NoteSaveError';
+import { DocumentSaveError } from '../documents/DocumentSaveError';
 
 interface Props {
   isArchived: boolean;
@@ -40,7 +40,7 @@ export const NoteArchiveButton: FC<Props> = ({ isArchived, setArchived }) => {
       </Button>
       {error != null && (
         <FieldError small>
-          <NoteSaveError error={error} />
+          <DocumentSaveError error={error} kind="NOTE" />
         </FieldError>
       )}
     </div>

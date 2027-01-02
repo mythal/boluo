@@ -1,10 +1,5 @@
 import type { DocumentListItem, GridMapSummary } from '@boluo/api';
-import {
-  createGridMap,
-  decodeGridMapBytes,
-  type GridMap,
-  type ReadGridMapFile,
-} from '@boluo/grid-map';
+import type { ReadGridMapFile } from '@boluo/grid-map';
 import { GridMapPreview } from '@boluo/grid-map/preview';
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { useQueryDocuments } from '@boluo/hooks/useQueryDocuments';
@@ -16,7 +11,6 @@ import Mountain from '@boluo/icons/Mountain';
 import Plus from '@boluo/icons/Plus';
 import { Badge } from '@boluo/ui/Badge';
 import { Button } from '@boluo/ui/Button';
-import { ChoiceField } from '@boluo/ui/Field';
 import { Failed } from '@boluo/ui/Failed';
 import Icon from '@boluo/ui/Icon';
 import { Loading } from '@boluo/ui/Loading';
@@ -24,15 +18,17 @@ import clsx from 'clsx';
 import { type FC, memo, useMemo, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useIsMobileViewport } from '../../breakpoint';
-import { decodeBase64 } from '../../documents/base64';
+import { collectTags, matchesDocumentFilter } from '../../documents/filter';
 import { TWEMOJI_BASE_URL } from '../../grid-maps/download';
 import { unusedName } from '../../grid-maps/names';
+import { readGridMapPreview } from '../../grid-maps/preview';
 import { useHasBeenOnScreen } from '../../hooks/useHasBeenOnScreen';
 import { useNowEveryMinute } from '../../hooks/useNowEveryMinute';
 import { useIsPaneOpen, useOpenPane } from '../../hooks/useOpenPane';
 import { useMapVision } from '../../state/colorVision';
 import { AccessSummary } from '../access/AccessFields';
 import { DocumentEditedTime } from '../DocumentEditedTime';
+import { DocumentListFilter } from '../documents/DocumentListFilter';
 import { PERMANENT_QUERY_CONFIG } from '../pane/queryConfig';
 import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
@@ -74,17 +70,10 @@ const GridMapCardPreview: FC<CardPreviewProps> = ({
     THUMBNAIL_QUERY_CONFIG,
   );
 
-  const map = useMemo<GridMap | null>(() => {
-    if (preview?.kind !== 'GRID_MAP') return null;
-    const { snapshot } = preview;
-    const hasNoSnapshot = snapshot == null;
-    if (hasNoSnapshot) return createGridMap(width, height, grid);
-    try {
-      return decodeGridMapBytes(decodeBase64(snapshot.state));
-    } catch {
-      return null;
-    }
-  }, [grid, height, preview, width]);
+  const map = useMemo(
+    () => readGridMapPreview(preview, { width, height, grid }),
+    [grid, height, preview, width],
+  );
 
   if (map != null) {
     return <GridMapPreview map={map} twemojiBaseUrl={TWEMOJI_BASE_URL} vision={vision} />;
@@ -153,7 +142,7 @@ const GridMapItem: FC<{
           </div>
         )}
         {gridLabel != null && (
-          <span className="border-border-subtle bg-surface-default/85 text-text-secondary pointer-events-none absolute right-2 bottom-2 rounded-xs border px-1.5 py-0.5 text-[11px] font-medium tabular-nums backdrop-blur-[2px]">
+          <span className="border-border-subtle bg-surface-default/85 text-text-secondary text-2xs pointer-events-none absolute right-2 bottom-2 rounded-xs border px-1.5 py-0.5 font-medium tabular-nums backdrop-blur-[2px]">
             {gridLabel}
           </span>
         )}
@@ -189,6 +178,15 @@ const GridMapItem: FC<{
           />
           <DocumentEditedTime document={map} now={now} className="text-text-muted" />
         </div>
+        {map.tags.length > 0 && (
+          <div className="mt-1 flex max-w-full flex-wrap gap-1">
+            {map.tags.map((tag) => (
+              <Badge key={tag} className="max-w-full">
+                <span className="truncate">{tag}</span>
+              </Badge>
+            ))}
+          </div>
+        )}
       </div>
     </button>
   );
@@ -196,9 +194,12 @@ const GridMapItem: FC<{
 GridMapItem.displayName = 'GridMapItem';
 
 export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
+  const intl = useIntl();
   const { data: documents = NO_DOCUMENTS, error, isLoading } = useQueryDocuments(spaceId);
   const { data: currentUser } = useQueryCurrentUser();
   const { data: mySpaceMember } = useMySpaceMember(spaceId);
+  const [query, setQuery] = useState('');
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [includesArchived, setIncludesArchived] = useState(false);
   const [creating, setCreating] = useState<
     { readonly kind: 'new' } | { readonly kind: 'import'; readonly file: ReadGridMapFile } | null
@@ -214,9 +215,14 @@ export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
     [documents],
   );
   const hasArchived = allMaps.some(({ archivedAt }) => archivedAt != null);
-  const maps = useMemo(
-    () => (includesArchived ? allMaps : allMaps.filter(({ archivedAt }) => archivedAt == null)),
+  const tags = useMemo(
+    () => collectTags(allMaps.filter((map) => includesArchived || map.archivedAt == null)),
     [allMaps, includesArchived],
+  );
+  const tag = selectedTag != null && tags.includes(selectedTag) ? selectedTag : null;
+  const maps = useMemo(
+    () => allMaps.filter((map) => matchesDocumentFilter(map, { query, tag, includesArchived })),
+    [allMaps, includesArchived, query, tag],
   );
 
   const canCreate = currentUser != null && mySpaceMember != null;
@@ -269,21 +275,18 @@ export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
             </Button>
           </div>
         )}
-        {hasArchived && (
-          <ChoiceField
-            small
-            className="self-start select-none"
-            label={<FormattedMessage defaultMessage="Show archived" />}
-          >
-            {(control) => (
-              <input
-                {...control}
-                type="checkbox"
-                checked={includesArchived}
-                onChange={(event) => setIncludesArchived(event.target.checked)}
-              />
-            )}
-          </ChoiceField>
+        {allMaps.length > 0 && (
+          <DocumentListFilter
+            query={query}
+            onQueryChange={setQuery}
+            searchLabel={intl.formatMessage({ defaultMessage: 'Search maps' })}
+            tags={tags}
+            selectedTag={tag}
+            onSelectTag={setSelectedTag}
+            hasArchived={hasArchived}
+            includesArchived={includesArchived}
+            onIncludesArchivedChange={setIncludesArchived}
+          />
         )}
         {error != null && (
           <Failed
@@ -296,10 +299,16 @@ export const PaneGridMaps: FC<Props> = ({ spaceId }) => {
         ) : maps.length === 0 ? (
           error == null && (
             <div className="text-text-muted py-6 text-center text-sm">
-              <FormattedMessage defaultMessage="No maps yet." />
-              <p className="mt-1">
-                <FormattedMessage defaultMessage="Try the sandbox. Your edits won’t be saved." />
-              </p>
+              {allMaps.length === 0 ? (
+                <>
+                  <FormattedMessage defaultMessage="No maps yet." />
+                  <p className="mt-1">
+                    <FormattedMessage defaultMessage="Try the sandbox. Your edits won’t be saved." />
+                  </p>
+                </>
+              ) : (
+                <FormattedMessage defaultMessage="No matching maps." />
+              )}
             </div>
           )
         ) : (

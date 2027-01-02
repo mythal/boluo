@@ -8,8 +8,8 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { useAccessOptions } from '../../access/useResourceAccess';
 import { characterCount, DOCUMENT_TITLE_MAX_LENGTH } from '../../documents/metadata';
 import { useCreateDocument } from '../../documents/useDocumentMutations';
-import { NoteAccessFields } from '../notes/NoteAccessFields';
-import { TitleTooLong } from '../notes/TitleTooLong';
+import { DocumentAccessFields } from '../documents/DocumentAccessFields';
+import { TitleTooLong } from '../documents/TitleTooLong';
 
 interface Props {
   spaceId: string;
@@ -79,7 +79,8 @@ export const CreateNoteForm: FC<Props> = ({ spaceId, currentUser, onCreated, onC
           />
         )}
       </Field>
-      <NoteAccessFields
+      <DocumentAccessFields
+        kind="NOTE"
         access={access}
         options={options}
         isLockedOut={isLockedOut}

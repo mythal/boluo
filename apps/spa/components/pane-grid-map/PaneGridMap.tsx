@@ -18,11 +18,14 @@ import {
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { useQueryDocuments } from '@boluo/hooks/useQueryDocuments';
 import FileDown from '@boluo/icons/FileDown';
+import History from '@boluo/icons/History';
 import Mountain from '@boluo/icons/Mountain';
+import Settings from '@boluo/icons/Settings';
 import { Button } from '@boluo/ui/Button';
 import { Failed } from '@boluo/ui/Failed';
 import Icon from '@boluo/ui/Icon';
 import { Loading } from '@boluo/ui/Loading';
+import clsx from 'clsx';
 import { useAtom } from 'jotai';
 import { atomWithStorage, createJSONStorage } from 'jotai/utils';
 import { type FC, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -53,7 +56,9 @@ import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
 import { PaneHeaderMoreButton } from '../PaneHeaderMoreButton';
 import { RetryButton } from '../RetryButton';
-import { ArchiveMapButton, GridMapHeaderMore } from './GridMapHeaderMore';
+import { ArchiveMapButton, GridMapHeaderAction, GridMapHeaderMore } from './GridMapHeaderMore';
+import { GridMapHistory } from './GridMapHistory';
+import { GridMapSettings } from './GridMapSettings';
 
 const layerShiftAtom = atomWithStorage<LayerShiftMode>(
   'boluo:grid-map-layer-shift',
@@ -92,7 +97,7 @@ const ConflictBanner: FC<{ notice: GridMapConflictNotice; onDismiss: () => void 
   <button
     type="button"
     onClick={onDismiss}
-    className="bg-state-warning-bg text-state-warning-text border-state-warning-border flex cursor-pointer flex-col rounded-sm border px-3 py-2 text-left text-xs"
+    className="bg-state-warning-bg text-state-warning-text border-state-warning-border flex cursor-pointer flex-col rounded-md border px-3 py-2 text-left text-xs shadow-md"
   >
     {notice.discardedByRemoteReset && (
       <span>
@@ -138,6 +143,7 @@ const GridMapView: FC<GridMapViewProps> = ({
   status,
   refreshFailed,
 }) => {
+  const intl = useIntl();
   const { spaceId, id: documentId } = document;
   const canManage =
     useEditPermission({
@@ -149,7 +155,7 @@ const GridMapView: FC<GridMapViewProps> = ({
   const isArchived = document.archivedAt != null;
   const canEdit = canManage && !isArchived;
   const setArchived = useArchiveDocument(document, session);
-  const { map, conflict } = useGridMapView(session);
+  const { map, isLocked, conflict } = useGridMapView(session);
   const store = useMemo(() => gridMapSessions.storeOf(session), [session]);
   const canWrite = canEdit && acceptsEdits(status);
 
@@ -164,8 +170,10 @@ const GridMapView: FC<GridMapViewProps> = ({
   const [gmMode, setGmMode] = useState(false);
   const [layerShift, setLayerShift] = useAtom(layerShiftAtom);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [overlay, setOverlay] = useState<'settings' | 'history' | null>(null);
   const [isArchiving, setIsArchiving] = useState(false);
   const setBanner = useSetBanner();
+  const activeOverlay = overlay === 'history' && !canManage ? null : overlay;
 
   // The server may have refused something that is allowed now.
   useEffect(() => session.resume(), [session, canEdit]);
@@ -187,6 +195,7 @@ const GridMapView: FC<GridMapViewProps> = ({
   const editorRef = useRef<GridMapEditorHandle>(null);
 
   const handleSetArchived = async (archived: boolean) => {
+    if (isLocked) return;
     setIsArchiving(true);
     const outcome = await setArchived(archived);
     setIsArchiving(false);
@@ -218,10 +227,39 @@ const GridMapView: FC<GridMapViewProps> = ({
                   readLocalMap={readLocalMap}
                   editorRef={editorRef}
                 >
+                  <GridMapHeaderAction
+                    icon={Settings}
+                    label={
+                      canEdit
+                        ? intl.formatMessage({ defaultMessage: 'Settings' })
+                        : intl.formatMessage({ defaultMessage: 'Details' })
+                    }
+                    labelAt="5xl"
+                    disabled={isLocked}
+                    on={activeOverlay === 'settings'}
+                    onClick={() => {
+                      setMoreOpen(false);
+                      setOverlay(activeOverlay === 'settings' ? null : 'settings');
+                    }}
+                  />
+                  {canManage && (
+                    <GridMapHeaderAction
+                      icon={History}
+                      label={intl.formatMessage({ defaultMessage: 'Version history' })}
+                      labelAt="5xl"
+                      disabled={isLocked}
+                      on={activeOverlay === 'history'}
+                      onClick={() => {
+                        setMoreOpen(false);
+                        setOverlay(activeOverlay === 'history' ? null : 'history');
+                      }}
+                    />
+                  )}
                   {canManage && (
                     <ArchiveMapButton
                       isArchived={isArchived}
                       isSaving={isArchiving}
+                      disabled={isLocked}
                       onToggle={() => void handleSetArchived(!isArchived)}
                     />
                   )}
@@ -262,47 +300,81 @@ const GridMapView: FC<GridMapViewProps> = ({
         </PaneHeaderBox>
       }
     >
-      <GridMapEditor
-        colorVision={colorVision}
-        ref={editorRef}
-        store={store}
-        readOnly={!canWrite || actor == null}
-        canViewGm={canEdit}
-        actor={actor}
-        onGmModeChange={setGmMode}
-        onHoverChange={publishPointer}
-        peers={peers}
-        laserColor={laserColor}
-        onLaserChange={handleLaserChange}
-        peerLasers={peerLasers}
-        twemojiBaseUrl={TWEMOJI_BASE_URL}
-        layerShift={layerShift}
-        onLayerShiftChange={setLayerShift}
-        overlayClassName="pt-pane-header-fade"
-        banner={
-          isArchived || conflict != null ? (
-            <div className="flex flex-col gap-1.5">
-              {isArchived && (
-                <div className="bg-surface-default border-border-default flex items-center gap-2 rounded-sm border px-3 py-2 text-xs">
-                  <span className="flex-1">
-                    <FormattedMessage defaultMessage="This map is archived and cannot be edited." />
-                  </span>
-                  {canManage && (
-                    <Button
-                      small
-                      disabled={isArchiving}
-                      onClick={() => void handleSetArchived(false)}
-                    >
-                      <FormattedMessage defaultMessage="Unarchive" />
-                    </Button>
+      <div className="relative h-full min-h-0 w-full">
+        <div
+          inert={activeOverlay != null}
+          className={clsx(
+            'h-full w-full',
+            activeOverlay != null && 'pointer-events-none invisible',
+          )}
+        >
+          <GridMapEditor
+            colorVision={colorVision}
+            ref={editorRef}
+            store={store}
+            readOnly={!canWrite || actor == null}
+            canViewGm={canEdit}
+            actor={actor}
+            onGmModeChange={setGmMode}
+            onHoverChange={publishPointer}
+            peers={peers}
+            laserColor={laserColor}
+            onLaserChange={handleLaserChange}
+            peerLasers={peerLasers}
+            twemojiBaseUrl={TWEMOJI_BASE_URL}
+            layerShift={layerShift}
+            onLayerShiftChange={setLayerShift}
+            overlayClassName="pt-pane-header-fade"
+            banner={
+              isArchived || conflict != null ? (
+                <div className="flex flex-col gap-1.5">
+                  {isArchived && (
+                    <div className="bg-surface-unit border-border-subtle flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs shadow-md">
+                      <span className="flex-1">
+                        <FormattedMessage defaultMessage="This map is archived and cannot be edited." />
+                      </span>
+                      {canManage && (
+                        <Button
+                          small
+                          disabled={isArchiving || isLocked}
+                          onClick={() => void handleSetArchived(false)}
+                        >
+                          <FormattedMessage defaultMessage="Unarchive" />
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                  {conflict != null && (
+                    <ConflictBanner notice={conflict} onDismiss={dismissConflict} />
                   )}
                 </div>
-              )}
-              {conflict != null && <ConflictBanner notice={conflict} onDismiss={dismissConflict} />}
-            </div>
-          ) : null
-        }
-      />
+              ) : null
+            }
+          />
+        </div>
+        {activeOverlay === 'settings' && (
+          <div className="bg-pane-bg p-pane pt-pane-header-fade absolute inset-0 z-20 overflow-y-auto">
+            <GridMapSettings
+              document={document}
+              canEdit={canEdit}
+              onClose={() => setOverlay(null)}
+            />
+          </div>
+        )}
+        {activeOverlay === 'history' && (
+          <div className="bg-pane-bg p-pane pt-pane-header-fade absolute inset-0 z-20 overflow-y-auto">
+            <GridMapHistory
+              document={document}
+              mapKey={mapKey}
+              session={session}
+              status={status}
+              canEdit={canEdit}
+              gmMode={gmMode}
+              onClose={() => setOverlay((cur) => (cur === 'history' ? null : cur))}
+            />
+          </div>
+        )}
+      </div>
     </PaneBox>
   );
 };

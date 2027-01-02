@@ -195,6 +195,9 @@
     "message": "on_success",
     "description": "Parameter of a sanity check: the loss on a success. Letters, digits and underscores only."
   },
+  "0MsjxX": {
+    "message": "Jump to version…"
+  },
   "0QeqCg": {
     "message": "An unexpected error occurred. Please try again later."
   },
@@ -323,6 +326,9 @@
   },
   "2W0f9h": {
     "message": "Bio"
+  },
+  "2ZzUq2": {
+    "message": "Replay history was incomplete and could not be loaded."
   },
   "2esRTb": {
     "message": "Copy",
@@ -580,11 +586,17 @@
   "5tF0pf": {
     "message": "Faces must be from 1 to 9999."
   },
+  "5tVz1y": {
+    "message": "Exit replay"
+  },
   "5x94v5": {
     "message": "Change to {code}"
   },
   "5xfEkH": {
     "message": "Message in {channel}"
+  },
+  "5yUsUe": {
+    "message": "Replay"
   },
   "6/pZyL": {
     "message": "All versions"
@@ -777,6 +789,9 @@
   },
   "8MYOsd": {
     "message": "Invalid token. Please retry."
+  },
+  "8NOHQM": {
+    "message": "This map history uses a newer version of Boluo. Refresh the page to replay."
   },
   "8Q504V": {
     "message": "Metadata"
@@ -1041,6 +1056,9 @@
   },
   "BcV9Dt": {
     "message": "Set or clear facing with the move tool"
+  },
+  "Be1L20": {
+    "message": "Jump to end"
   },
   "BfE7dl": {
     "message": "Character name"
@@ -1400,6 +1418,9 @@
   "Frvb3o": {
     "message": "Compact layout"
   },
+  "FwA3py": {
+    "message": "Jump to start"
+  },
   "FwKDd8": {
     "message": "Roll again"
   },
@@ -1640,6 +1661,9 @@
   },
   "J2Mw5x": {
     "message": "Everyone can join this space."
+  },
+  "J3ca41": {
+    "message": "Play"
   },
   "J4BUcq": {
     "message": "Use braces to roll in the middle of a message"
@@ -2192,6 +2216,9 @@
   "PqQcvG": {
     "message": "Toggle character details"
   },
+  "Prh+Id": {
+    "message": "Unsaved edits are not included."
+  },
   "Ps4xKb": {
     "message": "Available characters"
   },
@@ -2350,6 +2377,9 @@
   },
   "SENRqu": {
     "message": "Help"
+  },
+  "SG5Ux0": {
+    "message": "Loading timeline…"
   },
   "SHMAcP": {
     "message": "Please check your network connection and try again."
@@ -2722,6 +2752,9 @@
   "WVBas7": {
     "message": "States to change"
   },
+  "WZb4GK": {
+    "message": "Replay timeline"
+  },
   "WZlcDP": {
     "message": "Character key"
   },
@@ -2821,6 +2854,9 @@
   },
   "XTqS60": {
     "message": "Please send {errorCode} to the system administrator."
+  },
+  "XTsMyv": {
+    "message": "No edit history to replay yet."
   },
   "XZ+Fx6": {
     "message": "Turn off"
@@ -3024,6 +3060,9 @@
   "aLncO3": {
     "message": "Secret Channel"
   },
+  "aNzy1T": {
+    "message": "Previous step"
+  },
   "aPtLVB": {
     "message": "Keep the highest 3, or the lowest 1"
   },
@@ -3068,6 +3107,9 @@
   },
   "aw8eqe": {
     "message": "Use {key} to make a line break."
+  },
+  "awus5z": {
+    "message": "Step {current} / {total}"
   },
   "awwJkp": {
     "message": "Grid maps"
@@ -3199,6 +3241,9 @@
   },
   "d+11wZ": {
     "message": "Faint"
+  },
+  "d+qgix": {
+    "message": "Next step"
   },
   "d1pgPr": {
     "message": "Previous input saved; it will be restored after sending or canceling."
@@ -4163,6 +4208,9 @@
   "p556q3": {
     "message": "Copied"
   },
+  "p5Jtgj": {
+    "message": "Showing last {totalSteps} steps"
+  },
   "p7SSd4": {
     "message": "Place in Secondary Pane"
   },
@@ -4224,6 +4272,9 @@
   "q5+137": {
     "message": "Freehand"
   },
+  "q8Buda": {
+    "message": "Loading replay… {loaded} / {total} steps"
+  },
   "qB4s5L": {
     "message": "Add parameter"
   },
@@ -4278,6 +4329,9 @@
   },
   "qfMevA": {
     "message": "This note does not exist, or you cannot view it."
+  },
+  "qh4LLO": {
+    "message": "Playback speed"
   },
   "qj1uhz": {
     "message": "Disconnect"
@@ -4336,6 +4390,9 @@
   },
   "rMXbTN": {
     "message": "The script could not finish"
+  },
+  "rOpOYj": {
+    "message": "Could not read replay history."
   },
   "rV0XqI": {
     "message": "The change was applied, but you cannot see the states of this character."
@@ -4477,8 +4534,14 @@
   "t8MBPA": {
     "message": "A terrain layer was added, as no layer was visible to players."
   },
+  "tFFMkF": {
+    "message": "Pause"
+  },
   "tG0xyM": {
     "message": "Remove one success for each 1"
+  },
+  "tHGdJa": {
+    "message": "Timeline replay"
   },
   "tLEjBS": {
     "message": "PNG, JPEG, GIF, or WebP. Up to {sizeLimit} MB."

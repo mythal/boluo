@@ -2,6 +2,8 @@ import type { DocumentMetadata } from '@boluo/api';
 import type { SessionStatus, StopReason } from '@boluo/document-sync';
 import {
   type LaserStroke,
+  type PeerLaser,
+  type ReadonlyGridMapStore,
   encodeLaser,
   gridMapFileName,
   withoutHiddenContent,
@@ -14,6 +16,7 @@ import {
   type GridMapEditorHandle,
   type LayerShiftMode,
   type LogActor,
+  type PeerCursor,
 } from '@boluo/grid-map/editor';
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
 import { useQueryDocuments } from '@boluo/hooks/useQueryDocuments';
@@ -21,6 +24,7 @@ import FileDown from '@boluo/icons/FileDown';
 import History from '@boluo/icons/History';
 import Mountain from '@boluo/icons/Mountain';
 import PaperPlane from '@boluo/icons/PaperPlane';
+import Play from '@boluo/icons/Play';
 import Settings from '@boluo/icons/Settings';
 import { Button } from '@boluo/ui/Button';
 import { Failed } from '@boluo/ui/Failed';
@@ -59,8 +63,12 @@ import { PaneHeaderMoreButton } from '../PaneHeaderMoreButton';
 import { RetryButton } from '../RetryButton';
 import { ArchiveMapButton, GridMapHeaderAction, GridMapHeaderMore } from './GridMapHeaderMore';
 import { GridMapHistory } from './GridMapHistory';
+import { GridMapReplayBar } from './GridMapReplayBar';
 import { GridMapSettings } from './GridMapSettings';
 import { SendMapToChannelForm } from './SendMapToChannelForm';
+
+const NO_PEERS: readonly PeerCursor[] = [];
+const NO_PEER_LASERS: readonly PeerLaser[] = [];
 
 const layerShiftAtom = atomWithStorage<LayerShiftMode>(
   'boluo:grid-map-layer-shift',
@@ -175,9 +183,13 @@ const GridMapView: FC<GridMapViewProps> = ({
   const [headerMenu, setHeaderMenu] = useState<'more' | 'send' | null>(null);
   const [isPostingSnapshot, setIsPostingSnapshot] = useState(false);
   const [overlay, setOverlay] = useState<'settings' | 'history' | null>(null);
+  const [replayOpen, setReplayOpen] = useState(false);
+  const [replayHadUnsaved, setReplayHadUnsaved] = useState(false);
+  const [replayStore, setReplayStore] = useState<ReadonlyGridMapStore | null>(null);
   const [isArchiving, setIsArchiving] = useState(false);
   const setBanner = useSetBanner();
   const activeOverlay = overlay === 'history' && !canManage ? null : overlay;
+  const isReplaying = replayOpen && canManage && activeOverlay == null;
 
   // The server may have refused something that is allowed now.
   useEffect(() => session.resume(), [session, canEdit]);
@@ -197,6 +209,23 @@ const GridMapView: FC<GridMapViewProps> = ({
   const laserColor = useCurrentUserMapColor();
   const colorVision = useMapVision();
   const editorRef = useRef<GridMapEditorHandle>(null);
+
+  const openReplay = () => {
+    if (isLocked || isPostingSnapshot) return;
+    setHeaderMenu(null);
+    setOverlay(null);
+    publishPointer(null);
+    handleLaserChange(null, true);
+    setReplayHadUnsaved(session.hasUnsavedEdits);
+    setReplayOpen(true);
+  };
+  const refreshReplayUnsaved = useCallback(() => {
+    setReplayHadUnsaved(session.hasUnsavedEdits);
+  }, [session]);
+  const closeReplay = useCallback(() => {
+    setReplayOpen(false);
+    setReplayStore(null);
+  }, []);
 
   const handleSetArchived = async (archived: boolean) => {
     if (isLocked) return;
@@ -221,18 +250,20 @@ const GridMapView: FC<GridMapViewProps> = ({
         <PaneHeaderBox
           icon={<Mountain />}
           operators={
-            <PaneHeaderMoreButton
-              on={headerMenu !== null}
-              toggle={() => {
-                if (!isPostingSnapshot) {
-                  setHeaderMenu(headerMenu === null ? 'more' : null);
-                }
-              }}
-            />
+            !isReplaying ? (
+              <PaneHeaderMoreButton
+                on={headerMenu !== null}
+                toggle={() => {
+                  if (!isPostingSnapshot) {
+                    setHeaderMenu(headerMenu === null ? 'more' : null);
+                  }
+                }}
+              />
+            ) : null
           }
           subheader={
             <>
-              {headerMenu === 'more' && (
+              {headerMenu === 'more' && !isReplaying && (
                 <GridMapHeaderMore
                   name={document.title}
                   gmMode={gmMode}
@@ -248,6 +279,15 @@ const GridMapView: FC<GridMapViewProps> = ({
                       onClick={() => setHeaderMenu('send')}
                     />
                   )}
+                  {canManage && (
+                    <GridMapHeaderAction
+                      icon={Play}
+                      label={intl.formatMessage({ defaultMessage: 'Replay' })}
+                      labelAt="2xl"
+                      disabled={isLocked}
+                      onClick={openReplay}
+                    />
+                  )}
                   <GridMapHeaderAction
                     icon={Settings}
                     label={
@@ -260,6 +300,7 @@ const GridMapView: FC<GridMapViewProps> = ({
                     on={activeOverlay === 'settings'}
                     onClick={() => {
                       setHeaderMenu(null);
+                      closeReplay();
                       setOverlay(activeOverlay === 'settings' ? null : 'settings');
                     }}
                   />
@@ -272,6 +313,7 @@ const GridMapView: FC<GridMapViewProps> = ({
                       on={activeOverlay === 'history'}
                       onClick={() => {
                         setHeaderMenu(null);
+                        closeReplay();
                         setOverlay(activeOverlay === 'history' ? null : 'history');
                       }}
                     />
@@ -286,7 +328,7 @@ const GridMapView: FC<GridMapViewProps> = ({
                   )}
                 </GridMapHeaderMore>
               )}
-              {headerMenu === 'send' && currentUser != null && (
+              {headerMenu === 'send' && !isReplaying && currentUser != null && (
                 <SendMapToChannelForm
                   document={document}
                   readLocalMap={readLocalMap}
@@ -331,80 +373,91 @@ const GridMapView: FC<GridMapViewProps> = ({
         </PaneHeaderBox>
       }
     >
-      <div className="relative h-full min-h-0 w-full">
-        <div
-          inert={activeOverlay != null}
-          className={clsx(
-            'h-full w-full',
-            activeOverlay != null && 'pointer-events-none invisible',
+      <div className="relative flex h-full min-h-0 w-full flex-col">
+        <div className="relative min-h-0 flex-1">
+          <div
+            inert={activeOverlay != null}
+            className={clsx(
+              'h-full w-full',
+              activeOverlay != null && 'pointer-events-none invisible',
+            )}
+          >
+            <GridMapEditor
+              colorVision={colorVision}
+              ref={editorRef}
+              store={isReplaying && replayStore != null ? replayStore : store}
+              readOnly={isReplaying || !canWrite || actor == null}
+              canViewGm={canEdit}
+              actor={actor}
+              onGmModeChange={setGmMode}
+              on3DModeChange={setIs3D}
+              onHoverChange={isReplaying ? undefined : publishPointer}
+              peers={isReplaying ? NO_PEERS : peers}
+              laserColor={laserColor}
+              onLaserChange={isReplaying ? undefined : handleLaserChange}
+              peerLasers={isReplaying ? NO_PEER_LASERS : peerLasers}
+              twemojiBaseUrl={TWEMOJI_BASE_URL}
+              layerShift={layerShift}
+              onLayerShiftChange={setLayerShift}
+              overlayClassName="pt-pane-header-fade"
+              banner={
+                isArchived || conflict != null ? (
+                  <div className="flex flex-col gap-1.5">
+                    {isArchived && (
+                      <div className="bg-surface-unit border-border-subtle flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs shadow-md">
+                        <span className="flex-1">
+                          <FormattedMessage defaultMessage="This map is archived and cannot be edited." />
+                        </span>
+                        {canManage && (
+                          <Button
+                            small
+                            disabled={isArchiving || isLocked}
+                            onClick={() => void handleSetArchived(false)}
+                          >
+                            <FormattedMessage defaultMessage="Unarchive" />
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                    {conflict != null && (
+                      <ConflictBanner notice={conflict} onDismiss={dismissConflict} />
+                    )}
+                  </div>
+                ) : null
+              }
+            />
+          </div>
+          {activeOverlay === 'settings' && (
+            <div className="bg-pane-bg p-pane pt-pane-header-fade absolute inset-0 z-20 overflow-y-auto">
+              <GridMapSettings
+                document={document}
+                canEdit={canEdit}
+                onClose={() => setOverlay(null)}
+              />
+            </div>
           )}
-        >
-          <GridMapEditor
-            colorVision={colorVision}
-            ref={editorRef}
-            store={store}
-            readOnly={!canWrite || actor == null}
-            canViewGm={canEdit}
-            actor={actor}
-            onGmModeChange={setGmMode}
-            on3DModeChange={setIs3D}
-            onHoverChange={publishPointer}
-            peers={peers}
-            laserColor={laserColor}
-            onLaserChange={handleLaserChange}
-            peerLasers={peerLasers}
-            twemojiBaseUrl={TWEMOJI_BASE_URL}
-            layerShift={layerShift}
-            onLayerShiftChange={setLayerShift}
-            overlayClassName="pt-pane-header-fade"
-            banner={
-              isArchived || conflict != null ? (
-                <div className="flex flex-col gap-1.5">
-                  {isArchived && (
-                    <div className="bg-surface-unit border-border-subtle flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs shadow-md">
-                      <span className="flex-1">
-                        <FormattedMessage defaultMessage="This map is archived and cannot be edited." />
-                      </span>
-                      {canManage && (
-                        <Button
-                          small
-                          disabled={isArchiving || isLocked}
-                          onClick={() => void handleSetArchived(false)}
-                        >
-                          <FormattedMessage defaultMessage="Unarchive" />
-                        </Button>
-                      )}
-                    </div>
-                  )}
-                  {conflict != null && (
-                    <ConflictBanner notice={conflict} onDismiss={dismissConflict} />
-                  )}
-                </div>
-              ) : null
-            }
-          />
+          {activeOverlay === 'history' && (
+            <div className="bg-pane-bg p-pane pt-pane-header-fade absolute inset-0 z-20 overflow-y-auto">
+              <GridMapHistory
+                document={document}
+                mapKey={mapKey}
+                session={session}
+                status={status}
+                canEdit={canEdit}
+                gmMode={gmMode}
+                onClose={() => setOverlay((cur) => (cur === 'history' ? null : cur))}
+              />
+            </div>
+          )}
         </div>
-        {activeOverlay === 'settings' && (
-          <div className="bg-pane-bg p-pane pt-pane-header-fade absolute inset-0 z-20 overflow-y-auto">
-            <GridMapSettings
-              document={document}
-              canEdit={canEdit}
-              onClose={() => setOverlay(null)}
-            />
-          </div>
-        )}
-        {activeOverlay === 'history' && (
-          <div className="bg-pane-bg p-pane pt-pane-header-fade absolute inset-0 z-20 overflow-y-auto">
-            <GridMapHistory
-              document={document}
-              mapKey={mapKey}
-              session={session}
-              status={status}
-              canEdit={canEdit}
-              gmMode={gmMode}
-              onClose={() => setOverlay((cur) => (cur === 'history' ? null : cur))}
-            />
-          </div>
+        {isReplaying && (
+          <GridMapReplayBar
+            refDoc={{ spaceId, documentId }}
+            hasUnsavedEdits={replayHadUnsaved}
+            onReload={refreshReplayUnsaved}
+            onStoreReady={setReplayStore}
+            onClose={closeReplay}
+          />
         )}
       </div>
     </PaneBox>

@@ -110,7 +110,10 @@ jobs:
       packages: write
       contents: read
     needs: prepare
-    if: needs.prepare.outputs.server_required == 'true'
+    if: >-
+      !cancelled() &&
+      needs.prepare.result == 'success' &&
+      needs.prepare.outputs.server_required == 'true'
     steps:
       - name: Check out the repo
         uses: actions/checkout@v7
@@ -144,6 +147,8 @@ jobs:
       contents: read
     needs: prepare
     if: >-
+      !cancelled() &&
+      needs.prepare.result == 'success' &&
       github.ref_name == 'master' &&
       needs.prepare.outputs.site_required == 'true'
     steps:
@@ -555,3 +560,42 @@ jobs:
         run: npm run import --workspace=@boluo/grafana -- --yes
         env:
           GRAFANA_TOKEN: ${{ secrets.GRAFANA_TOKEN }}
+
+  verify:
+    name: Verify release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    needs:
+      - changes
+      - backend
+      - legacy
+      - spa
+      - site
+      - staging_storybook
+      - production_avatar
+      - production_thumbs
+      - production_grafana
+    if: >-
+      !cancelled() &&
+      (github.event_name != 'schedule' || needs.changes.outputs.unreleased != 'false')
+    steps:
+      - name: Check required deployment jobs
+        env:
+          JOBS: ${{ toJSON(needs) }}
+        run: |
+          required=(backend legacy spa site)
+          case "$GITHUB_REF_NAME" in
+            master) required+=(staging_storybook) ;;
+            production) required+=(production_avatar production_thumbs production_grafana) ;;
+            *) echo "Unsupported release branch: $GITHUB_REF_NAME" >&2; exit 1 ;;
+          esac
+          failed=0
+          for job in "${required[@]}"; do
+            result=$(jq -r --arg job "$job" '.[$job].result' <<< "$JOBS")
+            if [[ "$result" != success ]]; then
+              echo "::error::Required release job $job: $result"
+              failed=1
+            fi
+          done
+          exit "$failed"

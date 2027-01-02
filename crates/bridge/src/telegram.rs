@@ -4,7 +4,7 @@ mod avatar_emoji;
 mod outbound;
 mod typing;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -37,6 +37,48 @@ const PREVIEW_PREFIX: &str = "[Preview] ";
 const MAX_RATE_LIMIT_RETRIES: usize = 2;
 // Stay below Boluo's 40s idle/heartbeat timeout when sleeping inside a WS session.
 const MAX_INLINE_RETRY_AFTER: Duration = Duration::from_secs(20);
+// Telegram enforces 20 messages/minute per group; 1 token / 3.2s (~18.75/min)
+// keeps backlog replay under the cap without exceeding Boluo's 40s WS timeout.
+const GROUP_PACER_BURST: f64 = 6.0;
+const GROUP_PACER_REFILL_SECS: f64 = 3.2;
+
+#[derive(Default)]
+pub struct GroupPacer {
+    buckets: std::sync::Mutex<HashMap<i64, GroupBucket>>,
+}
+
+struct GroupBucket {
+    tokens: f64,
+    last_refill: tokio::time::Instant,
+}
+
+impl GroupPacer {
+    pub async fn wait(&self, tg_chat_id: i64) {
+        let delay = self.reserve_delay(tg_chat_id, tokio::time::Instant::now());
+        if !delay.is_zero() {
+            tokio::time::sleep(delay).await;
+        }
+    }
+
+    fn reserve_delay(&self, tg_chat_id: i64, now: tokio::time::Instant) -> Duration {
+        let Ok(mut buckets) = self.buckets.lock() else {
+            return Duration::ZERO;
+        };
+        let bucket = buckets.entry(tg_chat_id).or_insert(GroupBucket {
+            tokens: GROUP_PACER_BURST,
+            last_refill: now,
+        });
+        let elapsed = now.saturating_duration_since(bucket.last_refill).as_secs_f64();
+        bucket.tokens = (bucket.tokens + elapsed / GROUP_PACER_REFILL_SECS).min(GROUP_PACER_BURST);
+        bucket.last_refill = now;
+        bucket.tokens -= 1.0;
+        if bucket.tokens >= 0.0 {
+            Duration::ZERO
+        } else {
+            Duration::from_secs_f64((-bucket.tokens) * GROUP_PACER_REFILL_SECS)
+        }
+    }
+}
 
 pub fn rate_limit_retry_after(error: &anyhow::Error) -> Option<Duration> {
     error
@@ -253,6 +295,7 @@ async fn send_text_message(
         Some(entities) => params.entities(entities).build(),
         None => params.build(),
     };
+    bridge.group_pacer.wait(topic.tg_chat_id).await;
     match retry_on_rate_limit(|| bridge.tg.send_message(&params)).await {
         Ok(sent) => Ok(sent.result.message_id),
         Err(error) if avatar_emoji_id.is_some() && is_custom_emoji_rejected(&error) => {
@@ -339,6 +382,7 @@ async fn edit_message_once(
     is_whisper: bool,
     avatar_emoji_id: Option<&str>,
 ) -> Result<Result<(), frankenstein::Error>> {
+    bridge.group_pacer.wait(tg_chat_id).await;
     if tg_is_media && !is_whisper {
         let (caption, entities) = format_telegram_message(
             &message.name,
@@ -396,6 +440,7 @@ pub async fn delete_forwarded_message(
         .chat_id(binding.tg_chat_id)
         .message_id(tg_message_id)
         .build();
+    bridge.group_pacer.wait(binding.tg_chat_id).await;
     match retry_on_rate_limit(|| bridge.tg.delete_message(&params)).await {
         Ok(_) => {}
         Err(frankenstein::Error::Api(error))
@@ -505,6 +550,7 @@ async fn send_staged_media(
     caption: String,
     caption_entities: Option<Vec<MessageEntity>>,
 ) -> Result<i32> {
+    bridge.group_pacer.wait(topic.tg_chat_id).await;
     if is_photo_mime(mime) {
         let builder = SendPhotoParams::builder()
             .chat_id(topic.tg_chat_id)
@@ -1625,6 +1671,23 @@ mod tests {
         assert_eq!(
             entities[0].custom_emoji_id.as_deref(),
             Some("5368324170671202286")
+        );
+    }
+
+    #[test]
+    fn group_pacer_allows_short_burst_then_paces_per_chat() {
+        let pacer = GroupPacer::default();
+        let now = tokio::time::Instant::now();
+
+        for _ in 0..6 {
+            assert_eq!(pacer.reserve_delay(-1001, now), Duration::ZERO);
+        }
+        let seventh = pacer.reserve_delay(-1001, now);
+        assert!(seventh >= Duration::from_secs(3) && seventh <= Duration::from_millis(3300));
+        assert_eq!(pacer.reserve_delay(-1002, now), Duration::ZERO);
+        assert_eq!(
+            pacer.reserve_delay(-1001, now + Duration::from_secs(7)),
+            Duration::ZERO
         );
     }
 }

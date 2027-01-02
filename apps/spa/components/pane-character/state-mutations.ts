@@ -8,6 +8,7 @@ import type {
 } from '@boluo/api';
 import { formatStAssignment } from '@boluo/interpreter';
 import { COUNTER_COMPONENT_TYPE, COUNTER_SCHEMA_VERSION } from '@boluo/components/counter';
+import { isOpenToPlayers } from '../../access/permissions';
 
 export const COUNTER_LOG_DEBOUNCE_MS = 2000;
 
@@ -116,9 +117,6 @@ export const buildCounterBatchOperations = (
       },
     ],
   }));
-
-const isOpenToPlayers = (accessPolicy: AccessPolicy | undefined): boolean =>
-  accessPolicy === 'PUBLIC' || accessPolicy === 'COLLABORATIVE';
 
 export const sortAndInferLogChannels = ({
   accessPolicy,

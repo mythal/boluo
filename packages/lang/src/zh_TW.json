@@ -432,6 +432,9 @@
   "3kbIhS": {
     "message": "無標題"
   },
+  "3nbC9L": {
+    "message": "{keyword}（{count, plural, other {# 份文件}}）"
+  },
   "3py9Sd": {
     "message": "迷你成員清單"
   },
@@ -909,8 +912,14 @@
   "9rO7vl": {
     "message": "同上但改為 7 以上算成功"
   },
+  "9tC5Ys": {
+    "message": "將傳送 2D 玩家視角快照。"
+  },
   "9to/Le": {
     "message": "變更大頭貼"
+  },
+  "9v06Kv": {
+    "message": "可能已傳送，請先查看頻道再重試。"
   },
   "A/a7di": {
     "message": "魔法、異常現象"
@@ -1510,6 +1519,9 @@
   "HVtewj": {
     "message": "將{layer}設為預設圖層"
   },
+  "HY9Mvf": {
+    "message": "{keyword}（{count, plural, other {# 張地圖}}）"
+  },
   "HlQPHQ": {
     "message": "加入位面"
   },
@@ -1560,6 +1572,9 @@
   },
   "IJjWgs": {
     "message": "克蘇魯的呼喚"
+  },
+  "ILNlUs": {
+    "message": "關於「{keyword}」的文件"
   },
   "IN8rCW": {
     "message": "無效的邀請連結"
@@ -1738,6 +1753,9 @@
   },
   "KK0Q2T": {
     "message": "僅 BBCode"
+  },
+  "KKQf2D": {
+    "message": "傳送到頻道"
   },
   "KKXHO+": {
     "message": "遮罩圖層"
@@ -2675,6 +2693,9 @@
   "WJ++7R": {
     "message": "骰子盤"
   },
+  "WNLc+A": {
+    "message": "選擇頻道…"
+  },
   "WPaVbX": {
     "message": "沒有自己"
   },
@@ -3353,6 +3374,9 @@
   "fGrFXI": {
     "message": "行內程式碼"
   },
+  "fK6DSc": {
+    "message": "關於「{keyword}」的地圖"
+  },
   "fN3hgg": {
     "message": "必須填寫角色名稱。"
   },
@@ -3464,6 +3488,9 @@
   },
   "gduNan": {
     "message": "在亮色模式"
+  },
+  "giSPrk": {
+    "message": "傳送失敗。"
   },
   "gim2De": {
     "message": "角色有自己的名字、顏色、肖像，也可以設定狀態、骰子預設等。多人也可以使用同一個角色。"
@@ -4017,6 +4044,9 @@
   "nOk9mh": {
     "message": "列表"
   },
+  "nSClR4": {
+    "message": "附言（選填）"
+  },
   "nUvTYS": {
     "message": "開角"
   },
@@ -4473,6 +4503,9 @@
   "toVl+s": {
     "message": "CoC 臨時瘋狂"
   },
+  "tpXdW+": {
+    "message": "尚未加入任何頻道"
+  },
   "ts0yYN": {
     "message": "等同於 d100"
   },
@@ -4554,6 +4587,9 @@
   },
   "ulwJ59": {
     "message": "無"
+  },
+  "ulxGmR": {
+    "message": "傳送快照到頻道"
   },
   "uvGktl": {
     "message": "劇透"
@@ -4949,6 +4985,9 @@
   },
   "zQvVDJ": {
     "message": "所有"
+  },
+  "zSeQEX": {
+    "message": "{keyword}（地圖）"
   },
   "zTyKUX": {
     "message": "成功且有一對 10 是大成功，其中有慾望骰擲出 10 則是失控大成功"

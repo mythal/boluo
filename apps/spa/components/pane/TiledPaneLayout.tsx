@@ -7,7 +7,7 @@ import { Tooltip } from '@boluo/ui/Tooltip';
 import { throttleToFrame } from '@boluo/utils/frame';
 import { clamp } from '@boluo/utils/number';
 import clsx from 'clsx';
-import { useAtomValue, useSetAtom, useStore } from 'jotai';
+import { useAtom, useAtomValue, useSetAtom, useStore } from 'jotai';
 import {
   type FC,
   memo,
@@ -32,7 +32,11 @@ import {
   getTiledColumnWidth,
 } from '../../state/panes';
 import type { PaneData } from '../../state/pane-specs';
-import { focusedSlotAtom, paneWorkspaceAtom } from '../../state/view.atoms';
+import {
+  focusedSlotAtom,
+  paneWorkspaceAtom,
+  tiledVisibleColumnIdsAtom,
+} from '../../state/view.atoms';
 import type {
   ColumnId,
   PaneColumnPosition,
@@ -420,7 +424,7 @@ export const TiledPaneLayout: FC<Props> = ({ layout, canvasWidth }) => {
   const registerCardNode = useNodeRegister(cardNodesRef);
   const registerTabNode = useNodeRegister(tabNodesRef);
   const activePointerGestureRef = useRef(false);
-  const [visibleColumnIds, setVisibleColumnIds] = useState<Set<ColumnId>>(() => new Set());
+  const [visibleColumnIds, setVisibleColumnIds] = useAtom(tiledVisibleColumnIdsAtom);
   const [exitingGhosts, setExitingGhosts] = useState<ExitingCardGhost[]>([]);
   const [activeFlash, setActiveFlash] = useState<TiledFlash | null>(null);
   const [hoveredResizeColId, setHoveredResizeColId] = useState<ColumnId | null>(null);
@@ -474,12 +478,14 @@ export const TiledPaneLayout: FC<Props> = ({ layout, canvasWidth }) => {
     }
     snapshotCardRects(stripRect);
     setVisibleColumnIds((prev) => {
-      if (prev.size === visible.size && [...prev].every((id) => visible.has(id))) {
+      if (prev != null && prev.size === visible.size && [...prev].every((id) => visible.has(id))) {
         return prev;
       }
       return visible;
     });
-  }, [columns, snapshotCardRects]);
+  }, [columns, setVisibleColumnIds, snapshotCardRects]);
+
+  useEffect(() => () => setVisibleColumnIds(null), [setVisibleColumnIds]);
 
   useEffect(() => {
     const strip = stripScrollRef.current;
@@ -933,7 +939,7 @@ export const TiledPaneLayout: FC<Props> = ({ layout, canvasWidth }) => {
                 key={col.id}
                 registerNode={registerTabNode}
                 column={col}
-                isVisible={visibleColumnIds.has(col.id)}
+                isVisible={visibleColumnIds?.has(col.id) ?? false}
                 isFocused={focusedSlot.kind === 'column' && focusedSlot.columnId === col.id}
                 onJump={handleJumpToColumn}
               />

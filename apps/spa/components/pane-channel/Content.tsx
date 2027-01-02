@@ -1,3 +1,4 @@
+import { ChatLink } from './ChatLink';
 import { ComponentReport } from './ComponentReport';
 import { MessageComponentChanges } from './MessageComponentChanges';
 import clsx from 'clsx';
@@ -14,7 +15,6 @@ import { ZERO_WIDTH_SPACE } from '../../const';
 import { EntityCode } from '@boluo/ui/entities/EntityCode';
 import { EntityCodeBlock } from '@boluo/ui/entities/EntityCodeBlock';
 import { EntityEmphasis } from '@boluo/ui/entities/EntityEmphasis';
-import { EntityLink } from '@boluo/ui/entities/EntityLink';
 import { EntitySpoiler } from '@boluo/ui/entities/EntitySpoiler';
 import { EntityStrike } from '@boluo/ui/entities/EntityStrike';
 import { EntityStrong } from '@boluo/ui/entities/EntityStrong';
@@ -109,7 +109,7 @@ export const Content = memo<Props>(
               );
             }
             case 'Link':
-              return <EntityLink key={key} source={source} entity={entity} />;
+              return <ChatLink key={key} source={source} entity={entity} spaceId={spaceId} />;
             case 'StrongEmphasis':
               return (
                 <EntityStrongEmphasis
@@ -158,7 +158,16 @@ export const Content = memo<Props>(
         nodeList.push(<span key="space">{ZERO_WIDTH_SPACE}</span>);
       }
       return nodeList;
-    }, [evaluatedEntities, source, isAction, message, isPreview, partialCalls, highlights]);
+    }, [
+      evaluatedEntities,
+      source,
+      isAction,
+      message,
+      isPreview,
+      partialCalls,
+      highlights,
+      spaceId,
+    ]);
     return (
       <span
         className={clsx(

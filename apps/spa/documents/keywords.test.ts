@@ -15,9 +15,11 @@ const note = (
   title: string,
   keywords: string[],
   archivedAt: string | null = null,
-): Pick<DocumentMetadata, 'id' | 'title' | 'keywords' | 'archivedAt'> => ({
+  kind: DocumentMetadata['kind'] = 'NOTE',
+): Pick<DocumentMetadata, 'id' | 'title' | 'keywords' | 'archivedAt' | 'kind'> => ({
   id: title,
   title,
+  kind,
   keywords: keywords.map(normalizeKeyword),
   archivedAt,
 });
@@ -127,18 +129,18 @@ test('skips links, code and rolls', () => {
   assert.deepEqual(marked('```\ntower\n```', 'tower'), []);
 });
 
-test('gives every note which shares the keyword, sorted by title', () => {
+test('gives every document which shares the keyword, preserving kind and sorted by title', () => {
   const hits = findIn('银月城', [
-    note('B', ['银月城']),
+    note('B', ['银月城'], null, 'GRID_MAP'),
     note('A', ['银月城']),
     note('C', ['黑塔']),
   ]);
   assert.deepEqual(
-    hits.map(({ notes }) => notes),
+    hits.map(({ documents }) => documents),
     [
       [
-        { id: 'A', title: 'A' },
-        { id: 'B', title: 'B' },
+        { id: 'A', title: 'A', kind: 'NOTE' },
+        { id: 'B', title: 'B', kind: 'GRID_MAP' },
       ],
     ],
   );
@@ -159,6 +161,7 @@ test('only what the index is built from makes a difference', () => {
     true,
   );
   assert.equal(isSame([tower], [{ ...tower, title: 'Black Tower' }]), false);
+  assert.equal(isSame([tower], [{ ...tower, kind: 'GRID_MAP' }]), false);
   assert.equal(isSame([tower], [{ ...tower, keywords: ['黑塔'] }]), false);
   assert.equal(isSame([tower], [{ ...tower, keywords: ['黑塔', '高塔'] }]), false);
   assert.equal(isSame([tower, city], [tower]), false);

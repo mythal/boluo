@@ -9,26 +9,31 @@ interface Props {
   entity: EntityOf<'Link'>;
 }
 
-export const EntityLink: FC<Props> = ({ source, entity }) => {
-  const { child, title } = entity;
-  const href =
-    typeof entity.href === 'string'
-      ? entity.href
-      : source.substring(entity.href.start, entity.href.start + entity.href.len);
+export const linkHref = (source: string, { href }: EntityOf<'Link'>): string =>
+  typeof href === 'string' ? href : source.substring(href.start, href.start + href.len);
+
+/** Shortens a link which is shown as its own address. */
+export const EntityLinkText: FC<Props> = ({ source, entity }) => {
+  const { child } = entity;
+  const href = linkHref(source, entity);
   const text = source.substring(child.start, child.start + child.len);
+  return text === href ? (
+    <span className="EntityText">{readableUrl(href)}</span>
+  ) : (
+    <EntityText source={source} entity={child} />
+  );
+};
+
+export const EntityLink: FC<Props> = ({ source, entity }) => {
   return (
     <a
       target="_blank"
-      title={title ?? undefined}
-      href={href}
+      title={entity.title ?? undefined}
+      href={linkHref(source, entity)}
       className="EntityLink underline underline-offset-2"
       rel="noreferrer"
     >
-      {text === href ? (
-        <span className="EntityText">{readableUrl(href)}</span>
-      ) : (
-        <EntityText source={source} entity={child} />
-      )}
+      <EntityLinkText source={source} entity={entity} />
       <ExternalLink className="inline" />
     </a>
   );

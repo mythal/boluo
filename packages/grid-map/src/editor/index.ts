@@ -1,4 +1,5 @@
 export { GridMapEditor, type GridMapEditorHandle, type GridMapEditorProps } from './GridMapEditor';
+export { renderGridMapImage, type GridMapImageOptions } from './image';
 export {
   type GridMapSnapshot,
   type GridMapStore,

@@ -121,6 +121,7 @@ export type GridMapEditorProps = LayerShiftProps & {
   canViewGm?: boolean;
   actor?: LogActor;
   onGmModeChange?: (gmMode: boolean) => void;
+  on3DModeChange?: (is3D: boolean) => void;
   /** Must end with `/`. */
   twemojiBaseUrl?: string;
   banner?: ReactNode;
@@ -225,6 +226,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   canViewGm: canViewGmProp,
   actor = DEFAULT_ACTOR,
   onGmModeChange,
+  on3DModeChange,
   twemojiBaseUrl,
   banner,
   onHoverChange,
@@ -361,6 +363,10 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   const [viewer, setViewer] = useState<typeof ViewerModule | 'loading' | 'failed' | null>(null);
   const Viewer = typeof viewer === 'object' ? viewer?.GridMap3D : null;
   const suspended = viewer === 'loading' || Viewer != null;
+  const notify3DMode = useEffectEvent((is3D: boolean) => on3DModeChange?.(is3D));
+  useEffect(() => {
+    notify3DMode(suspended);
+  }, [suspended]);
   const [viewerFocus, setViewerFocus] = useState<string | null>(null);
   const [laserTracker] = useState(() => new LaserTracker());
   const viewMenuButtonRef = useRef<HTMLButtonElement>(null);

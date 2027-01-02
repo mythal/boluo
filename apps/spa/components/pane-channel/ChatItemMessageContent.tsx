@@ -2,7 +2,7 @@ import { MessageComponentChanges } from './MessageComponentChanges';
 import { type FC, type ReactNode, useMemo } from 'react';
 import { type ParseResult } from '@boluo/interpreter';
 import { Content } from './Content';
-import { useNoteHighlights } from '../notes/note-highlights';
+import { useKeywordHighlights } from '../documents/keyword-highlights';
 import { useMember } from '../../hooks/useMember';
 import { type MessageItem } from '../../state/channel.types';
 import { ContentGuard } from '@boluo/ui/chat/ContentGuard';
@@ -28,9 +28,9 @@ export const ChatItemMessageContent: FC<{
   const isJustWritten =
     message.isSentInThisSession || (message.optimistic && message.senderId === member?.user.id);
   const entities = parsed.entities;
-  const noteHighlights = useNoteHighlights(parsed);
+  const keywordHighlights = useKeywordHighlights(parsed);
   const isUnsent = message.failTo?.type === 'SEND';
-  const highlights = isUnsent ? undefined : noteHighlights;
+  const highlights = isUnsent ? undefined : keywordHighlights;
 
   const body = useMemo(() => {
     if (parsed.text === '') return null;

@@ -571,6 +571,7 @@ export const uniqueChannelIds = (panes: PaneData[]): string[] => {
 export const listVisibleChannelIds = (
   state: WorkspaceState,
   displayMode: 'desktop' | 'mobile',
+  tiledVisibleColumnIds?: ReadonlySet<ColumnId> | null,
 ): string[] => {
   const expanded: PaneData[] = [];
 
@@ -588,8 +589,17 @@ export const listVisibleChannelIds = (
       expanded.push(state.layout.sub.current.data);
     }
   } else {
-    for (const node of listActiveDockedNodes(state.layout)) {
-      expanded.push(node.data);
+    if (state.layout.mode === 'tiled' && tiledVisibleColumnIds != null) {
+      for (const col of state.layout.columns) {
+        if (!tiledVisibleColumnIds.has(col.id)) continue;
+        expanded.push(getColumnTopNode(col).data);
+        const bottom = getColumnBottomNode(col);
+        if (bottom) expanded.push(bottom.data);
+      }
+    } else {
+      for (const node of listActiveDockedNodes(state.layout)) {
+        expanded.push(node.data);
+      }
     }
     for (const fp of state.floats) {
       if (fp.presentation.kind === 'expanded') {

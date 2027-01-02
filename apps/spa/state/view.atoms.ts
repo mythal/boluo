@@ -27,6 +27,7 @@ import type { PaneData } from './pane-specs';
 import { mobileSidebarStateAtom } from './ui.atoms';
 import type {
   CanvasSize,
+  ColumnId,
   DockedLayout,
   FloatingPane,
   FocusedLayer,
@@ -369,9 +370,15 @@ export const openPanesAtom = selectAtom(paneWorkspaceAtom, listOpenPanes, arePan
 
 export const openChannelIdsAtom = selectAtom(openPanesAtom, uniqueChannelIds, shallowEqual);
 
+export const tiledVisibleColumnIdsAtom = atom<ReadonlySet<ColumnId> | null>(null);
+
+const rawDesktopVisibleChannelIdsAtom = atom((get) =>
+  listVisibleChannelIds(get(paneWorkspaceAtom), 'desktop', get(tiledVisibleColumnIdsAtom)),
+);
+
 export const desktopVisibleChannelIdsAtom = selectAtom(
-  paneWorkspaceAtom,
-  (ws) => listVisibleChannelIds(ws, 'desktop'),
+  rawDesktopVisibleChannelIdsAtom,
+  (ids) => ids,
   shallowEqual,
 );
 

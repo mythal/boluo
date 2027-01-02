@@ -20,6 +20,7 @@ import { useQueryDocuments } from '@boluo/hooks/useQueryDocuments';
 import FileDown from '@boluo/icons/FileDown';
 import History from '@boluo/icons/History';
 import Mountain from '@boluo/icons/Mountain';
+import PaperPlane from '@boluo/icons/PaperPlane';
 import Settings from '@boluo/icons/Settings';
 import { Button } from '@boluo/ui/Button';
 import { Failed } from '@boluo/ui/Failed';
@@ -59,6 +60,7 @@ import { RetryButton } from '../RetryButton';
 import { ArchiveMapButton, GridMapHeaderAction, GridMapHeaderMore } from './GridMapHeaderMore';
 import { GridMapHistory } from './GridMapHistory';
 import { GridMapSettings } from './GridMapSettings';
+import { SendMapToChannelForm } from './SendMapToChannelForm';
 
 const layerShiftAtom = atomWithStorage<LayerShiftMode>(
   'boluo:grid-map-layer-shift',
@@ -168,8 +170,10 @@ const GridMapView: FC<GridMapViewProps> = ({
     [currentUser],
   );
   const [gmMode, setGmMode] = useState(false);
+  const [is3D, setIs3D] = useState(false);
   const [layerShift, setLayerShift] = useAtom(layerShiftAtom);
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [headerMenu, setHeaderMenu] = useState<'more' | 'send' | null>(null);
+  const [isPostingSnapshot, setIsPostingSnapshot] = useState(false);
   const [overlay, setOverlay] = useState<'settings' | 'history' | null>(null);
   const [isArchiving, setIsArchiving] = useState(false);
   const setBanner = useSetBanner();
@@ -216,10 +220,19 @@ const GridMapView: FC<GridMapViewProps> = ({
       header={
         <PaneHeaderBox
           icon={<Mountain />}
-          operators={<PaneHeaderMoreButton on={moreOpen} toggle={() => setMoreOpen(!moreOpen)} />}
+          operators={
+            <PaneHeaderMoreButton
+              on={headerMenu !== null}
+              toggle={() => {
+                if (!isPostingSnapshot) {
+                  setHeaderMenu(headerMenu === null ? 'more' : null);
+                }
+              }}
+            />
+          }
           subheader={
             <>
-              {moreOpen && (
+              {headerMenu === 'more' && (
                 <GridMapHeaderMore
                   name={document.title}
                   gmMode={gmMode}
@@ -227,6 +240,14 @@ const GridMapView: FC<GridMapViewProps> = ({
                   readLocalMap={readLocalMap}
                   editorRef={editorRef}
                 >
+                  {currentUser != null && (
+                    <GridMapHeaderAction
+                      icon={PaperPlane}
+                      label={intl.formatMessage({ defaultMessage: 'Send to channel' })}
+                      labelAt="2xl"
+                      onClick={() => setHeaderMenu('send')}
+                    />
+                  )}
                   <GridMapHeaderAction
                     icon={Settings}
                     label={
@@ -238,7 +259,7 @@ const GridMapView: FC<GridMapViewProps> = ({
                     disabled={isLocked}
                     on={activeOverlay === 'settings'}
                     onClick={() => {
-                      setMoreOpen(false);
+                      setHeaderMenu(null);
                       setOverlay(activeOverlay === 'settings' ? null : 'settings');
                     }}
                   />
@@ -250,7 +271,7 @@ const GridMapView: FC<GridMapViewProps> = ({
                       disabled={isLocked}
                       on={activeOverlay === 'history'}
                       onClick={() => {
-                        setMoreOpen(false);
+                        setHeaderMenu(null);
                         setOverlay(activeOverlay === 'history' ? null : 'history');
                       }}
                     />
@@ -264,6 +285,16 @@ const GridMapView: FC<GridMapViewProps> = ({
                     />
                   )}
                 </GridMapHeaderMore>
+              )}
+              {headerMenu === 'send' && currentUser != null && (
+                <SendMapToChannelForm
+                  document={document}
+                  readLocalMap={readLocalMap}
+                  gmMode={gmMode}
+                  is3D={is3D}
+                  onPostingChange={setIsPostingSnapshot}
+                  onClose={() => setHeaderMenu(null)}
+                />
               )}
               {status.kind === 'stopped' && (
                 <div className="px-pane pb-2">
@@ -316,6 +347,7 @@ const GridMapView: FC<GridMapViewProps> = ({
             canViewGm={canEdit}
             actor={actor}
             onGmModeChange={setGmMode}
+            on3DModeChange={setIs3D}
             onHoverChange={publishPointer}
             peers={peers}
             laserColor={laserColor}

@@ -23,7 +23,7 @@ import {
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useLiveNotePreview } from '../../documents/useLiveNotePreview';
 import { useIsPaneDocked } from '../../hooks/useOpenPane';
-import type { KeywordNote } from '../../notes/keywords';
+import type { KeywordDocument } from '../../documents/keywords';
 import { preloadPaneNote } from '../pane-note/loadPaneNote';
 import { NoteTitle } from './NoteTitle';
 import { useImageSourceFallback, useNoteImage } from './useNoteImage';
@@ -376,7 +376,7 @@ const useIsClipped = (ref: RefObject<HTMLDivElement | null>, contentKey: string)
 
 interface Props {
   spaceId: string;
-  note: KeywordNote;
+  note: KeywordDocument;
   onOpen: () => void;
   onOpenFloating: () => void;
 }

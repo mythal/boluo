@@ -434,6 +434,9 @@
   "3kbIhS": {
     "message": "Untitled"
   },
+  "3nbC9L": {
+    "message": "{keyword} ({count, plural, other {# documents}})"
+  },
   "3py9Sd": {
     "message": "Mini Member List"
   },
@@ -914,8 +917,14 @@
   "9rO7vl": {
     "message": "The same, but count dice of 7 or more"
   },
+  "9tC5Ys": {
+    "message": "A 2D player-view snapshot will be sent."
+  },
   "9to/Le": {
     "message": "Change Avatar"
+  },
+  "9v06Kv": {
+    "message": "The snapshot may have been sent. Check the channel before trying again."
   },
   "A/a7di": {
     "message": "Magic, anomalies"
@@ -1517,6 +1526,9 @@
   "HVtewj": {
     "message": "Make {layer} the default layer"
   },
+  "HY9Mvf": {
+    "message": "{keyword} ({count, plural, other {# maps}})"
+  },
   "HlQPHQ": {
     "message": "Join Space"
   },
@@ -1567,6 +1579,9 @@
   },
   "IJjWgs": {
     "message": "Call of Cthulhu"
+  },
+  "ILNlUs": {
+    "message": "Documents about “{keyword}”"
   },
   "IN8rCW": {
     "message": "Invalid invitation link"
@@ -1746,6 +1761,9 @@
   },
   "KK0Q2T": {
     "message": "BBCode only"
+  },
+  "KKQf2D": {
+    "message": "Send to channel"
   },
   "KKXHO+": {
     "message": "Mask layer"
@@ -2689,6 +2707,9 @@
   "WJ++7R": {
     "message": "Dice tray"
   },
+  "WNLc+A": {
+    "message": "Choose a channel…"
+  },
   "WPaVbX": {
     "message": "Not including yourself"
   },
@@ -3369,6 +3390,9 @@
   "fGrFXI": {
     "message": "Inline code"
   },
+  "fK6DSc": {
+    "message": "Maps about “{keyword}”"
+  },
   "fN3hgg": {
     "message": "Character name is required."
   },
@@ -3481,6 +3505,9 @@
   },
   "gduNan": {
     "message": "In Light Mode"
+  },
+  "giSPrk": {
+    "message": "Failed to send."
   },
   "gim2De": {
     "message": "A character has its own name, color, and portraits, and can also have states, dice presets, and more. Several people can use the same character."
@@ -4037,6 +4064,9 @@
   "nOk9mh": {
     "message": "List"
   },
+  "nSClR4": {
+    "message": "Caption (optional)"
+  },
   "nUvTYS": {
     "message": "Cone angle"
   },
@@ -4495,6 +4525,9 @@
   "toVl+s": {
     "message": "CoC temporary insanity"
   },
+  "tpXdW+": {
+    "message": "No joined channels"
+  },
   "ts0yYN": {
     "message": "Same as d100"
   },
@@ -4577,6 +4610,9 @@
   },
   "ulwJ59": {
     "message": "Absent"
+  },
+  "ulxGmR": {
+    "message": "Send snapshot to channel"
   },
   "uvGktl": {
     "message": "Spoiler"
@@ -4973,6 +5009,9 @@
   },
   "zQvVDJ": {
     "message": "All"
+  },
+  "zSeQEX": {
+    "message": "{keyword} (map)"
   },
   "zTyKUX": {
     "message": "A win with a pair of tens is critical, or messy if a hunger die shows 10"

@@ -26,6 +26,7 @@ import {
   fitView,
   nextRedoCommand,
   nextUndoCommand,
+  resolveEditorCapabilities,
   runEditorAction,
   syncUiForView,
   visibleLayers,
@@ -688,5 +689,110 @@ describe('GM mode and unmask logging', () => {
     });
     assert.equal(h.state.layer, 'object');
     assert.equal(h.state.hiddenLayers.has('object'), false);
+  });
+
+  test('locking or switching to a read-only store keeps GM view active when canViewGm is true and hides resize', () => {
+    const { map, draftId } = mapWithDraftAndMask();
+    const h = new Harness(map);
+    h.dispatch({ type: 'setGmMode', gmMode: true });
+    h.dispatch({ type: 'setLayer', layer: draftId });
+
+    // Lock the store while canViewGm remains true.
+    h.store.setLocked(true);
+    const lockedCaps = resolveEditorCapabilities(
+      h.store,
+      h.store.getSnapshot(),
+      false,
+      true,
+      h.ui.gmMode,
+    );
+    assert.equal(lockedCaps.effectiveReadOnly, true);
+    assert.equal(lockedCaps.effectiveGmMode, true);
+    assert.equal(lockedCaps.canResize, false);
+
+    const syncedLocked = syncUiForView(h.ui, h.store.getSnapshot().map, lockedCaps.canViewGm);
+    assert.equal(syncedLocked.gmMode, true);
+    const derivedLocked = deriveEditorState(
+      syncedLocked,
+      h.store.getSnapshot(),
+      lockedCaps.effectiveGmMode,
+    );
+    assert.equal(derivedLocked.gmMode, true);
+    assert.equal(derivedLocked.layer, draftId);
+
+    // Edits are rejected while locked even though GM mode remains visible.
+    const changes = new ChangeSet(h.store.getSnapshot().map);
+    changes.set(draftId, 0, 0, { text: 'X', badge: '', fg: null, bg: null });
+    const beforeLocked = h.store.getSnapshot().map;
+    runEditorAction({
+      ui: syncedLocked,
+      store: h.store,
+      action: {
+        type: 'edit',
+        edit: { type: 'execute', base: beforeLocked, command: changes.toCommand('text') },
+      },
+      readOnly: lockedCaps.effectiveReadOnly,
+      canViewGm: lockedCaps.canViewGm,
+      gmMode: lockedCaps.effectiveGmMode,
+      actor: ACTOR,
+    });
+    assert.equal(h.store.getSnapshot().map, beforeLocked);
+
+    // Switching to a read-only store (e.g. replay) also preserves GM view when canViewGm is true.
+    const replayStore = createReadonlyGridMapStore(
+      () => map,
+      () => () => {},
+    );
+    const replayCaps = resolveEditorCapabilities(
+      replayStore,
+      replayStore.getSnapshot(),
+      false,
+      true,
+      syncedLocked.gmMode,
+    );
+    assert.equal(replayCaps.effectiveReadOnly, true);
+    assert.equal(replayCaps.effectiveGmMode, true);
+    assert.equal(replayCaps.canResize, false);
+
+    // Entering GM mode anew while read-only is refused even when canViewGm is true (cannot log).
+    const playerUi = createEditorUiState(map);
+    const attemptedGm = runEditorAction({
+      ui: playerUi,
+      store: replayStore,
+      action: { type: 'setGmMode', gmMode: true },
+      readOnly: false,
+      canViewGm: true,
+      gmMode: false,
+      actor: ACTOR,
+    });
+    assert.equal(attemptedGm.gmMode, false);
+
+    // Losing GM view permission exits GM mode and falls back from the draft layer.
+    const revokedCaps = resolveEditorCapabilities(
+      h.store,
+      h.store.getSnapshot(),
+      false,
+      false,
+      syncedLocked.gmMode,
+    );
+    assert.equal(revokedCaps.effectiveGmMode, false);
+    const syncedRevoked = syncUiForView(
+      syncedLocked,
+      h.store.getSnapshot().map,
+      revokedCaps.canViewGm,
+    );
+    assert.equal(syncedRevoked.gmMode, false);
+    assert.notEqual(syncedRevoked.layer, draftId);
+
+    // Omitting canViewGm defaults to !effectiveReadOnly.
+    const defaultReadOnlyCaps = resolveEditorCapabilities(
+      h.store,
+      h.store.getSnapshot(),
+      true,
+      undefined,
+      true,
+    );
+    assert.equal(defaultReadOnlyCaps.canViewGm, false);
+    assert.equal(defaultReadOnlyCaps.effectiveGmMode, false);
   });
 });

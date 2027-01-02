@@ -92,6 +92,7 @@ import {
   effectivePaintTarget,
   noModifiers,
   otherTarget,
+  resolveEditorCapabilities,
   runEditorAction,
   syncUiForView,
   visibleLayers,
@@ -116,6 +117,8 @@ export type GridMapEditorProps = LayerShiftProps & {
   store: GridMapStore;
   initialLayer?: LayerId;
   readOnly?: boolean;
+  /** Whether GM mode may stay visible even when editing is disabled (defaults to `!readOnly`). */
+  canViewGm?: boolean;
   actor?: LogActor;
   onGmModeChange?: (gmMode: boolean) => void;
   /** Must end with `/`. */
@@ -150,39 +153,55 @@ const useEditorState = (
   store: GridMapStore,
   initialLayer: LayerId | undefined,
   readOnly: boolean,
+  canViewGmProp: boolean | undefined,
   actor: LogActor,
 ) => {
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot);
-  const effectiveReadOnly = !store.writable || snapshot.isLocked || readOnly;
   const [ui, setUi] = useState<EditorUiState>(() =>
     createEditorUiState(snapshot.map, initialLayer),
   );
-  const syncedUi = syncUiForView(ui, snapshot.map, !effectiveReadOnly);
+  const capabilities = resolveEditorCapabilities(
+    store,
+    snapshot,
+    readOnly,
+    canViewGmProp,
+    ui.gmMode,
+  );
+  const syncedUi = syncUiForView(ui, snapshot.map, capabilities.canViewGm);
   if (syncedUi !== ui) {
     setUi(syncedUi);
   }
   const uiRef = useRef(syncedUi);
   const storeRef = useRef(store);
   const readOnlyRef = useRef(readOnly);
+  const canViewGmPropRef = useRef(canViewGmProp);
   const actorRef = useRef(actor);
   useLayoutEffect(() => {
     uiRef.current = syncedUi;
     storeRef.current = store;
     readOnlyRef.current = readOnly;
+    canViewGmPropRef.current = canViewGmProp;
     actorRef.current = actor;
-  }, [syncedUi, store, readOnly, actor]);
+  }, [syncedUi, store, readOnly, canViewGmProp, actor]);
 
   const dispatch = useCallback((action: EditorAction) => {
     const currentStore = storeRef.current;
     const currentSnapshot = currentStore.getSnapshot();
-    const isReadOnly = !currentStore.writable || currentSnapshot.isLocked || readOnlyRef.current;
-    const prevUi = syncUiForView(uiRef.current, currentSnapshot.map, !isReadOnly);
+    const caps = resolveEditorCapabilities(
+      currentStore,
+      currentSnapshot,
+      readOnlyRef.current,
+      canViewGmPropRef.current,
+      uiRef.current.gmMode,
+    );
+    const prevUi = syncUiForView(uiRef.current, currentSnapshot.map, caps.canViewGm);
     const nextUi = runEditorAction({
       ui: prevUi,
       store: currentStore,
       action,
-      readOnly: isReadOnly,
-      gmMode: !isReadOnly && prevUi.gmMode,
+      readOnly: caps.effectiveReadOnly,
+      canViewGm: caps.canViewGm,
+      gmMode: caps.canViewGm && prevUi.gmMode,
       actor: actorRef.current,
     });
     if (nextUi === uiRef.current) return;
@@ -190,12 +209,11 @@ const useEditorState = (
     setUi(nextUi);
   }, []);
 
-  const effectiveGmMode = !effectiveReadOnly && syncedUi.gmMode;
   const state = useMemo(
-    () => deriveEditorState(syncedUi, snapshot, effectiveGmMode),
-    [syncedUi, snapshot, effectiveGmMode],
+    () => deriveEditorState(syncedUi, snapshot, capabilities.effectiveGmMode),
+    [syncedUi, snapshot, capabilities.effectiveGmMode],
   );
-  return { state, dispatch, effectiveReadOnly, effectiveGmMode } as const;
+  return { state, dispatch, ...capabilities } as const;
 };
 
 export const GridMapEditor: FC<GridMapEditorProps> = ({
@@ -204,6 +222,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
   store,
   initialLayer,
   readOnly: readOnlyProp = false,
+  canViewGm: canViewGmProp,
   actor = DEFAULT_ACTOR,
   onGmModeChange,
   twemojiBaseUrl,
@@ -224,7 +243,8 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
     dispatch,
     effectiveReadOnly: readOnly,
     effectiveGmMode,
-  } = useEditorState(store, initialLayer, readOnlyProp, actor);
+    canResize,
+  } = useEditorState(store, initialLayer, readOnlyProp, canViewGmProp, actor);
   const [selectedNoteCell, setSelectedNoteCell] = useState<Point | null>(null);
   const [prevTool, setPrevTool] = useState(state.tool);
   if (state.tool !== prevTool) {
@@ -998,7 +1018,7 @@ export const GridMapEditor: FC<GridMapEditorProps> = ({
                 />
               )}
               <ZoomControls cellSize={view.cellSize} onZoom={zoomAtCenter} onFit={fit}>
-                {effectiveGmMode && (
+                {canResize && (
                   <ResizeMapMenu map={map} onResize={handleResize} onClose={focusEditor} />
                 )}
                 <ViewMenu

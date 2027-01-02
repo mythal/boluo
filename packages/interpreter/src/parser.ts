@@ -134,7 +134,15 @@ const parseWithEnv = (
     ];
   } else {
     const { isCheck, isPool } = modifiersParseResult;
-    const mode = isCheck ? 'check' : isPool ? 'pool' : isRoll ? 'roll' : 'message';
+    const mode = isCheck
+      ? 'check'
+      : isPool
+        ? 'pool'
+        : command
+          ? 'preset'
+          : isRoll
+            ? 'roll'
+            : 'message';
     result = parseMessageContent(state, mode, env, variableMode, calls);
   }
 
@@ -224,8 +232,9 @@ export const presetCallNames = (
   known: Pick<MessageParseEnv, 'variables' | 'presets'> = {},
 ): string[] => {
   const calls: PresetCalls = { names: new Set(), nodes: new Map() };
-  parseWithEnv(source, defaultMessageParseEnv, 'probe', calls);
-  parseWithEnv(source, { ...defaultMessageParseEnv, ...known }, 'resolve', calls);
+  const env = { ...defaultMessageParseEnv, ...known };
+  parseWithEnv(source, env, 'probe', calls);
+  parseWithEnv(source, env, 'resolve', calls);
   return [...calls.names];
 };
 

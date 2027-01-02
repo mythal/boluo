@@ -20,13 +20,14 @@ export type ComposeActionMap = {
   toggleInGame: { defaultInGame: boolean };
   setInGame: { inGame: boolean };
   toggleBroadcast: Empty;
-  /** `wholeMessage` is used instead if nothing has been written yet. */
-  addDice: { command: string; wholeMessage?: string };
+  addDice: { command: string; commandAtStart?: string; alwaysInBraces?: boolean };
   link: { text: string; href: string };
   bold: { text: string };
   recoverState: ComposeState;
   restoreFailedEdit: ComposeState;
   media: { media: File | null };
+  setIndent: { indent: number; inGame: boolean; now?: number };
+  clearIndentLock: Empty;
   editMessage: { message: Message };
   sent: { edit?: boolean; collapseCharacterReference?: boolean };
   reset: { restore?: boolean };

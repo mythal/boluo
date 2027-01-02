@@ -254,6 +254,9 @@
   "1aImHy": {
     "message": "每颗 6 以上的骰子算一个成功，每一对 10 再加两个成功"
   },
+  "1bFy3d": {
+    "message": "六角格"
+  },
   "1cAsZN": {
     "message": "没有状态“{state}”。"
   },
@@ -1030,6 +1033,9 @@
   "C2lUBe": {
     "message": "强度"
   },
+  "C3sATD": {
+    "message": "修改消息缩进失败"
+  },
   "C5t9XW": {
     "message": "会变更状态的骰子只能单独骰。"
   },
@@ -1177,6 +1183,9 @@
   "DgLeYa": {
     "message": "删除位面"
   },
+  "DiyLPv": {
+    "message": "增加缩进"
+  },
   "Dkkmwm": {
     "message": "粗体"
   },
@@ -1185,6 +1194,9 @@
   },
   "DsLdfq": {
     "message": "用笔记记录背景、线索和计划。支持多人同时编辑，修改会自动保存。"
+  },
+  "Dw7grb": {
+    "message": "拖拽排序或缩进"
   },
   "Dww9Lw": {
     "message": "锥形"
@@ -1817,6 +1829,9 @@
   "Lze4FF": {
     "message": "有未保存的修改，确定要退出登录并放弃吗？"
   },
+  "M3Ix9J": {
+    "message": "缩进 {level} 级"
+  },
   "M8rn+g": {
     "message": "记录到"
   },
@@ -1996,6 +2011,9 @@
   "OZUW4z": {
     "message": "骰子"
   },
+  "OgfsxZ": {
+    "message": "减少缩进"
+  },
   "OgyHrr": {
     "message": "点击自己的名字可以重新开启。"
   },
@@ -2064,6 +2082,9 @@
   },
   "PTQWtj": {
     "message": "开启 GM 模式"
+  },
+  "Pa/ScM": {
+    "message": "无法显示预览"
   },
   "Pe0ogR": {
     "message": "主题"
@@ -2649,6 +2670,9 @@
   "Wneg6/": {
     "message": "发送消息"
   },
+  "WrpuHk": {
+    "message": "缩进"
+  },
   "WtWGe+": {
     "message": "在你编辑期间，其他人将标题改成了“{title}”。"
   },
@@ -2814,6 +2838,9 @@
   },
   "Yy/yDL": {
     "message": "重置密码"
+  },
+  "YyCAqH": {
+    "message": "按空格键拿起，上下方向键移动，左右方向键调整缩进，再按空格键放下。"
   },
   "Z184O6": {
     "message": "显示其余 {count} 项"
@@ -3413,6 +3440,9 @@
   },
   "hHl2J0": {
     "message": "石墨灰"
+  },
+  "hNfBHq": {
+    "message": "缩进已锁定在 {level} 级，点击恢复自动跟随。"
   },
   "hSOOaa": {
     "message": "你被邀请到「{spaceName}」"

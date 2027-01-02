@@ -53,28 +53,13 @@ jobs:
       - name: Node.js Setup
         uses: ./.github/actions/node-setup
 
-      - name: Resolve server build cache derivation
-        id: server-drv
-        run: |
-          set -euo pipefail
-          hash="$(nix eval --no-update-lock-file --raw .#packages.x86_64-linux.server-build-cache.drvPath | sha256sum | cut -d' ' -f1)"
-          echo "hash=${hash}" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/cargo-nix
 
-      # Saved by the Release workflow. Another copy would push the caches that pull requests use
-      # out of the repository's cache quota.
-      - name: Restore sccache
-        uses: actions/cache/restore@v6
+      - name: Prepare Rust dependencies
+        uses: ./.github/actions/rust-cache
         with:
-          path: /tmp/sccache
-          key: ${{ runner.os }}-sccache-v2-${{ steps.server-drv.outputs.hash }}
-          restore-keys: |
-            ${{ runner.os }}-sccache-v2-
-
-      - name: Prepare restored sccache
-        run: |
-          mkdir -p /tmp/sccache
-          sudo chown -R "$(id -u):$(id -g)" /tmp/sccache
-          chmod -R a+rwX /tmp/sccache
+          target: server
+          read-only: 'true'
 
       - name: Build server
         run: |

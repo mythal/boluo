@@ -51,6 +51,7 @@ import {
 } from '../../channel-ping/hooks';
 import type { MessagePing } from '../../channel-ping/store';
 import { selectAtom } from 'jotai/utils';
+import { clampMessageIndent } from './messageIndent';
 import clsx from 'clsx';
 
 const useMessageLongPress = (
@@ -153,6 +154,9 @@ interface Props {
   isLast: boolean;
   continuous?: boolean;
   overlay?: boolean;
+  indentOverride?: number;
+  prevIndent?: number | null;
+  nextIndent?: number | null;
 }
 
 const ChatItemMessageComponent: FC<Props> = ({
@@ -161,6 +165,9 @@ const ChatItemMessageComponent: FC<Props> = ({
   continuous = false,
   overlay = false,
   isLast,
+  indentOverride,
+  prevIndent = null,
+  nextIndent = null,
 }) => {
   const { highlightMessageAtom } = useChannelAtoms();
   const isHighlightedAtom = useMemo(
@@ -180,6 +187,7 @@ const ChatItemMessageComponent: FC<Props> = ({
   const sendBySelf = member?.user.id === message.senderId;
   const iAmMaster = member?.channel.isMaster || false;
   const { isMaster, isAction, failTo } = message;
+  const indent = clampMessageIndent(indentOverride ?? message.indent);
   const inGame = message.inGame ?? false;
   const readObserve = useReadObserve();
   const contentRef = useRef<HTMLDivElement>(null);
@@ -256,14 +264,13 @@ const ChatItemMessageComponent: FC<Props> = ({
     return (
       <MessageNamePlate
         shouldConcealNameOnLeft={shouldConcealNameOnLeft}
-        isMaster={isMaster ?? false}
         inGameIndicator={inGameIndicator}
         timestamp={timestamp}
       >
         {nameNode}
       </MessageNamePlate>
     );
-  }, [shouldConcealNameOnLeft, isMaster, inGameIndicator, nameNode, timestamp]);
+  }, [shouldConcealNameOnLeft, inGameIndicator, nameNode, timestamp]);
   const draggable = sendBySelf || iAmMaster;
   const content = useMemo(() => {
     return (
@@ -347,6 +354,9 @@ const ChatItemMessageComponent: FC<Props> = ({
           <SystemStateChangeRow
             messageId={overlay ? undefined : message.id}
             pos={message.pos}
+            indent={indent}
+            prevIndent={prevIndent}
+            nextIndent={nextIndent}
             isLast={isLast}
             archived={message.folded ?? false}
             highlighted={isHighlighted}
@@ -390,11 +400,13 @@ const ChatItemMessageComponent: FC<Props> = ({
           messageId={overlay ? undefined : message.id}
           inGame={inGame}
           pos={message.pos}
+          indent={indent}
+          prevIndent={prevIndent}
+          nextIndent={nextIndent}
           continued={shouldConcealNameOnLeft}
           highlighted={isHighlighted}
           lifting={overlay}
           isInGameChannel={isInGameChannel}
-          isMaster={isMaster ?? false}
           isDragging={isDragging}
           disableHoverEffect={isAnyMessageDragging}
           style={style}

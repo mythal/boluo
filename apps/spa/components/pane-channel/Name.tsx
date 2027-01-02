@@ -113,6 +113,7 @@ export const Name: FC<Props> = ({
         color={color}
         theme={theme}
         inGame={inGame}
+        isMaster={isMaster}
         icon={isMaster && layout === 'plate' ? masterIcon : undefined}
         ref={setReference}
         {...getReferenceProps()}

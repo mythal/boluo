@@ -58,11 +58,12 @@ jobs:
         with:
           cache: false
 
+      - uses: ./.github/actions/cargo-nix
+
       - name: Resolve cargo check derivations
         id: cargo-drv
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
           set -euo pipefail
 
@@ -78,70 +79,60 @@ jobs:
           echo "Head cargo drv hash: ${head_hash}"
 
           skip=false
-          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$BASE_SHA" ]; then
-            base_dir="$(mktemp -d)"
-            cleanup() {
-              git worktree remove --force "$base_dir" 2>/dev/null || rm -rf "$base_dir"
-            }
-            trap cleanup EXIT
+          if [ -n "$BASE_SHA" ] && [ "$BASE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            if git fetch --no-tags --depth=1 origin "$BASE_SHA"; then
+              base_dir="$(mktemp -d)"
+              cleanup() {
+                git worktree remove --force "$base_dir" 2>/dev/null || rm -rf "$base_dir"
+              }
+              trap cleanup EXIT
 
-            git fetch --no-tags --depth=1 origin "$BASE_SHA"
-            git worktree add --detach "$base_dir" FETCH_HEAD
-            base_hash="$(eval_drv_hash "$base_dir")"
-            echo "Base cargo drv hash: ${base_hash}"
+              git worktree add --detach "$base_dir" FETCH_HEAD
+              base_hash="$(eval_drv_hash "$base_dir")"
+              echo "Base cargo drv hash: ${base_hash}"
 
-            if [ "$head_hash" = "$base_hash" ]; then
-              skip=true
-              echo "Cargo check derivations unchanged from base; skipping Cargo Checks."
+              if [ "$head_hash" = "$base_hash" ]; then
+                skip=true
+                echo "Cargo check derivations unchanged from base; skipping Cargo Checks."
+              fi
+            else
+              echo "Could not fetch base commit ${BASE_SHA}; running Cargo Checks."
             fi
           fi
           echo "skip=${skip}" >> "$GITHUB_OUTPUT"
 
-      - name: Cache Nix store
+      - name: Look up successful Cargo checks
+        id: passed
         if: steps.cargo-drv.outputs.skip != 'true'
-        uses: ./.github/actions/nix-store-cache
+        uses: actions/cache/restore@v6
         with:
-          key-suffix: ${{ steps.cargo-drv.outputs.hash }}
+          path: .tmp/cargo-passed
+          key: ${{ runner.os }}-cargo-passed-${{ steps.cargo-drv.outputs.hash }}
+          lookup-only: true
 
-      - name: Cache sccache
-        if: steps.cargo-drv.outputs.skip != 'true' && github.ref != 'refs/heads/production'
-        uses: actions/cache@v6
+      - name: Prepare Rust dependencies
+        id: deps
+        if: steps.passed.outcome == 'success' && steps.passed.outputs.cache-hit != 'true'
+        uses: ./.github/actions/rust-cache
         with:
-          path: /tmp/sccache
-          key: ${{ runner.os }}-sccache-v2-${{ steps.cargo-drv.outputs.hash }}
-          restore-keys: |
-            ${{ runner.os }}-sccache-v2-
-
-      - name: Prepare restored sccache
-        if: steps.cargo-drv.outputs.skip != 'true'
-        run: |
-          mkdir -p /tmp/sccache
-          sudo chown -R "$(id -u):$(id -g)" /tmp/sccache
-          chmod -R a+rwX /tmp/sccache
-
-      # The point is the out-link: a garbage collector root that carries these
-      # artifacts through the Nix store cache trim into the next run.
-      - name: Pin the check build cache
-        if: steps.cargo-drv.outputs.skip != 'true'
-        run: |
-          mkdir -p .tmp
-          nix build --quiet --no-update-lock-file --print-build-logs \
-            --out-link .tmp/check-build-cache ".#check-build-cache"
+          target: check
+          read-only: ${{ github.ref == 'refs/heads/production' }}
 
       - name: Check server and bridge
-        if: steps.cargo-drv.outputs.skip != 'true'
-        run: >-
-          nix build --quiet --no-update-lock-file --print-build-logs
-          ".#checks.x86_64-linux.server"
-          ".#checks.x86_64-linux.bridge"
-
-      - name: Prepare sccache for caching
-        if: ${{ always() && steps.cargo-drv.outputs.skip != 'true' && github.ref != 'refs/heads/production' }}
+        id: tests
+        if: steps.deps.outcome == 'success'
         run: |
-          if [ -d /tmp/sccache ]; then
-            sudo chown -R "$(id -u):$(id -g)" /tmp/sccache
-            chmod -R u+rwX,go+rX /tmp/sccache
-          fi
+          nix build --quiet --no-update-lock-file --print-build-logs --no-link \
+            ".#checks.x86_64-linux.server" ".#checks.x86_64-linux.bridge"
+          mkdir -p .tmp
+          touch .tmp/cargo-passed
+
+      - name: Record successful Cargo checks
+        if: steps.tests.outcome == 'success' && github.ref != 'refs/heads/production'
+        uses: actions/cache/save@v6
+        with:
+          path: .tmp/cargo-passed
+          key: ${{ steps.passed.outputs.cache-primary-key }}
 
   nodejs:
     name: Node.js Checks
@@ -154,16 +145,16 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         uses: actions/cache@v6
         with:
-          path: .turbo
+          path: .turbo/cache
           key: ${{ runner.os }}-turbo-${{ github.sha }}
           restore-keys: |
             ${{ runner.os }}-turbo-
 
       - name: Restore turbo build setup
-        if: github.event_name == 'pull_request'
+        if: github.event_name != 'push' || github.ref != 'refs/heads/master'
         uses: actions/cache/restore@v6
         with:
-          path: .turbo
+          path: .turbo/cache
           key: ${{ runner.os }}-turbo-${{ github.sha }}
           restore-keys: |
             ${{ runner.os }}-turbo-
@@ -171,17 +162,31 @@ jobs:
       - name: Node.js Setup
         uses: ./.github/actions/node-setup
 
-      - name: Run build
-        run: npm run build:deploy
+      - name: Build, check types, test, and lint
+        run: >-
+          npx turbo run
+          legacy#build site#build spa#build @boluo/grafana#build
+          check test lint
+          --ui=stream --log-prefix=none --output-logs=new-only --continue=always
+          ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && '--summarize' || '' }}
 
-      - name: Check types
-        run: npm run check
-
-      - name: Run tests
-        run: npm run test
-
-      - name: Lint
-        run: npm run lint
+      - name: Keep only current Turbo task artifacts
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        run: |
+          node --input-type=module <<'JS'
+          import { readdirSync, readFileSync, unlinkSync } from 'node:fs';
+          const hashes = new Set();
+          for (const file of readdirSync('.turbo/runs')) {
+            if (!file.endsWith('.json')) continue;
+            const summary = JSON.parse(readFileSync(`.turbo/runs/${file}`, 'utf8'));
+            for (const task of summary.tasks) hashes.add(task.hash);
+          }
+          if (!hashes.size) throw new Error('Missing Turbo task hashes');
+          for (const file of readdirSync('.turbo/cache')) {
+            const match = file.match(/^([a-f0-9]+)(?:-(?:meta|manifest)\.json|\.tar\.zst)$/);
+            if (match && !hashes.has(match[1])) unlinkSync(`.turbo/cache/${file}`);
+          }
+          JS
 
       - name: Check version consistency
         run: npm run lint:versions

@@ -3,16 +3,17 @@ import { by, byReverse } from '@boluo/sort';
 import type { EvaluatedExprNode, ExprNode, FateResult, Roll } from '@boluo/api';
 import type { RollFormula } from '@boluo/components/roll';
 import { childNodes } from './child-nodes';
-import { evaluateCountRoll } from './count-roll';
+import { evaluateCountRoll, isValidDiceFace } from './count-roll';
 import type { Formula } from './formula';
 import type { Rng } from './rng';
 import { drawScriptSeed, type ScriptNode } from './script';
 
 export const MAX_DICE_COUNTER = 64;
-const MAX_DICE_FACE = 121072;
 export const MAX_EXPRESSION_LAYER = 64;
 const MAX_EVALUATED_LEAVES = 10_000;
 const MAX_SCRIPT_RUNS = 20;
+const MAX_DICE_POOL_SUCCESSES = 1024;
+const MAX_DICE_POOL_ROLLS = 10_000;
 
 export const d6ToFateDice = (d6: number): number => {
   if (d6 >= 5) {
@@ -29,6 +30,10 @@ export const fateDice = (rng: Rng): number => {
 };
 
 type AnyExpr = ExprNode | Formula | RollFormula;
+
+const hasInvalidRepeat = (node: AnyExpr): boolean =>
+  (node.type === 'Repeat' && (!Number.isSafeInteger(node.count) || node.count < 1)) ||
+  childNodes(node).some(hasInvalidRepeat);
 
 const isTooDeep = (node: AnyExpr, layer = 0): boolean =>
   layer > MAX_EXPRESSION_LAYER || childNodes(node).some((child) => isTooDeep(child, layer + 1));
@@ -47,12 +52,16 @@ const countScriptRuns = (node: AnyExpr): number => {
 /** Evaluating such an expression could freeze the page of everyone who sees it. */
 export const isTooComplex = (node: AnyExpr): boolean =>
   isTooDeep(node) ||
+  hasInvalidRepeat(node) ||
   countEvaluatedLeaves(node) > MAX_EVALUATED_LEAVES ||
   countScriptRuns(node) > MAX_SCRIPT_RUNS;
 
 /** Dice beyond the limits are not rolled, and give 0. */
 export const isWithinDiceLimits = ({ counter, face }: Pick<Roll, 'counter' | 'face'>): boolean =>
-  counter <= MAX_DICE_COUNTER && face <= MAX_DICE_FACE;
+  Number.isSafeInteger(counter) &&
+  counter >= 0 &&
+  counter <= MAX_DICE_COUNTER &&
+  isValidDiceFace(face);
 
 const evaluateNode = (
   node: ExprNode,
@@ -97,15 +106,21 @@ const evaluateNode = (
     const value = values.reduce((a: number, b: number) => a + b, 0);
     return { type: 'FateRoll', value, values };
   } else if (node.type === 'DicePool') {
+    if (!Number.isSafeInteger(node.counter) || node.counter <= 0 || !isValidDiceFace(node.face)) {
+      return { ...node, value: 0, values: [] };
+    }
+    if (node.face === 1) {
+      const count = Math.min(node.counter, MAX_DICE_POOL_ROLLS);
+      return { ...node, value: count, values: new Array<number>(count).fill(1) };
+    }
     const values: number[] = [];
     let value = 0;
-    if (node.face <= 1) {
-      value = node.face * node.counter;
-      const values = new Array(node.counter).fill(node.face);
-      return { ...node, value, values };
-    }
     const doAdditionRoll = node.addition > node.face >> 1;
-    for (let i = 0; i < node.counter && value < 1024; i++) {
+    for (
+      let i = 0;
+      i < node.counter && value < MAX_DICE_POOL_SUCCESSES && values.length < MAX_DICE_POOL_ROLLS;
+      i++
+    ) {
       const x = rng.nextInt(1, node.face);
       values.push(x);
       if (doAdditionRoll && x >= node.addition) {

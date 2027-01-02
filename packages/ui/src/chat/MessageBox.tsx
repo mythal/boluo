@@ -1,11 +1,15 @@
 import clsx from 'clsx';
-import { MasterRule } from './MasterRule';
+import { type CSSProperties } from 'react';
+import { clampMessageIndent, MessageIndentGuides } from './MessageIndentGuides';
 import { TIME_UNDER_TOOLBAR_STYLE } from './message-control';
 
 interface Props {
   messageId?: string;
   inGame?: boolean;
   pos?: number;
+  indent?: number;
+  prevIndent?: number | null;
+  nextIndent?: number | null;
   continued?: boolean;
   highlighted?: boolean;
   lifting?: boolean;
@@ -18,7 +22,6 @@ interface Props {
   handlePointerCancel?: (e: React.PointerEvent<HTMLDivElement>) => void;
   className?: string;
   isInGameChannel?: boolean;
-  isMaster?: boolean;
   isDragging?: boolean;
   style?: React.CSSProperties;
   setRef?: (node: HTMLDivElement | null) => void;
@@ -31,6 +34,9 @@ export function MessageBox({
   messageId,
   inGame = false,
   pos,
+  indent = 0,
+  prevIndent = null,
+  nextIndent = null,
   continued = false,
   highlighted = false,
   lifting = false,
@@ -43,7 +49,6 @@ export function MessageBox({
   handlePointerCancel,
   className,
   isInGameChannel = false,
-  isMaster = false,
   isDragging = false,
   style,
   setRef,
@@ -52,12 +57,16 @@ export function MessageBox({
   children,
 }: Props) {
   const outOfGameMessageInInGameChannel = !inGame && isInGameChannel;
+  const clampedIndent = clampMessageIndent(indent);
+  const boxStyle: CSSProperties | undefined =
+    clampedIndent > 0 ? ({ ...style, '--message-indent': clampedIndent } as CSSProperties) : style;
   return (
     <div
       data-message-id={messageId}
       data-lifting={lifting}
       data-in-game={inGame}
       data-pos={pos}
+      data-indent={clampedIndent || undefined}
       className={clsx(
         'MessageBox',
         'group/msg data relative grid grid-flow-col items-center gap-y-2 py-2',
@@ -88,7 +97,7 @@ export function MessageBox({
         className,
       )}
       ref={setRef}
-      style={style}
+      style={boxStyle}
       onDoubleClick={handleDoubleClick}
       onContextMenu={handleContextMenu}
       onPointerDown={handlePointerDown}
@@ -96,7 +105,7 @@ export function MessageBox({
       onPointerLeave={handlePointerLeave}
       onPointerCancel={handlePointerCancel}
     >
-      {isMaster && <MasterRule />}
+      <MessageIndentGuides indent={clampedIndent} prevIndent={prevIndent} nextIndent={nextIndent} />
       {children}
 
       {timestamp != null && (

@@ -487,3 +487,138 @@ test('a word after a dot is a command, a command that text runs into, or neither
   assert.ok(read('rit ritual rage ran rush').every((kind) => kind === 'CommandRunIntoText'));
   assert.ok(read('strike mex 攻击 status').every((kind) => kind === 'NotCommand'));
 });
+
+test('a preset that yields to states still applies where a state cannot be read', () => {
+  const yielding = (name: string, params: string[], source: string): Preset => {
+    const formula = parseRollFormula(source);
+    assert.ok(formula, source);
+    return {
+      name,
+      data: { kind: 'formula', params: params.map((name) => ({ name })), formula },
+      yieldsToState: true,
+    };
+  };
+  const sharedEnv: MessageParseEnv = {
+    defaultDiceFace: 20,
+    variables: variables({ 共鸣判定: 12, 过关: 60, 加值: 5, 旧: 50 }),
+    presets: {
+      [normalizeVariableLookupKey('共鸣判定')]: yielding(
+        '共鸣判定',
+        ['等级', '判定值'],
+        '(等级)d10s<=(判定值) s=1 f=10',
+      ),
+      [normalizeVariableLookupKey('过关')]: yielding('过关', [], 'coc 过关'),
+      [normalizeVariableLookupKey('加值')]: yielding('加值', ['x'], '1d20+x'),
+      [normalizeVariableLookupKey('旧')]: { name: '旧', data: null, yieldsToState: true },
+    },
+  };
+
+  assert.deepEqual(nodes('.共鸣判定 3 7', sharedEnv), [expanded('3d10s<=7 s=1 f=10')]);
+  const missing = parse('.共鸣判定', sharedEnv);
+  assert.equal(missing.presetIssue?.type, 'MissingArgument');
+  assert.equal(missing.partialCalls?.length, 1);
+
+  const spot = nodes('.r coc 过关', sharedEnv)[0]!;
+  const expectedSpot: ExprNode = { type: 'SubExpr', node: spot, name: '过关' };
+  assert.deepEqual(nodes('.过关', sharedEnv), [expectedSpot]);
+  const [sum] = nodes('.过关+过关', sharedEnv);
+  assert.ok(sum?.type === 'SubExpr' && sum.name === '过关' && sum.node.type === 'CocRoll');
+  assert.deepEqual(sum.node.target, {
+    type: 'Binary',
+    op: '+',
+    l: { type: 'Variable', name: '过关', value: 60 },
+    r: { type: 'Variable', name: '过关', value: 60 },
+  });
+
+  assert.deepEqual(nodes('.共鸣判定 共鸣判定 7', sharedEnv), [
+    {
+      ...expanded('12d10s<=7 s=1 f=10'),
+      counter: { type: 'Variable', name: '共鸣判定', value: 12 },
+    },
+  ]);
+  assert.deepEqual(nodes('{共鸣判定 3 7}', sharedEnv), [expanded('3d10s<=7 s=1 f=10')]);
+  assert.deepEqual(nodes('{共鸣判定 -1 7}', sharedEnv), [
+    { ...expanded('1d10s<=7 s=1 f=10'), counter: { type: 'Num', value: -1 } },
+  ]);
+  const [bonusCmd] = nodes('.加值 -1', sharedEnv);
+  assert.ok(bonusCmd?.type === 'SubExpr' && bonusCmd.name === '加值');
+  const [bonusState] = nodes('{加值 -1}', sharedEnv);
+  assert.deepEqual(bonusState, {
+    type: 'Binary',
+    op: '-',
+    l: { type: 'Variable', name: '加值', value: 5 },
+    r: { type: 'Num', value: 1 },
+  });
+  const [statePlusPreset] = nodes('{共鸣判定 + 共鸣判定 3 7}', sharedEnv);
+  assert.ok(statePlusPreset?.type === 'Binary' && statePlusPreset.op === '+');
+  assert.deepEqual(statePlusPreset.l, { type: 'Variable', name: '共鸣判定', value: 12 });
+  assert.deepEqual(statePlusPreset.r, expanded('3d10s<=7 s=1 f=10'));
+
+  const partialInBraces = parse('{共鸣判定 3}', sharedEnv);
+  assert.equal(partialInBraces.presetIssue?.type, 'MissingArgument');
+  assert.equal(partialInBraces.partialCalls?.length, 1);
+
+  const [wrapped] = nodes('.r (共鸣判定 3 7) - 1', sharedEnv);
+  assert.ok(wrapped?.type === 'Binary' && wrapped.l.type === 'SubExpr');
+  assert.deepEqual(wrapped.l.node, expanded('3d10s<=7 s=1 f=10'));
+
+  for (const [source, name, value] of [
+    ['{共鸣判定}', '共鸣判定', 12],
+    ['{过关}', '过关', 60],
+    ['.r 共鸣判定', '共鸣判定', 12],
+  ] as const) {
+    assert.deepEqual(nodes(source, sharedEnv), [{ type: 'Variable', name, value }], source);
+  }
+  assert.deepEqual(nodes('.r 共鸣判定 3 7', sharedEnv)[0], {
+    type: 'Variable',
+    name: '共鸣判定',
+    value: 12,
+  });
+  const [braceSum] = nodes('{共鸣判定 + 1}', sharedEnv);
+  assert.ok(braceSum?.type === 'Binary' && braceSum.l.type === 'Variable');
+  const [rollSum] = nodes('.r 1d20 + 过关', sharedEnv);
+  assert.ok(rollSum?.type === 'Binary' && rollSum.r.type === 'Variable');
+  const [pool] = nodes('.r (过关)d10s>=8', sharedEnv);
+  assert.ok(pool?.type === 'CountRoll' && pool.counter.type === 'Variable');
+
+  for (const text of [
+    '{过关 很高}',
+    '你的{过关：60}不错',
+    '{过关＋1}',
+    '{共鸣判定 很高}',
+    '你的{共鸣判定：12}不错',
+    '{共鸣判定＋1}',
+    '{旧 很高}',
+    '你的{旧：50}不错',
+    '{旧＋1}',
+    '{旧 1.5}',
+  ]) {
+    const parsed = parse(text, sharedEnv);
+    assert.equal(parsed.presetIssue, undefined, text);
+    assert.ok(
+      parsed.entities.every((entity) => entity.type === 'Text'),
+      text,
+    );
+  }
+
+  assert.deepEqual(nodes('{旧}', sharedEnv), [{ type: 'Variable', name: '旧', value: 50 }]);
+  assert.deepEqual(nodes('{旧 -1}', sharedEnv), [
+    {
+      type: 'Binary',
+      op: '-',
+      l: { type: 'Variable', name: '旧', value: 50 },
+      r: { type: 'Num', value: 1 },
+    },
+  ]);
+  assert.deepEqual(nodes('.r 旧 3 7', sharedEnv)[0], { type: 'Variable', name: '旧', value: 50 });
+  for (const call of ['.旧', '{旧 3 7}', '{旧 -1 7}', '{旧 1d6+2}', '{旧 旧}']) {
+    assert.deepEqual(
+      parse(call, sharedEnv).presetIssue,
+      { type: 'UnsupportedPreset', preset: '旧' },
+      call,
+    );
+  }
+  assert.deepEqual(presetCallNames('{旧}', sharedEnv), []);
+  assert.deepEqual(presetCallNames('{旧 很高}', sharedEnv), []);
+  assert.deepEqual(presetCallNames('{旧 3 7}', sharedEnv), ['旧']);
+});

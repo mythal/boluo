@@ -1,15 +1,17 @@
 import clsx from 'clsx';
 import { type CSSProperties, type DragEventHandler, type FC } from 'react';
-import { MasterRule } from './MasterRule';
 import { PreviewHandlePlaceHolder } from '../PreviewHandlePlaceHolder';
+import { clampMessageIndent, MessageIndentGuides } from './MessageIndentGuides';
 
 interface Props {
   isLast: boolean;
   inGame: boolean;
   isInGameChannel: boolean;
-  isMaster?: boolean;
   id: string;
   pos: number;
+  indent?: number;
+  prevIndent?: number | null;
+  nextIndent?: number | null;
   ref?: React.Ref<HTMLDivElement>;
   className?: string;
   children: React.ReactNode;
@@ -29,9 +31,11 @@ export const PreviewBox: FC<Props> = ({
   isLast,
   inGame,
   isInGameChannel,
-  isMaster = false,
   id,
   pos,
+  indent = 0,
+  prevIndent = null,
+  nextIndent = null,
   ref,
   className,
   children,
@@ -45,15 +49,17 @@ export const PreviewBox: FC<Props> = ({
   isDraft = true,
   handle,
 }) => {
-  const style: CSSProperties = {
-    transform,
-    transition,
-  };
+  const clampedIndent = clampMessageIndent(indent);
+  const style: CSSProperties =
+    clampedIndent > 0
+      ? ({ transform, transition, '--message-indent': clampedIndent } as CSSProperties)
+      : { transform, transition };
   const outOfGamePreviewInInGameChannel = !inGame && isInGameChannel;
   return (
     <div
       data-id={id}
       data-pos={pos}
+      data-indent={clampedIndent || undefined}
       data-is-last={isLast}
       data-self={isSelf || undefined}
       className={clsx(
@@ -72,11 +78,11 @@ export const PreviewBox: FC<Props> = ({
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
+      <MessageIndentGuides indent={clampedIndent} prevIndent={prevIndent} nextIndent={nextIndent} />
       <PreviewHandlePlaceHolder editMode={inEditMode}>{handle}</PreviewHandlePlaceHolder>
       {isDraft && (
         <div aria-hidden className="bg-draft-dots pointer-events-none absolute inset-0 -z-1" />
       )}
-      {isMaster && <MasterRule />}
       {children}
     </div>
   );

@@ -177,6 +177,7 @@ describe('channelReducer', () => {
     const optimisticMessage: OptimisticMessage = {
       ref: preview,
       item: {
+        kind: 'SEND',
         optimisticPos: preview.pos,
         timestamp: 1,
         item: { ...makeMessageItem(makeMessage('optimistic', preview.pos)), optimistic: true },
@@ -245,9 +246,9 @@ describe('channelReducer', () => {
   test('receiveMessage with duplicated pos resets messages and loading state', (t) => {
     muteWarn(t);
     const preview = toPreviewItem(makePreview('preview-dup', 1));
-    const state = {
+    const state: ChannelState = {
       ...makeInitialChannelState(channelId),
-      historyState: 'FULL' as const,
+      historyState: 'FULL',
       messages: MessageStore.fromSortedOrThrow([
         makeMessageItem(makeMessage(messageId1, 1)),
         makeMessageItem(makeMessage(messageId2, 3)),
@@ -257,6 +258,7 @@ describe('channelReducer', () => {
         [preview.id]: {
           ref: preview,
           item: {
+            kind: 'SEND',
             optimisticPos: 1,
             timestamp: 1,
             item: makeMessageItem(makeMessage('optimistic', 1)),
@@ -373,6 +375,7 @@ describe('channelReducer', () => {
       const optimisticMessage: OptimisticMessage = {
         ref: preview,
         item: {
+          kind: 'SEND',
           optimisticPos: original.pos,
           timestamp: 1,
           item: { ...makeMessageItem(original), optimistic: true },
@@ -948,6 +951,7 @@ describe('channelReducer', () => {
     const optimisticMessage: OptimisticMessage = {
       ref: message2,
       item: {
+        kind: 'EDIT',
         optimisticPos: message2.pos,
         timestamp: 1,
         item: { ...message2, optimistic: true },
@@ -1054,6 +1058,7 @@ describe('channelReducer', () => {
     const optimisticMessage: OptimisticMessage = {
       ref: message2,
       item: {
+        kind: 'EDIT',
         optimisticPos: message2.pos,
         timestamp: 1,
         item: optimisticItem,
@@ -1103,6 +1108,7 @@ describe('channelReducer', () => {
     const optimisticMessage: OptimisticMessage = {
       ref: message,
       item: {
+        kind: 'EDIT',
         optimisticPos: message.pos,
         timestamp: 1,
         item: optimisticItem,
@@ -1140,6 +1146,7 @@ describe('channelReducer', () => {
     const optimisticMessage: OptimisticMessage = {
       ref: message,
       item: {
+        kind: 'EDIT',
         optimisticPos: 2,
         timestamp: 1,
         item: { ...message, optimistic: true },
@@ -1781,6 +1788,7 @@ describe('channelReducer', () => {
     const optimisticMessage: OptimisticMessage = {
       ref: makeMessageItem(makeMessage('ref', 1)),
       item: {
+        kind: 'SEND',
         optimisticPos: 1,
         timestamp: 1,
         item: { ...makeMessageItem(makeMessage('optimistic', 1)), optimistic: true },
@@ -1806,7 +1814,7 @@ describe('channelReducer', () => {
     const message = makeMessageItem(makeMessage(messageId1, 1));
     const optimistic: OptimisticMessage = {
       ref: message,
-      item: { optimisticPos: 1, timestamp: 1, item: message },
+      item: { kind: 'EDIT', optimisticPos: 1, timestamp: 1, item: message },
     };
     const state = {
       ...makeInitialChannelState(channelId),
@@ -1832,7 +1840,12 @@ describe('channelReducer', () => {
     const message = makeMessageItem(makeMessage(messageId1, 1));
     const optimistic: OptimisticMessage = {
       ref: message,
-      item: { optimisticPos: 1, timestamp: 2, item: { ...message, optimistic: true } },
+      item: {
+        kind: 'EDIT',
+        optimisticPos: 1,
+        timestamp: 2,
+        item: { ...message, optimistic: true },
+      },
     };
     const state = {
       ...makeInitialChannelState(channelId),
@@ -1858,7 +1871,7 @@ describe('channelReducer', () => {
     const message = makeMessageItem(makeMessage(messageId1, 2, { rev: 1 }));
     const optimistic: OptimisticMessage = {
       ref: makeMessageItem(makeMessage(messageId1, 1, { rev: 0 })),
-      item: { optimisticPos: 2, timestamp: 1, item: message },
+      item: { kind: 'MOVE', optimisticPos: 2, timestamp: 1, item: message },
     };
     const state = {
       ...makeInitialChannelState(channelId),
@@ -1982,7 +1995,12 @@ describe('channelReducer', () => {
   test('setOptimisticMessage and removeOptimisticMessage manage map entries', () => {
     const optimistic: OptimisticMessage = {
       ref: makeMessageItem(makeMessage('ref', 1)),
-      item: { optimisticPos: 1, timestamp: 1, item: makeMessageItem(makeMessage('ref', 1)) },
+      item: {
+        kind: 'EDIT',
+        optimisticPos: 1,
+        timestamp: 1,
+        item: makeMessageItem(makeMessage('ref', 1)),
+      },
     };
     const withEntry = channelReducer(
       makeInitialChannelState(channelId),
@@ -2005,7 +2023,12 @@ describe('channelReducer', () => {
   test('removeOptimisticMessage does not remove a newer optimistic operation', () => {
     const optimistic: OptimisticMessage = {
       ref: makeMessageItem(makeMessage('ref', 1)),
-      item: { optimisticPos: 1, timestamp: 2, item: makeMessageItem(makeMessage('ref', 1)) },
+      item: {
+        kind: 'EDIT',
+        optimisticPos: 1,
+        timestamp: 2,
+        item: makeMessageItem(makeMessage('ref', 1)),
+      },
     };
     const state = {
       ...makeInitialChannelState(channelId),
@@ -2098,6 +2121,10 @@ describe('channelReducer', () => {
     );
 
     assert.ok(next.optimisticMessageMap[preview.id]);
+    assert.strictEqual(next.optimisticMessageMap[preview.id]?.item.kind, 'SEND');
+    const sentItem = next.optimisticMessageMap[preview.id]?.item.item;
+    assert.ok(sentItem?.type === 'MESSAGE');
+    assert.strictEqual(sentItem.optimisticKind, 'SEND');
     assert.strictEqual(Object.keys(next.optimisticMessageMap).length, 1);
   });
 
@@ -2173,7 +2200,7 @@ describe('channelReducer', () => {
     const message = makeMessageItem(makeMessage(messageId1, 1));
     const optimistic: OptimisticMessage = {
       ref: message,
-      item: { optimisticPos: 1, timestamp: 1, item: message },
+      item: { kind: 'EDIT', optimisticPos: 1, timestamp: 1, item: message },
     };
     const state = {
       ...makeInitialChannelState(channelId),
@@ -2199,7 +2226,7 @@ describe('channelReducer', () => {
     const message = makeMessageItem(makeMessage(messageId1, 1));
     const optimistic: OptimisticMessage = {
       ref: message,
-      item: { optimisticPos: 1, timestamp: 1, item: message },
+      item: { kind: 'EDIT', optimisticPos: 1, timestamp: 1, item: message },
     };
     const state = {
       ...makeInitialChannelState(channelId),
@@ -2485,5 +2512,399 @@ describe('channelReducer', () => {
 
     assert.strictEqual(next.messages.length, 0);
     assert.strictEqual(next.historyState, 'FULL');
+  });
+
+  describe('optimistic message indent reconciliation', () => {
+    test('clears optimistic indent when the matching server rev arrives without modified change', () => {
+      const original = makeMessageItem(makeMessage(messageId1, 10, { rev: 1, indent: 0 }));
+      const base: ChannelState = {
+        ...makeInitialChannelState(channelId),
+        historyState: 'FULL',
+        messages: MessageStore.fromSortedOrThrow([original]),
+      };
+
+      const withOptimistic = channelReducer(
+        base,
+        {
+          type: 'setOptimisticMessage',
+          payload: {
+            ref: original,
+            item: {
+              kind: 'INDENT',
+              targetIndent: 2,
+              optimisticPos: original.pos,
+              timestamp: 1000,
+              item: { ...original, indent: 2, optimistic: true },
+            },
+          },
+        },
+        context,
+      );
+      assert.strictEqual(
+        withOptimistic.optimisticMessageMap[messageId1]?.item.item.type === 'MESSAGE' &&
+          withOptimistic.optimisticMessageMap[messageId1]?.item.item.indent,
+        2,
+      );
+
+      const reconciled = channelReducer(
+        withOptimistic,
+        {
+          type: 'messageEdited',
+          payload: {
+            channelId,
+            oldPos: original.pos,
+            message: makeMessage(messageId1, 10, { rev: 2, indent: 2 }),
+          },
+        },
+        context,
+      );
+      assert.strictEqual(reconciled.optimisticMessageMap[messageId1], undefined);
+      assert.strictEqual(reconciled.messages.get(messageId1)?.indent, 2);
+      assert.strictEqual(reconciled.messages.get(messageId1)?.rev, 2);
+    });
+
+    test('preserves optimistic indent across unrelated same-message updates and honors timestamp on removal', () => {
+      const original = makeMessageItem(makeMessage(messageId1, 10, { rev: 1, indent: 0 }));
+      const base: ChannelState = {
+        ...makeInitialChannelState(channelId),
+        historyState: 'FULL',
+        messages: MessageStore.fromSortedOrThrow([original]),
+      };
+
+      const withOptimistic = channelReducer(
+        base,
+        {
+          type: 'setOptimisticMessage',
+          payload: {
+            ref: original,
+            item: {
+              kind: 'INDENT',
+              targetIndent: 1,
+              optimisticPos: original.pos,
+              timestamp: 2000,
+              item: { ...original, indent: 1, optimistic: true },
+            },
+          },
+        },
+        context,
+      );
+
+      const afterFold = channelReducer(
+        withOptimistic,
+        {
+          type: 'messageEdited',
+          payload: {
+            channelId,
+            oldPos: original.pos,
+            message: makeMessage(messageId1, 10, { rev: 2, folded: true, indent: 0 }),
+          },
+        },
+        context,
+      );
+      const pending = afterFold.optimisticMessageMap[messageId1]?.item.item;
+      assert.ok(pending?.type === 'MESSAGE');
+      assert.strictEqual(pending.indent, 1);
+      assert.strictEqual(pending.folded, true);
+
+      const afterStaleClear = channelReducer(
+        afterFold,
+        { type: 'removeOptimisticMessage', payload: { id: messageId1, timestamp: 1000 } },
+        context,
+      );
+      assert.ok(afterStaleClear.optimisticMessageMap[messageId1]);
+    });
+
+    test('keeps remote indent when a content edit is still optimistic', () => {
+      const original = makeMessageItem(makeMessage(messageId1, 10, { rev: 1, indent: 0 }));
+      const base: ChannelState = {
+        ...makeInitialChannelState(channelId),
+        historyState: 'FULL',
+        messages: MessageStore.fromSortedOrThrow([original]),
+      };
+
+      const editing = channelReducer(
+        base,
+        {
+          type: 'messageEditing',
+          payload: {
+            editMessage: {
+              messageId: messageId1,
+              text: 'Edited locally',
+              entities: [{ type: 'Text', start: 0, len: 14 }],
+              isAction: false,
+            },
+            speaker: {
+              name: characterName,
+              characterId: null,
+              portraitId: null,
+              inGame: true,
+              color: '#000000',
+            },
+            sendTime: 3000,
+            media: null,
+            composeState: makeInitialComposeState(),
+          },
+        },
+        context,
+      );
+
+      const afterRemoteIndent = channelReducer(
+        editing,
+        {
+          type: 'messageEdited',
+          payload: {
+            channelId,
+            oldPos: original.pos,
+            message: makeMessage(messageId1, 10, { rev: 2, indent: 3 }),
+          },
+        },
+        context,
+      );
+      const pending = afterRemoteIndent.optimisticMessageMap[messageId1]?.item.item;
+      assert.ok(pending?.type === 'MESSAGE');
+      assert.strictEqual(pending.text, 'Edited locally');
+      assert.strictEqual(pending.indent, 3);
+    });
+
+    test('pure MOVE keeps remote indent while MOVE with indent preserves target indent', () => {
+      const original = makeMessageItem(makeMessage(messageId1, 10, { rev: 1, indent: 0 }));
+      const base: ChannelState = {
+        ...makeInitialChannelState(channelId),
+        historyState: 'FULL',
+        messages: MessageStore.fromSortedOrThrow([original]),
+      };
+
+      const pureMove = channelReducer(
+        base,
+        {
+          type: 'setOptimisticMessage',
+          payload: {
+            ref: original,
+            item: {
+              kind: 'MOVE',
+              optimisticPos: 25,
+              timestamp: 4000,
+              item: { ...original, optimistic: true },
+            },
+          },
+        },
+        context,
+      );
+      const afterRemoteIndent = channelReducer(
+        pureMove,
+        {
+          type: 'messageEdited',
+          payload: {
+            channelId,
+            oldPos: original.pos,
+            message: makeMessage(messageId1, 10, { rev: 2, indent: 2 }),
+          },
+        },
+        context,
+      );
+      const purePending = afterRemoteIndent.optimisticMessageMap[messageId1]?.item;
+      assert.ok(purePending && purePending.item.type === 'MESSAGE');
+      assert.strictEqual(purePending.optimisticPos, 25);
+      assert.strictEqual(purePending.item.indent, 2);
+
+      const moveWithIndent = channelReducer(
+        base,
+        {
+          type: 'setOptimisticMessage',
+          payload: {
+            ref: original,
+            item: {
+              kind: 'MOVE',
+              targetIndent: 3,
+              optimisticPos: 25,
+              timestamp: 4100,
+              item: { ...original, indent: 3, optimistic: true },
+            },
+          },
+        },
+        context,
+      );
+      const afterFold = channelReducer(
+        moveWithIndent,
+        {
+          type: 'messageEdited',
+          payload: {
+            channelId,
+            oldPos: original.pos,
+            message: makeMessage(messageId1, 10, { rev: 2, folded: true, indent: 0 }),
+          },
+        },
+        context,
+      );
+      const combinedPending = afterFold.optimisticMessageMap[messageId1]?.item;
+      assert.ok(combinedPending && combinedPending.item.type === 'MESSAGE');
+      assert.strictEqual(combinedPending.item.indent, 3);
+      assert.strictEqual(combinedPending.item.folded, true);
+    });
+
+    test('stale MOVE failure does not clear a newer optimistic indent or attach failTo', () => {
+      const original = makeMessageItem(makeMessage(messageId1, 10, { rev: 1, indent: 0 }));
+      const moved = makeMessageItem(makeMessage(messageId1, 20, { rev: 2, indent: 0 }));
+      const base: ChannelState = {
+        ...makeInitialChannelState(channelId),
+        historyState: 'FULL',
+        messages: MessageStore.fromSortedOrThrow([moved]),
+      };
+
+      const withNewerIndent = channelReducer(
+        base,
+        {
+          type: 'setOptimisticMessage',
+          payload: {
+            ref: moved,
+            item: {
+              kind: 'INDENT',
+              targetIndent: 2,
+              optimisticPos: moved.pos,
+              timestamp: 5000,
+              item: { ...moved, indent: 2, optimistic: true },
+            },
+          },
+        },
+        context,
+      );
+
+      const afterStaleMoveFail = channelReducer(
+        withNewerIndent,
+        {
+          type: 'fail',
+          payload: {
+            failTo: { type: 'MOVE' },
+            key: messageId1,
+            timestamp: 4000,
+            baseRev: original.rev,
+            basePos: [original.posP, original.posQ],
+          },
+        },
+        context,
+      );
+
+      assert.strictEqual(afterStaleMoveFail, withNewerIndent);
+      assert.strictEqual(afterStaleMoveFail.messages.get(messageId1)?.failTo, undefined);
+      const pending = afterStaleMoveFail.optimisticMessageMap[messageId1]?.item.item;
+      assert.ok(pending?.type === 'MESSAGE');
+      assert.strictEqual(pending.indent, 2);
+    });
+
+    test('MOVE with targetIndent clears optimistic state when indent updates at the same pos or concurrently', () => {
+      const original = makeMessageItem(makeMessage(messageId1, 10, { rev: 1, indent: 0 }));
+      const base: ChannelState = {
+        ...makeInitialChannelState(channelId),
+        historyState: 'FULL',
+        messages: MessageStore.fromSortedOrThrow([original]),
+      };
+
+      const moveWithIndent = channelReducer(
+        base,
+        {
+          type: 'setOptimisticMessage',
+          payload: {
+            ref: original,
+            item: {
+              kind: 'MOVE',
+              targetIndent: 2,
+              optimisticPos: 25,
+              timestamp: 6000,
+              item: { ...original, indent: 2, optimistic: true },
+            },
+          },
+        },
+        context,
+      );
+
+      const afterSelfPosMove = channelReducer(
+        moveWithIndent,
+        {
+          type: 'messageEdited',
+          payload: {
+            channelId,
+            oldPos: original.pos,
+            message: makeMessage(messageId1, 10, { rev: 2, indent: 2 }),
+          },
+        },
+        context,
+      );
+      assert.strictEqual(afterSelfPosMove.optimisticMessageMap[messageId1], undefined);
+      assert.strictEqual(afterSelfPosMove.messages.get(messageId1)?.indent, 2);
+
+      const afterConcurrentIndent = channelReducer(
+        moveWithIndent,
+        {
+          type: 'messageEdited',
+          payload: {
+            channelId,
+            oldPos: original.pos,
+            message: makeMessage(messageId1, 10, { rev: 2, indent: 4 }),
+          },
+        },
+        context,
+      );
+      assert.strictEqual(afterConcurrentIndent.optimisticMessageMap[messageId1], undefined);
+      assert.strictEqual(afterConcurrentIndent.messages.get(messageId1)?.indent, 4);
+    });
+
+    test('rapid INDENT keeps targetIndent when an intermediate indent update arrives first', () => {
+      const original = makeMessageItem(makeMessage(messageId1, 10, { rev: 1, indent: 0 }));
+      const base: ChannelState = {
+        ...makeInitialChannelState(channelId),
+        historyState: 'FULL',
+        messages: MessageStore.fromSortedOrThrow([original]),
+      };
+
+      const withTarget3 = channelReducer(
+        base,
+        {
+          type: 'setOptimisticMessage',
+          payload: {
+            ref: original,
+            item: {
+              kind: 'INDENT',
+              targetIndent: 3,
+              optimisticPos: original.pos,
+              timestamp: 7000,
+              item: { ...original, indent: 3, optimistic: true, optimisticKind: 'INDENT' },
+            },
+          },
+        },
+        context,
+      );
+
+      const afterIntermediate = channelReducer(
+        withTarget3,
+        {
+          type: 'messageEdited',
+          payload: {
+            channelId,
+            oldPos: original.pos,
+            message: makeMessage(messageId1, 10, { rev: 2, indent: 1 }),
+          },
+        },
+        context,
+      );
+      const stillPending = afterIntermediate.optimisticMessageMap[messageId1]?.item.item;
+      assert.ok(stillPending?.type === 'MESSAGE');
+      assert.strictEqual(stillPending.indent, 3);
+      assert.strictEqual(stillPending.optimisticKind, 'INDENT');
+
+      const afterFinal = channelReducer(
+        afterIntermediate,
+        {
+          type: 'messageEdited',
+          payload: {
+            channelId,
+            oldPos: original.pos,
+            message: makeMessage(messageId1, 10, { rev: 3, indent: 3 }),
+          },
+        },
+        context,
+      );
+      assert.strictEqual(afterFinal.optimisticMessageMap[messageId1], undefined);
+      assert.strictEqual(afterFinal.messages.get(messageId1)?.indent, 3);
+    });
   });
 });

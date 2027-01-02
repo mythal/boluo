@@ -10,6 +10,7 @@ import { type ComposeAtom } from '../../hooks/useComposeAtom';
 import { usePaneIsFocus } from '../../hooks/usePaneIsFocus';
 import { chatAtom, connectionStateAtom, isChatInitializedAtom } from '../../state/chat.atoms';
 import { isChannelHistoryFull } from '../../state/channel.reducer';
+import { type ResolvedDraftIndent } from '../../state/draft-indent';
 import {
   areComposePreviewMetadataEqual,
   makeDesiredPreview,
@@ -28,6 +29,7 @@ export const useSendPreview = (
   defaultCharacter: Character | undefined,
   composeAtom: ComposeAtom,
   parsedAtom: Atom<ComposeParseResult>,
+  draftIndentAtom: Atom<ResolvedDraftIndent>,
   defaultInGame: boolean,
 ) => {
   const store = useStore();
@@ -102,6 +104,7 @@ export const useSendPreview = (
       defaultInGame,
       compose,
       parsed,
+      indent: store.get(draftIndentAtom).indent,
       resolveCharacter: resolve,
     });
     if (desired == null) return;
@@ -115,9 +118,11 @@ export const useSendPreview = (
     updateDesiredPreview();
     const unsubscribeParsed = store.sub(parsedAtom, updateDesiredPreview);
     const unsubscribePreviewMetadata = store.sub(previewMetadataAtom, updateDesiredPreview);
+    const unsubscribeDraftIndent = store.sub(draftIndentAtom, updateDesiredPreview);
     return () => {
       unsubscribeParsed();
       unsubscribePreviewMetadata();
+      unsubscribeDraftIndent();
     };
   }, [
     channelId,
@@ -126,6 +131,7 @@ export const useSendPreview = (
     defaultCharacterId,
     defaultCharacterName,
     defaultInGame,
+    draftIndentAtom,
     nickname,
     parsedAtom,
     previewMetadataAtom,

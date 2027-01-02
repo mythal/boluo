@@ -64,6 +64,8 @@ interface ParseEnv extends MessageParseEnv {
   outerRestLength?: number;
   /** After the start of a roll command, where words are most likely just text. */
   isReason?: boolean;
+  dotCommandRestLength?: number;
+  expressionEnd?: RegExp;
 }
 
 export type LoggingParseEnv = MessageParseEnv & Pick<ParseEnv, 'nameLog'>;
@@ -464,8 +466,15 @@ const BRACKETS = [
   [/^\[\s*/, /^\s*]/],
 ] as const;
 
-const insideBrackets = <T>(inner: P<T>): P<T> =>
-  new P((state, env) => inner.run(state, env.signs === 'split' ? { ...env, signs: 'read' } : env));
+const insideBrackets = <T>(inner: P<T>, expressionEnd: RegExp): P<T> =>
+  new P((state, env) =>
+    inner.run(state, {
+      ...env,
+      ...(env.signs === 'split' ? { signs: 'read' } : {}),
+      dotCommandRestLength: undefined,
+      expressionEnd,
+    }),
+  );
 
 const isUnnamedGroup = (node: ExprNode): boolean => node.type === 'SubExpr' && !node.name;
 
@@ -473,7 +482,7 @@ const grouped = <T extends ExprNode>(inner: P<T>, group: (node: T) => T): P<T> =
   choice(
     BRACKETS.map(([open, close]) =>
       regex(open)
-        .with(insideBrackets(inner))
+        .with(insideBrackets(inner, close))
         .skip(regex(close))
         .map((node) => (isUnnamedGroup(node) ? node : group(node))),
     ),
@@ -625,6 +634,8 @@ const scriptArgument = ({ name, type }: ScriptRollParam): ArgumentParser<ScriptA
       : exprPure.map((value) => ({ type, name, value })),
 });
 
+const ARGUMENT_GAP = /^(?:\s+|(?=[(（[]))/;
+
 // Arguments are read without looking up states, so a missing one is reported by name
 // instead of ending the call early.
 const readArguments = <Arg>(
@@ -637,7 +648,7 @@ const readArguments = <Arg>(
   const texts: string[] = [];
   const stop = (issue: PresetIssue | null) => ({ args, texts, next: state, issue });
   for (const [index, { name: parameter, parser }] of params.entries()) {
-    const gap = state.rest.match(/^(?:\s+|(?=[(（[]))/);
+    const gap = state.rest.match(ARGUMENT_GAP);
     const result =
       gap &&
       parser.run(advance(state, gap[0].length), {
@@ -692,6 +703,7 @@ const bindArguments = (
 interface CallReading {
   result: Result<[ExprNode, State], PresetIssue>;
   partial?: Omit<NonNullable<PresetCall['partial']>, 'restLengthAtStart'>;
+  hasBoundFirstArg: boolean;
 }
 
 const readCallWith = <Arg>(
@@ -703,6 +715,9 @@ const readCallWith = <Arg>(
   env: ParseEnv,
 ): CallReading => {
   const { args, texts, next, issue: unread } = readArguments(name, parsers, state, env);
+  const firstNode = args[0] === undefined ? undefined : nodeOf(args[0]);
+  const hasBoundFirstArg =
+    firstNode !== undefined && bindArguments(name, [parsers[0]!], [firstNode], env) === null;
   const issue = unread ?? bindArguments(name, parsers, args.map(nodeOf), env);
   if (issue) {
     const failed = 'parameter' in issue ? issue.parameter : null;
@@ -710,13 +725,33 @@ const readCallWith = <Arg>(
       name: param.name,
       text: param.name === failed ? null : (texts[index] ?? null),
     }));
-    return { result: new Err(issue), partial: { params, restLengthAtEnd: next.rest.length } };
+    return {
+      result: new Err(issue),
+      partial: { params, restLengthAtEnd: next.rest.length },
+      hasBoundFirstArg,
+    };
   }
-  return { result: call(args).map((node) => [node, next]) };
+  return { result: call(args).map((node) => [node, next]), hasBoundFirstArg };
 };
 
+const UNKNOWN_PRESET_ARG: ReadonlyArray<ArgumentParser<DiceExprNode>> = [
+  { name: '', parser: exprDice },
+];
+
 const readCall = ({ name, data }: Preset, state: State, env: ParseEnv): CallReading => {
-  if (data == null) return { result: new Err({ type: 'UnsupportedPreset', preset: name }) };
+  if (data == null) {
+    const { args } = readArguments(name, UNKNOWN_PRESET_ARG, state, {
+      ...env,
+      nameLog: undefined,
+    });
+    const first = args[0];
+    const hasBoundFirstArg =
+      first !== undefined && bindArguments(name, UNKNOWN_PRESET_ARG, [first], env) === null;
+    return {
+      result: new Err({ type: 'UnsupportedPreset', preset: name }),
+      hasBoundFirstArg,
+    };
+  }
   const variables = env.variables ?? {};
   return data.kind === 'script'
     ? readCallWith(
@@ -749,13 +784,37 @@ const unreadableLength = (rest: string): number => {
   return rest.length;
 };
 
+const fitsAsStateExpression = (state: State, env: ParseEnv): boolean => {
+  if (env.expressionEnd === undefined) return true;
+  const result = expr.run(state, { ...env, canCall: false, calls: undefined, nameLog: undefined });
+  return result != null && env.expressionEnd.test(result[1].rest);
+};
+
+const yieldsBeforeReadingArgs = (
+  preset: Preset | undefined,
+  name: string,
+  state: State,
+  env: ParseEnv,
+): boolean =>
+  (preset?.data != null && preset.data.params.length === 0) ||
+  fitsAsStateExpression(state, env) ||
+  !ARGUMENT_GAP.test(state.rest.slice(name.length));
+
 const presetCall: P<ExprNode> = new P((state, env) => {
   const name = state.rest.match(BARE_NAME)?.[0];
   if (name === undefined || !env.canCall || env.calls === undefined) return null;
-  env.calls.names.add(name);
+  const isDotCommand = state.rest.length === env.dotCommandRestLength;
+  const hasState = env.variables !== undefined && readVariable(env.variables, name) !== undefined;
   const preset = lookupVariable(env.presets ?? {}, name);
-  if (preset === undefined) return null;
-  const { result, partial } = readCall(preset, advance(state, name.length), env);
+  const yieldsToState = !isDotCommand && hasState && (preset === undefined || preset.yieldsToState);
+  if (yieldsToState && yieldsBeforeReadingArgs(preset, name, state, env)) return null;
+  if (preset === undefined) {
+    env.calls.names.add(name);
+    return null;
+  }
+  const { result, partial, hasBoundFirstArg } = readCall(preset, advance(state, name.length), env);
+  if (yieldsToState && !result.isOk && !hasBoundFirstArg) return null;
+  env.calls.names.add(name);
   const node: ExprNode = result.isOk ? result.some[0] : { type: 'Unknown' };
   const issue = result.isOk ? null : result.err;
   env.calls.nodes.set(node, {
@@ -876,7 +935,15 @@ const expression: P<Entity> = regex(EXPRESSION).then(([match, { text, rest }], e
   const calls: PresetCalls | undefined = env.calls && { names: env.calls.names, nodes: new Map() };
   const exprResult = expr.run(
     { text: '', rest: content },
-    { ...env, calls, canCall: true, isReason: false, outerRestLength: rest.length + 1 },
+    {
+      ...env,
+      calls,
+      canCall: true,
+      isReason: false,
+      outerRestLength: rest.length + 1,
+      dotCommandRestLength: undefined,
+      expressionEnd: /^\s*$/,
+    },
   );
   calls?.nodes.forEach(({ partial }) => {
     if (!partial) return;
@@ -1025,17 +1092,24 @@ const mergeTextEntitiesReducer = (entities: Entity[], entity: Entity) => {
 
 export const parseMessageContent = (
   state: State,
-  mode: 'message' | 'roll' | 'check' | 'pool',
+  mode: 'message' | 'roll' | 'check' | 'pool' | 'preset',
   env: LoggingParseEnv = defaultMessageParseEnv,
   variableMode: 'resolve' | 'probe' = 'resolve',
   calls?: PresetCalls,
 ): [Entity[], State] | null => {
-  const parsers = { message, roll: rollCommand, check: checkCommand, pool: poolCommand };
+  const parsers = {
+    message,
+    roll: rollCommand,
+    check: checkCommand,
+    pool: poolCommand,
+    preset: rollCommand,
+  };
   return parsers[mode].run(state, {
     ...env,
     variableMode,
     calls,
-    canCall: mode === 'roll' || mode === 'pool',
+    canCall: mode === 'roll' || mode === 'pool' || mode === 'preset',
+    dotCommandRestLength: mode === 'preset' ? state.rest.length : undefined,
   });
 };
 

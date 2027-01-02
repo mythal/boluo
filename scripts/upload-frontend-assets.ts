@@ -1,10 +1,9 @@
-import { spawn } from 'node:child_process';
-import { readdir } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const CACHE_CONTROL = 'public, max-age=15552000, immutable';
-const DEFAULT_CONCURRENCY = 8;
+const DEFAULT_CONCURRENCY = 16;
 const MAX_ATTEMPTS = 3;
 
 type UploadOptions = {
@@ -89,62 +88,67 @@ const parseArguments = (argv: string[]): UploadOptions => {
   return { assets: path.resolve(assets), bucket, concurrency, prefix };
 };
 
-const run = (command: string, args: string[]): Promise<void> =>
-  new Promise((resolve, reject) => {
-    const child = spawn(command, args, { stdio: ['ignore', 'ignore', 'pipe'] });
-    let stderr = '';
-    child.stderr?.setEncoding('utf8');
-    child.stderr?.on('data', (chunk: string) => {
-      stderr += chunk;
-    });
-    child.on('error', reject);
-    child.on('close', (code) => {
-      if (code === 0) resolve();
-      else reject(new Error(stderr.trim() || `${command} exited with code ${code}`));
-    });
-  });
+export const objectUrlFor = (accountId: string, bucket: string, key: string): string => {
+  const encodedKey = key.split('/').map(encodeURIComponent).join('/');
+  return `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/r2/buckets/${encodeURIComponent(bucket)}/objects/${encodedKey}`;
+};
+
+const requiredEnv = (name: string): string => {
+  const value = process.env[name]?.trim();
+  if (!value) throw new Error(`${name} is required`);
+  return value;
+};
 
 const wait = (milliseconds: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 const upload = async ({
+  accountId,
+  apiToken,
   assets,
   bucket,
   filename,
   prefix,
-}: UploadOptions & { filename: string }) => {
+}: UploadOptions & { accountId: string; apiToken: string; filename: string }) => {
   const key = objectKeyFor(prefix, assets, filename);
-  const args = [
-    '--no-install',
-    'wrangler',
-    'r2',
-    'object',
-    'put',
-    `${bucket}/${key}`,
-    '--remote',
-    '--file',
-    filename,
-    '--content-type',
-    contentTypeFor(filename),
-    '--cache-control',
-    CACHE_CONTROL,
-  ];
+  const url = objectUrlFor(accountId, bucket, key);
+  const body = await readFile(filename);
 
   let lastError: Error | undefined;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
     try {
-      await run('npx', args);
-      return;
+      const response = await fetch(url, {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${apiToken}`,
+          'Cache-Control': CACHE_CONTROL,
+          'Content-Type': contentTypeFor(filename),
+        },
+        body,
+      });
+      if (response.ok) return;
+      const details = (await response.text()).trim();
+      const message = details
+        ? `HTTP ${response.status} ${response.statusText}: ${details}`
+        : `HTTP ${response.status} ${response.statusText}`;
+      if (response.status >= 400 && response.status < 500 && response.status !== 429) {
+        throw new Error(`Failed to upload ${key}: ${message}`);
+      }
+      lastError = new Error(message);
     } catch (error) {
-      lastError = error instanceof Error ? error : new Error(String(error));
-      if (attempt < MAX_ATTEMPTS) await wait(attempt * 500);
+      const err = error instanceof Error ? error : new Error(String(error));
+      if (err.message.startsWith(`Failed to upload ${key}:`)) throw err;
+      lastError = err;
     }
+    if (attempt < MAX_ATTEMPTS) await wait(attempt * 500);
   }
   throw new Error(`Failed to upload ${key}: ${lastError?.message ?? 'unknown error'}`);
 };
 
 const main = async (): Promise<void> => {
   const options = parseArguments(process.argv);
+  const accountId = requiredEnv('CLOUDFLARE_ACCOUNT_ID');
+  const apiToken = requiredEnv('CLOUDFLARE_API_TOKEN');
   const files = await listFiles(options.assets);
   if (files.length === 0) throw new Error(`No frontend assets found in ${options.assets}`);
 
@@ -155,7 +159,7 @@ const main = async (): Promise<void> => {
       const filename = files[nextIndex];
       nextIndex += 1;
       if (!filename) return;
-      await upload({ ...options, filename });
+      await upload({ ...options, accountId, apiToken, filename });
       uploaded += 1;
       if (uploaded % 25 === 0 || uploaded === files.length) {
         process.stdout.write(`Uploaded ${uploaded}/${files.length} frontend history files\n`);

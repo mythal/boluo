@@ -138,7 +138,7 @@ const preset = (key: string, aliases: string[] = [], params: string[] = [], pref
     params: params.map((name) => ({ name })),
     formula: { type: 'Num', value: 1 },
   };
-  return { key, name: key, aliases, command: prefix + key, data };
+  return { key, name: key, aliases, command: prefix + key, inlineCall: 'any' as const, data };
 };
 
 const withPresets = (

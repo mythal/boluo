@@ -89,14 +89,15 @@ export const AddDiceButton: FC<{ spaceId: string }> = ({ spaceId }) => {
     });
     setOpenedBy(null);
   };
-  const addPreset = ({ key, command, data: { params } }: PresetSuggestion) => {
+  const addPreset = ({ key, command, inlineCall, data: { params } }: PresetSuggestion) => {
     const space = params.length > 0 ? ' ' : '';
     store.set(composeAtom, {
       type: 'addDice',
       payload: {
         command: `${key}${space}`,
         // Reads better without brackets if there is nothing around it.
-        wholeMessage: `${command}${space}`,
+        commandAtStart: `${command}${space}`,
+        ...(inlineCall === 'braces-only' ? { alwaysInBraces: true } : {}),
       },
     });
     setOpenedBy(null);
@@ -169,7 +170,7 @@ export const AddDiceButton: FC<{ spaceId: string }> = ({ spaceId }) => {
                 <FormattedMessage defaultMessage="Manage" />
               </ButtonInline>
             </div>
-            <div className="min-h-0 overflow-y-auto overscroll-contain p-1">
+            <div className="min-h-0 overflow-y-auto overscroll-contain p-1 empty:hidden">
               <DicePresetItems onPick={addPreset} />
             </div>
             <div className="border-border-subtle shrink-0 border-t p-1">

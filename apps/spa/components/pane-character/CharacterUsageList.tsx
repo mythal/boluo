@@ -2,6 +2,7 @@ import type { Channel, User } from '@boluo/api';
 import { useQueryAppSettings } from '@boluo/hooks/useQueryAppSettings';
 import { useQueryCharacterUsages } from '@boluo/hooks/useQueryCharacterUsages';
 import Hash from '@boluo/icons/Hash';
+import Users from '@boluo/icons/Users';
 import { ButtonInline } from '@boluo/ui/ButtonInline';
 import { Avatar } from '@boluo/ui/users/Avatar';
 import { useAtomValue } from 'jotai';
@@ -42,14 +43,17 @@ export const CharacterUsageList: FC<Props> = ({ spaceId, characterId }) => {
     openPanes.some((pane) => pane.type === 'CHANNEL' && pane.channelId === channelId);
 
   if (!isLoading && !error && usages?.length === 0) {
-    return <div className="border-border-subtle border-t" />;
+    return null;
   }
 
   return (
-    <section className="border-border-subtle border-t pt-2.5">
-      <h3 className="mb-2 text-sm font-medium">
-        <FormattedMessage defaultMessage="Used by" />
-      </h3>
+    <section className="border-border-subtle space-y-2 border-t pt-4 @lg:space-y-2.5 @lg:pt-5">
+      <div className="flex items-center gap-1.5">
+        <Users className="text-text-secondary h-4 w-4 shrink-0" />
+        <h3 className="text-text-primary text-sm font-semibold">
+          <FormattedMessage defaultMessage="Used by" />
+        </h3>
+      </div>
       {isLoading && <div className="text-text-muted text-sm">…</div>}
       {error && (
         <div className="text-state-warning-text text-sm">

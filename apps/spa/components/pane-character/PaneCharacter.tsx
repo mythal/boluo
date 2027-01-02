@@ -56,9 +56,6 @@ import { PORTRAIT_COMPONENT_TYPE, sortPortraitEntries } from './portrait';
 import { sortAndInferLogChannels } from './state-mutations';
 import { useCharacterMutations } from './useCharacterMutations';
 import { useCharacterStateAdjuster } from './useCharacterStateAdjuster';
-import { useIsWide } from './useIsWide';
-
-const WIDE_CHARACTER_VIEW_BREAKPOINT_PX = 640;
 
 interface CharacterViewContentProps {
   spaceId: string;
@@ -75,7 +72,7 @@ interface CharacterViewContentProps {
   mainPortrait: ReactNode;
   portraitThumbStrip: ReactNode;
   identityMeta: ReactNode;
-  descriptionBlock: (clamp: boolean) => ReactNode;
+  descriptionBlock: ReactNode;
 }
 
 const CharacterViewContent: FC<CharacterViewContentProps> = ({
@@ -95,8 +92,6 @@ const CharacterViewContent: FC<CharacterViewContentProps> = ({
   identityMeta,
   descriptionBlock,
 }) => {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const isWide = useIsWide(containerRef, WIDE_CHARACTER_VIEW_BREAKPOINT_PX);
   const [enteringEditor, setEnteringEditor] = useState(false);
   const {
     displayEntries,
@@ -150,40 +145,25 @@ const CharacterViewContent: FC<CharacterViewContentProps> = ({
   );
 
   return (
-    <div ref={containerRef}>
-      {isWide ? (
-        <div className="p-pane grid grid-cols-[13rem_minmax(0,1fr)] gap-4">
-          <div className="flex min-w-0 flex-col gap-2.5">
-            <div className="group/portrait relative shrink-0 [&>div]:w-full">{mainPortrait}</div>
-            {portraitThumbStrip}
-            {identityMeta}
-            <CharacterUsageList spaceId={spaceId} characterId={character.id} />
-          </div>
-          <div className="min-w-0 space-y-3">
-            {stateSection}
-            {presetSection}
-            <div className="border-border-subtle border-t pt-2.5">{descriptionBlock(false)}</div>
-          </div>
+    <div className="p-pane flex flex-col gap-4 @md:gap-5 @2xl:grid @2xl:grid-cols-[13rem_minmax(0,1fr)] @2xl:items-start @2xl:gap-x-6 @2xl:gap-y-5">
+      <div className="flex items-start gap-3.5 @md:gap-5 @2xl:contents">
+        <div className="flex w-24 shrink-0 flex-col gap-2 @sm:w-28 @md:w-36 @2xl:col-start-1 @2xl:row-span-2 @2xl:w-full">
+          <div className="group/portrait relative shrink-0 [&>div]:w-full">{mainPortrait}</div>
+          {portraitThumbStrip}
         </div>
-      ) : (
-        <div className="space-y-3 p-3.5">
-          <div className="flex items-start gap-3">
-            <div className="group/portrait relative shrink-0 [&>div]:w-24 @sm:[&>div]:w-28">
-              {mainPortrait}
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-              {identityMeta}
-              {descriptionBlock(true)}
-              {portraitThumbStrip}
-            </div>
-          </div>
-          <div className="border-border-subtle space-y-3 border-t pt-2.5">
-            {stateSection}
-            {presetSection}
-          </div>
-          <CharacterUsageList spaceId={spaceId} characterId={character.id} />
+        <div className="flex min-w-0 flex-1 flex-col gap-2 @2xl:col-start-2 @2xl:gap-3">
+          {identityMeta}
+          <div className="hidden @md:block">{descriptionBlock}</div>
         </div>
-      )}
+      </div>
+
+      <div className="@md:hidden">{descriptionBlock}</div>
+
+      <div className="border-border-subtle min-w-0 space-y-5 border-t pt-4 @2xl:col-start-2 @2xl:space-y-6 @2xl:pt-5">
+        {stateSection}
+        {presetSection}
+        <CharacterUsageList spaceId={spaceId} characterId={character.id} />
+      </div>
     </div>
   );
 };
@@ -331,21 +311,29 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
   const isLongBio = character.description.length > 90 || character.description.includes('\n');
 
   const identityMeta = (
-    <div className="min-w-0 space-y-1.5">
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          {character.archivedAt != null && <ArchivedStatus />}
-          <AccessSummary
-            spaceId={spaceId}
-            accessPolicy={character.accessPolicy}
-            accessChannelId={character.accessChannelId}
-          />
-        </div>
+    <div className="min-w-0 space-y-1.5 @md:space-y-2">
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
+        <h2
+          className={clsx(
+            'min-w-0 text-lg leading-snug font-bold break-words @md:text-xl @2xl:text-2xl',
+            characterNamePresentation?.useContrastPlate && [
+              nameContrastPlateClassName,
+              'inline-block rounded-sm px-2 py-0.5',
+            ],
+          )}
+          style={
+            characterNamePresentation == null
+              ? undefined
+              : { color: characterNamePresentation.color }
+          }
+        >
+          {character.name}
+        </h2>
         {canEditCharacter && (
           <ButtonInline
             onClick={() => setPaneState({ type: 'EDIT_CHARACTER' })}
             small
-            className="gap-1"
+            className="shrink-0 gap-1"
           >
             <Edit className="h-3 w-3" />
             <span>
@@ -354,23 +342,17 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
           </ButtonInline>
         )}
       </div>
-      <h2
-        className={clsx(
-          'truncate text-lg font-bold',
-          characterNamePresentation?.useContrastPlate && [
-            nameContrastPlateClassName,
-            'inline-block rounded-sm px-2 py-0.5',
-          ],
-        )}
-        style={
-          characterNamePresentation == null ? undefined : { color: characterNamePresentation.color }
-        }
-      >
-        {character.name}
-      </h2>
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        {character.archivedAt != null && <ArchivedStatus />}
+        <AccessSummary
+          spaceId={spaceId}
+          accessPolicy={character.accessPolicy}
+          accessChannelId={character.accessChannelId}
+        />
+      </div>
       {character.aliases.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1">
-          <span className="text-text-muted text-[11px]">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-text-muted text-xs">
             <FormattedMessage defaultMessage="Aliases" />:
           </span>
           {character.aliases.map((alias) => (
@@ -394,7 +376,7 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
             aria-pressed={isCurrent}
             onClick={() => setActivePortraitId(entry.id)}
             className={clsx(
-              'shrink-0 cursor-pointer rounded-lg p-1 transition-shadow focus-visible:outline-none [&_div]:w-9',
+              'shrink-0 cursor-pointer rounded-md p-0.5 transition-shadow focus-visible:outline-none [&_div]:w-8 @md:[&_div]:w-9 @2xl:[&_div]:w-10',
               isCurrent
                 ? 'ring-border-focus ring-2 ring-inset'
                 : 'focus-visible:ring-border-focus opacity-75 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-inset',
@@ -413,29 +395,27 @@ const PaneCharacter: FC<Props> = ({ spaceId, characterId }) => {
     </div>
   );
 
-  const descriptionBlock = (clamp: boolean) => (
-    <div className="space-y-0.5">
+  const descriptionBlock = (
+    <div className="space-y-1">
       {character.description !== '' ? (
         <p
           className={clsx(
-            'text-text-secondary text-xs leading-relaxed',
-            clamp && isLongBio && !bioExpanded ? 'line-clamp-3' : 'whitespace-pre-line',
+            'text-text-secondary text-sm leading-relaxed whitespace-pre-line',
+            isLongBio && !bioExpanded && 'line-clamp-3 @2xl:line-clamp-none',
           )}
         >
-          {clamp && isLongBio && !bioExpanded
-            ? character.description.replaceAll(/\n+/g, ' ')
-            : character.description}
+          {character.description}
         </p>
       ) : (
-        <p className="text-text-muted text-xs">
+        <p className="text-text-muted text-sm">
           <FormattedMessage defaultMessage="No description yet." />
         </p>
       )}
-      {clamp && isLongBio && (
+      {isLongBio && (
         <button
           type="button"
           onClick={() => setBioExpanded((expanded) => !expanded)}
-          className="text-text-link hover:text-text-link-hover cursor-pointer text-[11px] font-medium"
+          className="text-text-link hover:text-text-link-hover cursor-pointer text-xs font-medium @2xl:hidden"
         >
           {bioExpanded ? (
             <FormattedMessage defaultMessage="Show less" />

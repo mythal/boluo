@@ -1,5 +1,6 @@
 import type { useSortable } from '@dnd-kit/sortable';
 import clsx from 'clsx';
+import Move from '@boluo/icons/Move';
 import MoveVertical from '@boluo/icons/MoveVertical';
 import { type FC, useMemo, type ReactNode } from 'react';
 import { useIntl } from 'react-intl';
@@ -41,13 +42,20 @@ export const MessageReorderHandle: FC<Props> = ({
       return <ChatItemMessageFail failTo={failTo} />;
     } else if (loading) {
       return <Spinner className="inline text-xs" />;
+    } else if (lifting) {
+      return <Move className="inline text-xs" />;
     } else if (draggable) {
-      return <MoveVertical className="inline text-xs" />;
+      return (
+        <>
+          <MoveVertical className="inline text-xs group-hover/handle:hidden" />
+          <Move className="hidden text-xs group-hover/handle:inline" />
+        </>
+      );
     }
-  }, [failTo, loading, draggable]);
+  }, [failTo, loading, lifting, draggable]);
   const canBeDragged = !lifting && draggable && !loading && failTo == null;
   const label = canBeDragged
-    ? intl.formatMessage({ defaultMessage: 'Drag to reorder' })
+    ? intl.formatMessage({ defaultMessage: 'Drag to reorder or indent' })
     : undefined;
   return (
     <MessageHandleBox>
@@ -58,8 +66,8 @@ export const MessageReorderHandle: FC<Props> = ({
         aria-label={label}
         title={label}
         className={clsx(
-          'text-text-muted rounded-sm pl-2 text-right',
-          lifting && 'cursor-grabbing',
+          'group/handle text-text-muted rounded-sm pl-2 text-right',
+          lifting && 'text-text-primary cursor-grabbing',
           canBeDragged && 'hover:text-text-secondary cursor-grab',
           failTo != null && 'cursor-not-allowed',
           loading && 'cursor-wait',

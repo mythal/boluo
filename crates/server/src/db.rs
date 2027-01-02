@@ -278,7 +278,8 @@ pub async fn check(pool: &sqlx::Pool<sqlx::Postgres>) {
         1,
         1,
         "white",
-        false
+        false,
+        0i16
     )
     .fetch_one(&mut *trans)
     .await

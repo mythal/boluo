@@ -85,6 +85,7 @@ export const useSend = () => {
     defaultDiceFaceRef,
     sendingAtom,
     followBottomRequestAtom,
+    draftIndentAtom,
   } = useChannelAtoms();
   const store = useStore();
 
@@ -269,16 +270,16 @@ export const useSend = () => {
     const parsedForSend = prepared.parsed;
     const counterBatch = prepared.batch;
     const { text, entities, whisper } = parsedForSend;
-    const usedPresetKeys = calledPresetKeys(
-      composeState.source,
-      store.get(callablePresetsAtom).byName,
-    );
+    const { byName, variables } = store.get(callablePresetsAtom);
+    const usedPresetKeys = calledPresetKeys(composeState.source, byName, variables);
     const usedStates =
       countersState.type === 'Ready' ? usedStateKeys(parsedForSend, countersState.entries) : [];
     const collapseCharacterReference =
       parsedForSend.asTarget?.type === 'CharacterReference' &&
       myMember.channel.characterId != null &&
       speaker.characterId === myMember.channel.characterId;
+    // `sent` releases the indent held by the draft.
+    const { indent } = store.get(draftIndentAtom);
     composeDispatch({
       type: 'sent',
       payload: { edit: composeState.edit != null, collapseCharacterReference },
@@ -330,6 +331,7 @@ export const useSend = () => {
         color: speakerColor,
         whisperToUsers: whisper ? usernameListToUserIdList(whisper.usernames) : undefined,
         whisperExcludesMaster: whisper?.excludesMaster,
+        indent,
       };
       const attachment = composeState.media instanceof File ? composeState.media : null;
       const markSending = () =>
@@ -524,6 +526,7 @@ export const useSend = () => {
     intl,
     channelId,
     followBottomRequestAtom,
+    draftIndentAtom,
   ]);
 
   return useCallback(async () => {

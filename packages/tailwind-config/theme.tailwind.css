@@ -116,9 +116,11 @@
 
   --color-name-bg: color-mix(in srgb, var(--dusha-200) 50%, transparent 50%);
   --color-name-editable-hover: color-mix(in srgb, var(--dusha-300) 60%, transparent 40%);
+  --color-name-master-border: color-mix(in srgb, var(--dusha-700) 48%, transparent);
   --color-name-plate-bg: var(--dusha-800);
   --color-name-plate-bg-hover: var(--dusha-700);
   --color-name-plate-border: rgba(0, 0, 0, 0.18);
+  --color-name-plate-master-border: color-mix(in srgb, var(--dusha-900) 85%, black);
   --color-name-plate-icon: #f8fafc;
   --color-name-plate-icon-muted: rgba(248, 250, 252, 0.72);
 
@@ -126,6 +128,8 @@
   --color-message-in-game-bg-hover: #ebf2e4;
   --color-message-out-of-game-bg: #fcfdf9;
   --color-message-out-of-game-bg-hover: var(--dusha-50);
+  --color-message-indent-guide: color-mix(in srgb, var(--dusha-800) 30%, transparent);
+  --color-message-indent-guide-outer: color-mix(in srgb, var(--dusha-800) 14%, transparent);
   --color-message-preview-dot: color-mix(in srgb, var(--dusha-700) 28%, transparent);
   --draft-dots-opacity-under-text: 0.18;
 
@@ -254,9 +258,11 @@
   /* Name */
   --color-name-bg: color-mix(in srgb, var(--color-neutral-600) 35%, transparent 65%);
   --color-name-editable-hover: color-mix(in srgb, var(--color-neutral-500) 50%, transparent 50%);
+  --color-name-master-border: color-mix(in srgb, var(--color-neutral-200) 45%, transparent);
   --color-name-plate-bg: var(--color-zinc-300);
   --color-name-plate-bg-hover: var(--color-zinc-200);
   --color-name-plate-border: rgba(255, 255, 255, 0.35);
+  --color-name-plate-master-border: rgba(255, 255, 255, 0.85);
   --color-name-plate-icon: #111827;
   --color-name-plate-icon-muted: rgba(17, 24, 39, 0.65);
 
@@ -273,6 +279,8 @@
     var(--color-zinc-700) 25%
   );
   --color-message-out-of-game-bg-hover: var(--color-zinc-800);
+  --color-message-indent-guide: color-mix(in srgb, var(--color-neutral-200) 30%, transparent);
+  --color-message-indent-guide-outer: color-mix(in srgb, var(--color-neutral-200) 14%, transparent);
   --color-message-preview-dot: color-mix(in srgb, var(--color-gray-400) 55%, transparent);
   --draft-dots-opacity-under-text: 0.12;
 
@@ -448,9 +456,11 @@
   /* Name */
   --color-name-bg: color-mix(in srgb, var(--color-neutral-600) 35%, transparent 65%);
   --color-name-editable-hover: color-mix(in srgb, var(--color-neutral-500) 50%, transparent 50%);
+  --color-name-master-border: color-mix(in srgb, var(--color-night-300) 45%, transparent);
   --color-name-plate-bg: var(--color-night-400);
   --color-name-plate-bg-hover: var(--color-night-300);
   --color-name-plate-border: rgba(255, 255, 255, 0.35);
+  --color-name-plate-master-border: rgba(255, 255, 255, 0.85);
   --color-name-plate-icon: #111827;
   --color-name-plate-icon-muted: rgba(17, 24, 39, 0.65);
 
@@ -463,6 +473,8 @@
   );
   --color-message-out-of-game-bg: var(--color-night-900);
   --color-message-out-of-game-bg-hover: color-mix(in srgb, var(--color-night-900) 90%, black);
+  --color-message-indent-guide: color-mix(in srgb, var(--color-night-300) 30%, transparent);
+  --color-message-indent-guide-outer: color-mix(in srgb, var(--color-night-300) 14%, transparent);
   --color-message-preview-dot: color-mix(in srgb, var(--color-slate-400) 65%, transparent);
   --draft-dots-opacity-under-text: 0.12;
 
@@ -497,11 +509,15 @@
 /* Explicit light scope so nested `.light` previews (e.g. ColorEditor) override dark root themes. */
 .light,
 [data-theme='light'] {
+  --color-name-master-border: color-mix(in srgb, var(--color-neutral-700) 42%, transparent);
   --color-name-plate-bg: var(--color-neutral-600);
   --color-name-plate-bg-hover: var(--color-neutral-700);
   --color-name-plate-border: rgba(0, 0, 0, 0.18);
+  --color-name-plate-master-border: rgba(0, 0, 0, 0.72);
   --color-name-plate-icon: #f8fafc;
   --color-name-plate-icon-muted: rgba(248, 250, 252, 0.72);
+  --color-message-indent-guide: rgba(64, 64, 64, 0.28);
+  --color-message-indent-guide-outer: rgba(64, 64, 64, 0.14);
   --draft-dots-opacity-under-text: 0.18;
 }
 
@@ -640,9 +656,11 @@
   /* Name */
   --color-name-bg: color-mix(in srgb, var(--color-neutral-200) 35%, transparent 65%);
   --color-name-editable-hover: color-mix(in srgb, var(--color-neutral-300) 50%, transparent 50%);
+  --color-name-master-border: color-mix(in srgb, var(--color-neutral-700) 42%, transparent);
   --color-name-plate-bg: var(--color-neutral-600);
   --color-name-plate-bg-hover: var(--color-neutral-700);
   --color-name-plate-border: rgba(0, 0, 0, 0.18);
+  --color-name-plate-master-border: rgba(0, 0, 0, 0.72);
   --color-name-plate-icon: #f8fafc;
   --color-name-plate-icon-muted: rgba(248, 250, 252, 0.72);
 
@@ -651,6 +669,8 @@
   --color-message-in-game-bg-hover: #f2f6e9;
   --color-message-out-of-game-bg: var(--color-white);
   --color-message-out-of-game-bg-hover: var(--color-surface-canvas);
+  --color-message-indent-guide: rgba(64, 64, 64, 0.28);
+  --color-message-indent-guide-outer: rgba(64, 64, 64, 0.14);
   --color-message-preview-dot: rgb(0 0 0 / 0.17);
 
   /* Pane */

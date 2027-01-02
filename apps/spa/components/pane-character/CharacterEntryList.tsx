@@ -58,11 +58,11 @@ export const CharacterEntryList: FC<CharacterEntryListProps> = ({
   const sortedEntries = useMemo(() => sortEntries(entries), [entries]);
 
   return (
-    <section className="space-y-1.5">
-      <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <div className="flex items-center gap-1">
-          <Variable className="text-text-secondary h-3.5 w-3.5" />
-          <h3 className="text-text-primary text-xs font-bold">
+    <section className="space-y-2 @lg:space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+        <div className="flex items-center gap-1.5">
+          <Variable className="text-text-secondary h-4 w-4 shrink-0" />
+          <h3 className="text-text-primary text-sm font-semibold">
             <FormattedMessage defaultMessage="States" />
           </h3>
           {pendingBatchExpiresAt != null ? (
@@ -78,13 +78,11 @@ export const CharacterEntryList: FC<CharacterEntryListProps> = ({
               className="text-state-success-text h-3.5 w-3.5 shrink-0"
             />
           ) : (
-            <span className="text-text-muted text-[11px] tabular-nums">
-              ({sortedEntries.length})
-            </span>
+            <span className="text-text-muted text-xs tabular-nums">({sortedEntries.length})</span>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           {canEdit && (
             <LogChannelSelect
               channels={channels}
@@ -122,7 +120,7 @@ export const CharacterEntryList: FC<CharacterEntryListProps> = ({
       )}
       {isLoading && <Loading />}
       {!isLoading && errorCode == null && sortedEntries.length === 0 && (
-        <div className="border-border-subtle text-text-muted rounded-sm border border-dashed py-3 text-center text-xs">
+        <div className="border-border-subtle text-text-muted rounded-sm border border-dashed py-4 text-center text-sm">
           <FormattedMessage defaultMessage="No states have been added yet." />
         </div>
       )}

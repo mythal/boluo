@@ -29,6 +29,17 @@ import { ImagePreviewProvider } from './ImagePreviewOverlay';
 import { ChatContentContainer } from './ChatContentContainer';
 import { useChatBottomFollow } from './useChatBottomFollow';
 import { useChannelAtoms } from '../../hooks/useChannelAtoms';
+import {
+  clampMessageIndent,
+  classifyDragCommit,
+  getMessageIndentStepPx,
+  resolveDragIndent,
+} from './messageIndent';
+import {
+  CLEAR_OPTIMISTIC_WITHOUT_EVENT_MS,
+  OPTIMISTIC_REQUEST_TIMEOUT_MS,
+  useSetMessageIndent,
+} from './useSetMessageIndent';
 
 interface Props {
   setIsScrolling: (isScrolling: boolean) => void;
@@ -38,6 +49,8 @@ interface Props {
 export interface DraggingItem {
   message: MessageItem;
   previews: ReadonlyMap<string, PreviewItem>;
+  isKeyboardDrag: boolean;
+  indentStepPx: number;
 }
 
 interface UseDragHandlesResult {
@@ -51,6 +64,7 @@ const useDndHandles = (channelId: string, sortableItems: ChatItem[]): UseDragHan
   const setBanner = useSetBanner();
   const store = useStore();
   const dispatch = useSetAtom(chatAtom);
+  const setMessageIndent = useSetMessageIndent();
   const [draggingItem, setDraggingItem] = useState<DraggingItem | null>(null);
 
   const handleDragStart = useCallback(
@@ -62,7 +76,14 @@ const useDndHandles = (channelId: string, sortableItems: ChatItem[]): UseDragHan
       for (const item of sortableItems) {
         if (item.type === 'PREVIEW') previews.set(item.id, item);
       }
-      setDraggingItem({ message, previews });
+      const isKeyboardDrag =
+        typeof KeyboardEvent !== 'undefined' && event.activatorEvent instanceof KeyboardEvent;
+      setDraggingItem({
+        message,
+        previews,
+        isKeyboardDrag,
+        indentStepPx: getMessageIndentStepPx(),
+      });
     },
     [sortableItems],
   );
@@ -73,8 +94,8 @@ const useDndHandles = (channelId: string, sortableItems: ChatItem[]): UseDragHan
       const active = draggingItem;
       if (active == null) return;
       resetDragging();
-      const { over } = event;
-      if (sortableItems.length < 2 || !over) return;
+      const { over, delta } = event;
+      if (!over) return;
       const { message: draggingMessage } = active;
       const targetIndex = sortableItems.findIndex((item) => item.id === over.id);
       const sourceIndex = sortableItems.findIndex(
@@ -92,7 +113,6 @@ const useDndHandles = (channelId: string, sortableItems: ChatItem[]): UseDragHan
         });
         return;
       }
-      if (sourceIndex === targetIndex) return;
       const targetItem = sortableItems[targetIndex];
       if (!targetItem) {
         setBanner({
@@ -103,6 +123,36 @@ const useDndHandles = (channelId: string, sortableItems: ChatItem[]): UseDragHan
         });
         return;
       }
+
+      const baseIndent = clampMessageIndent(draggingMessage.indent);
+      const { indent: targetIndent } = resolveDragIndent({
+        baseIndent,
+        deltaX: delta.x,
+        stepPx: active.indentStepPx,
+        positionChanged: sourceIndex !== targetIndex,
+        isKeyboardDrag: active.isKeyboardDrag,
+      });
+      const commit = classifyDragCommit({ sourceIndex, targetIndex, baseIndent, targetIndent });
+      if (commit.type === 'NONE') return;
+
+      // An edit preview stands in for its message, so an optimistic copy would show it twice.
+      const showOptimistic = sourceItem.type === 'MESSAGE';
+
+      if (commit.type === 'INDENT_ONLY') {
+        const latestMessage =
+          sourceItem.type === 'MESSAGE' ? sourceItem : (sourceItem.original ?? draggingMessage);
+        await setMessageIndent(latestMessage, commit.indent, {
+          showOptimistic,
+          onError: () => {
+            setBanner({
+              level: 'WARNING',
+              content: <FormattedMessage defaultMessage="Failed to change message indent" />,
+            });
+          },
+        });
+        return;
+      }
+
       const channelState = store.get(chatAtom).channels[channelId];
       let range: [[number, number] | null, [number, number] | null];
       let optimisticPos: number;
@@ -121,15 +171,26 @@ const useDndHandles = (channelId: string, sortableItems: ChatItem[]): UseDragHan
           ? (before[0] + targetItem.posP) / (before[1] + targetItem.posQ)
           : targetItem.posP / (targetItem.posQ + 1);
       }
-      // The existing edit preview follows the move event. Inserting a message
-      // here would show the original alongside its preview.
-      const showOptimisticMove = sourceItem.type === 'MESSAGE';
-      if (showOptimisticMove) {
-        const timestamp = Date.now();
-        const item: MessageItem = { ...draggingMessage, optimistic: true };
+      const timestamp = Date.now();
+      if (showOptimistic) {
+        const item: MessageItem = {
+          ...draggingMessage,
+          ...(commit.indent !== undefined ? { indent: commit.indent } : {}),
+          optimistic: true,
+          optimisticKind: 'MOVE',
+        };
         dispatch({
           type: 'setOptimisticMessage',
-          payload: { ref: draggingMessage, item: { optimisticPos, timestamp, item } },
+          payload: {
+            ref: draggingMessage,
+            item: {
+              kind: 'MOVE',
+              ...(commit.indent !== undefined ? { targetIndent: commit.indent } : {}),
+              optimisticPos,
+              timestamp,
+              item,
+            },
+          },
         });
       }
       const result = await Promise.race([
@@ -138,25 +199,40 @@ const useDndHandles = (channelId: string, sortableItems: ChatItem[]): UseDragHan
           messageId: draggingMessage.id,
           expectPos: [draggingMessage.posP, draggingMessage.posQ],
           range,
+          ...(commit.indent !== undefined ? { indent: commit.indent } : {}),
         }),
-        timeout(8000),
+        timeout(OPTIMISTIC_REQUEST_TIMEOUT_MS),
       ]);
-      if (showOptimisticMove) {
-        dispatch({ type: 'removeOptimisticMessage', payload: { id: draggingMessage.id } });
-      }
       if (result === 'TIMEOUT' || result.isErr) {
         dispatch({
           type: 'fail',
           payload: {
             failTo: { type: 'MOVE' },
             key: draggingMessage.id,
+            timestamp,
             baseRev: draggingMessage.rev ?? 0,
             basePos: [draggingMessage.posP, draggingMessage.posQ],
           },
         });
+      } else if (showOptimistic) {
+        window.setTimeout(() => {
+          dispatch({
+            type: 'removeOptimisticMessage',
+            payload: { id: draggingMessage.id, timestamp },
+          });
+        }, CLEAR_OPTIMISTIC_WITHOUT_EVENT_MS);
       }
     },
-    [channelId, dispatch, draggingItem, resetDragging, setBanner, sortableItems, store],
+    [
+      channelId,
+      dispatch,
+      draggingItem,
+      resetDragging,
+      setBanner,
+      setMessageIndent,
+      sortableItems,
+      store,
+    ],
   );
 
   const handleDragCancel = useCallback(() => {

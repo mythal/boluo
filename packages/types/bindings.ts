@@ -1085,6 +1085,7 @@ export type Message = {
   hasEntryEffects?: boolean;
   /**  Masters who are not among `whisper_to_users` cannot read the whisper. */
   whisperExcludesMaster?: boolean;
+  indent?: number;
 };
 
 export type MessageEntryEffects = {
@@ -1114,6 +1115,7 @@ export type MoveMessageBetween = {
   /**  The original position of the message, at the time of the client sending the request. */
   expectPos?: [number, number] | null;
   channelId: string;
+  indent?: number | null;
 };
 
 export type NameDocumentVersion = {
@@ -1139,6 +1141,7 @@ export type NewMessage = {
   pos?: [number, number] | null;
   color?: string;
   whisperExcludesMaster?: boolean;
+  indent?: number;
 };
 
 export type OpenedDocument = {
@@ -1188,6 +1191,7 @@ export type Preview = {
   pos: number;
   editFor?: string | null;
   edit?: PreviewEdit | null;
+  indent?: number;
 };
 
 export type PreviewDiff = {
@@ -1276,6 +1280,7 @@ export type PreviewPost = {
   entities: Entities;
   editFor?: string | null;
   edit?: PreviewEdit | null;
+  indent?: number;
 };
 
 export type Proxy = {
@@ -1532,6 +1537,12 @@ export type SearchNameFilter = 'NAME_ONLY' | 'ALL' | 'TEXT_ONLY';
 
 export type SearchParams = {
   search: string;
+};
+
+export type SetMessageIndent = {
+  messageId: string;
+  channelId: string;
+  indent: number;
 };
 
 export type Settings = {

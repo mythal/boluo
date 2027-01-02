@@ -12,7 +12,7 @@ runs:
       uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       with:
         extra_nix_config: |
-          extra-sandbox-paths = /tmp/sccache?
+          extra-substituters = file:///tmp/nix-cache?trusted=1&priority=10
 
     - name: Cache Nix eval inputs
       if: github.ref != 'refs/heads/production'
@@ -26,7 +26,3 @@ runs:
     - name: Cache Nix store
       if: inputs.cache == 'true'
       uses: ./.github/actions/nix-store-cache
-
-    - name: Show Nix Config
-      shell: bash
-      run: nix config show

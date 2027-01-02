@@ -189,7 +189,8 @@ const formatStateName = (
   presets: StateContext['presets'],
 ): string => {
   if (place !== 'Value') return isReadAsValue(key) ? `$[${key}]` : formatStIdentifier(key);
-  const callsPreset = canBePreset && lookupVariable(presets.byName, key) !== undefined;
+  const preset = lookupVariable(presets.byName, key);
+  const callsPreset = canBePreset && preset !== undefined && !preset.yieldsToState;
   return callsPreset ? `$[${key}]` : formatVariableReference(key);
 };
 

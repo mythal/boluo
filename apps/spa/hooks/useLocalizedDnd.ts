@@ -9,15 +9,23 @@ const placeInList = (over: Over | null) => {
   return { position: index + 1, total: items.length };
 };
 
-export const useLocalizedDndAccessibility = (): DndContextProps['accessibility'] => {
+export const useLocalizedDndAccessibility = (options?: {
+  allowHorizontalIndent?: boolean;
+}): DndContextProps['accessibility'] => {
   const intl = useIntl();
+  const allowHorizontalIndent = options?.allowHorizontalIndent ?? false;
   return useMemo(
     () => ({
       screenReaderInstructions: {
-        draggable: intl.formatMessage({
-          defaultMessage:
-            'Press space to pick up, the arrow keys to move, and space again to drop.',
-        }),
+        draggable: allowHorizontalIndent
+          ? intl.formatMessage({
+              defaultMessage:
+                'Press space to pick up, up and down arrows to move, left and right arrows to change indent, and space again to drop.',
+            })
+          : intl.formatMessage({
+              defaultMessage:
+                'Press space to pick up, the arrow keys to move, and space again to drop.',
+            }),
       },
       announcements: {
         onDragStart: () => intl.formatMessage({ defaultMessage: 'Picked up' }),
@@ -31,7 +39,7 @@ export const useLocalizedDndAccessibility = (): DndContextProps['accessibility']
         onDragCancel: () => intl.formatMessage({ defaultMessage: 'Move cancelled' }),
       },
     }),
-    [intl],
+    [allowHorizontalIndent, intl],
   );
 };
 

@@ -1,7 +1,13 @@
+import { atom } from 'jotai';
 import { atomFamily } from 'jotai-family';
-import { atomWithReducer, atomWithStorage } from 'jotai/utils';
+import { atomWithStorage } from 'jotai/utils';
 import { useMemo } from 'react';
-import { composeReducer, makeInitialComposeState } from './compose.reducer';
+import type { ComposeActionUnion } from './compose.actions';
+import {
+  composeReducer,
+  type ComposeReducerContext,
+  makeInitialComposeState,
+} from './compose.reducer';
 import type { PaneInstanceId, PaneNode } from './view.types';
 
 export type ComposeSize = 'AUTO' | 'LARGE';
@@ -22,8 +28,18 @@ const areSessionKeysEqual = (a: ComposeSessionKey, b: ComposeSessionKey): boolea
   return true;
 };
 
+const makeComposeSessionAtom = () => {
+  const stateAtom = atom(makeInitialComposeState());
+  return atom(
+    (get) => get(stateAtom),
+    (get, set, action: ComposeActionUnion, context?: ComposeReducerContext) => {
+      set(stateAtom, composeReducer(get(stateAtom), action, context));
+    },
+  );
+};
+
 export const composeAtomFamily = atomFamily(
-  (_key: ComposeSessionKey) => atomWithReducer(makeInitialComposeState(), composeReducer),
+  (_key: ComposeSessionKey) => makeComposeSessionAtom(),
   areSessionKeysEqual,
 );
 

@@ -293,6 +293,52 @@ test('a sheet holds one layer, with the backgrounds others cover but nothing und
   assert.deepEqual(drawnOn(mask.id, false), ['#444444']);
 });
 
+test('cells below the minimum text size still show walls', (t) => {
+  const square = createGridMap(4, 4, 'square');
+  const wallColor = '#111111';
+  const put = (x: number, text: string, fg: string): CellChange => ({
+    layer: square.layers[0]!.id,
+    x,
+    y: 0,
+    before: null,
+    after: { bg: null, fg, badge: '', text },
+  });
+  const { layers } = applyChanges(square, [put(0, '━', wallColor), put(2, 'word', '#222222')]);
+  const usedColors = new Set<unknown>();
+  const texts = new Set<string>();
+  const recorder: unknown = new Proxy(function () {}, {
+    apply: () => recorder,
+    get: (_, name) =>
+      name === 'fillText'
+        ? (text: string) => texts.add(text)
+        : name === 'width' || name === 'height'
+          ? 8
+          : recorder,
+    set: (_, name, value) => {
+      if (name === 'fillStyle' || name === 'strokeStyle') usedColors.add(value);
+      return true;
+    },
+    construct: () => recorder as object,
+  });
+  stubGlobals(t, { Path2D: recorder, document: { createElement: () => recorder } });
+  const draw = (cellSize: number) => {
+    usedColors.clear();
+    texts.clear();
+    drawContent(recorder as CanvasRenderingContext2D, {
+      ...frame,
+      map: square,
+      layout: layoutFor(square),
+      layers,
+      view: { cellSize, x: 0, y: 0 },
+      gmMode: false,
+      minTextCellSize: 20,
+    });
+    return { showsWall: usedColors.has(wallColor), showsText: texts.size > 0 };
+  };
+  assert.deepEqual(draw(19), { showsWall: true, showsText: false });
+  assert.deepEqual(draw(20), { showsWall: true, showsText: true });
+});
+
 const rendererOnFakePage = (t: TestContext) => {
   // Disposed before the globals are restored.
   const renderer = new ContentRenderer();

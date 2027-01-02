@@ -44,7 +44,7 @@ export const MessagePingOverlay: FC<MessagePingOverlayProps> = ({
       )}
     />
     {senders.length > 0 && (
-      <div className="left-message-content absolute -bottom-2.5 z-[5]">
+      <div className="left-message-content-indented absolute -bottom-2.5 z-[5]">
         <MessagePingBadge
           senders={senders}
           phase={phase}

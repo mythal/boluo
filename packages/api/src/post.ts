@@ -52,6 +52,7 @@ import type {
   RestoreDocumentVersion,
   ResetPassword,
   ResetPasswordConfirm,
+  SetMessageIndent,
   Space,
   SpaceMemberWithUser,
   SpaceScope,
@@ -98,7 +99,8 @@ export interface Post {
   '/spaces/update_settings': { payload: unknown; query: { id: string }; result: unknown };
   // messages
   '/messages/send': { payload: NewMessage; query: null; result: Message };
-  '/messages/move_between': { payload: MoveMessageBetween; query: null; result: Message };
+  '/messages/move_between': { payload: MoveMessageBetween; query: null; result: boolean };
+  '/messages/set_indent': { payload: SetMessageIndent; query: null; result: boolean };
   '/messages/delete': { payload: Empty; query: MessageIdQuery; result: Message };
   '/messages/toggle_fold': { payload: Empty; query: MessageIdQuery; result: Message };
   // channels

@@ -13,7 +13,14 @@ import { recentStateKeysAtomFamily } from '../counters/recent-states';
 import { type ComposeHelpAtoms, createComposeHelpAtoms } from '../state/compose-help';
 import type { createRecentIdsAtomFamily } from '../state/recent-ids';
 import { usePortrayableCharacters } from './usePortrayableCharacters';
-import { type Atom, atom, type PrimitiveAtom, useAtomValue, type WritableAtom } from 'jotai';
+import {
+  type Atom,
+  atom,
+  type Getter,
+  type PrimitiveAtom,
+  useAtomValue,
+  type WritableAtom,
+} from 'jotai';
 import { atomWithStorage, selectAtom, unwrap } from 'jotai/utils';
 import { createContext, use, useLayoutEffect, useMemo, useRef } from 'react';
 import { asyncParse } from '../interpreter/async-parse';
@@ -26,7 +33,20 @@ import {
 } from '@boluo/interpreter';
 import type { MemberWithUser } from '@boluo/api';
 import type { ComposeActionUnion } from '../state/compose.actions';
-import { checkCompose, type ComposeError, type ComposeState } from '../state/compose.reducer';
+import {
+  checkCompose,
+  type ComposeError,
+  type ComposeReducerContext,
+  type ComposeState,
+  resolveComposeIndent,
+} from '../state/compose.reducer';
+import {
+  equalResolvedDraftIndent,
+  findLastVisibleMessage,
+  type ResolvedDraftIndent,
+} from '../state/draft-indent';
+import type { ChannelFilter } from '../state/channel-filter';
+import { chatAtom } from '../state/chat.atoms';
 import { useChannelComposeAtom } from '../state/compose.atoms';
 import { usePaneSlotContext } from '../state/view.context';
 import { resolveSpeakerMode } from '../characters/resolveSpeaker';
@@ -40,8 +60,6 @@ import { createCallablePresetsAtom } from '../state/callable-presets';
 import { recentPresetKeysAtomFamily } from '../presets/recentPresets';
 import type { SpacePresetsState } from '../presets/types';
 import { useSpacePresetsAtom } from '../presets/useSpacePresetsAtom';
-
-export type ChannelFilter = 'ALL' | 'IN_GAME' | 'OOC';
 
 export type ChannelSidePanelState = 'NONE' | 'MEMBER_LIST' | 'SEARCH';
 
@@ -88,6 +106,7 @@ export interface ChannelAtoms
   whisperMembersAtom: PrimitiveAtom<WhisperMembers>;
   lastWhisperRecipientsAtom: PrimitiveAtom<WhisperRecipients>;
   inGameAtom: Atom<boolean>;
+  draftIndentAtom: Atom<ResolvedDraftIndent>;
   isEditingAtom: Atom<boolean>;
   filterAtom: PrimitiveAtom<ChannelFilter>;
   showArchivedAtom: PrimitiveAtom<boolean>;
@@ -126,16 +145,16 @@ export const useMakeChannelAtoms = (
   useLayoutEffect(() => {
     defaultDiceFaceRef.current = defaultDiceFace;
   }, [defaultDiceFace]);
-  const composeAtom = useChannelComposeAtom(channelId, instanceId, isolated);
+  const composeSessionAtom = useChannelComposeAtom(channelId, instanceId, isolated);
   const { countersStateAtom, speakerCountersAtom } = useComposeCountersAtoms(
-    composeAtom,
+    composeSessionAtom,
     defaultInGame,
   );
   const member = useMember();
   const spacePresetsAtom = useSpacePresetsAtom(member?.space.spaceId);
   const checkComposeAtom: Atom<ComposeError | null> = useMemo(
-    () => selectAtom(composeAtom, checkCompose(characterName, defaultInGame)),
-    [characterName, composeAtom, defaultInGame],
+    () => selectAtom(composeSessionAtom, checkCompose(characterName, defaultInGame)),
+    [characterName, composeSessionAtom, defaultInGame],
   );
   const atoms: Omit<
     ChannelAtoms,
@@ -146,6 +165,7 @@ export const useMakeChannelAtoms = (
     | 'spacePresetsAtom'
     | 'callablePresetsAtom'
     | 'inGameAtom'
+    | 'draftIndentAtom'
     | 'defaultDiceFaceRef'
     | 'composeIssuesAtom'
     | keyof NameHelpAtoms
@@ -154,8 +174,8 @@ export const useMakeChannelAtoms = (
     | keyof StateHelpAtoms
     | keyof ComposeHelpAtoms
   > = useMemo(() => {
-    const sourceAtom = atom((get) => get(composeAtom).source);
-    const editingAtom = atom((get) => get(composeAtom).edit != null);
+    const sourceAtom = atom((get) => get(composeSessionAtom).source);
+    const editingAtom = atom((get) => get(composeSessionAtom).edit != null);
     const initialParseResult: ComposeParseResult = {
       ...composeInitialParseResult,
       source: '',
@@ -207,7 +227,7 @@ export const useMakeChannelAtoms = (
         get(spacePresetsAtom),
       ),
     );
-    const asTargetAtom = selectAtom(composeAtom, ({ source }) => {
+    const asTargetAtom = selectAtom(composeSessionAtom, ({ source }) => {
       try {
         return parseModifiers(source).asTarget;
       } catch {
@@ -222,12 +242,12 @@ export const useMakeChannelAtoms = (
     });
     const broadcastAtom = selectAtom(parsedAtom, ({ broadcast }) => broadcast);
     const isActionAtom = selectAtom(parsedAtom, ({ isAction }) => isAction);
-    const hasMediaAtom = selectAtom(composeAtom, ({ media }) => media != null);
-    const isEditingAtom = selectAtom(composeAtom, ({ edit }) => edit != null);
+    const hasMediaAtom = selectAtom(composeSessionAtom, ({ media }) => media != null);
+    const isEditingAtom = selectAtom(composeSessionAtom, ({ edit }) => edit != null);
     const isWhisperAtom = selectAtom(parsedAtom, ({ whisper }) => whisper != null);
-    const composeFocusedAtom = selectAtom(composeAtom, ({ focused }) => focused);
+    const composeFocusedAtom = selectAtom(composeSessionAtom, ({ focused }) => focused);
     const isComposeEmptyAtom = atom((get) => {
-      const compose = get(composeAtom);
+      const compose = get(composeSessionAtom);
       const hasMedia = get(hasMediaAtom);
       return compose.source.trim().length === 0 && !hasMedia;
     });
@@ -253,7 +273,6 @@ export const useMakeChannelAtoms = (
       return hideAt > Date.now();
     });
     return {
-      composeAtom,
       composeStashToastIdAtom: atom<string | null>(null),
       parsedAtom,
       commandIssueAtom,
@@ -287,14 +306,14 @@ export const useMakeChannelAtoms = (
       highlightMessageAtom: atom<string | null>(null),
       undoableArchiveMessageIdAtom: atom<string | null>(null),
     };
-  }, [channelId, composeAtom, countersStateAtom, spacePresetsAtom]);
+  }, [channelId, composeSessionAtom, countersStateAtom, spacePresetsAtom]);
   const originalMessageInGameAtom = useMemo(
     () =>
       selectAtom(
-        composeAtom,
+        composeSessionAtom,
         ({ originalMessageAttribution }) => originalMessageAttribution?.inGame,
       ),
-    [composeAtom],
+    [composeSessionAtom],
   );
   const inGameAtom = useMemo(
     () =>
@@ -313,6 +332,46 @@ export const useMakeChannelAtoms = (
   );
   const spaceId = member?.space.spaceId;
   const userId = member?.user.id;
+  const iAmMaster = member?.channel.isMaster ?? false;
+  const { draftIndentAtom, composeAtom } = useMemo(() => {
+    const lastVisibleMessageAtom = atom((read) => {
+      const channel = read(chatAtom).channels[channelId];
+      if (channel == null) return null;
+      return findLastVisibleMessage(
+        channel.messages,
+        channel.optimisticMessageMap,
+        read(atoms.filterAtom),
+        read(atoms.showArchivedAtom),
+      );
+    });
+    const readContext = (read: Getter): ComposeReducerContext => ({
+      lastVisibleMessage: read(lastVisibleMessageAtom),
+      defaultInGame,
+      myUserId: userId,
+      iAmMaster,
+      now: Date.now(),
+    });
+    // `parsedAtom` lags behind the source, so the mode must not come from it.
+    const resolvedAtom = atom((read) =>
+      resolveComposeIndent(read(composeSessionAtom), readContext(read)),
+    );
+    const composeAtom = atom(
+      (read) => read(composeSessionAtom),
+      (read, set, action: ComposeActionUnion) => set(composeSessionAtom, action, readContext(read)),
+    );
+    return {
+      draftIndentAtom: selectAtom(resolvedAtom, (value) => value, equalResolvedDraftIndent),
+      composeAtom,
+    };
+  }, [
+    atoms.filterAtom,
+    atoms.showArchivedAtom,
+    channelId,
+    composeSessionAtom,
+    defaultInGame,
+    iAmMaster,
+    userId,
+  ]);
   const { activeCharacters, resolve: resolveCharacter } = usePortrayableCharacters(spaceId);
   const nickname = member?.user.nickname ?? '';
   const channelCharacterId = member?.channel.characterId ?? null;
@@ -444,6 +503,7 @@ export const useMakeChannelAtoms = (
     spacePresetsAtom,
     callablePresetsAtom,
     inGameAtom,
+    draftIndentAtom,
     defaultDiceFaceRef,
     composeIssuesAtom,
   };

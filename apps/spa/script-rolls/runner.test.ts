@@ -207,3 +207,23 @@ test('the worker loads alongside the engine and the script', async () => {
   finishEngine({});
   assert.deepEqual(await run, done(6));
 });
+
+test('cached script sources are scoped by space', async () => {
+  const seen: string[] = [];
+  const { runner } = setup({
+    loadSource: ({ spaceId, scriptAssetId }) => {
+      seen.push(`${spaceId}:${scriptAssetId}`);
+      if (spaceId === 'space-a') return Promise.resolve('source');
+      return Promise.reject(new Error('not found'));
+    },
+  });
+  assert.deepEqual(
+    await runner.run({ spaceId: 'space-a', scriptAssetId: 'asset' }, request),
+    done(6),
+  );
+  assert.deepEqual(
+    await runner.run({ spaceId: 'space-b', scriptAssetId: 'asset' }, request),
+    unavailable('Script'),
+  );
+  assert.deepEqual(seen, ['space-a:asset', 'space-b:asset']);
+});

@@ -17,6 +17,18 @@ import { type PreviewEdit } from '@boluo/api';
 import type { CharacterPortraitSelection } from './characterPortraitSelection';
 import { readMessage, separateMessage } from './separate-message';
 import { resolveSpeakerMode } from '../characters/resolveSpeaker';
+import { canStartPresetCommand } from '../presets/command';
+import type { MessageItem } from './channel.types';
+import {
+  clampMessageIndent,
+  computeInheritedDraftIndent,
+  type DraftMode,
+  type HeldDraftIndent,
+  isHeldForMode,
+  type ManualDraftIndent,
+  resolveDraftIndent,
+  type ResolvedDraftIndent,
+} from './draft-indent';
 
 export type ComposeError = { type: 'TEXT_EMPTY' } | { type: 'NO_NAME' } | { type: MediaError };
 
@@ -51,6 +63,8 @@ export interface ComposeState {
   expansion?: { before: Pick<ComposeState, 'source' | 'isSpeakerChosenForDraft'>; after: string };
   isSpeakerChosenForDraft?: boolean;
   namePrompt?: 'Shown' | 'Dismissed';
+  manualIndent?: ManualDraftIndent;
+  heldIndent?: HeldDraftIndent;
 }
 
 const makeNewDraftFields = () =>
@@ -252,17 +266,18 @@ const endsWithRollCommand = (text: string): boolean => {
 
 const handleAddDice = (
   state: ComposeState,
-  { payload: { command, wholeMessage } }: ComposeAction<'addDice'>,
+  { payload: { command, commandAtStart, alwaysInBraces } }: ComposeAction<'addDice'>,
 ): ComposeState => {
   const { source } = state;
-  if (wholeMessage !== undefined && source.trim() === '') {
-    const end = wholeMessage.length;
-    return { ...state, source: wholeMessage, range: [end, end], focused: true };
+  if (commandAtStart !== undefined && canStartPresetCommand(source)) {
+    const prefix = source.trim() === '' ? '' : /\S$/.test(source) ? `${source} ` : source;
+    const next = `${prefix}${commandAtStart}`;
+    return { ...state, source: next, range: [next.length, next.length], focused: true };
   }
   const position = outsideBraces(source, state.range[1]);
   const left = source.trim() === '' ? '' : source.slice(0, position);
   const right = source.trim() === '' ? '' : source.slice(position);
-  const [open, close] = endsWithRollCommand(left) ? ['', ''] : ['{', '}'];
+  const [open, close] = !alwaysInBraces && endsWithRollCommand(left) ? ['', ''] : ['{', '}'];
   const head = `${left}${/\S$/.test(left) ? ' ' : ''}${open}${command}`;
   const isSeparated = /^\s/.test(right) || (close === '' && right === '');
   const tail = `${close}${isSeparated ? '' : ' '}${right}`;
@@ -525,6 +540,7 @@ const handleToggleAction = (
 const handleSent = (
   state: ComposeState,
   { payload: { edit = false, collapseCharacterReference = false } }: ComposeAction<'sent'>,
+  now: number,
 ): ComposeState => {
   if (edit && state.backup) {
     return state.backup;
@@ -560,6 +576,13 @@ const handleSent = (
     media: null,
     source,
     composingAt: null,
+    ...(state.heldIndent?.kind === 'MANUAL' && {
+      manualIndent: {
+        indent: state.heldIndent.indent,
+        inGame: state.heldIndent.inGame,
+        updatedAt: now,
+      },
+    }),
   };
 };
 
@@ -570,6 +593,30 @@ const handleMedia = (
   ...state,
   media,
 });
+
+const hasContentBeyondCommands = ({ source, media }: ComposeState): boolean =>
+  media != null || parseModifiers(source).rest.trim() !== '';
+
+const handleSetIndent = (
+  state: ComposeState,
+  { payload: { indent: nextIndent, inGame, now = Date.now() } }: ComposeAction<'setIndent'>,
+): ComposeState => {
+  if (state.edit != null) return state;
+  const indent = clampMessageIndent(nextIndent);
+  return {
+    ...state,
+    manualIndent: { indent, inGame, updatedAt: now },
+    heldIndent: hasContentBeyondCommands(state) ? { kind: 'MANUAL', indent, inGame } : undefined,
+  };
+};
+
+const handleClearIndentLock = (
+  state: ComposeState,
+  _: ComposeAction<'clearIndentLock'>,
+): ComposeState =>
+  state.manualIndent == null && state.heldIndent == null
+    ? state
+    : { ...state, manualIndent: undefined, heldIndent: undefined };
 
 const handleFocus = (state: ComposeState, _: ComposeAction<'focus'>): ComposeState => ({
   ...state,
@@ -644,7 +691,7 @@ export const handleCollided = (
   }
 };
 
-const reduce = (state: ComposeState, action: ComposeActionUnion): ComposeState => {
+const reduce = (state: ComposeState, action: ComposeActionUnion, now: number): ComposeState => {
   switch (action.type) {
     case 'setSource':
       return handleSetComposeSource(state, action);
@@ -687,13 +734,17 @@ const reduce = (state: ComposeState, action: ComposeActionUnion): ComposeState =
     case 'reset':
       return handleReset(state, action);
     case 'sent':
-      return handleSent(state, action);
+      return handleSent(state, action, now);
     case 'toggleAction':
       return handleToggleAction(state, action);
     case 'focus':
       return handleFocus(state, action);
     case 'media':
       return handleMedia(state, action);
+    case 'setIndent':
+      return handleSetIndent(state, action);
+    case 'clearIndentLock':
+      return handleClearIndentLock(state, action);
     case 'blur':
       return handleBlur(state, action);
     case 'toggleWhisper':
@@ -729,6 +780,8 @@ const IS_ONLY_FOR_COMMANDS: Record<keyof ComposeActionMap, boolean> = {
   recoverState: false,
   restoreFailedEdit: false,
   media: false,
+  setIndent: false,
+  clearIndentLock: false,
   editMessage: false,
   sent: false,
   reset: false,
@@ -743,12 +796,100 @@ const IS_ONLY_FOR_COMMANDS: Record<keyof ComposeActionMap, boolean> = {
   compositionEnd: false,
 };
 
-export const composeReducer = (state: ComposeState, action: ComposeActionUnion): ComposeState => {
-  const next = reduce(state, action);
+export interface ComposeReducerContext {
+  lastVisibleMessage: MessageItem | null;
+  defaultInGame: boolean;
+  myUserId: string | undefined;
+  iAmMaster: boolean;
+  now: number;
+}
+
+const resolveDraftMode = (source: string, defaultInGame: boolean): DraftMode => {
+  const { inGame, asTarget, whisper } = parseModifiers(source);
+  const speakerMode = resolveSpeakerMode({
+    defaultInGame,
+    parsedInGame: inGame === false ? null : inGame.inGame,
+    asTarget,
+    originalMessageAttribution: undefined,
+  });
+  return { inGame: speakerMode.inGame, isWhisper: whisper !== false };
+};
+
+export const resolveComposeIndent = (
+  { source, heldIndent, manualIndent }: ComposeState,
+  { lastVisibleMessage, defaultInGame, myUserId, iAmMaster, now }: ComposeReducerContext,
+): ResolvedDraftIndent => {
+  const mode = resolveDraftMode(source, defaultInGame);
+  return resolveDraftIndent({
+    held: heldIndent,
+    manual: manualIndent,
+    inheritedIndent: computeInheritedDraftIndent({
+      lastVisibleMessage,
+      draftInGame: mode.inGame,
+      draftIsWhisper: mode.isWhisper,
+      myUserId,
+      iAmMaster,
+      now,
+    }),
+    mode,
+    now,
+  });
+};
+
+const settleDraftIndent = (
+  state: ComposeState,
+  mode: DraftMode,
+  context: ComposeReducerContext,
+): HeldDraftIndent => {
+  const { indent, isManuallyLocked } = resolveComposeIndent(
+    { ...state, heldIndent: undefined },
+    context,
+  );
+  return isManuallyLocked
+    ? { kind: 'MANUAL', indent, inGame: mode.inGame }
+    : { kind: 'INHERITED', indent, ...mode };
+};
+
+const holdDraftIndent = (
+  state: ComposeState,
+  next: ComposeState,
+  context: ComposeReducerContext | undefined,
+): ComposeState => {
+  if (next.source === state.source && next.media === state.media && next.edit === state.edit) {
+    return next;
+  }
+  if (next.edit != null) return next;
+  if (!hasContentBeyondCommands(next)) {
+    return next.heldIndent == null ? next : { ...next, heldIndent: undefined };
+  }
+  if (context == null) return next;
+  const mode = resolveDraftMode(next.source, context.defaultInGame);
+  const isContinued = state.edit == null && hasContentBeyondCommands(state);
+  const isSettled = next.heldIndent == null ? isContinued : isHeldForMode(next.heldIndent, mode);
+  if (isSettled) return next;
+  return { ...next, heldIndent: settleDraftIndent(next, mode, context) };
+};
+
+const separateCommands = (
+  state: ComposeState,
+  next: ComposeState,
+  action: ComposeActionUnion,
+): ComposeState => {
   if (!IS_ONLY_FOR_COMMANDS[action.type] || next.source === state.source) return next;
   const source = separateMessage(next.source, readMessage(state.source));
   return source === next.source ? next : { ...next, source, range: [source.length, source.length] };
 };
+
+export const composeReducer = (
+  state: ComposeState,
+  action: ComposeActionUnion,
+  context?: ComposeReducerContext,
+): ComposeState =>
+  holdDraftIndent(
+    state,
+    separateCommands(state, reduce(state, action, context?.now ?? Date.now()), action),
+    context,
+  );
 
 type ComposeValidationInput = Pick<ComposeState, 'source' | 'media' | 'originalMessageAttribution'>;
 

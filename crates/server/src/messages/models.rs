@@ -71,10 +71,25 @@ pub struct Message {
     /// Masters who are not among `whisper_to_users` cannot read the whisper.
     #[serde(default, skip_serializing_if = "is_false")]
     pub whisper_excludes_master: bool,
+    #[serde(default, skip_serializing_if = "is_zero_i16")]
+    pub indent: i16,
 }
+
+pub const MAX_MESSAGE_INDENT: i16 = 4;
 
 fn is_zero(value: &i32) -> bool {
     *value == 0
+}
+
+fn is_zero_i16(value: &i16) -> bool {
+    *value == 0
+}
+
+fn check_indent(indent: i16) -> Result<(), ValidationFailed> {
+    if !(0..=MAX_MESSAGE_INDENT).contains(&indent) {
+        return Err(ValidationFailed("Indent must be between 0 and 4"));
+    }
+    Ok(())
 }
 
 type MessagePositionRange = (Option<(i32, i32)>, Option<(i32, i32)>);
@@ -204,7 +219,9 @@ impl Message {
         request_pos: Option<(i32, i32)>,
         color: String,
         whisper_excludes_master: bool,
+        indent: i16,
     ) -> Result<Message, AppError> {
+        check_indent(indent)?;
         let id = Uuid::now_v1(b"server");
         let mut name = merge_blank(name);
         if name.is_empty() {
@@ -243,7 +260,8 @@ impl Message {
             pos.numer(),
             pos.denom(),
             &color,
-            whisper_excludes_master
+            whisper_excludes_master,
+            indent
         )
         .fetch_one(pool)
         .await;
@@ -288,7 +306,8 @@ impl Message {
                 new_pos.numer(),
                 new_pos.denom(),
                 &color,
-                whisper_excludes_master
+                whisper_excludes_master,
+                indent
             )
             .fetch_one(pool)
             .await;
@@ -386,17 +405,23 @@ impl Message {
         channel_id: Uuid,
         range: MessagePositionRange,
         expect_pos: Option<(i32, i32)>,
+        indent: Option<i16>,
     ) -> Result<MessageMoveOutcome, ModelError> {
+        if let Some(indent) = indent {
+            check_indent(indent)?;
+        }
         let moved = match range {
             (Some(a), Some((0, _) | (1, 0)) | None) => {
-                Self::move_bottom(db, user_id, channel_id, id, a, expect_pos).await?
+                Self::move_bottom(db, user_id, channel_id, id, a, expect_pos, indent).await?
             }
             (Some((_, 0) | (0, 1)) | None, Some(b)) => {
-                Self::move_above(db, user_id, channel_id, id, b, expect_pos).await?
+                Self::move_above(db, user_id, channel_id, id, b, expect_pos, indent).await?
             }
             (Some(a), Some(b)) => {
-                return Self::move_to_intermediate(db, user_id, id, channel_id, a, b, expect_pos)
-                    .await;
+                return Self::move_to_intermediate(
+                    db, user_id, id, channel_id, a, b, expect_pos, indent,
+                )
+                .await;
             }
             (None, None) => {
                 return Err(ValidationFailed("a and b cannot both be null").into());
@@ -408,6 +433,46 @@ impl Message {
         }
     }
 
+    pub(super) async fn set_indent(
+        db: &sqlx::PgPool,
+        user_id: Uuid,
+        id: &Uuid,
+        channel_id: Uuid,
+        indent: i16,
+    ) -> Result<MessageIndentOutcome, ModelError> {
+        check_indent(indent)?;
+        let updated = sqlx::query_file!(
+            "sql/messages/set_indent.sql",
+            id,
+            channel_id,
+            indent,
+            user_id
+        )
+        .fetch_optional(db)
+        .await?;
+        if let Some(record) = updated {
+            return Ok(MessageIndentOutcome::Updated {
+                message: record.message,
+                space_id: record.space_id,
+            });
+        }
+        if let Some(failure) =
+            Self::find_mutation_failure(db, user_id, id, channel_id, None).await?
+        {
+            return Ok(MessageIndentOutcome::Failed(failure));
+        }
+        tracing::warn!(
+            event = "message.indent.row_missing",
+            %id,
+            %user_id,
+            %channel_id,
+            "Authorized message indent did not update a matching row"
+        );
+        Err(ModelError::Unexpected(anyhow::anyhow!(
+            "Authorized message indent did not update a matching row"
+        )))
+    }
+
     async fn move_above(
         db: &sqlx::PgPool,
         user_id: Uuid,
@@ -415,6 +480,7 @@ impl Message {
         message_id: &Uuid,
         pos: (i32, i32),
         expect_pos: Option<(i32, i32)>,
+        indent: Option<i16>,
     ) -> Result<Option<MoveRecord>, ModelError> {
         check_pos(pos)?;
         let (expect_p, expect_q) = optional_position_parts(expect_pos);
@@ -427,7 +493,8 @@ impl Message {
             pos.1,
             user_id,
             expect_p,
-            expect_q
+            expect_q,
+            indent
         )
         .fetch_optional(db)
         .await
@@ -441,6 +508,7 @@ impl Message {
         message_id: &Uuid,
         pos: (i32, i32),
         expect_pos: Option<(i32, i32)>,
+        indent: Option<i16>,
     ) -> Result<Option<MoveRecord>, ModelError> {
         check_pos(pos)?;
         let (expect_p, expect_q) = optional_position_parts(expect_pos);
@@ -453,13 +521,15 @@ impl Message {
             pos.1,
             user_id,
             expect_p,
-            expect_q
+            expect_q,
+            indent
         )
         .fetch_optional(db)
         .await
         .map_err(Into::into)
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn move_to_intermediate(
         db: &sqlx::PgPool,
         user_id: Uuid,
@@ -468,6 +538,7 @@ impl Message {
         a: (i32, i32),
         b: (i32, i32),
         expect_pos: Option<(i32, i32)>,
+        indent: Option<i16>,
     ) -> Result<MessageMoveOutcome, ModelError> {
         check_pos(a)?;
         check_pos(b)?;
@@ -516,7 +587,8 @@ impl Message {
             pos.1,
             user_id,
             expect_p,
-            expect_q
+            expect_q,
+            indent
         )
         .fetch_optional(db)
         .await?;
@@ -563,6 +635,7 @@ impl Message {
             id,
             (conflicting_message.pos_p, conflicting_message.pos_q),
             expect_pos,
+            indent,
         )
         .await?;
         match moved {
@@ -578,8 +651,30 @@ impl Message {
         channel_id: Uuid,
         expect_pos: Option<(i32, i32)>,
     ) -> Result<MessageMoveOutcome, ModelError> {
+        let failure = Self::find_mutation_failure(db, user_id, id, channel_id, expect_pos).await?;
+        if failure.is_none() {
+            tracing::warn!(
+                event = "message.move.row_missing",
+                %id,
+                %user_id,
+                %channel_id,
+                "Authorized message move did not update a matching row"
+            );
+        }
+        Ok(MessageMoveOutcome::Failed(
+            failure.unwrap_or(MessageMutationFailure::PositionChanged),
+        ))
+    }
+
+    async fn find_mutation_failure(
+        db: &sqlx::PgPool,
+        user_id: Uuid,
+        id: &Uuid,
+        channel_id: Uuid,
+        expect_pos: Option<(i32, i32)>,
+    ) -> Result<Option<MessageMutationFailure>, ModelError> {
         let (expect_p, expect_q) = optional_position_parts(expect_pos);
-        // UPDATE ... RETURNING cannot explain why no row matched. Keep successful moves to one
+        // UPDATE ... RETURNING cannot explain why no row matched. Keep successful updates to one
         // query, and only diagnose the zero-row case to classify the failure.
         let status = sqlx::query_file!(
             "sql/messages/get_move_status.sql",
@@ -592,28 +687,21 @@ impl Message {
         .fetch_one(db)
         .await?;
         if !status.message_exists {
-            return Ok(MessageMoveOutcome::MessageNotFound);
+            return Ok(Some(MessageMutationFailure::MessageNotFound));
         }
         if !status.channel_matches {
-            return Ok(MessageMoveOutcome::ChannelMismatch);
+            return Ok(Some(MessageMutationFailure::ChannelMismatch));
         }
         if !status.position_matches {
-            return Ok(MessageMoveOutcome::PositionChanged);
+            return Ok(Some(MessageMutationFailure::PositionChanged));
         }
         if !status.channel_exists {
-            return Ok(MessageMoveOutcome::ChannelNotFound);
+            return Ok(Some(MessageMutationFailure::ChannelNotFound));
         }
         if !status.can_move {
-            return Ok(MessageMoveOutcome::NoPermission);
+            return Ok(Some(MessageMutationFailure::NoPermission));
         }
-        tracing::warn!(
-            event = "message.move.row_missing",
-            %id,
-            %user_id,
-            %channel_id,
-            "Authorized message move did not update a matching row"
-        );
-        Ok(MessageMoveOutcome::PositionChanged)
+        Ok(None)
     }
 
     pub(super) async fn max_pos<'c, T: sqlx::PgExecutor<'c>>(
@@ -761,6 +849,18 @@ pub(super) enum MessageMoveOutcome {
         space_id: Uuid,
         old_pos: f64,
     },
+    Failed(MessageMutationFailure),
+}
+
+#[allow(clippy::large_enum_variant)]
+#[derive(Debug)]
+pub(super) enum MessageIndentOutcome {
+    Updated { message: Message, space_id: Uuid },
+    Failed(MessageMutationFailure),
+}
+
+#[derive(Debug)]
+pub(super) enum MessageMutationFailure {
     MessageNotFound,
     ChannelMismatch,
     ChannelNotFound,
@@ -914,6 +1014,7 @@ mod tests {
             request_pos,
             "#123456".to_string(),
             false,
+            0,
         )
         .await
         .expect("failed to create position test message")
@@ -1132,6 +1233,7 @@ mod tests {
                 None,
                 "#abcdef".to_string(),
                 false,
+                0,
             )
             .await
             .is_err(),
@@ -1160,6 +1262,7 @@ mod tests {
             None,
             "#abcdef".to_string(),
             false,
+            0,
         )
         .await
         .expect("failed to create message");
@@ -1192,6 +1295,7 @@ mod tests {
             None,
             "preset:orange".to_string(),
             false,
+            0,
         )
         .await
         .expect("failed to create whisper message");
@@ -1366,6 +1470,7 @@ mod tests {
             channel.id,
             (Some((whisper_message.pos_p, whisper_message.pos_q)), None),
             Some((cleared_attribution.pos_p, cleared_attribution.pos_q)),
+            None,
         )
         .await
         .expect("move before delete failed");
@@ -1465,6 +1570,7 @@ mod tests {
                 None,
                 String::new(),
                 true,
+                0,
             )
         };
         assert!(excluding_masters(vec![]).await.is_err());
@@ -1536,12 +1642,13 @@ mod tests {
             channel.id,
             (Some((whisper_message.pos_p, whisper_message.pos_q)), None),
             None,
+            None,
         )
         .await
         .expect("move after delete failed");
         assert!(matches!(
             moved_after_delete,
-            MessageMoveOutcome::MessageNotFound
+            MessageMoveOutcome::Failed(MessageMutationFailure::MessageNotFound)
         ));
 
         crate::messages::MESSAGE_POSITIONS.shutdown(channel.id);
@@ -1583,6 +1690,7 @@ mod tests {
                 None,
                 "#123456".to_string(),
                 false,
+                0,
             ),
         )
         .await
@@ -1642,6 +1750,7 @@ mod tests {
                 channel.id,
                 (None, Some((above_limit.pos_p, above_limit.pos_q))),
                 None,
+                None,
             )
             .await
             .expect("move_above rejected a server-allocated position bound"),
@@ -1656,6 +1765,7 @@ mod tests {
                 &at_limit.id,
                 channel.id,
                 (Some((above_limit.pos_p, above_limit.pos_q)), None),
+                None,
                 None,
             )
             .await
@@ -1674,6 +1784,7 @@ mod tests {
                     Some((above_limit.pos_p, above_limit.pos_q)),
                     Some((moved_bottom.pos_p, moved_bottom.pos_q)),
                 ),
+                None,
                 None,
             )
             .await
@@ -1714,6 +1825,7 @@ mod tests {
             None,
             "#123456".to_string(),
             false,
+            0,
         )
         .await
         .expect("failed to create message 1");
@@ -1737,6 +1849,7 @@ mod tests {
             None,
             "#123456".to_string(),
             false,
+            0,
         )
         .await
         .expect("failed to create message 2");
@@ -1760,6 +1873,7 @@ mod tests {
             None,
             "#123456".to_string(),
             false,
+            0,
         )
         .await
         .expect("failed to create message 3");
@@ -1777,6 +1891,7 @@ mod tests {
                 channel.id,
                 (None, Some((msg2.pos_p, msg2.pos_q))),
                 None,
+                None,
             )
             .await
             .expect("move_above errored"),
@@ -1792,6 +1907,7 @@ mod tests {
                 &msg1.id,
                 channel.id,
                 (Some((moved_above.pos_p, moved_above.pos_q)), None),
+                None,
                 None,
             )
             .await
@@ -1811,6 +1927,7 @@ mod tests {
                     Some((moved_above.pos_p, moved_above.pos_q)),
                     Some((moved_bottom.pos_p, moved_bottom.pos_q)),
                 ),
+                None,
                 None,
             )
             .await
@@ -1858,6 +1975,7 @@ mod tests {
             None,
             "#123456".to_string(),
             false,
+            0,
         )
         .await
         .expect("failed to create source message");
@@ -1881,6 +1999,7 @@ mod tests {
             None,
             "#123456".to_string(),
             false,
+            0,
         )
         .await
         .expect("failed to create other message A");
@@ -1904,6 +2023,7 @@ mod tests {
             None,
             "#123456".to_string(),
             false,
+            0,
         )
         .await
         .expect("failed to create other message B");
@@ -1918,10 +2038,14 @@ mod tests {
                 Some((other_b.pos_p, other_b.pos_q)),
             ),
             None,
+            None,
         )
         .await
         .expect("move_between errored");
-        assert!(matches!(moved, MessageMoveOutcome::ChannelMismatch));
+        assert!(matches!(
+            moved,
+            MessageMoveOutcome::Failed(MessageMutationFailure::ChannelMismatch)
+        ));
 
         let unchanged = Message::get(&pool, &source_message.id, Some(&owner.id))
             .await
@@ -1978,10 +2102,14 @@ mod tests {
             channel.id,
             move_above_range,
             Some(original_owner_pos),
+            None,
         )
         .await
         .expect("member move attempt errored");
-        assert!(matches!(member_outcome, MessageMoveOutcome::NoPermission));
+        assert!(matches!(
+            member_outcome,
+            MessageMoveOutcome::Failed(MessageMutationFailure::NoPermission)
+        ));
         let outsider_outcome = Message::move_between(
             &pool,
             outsider.id,
@@ -1989,10 +2117,14 @@ mod tests {
             channel.id,
             move_above_range,
             Some(original_owner_pos),
+            None,
         )
         .await
         .expect("outsider move attempt errored");
-        assert!(matches!(outsider_outcome, MessageMoveOutcome::NoPermission));
+        assert!(matches!(
+            outsider_outcome,
+            MessageMoveOutcome::Failed(MessageMutationFailure::NoPermission)
+        ));
 
         let owner_outcome = Message::move_between(
             &pool,
@@ -2001,6 +2133,7 @@ mod tests {
             channel.id,
             move_above_range,
             Some(original_owner_pos),
+            None,
         )
         .await
         .expect("sender move errored");
@@ -2023,10 +2156,14 @@ mod tests {
             channel.id,
             (Some((bound.pos_p, bound.pos_q)), None),
             Some(original_owner_pos),
+            None,
         )
         .await
         .expect("stale move attempt errored");
-        assert!(matches!(stale_outcome, MessageMoveOutcome::PositionChanged));
+        assert!(matches!(
+            stale_outcome,
+            MessageMoveOutcome::Failed(MessageMutationFailure::PositionChanged)
+        ));
 
         let other_channel = create_test_channel(&pool, &space, &owner, "Other Moves").await;
         let mismatch_outcome = Message::move_between(
@@ -2036,12 +2173,13 @@ mod tests {
             other_channel.id,
             move_above_range,
             None,
+            None,
         )
         .await
         .expect("wrong-channel move attempt errored");
         assert!(matches!(
             mismatch_outcome,
-            MessageMoveOutcome::ChannelMismatch
+            MessageMoveOutcome::Failed(MessageMutationFailure::ChannelMismatch)
         ));
 
         let member_message = create_position_test_message(
@@ -2060,6 +2198,7 @@ mod tests {
             channel.id,
             (Some((bound.pos_p, bound.pos_q)), None),
             Some((member_message.pos_p, member_message.pos_q)),
+            None,
         )
         .await
         .expect("master move errored");
@@ -2132,6 +2271,7 @@ mod tests {
                 Some((document_b.pos_p, document_b.pos_q)),
             ),
             Some((document_target.pos_p, document_target.pos_q)),
+            None,
         )
         .await
         .expect("document member move errored");
@@ -2144,12 +2284,13 @@ mod tests {
             channel.id,
             move_above_range,
             None,
+            None,
         )
         .await
         .expect("missing message move attempt errored");
         assert!(matches!(
             missing_outcome,
-            MessageMoveOutcome::MessageNotFound
+            MessageMoveOutcome::Failed(MessageMutationFailure::MessageNotFound)
         ));
 
         let unchanged = Message::get(&pool, &owner_message.id, Some(&owner.id))
@@ -2233,6 +2374,7 @@ mod tests {
                 channel.id,
                 (None, Some((lower_a.pos_p, lower_a.pos_q))),
                 expect_pos,
+                None,
             )
             .await
         });
@@ -2245,6 +2387,7 @@ mod tests {
                 channel.id,
                 (Some((upper.pos_p, upper.pos_q)), None),
                 expect_pos,
+                None,
             )
             .await
         });
@@ -2260,6 +2403,7 @@ mod tests {
                     Some((lower_b.pos_p, lower_b.pos_q)),
                 ),
                 expect_pos,
+                None,
             )
             .await
         });
@@ -2313,7 +2457,12 @@ mod tests {
             .count();
         let stale_count = outcomes
             .iter()
-            .filter(|outcome| matches!(outcome, MessageMoveOutcome::PositionChanged))
+            .filter(|outcome| {
+                matches!(
+                    outcome,
+                    MessageMoveOutcome::Failed(MessageMutationFailure::PositionChanged)
+                )
+            })
             .count();
         assert_eq!(
             (moved_count, stale_count),
@@ -2352,6 +2501,7 @@ mod tests {
             None,
             "#abcdef".to_string(),
             false,
+            0,
         )
         .await
         .expect("failed to create message");
@@ -2473,6 +2623,7 @@ mod tests {
             None,
             "#abcdef".to_string(),
             false,
+            0,
         )
         .await
         .expect("failed to create message");
@@ -2550,6 +2701,7 @@ mod tests {
             None,
             "#abcdef".to_string(),
             false,
+            0,
         )
         .await
         .expect("failed to create document message");
@@ -2599,5 +2751,406 @@ mod tests {
 
         crate::messages::MESSAGE_POSITIONS.shutdown(channel.id);
         crate::messages::MESSAGE_POSITIONS.shutdown(document_channel.id);
+    }
+
+    struct IndentFixture {
+        space: Space,
+        channel: Channel,
+        owner: User,
+        member: User,
+        first: Message,
+        second: Message,
+        third: Message,
+        member_message: Message,
+    }
+
+    async fn try_create_with_indent(
+        pool: &sqlx::PgPool,
+        channel: &Channel,
+        sender: &User,
+        pos: (i32, i32),
+        indent: i16,
+    ) -> Result<Message, AppError> {
+        Message::create(
+            pool,
+            None,
+            channel.id,
+            channel.space_id,
+            &sender.id,
+            "Sender",
+            "Sender",
+            None,
+            None,
+            "Hello",
+            sample_entities("Hello"),
+            true,
+            false,
+            false,
+            None,
+            None,
+            Some(pos),
+            "#123456".to_string(),
+            false,
+            indent,
+        )
+        .await
+    }
+
+    impl IndentFixture {
+        async fn new(pool: &sqlx::PgPool) -> Self {
+            let owner = create_test_user(pool, "indent_owner").await;
+            let member = create_test_user(pool, "indent_member").await;
+            let space = create_test_space(pool, &owner, "indent_space").await;
+            SpaceMember::add_user(pool, &member.id, &space.id)
+                .await
+                .expect("failed to add member to space");
+            let channel = create_test_channel(pool, &space, &owner, "Indent").await;
+            ChannelMember::add_user(pool, member.id, channel.id, "Player", false)
+                .await
+                .expect("failed to add member to channel");
+            let message = async |sender: &User, pos: (i32, i32), indent: i16| {
+                try_create_with_indent(pool, &channel, sender, pos, indent)
+                    .await
+                    .expect("failed to create message")
+            };
+            Self {
+                first: message(&owner, (1, 1), 0).await,
+                second: message(&owner, (2, 1), 0).await,
+                third: message(&owner, (4, 1), 0).await,
+                member_message: message(&member, (5, 1), 3).await,
+                space,
+                channel,
+                owner,
+                member,
+            }
+        }
+
+        async fn set_indent(
+            &self,
+            pool: &sqlx::PgPool,
+            user: &User,
+            message: &Message,
+            indent: i16,
+        ) -> Message {
+            let outcome =
+                Message::set_indent(pool, user.id, &message.id, self.channel.id, indent).await;
+            let Ok(MessageIndentOutcome::Updated { message, space_id }) = outcome else {
+                panic!("expected the indent to be updated: {outcome:?}");
+            };
+            assert_eq!(space_id, self.space.id);
+            message
+        }
+
+        async fn move_between(
+            &self,
+            pool: &sqlx::PgPool,
+            message: &Message,
+            (before, after): (Option<&Message>, Option<&Message>),
+            indent: Option<i16>,
+        ) -> Message {
+            let position = |message: &Message| (message.pos_p, message.pos_q);
+            let outcome = Message::move_between(
+                pool,
+                self.owner.id,
+                &message.id,
+                self.channel.id,
+                (before.map(position), after.map(position)),
+                Some(position(message)),
+                indent,
+            )
+            .await
+            .expect("move errored");
+            expect_moved(outcome, "move with indent")
+        }
+    }
+
+    #[sqlx::test(migrator = "crate::db::MIGRATOR")]
+    async fn db_test_out_of_range_indent_is_rejected(pool: sqlx::PgPool) {
+        let fixture = IndentFixture::new(&pool).await;
+        let IndentFixture {
+            channel,
+            owner,
+            first,
+            third,
+            ..
+        } = &fixture;
+        for indent in [-1, MAX_MESSAGE_INDENT + 1] {
+            assert!(matches!(
+                try_create_with_indent(&pool, channel, owner, (6, 1), indent).await,
+                Err(AppError::Validation(_))
+            ));
+            assert!(matches!(
+                Message::set_indent(&pool, owner.id, &first.id, channel.id, indent).await,
+                Err(ModelError::Validation(_))
+            ));
+            assert!(matches!(
+                Message::move_between(
+                    &pool,
+                    owner.id,
+                    &first.id,
+                    channel.id,
+                    (Some((third.pos_p, third.pos_q)), None),
+                    None,
+                    Some(indent),
+                )
+                .await,
+                Err(ModelError::Validation(_))
+            ));
+        }
+        crate::messages::MESSAGE_POSITIONS.shutdown(channel.id);
+    }
+
+    #[sqlx::test(migrator = "crate::db::MIGRATOR")]
+    async fn db_test_set_indent_classifies_failures(pool: sqlx::PgPool) {
+        let fixture = IndentFixture::new(&pool).await;
+        let IndentFixture {
+            space,
+            channel,
+            owner,
+            member,
+            first,
+            ..
+        } = &fixture;
+        let outsider = create_test_user(&pool, "indent_outsider").await;
+        let other_channel = create_test_channel(&pool, space, owner, "OtherIndent").await;
+        let set_indent = async |user: &User, message_id: Uuid, channel: &Channel| {
+            Message::set_indent(&pool, user.id, &message_id, channel.id, 1)
+                .await
+                .expect("set_indent errored")
+        };
+
+        assert!(matches!(
+            set_indent(member, first.id, channel).await,
+            MessageIndentOutcome::Failed(MessageMutationFailure::NoPermission)
+        ));
+        assert!(matches!(
+            set_indent(&outsider, first.id, channel).await,
+            MessageIndentOutcome::Failed(MessageMutationFailure::NoPermission)
+        ));
+        assert!(matches!(
+            set_indent(owner, first.id, &other_channel).await,
+            MessageIndentOutcome::Failed(MessageMutationFailure::ChannelMismatch)
+        ));
+        assert!(matches!(
+            set_indent(owner, Uuid::new_v4(), channel).await,
+            MessageIndentOutcome::Failed(MessageMutationFailure::MessageNotFound)
+        ));
+        crate::messages::MESSAGE_POSITIONS.shutdown(channel.id);
+    }
+
+    #[sqlx::test(migrator = "crate::db::MIGRATOR")]
+    async fn db_test_sender_and_master_can_indent_without_marking_as_modified(pool: sqlx::PgPool) {
+        let fixture = IndentFixture::new(&pool).await;
+        let original = &fixture.member_message;
+
+        let by_sender = fixture
+            .set_indent(&pool, &fixture.member, original, 2)
+            .await;
+        assert_eq!(by_sender.indent, 2);
+        assert_eq!(by_sender.rev, original.rev + 1);
+        assert_eq!(by_sender.modified, original.modified);
+
+        let by_master = fixture.set_indent(&pool, &fixture.owner, original, 4).await;
+        assert_eq!(by_master.indent, 4);
+        assert_eq!(by_master.rev, by_sender.rev + 1);
+        crate::messages::MESSAGE_POSITIONS.shutdown(fixture.channel.id);
+    }
+
+    #[sqlx::test(migrator = "crate::db::MIGRATOR")]
+    async fn db_test_document_channel_members_can_indent_messages_of_others(pool: sqlx::PgPool) {
+        let IndentFixture {
+            space,
+            channel,
+            owner,
+            member,
+            ..
+        } = IndentFixture::new(&pool).await;
+        let document = Channel::create(
+            &pool,
+            &space.id,
+            "IndentDoc",
+            true,
+            Some("d20"),
+            ChannelType::Document,
+        )
+        .await
+        .expect("failed to create document channel");
+        let document = Channel::edit(
+            &pool,
+            &document.id,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some(true),
+            None,
+            None,
+        )
+        .await
+        .expect("failed to enable document editing");
+        for (user, is_master) in [(&owner, true), (&member, false)] {
+            ChannelMember::add_user(&pool, user.id, document.id, "Writer", is_master)
+                .await
+                .expect("failed to add member to document channel");
+        }
+        let message = try_create_with_indent(&pool, &document, &owner, (1, 1), 0)
+            .await
+            .expect("failed to create document message");
+
+        assert!(matches!(
+            Message::set_indent(&pool, member.id, &message.id, document.id, 1)
+                .await
+                .expect("document indent errored"),
+            MessageIndentOutcome::Updated { message, .. } if message.indent == 1
+        ));
+        crate::messages::MESSAGE_POSITIONS.shutdown(channel.id);
+        crate::messages::MESSAGE_POSITIONS.shutdown(document.id);
+    }
+
+    #[sqlx::test(migrator = "crate::db::MIGRATOR")]
+    async fn db_test_move_changes_indent_only_when_given(pool: sqlx::PgPool) {
+        let fixture = IndentFixture::new(&pool).await;
+        let IndentFixture {
+            first,
+            third,
+            member_message,
+            ..
+        } = &fixture;
+
+        let preserved = fixture
+            .move_between(&pool, member_message, (None, Some(first)), None)
+            .await;
+        assert_eq!(preserved.indent, 3);
+
+        let cleared = fixture
+            .move_between(&pool, &preserved, (Some(third), None), Some(0))
+            .await;
+        assert_eq!(cleared.indent, 0);
+        crate::messages::MESSAGE_POSITIONS.shutdown(fixture.channel.id);
+    }
+
+    #[sqlx::test(migrator = "crate::db::MIGRATOR")]
+    async fn db_test_move_from_stale_position_keeps_position_and_indent(pool: sqlx::PgPool) {
+        let fixture = IndentFixture::new(&pool).await;
+        let IndentFixture {
+            channel,
+            owner,
+            first,
+            third,
+            member_message,
+            ..
+        } = &fixture;
+        let moved = fixture
+            .move_between(&pool, member_message, (None, Some(first)), None)
+            .await;
+
+        let stale_position = Some((member_message.pos_p, member_message.pos_q));
+        let outcome = Message::move_between(
+            &pool,
+            owner.id,
+            &member_message.id,
+            channel.id,
+            (Some((third.pos_p, third.pos_q)), None),
+            stale_position,
+            Some(0),
+        )
+        .await
+        .expect("stale move errored");
+        assert!(matches!(
+            outcome,
+            MessageMoveOutcome::Failed(MessageMutationFailure::PositionChanged)
+        ));
+
+        let reloaded = Message::get(&pool, &member_message.id, Some(&owner.id))
+            .await
+            .expect("reload failed")
+            .expect("missing message");
+        assert_eq!(reloaded.indent, moved.indent);
+        assert_eq!((reloaded.pos_p, reloaded.pos_q), (moved.pos_p, moved.pos_q));
+        crate::messages::MESSAGE_POSITIONS.shutdown(channel.id);
+    }
+
+    #[sqlx::test(migrator = "crate::db::MIGRATOR")]
+    async fn db_test_move_onto_occupied_position_falls_back_with_requested_indent(
+        pool: sqlx::PgPool,
+    ) {
+        let fixture = IndentFixture::new(&pool).await;
+        let IndentFixture {
+            first,
+            second: occupant,
+            third,
+            member_message,
+            ..
+        } = &fixture;
+        assert_eq!(
+            find_intermediate(first.pos_p, first.pos_q, third.pos_p, third.pos_q).ok(),
+            Some((occupant.pos_p, occupant.pos_q))
+        );
+
+        let moved = fixture
+            .move_between(&pool, member_message, (Some(first), Some(third)), Some(4))
+            .await;
+        assert_eq!(moved.indent, 4);
+        assert!(moved.pos > occupant.pos);
+        crate::messages::MESSAGE_POSITIONS.shutdown(fixture.channel.id);
+    }
+
+    #[sqlx::test(migrator = "crate::db::MIGRATOR")]
+    async fn db_test_move_resolving_to_own_position_still_updates_indent(pool: sqlx::PgPool) {
+        let fixture = IndentFixture::new(&pool).await;
+        let IndentFixture {
+            first,
+            second,
+            third,
+            ..
+        } = &fixture;
+
+        let moved = fixture
+            .move_between(&pool, second, (Some(first), Some(third)), Some(2))
+            .await;
+        assert_eq!(moved.indent, 2);
+        assert_eq!((moved.pos_p, moved.pos_q), (second.pos_p, second.pos_q));
+        crate::messages::MESSAGE_POSITIONS.shutdown(fixture.channel.id);
+    }
+
+    #[sqlx::test(migrator = "crate::db::MIGRATOR")]
+    async fn db_test_folding_and_editing_preserve_indent(pool: sqlx::PgPool) {
+        let IndentFixture {
+            space,
+            channel,
+            member,
+            member_message,
+            ..
+        } = IndentFixture::new(&pool).await;
+
+        let folded = Message::set_folded(&pool, &member_message.id, true, &member.id, true)
+            .await
+            .expect("fold failed")
+            .expect("folded message missing");
+        assert_eq!(folded.indent, member_message.indent);
+
+        let outcome = Message::edit(
+            &pool,
+            member.id,
+            None,
+            space.id,
+            &member_message.id,
+            "Edited",
+            sample_entities("Edited"),
+            false,
+            None,
+            None,
+        )
+        .await
+        .expect("edit errored");
+        let MessageEditOutcome::Updated {
+            message: edited, ..
+        } = outcome
+        else {
+            panic!("expected the message to be edited: {outcome:?}");
+        };
+        assert_eq!(edited.indent, member_message.indent);
+        crate::messages::MESSAGE_POSITIONS.shutdown(channel.id);
     }
 }

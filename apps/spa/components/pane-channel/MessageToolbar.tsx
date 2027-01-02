@@ -17,6 +17,8 @@ import Check from '@boluo/icons/Check';
 import ClipboardCopy from '@boluo/icons/ClipboardCopy';
 import Edit from '@boluo/icons/Edit';
 import EllipsisVertical from '@boluo/icons/EllipsisVertical';
+import IndentDecrease from '@boluo/icons/IndentDecrease';
+import IndentIncrease from '@boluo/icons/IndentIncrease';
 import Pointer from '@boluo/icons/Pointer';
 import Trash from '@boluo/icons/Trash';
 import TriangleAlert from '@boluo/icons/TriangleAlert';
@@ -64,6 +66,11 @@ import { useChannel } from '../../hooks/useChannel';
 import { DEFAULT_PING_EMOJI, PING_EMOJIS, type PingEmoji } from '../../channel-ping/codec';
 import { useSelfPingEmojiForMessage, useToggleChannelPing } from '../../channel-ping/hooks';
 import { reportSwrError } from '../../swr-error';
+import { useSetBanner } from '../../hooks/useBanner';
+import { type MessageItem } from '../../state/channel.types';
+import { isUnsentMessage } from '../../state/message';
+import { clampMessageIndent, MAX_MESSAGE_INDENT } from './messageIndent';
+import { TOOLBAR_INDENT_DEBOUNCE_MS, useSetMessageIndent } from './useSetMessageIndent';
 
 type ToolbarDisplay =
   | { type: 'HIDDEN' }
@@ -86,7 +93,7 @@ export const DisplayContext = React.createContext<DisplayAtom>(defaultDisplayAto
 
 export const MessageToolbar: FC<{
   sendBySelf: boolean;
-  message: Message;
+  message: MessageItem;
   messageBoxRef: RefObject<HTMLDivElement | null>;
   timestamp?: ReactNode;
   longPressStart: number | null;
@@ -95,7 +102,11 @@ export const MessageToolbar: FC<{
   const optimistic = useIsOptimistic();
   const [, startTransition] = useTransition();
   const canCompose = useCanCompose();
-  const permsEdit = sendBySelf && !optimistic && canCompose;
+  const member = useMember();
+  const isUnsent = isUnsentMessage(message);
+  const permsIndent = (sendBySelf || (member?.channel.isMaster ?? false)) && !isUnsent;
+  const permsEdit = sendBySelf && canCompose && !isUnsent;
+  const permsPing = member != null && message.whisperToUsers == null && !isUnsent;
   const [display, setDisplay] = useAtom(use(DisplayContext));
   const toolbarRef = useRef<HTMLDivElement | null>(null);
   const store = useStore();
@@ -159,8 +170,32 @@ export const MessageToolbar: FC<{
       setDisplay(HIDDEN);
     }
   }, [isDragging, setDisplay]);
-  const member = useMember();
-  const permsPing = member != null && !optimistic && message.whisperToUsers == null;
+  useEffect(() => {
+    if (!optimistic) return;
+    setDisplay((prev) =>
+      prev.type === 'PING' ? (messageBoxRef.current?.matches(':hover') ? SHOW : HIDDEN) : prev,
+    );
+  }, [messageBoxRef, optimistic, setDisplay]);
+  const indentButtons = useMemo(() => {
+    if (!permsIndent) return null;
+    const indentOptimistic = optimistic && message.optimisticKind !== 'INDENT';
+    return (
+      <Delay
+        fallback={
+          <>
+            <MessageToolbarButton optimistic={indentOptimistic}>
+              <IndentDecrease />
+            </MessageToolbarButton>
+            <MessageToolbarButton optimistic={indentOptimistic}>
+              <IndentIncrease />
+            </MessageToolbarButton>
+          </>
+        }
+      >
+        <MessageIndent message={message} variant="toolbar" />
+      </Delay>
+    );
+  }, [message, optimistic, permsIndent]);
   const pingButton = useMemo(() => {
     if (!permsPing) return null;
     return (
@@ -209,10 +244,102 @@ export const MessageToolbar: FC<{
   if (display.type === 'HIDDEN') return null;
   return (
     <MessageToolbarBox ref={toolbarRef} timestamp={timestamp}>
+      {indentButtons}
       {editButton}
       {pingButton}
       {moreButton}
     </MessageToolbarBox>
+  );
+};
+
+const MessageIndent: FC<{ message: MessageItem; variant: 'toolbar' | 'more' }> = ({
+  message,
+  variant,
+}) => {
+  const optimistic = useIsOptimistic();
+  const member = useMember();
+  const intl = useIntl();
+  const displayAtom = use(DisplayContext);
+  const store = useStore();
+  const setDisplay = useSetAtom(displayAtom);
+  const setBanner = useSetBanner();
+  const setMessageIndent = useSetMessageIndent();
+
+  const isUnsent = isUnsentMessage(message);
+  const canIndent =
+    (member?.user.id === message.senderId || (member?.channel.isMaster ?? false)) && !isUnsent;
+  if (!canIndent) return null;
+
+  const indent = clampMessageIndent(message.indent);
+  const indentOptimistic = optimistic && message.optimisticKind !== 'INDENT';
+  const decreaseDisabled = indent <= 0;
+  const increaseDisabled = indent >= MAX_MESSAGE_INDENT;
+  const decreaseLabel = intl.formatMessage({ defaultMessage: 'Decrease indent' });
+  const increaseLabel = intl.formatMessage({ defaultMessage: 'Increase indent' });
+
+  const applyIndent = (nextIndent: number) => {
+    void setMessageIndent(message, nextIndent, {
+      debounceMs: TOOLBAR_INDENT_DEBOUNCE_MS,
+      onError: () => {
+        if (store.get(displayAtom).type === 'HIDDEN') {
+          setBanner({
+            level: 'WARNING',
+            content: <FormattedMessage defaultMessage="Failed to change message indent" />,
+          });
+        } else {
+          setDisplay({
+            type: 'ERROR',
+            message: intl.formatMessage({ defaultMessage: 'Failed to change message indent' }),
+          });
+        }
+      },
+    });
+  };
+
+  if (variant === 'toolbar') {
+    return (
+      <>
+        <MessageToolbarButton
+          optimistic={indentOptimistic}
+          disabled={decreaseDisabled}
+          onClick={() => applyIndent(indent - 1)}
+          aria-label={decreaseLabel}
+          title={decreaseLabel}
+        >
+          <IndentDecrease />
+        </MessageToolbarButton>
+        <MessageToolbarButton
+          optimistic={indentOptimistic}
+          disabled={increaseDisabled}
+          onClick={() => applyIndent(indent + 1)}
+          aria-label={increaseLabel}
+          title={increaseLabel}
+        >
+          <IndentIncrease />
+        </MessageToolbarButton>
+      </>
+    );
+  }
+
+  return (
+    <div className="MessageIndentMore flex gap-1">
+      <MoreMenuItem
+        icon={IndentDecrease}
+        label={decreaseLabel}
+        optimistic={indentOptimistic}
+        disabled={decreaseDisabled}
+        onClick={() => applyIndent(indent - 1)}
+        className="flex-1"
+      />
+      <MoreMenuItem
+        icon={IndentIncrease}
+        label={increaseLabel}
+        optimistic={indentOptimistic}
+        disabled={increaseDisabled}
+        onClick={() => applyIndent(indent + 1)}
+        className="flex-1"
+      />
+    </div>
   );
 };
 
@@ -290,18 +417,19 @@ const getPingEmojiLabel = (intl: ReturnType<typeof useIntl>, emoji: PingEmoji): 
 };
 
 const MessagePing: FC<{
-  message: Message;
+  message: MessageItem;
   variant: 'toolbar' | 'more';
   messageBoxRef?: RefObject<HTMLDivElement | null>;
 }> = ({ message, variant, messageBoxRef }) => {
   const optimistic = useIsOptimistic();
   const member = useMember();
-  if (!member || optimistic || message.whisperToUsers != null) {
+  if (!member || message.whisperToUsers != null || isUnsentMessage(message)) {
     return null;
   }
   if (variant === 'toolbar') {
     return <MessagePingToolbar message={message} messageBoxRef={messageBoxRef} />;
   }
+  if (optimistic) return null;
   return <MessagePingMoreRow message={message} />;
 };
 
@@ -400,7 +528,7 @@ const MessagePingToolbar: FC<{
   const pingMessage = usePingMessage(message);
   const selfPingEmoji = useSelfPingEmojiForMessage(message.channelId, message.id);
   const isSelfPinging = selfPingEmoji != null;
-  const open = display.type === 'PING';
+  const open = !optimistic && display.type === 'PING';
 
   const { refs, floatingStyles, context, update } = useFloating<HTMLButtonElement>({
     open,
@@ -430,6 +558,7 @@ const MessagePingToolbar: FC<{
   }, [open, update, message]);
 
   const hover = useHover(context, {
+    enabled: !optimistic,
     delay: { open: 180, close: 100 },
     handleClose: safePolygon({ buffer: 6, blockPointerEvents: true }),
   });
@@ -516,7 +645,7 @@ const MessagePingMoreRow: FC<{ message: Message }> = ({ message }) => {
   );
 };
 
-const MessageEdit: FC<{ message: Message; variant: 'toolbar' | 'more' }> = ({
+const MessageEdit: FC<{ message: MessageItem; variant: 'toolbar' | 'more' }> = ({
   message,
   variant,
 }) => {
@@ -528,7 +657,7 @@ const MessageEdit: FC<{ message: Message; variant: 'toolbar' | 'more' }> = ({
   const isTouch = useIsTouch();
   const member = useMember();
   const canCompose = useCanCompose();
-  if (member?.user.id !== message.senderId || !canCompose) {
+  if (member?.user.id !== message.senderId || !canCompose || isUnsentMessage(message)) {
     return null;
   }
 
@@ -570,7 +699,7 @@ const shoudShowMore = (type: ToolbarDisplay['type']) => {
 const isPressedWithoutPointer = (event: React.MouseEvent): boolean => event.detail === 0;
 
 const MessageToolbarMoreButton: FC<{
-  message: Message;
+  message: MessageItem;
   longPressStart: number | null;
   longPressDuration: number;
 }> = ({ message, longPressStart, longPressDuration }) => {
@@ -674,7 +803,7 @@ const MessageToolbarMoreButton: FC<{
   );
 };
 
-const MessageToolbarMore: FC<{ message: Message }> = ({ message }) => {
+const MessageToolbarMore: FC<{ message: MessageItem }> = ({ message }) => {
   const display = useAtomValue(use(DisplayContext));
   const detailDate = useMemo(
     () => <MessageDetailDate created={message.created} edited={message.modified} />,
@@ -696,6 +825,7 @@ const MessageToolbarMore: FC<{ message: Message }> = ({ message }) => {
       ) : (
         <>
           <MessagePing message={message} variant="more" />
+          <MessageIndent message={message} variant="more" />
           <CopyMessageSource source={message.text} />
           <MessageEdit message={message} variant="more" />
           <MessageArchiveOrDelete message={message} />
@@ -848,21 +978,23 @@ const MoreMenuItem: FC<{
   className?: string;
   pressed?: boolean;
   optimistic?: boolean;
+  disabled?: boolean;
   onClick?: () => void;
-}> = ({ icon, label, className, pressed, onClick, optimistic = false }) => {
+}> = ({ icon, label, className, pressed, onClick, optimistic = false, disabled = false }) => {
+  const isDisabled = optimistic || disabled;
   return (
     <button
       aria-pressed={pressed}
-      disabled={optimistic}
+      disabled={isDisabled}
       className={clsx(
         'MoreMenuItem flex gap-1 rounded-sm p-1.5 text-sm transition-colors',
-        optimistic ? 'cursor-progress' : '',
+        optimistic ? 'cursor-progress' : disabled ? 'cursor-default opacity-35' : '',
         pressed
           ? 'bg-surface-interactive-active shadow-inner'
           : 'enabled:hover:bg-surface-interactive-hover',
         className,
       )}
-      onClick={optimistic ? empty : onClick}
+      onClick={isDisabled ? empty : onClick}
     >
       <Icon icon={icon} /> <span>{label}</span>
     </button>

@@ -1,6 +1,8 @@
 import type { Character } from '@boluo/api';
+import { useQueryAsset } from '@boluo/hooks/useQueryAsset';
 import { useQueryCharacters } from '@boluo/hooks/useQueryCharacters';
 import { useQueryCurrentUser } from '@boluo/hooks/useQueryCurrentUser';
+import { useQueryEntriesByComponent } from '@boluo/hooks/useQueryEntriesByComponent';
 import { useMySpaceMember } from '@boluo/hooks/useQueryMySpaceMember';
 import { useQuerySpaceMembers } from '@boluo/hooks/useQuerySpaceMembers';
 import Archive from '@boluo/icons/Archive';
@@ -23,14 +25,22 @@ import { type FC, type ReactNode, useMemo, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useCharacterDisplayColor } from '../../hooks/useCharacterDisplayColor';
 import { useCheckCurrentSpace } from '../../hooks/useCheckCurrentSpace';
+import { useHasBeenOnScreen } from '../../hooks/useHasBeenOnScreen';
 import { useOpenPane } from '../../hooks/useOpenPane';
 import { useResolvedTheme } from '../../hooks/useResolvedTheme';
 import { isPaneAtSlot } from '../../state/panes';
 import { openPanesAtom, paneWorkspaceAtom } from '../../state/view.atoms';
 import { usePaneSlotContext } from '../../state/view.context';
+import { AccessSummary } from '../access/AccessFields';
+import { CardCoverImage } from '../CardCoverImage';
+import {
+  parsePortraitComponent,
+  PORTRAIT_COMPONENT_TYPE,
+  sortPortraitEntries,
+} from '../pane-character/portrait';
+import { IMMUTABLE_QUERY_CONFIG } from '../pane/queryConfig';
 import { PaneBox } from '../PaneBox';
 import { PaneHeaderBox } from '../PaneHeaderBox';
-import { AccessSummary } from '../access/AccessFields';
 import { groupDirectoryCharacters } from './characterList';
 import { CreateCharacterForm } from './CreateCharacterForm';
 
@@ -39,6 +49,12 @@ type SectionKey = 'mine' | 'others' | 'archived';
 interface Props {
   spaceId: string;
 }
+
+const RARELY_REFRESHED_QUERY_CONFIG = {
+  dedupingInterval: 10 * 60_000,
+  revalidateOnFocus: false,
+  refreshInterval: 0,
+};
 
 const CharacterDirectoryItem: FC<{
   character: Character;
@@ -49,7 +65,19 @@ const CharacterDirectoryItem: FC<{
   active: boolean;
   onSelect: () => void;
 }> = ({ character, spaceId, accentColor, resolvedTheme, ownerName, active, onSelect }) => {
-  const initial = Array.from(character.name.trim())[0] ?? '?';
+  const [ref, hasBeenOnScreen] = useHasBeenOnScreen();
+  const { data: portraitEntries } = useQueryEntriesByComponent(
+    hasBeenOnScreen ? spaceId : undefined,
+    character.scopeId,
+    PORTRAIT_COMPONENT_TYPE,
+    RARELY_REFRESHED_QUERY_CONFIG,
+  );
+  const portraitAssetId = parsePortraitComponent(
+    sortPortraitEntries(portraitEntries)[0]?.component,
+  )?.assetId;
+  const { data: portraitAsset } = useQueryAsset(spaceId, portraitAssetId, IMMUTABLE_QUERY_CONFIG);
+  const coverMediaId = portraitAsset?.mediaId ?? null;
+  const isArchived = character.archivedAt != null;
   const colorPresentation =
     accentColor == null
       ? null
@@ -57,83 +85,68 @@ const CharacterDirectoryItem: FC<{
 
   return (
     <button
+      ref={ref}
       type="button"
       aria-pressed={active}
       onClick={onSelect}
       className={clsx(
-        'flex w-full cursor-pointer items-center gap-3 rounded border px-3 py-2.5 text-left transition-colors',
+        'group relative flex w-full cursor-pointer flex-col gap-2 overflow-hidden rounded border px-3 py-2.5 text-left transition-colors',
         active
           ? 'bg-surface-interactive-active border-border-strong'
           : 'bg-surface-default border-border-default hover:bg-surface-interactive-hover',
       )}
     >
-      <div
-        aria-hidden
-        className={clsx(
-          'flex h-9 w-9 flex-none items-center justify-center rounded-sm border text-sm font-bold',
-          colorPresentation?.useContrastPlate
-            ? nameContrastPlateClassName
-            : 'bg-surface-default border-border-default text-text-secondary',
-          character.archivedAt != null && 'opacity-60',
+      {coverMediaId != null && <CardCoverImage mediaId={coverMediaId} muted={isArchived} />}
+      <div className="relative flex w-full items-center gap-1.5">
+        <span
+          className={clsx(
+            'min-w-0 truncate text-sm font-semibold',
+            colorPresentation?.useContrastPlate && [
+              nameContrastPlateClassName,
+              'rounded-xs px-1.5 py-0.5',
+            ],
+            isArchived && 'opacity-70',
+          )}
+          style={colorPresentation == null ? undefined : { color: colorPresentation.color }}
+          title={character.name}
+        >
+          {character.name}
+        </span>
+        <span
+          className={clsx(
+            'max-w-32 min-w-0 truncate text-xs',
+            coverMediaId != null ? 'text-text-primary/70' : 'text-text-muted',
+          )}
+          title={`@${character.key}`}
+        >
+          @{character.key}
+        </span>
+        {isArchived && (
+          <Badge className="ml-auto shrink-0" icon={<Icon icon={Archive} />}>
+            <FormattedMessage defaultMessage="Archived" />
+          </Badge>
         )}
-        style={
-          colorPresentation == null
-            ? undefined
-            : {
-                color: colorPresentation.color,
-                borderColor: colorPresentation.useContrastPlate ? undefined : accentColor,
-              }
-        }
-      >
-        {initial}
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex items-center gap-1.5">
+        {active && (
           <span
+            aria-hidden
             className={clsx(
-              'min-w-0 truncate text-sm font-semibold',
-              character.archivedAt != null && 'text-text-secondary',
+              'bg-action-toggle-indicator-on shadow-action-toggle-indicator-on/20 inline-block h-2 w-2 shrink-0 rounded-full shadow-[0_0_0_1px]',
+              !isArchived && 'ml-auto',
             )}
-            title={character.name}
-          >
-            {character.name}
-          </span>
-          <span
-            className="text-text-muted max-w-32 min-w-0 truncate text-xs"
-            title={`@${character.key}`}
-          >
-            @{character.key}
-          </span>
-          {character.archivedAt != null && (
-            <Badge className="ml-auto shrink-0" icon={<Icon icon={Archive} />}>
-              <FormattedMessage defaultMessage="Archived" />
-            </Badge>
-          )}
-          {active && (
-            <span
-              aria-hidden
-              className={clsx(
-                'bg-action-toggle-indicator-on shadow-action-toggle-indicator-on/20 inline-block h-2 w-2 shrink-0 rounded-full shadow-[0_0_0_1px]',
-                character.archivedAt == null && 'ml-auto',
-              )}
-            />
-          )}
-        </div>
-        <div className="text-text-muted flex flex-wrap items-center gap-x-1.5 text-xs">
-          <AccessSummary
-            spaceId={spaceId}
-            accessPolicy={character.accessPolicy}
-            accessChannelId={character.accessChannelId}
           />
-          {ownerName != null && (
-            <>
-              <span aria-hidden>·</span>
-              <span className="truncate">
-                <FormattedMessage defaultMessage="Created by {name}" values={{ name: ownerName }} />
-              </span>
-            </>
-          )}
-        </div>
+        )}
+      </div>
+      <div className="relative mt-auto flex w-full flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+        <AccessSummary
+          spaceId={spaceId}
+          accessPolicy={character.accessPolicy}
+          accessChannelId={character.accessChannelId}
+        />
+        {ownerName != null && (
+          <span className="text-text-muted truncate">
+            <FormattedMessage defaultMessage="Created by {name}" values={{ name: ownerName }} />
+          </span>
+        )}
       </div>
     </button>
   );
@@ -299,14 +312,6 @@ export const PaneCharacters: FC<Props> = ({ spaceId }) => {
     },
   ];
   const visibleSections = sections.filter((section) => section.characters.length > 0);
-  const sectionsGridClassName = clsx(
-    'grid items-start gap-x-6 gap-y-5',
-    visibleSections.length === 1
-      ? 'max-w-md grid-cols-1'
-      : visibleSections.length === 2
-        ? 'max-w-4xl grid-cols-1 @2xl:grid-cols-2'
-        : 'max-w-6xl grid-cols-1 @2xl:grid-cols-2 @4xl:grid-cols-3',
-  );
 
   return (
     <PaneBox
@@ -316,46 +321,45 @@ export const PaneCharacters: FC<Props> = ({ spaceId }) => {
         </PaneHeaderBox>
       }
     >
-      <div className="p-pane flex flex-col gap-5">
-        <div className="flex max-w-md flex-col gap-2.5">
-          <TextInput
-            value={query}
-            onChange={(event) => updateQuery(event.target.value)}
-            placeholder={intl.formatMessage({ defaultMessage: 'Search by name or character key…' })}
-            className="w-full py-1.5 text-sm"
-          />
-
-          {isSpaceMember &&
-            (creating ? (
-              <CreateCharacterForm
-                spaceId={spaceId}
-                onCreated={handleCreated}
-                onCancel={() => setCreating(false)}
-              />
-            ) : (
-              <Button small className="self-start" onClick={() => setCreating(true)}>
+      <div className="p-pane flex flex-col gap-4">
+        {isSpaceMember &&
+          (creating ? (
+            <CreateCharacterForm
+              spaceId={spaceId}
+              onCreated={handleCreated}
+              onCancel={() => setCreating(false)}
+            />
+          ) : (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Button small onClick={() => setCreating(true)}>
                 <Plus />
                 <FormattedMessage defaultMessage="New character" />
               </Button>
-            ))}
-        </div>
+            </div>
+          ))}
+
+        <TextInput
+          small
+          value={query}
+          onChange={(event) => updateQuery(event.target.value)}
+          placeholder={intl.formatMessage({ defaultMessage: 'Search by name or character key…' })}
+          className="w-full"
+        />
 
         {isLoading ? (
           <Loading />
         ) : (
           <>
             {loadError != null && (
-              <div className="max-w-md">
-                <Failed
-                  code={loadError.code}
-                  title={<FormattedMessage defaultMessage="Characters could not be loaded." />}
-                />
-              </div>
+              <Failed
+                code={loadError.code}
+                title={<FormattedMessage defaultMessage="Characters could not be loaded." />}
+              />
             )}
 
             {totalVisibleCount === 0 ? (
               loadError == null && (
-                <div className="text-text-muted max-w-md py-6 text-center text-sm">
+                <div className="text-text-muted py-6 text-center text-sm">
                   {isSearching ? (
                     <FormattedMessage defaultMessage="No matching characters." />
                   ) : (
@@ -364,7 +368,7 @@ export const PaneCharacters: FC<Props> = ({ spaceId }) => {
                 </div>
               )
             ) : (
-              <div className={sectionsGridClassName}>
+              <div className="flex flex-col gap-5">
                 {visibleSections.map((section) => (
                   <Disclosure
                     key={section.key}
@@ -374,7 +378,9 @@ export const PaneCharacters: FC<Props> = ({ spaceId }) => {
                     open={isSectionOpen(section.key)}
                     onToggle={() => toggleSection(section.key)}
                   >
-                    {renderCharacterList(section.characters)}
+                    <div className="card-columns grid gap-2">
+                      {renderCharacterList(section.characters)}
+                    </div>
                   </Disclosure>
                 ))}
               </div>

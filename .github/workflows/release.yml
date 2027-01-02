@@ -3,8 +3,11 @@ on:
   push:
     branches:
       - production
-      - master
       # - release-*
+  schedule:
+    # Runs an hour before E2E so staging builds populate the Rust cache first.
+    - cron: '23 18 * * *'
+  workflow_dispatch:
 
 concurrency:
   group: release-${{ github.ref }}
@@ -15,12 +18,39 @@ env:
   TURBO_TELEMETRY_DISABLED: 1
 
 jobs:
+  changes:
+    name: Look for unreleased commits
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      unreleased: ${{ steps.runs.outputs.unreleased }}
+    steps:
+      - name: Look for finished runs of this commit
+        id: runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          finished="$(gh run list --workflow "$GITHUB_WORKFLOW" --branch "$GITHUB_REF_NAME" --commit "$GITHUB_SHA" --json conclusion \
+            --jq 'map(select(.conclusion == "success" or .conclusion == "failure")) | length')"
+          echo "Finished runs of $GITHUB_SHA on $GITHUB_REF_NAME: $finished"
+          echo "unreleased=$([ "$finished" -eq 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
   prepare:
     name: Prepare release
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
+    needs: changes
+    if: >-
+      !cancelled() &&
+      (github.event_name != 'schedule' ||
+      (needs.changes.result == 'success' &&
+      needs.changes.outputs.unreleased == 'true'))
     environment:
       name: ${{ github.ref_name == 'master' && 'staging' || github.ref_name }}
       deployment: false
@@ -51,6 +81,8 @@ jobs:
         uses: ./.github/actions/nix-setup
         with:
           cache: false
+
+      - uses: ./.github/actions/cargo-nix
 
       - name: Check whether server deployment changed
         id: server_deployment
@@ -88,41 +120,13 @@ jobs:
         with:
           cache: false
 
-      - name: Resolve server build cache derivation
-        id: server-drv
-        run: |
-          set -euo pipefail
-          hash="$(nix eval --no-update-lock-file --raw .#packages.x86_64-linux.server-build-cache.drvPath | sha256sum | cut -d' ' -f1)"
-          echo "hash=${hash}" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/cargo-nix
 
-      - name: Cache Nix store
-        uses: ./.github/actions/nix-store-cache
+      - name: Prepare Rust dependencies
+        uses: ./.github/actions/rust-cache
         with:
-          key-suffix: ${{ steps.server-drv.outputs.hash }}
-          save: ${{ github.ref != 'refs/heads/production' }}
-
-      - name: Cache sccache
-        if: github.ref != 'refs/heads/production'
-        uses: actions/cache@v6
-        with:
-          path: /tmp/sccache
-          key: ${{ runner.os }}-sccache-v2-${{ steps.server-drv.outputs.hash }}
-          restore-keys: |
-            ${{ runner.os }}-sccache-v2-
-
-      - name: Prepare restored sccache
-        run: |
-          mkdir -p /tmp/sccache
-          sudo chown -R "$(id -u):$(id -g)" /tmp/sccache
-          chmod -R a+rwX /tmp/sccache
-
-      # The point is the out-link: a garbage collector root that carries these
-      # artifacts through the Nix store cache trim into the next run.
-      - name: Pin the server build cache
-        run: |
-          mkdir -p .tmp
-          nix build --quiet --no-update-lock-file --print-build-logs \
-            --out-link .tmp/server-build-cache ".#server-build-cache"
+          target: server
+          read-only: ${{ github.ref == 'refs/heads/production' }}
 
       - name: Push server image
         run: nix run --quiet --no-update-lock-file --print-build-logs ".#push-server-image"
@@ -130,14 +134,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_ACTOR: ${{ github.actor }}
           BRANCH_NAME: ${{ github.ref_name }}
-
-      - name: Prepare sccache for caching
-        if: ${{ always() && github.ref != 'refs/heads/production' }}
-        run: |
-          if [ -d /tmp/sccache ]; then
-            sudo chown -R "$(id -u):$(id -g)" /tmp/sccache
-            chmod -R u+rwX,go+rX /tmp/sccache
-          fi
 
   staging_site_image:
     name: Staging site image
@@ -178,6 +174,12 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: read
+    needs: changes
+    if: >-
+      !cancelled() &&
+      (github.event_name != 'schedule' ||
+      (needs.changes.result == 'success' &&
+      needs.changes.outputs.unreleased == 'true'))
     steps:
       - name: Check out the repo
         uses: actions/checkout@v7
@@ -207,7 +209,7 @@ jobs:
           nix build \
             --no-update-lock-file \
             --print-build-logs \
-            --max-jobs 1 \
+            --max-jobs 2 \
             --out-link .tmp/frontend-build \
             ".#$release_package"
 

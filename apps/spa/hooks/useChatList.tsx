@@ -12,7 +12,8 @@ import { type ChatItem, type MessageItem, type PreviewItem } from '../state/chan
 import { chatAtom } from '../state/chat.atoms';
 import { type ComposeState } from '../state/compose.reducer';
 import { useCanCompose } from './useCanCompose';
-import { type ChannelFilter, useChannelAtoms } from './useChannelAtoms';
+import { useChannelAtoms } from './useChannelAtoms';
+import { type ChannelFilter, matchesFilter } from '../state/channel-filter';
 import { type PreviewEdit } from '@boluo/api';
 import { shallowEqual } from '@boluo/utils/equal';
 import * as L from 'list';
@@ -142,12 +143,6 @@ const selectComposeSlice = (
 const isComposeSliceEq = (a: ComposeSlice, b: ComposeSlice) =>
   a.previewId === b.previewId && a.edit?.time === b.edit?.time;
 
-export const matchesFilter = (type: ChannelFilter, item: ChatItem): boolean => {
-  if (type === 'OOC' && item.inGame) return false;
-  if (type === 'IN_GAME' && !item.inGame) return false;
-  return true;
-};
-
 export const isDummySelfPreview = (item: PreviewItem) => item.optimistic && !item.edit;
 
 const makeDummyPreview = (
@@ -159,6 +154,7 @@ const makeDummyPreview = (
   pos: number,
   posP: number,
   posQ: number,
+  indent: number,
 ): PreviewItem => ({
   id,
   type: 'PREVIEW',
@@ -179,6 +175,7 @@ const makeDummyPreview = (
   entities: [],
   editFor: null,
   edit,
+  indent,
   optimistic: true,
   key: myId,
   timestamp: new Date().getTime(),
@@ -320,6 +317,7 @@ interface ChatListProjectionInput extends ChannelSlice {
   showArchived: boolean;
   isEmpty: boolean;
   selfInGame: boolean;
+  selfDraftIndent: number;
   selfPreviewVisible: boolean;
 }
 
@@ -336,6 +334,7 @@ const projectChatList = ({
   showArchived,
   isEmpty,
   selfInGame,
+  selfDraftIndent,
   selfPreviewVisible,
   messages,
   fullLoaded,
@@ -425,6 +424,7 @@ const projectChatList = ({
             pos,
             posP,
             posQ,
+            selfDraftIndent,
           ),
         );
       }
@@ -450,6 +450,8 @@ const projectChatList = ({
       const resolved = applyEditPreview(preview, messages, itemList);
       if (resolved == null) continue;
       preview = resolved;
+    } else if (preview.senderId === myId && (preview.indent ?? 0) !== selfDraftIndent) {
+      preview = { ...preview, indent: selfDraftIndent };
     }
     // Insert the preview to item list
     if (isDummySelfPreview(preview)) {
@@ -489,6 +491,7 @@ export const useChatList = (channelId: string, myId: string | undefined): UseCha
     parsedAtom,
     selfPreviewVisibleAtom,
     inGameAtom,
+    draftIndentAtom,
   } = useChannelAtoms();
 
   const composeSliceAtom = useMemo(
@@ -529,6 +532,7 @@ export const useChatList = (channelId: string, myId: string | undefined): UseCha
           showArchived: get(showArchivedAtom),
           isEmpty: get(parsedIsEmptyAtom),
           selfInGame: get(inGameAtom),
+          selfDraftIndent: get(draftIndentAtom).indent,
           selfPreviewVisible: canCompose && get(selfPreviewVisibleAtom),
         };
       }),
@@ -537,6 +541,7 @@ export const useChatList = (channelId: string, myId: string | undefined): UseCha
       channelId,
       channelSliceAtom,
       composeSliceAtom,
+      draftIndentAtom,
       filterAtom,
       inGameAtom,
       myId,

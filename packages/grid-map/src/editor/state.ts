@@ -496,11 +496,37 @@ export const editorUiReducer = (
   }
 };
 
+export interface EditorCapabilities {
+  readonly effectiveReadOnly: boolean;
+  readonly canViewGm: boolean;
+  readonly effectiveGmMode: boolean;
+  readonly canResize: boolean;
+}
+
+export const resolveEditorCapabilities = (
+  store: Pick<GridMapStore, 'writable'>,
+  snapshot: Pick<GridMapSnapshot, 'isLocked'>,
+  readOnly: boolean,
+  canViewGmProp: boolean | undefined,
+  uiGmMode: boolean,
+): EditorCapabilities => {
+  const effectiveReadOnly = !store.writable || snapshot.isLocked || readOnly;
+  const canViewGm = canViewGmProp ?? !effectiveReadOnly;
+  const effectiveGmMode = canViewGm && uiGmMode;
+  return {
+    effectiveReadOnly,
+    canViewGm,
+    effectiveGmMode,
+    canResize: !effectiveReadOnly && effectiveGmMode,
+  };
+};
+
 export interface RunEditorActionOptions {
   readonly ui: EditorUiState;
   readonly store: GridMapStore;
   readonly action: EditorAction;
   readonly readOnly: boolean;
+  readonly canViewGm?: boolean;
   readonly gmMode: boolean;
   readonly actor: LogActor;
 }
@@ -510,15 +536,19 @@ export const runEditorAction = ({
   store,
   action,
   readOnly,
+  canViewGm,
   gmMode,
   actor,
 }: RunEditorActionOptions): EditorUiState => {
   const snapshot = store.getSnapshot();
   const effectiveReadOnly = !store.writable || snapshot.isLocked || readOnly;
+  const allowGm = canViewGm ?? !effectiveReadOnly;
   const currentMap = snapshot.map;
 
   if (action.type !== 'edit') {
-    if (action.type === 'setGmMode' && action.gmMode && effectiveReadOnly) return ui;
+    if (action.type === 'setGmMode' && action.gmMode && (!allowGm || effectiveReadOnly)) {
+      return ui;
+    }
     const nextUi = editorUiReducer(ui, currentMap, action, gmMode);
     if (nextUi === ui) return ui;
     if (nextUi.gmMode && !ui.gmMode && store.writable && !effectiveReadOnly) {

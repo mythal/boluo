@@ -267,6 +267,7 @@ const GridMapView: FC<GridMapViewProps> = ({
         ref={editorRef}
         store={store}
         readOnly={!canWrite || actor == null}
+        canViewGm={canEdit}
         actor={actor}
         onGmModeChange={setGmMode}
         onHoverChange={publishPointer}
